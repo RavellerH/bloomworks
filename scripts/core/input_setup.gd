@@ -1,0 +1,30 @@
+extends Node
+## Registers input actions in code so project.godot stays tiny and readable.
+
+const KEYS := {
+	"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],
+	"jump": [KEY_SPACE], "sprint": [KEY_SHIFT],
+	"toggle_view": [KEY_V], "rotate_build": [KEY_R], "tool_none": [KEY_Q],
+	"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4],
+	"cycle_outfit": [KEY_C], "release_mouse": [KEY_ESCAPE],
+}
+const MOUSE := { "place": MOUSE_BUTTON_LEFT, "remove": MOUSE_BUTTON_RIGHT }
+
+
+func _enter_tree() -> void:
+	for action in KEYS:
+		_ensure(action)
+		for k in KEYS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)
+	for action in MOUSE:
+		_ensure(action)
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE[action]
+		InputMap.action_add_event(action, ev)
+
+
+func _ensure(action: String) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)

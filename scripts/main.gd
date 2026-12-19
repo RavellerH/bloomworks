@@ -1,0 +1,142 @@
+extends Node3D
+## Bootstraps the prototype world in code: sky, light, ground, ore patches, player, build system, HUD.
+
+const PLAYER := preload("res://scripts/player/player.gd")
+const BUILD := preload("res://scripts/build/build_system.gd")
+
+var player: CharacterBody3D
+var build: Node3D
+var hud: Label
+var _outfit_name := ""
+
+
+func _ready() -> void:
+	_make_environment()
+	_make_ground()
+	_make_ore_patches()
+
+	add_child(FactoryView.new())
+
+	player = PLAYER.new()
+	player.position = Vector3(0, 1, 6)
+	player.outfit_changed.connect(func(n): _outfit_name = n)
+	add_child(player)
+
+	build = BUILD.new()
+	build.camera = player.camera
+	add_child(build)
+
+	_make_hud()
+	_outfit_name = player.OUTFITS[player.outfit_index].name
+
+	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
+	var args := OS.get_cmdline_user_args()
+	if "--demo" in args:
+		_build_demo_factory()
+	for a in args:
+		if a.begins_with("--shot="):
+			_screenshot_later(a.trim_prefix("--shot="))
+
+
+func _build_demo_factory() -> void:
+	Factory.place("miner", Vector2i(-5, -4), 1)  # east edge of the rose patch
+	for x in range(-4, -2):
+		Factory.place("belt", Vector2i(x, -4), 1)
+	Factory.place("smelter", Vector2i(-2, -4), 1)
+	for x in range(-1, 2):
+		Factory.place("belt", Vector2i(x, -4), 1)
+	Factory.place("storage", Vector2i(2, -4), 0)
+	player.position = Vector3(-3, 0.1, 3)
+	build.set_tool("belt")
+
+
+func _screenshot_later(path: String) -> void:
+	await get_tree().create_timer(25.0).timeout
+	print("frames=", Engine.get_frames_drawn(), " physics=", Engine.get_physics_frames(), " stored=", Factory.totals)
+	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit()
+
+
+func _make_environment() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("8ec9ff")
+	sky_mat.sky_horizon_color = Color("ffd9ec")
+	sky_mat.ground_horizon_color = Color("ffd9ec")
+	sky_mat.ground_bottom_color = Color("c7e8c0")
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("fff0f6")
+	env.ambient_light_energy = 0.3
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 35, 0)
+	sun.light_color = Color("fff3e0")
+	sun.light_energy = 0.55
+	sun.shadow_enabled = true
+	add_child(sun)
+
+
+func _make_ground() -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	body.add_child(shape)
+	var mi := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(400, 400)
+	plane.material = Palette.toon(Color("bfe8a8"))
+	mi.mesh = plane
+	body.add_child(mi)
+	add_child(body)
+
+
+func _make_ore_patches() -> void:
+	var patches := {Vector2i(-6, -4): "ore_rose", Vector2i(6, -6): "ore_mint"}
+	for center in patches:
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				if absi(x) + absi(y) == 2 and randf() < 0.5:
+					continue
+				var cell: Vector2i = center + Vector2i(x, y)
+				Factory.ore_nodes[cell] = patches[center]
+				var rock := Palette.box(Vector3(1.6, 0.25, 1.6), Factory.ITEMS[patches[center]].color)
+				rock.position = Factory.cell_to_world(cell) + Vector3(0, 0.12, 0)
+				rock.rotation.y = randf() * 0.4
+				add_child(rock)
+
+
+func _make_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var cross := Label.new()
+	cross.text = "+"
+	cross.set_anchors_preset(Control.PRESET_CENTER)
+	cross.add_theme_font_size_override("font_size", 28)
+	layer.add_child(cross)
+	hud = Label.new()
+	hud.position = Vector2(16, 12)
+	hud.add_theme_color_override("font_color", Color("5a3d5c"))
+	hud.add_theme_color_override("font_outline_color", Color.WHITE)
+	hud.add_theme_constant_override("outline_size", 6)
+	layer.add_child(hud)
+
+
+func _process(_delta: float) -> void:
+	var t: String = build.tool
+	var tool_name: String = Factory.MACHINES[t].name if t != "" else "(none)"
+	var stored := ""
+	for id in Factory.totals:
+		stored += "\n  %s: %d" % [Factory.ITEMS[id].name, Factory.totals[id]]
+	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nGift Box contents:%s\n\n1-4 tools · Q put away · R rotate · LMB/RMB place/remove · V view · C outfit" % [
+		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
+		"First person" if player.first_person else "Third person",
+		stored if stored != "" else " (empty)",
+	]
