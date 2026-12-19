@@ -54,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i in build.HOTBAR_SIZE:
 			if event.is_action_pressed("hotbar_%d" % (i + 1)) and _hovered != "":
 				build.hotbar[i] = _hovered
-				build.say("%s → slot %d" % [Factory.MACHINES[_hovered].name, i + 1])
+				build.say("%s → slot %d" % [build.name_of(_hovered), i + 1])
 				_refresh_hotbar()
 
 
@@ -82,6 +82,13 @@ func _fill_menu() -> void:
 		for id in Factory.MACHINES:
 			if Factory.MACHINES[id].category == category:
 				row.add_child(_entry_button(id))
+	_entries.add_child(_label("House   ·   %s (T to switch)   ·   hold and drag to build rows" % Structures.MATERIALS[build.material].name, 22))
+	var house := HFlowContainer.new()
+	house.add_theme_constant_override("h_separation", 10)
+	house.add_theme_constant_override("v_separation", 10)
+	_entries.add_child(house)
+	for id in Structures.PIECES:
+		house.add_child(_entry_button(id))
 
 
 func _entry_button(id: String) -> Button:
@@ -96,8 +103,8 @@ func _entry_button(id: String) -> Button:
 		style.set_content_margin_all(8)
 		b.add_theme_stylebox_override(state[0], style)
 	b.add_theme_font_size_override("font_size", 17)
-	b.text = "%s\n%s" % [Factory.MACHINES[id].name, _cost_text(id)]
-	var afford: bool = Factory.can_afford(id)
+	b.text = "%s\n%s" % [build.name_of(id), _cost_text(id)]
+	var afford: bool = Factory.can_pay(build.cost_of(id))
 	b.add_theme_color_override("font_color", OK_COLOR if afford else SHORT_COLOR)
 	b.add_theme_color_override("font_hover_color", OK_COLOR if afford else SHORT_COLOR)
 	b.pressed.connect(func():
@@ -110,7 +117,7 @@ func _entry_button(id: String) -> Button:
 
 func _cost_text(id: String) -> String:
 	var parts := []
-	var cost: Dictionary = Factory.MACHINES[id].cost
+	var cost: Dictionary = build.cost_of(id)
 	for item in cost:
 		parts.append("%d/%d %s" % [Factory.totals.get(item, 0), cost[item], Factory.ITEMS[item].name])
 	return ", ".join(parts)
@@ -130,9 +137,9 @@ func _refresh_hotbar() -> void:
 		slot.custom_minimum_size = Vector2(150, 44)
 		var text := "%d" % (i + 1)
 		if id != "":
-			text += "  " + Factory.MACHINES[id].name
+			text += "  " + build.name_of(id)
 		var l := _label(text, 14)
-		if id != "" and not Factory.can_afford(id):
+		if id != "" and not Factory.can_pay(build.cost_of(id)):
 			l.add_theme_color_override("font_color", SHORT_COLOR)
 		slot.add_child(l)
 		_hotbar.add_child(slot)

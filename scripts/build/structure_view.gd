@@ -1,0 +1,208 @@
+class_name StructureView
+extends Node3D
+## Draws house pieces from Structures (one node each, with colliders so you can walk on, aim at
+## and dismantle them). `build_piece` also makes the collider-free ghost previews.
+
+const STRUCTURES := preload("res://scripts/build/structures.gd")
+const T := STRUCTURES.TILE
+const S := STRUCTURES.STOREY
+const B := STRUCTURES.BLOCK
+const WALL := 0.2
+const ROOF_RISE := 2.0
+const DOOR_OPEN_DEG := -95.0
+
+const COLORS := {
+	"timber": {"wall": Color("f3dcc0"), "trim": Color("a86b45"), "floor": Color("c98b5a"), "roof": Color("b5654f"), "block": Color("d9a06e")},
+	"stone": {"wall": Color("cfcade"), "trim": Color("8f88a6"), "floor": Color("a7a1b8"), "roof": Color("6f6a8a"), "block": Color("bdb7cf")},
+	"brick": {"wall": Color("e39a85"), "trim": Color("f4e6dc"), "floor": Color("b8705f"), "roof": Color("8a4f5c"), "block": Color("d9826b")},
+}
+## Each block is shaded a little lighter or darker so walls read as separate bricks.
+const BLOCK_JITTER := 0.07
+const GLASS := Color("bfe6ff")
+
+static var _block_mats: Dictionary = {}
+static var _patterns: Dictionary = {}  # material -> ImageTexture
+
+var _nodes: Dictionary = {}  # slot key -> Node3D
+
+
+func _ready() -> void:
+	Structures.piece_added.connect(_on_added)
+	Structures.piece_removed.connect(_on_removed)
+	Structures.piece_changed.connect(_on_changed)
+
+
+## `key` is set for real pieces (colliders carry it as meta so the build ray knows what it hit);
+## leave it empty for ghosts, which get no colliders.
+static func build_piece(type: String, material: String, key := "") -> Node3D:
+	var root := Node3D.new()
+	var c: Dictionary = COLORS[material]
+	var block_color: Color = c.block
+	if key != "":
+		var shade := (float(hash(key) % 9) / 8.0 - 0.5) * 2.0 * BLOCK_JITTER
+		block_color = block_color.lightened(shade) if shade > 0.0 else block_color.darkened(-shade)
+	match type:
+		"block":
+			_box(root, Vector3(B, B, B), Vector3(0, B / 2, 0), block_color, key, 1.0, _block_material(material, block_color))
+		"slab":
+			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, _block_material(material, block_color))
+		"glass_block":
+			_box(root, Vector3(B, B, B) * 0.98, Vector3(0, B / 2, 0), GLASS, key, 0.45)
+			for corner in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
+				_box(root, Vector3(0.08, B, 0.08), Vector3(corner.x * (B - 0.08) / 2, B / 2, corner.y * (B - 0.08) / 2), c.trim, "")
+		"block_stairs":
+			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, _block_material(material, block_color))
+			_box(root, Vector3(B / 2, B / 2, B), Vector3(B / 4, B * 0.75, 0), block_color, key, 1.0, _block_material(material, block_color))
+		"foundation":
+			_box(root, Vector3(T, 0.4, T), Vector3(0, -0.17, 0), c.floor, key)
+		"floor":
+			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key)
+		"wall":
+			_box(root, Vector3(T, S, WALL), Vector3(0, S / 2, 0), c.wall, key)
+			_box(root, Vector3(T, 0.25, WALL + 0.04), Vector3(0, 0.125, 0), c.trim, "")
+		"wall_window":
+			var gap := 1.4
+			var side := (T - gap) / 2
+			_box(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), c.wall, key)
+			_box(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), c.wall, key)
+			_box(root, Vector3(gap, 1.1, WALL), Vector3(0, 0.55, 0), c.wall, key)
+			_box(root, Vector3(gap, S - 2.2, WALL), Vector3(0, (S + 2.2) / 2, 0), c.wall, key)
+			_box(root, Vector3(gap, 1.1, 0.05), Vector3(0, 1.65, 0), GLASS, key, 0.45)
+			_box(root, Vector3(gap + 0.2, 0.1, WALL + 0.12), Vector3(0, 1.1, 0), c.trim, "")
+		"wall_door":
+			var gap := 1.2
+			var side := (T - gap) / 2
+			var height := 2.3
+			_box(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), c.wall, key)
+			_box(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), c.wall, key)
+			_box(root, Vector3(gap, S - height, WALL), Vector3(0, (S + height) / 2, 0), c.wall, key)
+			var hinge := Node3D.new()
+			hinge.name = "Hinge"
+			hinge.position = Vector3(-gap / 2, 0, 0)
+			root.add_child(hinge)
+			_box(hinge, Vector3(gap, height, 0.08), Vector3(gap / 2, height / 2, 0), c.trim, key)
+		"roof":
+			var prism := PrismMesh.new()
+			prism.size = Vector3(T, ROOF_RISE, T)
+			prism.left_to_right = 1.0
+			_shape(root, prism, Vector3(0, ROOF_RISE / 2, 0), c.roof, key)
+		"stairs":
+			var steps := 10
+			for i in steps:
+				var h := (i + 1) * S / steps
+				_box(root, Vector3(T / steps, h, 1.6), Vector3(-T / 2 + (i + 0.5) * T / steps, h / 2, 0), c.floor, "")
+			if key != "":
+				# One smooth ramp collider so walking up doesn't snag on every step.
+				var ramp := PrismMesh.new()
+				ramp.size = Vector3(T, S, 1.6)
+				ramp.left_to_right = 1.0
+				_add_collider(root, ramp.create_convex_shape(), Vector3(0, S / 2, 0), key)
+	return root
+
+
+static func _box(parent: Node3D, size: Vector3, center: Vector3, color: Color, key: String, alpha := 1.0, mat: Material = null) -> void:
+	var bm := BoxMesh.new()
+	bm.size = size
+	_shape(parent, bm, center, color, key, alpha, mat)
+
+
+## Toon material with a per-face pattern (brick courses, planks, cobbles) so every block reads
+## on its own. BoxMesh packs its six faces into a 3x2 UV grid; uv1_scale repeats the pattern once per face.
+static func _block_material(material: String, color: Color) -> StandardMaterial3D:
+	var cache_key := "%s_%s" % [material, color.to_html()]
+	if _block_mats.has(cache_key):
+		return _block_mats[cache_key]
+	if not _patterns.has(material):
+		_patterns[material] = ImageTexture.create_from_image(_pattern_image(material))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.albedo_texture = _patterns[material]
+	mat.uv1_scale = Vector3(3, 2, 1)
+	mat.roughness = 0.9
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_block_mats[cache_key] = mat
+	return mat
+
+
+static func _pattern_image(material: String) -> Image:
+	var px := 64
+	var img := Image.create(px, px, false, Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(material)
+	for x in px:
+		for y in px:
+			var v := rng.randf_range(0.93, 1.0)
+			img.set_pixel(x, y, Color(v, v, v))
+	var seam := Color(0.72, 0.72, 0.72)
+	match material:
+		"brick":
+			for course in 4:
+				var y0 := course * 16
+				img.fill_rect(Rect2i(0, y0, px, 2), Color.WHITE)
+				var shift := 0 if course % 2 == 0 else 16
+				for x0 in [shift, shift + 32]:
+					img.fill_rect(Rect2i(x0 % px, y0, 2, 16), Color.WHITE)
+			for x in px:
+				for y in px:
+					var c := img.get_pixel(x, y)
+					if c != Color.WHITE:
+						img.set_pixel(x, y, c * 0.86)
+			return img
+		"timber":
+			for board in 4:
+				var shade := 0.9 + 0.1 * float(board % 2)
+				for x in px:
+					for y in range(board * 16, board * 16 + 16):
+						img.set_pixel(x, y, img.get_pixel(x, y) * shade)
+				img.fill_rect(Rect2i(0, board * 16, px, 2), seam)
+				img.fill_rect(Rect2i((board * 23) % px, board * 16, 2, 16), seam)
+		_:
+			img.fill_rect(Rect2i(30, 0, 3, 34), seam)
+			img.fill_rect(Rect2i(0, 32, px, 3), seam)
+			img.fill_rect(Rect2i(42, 34, 3, 30), seam)
+	for i in px:
+		for edge in [Vector2i(i, 0), Vector2i(i, px - 1), Vector2i(0, i), Vector2i(px - 1, i)]:
+			img.set_pixelv(edge, seam)
+	return img
+
+
+static func _shape(parent: Node3D, mesh: PrimitiveMesh, center: Vector3, color: Color, key: String, alpha := 1.0, mat: Material = null) -> void:
+	mesh.material = mat if mat else Palette.toon(color, alpha)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = center
+	parent.add_child(mi)
+	if key != "":
+		_add_collider(parent, mesh.create_convex_shape(), center, key)
+
+
+static func _add_collider(parent: Node3D, shape: Shape3D, center: Vector3, key: String) -> void:
+	var body := StaticBody3D.new()
+	body.set_meta("piece_key", key)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.position = center
+	body.add_child(cs)
+	parent.add_child(body)
+
+
+func _on_added(key: String) -> void:
+	var p: Dictionary = Structures.pieces[key]
+	var node := build_piece(p.type, p.material, key)
+	node.transform = Structures.piece_transform(key, p.dir)
+	add_child(node)
+	_nodes[key] = node
+	_on_changed(key)
+
+
+func _on_removed(key: String) -> void:
+	if _nodes.has(key):
+		_nodes[key].queue_free()
+		_nodes.erase(key)
+
+
+func _on_changed(key: String) -> void:
+	var hinge: Node3D = _nodes[key].get_node_or_null("Hinge")
+	if hinge:
+		hinge.rotation_degrees.y = DOOR_OPEN_DEG if Structures.pieces[key].open else 0.0

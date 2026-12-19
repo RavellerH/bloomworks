@@ -1,0 +1,86 @@
+extends SceneTree
+## Headless test for house pieces: slot targeting, placement rules, drag rows, costs/refunds,
+## doors and save/load. Run: godot --headless --path . -s res://tests/test_structures.gd
+
+var _failures: Array[String] = []
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failures.append(what)
+
+
+func _init() -> void:
+	await process_frame  # let the Factory and Structures autoloads register
+	var factory: Node = root.get_node("Factory")
+	var s: Node = root.get_node("Structures")
+	factory.totals = {"wood": 100, "stone": 100}
+
+	# Targeting: points on the ground and on top of a wall.
+	_check(s.target("foundation", Vector3(5.0, 0.1, 1.0)) == "tile|1|0|0", "foundation targets level 0")
+	_check(s.target("floor", Vector3(5.0, 3.1, 1.0)) == "tile|1|1|0", "floor on wall tops targets level 1")
+	_check(s.target("wall", Vector3(5.0, 0.1, 0.3)) == "edge|1|0|0|0", "wall near a tile's north side")
+	_check(s.target("wall", Vector3(5.0, 0.1, 3.8)) == "edge|1|0|1|0", "south side is the next tile's north edge")
+	_check(s.target("wall", Vector3(4.2, 0.1, 2.0)) == "edge|1|0|0|1", "wall near a tile's west side")
+	_check(s.target("wall", Vector3(7.9, 3.5, 2.0)) == "edge|2|1|0|1", "east side on the second storey")
+
+	# Placement rules.
+	_check(not s.can_place("foundation", "tile|0|1|0"), "foundations only at level 0")
+	_check(not s.can_place("floor", "tile|0|0|0"), "floors only above level 0")
+	_check(not s.can_place("wall", "tile|0|0|0"), "walls only go on edges")
+
+	# Drag a 3x2 foundation pad, then a row of walls.
+	var pad: Array[String] = s.keys_between("tile|0|0|0", "tile|2|0|1")
+	_check(pad.size() == 6, "drag rectangle covers 3x2 tiles")
+	for key in pad:
+		s.build("foundation", "stone", key, 0)
+	_check(factory.totals.stone == 100 - 6 * 4, "foundations paid in stone")
+	var row: Array[String] = s.keys_between("edge|0|0|0|0", "edge|2|0|5|0")
+	_check(row.size() == 3 and row[2] == "edge|2|0|0|0", "wall drag stays on the start's line")
+	for key in row:
+		s.build("wall", "timber", key, 0)
+	_check(factory.totals.wood == 100 - 3 * 3, "walls paid in wood")
+	_check(not s.build("wall", "timber", row[0], 0), "edge already taken")
+
+	# Doors open and close; dismantle refunds.
+	_check(s.build("wall_door", "timber", "edge|0|0|2|0", 0), "build door")
+	_check(s.toggle_door("edge|0|0|2|0") and s.pieces["edge|0|0|2|0"].open, "door opens")
+	_check(not s.toggle_door(row[0]), "plain walls aren't doors")
+	var wood_before: int = factory.totals.wood
+	_check(s.dismantle(row[0]) and factory.totals.wood == wood_before + 3, "dismantle refunds")
+
+	# Can't build without materials.
+	factory.totals.wood = 0
+	_check(not s.build("roof", "timber", "tile|0|1|0", 1), "roof needs wood")
+	factory.totals.wood = 10
+	_check(s.build("roof", "timber", "tile|0|1|0", 1), "roof with wood")
+
+	# Blocks: the face you aim at picks the cell next to it; drag fills a box.
+	_check(s.target("block", Vector3(2.5, 0.1, -3.5)) == "block|2|0|-4", "block on the ground")
+	_check(s.target("block", Vector3(2.5, 1.1, -3.5)) == "block|2|1|-4", "block stacked on top")
+	var brick_wall: Array[String] = s.keys_between("block|0|0|-4", "block|3|2|-4")
+	_check(brick_wall.size() == 12, "drag a 4x3 block wall")
+	factory.totals.stone = 20
+	for key in brick_wall:
+		s.build("block", "brick", key, 0)
+	_check(factory.totals.stone == 8 and s.pieces["block|3|2|-4"].material == "brick", "bricks paid in stone")
+	_check(not s.can_place("slab", "block|0|0|-4"), "block cell already taken")
+	_check(s.build("glass_block", "timber", "block|1|1|-5", 0), "glass block")
+
+	# Save/load through JSON.
+	var count: int = s.pieces.size()
+	var json := JSON.stringify(s.to_save())
+	s.from_save({"pieces": {}})
+	_check(s.pieces.is_empty(), "from_save clears")
+	s.from_save(JSON.parse_string(json))
+	_check(s.pieces.size() == count, "pieces survive save/load")
+	_check(s.pieces["tile|0|1|0"].dir == 1 and s.pieces["tile|0|1|0"].dir is int, "dir survives as int")
+	_check(s.pieces["edge|0|0|2|0"].open == true, "door state survives")
+
+	if _failures.is_empty():
+		print("PASS")
+		quit(0)
+	else:
+		for f in _failures:
+			print("FAIL: ", f)
+		quit(1)

@@ -19,6 +19,7 @@ func _ready() -> void:
 	_make_ore_patches()
 
 	add_child(FactoryView.new())
+	add_child(StructureView.new())
 
 	player = PLAYER.new()
 	player.position = Vector3(0, 1, 6)
@@ -113,7 +114,8 @@ func _make_ground() -> void:
 func _make_ore_patches() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ORE_SEED
-	var patches := {Vector2i(-6, -4): "moonpetal", Vector2i(6, -6): "sugar_crystal"}  # herb patch, crystal bed
+	# Herb patch, crystal bed, fallen logs, stone rubble.
+	var patches := {Vector2i(-6, -4): "moonpetal", Vector2i(6, -6): "sugar_crystal", Vector2i(-8, 6): "wood", Vector2i(9, 5): "stone"}
 	for center in patches:
 		for x in range(-1, 2):
 			for y in range(-1, 2):
@@ -141,6 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func save_game() -> void:
 	var data := {
 		"factory": Factory.to_save(),
+		"structures": Structures.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
@@ -161,13 +164,14 @@ func load_game() -> void:
 		build.say("Save file is damaged")
 		return
 	Factory.from_save(data.factory)
+	Structures.from_save(data.get("structures", {"pieces": {}}))
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
 	player.apply_outfit(int(data.player.outfit))
 	for i in mini(data.hotbar.size(), build.HOTBAR_SIZE):
 		var id: String = data.hotbar[i]
-		build.hotbar[i] = id if Factory.MACHINES.has(id) else ""
+		build.hotbar[i] = id if build.is_tool(id) else ""
 	build.set_tool("")
 	build.say("Loaded")
 
@@ -190,14 +194,21 @@ func _make_hud() -> void:
 
 func _process(_delta: float) -> void:
 	var t: String = build.tool
-	var tool_name: String = Factory.MACHINES[t].name if t != "" else "(none)"
+	var tool_name: String = build.name_of(t) if t != "" else "(none)"
+	if build.is_piece(t):
+		tool_name += " (%s)" % Structures.MATERIALS[build.material].name
 	var stored := ""
 	for id in Factory.totals:
 		if Factory.totals[id] > 0:
 			stored += "\n  %s: %d" % [Factory.ITEMS[id].name, Factory.totals[id]]
-	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E gather\nV view · C outfit · F broom (Space/Ctrl up/down) · F5 save · F9 load" % [
+	var looking := ""
+	if build.aimed_object.begins_with("cell|") and Factory.machines.has(build.aimed_cell):
+		var c: Vector2i = build.aimed_cell
+		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
+	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build (drag for rows) · RMB dismantle · E gather/door · T material\nV view · C outfit · F broom (Space/Ctrl up/down) · F5 save · F9 load" % [
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",
 		stored if stored != "" else " (empty)",
+		looking,
 		build.message,
 	]

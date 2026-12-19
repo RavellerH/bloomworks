@@ -202,11 +202,14 @@ Each milestone ends with something playable. Check items off as they land.
 - **Done when:** you can open a menu, pick a machine, build a line, quit, reload and find it still running.
 
 ### M2: House building
-- [ ] Snap system (sockets on foundation edges and tops, wall tops, roof edges)
-- [ ] Foundations (stack and snap), floors, walls (plain/window/door), pitched roof, stairs
-- [ ] Opening doors
-- [ ] Drag-to-place rows of foundations and walls
-- [ ] 2 material sets (timber, stone)
+- [x] Snap system (4 m tile / edge / storey slots)
+- [x] Foundations, floors, walls (plain/window/door), pitched roof, stairs
+- [x] Opening doors
+- [x] Drag-to-place rows of foundations and walls
+- [x] Material sets (timber, stone, brick)
+- [x] Block-by-block building: 1 m block, slab, glass block, block stairs; aim at a face to stack, drag to fill a box
+- [x] Blender machine models (gatherer, ribbon, cauldron, chest) with live "input → output %" labels
+- [ ] Upstairs verified in play; more block shapes (corner, arch, half-wall)
 - **Done when:** you can build a two-room cottage with a door, windows, a roof and an upstairs.
 
 ### M3: Furniture and decorating
@@ -293,7 +296,7 @@ textures at 1K (CLAUDE.md budget).
 ## 6. Decisions to make
 1. **Structure grid size.** Satisfactory uses 8 m foundations. A 4 m foundation (2×2 factory
    cells) feels better for a cozy house and still lines up with machines. *Recommended: 4 m.*
-2. **Wall height.** 4 m (one foundation) per floor, so stacked floors and ribbon lifts line up.
+2. **Wall height.** 3 m per storey; blocks are 1 m, so 4 blocks span a tile and 3 stack to a storey.
 3. **Machines indoors?** Yes. Machines snap to the factory grid on any foundation, so the
    workshop can be inside the house.
 4. **NPC art style.** CC0 VRMs come from many artists and won't all match the witch. Either keep

@@ -14,6 +14,8 @@ const ITEMS := {
 	"moon_potion": {"name": "Moon Potion", "color": Color("7b5cff")},
 	"sugar_crystal": {"name": "Sugar Crystal", "color": Color("ffd1e6")},
 	"sweet_elixir": {"name": "Sweet Elixir", "color": Color("ff4f97")},
+	"wood": {"name": "Timber", "color": Color("c98b5a")},
+	"stone": {"name": "Stone", "color": Color("b9b4c9")},
 }
 
 ## Machines run on magic: no power grid, ever.
@@ -31,8 +33,8 @@ const MACHINES := {
 	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a")},
 }
 
-## A new game starts with enough for a gatherer and a few ribbons.
-const STARTING_ITEMS := {"moonpetal": 12}
+## A new game starts with enough for a gatherer, a few ribbons and a first little room.
+const STARTING_ITEMS := {"moonpetal": 12, "wood": 24, "stone": 16}
 const SAVE_VERSION := 1
 
 var machines: Dictionary = {}   # Vector2i -> Dictionary
@@ -77,33 +79,45 @@ func remove(cell: Vector2i) -> bool:
 	return true
 
 
+## Item id -> how many more the stash needs to cover `cost`.
+func missing(cost: Dictionary) -> Dictionary:
+	var short := {}
+	for id in cost:
+		var n: int = cost[id] - totals.get(id, 0)
+		if n > 0:
+			short[id] = n
+	return short
+
+
+func can_pay(cost: Dictionary) -> bool:
+	return missing(cost).is_empty()
+
+
+func pay(cost: Dictionary) -> void:
+	for id in cost:
+		totals[id] -= cost[id]
+	storage_changed.emit(totals)
+
+
+func refund(cost: Dictionary) -> void:
+	for id in cost:
+		totals[id] = totals.get(id, 0) + cost[id]
+	storage_changed.emit(totals)
+
+
 func can_afford(type: String) -> bool:
-	var cost: Dictionary = MACHINES[type].cost
-	for id in cost:
-		if totals.get(id, 0) < cost[id]:
-			return false
-	return true
+	return can_pay(MACHINES[type].cost)
 
 
-## Item id -> how many more the stash needs before `type` can be built.
 func missing_for(type: String) -> Dictionary:
-	var missing := {}
-	var cost: Dictionary = MACHINES[type].cost
-	for id in cost:
-		var short: int = cost[id] - totals.get(id, 0)
-		if short > 0:
-			missing[id] = short
-	return missing
+	return missing(MACHINES[type].cost)
 
 
 ## Places a machine and takes its cost from the stash.
 func build(type: String, cell: Vector2i, dir: int) -> bool:
 	if not MACHINES.has(type) or not can_afford(type) or not place(type, cell, dir):
 		return false
-	var cost: Dictionary = MACHINES[type].cost
-	for id in cost:
-		totals[id] -= cost[id]
-	storage_changed.emit(totals)
+	pay(MACHINES[type].cost)
 	return true
 
 
@@ -112,14 +126,12 @@ func dismantle(cell: Vector2i) -> bool:
 	if not machines.has(cell):
 		return false
 	var m: Dictionary = machines[cell]
-	var cost: Dictionary = MACHINES[m.type].cost
-	for id in cost:
-		totals[id] = totals.get(id, 0) + cost[id]
+	var back: Dictionary = MACHINES[m.type].cost.duplicate()
 	for held in [m.item, m.input, m.output]:
 		if held != "":
-			totals[held] = totals.get(held, 0) + 1
+			back[held] = back.get(held, 0) + 1
 	remove(cell)
-	storage_changed.emit(totals)
+	refund(back)
 	return true
 
 
