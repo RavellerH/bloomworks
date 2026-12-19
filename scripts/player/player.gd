@@ -5,6 +5,7 @@ extends CharacterBody3D
 signal outfit_changed(outfit_name: String)
 
 const BODY := preload("res://assets/characters/witch.vrm")
+const HAT := preload("res://assets/characters/witch_hat.glb")
 ## Quaternius Universal Animation Library (CC0), retargeted to the humanoid profile on import.
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
 const BLEND := 0.2
@@ -43,7 +44,8 @@ var _pitch: Node3D
 var _arm: SpringArm3D
 var camera: Camera3D
 var _model: Node3D
-var _hat: Array[MeshInstance3D] = []
+var _hat_felt: Array[MeshInstance3D] = []
+var _hat_band: MeshInstance3D
 var _tints: Dictionary = {}  # slot name -> Array of [ShaderMaterial, base Color, shade Color]
 var _broom: Node3D
 var _anim: AnimationPlayer
@@ -105,18 +107,13 @@ func _build_body() -> void:
 				_tints[slot] = []
 			_tints[slot].append([mat, mat.get_shader_parameter("_Color"), mat.get_shader_parameter("_ShadeColor")])
 
-	# Witch hat rides the head bone so it follows any future animation.
-	var hat := Node3D.new()
-	hat.position = Vector3(0, 0.2, 0)
-	hat.rotation_degrees.x = -12.0  # cute droop (backwards; the body is turned around)
-	hat.scale = Vector3.ONE * 0.55
+	# Witch hat (tools/blender/make_witch_hat.py) rides the head bone.
+	var hat: Node3D = HAT.instantiate()
+	hat.position = Vector3(0, 0.15, 0.0)
+	hat.rotation_degrees.x = -12.0  # tilted back so the brim clears her eyes (the body is turned around)
 	body.get_node("GeneralSkeleton/Head").add_child(hat)
-	for part in [[_cyl(0.48, 0.48, 0.04), Vector3.ZERO], [_cyl(0.0, 0.3, 0.7), Vector3(0, 0.35, -0.05)]]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = part[0]
-		mi.position = part[1]
-		hat.add_child(mi)
-		_hat.append(mi)
+	_hat_felt = [hat.get_node("Crown"), hat.get_node("Brim")]
+	_hat_band = hat.get_node("Band")
 
 	# Broom (shown while flying): handle + bristles.
 	_broom = Node3D.new()
@@ -126,14 +123,6 @@ func _build_body() -> void:
 	_broom.position = Vector3(0, 0.47, 0.2)  # under her thighs in the Sitting_Idle pose
 	_broom.visible = false
 	_model.add_child(_broom)
-
-
-func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = top
-	m.bottom_radius = bottom
-	m.height = h
-	return m
 
 
 func _slot_for(material_name: String) -> String:
@@ -150,8 +139,9 @@ func apply_outfit(i: int) -> void:
 		for entry in _tints[slot]:
 			entry[0].set_shader_parameter("_Color", entry[1] * o[slot])
 			entry[0].set_shader_parameter("_ShadeColor", entry[2] * o[slot])
-	for mi in _hat:
+	for mi in _hat_felt:
 		mi.material_override = Palette.toon(o.hat)
+	_hat_band.material_override = Palette.toon(o.hat.darkened(0.5))
 	outfit_changed.emit(o.name)
 
 
