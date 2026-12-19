@@ -1,0 +1,11 @@
+Townsfolk bodies: VRoid Studio sample models by pixiv, released under CC0 1.0.
+Each file's embedded VRM metadata reads licenseName "CC0", commercial use "Allow".
+Source mirror: https://github.com/madjin/vrm-samples (vroid/beta)
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Sendagaya_Shibu.vrm    -> Pim Bramblecake (baker)
+Victoria_Rubin.vrm     -> Odile Thimbleworth (tailor)
+Sakurada_Fumiriya.vrm  -> Marlow Finch (merchant)
+Vita.vrm               -> Vesper Vale (guildmaster)
+Sendagaya_Shino.vrm    -> Wren Pepperpot (milliner)
+Vivi.vrm               -> Juniper Moss (gardener)

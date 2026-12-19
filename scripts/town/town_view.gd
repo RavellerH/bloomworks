@@ -181,6 +181,9 @@ func _build_trees() -> void:
 		var p := Town.PLAZA + Vector3(cos(a) * r, 0, sin(a) * r)
 		if absf(p.x) < 4.0 and p.z > Town.PLAZA.z:
 			continue  # keep the lane clear
+		p.y = Island.height(p.x, p.z)
+		if p.y < Island.SEA_LEVEL + 0.5:
+			continue
 		placed += 1
 		var h := rng.randf_range(2.2, 3.4)
 		add_child(Palette.cyl(0.18, 0.26, h, Color("8a5a3c"), p + Vector3(0, h / 2.0, 0)))

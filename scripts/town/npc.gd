@@ -1,10 +1,10 @@
 extends CharacterBody3D
-## A townsperson: the shared VRoid body tinted with their outfit, their role hat from
+## A townsperson: their own CC0 VRoid body (optionally recoloured), their role hat from
 ## tools/blender/make_npc_hats.py, and a walk between the places on their Town schedule.
 
-const BODY := preload("res://assets/characters/witch.vrm")
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
-const MATERIAL_SLOTS := {"N00_007_01_Tops": "top", "N00_002_03_Tops": "bottom", "Shoes": "shoes"}
+## VRoid material name fragments -> outfit slot.
+const MATERIAL_SLOTS := {"Tops": "top", "Bottoms": "bottom", "Shoes": "shoes"}
 const WALK_SPEED := 1.7
 const ARRIVE := 0.25
 const GRAVITY := 14.0
@@ -40,9 +40,8 @@ func _ready() -> void:
 	add_child(col)
 
 	_model = Node3D.new()
-	_model.scale = Vector3.ONE * data.height
 	add_child(_model)
-	var body: Node3D = BODY.instantiate()
+	var body: Node3D = load("res://assets/characters/npcs/%s.vrm" % data.body).instantiate()
 	body.rotation.y = PI  # VRM faces +Z; our forward is -Z
 	_model.add_child(body)
 	_anim = body.get_node("AnimationPlayer")
@@ -51,7 +50,7 @@ func _ready() -> void:
 	for mi in skel.find_children("*", "MeshInstance3D", false, false):
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s) as ShaderMaterial
-			if mat == null:
+			if mat == null or not data.has("outfit"):
 				continue
 			for fragment in MATERIAL_SLOTS:
 				if fragment in mat.resource_name:
@@ -72,7 +71,7 @@ func _ready() -> void:
 
 	var label := Label3D.new()
 	label.text = "%s\n%s" % [data.name, data.role]
-	label.position.y = 2.05 * data.height
+	label.position.y = 2.0
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.pixel_size = 0.003
 	label.font_size = 36

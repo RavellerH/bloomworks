@@ -111,8 +111,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact()
 
 
+## Machines and foundations sit at y = 0, so they need the flat meadow, lane or town ground.
+## Blocks and other pieces go anywhere, hills included.
+static func needs_flat(id: String) -> bool:
+	return Factory.MACHINES.has(id) or id == "foundation"
+
+
+static func is_flat(p: Vector3) -> bool:
+	return absf(Island.height(p.x, p.z)) < 0.25
+
+
 func _try_build_machine() -> void:
 	if not Factory.can_place(tool, aimed_cell):
+		return
+	if not is_flat(Factory.cell_to_world(aimed_cell)):
+		say("Machines need flat ground")
 		return
 	if _say_missing(cost_of(tool)):
 		return
@@ -123,6 +136,9 @@ func _build_pieces(keys: Array[String]) -> void:
 	var built := 0
 	for key in keys:
 		if not Structures.can_place(tool, key):
+			continue
+		if needs_flat(tool) and not is_flat(Structures.piece_transform(key, 0).origin):
+			say("Foundations need flat ground")
 			continue
 		if _say_missing(cost_of(tool)):
 			break
@@ -208,9 +224,10 @@ func _process(delta: float) -> void:
 	if is_piece(tool):
 		_ghost.transform = Structures.piece_transform(aimed_slot, dir)
 		ok = Structures.can_place(tool, aimed_slot) and Factory.can_pay(cost_of(tool))
+		ok = ok and (not needs_flat(tool) or is_flat(_ghost.transform.origin))
 	else:
 		_ghost.position = Factory.cell_to_world(aimed_cell) + Vector3(0, 0.02, 0)
 		_ghost.rotation.y = FactoryView.dir_to_yaw(dir)
-		ok = Factory.can_place(tool, aimed_cell) and Factory.can_afford(tool)
+		ok = Factory.can_place(tool, aimed_cell) and Factory.can_afford(tool) and is_flat(_ghost.position)
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = _ghost_ok if ok else _ghost_bad

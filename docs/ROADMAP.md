@@ -228,7 +228,9 @@ Each milestone ends with something playable. Check items off as they land.
 - **Done when:** a two-floor factory turns raw resources into furniture parts.
 
 ### M5: The world
-- [ ] Terrain (Terrain3D if it runs on Godot 4.8) and a starter island
+- [x] Terrain3D 1.1 island generated from `Island.height`: flat meadow/lane/town, terraced hills,
+      north-west mountains, lake, sea; slope-blended grass and rock; ~260 trees
+- [ ] Machines and foundations on hills (today they need the flat zones; blocks go anywhere)
 - [ ] Nature assets (Quaternius Stylized Nature MegaKit / KayKit Forest, both CC0)
 - [ ] Resource biomes: meadow (herbs), crystal cliffs, cloud peaks, shady forest, ponds
 - [ ] Day/night cycle (Moon Potions glow at night)
@@ -247,8 +249,7 @@ Each milestone ends with something playable. Check items off as they land.
       hat shop, guild hall, 6 houses (built from the house pieces)
 - [x] NPC framework: day clock (20-min day), schedules, door-aware routes, walk/idle/talk/sit/kneel
 - [x] 6 named NPCs with role hats (Blender), outfits, dialogue lines and once-a-day friendship
-- [ ] Unique faces and hair: export each named NPC from VRoid (today they share the witch body)
-- [ ] Town on its own island (needs M5 terrain)
+- [x] Unique bodies: 6 CC0 VRoid sample models (assets/characters/npcs/LICENSE.txt)
 - [ ] Market: sell goods for coins; tailor and hat shop sell outfit pieces
 - [ ] Request quests and friendship levels with rewards
 - [ ] NPCs comment on your outfit

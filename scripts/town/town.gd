@@ -35,46 +35,44 @@ const STALLS: Array[Vector3] = [Vector3(-7, 0, -86), Vector3(7, 0, -86), Vector3
 const CAFE_TABLES: Array[Vector3] = [Vector3(-16, 0, -89), Vector3(-10.5, 0, -90)]
 const FLOWER_BEDS: Array[Vector3] = [Vector3(-6, 0, -94), Vector3(6, 0, -94)]
 
-## schedule: [from hour, place, activity]; activity is idle, talk, sit or kneel.
+## body: a CC0 VRoid sample (assets/characters/npcs/LICENSE.txt). outfit (optional) recolours its
+## tops, bottoms and shoes. schedule: [from hour, place, activity]; activity is idle, talk, sit or kneel.
 const NPCS := {
 	"pim": {
-		"name": "Pim Bramblecake", "role": "Baker", "home": "house1", "hat": "toque", "height": 1.0,
+		"name": "Pim Bramblecake", "role": "Baker", "home": "house1", "hat": "toque", "body": "Sendagaya_Shibu",
 		"outfit": {"top": Color("fffaf0"), "bottom": Color("ffb38a"), "shoes": Color("6b4f3f")},
 		"schedule": [[0, "inside:house1", "idle"], [6, "front:cafe", "talk"], [12, "seat:0", "sit"], [13, "front:cafe", "talk"], [19, "plaza:0", "idle"], [21, "inside:house1", "idle"]],
 		"likes": "sweet_elixir",
 		"lines": ["Moonberry buns come out of the oven at dawn. Come early!", "If you ever brew Sweet Elixir, my café could use a few bottles.", "The fountain hums after dark. Have you heard it?"],
 	},
 	"odile": {
-		"name": "Odile Thimbleworth", "role": "Tailor", "home": "house2", "hat": "beret", "height": 0.95, "fashion": true,
-		"outfit": {"top": Color("2b2238"), "bottom": Color("c2185b"), "shoes": Color("1f1b3a")},
+		"name": "Odile Thimbleworth", "role": "Tailor", "home": "house2", "hat": "beret", "body": "Victoria_Rubin", "fashion": true,
 		"schedule": [[0, "inside:house2", "idle"], [8, "front:tailor", "talk"], [12, "seat:1", "sit"], [13, "front:tailor", "talk"], [18, "plaza:2", "idle"], [21, "inside:house2", "idle"]],
 		"likes": "moon_potion",
 		"lines": ["Bring me cloth spun from cloud cotton and I'll make you something wonderful.", "A good hem is like a good spell. Nobody notices until it fails.", "I'm planning a whole collection in moonlit blue."],
 	},
 	"marlow": {
-		"name": "Marlow Finch", "role": "Merchant", "home": "house3", "hat": "straw_hat", "height": 1.05,
+		"name": "Marlow Finch", "role": "Merchant", "home": "house3", "hat": "straw_hat", "body": "Sakurada_Fumiriya",
 		"outfit": {"top": Color("9cc07a"), "bottom": Color("6b4f3f"), "shoes": Color("3a2f2a")},
 		"schedule": [[0, "inside:house3", "idle"], [7, "stall:0", "talk"], [12, "stall:1", "talk"], [15, "stall:0", "talk"], [19, "seat:2", "sit"], [22, "inside:house3", "idle"]],
 		"likes": "sugar_crystal",
 		"lines": ["Potions sell well on market day. Bring me a crate sometime!", "I trade with three islands, and this one has the best sunsets.", "A Sugar Crystal that size? You've been busy."],
 	},
-	"ambrose": {
-		"name": "Ambrose Vale", "role": "Guildmaster", "home": "house4", "hat": "top_hat", "height": 1.06,
-		"outfit": {"top": Color("3a2f66"), "bottom": Color("2b2238"), "shoes": Color("1f1b3a")},
+	"vesper": {
+		"name": "Vesper Vale", "role": "Guildmaster", "home": "house4", "hat": "top_hat", "body": "Vita",
 		"schedule": [[0, "inside:house4", "idle"], [9, "front:guild", "idle"], [12, "seat:3", "sit"], [14, "plaza:4", "idle"], [16, "front:guild", "idle"], [20, "inside:house4", "idle"]],
 		"likes": "moon_potion",
 		"lines": ["The guild posts requests on the board. Your workshop could take a few.", "One day we'll light the old clock tower again.", "A town grows when its makers do."],
 	},
 	"wren": {
-		"name": "Wren Pepperpot", "role": "Milliner", "home": "house5", "hat": "bonnet", "height": 0.92, "fashion": true,
+		"name": "Wren Pepperpot", "role": "Milliner", "home": "house5", "hat": "bonnet", "body": "Sendagaya_Shino", "fashion": true,
 		"outfit": {"top": Color("ffd1e6"), "bottom": Color("fff4c2"), "shoes": Color("c2185b")},
 		"schedule": [[0, "inside:house5", "idle"], [8, "front:hats", "talk"], [12, "plaza:6", "idle"], [13, "front:hats", "talk"], [18, "plaza:5", "idle"], [21, "inside:house5", "idle"]],
 		"likes": "sweet_elixir",
 		"lines": ["A hat is a promise of what kind of day you'll have.", "Ribbons, feathers, little moons. I could trim a hat for you!", "My bonnets sell out every spring."],
 	},
 	"juniper": {
-		"name": "Juniper Moss", "role": "Gardener", "home": "house6", "hat": "flower_crown", "height": 0.97,
-		"outfit": {"top": Color("f4ecd6"), "bottom": Color("7fcf6a"), "shoes": Color("6b4f3f")},
+		"name": "Juniper Moss", "role": "Gardener", "home": "house6", "hat": "flower_crown", "body": "Vivi",
 		"schedule": [[0, "inside:house6", "idle"], [6, "garden:0", "kneel"], [10, "garden:1", "kneel"], [12, "plaza:7", "idle"], [14, "garden:0", "kneel"], [18, "seat:3", "sit"], [20, "inside:house6", "idle"]],
 		"likes": "moonpetal",
 		"lines": ["Moonpetals open wider when someone hums to them.", "These beds need more colour. Maybe crystals as edging?", "Every seed is a tiny bit of hope."],

@@ -16,7 +16,7 @@ var _outfit_name := ""
 
 func _ready() -> void:
 	_make_environment()
-	_make_ground()
+	add_child(WorldTerrain.new())
 	_make_ore_patches()
 
 	add_child(FactoryView.new())
@@ -103,20 +103,6 @@ func _make_environment() -> void:
 	sun.light_energy = 0.55
 	sun.shadow_enabled = true
 	add_child(sun)
-
-
-func _make_ground() -> void:
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	shape.shape = WorldBoundaryShape3D.new()
-	body.add_child(shape)
-	var mi := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(400, 400)
-	plane.material = Palette.toon(Color("bfe8a8"))
-	mi.mesh = plane
-	body.add_child(mi)
-	add_child(body)
 
 
 func _make_ore_patches() -> void:
