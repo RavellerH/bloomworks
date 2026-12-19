@@ -15,8 +15,7 @@ The loop: **gather → automate → craft decor and outfits → build and decora
 - [x] Build tool: aim from the screen center, ghost preview, rotate, place, remove
 - [x] VRoid witch as the player: animations (idle, jog, sprint, jump, broom sit), skirt fix, Blender hat
 - [x] First and third person, broom flight, outfit tinting
-- [ ] **Limits to fix first:** building only aims at the flat ground plane (y = 0), there are only
-  4 buildables hard-coded in `build_system.gd`, nothing costs anything, and there's no save/load.
+- [x] Build menu, hotbar, costs, dismantle refunds, hand-gathering, save/load (M1)
 
 ---
 
@@ -147,6 +146,25 @@ find in chests while exploring.
 
 **Photo mode:** free camera, poses (from the animation pack), filters and frames.
 
+### 2.10 Workshop-sim mechanics (genre inspiration: My Time at Sandrock and similar)
+We borrow the genre's **mechanics**, not any game's world, characters, art or look. Bloomworks keeps
+its own witch island, town and cast.
+
+| Mechanic | Bloomworks version |
+|---|---|
+| Commission board | **Request Board** in the guild hall: timed orders from townsfolk, pay coins, friendship and reputation |
+| Workshop ranking | **Coven Rank**: completed requests raise your workshop's rank, which unlocks bigger requests and town projects |
+| Assembly station | **Enchanting Altar** doubles as a big-build station: multi-part projects (a bridge, a ferry, a clock) are built part by part, then assembled |
+| Hand crafting stations | Early game: a Workbench and Mortar & Pestle you operate by hand, before you automate the same recipes |
+| Ruins and relics | **Old ruins** on outer islands: dig with a wand for scrap, lost recipes and relic decor to restore at the Library |
+| Relationships | Friendship levels, gifts, and the town reacting to your projects and your outfits |
+| Festivals | Seasonal events in the town square: lantern night, harvest fair, fashion contest |
+| House and yard | Expandable cottage plus a fenced yard where workshop machines live (fits M2/M3 house building) |
+
+**Art direction:** warm, saturated and soft. Stylized toon shading, chunky friendly props, bright
+daylight with golden-hour light, readable silhouettes. Our own palette (lavender, mint, peach, cream)
+from `Palette`, not a copy of any one game.
+
 ---
 
 ## 3. Systems to build (the technical work)
@@ -175,12 +193,12 @@ find in chests while exploring.
 
 Each milestone ends with something playable. Check items off as they land.
 
-### M1: Building foundations (the base everything else needs)
-- [ ] `BUILDABLES` data table; move the 4 existing machines into it
-- [ ] Physics raycast aiming (build on any surface, not just y = 0)
-- [ ] Build menu UI with categories and a hotbar
-- [ ] Player inventory and build costs; dismantle refunds
-- [ ] Save/load (F5/F9)
+### M1: Building foundations (the base everything else needs) ✅
+- [x] Machine data carries category and cost; build menu and hotbar read from it
+- [x] Physics raycast aiming (machines have colliders; ribbons stay walk-through)
+- [x] Build menu UI (Tab) with categories, costs, hover + 1-9 to fill the hotbar
+- [x] Stash-based costs (chests and hand-gathering with E feed it); full refund on dismantle
+- [x] Save/load (F5/F9) to `user://bloomworks_save.json`; ore patches use a fixed seed so saves line up
 - **Done when:** you can open a menu, pick a machine, build a line, quit, reload and find it still running.
 
 ### M2: House building

@@ -2,6 +2,10 @@ class_name FactoryView
 extends Node3D
 ## Draws machines (one node each) and belt items (one MultiMesh per item type).
 
+## Solid machines get a collider so the player bumps into them and the build ray can aim at them.
+## Ribbons stay walk-through.
+const COLLIDER_HEIGHT := {"gatherer": 1.85, "cauldron": 1.1, "chest": 1.25}
+
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
 
@@ -57,6 +61,15 @@ func _on_added(cell: Vector2i) -> void:
 	var node := build_machine_mesh(m.type)
 	node.position = Factory.cell_to_world(cell)
 	node.rotation.y = dir_to_yaw(m.dir)
+	if COLLIDER_HEIGHT.has(m.type):
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(Factory.CELL * 0.85, COLLIDER_HEIGHT[m.type], Factory.CELL * 0.85)
+		shape.shape = box
+		shape.position.y = COLLIDER_HEIGHT[m.type] * 0.5
+		body.add_child(shape)
+		node.add_child(body)
 	add_child(node)
 	_machine_nodes[cell] = node
 

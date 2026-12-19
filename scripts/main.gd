@@ -3,6 +3,9 @@ extends Node3D
 
 const PLAYER := preload("res://scripts/player/player.gd")
 const BUILD := preload("res://scripts/build/build_system.gd")
+const BUILD_UI := preload("res://scripts/ui/build_ui.gd")
+const SAVE_PATH := "user://bloomworks_save.json"
+const ORE_SEED := 7  # fixed, so source nodes sit in the same cells every run and saves line up
 
 var player: CharacterBody3D
 var build: Node3D
@@ -24,9 +27,16 @@ func _ready() -> void:
 
 	build = BUILD.new()
 	build.camera = player.camera
+	build.player = player
 	add_child(build)
 
+	for id in Factory.STARTING_ITEMS:
+		Factory.add_items(id, Factory.STARTING_ITEMS[id])
+
 	_make_hud()
+	var ui := BUILD_UI.new()
+	ui.build = build
+	add_child(ui)
 	_outfit_name = player.OUTFITS[player.outfit_index].name
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
@@ -101,22 +111,65 @@ func _make_ground() -> void:
 
 
 func _make_ore_patches() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ORE_SEED
 	var patches := {Vector2i(-6, -4): "moonpetal", Vector2i(6, -6): "sugar_crystal"}  # herb patch, crystal bed
 	for center in patches:
 		for x in range(-1, 2):
 			for y in range(-1, 2):
-				if absi(x) + absi(y) == 2 and randf() < 0.5:
+				if absi(x) + absi(y) == 2 and rng.randf() < 0.5:
 					continue
 				var cell: Vector2i = center + Vector2i(x, y)
 				Factory.source_nodes[cell] = patches[center]
 				var rock := Palette.box(Vector3(1.6, 0.25, 1.6), Factory.ITEMS[patches[center]].color)
 				rock.position = Factory.cell_to_world(cell) + Vector3(0, 0.12, 0)
-				rock.rotation.y = randf() * 0.4
+				rock.rotation.y = rng.randf() * 0.4
 				add_child(rock)
 				# Little glowing sprouts/crystals so source nodes read as magical.
 				for k in 3:
-					var bud := Palette.cyl(0.0, 0.12, 0.45, Factory.ITEMS[patches[center]].color, Vector3(randf_range(-0.5, 0.5), 0.45, randf_range(-0.5, 0.5)), true)
+					var bud := Palette.cyl(0.0, 0.12, 0.45, Factory.ITEMS[patches[center]].color, Vector3(rng.randf_range(-0.5, 0.5), 0.45, rng.randf_range(-0.5, 0.5)), true)
 					rock.add_child(bud)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("quick_save"):
+		save_game()
+	elif event.is_action_pressed("quick_load"):
+		load_game()
+
+
+func save_game() -> void:
+	var data := {
+		"factory": Factory.to_save(),
+		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
+		"hotbar": build.hotbar,
+	}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file == null:
+		build.say("Couldn't save: %s" % error_string(FileAccess.get_open_error()))
+		return
+	file.store_string(JSON.stringify(data, "\t"))
+	build.say("Saved")
+
+
+func load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		build.say("No save yet (F5 to save)")
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if not data is Dictionary or not data.has("factory"):
+		build.say("Save file is damaged")
+		return
+	Factory.from_save(data.factory)
+	var p: Array = data.player.position
+	player.position = Vector3(p[0], p[1], p[2])
+	player.velocity = Vector3.ZERO
+	player.apply_outfit(int(data.player.outfit))
+	for i in mini(data.hotbar.size(), build.HOTBAR_SIZE):
+		var id: String = data.hotbar[i]
+		build.hotbar[i] = id if Factory.MACHINES.has(id) else ""
+	build.set_tool("")
+	build.say("Loaded")
 
 
 func _make_hud() -> void:
@@ -140,9 +193,11 @@ func _process(_delta: float) -> void:
 	var tool_name: String = Factory.MACHINES[t].name if t != "" else "(none)"
 	var stored := ""
 	for id in Factory.totals:
-		stored += "\n  %s: %d" % [Factory.ITEMS[id].name, Factory.totals[id]]
-	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nChest:%s\n\n1-4 tools · Q put away · R rotate · LMB/RMB place/remove · V view · C outfit · F broom (Space/Ctrl up/down)" % [
+		if Factory.totals[id] > 0:
+			stored += "\n  %s: %d" % [Factory.ITEMS[id].name, Factory.totals[id]]
+	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E gather\nV view · C outfit · F broom (Space/Ctrl up/down) · F5 save · F9 load" % [
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",
 		stored if stored != "" else " (empty)",
+		build.message,
 	]

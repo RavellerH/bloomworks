@@ -21,16 +21,23 @@ const RECIPES := {
 	"cauldron": {"moonpetal": "moon_potion", "sugar_crystal": "sweet_elixir"},
 }
 
+## Build menu order. Every machine names one of these as its category.
+const CATEGORIES := ["gathering", "logistics", "processing", "storage"]
+
 const MACHINES := {
-	"ribbon": {"name": "Floating Ribbon", "speed": 1.5, "color": Color("fff0f6")},
-	"gatherer": {"name": "Sprout Gatherer", "interval": 2.0, "color": Color("b9e4a0")},
-	"cauldron": {"name": "Bubbling Cauldron", "time": 3.0, "color": Color("5b4b8a")},
-	"chest": {"name": "Witch's Chest", "color": Color("c98b5a")},
+	"gatherer": {"name": "Sprout Gatherer", "category": "gathering", "cost": {"moonpetal": 5}, "interval": 2.0, "color": Color("b9e4a0")},
+	"ribbon": {"name": "Floating Ribbon", "category": "logistics", "cost": {"moonpetal": 1}, "speed": 1.5, "color": Color("fff0f6")},
+	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "time": 3.0, "color": Color("5b4b8a")},
+	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a")},
 }
+
+## A new game starts with enough for a gatherer and a few ribbons.
+const STARTING_ITEMS := {"moonpetal": 12}
+const SAVE_VERSION := 1
 
 var machines: Dictionary = {}   # Vector2i -> Dictionary
 var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal beds)
-var totals: Dictionary = {}     # item id -> count stored
+var totals: Dictionary = {}     # item id -> count in the witch's stash (chests + hand-gathered)
 
 
 
@@ -68,6 +75,94 @@ func remove(cell: Vector2i) -> bool:
 		return false
 	machine_removed.emit(cell)
 	return true
+
+
+func can_afford(type: String) -> bool:
+	var cost: Dictionary = MACHINES[type].cost
+	for id in cost:
+		if totals.get(id, 0) < cost[id]:
+			return false
+	return true
+
+
+## Item id -> how many more the stash needs before `type` can be built.
+func missing_for(type: String) -> Dictionary:
+	var missing := {}
+	var cost: Dictionary = MACHINES[type].cost
+	for id in cost:
+		var short: int = cost[id] - totals.get(id, 0)
+		if short > 0:
+			missing[id] = short
+	return missing
+
+
+## Places a machine and takes its cost from the stash.
+func build(type: String, cell: Vector2i, dir: int) -> bool:
+	if not MACHINES.has(type) or not can_afford(type) or not place(type, cell, dir):
+		return false
+	var cost: Dictionary = MACHINES[type].cost
+	for id in cost:
+		totals[id] -= cost[id]
+	storage_changed.emit(totals)
+	return true
+
+
+## Removes a machine, refunding its full cost plus any items it was holding.
+func dismantle(cell: Vector2i) -> bool:
+	if not machines.has(cell):
+		return false
+	var m: Dictionary = machines[cell]
+	var cost: Dictionary = MACHINES[m.type].cost
+	for id in cost:
+		totals[id] = totals.get(id, 0) + cost[id]
+	for held in [m.item, m.input, m.output]:
+		if held != "":
+			totals[held] = totals.get(held, 0) + 1
+	remove(cell)
+	storage_changed.emit(totals)
+	return true
+
+
+## Hand-gathering: pick one item from an unbuilt source node.
+func gather(cell: Vector2i) -> String:
+	if not source_nodes.has(cell) or machines.has(cell):
+		return ""
+	var id: String = source_nodes[cell]
+	add_items(id, 1)
+	return id
+
+
+func add_items(id: String, count: int) -> void:
+	totals[id] = totals.get(id, 0) + count
+	storage_changed.emit(totals)
+
+
+func to_save() -> Dictionary:
+	var list := []
+	for cell in machines:
+		var m: Dictionary = machines[cell].duplicate()
+		m.x = cell.x
+		m.y = cell.y
+		list.append(m)
+	return {"version": SAVE_VERSION, "machines": list, "totals": totals.duplicate()}
+
+
+## Replaces the whole factory with a saved one. JSON turns ints into floats, so cast back.
+func from_save(data: Dictionary) -> void:
+	for cell in machines.keys():
+		remove(cell)
+	totals = {}
+	for id in data.totals:
+		totals[id] = int(data.totals[id])
+	for saved in data.machines:
+		var m: Dictionary = saved.duplicate()
+		var cell := Vector2i(int(m.x), int(m.y))
+		m.erase("x")
+		m.erase("y")
+		m.dir = int(m.dir)
+		machines[cell] = m
+		machine_added.emit(cell)
+	storage_changed.emit(totals)
 
 
 func _physics_process(delta: float) -> void:

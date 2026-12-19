@@ -5,7 +5,9 @@ const KEYS := {
 	"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],
 	"jump": [KEY_SPACE], "sprint": [KEY_SHIFT],
 	"toggle_view": [KEY_V], "rotate_build": [KEY_R], "tool_none": [KEY_Q],
-	"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4],
+	"build_menu": [KEY_TAB], "interact": [KEY_E], "quick_save": [KEY_F5], "quick_load": [KEY_F9],
+	"hotbar_1": [KEY_1], "hotbar_2": [KEY_2], "hotbar_3": [KEY_3], "hotbar_4": [KEY_4], "hotbar_5": [KEY_5],
+	"hotbar_6": [KEY_6], "hotbar_7": [KEY_7], "hotbar_8": [KEY_8], "hotbar_9": [KEY_9],
 	"cycle_outfit": [KEY_C], "toggle_broom": [KEY_F], "fly_down": [KEY_CTRL], "release_mouse": [KEY_ESCAPE],
 }
 const MOUSE := { "place": MOUSE_BUTTON_LEFT, "remove": MOUSE_BUTTON_RIGHT }
