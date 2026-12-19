@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 GameInput="*res://scripts/core/input_setup.gd"
 Factory="*res://scripts/factory/factory_sim.gd"
 Structures="*res://scripts/build/structures.gd"
+Town="*res://scripts/town/town.gd"
 
 [display]
 

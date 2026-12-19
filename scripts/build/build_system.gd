@@ -6,12 +6,13 @@ extends Node3D
 ## house pieces; T switches their material.
 
 signal tool_changed(tool: String)
+signal talk_requested(npc: Node3D)
 
 const REACH := 35.0
 const GATHER_REACH := 6.0
 const HOTBAR_SIZE := 9
 const MESSAGE_TIME := 2.5
-const AIM_MASK := 1 | 2  # layer 2: walk-through things the ray should still hit (ribbons)
+const AIM_MASK := 1 | 2 | 4  # 2: walk-through things the ray should still hit (ribbons); 4: townsfolk
 const DEFAULT_HOTBAR := ["gatherer", "ribbon", "cauldron", "chest", "foundation", "wall", "wall_door", "block", "roof"]
 
 var camera: Camera3D
@@ -21,7 +22,8 @@ var dir := 0
 var material := "timber"
 var aimed_cell := Vector2i.ZERO
 var aimed_slot := ""     # slot the current house piece would fill
-var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", or ""
+var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
+var aimed_npc: Node3D
 var has_aim := false
 var hotbar: Array[String] = []
 var menu_open := false
@@ -150,6 +152,10 @@ func _dismantle_aimed() -> void:
 
 
 func _interact() -> void:
+	if aimed_object.begins_with("npc|"):
+		if player == null or aimed_npc.global_position.distance_to(player.global_position) <= GATHER_REACH:
+			talk_requested.emit(aimed_npc)
+		return
 	if aimed_object.begins_with("piece|"):
 		Structures.toggle_door(aimed_object.trim_prefix("piece|"))
 		return
@@ -177,7 +183,10 @@ func _physics_process(_delta: float) -> void:
 	has_aim = true
 	# Step just inside whatever was hit so aiming at a machine's side picks that machine's cell.
 	aimed_cell = Factory.world_to_cell(hit.position - hit.normal * 0.05)
-	if hit.collider.has_meta("piece_key"):
+	if hit.collider.has_meta("npc"):
+		aimed_object = "npc|" + hit.collider.get_meta("npc")
+		aimed_npc = hit.collider
+	elif hit.collider.has_meta("piece_key"):
 		aimed_object = "piece|" + hit.collider.get_meta("piece_key")
 	elif hit.collider.has_meta("cell"):
 		var c: Vector2i = hit.collider.get_meta("cell")

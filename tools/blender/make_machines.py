@@ -260,7 +260,8 @@ def make_chest():
 	export("chest")
 
 
-make_gatherer()
-make_ribbon()
-make_cauldron()
-make_chest()
+if __name__ == "__main__":
+	make_gatherer()
+	make_ribbon()
+	make_cauldron()
+	make_chest()

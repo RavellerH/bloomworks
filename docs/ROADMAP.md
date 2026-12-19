@@ -243,9 +243,12 @@ Each milestone ends with something playable. Check items off as they land.
 - **Done when:** you can mix any top with any skirt and hat, dye them, and save the look.
 
 ### M5c: Town and NPCs
-- [ ] Town island blockout: market square, tailor, café, guild hall, 6 houses
-- [ ] NPC framework: schedules, navigation, day clock, idle and walk animations
-- [ ] 6 named NPCs (CC0 VRMs + 2 custom VRoid characters) with dialogue
+- [x] Town blockout north of the meadow: plaza, fountain, 4 market stalls, café terrace, tailor,
+      hat shop, guild hall, 6 houses (built from the house pieces)
+- [x] NPC framework: day clock (20-min day), schedules, door-aware routes, walk/idle/talk/sit/kneel
+- [x] 6 named NPCs with role hats (Blender), outfits, dialogue lines and once-a-day friendship
+- [ ] Unique faces and hair: export each named NPC from VRoid (today they share the witch body)
+- [ ] Town on its own island (needs M5 terrain)
 - [ ] Market: sell goods for coins; tailor and hat shop sell outfit pieces
 - [ ] Request quests and friendship levels with rewards
 - [ ] NPCs comment on your outfit

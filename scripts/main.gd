@@ -4,6 +4,7 @@ extends Node3D
 const PLAYER := preload("res://scripts/player/player.gd")
 const BUILD := preload("res://scripts/build/build_system.gd")
 const BUILD_UI := preload("res://scripts/ui/build_ui.gd")
+const DIALOGUE_UI := preload("res://scripts/ui/dialogue_ui.gd")
 const SAVE_PATH := "user://bloomworks_save.json"
 const ORE_SEED := 7  # fixed, so source nodes sit in the same cells every run and saves line up
 
@@ -39,6 +40,13 @@ func _ready() -> void:
 	ui.build = build
 	add_child(ui)
 	_outfit_name = player.OUTFITS[player.outfit_index].name
+
+	add_child(TownView.new())
+	var dialogue := DIALOGUE_UI.new()
+	add_child(dialogue)
+	build.talk_requested.connect(func(npc: Node3D):
+		npc.listen(player.global_position)
+		dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
 	var args := OS.get_cmdline_user_args()
@@ -144,6 +152,7 @@ func save_game() -> void:
 	var data := {
 		"factory": Factory.to_save(),
 		"structures": Structures.to_save(),
+		"town": Town.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
@@ -165,6 +174,7 @@ func load_game() -> void:
 		return
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
+	Town.from_save(data.get("town", {}))
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
@@ -205,7 +215,9 @@ func _process(_delta: float) -> void:
 	if build.aimed_object.begins_with("cell|") and Factory.machines.has(build.aimed_cell):
 		var c: Vector2i = build.aimed_cell
 		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
-	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build (drag for rows) · RMB dismantle · E gather/door · T material\nV view · C outfit · F broom (Space/Ctrl up/down) · F5 save · F9 load" % [
+	elif build.aimed_object.begins_with("npc|"):
+		looking = "\nE: talk to %s" % Town.NPCS[build.aimed_object.trim_prefix("npc|")].name
+	hud.text = Town.clock_text() + "   (town: fly north)\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build (drag for rows) · RMB dismantle · E gather/door/talk · T material\nV view · C outfit · F broom (Space/Ctrl up/down) · F5 save · F9 load" % [
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",
 		stored if stored != "" else " (empty)",
