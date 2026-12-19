@@ -13,8 +13,8 @@ func _ready() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		var sphere := SphereMesh.new()
-		sphere.radius = 0.22
-		sphere.height = 0.44
+		sphere.radius = 0.2
+		sphere.height = 0.4
 		sphere.material = Palette.toon(Factory.ITEMS[id].color)
 		mm.mesh = sphere
 		var mmi := MultiMeshInstance3D.new()
@@ -26,23 +26,25 @@ func _ready() -> void:
 static func build_machine_mesh(type: String) -> Node3D:
 	var root := Node3D.new()
 	var col: Color = Factory.MACHINES[type].color
+	var accent := Color("ff9cc6")
 	match type:
-		"belt":
-			root.add_child(Palette.box(Vector3(1.7, 0.2, 1.9), col, Vector3(0, 0.1, 0)))
-			# Arrow stripe shows direction (points to -Z = forward).
-			root.add_child(Palette.box(Vector3(0.3, 0.05, 0.9), Color("ff9cc6"), Vector3(0, 0.22, -0.3)))
-		"miner":
-			root.add_child(Palette.box(Vector3(1.6, 1.4, 1.6), col, Vector3(0, 0.7, 0)))
-			root.add_child(Palette.box(Vector3(0.6, 0.6, 0.6), Color("ffffff"), Vector3(0, 1.7, 0)))
-			root.add_child(Palette.box(Vector3(0.5, 0.4, 0.5), Color("ff9cc6"), Vector3(0, 0.5, -0.9)))
-		"smelter":
-			root.add_child(Palette.box(Vector3(1.8, 1.6, 1.8), col, Vector3(0, 0.8, 0)))
-			root.add_child(Palette.box(Vector3(0.4, 1.0, 0.4), Color("ffe3f0"), Vector3(0.5, 2.0, 0.5)))
-			root.add_child(Palette.box(Vector3(0.5, 0.4, 0.5), Color("ff9cc6"), Vector3(0, 0.5, -1.0)))
-		"storage":
-			root.add_child(Palette.box(Vector3(1.6, 1.2, 1.6), col, Vector3(0, 0.6, 0)))
-			root.add_child(Palette.box(Vector3(1.7, 0.2, 0.3), Color("ff7fb0"), Vector3(0, 1.25, 0)))
-			root.add_child(Palette.box(Vector3(0.3, 0.2, 1.7), Color("ff7fb0"), Vector3(0, 1.25, 0)))
+		"ribbon":
+			# A glowing ribbon floating above the grass; items drift along it.
+			root.add_child(Palette.box(Vector3(1.0, 0.06, 1.95), col, Vector3(0, 0.3, 0), true))
+			root.add_child(Palette.box(Vector3(0.2, 0.07, 0.7), accent, Vector3(0, 0.32, -0.35), true))
+		"gatherer":
+			# Mushroom-hut that pulls herbs/crystals out of the ground.
+			root.add_child(Palette.cyl(0.5, 0.6, 1.2, Color("fff4e0"), Vector3(0, 0.6, 0)))
+			root.add_child(Palette.cyl(0.05, 0.95, 0.7, col, Vector3(0, 1.5, 0)))
+			root.add_child(Palette.box(Vector3(0.4, 0.4, 0.4), accent, Vector3(0, 0.5, -0.65)))
+		"cauldron":
+			root.add_child(Palette.cyl(0.85, 0.6, 1.1, col, Vector3(0, 0.55, 0)))
+			root.add_child(Palette.cyl(0.75, 0.75, 0.05, Color("8dffcf"), Vector3(0, 1.08, 0), true))  # brew
+			root.add_child(Palette.box(Vector3(0.4, 0.4, 0.4), accent, Vector3(0, 0.5, -0.95)))
+		"chest":
+			root.add_child(Palette.box(Vector3(1.6, 1.0, 1.2), col, Vector3(0, 0.5, 0)))
+			root.add_child(Palette.box(Vector3(1.7, 0.3, 1.3), Color("8a5a3c"), Vector3(0, 1.1, 0)))
+			root.add_child(Palette.box(Vector3(0.25, 0.3, 0.1), Color("ffd56b"), Vector3(0, 0.85, -0.62), true))
 	return root
 
 
@@ -70,11 +72,11 @@ func _process(_delta: float) -> void:
 	var per_type: Dictionary = {}
 	for cell in Factory.machines:
 		var m: Dictionary = Factory.machines[cell]
-		if m.type != "belt" or m.item == "":
+		if m.type != "ribbon" or m.item == "":
 			continue
 		var d := Factory.DIRS[m.dir]
 		var fwd := Vector3(d.x, 0, d.y) * Factory.CELL
-		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (m.progress - 0.5) + Vector3(0, 0.45, 0)
+		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (m.progress - 0.5) + Vector3(0, 0.75 + 0.06 * sin(Time.get_ticks_msec() * 0.004 + cell.x + cell.y), 0)
 		if not per_type.has(m.item):
 			per_type[m.item] = []
 		per_type[m.item].append(Transform3D(Basis(), p))

@@ -10,26 +10,28 @@ const CELL := 2.0
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 const ITEMS := {
-	"ore_rose": {"name": "Rose Ore", "color": Color("f6b3cf")},
-	"ingot_rose": {"name": "Rose Ingot", "color": Color("ff5f9e")},
-	"ore_mint": {"name": "Mint Ore", "color": Color("b4f0da")},
-	"ingot_mint": {"name": "Mint Ingot", "color": Color("35cf98")},
+	"moonpetal": {"name": "Moonpetal", "color": Color("c9b6ff")},
+	"moon_potion": {"name": "Moon Potion", "color": Color("7b5cff")},
+	"sugar_crystal": {"name": "Sugar Crystal", "color": Color("ffd1e6")},
+	"sweet_elixir": {"name": "Sweet Elixir", "color": Color("ff4f97")},
 }
 
+## Machines run on magic: no power grid, ever.
 const RECIPES := {
-	"smelter": {"ore_rose": "ingot_rose", "ore_mint": "ingot_mint"},
+	"cauldron": {"moonpetal": "moon_potion", "sugar_crystal": "sweet_elixir"},
 }
 
 const MACHINES := {
-	"belt": {"name": "Ribbon Belt", "speed": 1.5, "color": Color("fff0f6")},
-	"miner": {"name": "Petal Drill", "interval": 2.0, "color": Color("c9b6ff")},
-	"smelter": {"name": "Candy Smelter", "time": 3.0, "color": Color("ffc38a")},
-	"storage": {"name": "Gift Box", "color": Color("9fd8ff")},
+	"ribbon": {"name": "Floating Ribbon", "speed": 1.5, "color": Color("fff0f6")},
+	"gatherer": {"name": "Sprout Gatherer", "interval": 2.0, "color": Color("b9e4a0")},
+	"cauldron": {"name": "Bubbling Cauldron", "time": 3.0, "color": Color("5b4b8a")},
+	"chest": {"name": "Witch's Chest", "color": Color("c98b5a")},
 }
 
 var machines: Dictionary = {}   # Vector2i -> Dictionary
-var ore_nodes: Dictionary = {}  # Vector2i -> item id
+var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal beds)
 var totals: Dictionary = {}     # item id -> count stored
+
 
 
 func world_to_cell(p: Vector3) -> Vector2i:
@@ -43,9 +45,9 @@ func cell_to_world(c: Vector2i) -> Vector3:
 func can_place(type: String, cell: Vector2i) -> bool:
 	if machines.has(cell):
 		return false
-	if type == "miner":
-		return ore_nodes.has(cell)
-	return not ore_nodes.has(cell)
+	if type == "gatherer":
+		return source_nodes.has(cell)
+	return not source_nodes.has(cell)
 
 
 func place(type: String, cell: Vector2i, dir: int) -> bool:
@@ -77,25 +79,25 @@ func step(delta: float) -> void:
 	for cell in machines.keys():
 		var m: Dictionary = machines[cell]
 		match m.type:
-			"belt":
+			"ribbon":
 				if m.item != "":
-					m.progress = minf(m.progress + MACHINES.belt.speed * delta, 1.0)
+					m.progress = minf(m.progress + MACHINES.ribbon.speed * delta, 1.0)
 					if m.progress >= 1.0 and _push(cell, m.item):
 						m.item = ""
 						m.progress = 0.0
-			"miner":
+			"gatherer":
 				if m.output == "":
 					m.timer += delta
-					if m.timer >= MACHINES.miner.interval:
+					if m.timer >= MACHINES.gatherer.interval:
 						m.timer = 0.0
-						m.output = ore_nodes[cell]
+						m.output = source_nodes[cell]
 				_flush_output(cell, m)
-			"smelter":
+			"cauldron":
 				if m.input != "" and m.output == "":
 					m.timer += delta
-					if m.timer >= MACHINES.smelter.time:
+					if m.timer >= MACHINES.cauldron.time:
 						m.timer = 0.0
-						m.output = RECIPES.smelter[m.input]
+						m.output = RECIPES.cauldron[m.input]
 						m.input = ""
 				_flush_output(cell, m)
 
@@ -116,17 +118,17 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 		return false
 	var m: Dictionary = machines[cell]
 	match m.type:
-		"belt":
+		"ribbon":
 			# Don't accept items from the cell this belt feeds into (no head-on belts).
 			if m.item == "" and cell + DIRS[m.dir] != from:
 				m.item = item
 				m.progress = 0.0
 				return true
-		"smelter":
-			if m.input == "" and RECIPES.smelter.has(item):
+		"cauldron":
+			if m.input == "" and RECIPES.cauldron.has(item):
 				m.input = item
 				return true
-		"storage":
+		"chest":
 			totals[item] = totals.get(item, 0) + 1
 			storage_changed.emit(totals)
 			return true

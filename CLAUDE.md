@@ -1,6 +1,6 @@
 # Notes for Claude Code
 
-- Engine: **Godot 4.5**, GDScript, typed where practical. Tabs for indentation.
+- Engine: **Godot 4.8**, GDScript, typed where practical. Tabs for indentation.
 - Simulation lives in `scripts/factory/factory_sim.gd` (autoload `Factory`). It must stay
   pure data — no nodes, no meshes. Visuals go in `factory_view.gd`.
 - Machine and item definitions are data (`MACHINES`, `ITEMS`, `RECIPES`). Add new

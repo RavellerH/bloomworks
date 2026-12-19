@@ -3,7 +3,7 @@ extends Node3D
 
 signal tool_changed(tool: String)
 
-const TOOLS := ["belt", "miner", "smelter", "storage"]
+const TOOLS := ["ribbon", "gatherer", "cauldron", "chest"]
 const REACH := 35.0
 
 var camera: Camera3D

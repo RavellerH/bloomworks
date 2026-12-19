@@ -39,19 +39,21 @@ func _ready() -> void:
 
 
 func _build_demo_factory() -> void:
-	Factory.place("miner", Vector2i(-5, -4), 1)  # east edge of the rose patch
+	Factory.place("gatherer", Vector2i(-5, -4), 1)  # east edge of the moonpetal patch
 	for x in range(-4, -2):
-		Factory.place("belt", Vector2i(x, -4), 1)
-	Factory.place("smelter", Vector2i(-2, -4), 1)
+		Factory.place("ribbon", Vector2i(x, -4), 1)
+	Factory.place("cauldron", Vector2i(-2, -4), 1)
 	for x in range(-1, 2):
-		Factory.place("belt", Vector2i(x, -4), 1)
-	Factory.place("storage", Vector2i(2, -4), 0)
+		Factory.place("ribbon", Vector2i(x, -4), 1)
+	Factory.place("chest", Vector2i(2, -4), 0)
 	player.position = Vector3(-3, 0.1, 3)
-	build.set_tool("belt")
+	build.set_tool("ribbon")
+	if "--fly" in OS.get_cmdline_user_args():
+		player.set_flying(true)
 
 
 func _screenshot_later(path: String) -> void:
-	await get_tree().create_timer(25.0).timeout
+	await get_tree().create_timer(20.0).timeout
 	print("frames=", Engine.get_frames_drawn(), " physics=", Engine.get_physics_frames(), " stored=", Factory.totals)
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
@@ -59,7 +61,7 @@ func _screenshot_later(path: String) -> void:
 
 func _make_environment() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("8ec9ff")
+	sky_mat.sky_top_color = Color("9fb6ff")
 	sky_mat.sky_horizon_color = Color("ffd9ec")
 	sky_mat.ground_horizon_color = Color("ffd9ec")
 	sky_mat.ground_bottom_color = Color("c7e8c0")
@@ -99,18 +101,22 @@ func _make_ground() -> void:
 
 
 func _make_ore_patches() -> void:
-	var patches := {Vector2i(-6, -4): "ore_rose", Vector2i(6, -6): "ore_mint"}
+	var patches := {Vector2i(-6, -4): "moonpetal", Vector2i(6, -6): "sugar_crystal"}  # herb patch, crystal bed
 	for center in patches:
 		for x in range(-1, 2):
 			for y in range(-1, 2):
 				if absi(x) + absi(y) == 2 and randf() < 0.5:
 					continue
 				var cell: Vector2i = center + Vector2i(x, y)
-				Factory.ore_nodes[cell] = patches[center]
+				Factory.source_nodes[cell] = patches[center]
 				var rock := Palette.box(Vector3(1.6, 0.25, 1.6), Factory.ITEMS[patches[center]].color)
 				rock.position = Factory.cell_to_world(cell) + Vector3(0, 0.12, 0)
 				rock.rotation.y = randf() * 0.4
 				add_child(rock)
+				# Little glowing sprouts/crystals so source nodes read as magical.
+				for k in 3:
+					var bud := Palette.cyl(0.0, 0.12, 0.45, Factory.ITEMS[patches[center]].color, Vector3(randf_range(-0.5, 0.5), 0.45, randf_range(-0.5, 0.5)), true)
+					rock.add_child(bud)
 
 
 func _make_hud() -> void:
@@ -135,7 +141,7 @@ func _process(_delta: float) -> void:
 	var stored := ""
 	for id in Factory.totals:
 		stored += "\n  %s: %d" % [Factory.ITEMS[id].name, Factory.totals[id]]
-	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nGift Box contents:%s\n\n1-4 tools · Q put away · R rotate · LMB/RMB place/remove · V view · C outfit" % [
+	hud.text = "Tool: %s   Facing: %s\nOutfit: %s   View: %s\nChest:%s\n\n1-4 tools · Q put away · R rotate · LMB/RMB place/remove · V view · C outfit · F broom (Space/Ctrl up/down)" % [
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",
 		stored if stored != "" else " (empty)",

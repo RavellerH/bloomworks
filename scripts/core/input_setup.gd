@@ -6,7 +6,7 @@ const KEYS := {
 	"jump": [KEY_SPACE], "sprint": [KEY_SHIFT],
 	"toggle_view": [KEY_V], "rotate_build": [KEY_R], "tool_none": [KEY_Q],
 	"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4],
-	"cycle_outfit": [KEY_C], "release_mouse": [KEY_ESCAPE],
+	"cycle_outfit": [KEY_C], "toggle_broom": [KEY_F], "fly_down": [KEY_CTRL], "release_mouse": [KEY_ESCAPE],
 }
 const MOUSE := { "place": MOUSE_BUTTON_LEFT, "remove": MOUSE_BUTTON_RIGHT }
 
