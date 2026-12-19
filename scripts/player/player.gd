@@ -5,7 +5,9 @@ extends CharacterBody3D
 signal outfit_changed(outfit_name: String)
 
 const BODY := preload("res://assets/characters/witch.vrm")
-const ARM_DROP_DEG := 70.0  # VRM rest pose is a T-pose; lower the arms until we have animations.
+## Quaternius Universal Animation Library (CC0), retargeted to the humanoid profile on import.
+const ANIMS := preload("res://assets/animations/ual_standard.glb")
+const BLEND := 0.2
 ## VRM material name fragments -> outfit slot they get tinted by.
 ## Hair is left alone: its texture is dark, so tinting only muddies it.
 const MATERIAL_SLOTS := {
@@ -44,6 +46,7 @@ var _model: Node3D
 var _hat: Array[MeshInstance3D] = []
 var _tints: Dictionary = {}  # slot name -> Array of [ShaderMaterial, base Color, shade Color]
 var _broom: Node3D
+var _anim: AnimationPlayer
 
 
 func _ready() -> void:
@@ -84,12 +87,11 @@ func _build_body() -> void:
 	body.rotation.y = PI  # VRM faces +Z; the player's forward is -Z.
 	_model.add_child(body)
 
+	_anim = body.get_node("AnimationPlayer")
+	_anim.add_animation_library(&"ual", ANIMS)
+	_anim.play(&"ual/Idle")
+
 	var skel: Skeleton3D = body.get_node("GeneralSkeleton")
-	for arm in [["LeftUpperArm", -1.0], ["RightUpperArm", 1.0]]:
-		var i := skel.find_bone(arm[0])
-		var parent_basis := skel.get_bone_global_pose(skel.get_bone_parent(i)).basis
-		var lowered := Basis(Vector3.BACK, deg_to_rad(ARM_DROP_DEG) * arm[1]) * skel.get_bone_global_pose(i).basis
-		skel.set_bone_pose_rotation(i, (parent_basis.inverse() * lowered).get_rotation_quaternion())
 
 	for mi in skel.find_children("*", "MeshInstance3D", false, false):
 		for s in mi.mesh.get_surface_count():
@@ -121,7 +123,7 @@ func _build_body() -> void:
 	_broom.add_child(Palette.cyl(0.04, 0.04, 2.0, Color("8a5a3c"), Vector3.ZERO))
 	_broom.add_child(Palette.cyl(0.06, 0.22, 0.5, Color("ffd56b"), Vector3(0, -1.15, 0)))
 	_broom.rotation_degrees.x = 90.0
-	_broom.position = Vector3(0, 0.55, 0.2)
+	_broom.position = Vector3(0, 0.47, 0.2)  # under her thighs in the Sitting_Idle pose
 	_broom.visible = false
 	_model.add_child(_broom)
 
@@ -219,6 +221,19 @@ func _physics_process(delta: float) -> void:
 	elif dir.length() > 0.1:
 		var target := atan2(-dir.x, -dir.z)
 		_model.rotation.y = lerp_angle(_model.rotation.y, target, 12.0 * delta)
+
+	var clip := &"ual/Idle"
+	var ground_speed := Vector2(velocity.x, velocity.z).length()
+	if flying:
+		clip = &"ual/Sitting_Idle"
+	elif not is_on_floor():
+		clip = &"ual/Jump"
+	elif ground_speed > (WALK + SPRINT) * 0.5:
+		clip = &"ual/Sprint"
+	elif ground_speed > 0.5:
+		clip = &"ual/Jog_Fwd"
+	if _anim.current_animation != clip:
+		_anim.play(clip, BLEND)
 
 	# Cozy safety net: fall off the world, pop back up. No damage, ever.
 	if global_position.y < -30.0:
