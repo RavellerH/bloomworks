@@ -1,8 +1,18 @@
 extends CharacterBody3D
 ## Apprentice witch: first/third person, broom flight, no fall damage, gentle movement.
-## The placeholder body is built from primitives; replace `Model` with the VRoid/VRM heroine in week 2.
+## Body is the VRoid heroine (witch.vrm) with a procedural witch hat pinned to her head bone.
 
 signal outfit_changed(outfit_name: String)
+
+const BODY := preload("res://assets/characters/witch.vrm")
+const ARM_DROP_DEG := 70.0  # VRM rest pose is a T-pose; lower the arms until we have animations.
+## VRM material name fragments -> outfit slot they get tinted by.
+## Hair is left alone: its texture is dark, so tinting only muddies it.
+const MATERIAL_SLOTS := {
+	"N00_007_01_Tops": "top",      # jacket
+	"N00_002_03_Tops": "bottom",   # dress
+	"Shoes": "shoes",
+}
 
 const WALK := 5.0
 const SPRINT := 9.0
@@ -31,7 +41,8 @@ var _pitch: Node3D
 var _arm: SpringArm3D
 var camera: Camera3D
 var _model: Node3D
-var _slots: Dictionary = {}  # slot name -> MeshInstance3D
+var _hat: Array[MeshInstance3D] = []
+var _tints: Dictionary = {}  # slot name -> Array of [ShaderMaterial, base Color, shade Color]
 var _broom: Node3D
 
 
@@ -46,7 +57,7 @@ func _ready() -> void:
 
 	_model = Node3D.new()
 	add_child(_model)
-	_build_placeholder_body()
+	_build_body()
 
 	_yaw = Node3D.new()
 	_yaw.position.y = 1.45
@@ -68,26 +79,43 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _build_placeholder_body() -> void:
-	var parts := {
-		"shoes": [_cyl(0.16, 0.18, 0.12), Vector3(0, 0.06, 0)],
-		"legs": [_cyl(0.12, 0.12, 0.5), Vector3(0, 0.37, 0)],
-		"bottom": [_cyl(0.18, 0.42, 0.45), Vector3(0, 0.75, 0)],   # skirt
-		"top": [_cyl(0.2, 0.22, 0.45), Vector3(0, 1.15, 0)],
-		"head": [_sphere(0.26), Vector3(0, 1.58, 0)],
-		"hair": [_sphere(0.3), Vector3(0, 1.64, 0.05)],
-		"hat_brim": [_cyl(0.48, 0.48, 0.04), Vector3(0, 1.86, 0)],
-		"hat": [_cyl(0.0, 0.3, 0.7), Vector3(0, 2.2, 0.05)],
-	}
-	for slot in parts:
+func _build_body() -> void:
+	var body: Node3D = BODY.instantiate()
+	body.rotation.y = PI  # VRM faces +Z; the player's forward is -Z.
+	_model.add_child(body)
+
+	var skel: Skeleton3D = body.get_node("GeneralSkeleton")
+	for arm in [["LeftUpperArm", -1.0], ["RightUpperArm", 1.0]]:
+		var i := skel.find_bone(arm[0])
+		var parent_basis := skel.get_bone_global_pose(skel.get_bone_parent(i)).basis
+		var lowered := Basis(Vector3.BACK, deg_to_rad(ARM_DROP_DEG) * arm[1]) * skel.get_bone_global_pose(i).basis
+		skel.set_bone_pose_rotation(i, (parent_basis.inverse() * lowered).get_rotation_quaternion())
+
+	for mi in skel.find_children("*", "MeshInstance3D", false, false):
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s) as ShaderMaterial
+			var slot := _slot_for(mat.resource_name if mat else "")
+			if slot == "":
+				continue
+			mat = mat.duplicate()
+			mi.set_surface_override_material(s, mat)
+			if not _tints.has(slot):
+				_tints[slot] = []
+			_tints[slot].append([mat, mat.get_shader_parameter("_Color"), mat.get_shader_parameter("_ShadeColor")])
+
+	# Witch hat rides the head bone so it follows any future animation.
+	var hat := Node3D.new()
+	hat.position = Vector3(0, 0.2, 0)
+	hat.rotation_degrees.x = -12.0  # cute droop (backwards; the body is turned around)
+	hat.scale = Vector3.ONE * 0.55
+	body.get_node("GeneralSkeleton/Head").add_child(hat)
+	for part in [[_cyl(0.48, 0.48, 0.04), Vector3.ZERO], [_cyl(0.0, 0.3, 0.7), Vector3(0, 0.35, -0.05)]]:
 		var mi := MeshInstance3D.new()
-		mi.mesh = parts[slot][0]
-		mi.position = parts[slot][1]
-		_model.add_child(mi)
-		_slots[slot] = mi
-	_slots.legs.material_override = Palette.toon(Color("ffe0d0"))
-	_slots.head.material_override = Palette.toon(Color("ffe8dc"))
-	_slots.hat.rotation_degrees.x = 12.0  # cute droop
+		mi.mesh = part[0]
+		mi.position = part[1]
+		hat.add_child(mi)
+		_hat.append(mi)
+
 	# Broom (shown while flying): handle + bristles.
 	_broom = Node3D.new()
 	_broom.add_child(Palette.cyl(0.04, 0.04, 2.0, Color("8a5a3c"), Vector3.ZERO))
@@ -106,19 +134,22 @@ func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
 	return m
 
 
-func _sphere(r: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	return m
+func _slot_for(material_name: String) -> String:
+	for fragment in MATERIAL_SLOTS:
+		if fragment in material_name:
+			return MATERIAL_SLOTS[fragment]
+	return ""
 
 
 func apply_outfit(i: int) -> void:
 	outfit_index = posmod(i, OUTFITS.size())
 	var o: Dictionary = OUTFITS[outfit_index]
-	for slot in ["hair", "top", "bottom", "shoes", "hat"]:
-		_slots[slot].material_override = Palette.toon(o[slot])
-	_slots.hat_brim.material_override = Palette.toon(o.hat)
+	for slot in _tints:
+		for entry in _tints[slot]:
+			entry[0].set_shader_parameter("_Color", entry[1] * o[slot])
+			entry[0].set_shader_parameter("_ShadeColor", entry[2] * o[slot])
+	for mi in _hat:
+		mi.material_override = Palette.toon(o.hat)
 	outfit_changed.emit(o.name)
 
 
