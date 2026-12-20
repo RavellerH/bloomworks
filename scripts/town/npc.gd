@@ -24,6 +24,8 @@ var _route: Array[Vector3] = []
 var _talk_timer := 0.0
 var _talk_face := Vector3.ZERO
 var _stuck_timer := 0.0
+var _marker: Label3D
+var _marker_timer := 0.0
 
 
 func _ready() -> void:
@@ -81,6 +83,20 @@ func _ready() -> void:
 	label.visibility_range_end = 12.0
 	add_child(label)
 
+	# Quest marker: "!" when they can take a delivery, "?" for an open board request.
+	_marker = Label3D.new()
+	_marker.position.y = 2.45
+	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_marker.pixel_size = 0.004
+	_marker.font_size = 72
+	_marker.outline_size = 14
+	_marker.modulate = Color("ffcf4d")
+	_marker.outline_modulate = Color("5a3d5c")
+	_marker.visibility_range_end = 22.0
+	_marker.text = ""
+	add_child(_marker)
+	add_to_group("npc")
+
 	var now: Array = Town.scheduled(id)
 	_place = now[0]
 	_activity = now[1]
@@ -103,6 +119,32 @@ func _play(clip: StringName) -> void:
 		_anim.play(clip, BLEND)
 
 
+## Terrain/built-floor height at a world position: raycast down first (built floors, terrain),
+## then fall back to the authored island height function.
+func _ground_at(x: float, z: float, from_y: float) -> float:
+	var from := Vector3(x, from_y + 2.5, z)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10.0, 0), 1)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		return hit.position.y
+	var h := Island.height(x, z)
+	return h if not is_inf(h) else 0.0
+
+
+func _ground_height() -> float:
+	return _ground_at(global_position.x, global_position.z, global_position.y)
+
+
+func _process(delta: float) -> void:
+	_marker_timer -= delta
+	if _marker_timer > 0.0:
+		return
+	_marker_timer = 0.35
+	_marker.text = Quests.npc_marker(id)
+	_marker.modulate = Color("ffcf4d") if _marker.text == "!" else Color("c9b6ff")
+
+
 func _physics_process(delta: float) -> void:
 	var now: Array = Town.scheduled(id)
 	if now[0] != _place:
@@ -111,7 +153,17 @@ func _physics_process(delta: float) -> void:
 		_activity = now[1]
 		_stuck_timer = 0.0
 
-	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	# Town is tiered now: follow authored terrain/ramps, and built floors when there are any.
+	var ground_y := _ground_height()
+	if global_position.y < ground_y - 0.02:
+		# Climbing a ramp or a step: ease up instead of popping.
+		global_position.y = ground_y if ground_y - global_position.y > 1.0 else move_toward(global_position.y, ground_y, 8.0 * delta)
+		velocity.y = 0.0
+	elif global_position.y > ground_y + 0.15:
+		velocity.y -= GRAVITY * delta
+	else:
+		global_position.y = ground_y
+		velocity.y = 0.0
 	if _talk_timer > 0.0:
 		_talk_timer -= delta
 		velocity.x = 0.0
@@ -148,5 +200,7 @@ func _physics_process(delta: float) -> void:
 	# Bumped into something and not getting anywhere: hop to the next waypoint.
 	_stuck_timer = _stuck_timer + delta if before.distance_to(global_position) < WALK_SPEED * delta * 0.3 else 0.0
 	if _stuck_timer > STUCK_TIME:
-		global_position = _route.pop_front()
+		var hop: Vector3 = _route.pop_front()
+		hop.y = _ground_at(hop.x, hop.z, hop.y)
+		global_position = hop
 		_stuck_timer = 0.0

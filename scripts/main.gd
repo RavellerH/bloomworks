@@ -5,6 +5,12 @@ const PLAYER := preload("res://scripts/player/player.gd")
 const BUILD := preload("res://scripts/build/build_system.gd")
 const BUILD_UI := preload("res://scripts/ui/build_ui.gd")
 const DIALOGUE_UI := preload("res://scripts/ui/dialogue_ui.gd")
+const SPLASH := preload("res://scripts/ui/splash_intro.gd")
+const DAY_NIGHT := preload("res://scripts/world/day_night.gd")
+const MINIMAP_UI := preload("res://scripts/ui/minimap_ui.gd")
+const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
+const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
+const RESOURCE_PATCH := preload("res://scripts/world/resource_patch.gd")
 const SAVE_PATH := "user://bloomworks_save.json"
 const ORE_SEED := 7  # fixed, so source nodes sit in the same cells every run and saves line up
 
@@ -15,6 +21,7 @@ var _outfit_name := ""
 
 
 func _ready() -> void:
+	add_child(SPLASH.new())
 	_make_environment()
 	add_child(WorldTerrain.new())
 	_make_ore_patches()
@@ -30,6 +37,7 @@ func _ready() -> void:
 	build = BUILD.new()
 	build.camera = player.camera
 	build.player = player
+	build.cast.connect(player.cast)
 	add_child(build)
 
 	for id in Factory.STARTING_ITEMS:
@@ -39,22 +47,44 @@ func _ready() -> void:
 	var ui := BUILD_UI.new()
 	ui.build = build
 	add_child(ui)
+	var minimap := MINIMAP_UI.new()
+	minimap.player = player
+	add_child(minimap)
 	_outfit_name = player.OUTFITS[player.outfit_index].name
 
 	add_child(TownView.new())
 	var dialogue := DIALOGUE_UI.new()
 	add_child(dialogue)
+	var quest_ui := QUEST_UI.new()
+	add_child(quest_ui)
+	var picker := RECIPE_PICKER.new()
+	picker.name = "RecipePicker"
+	add_child(picker)
+	build.recipe_requested.connect(picker.open_for)
 	build.talk_requested.connect(func(npc: Node3D):
 		npc.listen(player.global_position)
-		dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
+		var quest_id: String = Quests.deliverable_for(npc.id)
+		if quest_id != "":
+			Quests.deliver(quest_id)
+			dialogue.say(npc.id, Quests.delivery_line(quest_id))
+		else:
+			dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
+	build.board_requested.connect(quest_ui.open)
+	Factory.storage_changed.connect(_on_storage_changed)
+	_update_story_flags()
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
 	var args := OS.get_cmdline_user_args()
 	if "--demo" in args:
 		_build_demo_factory()
-	for a in args:
-		if a.begins_with("--shot="):
-			_screenshot_later(a.trim_prefix("--shot="))
+	if "--townshot" in args:
+		for a in args:
+			if a.begins_with("--shot="):
+				_townshot_later(a.trim_prefix("--shot="))
+	else:
+		for a in args:
+			if a.begins_with("--shot="):
+				_screenshot_later(a.trim_prefix("--shot="))
 
 
 func _build_demo_factory() -> void:
@@ -62,9 +92,15 @@ func _build_demo_factory() -> void:
 	for x in range(-4, -2):
 		Factory.place("ribbon", Vector2i(x, -4), 1)
 	Factory.place("cauldron", Vector2i(-2, -4), 1)
-	for x in range(-1, 2):
+	for x in range(-1, 1):
 		Factory.place("ribbon", Vector2i(x, -4), 1)
-	Factory.place("chest", Vector2i(2, -4), 0)
+	Factory.place("chest", Vector2i(1, -4), 0)
+	# A small showcase corner: new machines idle next to the line.
+	Factory.place("kiln", Vector2i(-2, -8), 0)
+	Factory.place("alchemy_table", Vector2i(1, -8), 0)
+	Factory.place("ribbon_merger", Vector2i(-2, -6), 0)
+	Factory.place("ribbon_mk2", Vector2i(-2, -7), 0)
+	Factory.place("big_trunk", Vector2i(2, -8), 0)
 	player.position = Vector3(-3, 0.1, 3)
 	build.set_tool("ribbon")
 	if "--fly" in OS.get_cmdline_user_args():
@@ -78,53 +114,65 @@ func _screenshot_later(path: String) -> void:
 	get_tree().quit()
 
 
-func _make_environment() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("9fb6ff")
-	sky_mat.sky_horizon_color = Color("ffd9ec")
-	sky_mat.ground_horizon_color = Color("ffd9ec")
-	sky_mat.ground_bottom_color = Color("c7e8c0")
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("fff0f6")
-	env.ambient_light_energy = 0.3
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
+func _townshot_later(path: String) -> void:
+	await get_tree().create_timer(2.5).timeout
+	player.first_person = false
+	player.camera.current = true
+	player.camera.global_position = Vector3(0, 24.0, -52.0)
+	player.camera.look_at(Vector3(0, 2.5, -132.0), Vector3.UP)
+	await get_tree().create_timer(0.8).timeout
+	get_viewport().get_texture().get_image().save_png(path)
+	# second angle: street-level showing elevation
+	player.camera.global_position = Vector3(-28.0, 7.0, -88.0)
+	player.camera.look_at(Vector3(2.0, 3.5, -145.0), Vector3.UP)
+	await get_tree().create_timer(0.8).timeout
+	var p2 := path.replace(".png", "_street.png")
+	get_viewport().get_texture().get_image().save_png(p2)
+	print("townshots=", path, p2)
+	get_tree().quit()
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 35, 0)
-	sun.light_color = Color("fff3e0")
-	sun.light_energy = 0.55
-	sun.shadow_enabled = true
-	add_child(sun)
+
+func _make_environment() -> void:
+	add_child(DAY_NIGHT.new())
 
 
 func _make_ore_patches() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ORE_SEED
-	# Herb patch, crystal bed, fallen logs, stone rubble.
-	var patches := {Vector2i(-6, -4): "moonpetal", Vector2i(6, -6): "sugar_crystal", Vector2i(-8, 6): "wood", Vector2i(9, 5): "stone"}
+	var mesh_batches := {}
+	# Herb patch, crystal beds, fallen logs, stone rubble, plus the new biome resources
+	# (quartz, glowcap, spring water, clay, honey, cloudcotton, aether mote) near the meadow.
+	var patches := {
+		Vector2i(-6, -4): "moonpetal", Vector2i(6, -6): "sugar_crystal",
+		Vector2i(-8, 6): "wood", Vector2i(9, 5): "stone",
+		Vector2i(14, -4): "quartz", Vector2i(10, 10): "glowcap",
+		Vector2i(-13, -10): "spring_water", Vector2i(-16, 2): "clay",
+		Vector2i(2, 14): "honey", Vector2i(-3, 16): "cloudcotton",
+		Vector2i(14, 12): "aether_mote",
+	}
 	for center in patches:
 		for x in range(-1, 2):
 			for y in range(-1, 2):
 				if absi(x) + absi(y) == 2 and rng.randf() < 0.5:
 					continue
 				var cell: Vector2i = center + Vector2i(x, y)
+				var world := Factory.cell_to_world(cell)
+				if Island.flat_distance(world.x, world.z) > 0.0:
+					continue
 				Factory.source_nodes[cell] = patches[center]
-				var rock := Palette.box(Vector3(1.6, 0.25, 1.6), Factory.ITEMS[patches[center]].color)
-				rock.position = Factory.cell_to_world(cell) + Vector3(0, 0.12, 0)
-				rock.rotation.y = rng.randf() * 0.4
-				add_child(rock)
-				# Little glowing sprouts/crystals so source nodes read as magical.
+				# Preserve the seed's draw order so old saves keep the same source cells.
+				var yaw := rng.randf() * TAU
+				var offsets: Array[Vector2] = []
 				for k in 3:
-					var bud := Palette.cyl(0.0, 0.12, 0.45, Factory.ITEMS[patches[center]].color, Vector3(rng.randf_range(-0.5, 0.5), 0.45, rng.randf_range(-0.5, 0.5)), true)
-					rock.add_child(bud)
+					offsets.append(Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)))
+				var patch := RESOURCE_PATCH.make(patches[center], offsets, yaw)
+				patch.position = world
+				RESOURCE_PATCH.collect_meshes(patch, mesh_batches)
+				patch.free()
+	var resource_visuals := Node3D.new()
+	resource_visuals.name = "ResourcePatches"
+	RESOURCE_PATCH.add_batches(resource_visuals, mesh_batches)
+	add_child(resource_visuals)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -139,6 +187,8 @@ func save_game() -> void:
 		"factory": Factory.to_save(),
 		"structures": Structures.to_save(),
 		"town": Town.to_save(),
+		"story": StoryState.to_save(),
+		"quests": Quests.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
@@ -161,6 +211,8 @@ func load_game() -> void:
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
 	Town.from_save(data.get("town", {}))
+	StoryState.from_save(data.get("story", {}))
+	Quests.from_save(data.get("quests", {}))
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
@@ -170,6 +222,19 @@ func load_game() -> void:
 		build.hotbar[i] = id if build.is_tool(id) else ""
 	build.set_tool("")
 	build.say("Loaded")
+
+
+func _on_storage_changed(_totals: Dictionary) -> void:
+	_update_story_flags()
+
+
+func _update_story_flags() -> void:
+	if Factory.totals.get("moon_potion", 0) > 0:
+		StoryState.set_flag("first_potion_brewed")
+
+
+func _story_objective() -> String:
+	return Quests.next_objective()
 
 
 func _make_hud() -> void:
@@ -203,7 +268,10 @@ func _process(_delta: float) -> void:
 		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
 	elif build.aimed_object.begins_with("npc|"):
 		looking = "\nE: talk to %s" % Town.NPCS[build.aimed_object.trim_prefix("npc|")].name
-	hud.text = Town.clock_text() + "   (town: fly north)\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build (drag for rows) · RMB dismantle · E gather/door/talk · T material\nV view · C outfit · F broom (Space/Ctrl up/down) · F5 save · F9 load" % [
+	elif build.aimed_object == "board|":
+		looking = "\nE: read the request board"
+	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build (drag for rows) · RMB dismantle · E gather/door/talk/board · T material\nV view · C outfit · F broom (Space/Ctrl up/down) · M minimap · J quests · F5 save · F9 load" % [
+		_story_objective(),
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",
 		stored if stored != "" else " (empty)",

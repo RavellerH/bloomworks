@@ -13,6 +13,8 @@ GameInput="*res://scripts/core/input_setup.gd"
 Factory="*res://scripts/factory/factory_sim.gd"
 Structures="*res://scripts/build/structures.gd"
 Town="*res://scripts/town/town.gd"
+StoryState="*res://scripts/story/story_state.gd"
+Quests="*res://scripts/story/quests.gd"
 
 [display]
 

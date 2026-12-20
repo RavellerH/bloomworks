@@ -22,6 +22,8 @@ The loop: **gather → automate → craft decor and outfits → build and decora
 ## 2. Build catalog (the "so much to build" list)
 
 Tiers are when each piece unlocks (see section 4). Names follow the GDD's alchemy theme.
+**Katalog lengkap semua building Satisfactory → versi Bloomworks (termasuk Special, Power→dekor,
+Transportation, Organization):** `docs/KATALOG_MESIN_SATISFACTORY.md`. Tabel di bawah ringkasan milestone.
 
 ### 2.1 Gathering (Satisfactory: miners, water extractors)
 | Buildable | Takes from | Tier |
@@ -32,21 +34,33 @@ Tiers are when each piece unlocks (see section 4). Names follow the GDD's alchem
 | Cloud Spinner | Cloud banks → Cloudcotton | 2 |
 | Beehive | Flower meadows → Honey | 2 |
 | Mushroom Ring | Shady forest → Glowcap | 3 |
-| Gatherer Mk2 / Mk3 | Faster versions of each | 4 / 6 |
+| Sap Tapper | Amber/resin trees → Tree Sap (liquid) | 4 |
+| Wellspring Waker + Spring Syphon | Awakens a spring ring → Spring Water (Satisfactory resource well) | 4 |
+| Gatherer Mk2 / Mk3 | Faster versions of each (Bountiful / Abundant) | 4 / 6 |
 
 ### 2.2 Logistics (Satisfactory: belts, splitters, lifts, pipes, storage, trains, drones)
 | Buildable | Does | Tier |
 |---|---|---|
 | Floating Ribbon Mk1 | Carries items | 0 ✅ |
-| Ribbon Mk2 / Mk3 / Mk4 | Faster ribbons | 2 / 4 / 6 |
+| Humming Ribbon Mk2 / Glimmer Mk3 / Zephyr Mk4 / Gale Mk5 / Tempest Mk6 | Faster ribbons (Tier 6 = Mk4, Mk5 after Moon Gate phase 2, Mk6 after completion) | 2 / 4 / 6 / 6 / 6 |
 | Ribbon Lift | Carries items up and down between floors | 1 |
-| Splitter / Merger | 1→3 and 3→1 | 1 |
-| Charmed Sorter | Filter by item type | 3 |
+| Splitter / Merger | 1→3 and 3→1 | 1 ✅ / 1 |
+| Courteous Merger | Priority merger (prefers one input) | 3 |
+| Counting Chime | Throughput monitor (rings per item) | 2 |
+| Charmed Sorter / Enchanted Sorter | Filter by item type / multi-rule sorter | 3 / 5 |
 | Witch's Chest / Big Trunk | Storage, 24 / 48 slots | 0 ✅ / 2 |
-| Brook Channel + Water Wheel | Carries liquids (pipes and pumps) | 3 |
-| Barrel / Vat | Liquid storage | 3 |
-| Familiar Perch | Owl/cat familiars fly items between perches (drones) | 5 |
-| Cloud Ferry Dock | Long-range bulk transport across islands (trains) | 6 |
+| Satchel Locker / Hazard Chest / Open Shelf | 8-slot personal box / sturdy box / display shelf | 0 / 1 / 0 |
+| Brook Channel + Water Wheel | Carries liquids (pipes and pumps); Rushing Channel + Twin Water Wheel at T5 | 3 |
+| Sluice Gate | Valve for channels | 4 |
+| Barrel / Cistern | Liquid storage (small / industrial) | 3 / 4 |
+| Springy Toadstool / Pillow Moss | Jump pad / landing cushion | 2 / 2 |
+| Pulley Basket | Personnel elevator | 3 |
+| Breeze Chute (Mouth/Stand/Fork) | Fast-travel wind tube (Satisfactory hypertube) | 5 |
+| Star Broom | Faster broom upgrade with lantern | 3 |
+| Wagon Stop / Watering Stop | Truck stops for land routes | 3 / 4 |
+| Familiar Perch + Familiar Courier | Owl/cat familiars fly items between perches (drones) | 5 |
+| Cloud Ferry system (Tug, Gondola, Cargo/Nectar Landing, Skyway, Beacons) | Long-range bulk transport across islands (trains) | 6 |
+| Bottomless Basket | Dimensional depot: uploads surplus to stash | 5 |
 
 ### 2.3 Processing (Satisfactory: smelter, constructor, assembler, manufacturer, refinery)
 | Buildable | Inputs → outputs | Tier |
@@ -54,12 +68,18 @@ Tiers are when each piece unlocks (see section 4). Names follow the GDD's alchem
 | Bubbling Cauldron | 1 → 1 (potions, essences) | 0 ✅ |
 | Kiln | 1 → 1 (glass, bricks, ceramics) | 1 |
 | Spinning Wheel | 1 → 1 (thread from Cloudcotton) | 2 |
-| Alchemy Table | 2 → 1 (lanterns, charms, wands) | 2 |
+| Ember Hearth | 2 → 1 (Foundry: alloys, quartz + stone, starmetal) | 3 |
+| Alchemy Table | 2 → 1 (lanterns, charms, wands, tonics) | 2 ✅ |
 | Loom | 2 → 1 (fabric, rugs, curtains) | 3 |
 | Dye Vat | liquid + 1 → dyed fabric/paint | 3 |
 | Grand Alembic | liquid + solid → 2 outputs (refinery) | 4 |
+| Jarring Table | 2 → 1 (fills/empties Glass Jars; Packager) | 4 |
 | Carpenter's Bench | 2 → 1 (planks, furniture parts) | 2 |
 | Enchanting Altar | 4 → 1 (furniture, outfit pieces, ferry parts) | 5 |
+| Whisking Basin | 3–4 → 1 (Blender: liquids + solids, e.g. Aether Foam) | 5 |
+| Comet Carousel | 2–3 → 1 (Particle Accelerator: starmetal, celestial ingot) | 6 |
+| Aether Sieve | 4 → 1 + residue (Quantum Encoder) | 6 |
+| Transmutation Mirror | 1–2 → 1 (Converter: curated resource swaps) | 6 |
 
 ### 2.4 "Power" without a power grid
 - No power, no fuel: machines always run (GDD rule).
@@ -70,9 +90,17 @@ Tiers are when each piece unlocks (see section 4). Names follow the GDD's alchem
 ### 2.5 Progression buildings (Satisfactory: HUB, MAM, Space Elevator)
 | Buildable | Does |
 |---|---|
+| Hearthstone | The HUB: respawn, stash anchor, morning summary |
 | Grandmother's Grimoire (lectern) | Milestone tiers: deliver items to unlock new buildables |
-| Research Bench | Spend found items to research alternate recipes and decor sets |
-| Moon Gate | The long-term goal: huge deliveries over several phases that restore the island |
+| Research Bench | MAM: spend found items to research alternate recipes and decor sets |
+| Moon Gate | Space Elevator: huge deliveries over several phases that restore the island |
+| Wishing Well | AWESOME Sink: toss surplus for Stardust; Peddler's Cart (town) spends it |
+| Blueprint Table | Blueprint Designer: save and stamp layouts (T5) |
+| Waystone | Respawn / fast-travel anchor (T1) |
+
+Power buildings from Satisfactory (generators, poles, switches, power storage) are **not** imported
+as a grid; they become free cosmetic decor (lantern posts, string lights, braziers, hot spring pool,
+etc.) — full mapping in `docs/KATALOG_MESIN_SATISFACTORY.md`.
 
 ### 2.6 Structures: house and factory floors (Satisfactory: foundations, walls, roofs)
 All of these snap to each other. Foundations stack to make factory floors and raised house platforms.

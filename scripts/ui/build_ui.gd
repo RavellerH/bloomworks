@@ -118,6 +118,8 @@ func _entry_button(id: String) -> Button:
 func _cost_text(id: String) -> String:
 	var parts := []
 	var cost: Dictionary = build.cost_of(id)
+	if cost.is_empty():
+		return "Free (build/custom)"
 	for item in cost:
 		parts.append("%d/%d %s" % [Factory.totals.get(item, 0), cost[item], Factory.ITEMS[item].name])
 	return ", ".join(parts)

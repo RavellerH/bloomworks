@@ -1,13 +1,11 @@
 class_name FactoryView
 extends Node3D
 ## Draws machines (one node each) and belt items (one MultiMesh per item type).
-
 ## Machines get a collider so the build ray can aim at them. Solid ones sit on layer 1 so the
 ## player bumps into them; ribbons sit only on layer 2, which the ray sees but the player doesn't.
-const COLLIDER_HEIGHT := {"gatherer": 1.85, "cauldron": 1.1, "chest": 1.25, "ribbon": 0.45}
-const WALK_THROUGH := ["ribbon"]
-## Machines that float a live "input → output" label above them.
-const LABEL_HEIGHT := {"gatherer": 2.4, "cauldron": 1.6}
+## Existing Blender GLBs are used when present; newer machines get a small procedural proxy
+## built from Palette primitives so every catalog entry is visible and buildable.
+
 const IDLE_BREW := Color("8dffcf")
 
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
@@ -35,56 +33,368 @@ func _ready() -> void:
 ## Models come from tools/blender/make_machines.py. Imported materials are swapped for the
 ## shared toon ones so machines match the rest of the world.
 static func build_machine_mesh(type: String) -> Node3D:
-	var root: Node3D = load("res://assets/machines/%s.glb" % type).instantiate()
+	var path := "res://assets/machines/%s.glb" % type
+	if ResourceLoader.exists(path):
+		var root: Node3D = load(path).instantiate()
+		for mi in root.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+				if src:
+					mi.set_surface_override_material(i, Palette.toon(src.albedo_color, 1.0, src.emission_enabled))
+		return root
+	if type in ["ribbon_mk2", "ribbon_mk3", "ribbon_mk4", "ribbon_mk5", "ribbon_mk6"]:
+		return _variant_of("ribbon", type)
+	if type in ["gatherer_mk2", "gatherer_mk3"]:
+		return _variant_of("gatherer", type)
+	if type == "big_trunk":
+		return _variant_of("chest", type)
+	return _procedural_mesh(type)
+
+
+static func _variant_of(base: String, type: String) -> Node3D:
+	var root: Node3D = load("res://assets/machines/%s.glb" % base).instantiate()
+	var tint: Color = Factory.MACHINES[type].color
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
-			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if src:
-				mi.set_surface_override_material(i, Palette.toon(src.albedo_color, 1.0, src.emission_enabled))
+			mi.set_surface_override_material(i, Palette.toon(tint, 0.9))
+	if type == "big_trunk":
+		root.scale = Vector3(1.18, 1.22, 1.18)
+	else:
+		for x in [-0.35, 0.35]:
+			var orb := _sphere(0.09, tint)
+			orb.position = Vector3(x, 0.72, -0.45)
+			root.add_child(orb)
+	return root
+
+
+static func _mesh(mesh: Mesh, color: Color, pos: Vector3 = Vector3.ZERO, glow: bool = false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = Palette.toon(color, 1.0, glow)
+	mi.position = pos
+	return mi
+
+
+static func _box(size: Vector3, color: Color, pos: Vector3, glow: bool = false) -> MeshInstance3D:
+	return Palette.box(size, color, pos, glow)
+
+
+static func _cyl(top: float, bottom: float, height: float, color: Color, pos: Vector3, glow: bool = false) -> MeshInstance3D:
+	return Palette.cyl(top, bottom, height, color, pos, glow)
+
+
+static func _sphere(radius: float, color: Color, pos: Vector3 = Vector3.ZERO, glow: bool = false) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = radius
+	sm.height = radius * 2.0
+	sm.radial_segments = 20
+	sm.rings = 10
+	return _mesh(sm, color, pos, glow)
+
+
+static func _torus(major: float, minor: float, color: Color, pos: Vector3, glow: bool = false) -> MeshInstance3D:
+	var tm := TorusMesh.new()
+	tm.inner_radius = major - minor
+	tm.outer_radius = major + minor
+	tm.rings = 24
+	tm.ring_segments = 10
+	return _mesh(tm, color, pos, glow)
+
+
+static func _spin(node: MeshInstance3D) -> MeshInstance3D:
+	node.name = "Spin" + node.name
+	return node
+
+
+static func _bob(node: MeshInstance3D) -> MeshInstance3D:
+	node.name = "Bob" + node.name
+	node.set_meta("y0", node.position.y)
+	return node
+
+
+static func _procedural_mesh(type: String) -> Node3D:
+	var root := Node3D.new()
+	var c: Color = Factory.MACHINES.get(type, {}).get("color", Color("d6b3ff"))
+	var cream := Color("fff2e0")
+	var wood := Color("b98255")
+	var stone := Color("b9b4c9")
+	var ink := Color("4a3b5c")
+	match type:
+		"kiln":
+			root.add_child(_box(Vector3(1.5, 0.25, 1.5), stone, Vector3(0, 0.125, 0)))
+			root.add_child(_box(Vector3(1.25, 0.8, 1.25), c, Vector3(0, 0.65, 0)))
+			var dome := _sphere(0.55, c, Vector3(0, 1.35, 0))
+			dome.scale = Vector3(1.1, 0.75, 1.1)
+			root.add_child(dome)
+			root.add_child(_box(Vector3(0.5, 0.42, 0.12), ink, Vector3(0, 0.62, -0.63)))
+			root.add_child(_box(Vector3(0.32, 0.22, 0.06), Color("ffb347"), Vector3(0, 0.5, -0.7), true))
+			root.add_child(_cyl(0.14, 0.18, 0.7, stone, Vector3(0.42, 1.75, 0.32)))
+			root.add_child(_sphere(0.09, Color("ffb347"), Vector3(0.42, 2.12, 0.32), true))
+		"carpenter_bench":
+			root.add_child(_box(Vector3(1.55, 0.12, 0.85), c, Vector3(0, 0.85, 0)))
+			for x in [-0.65, 0.65]:
+				for z in [-0.32, 0.32]:
+					root.add_child(_box(Vector3(0.12, 0.8, 0.12), wood, Vector3(x, 0.4, z)))
+			root.add_child(_box(Vector3(0.55, 0.06, 0.25), Color("e8d2b0"), Vector3(-0.3, 0.94, 0.05)))
+			var blade := _torus(0.24, 0.045, Color("dfe8ff"), Vector3(0.38, 1.16, 0), true)
+			blade.rotation.x = PI / 2.0
+			root.add_child(_spin(blade))
+			root.add_child(_box(Vector3(0.5, 0.5, 0.08), stone, Vector3(0, 0.62, -0.4)))
+		"spinning_wheel":
+			root.add_child(_box(Vector3(1.35, 0.16, 0.7), wood, Vector3(0, 0.3, 0)))
+			root.add_child(_box(Vector3(0.12, 1.05, 0.12), wood, Vector3(-0.45, 0.85, 0)))
+			root.add_child(_box(Vector3(0.12, 1.05, 0.12), wood, Vector3(0.45, 0.85, 0)))
+			var wheel := _torus(0.48, 0.06, c, Vector3(0, 1.05, 0), true)
+			wheel.rotation.x = PI / 2.0
+			root.add_child(_spin(wheel))
+			for i in 4:
+				var spoke := _box(Vector3(0.07, 0.85, 0.07), cream, Vector3(0, 1.05, 0))
+				spoke.rotation.z = i * PI / 4.0
+				root.add_child(spoke)
+			root.add_child(_sphere(0.12, cream, Vector3(0, 1.05, 0)))
+			root.add_child(_cyl(0.22, 0.28, 0.3, cream, Vector3(0.55, 0.5, 0.18)))
+		"ember_hearth":
+			root.add_child(_box(Vector3(1.5, 0.3, 1.4), stone, Vector3(0, 0.15, 0)))
+			root.add_child(_box(Vector3(1.15, 0.85, 1.05), c, Vector3(0, 0.72, 0)))
+			root.add_child(_box(Vector3(0.62, 0.5, 0.12), ink, Vector3(0, 0.62, -0.54)))
+			root.add_child(_bob(_box(Vector3(0.42, 0.26, 0.08), Color("ffb347"), Vector3(0, 0.46, -0.62), true)))
+			root.add_child(_cyl(0.2, 0.24, 0.7, stone, Vector3(0.35, 1.55, 0.28)))
+			root.add_child(_sphere(0.11, Color("ff8a5c"), Vector3(0, 0.72, -0.66), true))
+		"loom":
+			root.add_child(_box(Vector3(1.5, 0.16, 0.85), wood, Vector3(0, 0.25, 0)))
+			for x in [-0.65, 0.65]:
+				root.add_child(_box(Vector3(0.13, 1.8, 0.13), wood, Vector3(x, 1.05, 0)))
+			root.add_child(_box(Vector3(1.4, 0.13, 0.13), wood, Vector3(0, 1.85, 0)))
+			var cloth := _box(Vector3(1.05, 0.95, 0.06), c, Vector3(0, 1.25, -0.05))
+			cloth.rotation.x = 0.12
+			root.add_child(_bob(cloth))
+			var rail := _cyl(0.08, 0.08, 1.15, cream, Vector3(0, 1.83, 0.1))
+			rail.rotation.z = PI / 2.0
+			root.add_child(rail)
+			root.add_child(_box(Vector3(0.7, 0.1, 0.35), cream, Vector3(0, 0.45, -0.15)))
+		"dye_vat":
+			root.add_child(_cyl(0.72, 0.62, 0.95, stone, Vector3(0, 0.5, 0)))
+			root.add_child(_torus(0.72, 0.08, wood, Vector3(0, 0.98, 0)))
+			var dye := _cyl(0.62, 0.62, 0.06, c, Vector3(0, 0.99, 0), true)
+			root.add_child(_bob(dye))
+			var paddle := _box(Vector3(0.07, 1.15, 0.07), wood, Vector3(0.28, 1.2, 0.15))
+			paddle.rotation.z = -0.35
+			root.add_child(paddle)
+			root.add_child(_sphere(0.19, c, Vector3(-0.6, 1.3, -0.15), true))
+		"grand_alembic":
+			root.add_child(_box(Vector3(1.35, 0.18, 0.95), wood, Vector3(0, 0.42, 0)))
+			for x in [-0.55, 0.55]:
+				root.add_child(_box(Vector3(0.12, 0.42, 0.12), wood, Vector3(x, 0.21, 0)))
+			root.add_child(_sphere(0.5, c, Vector3(-0.15, 1.05, 0), true))
+			root.add_child(_cyl(0.11, 0.16, 0.75, Color("d8f3ff"), Vector3(-0.15, 1.68, 0)))
+			root.add_child(_torus(0.22, 0.05, Color("e8d2b0"), Vector3(-0.15, 2.02, 0), true))
+			var tube := _box(Vector3(0.5, 0.07, 0.07), Color("d8f3ff"), Vector3(0.2, 1.45, 0))
+			tube.rotation.z = 0.6
+			root.add_child(tube)
+			root.add_child(_sphere(0.22, Color("bfe9ff"), Vector3(0.48, 0.78, 0), true))
+		"jarring_table":
+			root.add_child(_box(Vector3(1.45, 0.12, 0.85), c, Vector3(0, 0.8, 0)))
+			for x in [-0.6, 0.6]:
+				for z in [-0.3, 0.3]:
+					root.add_child(_box(Vector3(0.12, 0.76, 0.12), wood, Vector3(x, 0.38, z)))
+			for i in 3:
+				var jx := -0.42 + i * 0.42
+				root.add_child(_cyl(0.15, 0.15, 0.34, Color("e6f7ff"), Vector3(jx, 1.04, 0.06)))
+				root.add_child(_cyl(0.12, 0.12, 0.18, Color("b8ecff"), Vector3(jx, 0.99, 0.06), true))
+				root.add_child(_cyl(0.17, 0.17, 0.05, wood, Vector3(jx, 1.24, 0.06)))
+			root.add_child(_box(Vector3(0.5, 0.08, 0.3), Color("ffd9a8"), Vector3(0, 0.9, -0.2)))
+		"whisking_basin":
+			root.add_child(_cyl(0.82, 0.5, 0.5, c, Vector3(0, 0.3, 0)))
+			root.add_child(_cyl(0.7, 0.7, 0.06, Color("e8fbff"), Vector3(0, 0.56, 0), true))
+			var whisk := _box(Vector3(0.07, 1.1, 0.07), cream, Vector3(0.15, 1.0, 0))
+			root.add_child(_spin(whisk))
+			root.add_child(_torus(0.18, 0.035, cream, Vector3(0.15, 0.62, 0)))
+			root.add_child(_box(Vector3(0.9, 0.1, 0.9), stone, Vector3(0, 0.05, 0)))
+			root.add_child(_sphere(0.1, c, Vector3(-0.55, 0.95, -0.3), true))
+		"comet_carousel":
+			root.add_child(_cyl(0.55, 0.7, 0.28, stone, Vector3(0, 0.14, 0)))
+			root.add_child(_cyl(0.13, 0.17, 1.75, wood, Vector3(0, 1.05, 0)))
+			for i in 2:
+				var ring := _torus(0.62 - i * 0.12, 0.055, c, Vector3(0, 1.25 + i * 0.4, 0), true)
+				ring.rotation.z = i * 0.35
+				root.add_child(_spin(ring))
+			for i in 3:
+				var a := i * TAU / 3.0
+				root.add_child(_bob(_sphere(0.11, Color("fff0b8"), Vector3(cos(a) * 0.62, 1.46 + i * 0.28, sin(a) * 0.62), true)))
+			root.add_child(_sphere(0.16, Color("ffe08a"), Vector3(0, 2.05, 0), true))
+		"aether_sieve":
+			for x in [-0.55, 0.55]:
+				for z in [-0.45, 0.45]:
+					root.add_child(_box(Vector3(0.1, 1.35, 0.1), wood, Vector3(x, 0.68, z)))
+			root.add_child(_box(Vector3(1.35, 0.12, 1.15), stone, Vector3(0, 1.35, 0)))
+			root.add_child(_box(Vector3(1.1, 0.05, 0.9), c, Vector3(0, 1.44, 0), true))
+			for i in 3:
+				root.add_child(_bob(_sphere(0.08, Color("f0d5ff"), Vector3(-0.35 + i * 0.35, 1.75 + 0.15 * i, -0.15 + i * 0.15), true)))
+			root.add_child(_cyl(0.18, 0.18, 0.28, cream, Vector3(0, 0.68, 0)))
+		"transmutation_mirror":
+			root.add_child(_cyl(0.45, 0.55, 0.25, stone, Vector3(0, 0.12, 0)))
+			root.add_child(_box(Vector3(0.15, 0.65, 0.15), c, Vector3(0, 0.55, 0)))
+			var frame := _torus(0.52, 0.07, Color("ffe08a"), Vector3(0, 1.4, 0), true)
+			frame.rotation.x = PI / 2.0
+			frame.scale = Vector3(0.85, 1.0, 1.0)
+			root.add_child(frame)
+			var glass := _sphere(0.5, Color("cfd6ff"), Vector3(0, 1.4, 0), true)
+			glass.scale = Vector3(0.8, 1.0, 0.14)
+			root.add_child(_bob(glass))
+			root.add_child(_box(Vector3(0.5, 0.08, 0.3), Color("ffe08a"), Vector3(0, 0.28, -0.28)))
+		"enchanting_altar":
+			root.add_child(_cyl(0.72, 0.82, 0.24, stone, Vector3(0, 0.12, 0)))
+			root.add_child(_cyl(0.5, 0.58, 0.5, cream, Vector3(0, 0.5, 0)))
+			root.add_child(_torus(0.56, 0.06, c, Vector3(0, 0.78, 0), true))
+			var crystal := _sphere(0.3, Color("e6d5ff"), Vector3(0, 1.55, 0), true)
+			crystal.scale = Vector3(0.75, 1.45, 0.75)
+			root.add_child(_spin(_bob(crystal)))
+			for x in [-0.5, 0.5]:
+				root.add_child(_cyl(0.06, 0.08, 0.35, cream, Vector3(x, 0.95, -0.25)))
+				root.add_child(_sphere(0.08, Color("ffe08a"), Vector3(x, 1.17, -0.25), true))
+		"ribbon_merger":
+			root.add_child(_box(Vector3(1.35, 0.08, 1.35), Color("fff0f6"), Vector3(0, 0.12, 0)))
+			root.add_child(_cyl(0.42, 0.48, 0.12, c, Vector3(0, 0.2, 0)))
+			for a in [Vector3(0, 0, 0.48), Vector3(-0.48, 0, 0), Vector3(0.48, 0, 0)]:
+				root.add_child(_box(Vector3(0.34, 0.05, 0.34), c, a + Vector3(0, 0.26, 0)))
+			root.add_child(_box(Vector3(0.36, 0.05, 0.36), c, Vector3(0, 0.26, -0.5)))
+			var rune := _torus(0.2, 0.04, Color("fff5cf"), Vector3(0, 0.34, 0), true)
+			root.add_child(_spin(rune))
+		"crystal_chipper":
+			root.add_child(_box(Vector3(1.35, 0.24, 1.35), stone, Vector3(0, 0.12, 0)))
+			for i in 3:
+				var spike := _cyl(0.04, 0.22, 1.15 - i * 0.18, c, Vector3(-0.35 + i * 0.35, 0.8 - i * 0.06, -0.2 + i * 0.2), true)
+				spike.rotation.z = -0.22 + i * 0.22
+				root.add_child(_spin(spike))
+			root.add_child(_box(Vector3(0.5, 0.3, 0.45), wood, Vector3(0.3, 0.38, -0.3)))
+		"dew_collector":
+			root.add_child(_cyl(0.7, 0.78, 0.22, stone, Vector3(0, 0.11, 0)))
+			root.add_child(_cyl(0.62, 0.62, 0.08, c, Vector3(0, 0.25, 0), true))
+			for x in [-0.45, 0.45]:
+				root.add_child(_box(Vector3(0.1, 1.35, 0.1), wood, Vector3(x, 0.85, 0)))
+			root.add_child(_cyl(0.95, 0.35, 0.35, cream, Vector3(0, 1.55, 0)))
+			root.add_child(_cyl(0.55, 0.55, 0.06, Color("d8f3ff"), Vector3(0, 1.75, 0)))
+			root.add_child(_bob(_sphere(0.1, Color("bfe9ff"), Vector3(0, 1.3, -0.3), true)))
+		"cloud_spinner":
+			root.add_child(_box(Vector3(1.1, 0.18, 1.1), stone, Vector3(0, 0.09, 0)))
+			root.add_child(_cyl(0.1, 0.14, 1.2, wood, Vector3(0, 0.7, 0)))
+			for p in [Vector3(0, 1.45, 0), Vector3(-0.35, 1.3, 0.15), Vector3(0.35, 1.35, -0.1), Vector3(0.05, 1.7, 0.08)]:
+				root.add_child(_bob(_sphere(0.36 if p == Vector3(0, 1.45, 0) else 0.26, c, p, true)))
+			var spin := _torus(0.55, 0.05, Color("fff0f6"), Vector3(0, 1.45, 0), true)
+			root.add_child(_spin(spin))
+		"beehive":
+			root.add_child(_box(Vector3(1.2, 0.18, 1.2), wood, Vector3(0, 0.09, 0)))
+			for i in 4:
+				root.add_child(_cyl(0.48 - i * 0.09, 0.52 - i * 0.09, 0.28, c, Vector3(0, 0.33 + i * 0.28, 0), true))
+			root.add_child(_sphere(0.22, c, Vector3(0, 1.45, 0), true))
+			root.add_child(_box(Vector3(0.22, 0.12, 0.08), ink, Vector3(0, 0.42, -0.5)))
+			for i in 3:
+				root.add_child(_bob(_sphere(0.055, Color("ffe08a"), Vector3(-0.55 + i * 0.55, 1.15 + 0.15 * (i % 2), -0.35), true)))
+		"mushroom_ring":
+			for i in 5:
+				var a := i * TAU / 5.0
+				var pos := Vector3(cos(a) * 0.55, 0, sin(a) * 0.55)
+				var h := 0.35 + (i % 2) * 0.18
+				root.add_child(_cyl(0.07, 0.09, h, cream, pos + Vector3(0, h * 0.5, 0)))
+				var cap := _sphere(0.22 if i % 2 == 0 else 0.17, c, pos + Vector3(0, h + 0.02, 0), true)
+				cap.scale = Vector3(1.0, 0.55, 1.0)
+				root.add_child(cap)
+			root.add_child(_torus(0.55, 0.04, Color("d9ffcf"), Vector3(0, 0.05, 0), true))
+		"rain_barrel":
+			root.add_child(_cyl(0.52, 0.48, 0.95, wood, Vector3(0, 0.58, 0)))
+			for y in [0.32, 0.82]:
+				root.add_child(_torus(0.53, 0.045, stone, Vector3(0, y, 0)))
+			root.add_child(_cyl(0.44, 0.44, 0.05, c, Vector3(0, 1.07, 0), true))
+			root.add_child(_box(Vector3(0.4, 0.3, 0.05), stone, Vector3(0, 0.98, -0.52)))
+			root.add_child(_bob(_sphere(0.09, Color("bfe9ff"), Vector3(0, 1.28, 0), true)))
+			root.add_child(_sphere(0.18, cream, Vector3(0.5, 0.35, -0.25)))
+		"cistern":
+			root.add_child(_box(Vector3(1.55, 0.24, 1.45), stone, Vector3(0, 0.12, 0)))
+			root.add_child(_cyl(0.68, 0.74, 1.25, c, Vector3(0, 0.85, 0)))
+			for y in [0.34, 1.16]:
+				root.add_child(_torus(0.72, 0.06, stone, Vector3(0, y, 0)))
+			root.add_child(_cyl(0.62, 0.62, 0.06, Color("bfe9ff"), Vector3(0, 1.5, 0), true))
+			root.add_child(_box(Vector3(0.16, 0.34, 0.42), Color("e0b487"), Vector3(0, 0.8, -0.76)))
+			root.add_child(_bob(_sphere(0.1, Color("d8f3ff"), Vector3(0, 1.72, 0), true)))
+		_:
+			# Safe generic processor body for any future catalog entry.
+			root.add_child(_box(Vector3(1.35, 0.25, 1.35), stone, Vector3(0, 0.125, 0)))
+			root.add_child(_box(Vector3(1.05, 0.9, 1.05), c, Vector3(0, 0.7, 0)))
+			root.add_child(_cyl(0.42, 0.5, 0.35, cream, Vector3(0, 1.33, 0)))
+			root.add_child(_spin(_sphere(0.18, c, Vector3(0, 1.62, 0), true)))
 	return root
 
 
 ## One line about what a machine is doing right now: input → output and progress.
 static func status_line(cell: Vector2i) -> String:
 	var m: Dictionary = Factory.machines[cell]
-	match m.type:
-		"gatherer":
-			var id: String = Factory.source_nodes.get(cell, "")
-			var item_name: String = Factory.ITEMS[id].name if id != "" else "?"
-			if m.output != "":
-				return "%s ready, needs a ribbon out" % item_name
-			return "Gathering %s  %d%%" % [item_name, int(m.timer / Factory.MACHINES.gatherer.interval * 100.0)]
-		"cauldron":
-			if m.input != "":
-				return "%s → %s  %d%%" % [Factory.ITEMS[m.input].name, Factory.ITEMS[Factory.RECIPES.cauldron[m.input]].name,
-					int(m.timer / Factory.MACHINES.cauldron.time * 100.0)]
-			if m.output != "":
-				return "%s ready, needs a ribbon out" % Factory.ITEMS[m.output].name
-			return "Waiting for input"
-		"ribbon":
-			return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
-		"chest":
-			return "Sends everything to your stash"
+	var def: Dictionary = Factory.MACHINES[m.type]
+	if def.has("gathers"):
+		var id: String = Factory.source_nodes.get(cell, "")
+		var item_name: String = Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?"
+		if m.output != "":
+			return "%s ready, needs a ribbon out" % item_name
+		return "Gathering %s  %d%%" % [item_name, int(float(m.timer) / float(def.interval) * 100.0)]
+	if def.get("role", "") == "processor":
+		if m.recipe != "" and Factory.RECIPES.has(m.recipe):
+			var r: Dictionary = Factory.RECIPES[m.recipe]
+			var outs := []
+			for id in r["out"]:
+				outs.append(Factory.ITEMS[id].name)
+			return "%s → %s  %d%%" % [inputs_text(r["in"]), " + ".join(outs), int(float(m.timer) / float(r["time"]) * 100.0)]
+		if m.output != "":
+			return "%s ready, needs a ribbon out" % Factory.ITEMS[m.output].name
+		if not m.in_items.is_empty():
+			return "Holding %s — needs another ingredient" % inputs_text(m.in_items)
+		return "Waiting for input"
+	if def.has("speed"):
+		return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
+	if def.get("category", "") == "storage":
+		if def.has("accepts_kind"):
+			return "Stores %ss in your stash" % def.accepts_kind
+		return "Sends everything to your stash"
 	return ""
+
+
+static func inputs_text(items: Dictionary) -> String:
+	var parts := []
+	for id in items:
+		if not Factory.ITEMS.has(id):
+			parts.append(str(id))
+		elif int(items[id]) > 1:
+			parts.append("%s ×%d" % [Factory.ITEMS[id].name, int(items[id])])
+		else:
+			parts.append(Factory.ITEMS[id].name)
+	return " + ".join(parts)
 
 
 ## What a machine takes and makes, for the aim readout.
 static func recipe_line(cell: Vector2i) -> String:
 	var m: Dictionary = Factory.machines[cell]
-	match m.type:
-		"gatherer":
-			var id: String = Factory.source_nodes.get(cell, "")
-			return "Makes: %s every %ds" % [Factory.ITEMS[id].name if id != "" else "?", int(Factory.MACHINES.gatherer.interval)]
-		"cauldron":
-			var parts := []
-			for input in Factory.RECIPES.cauldron:
-				parts.append("%s → %s" % [Factory.ITEMS[input].name, Factory.ITEMS[Factory.RECIPES.cauldron[input]].name])
-			return "Recipes: " + "  ·  ".join(parts)
-		"ribbon":
-			return "Moves one item at a time the way it faces"
-		"chest":
-			return "Takes: anything"
+	var def: Dictionary = Factory.MACHINES[m.type]
+	if def.has("gathers"):
+		var id: String = Factory.source_nodes.get(cell, "")
+		return "Makes: %s every %.1fs" % [Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?", float(def.interval)]
+	if def.get("role", "") == "processor":
+		var selected: String = m.selected_recipe
+		return "E: choose recipe · " + ("Automatic" if selected == "" else recipe_summary(selected))
+	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":
+		return "Merges items from behind, left and right" if m.type == "ribbon_merger" else "Routes items forward, left and right in turn"
+	if def.has("speed"):
+		return "Moves one item at a time the way it faces (speed %.1f)" % float(def.speed)
+	if def.get("category", "") == "storage":
+		if def.has("accepts_kind"):
+			return "Takes: %ss only" % def.accepts_kind
+		return "Takes: anything"
 	return ""
+
+
+static func recipe_summary(recipe_id: String) -> String:
+	var recipe: Dictionary = Factory.RECIPES[recipe_id]
+	var line := "%s → %s" % [inputs_text(recipe["in"]), inputs_text(recipe["out"])]
+	if recipe.has("byproduct"):
+		line += " (+%s)" % inputs_text(recipe.byproduct)
+	return line
 
 
 static func dir_to_yaw(dir: int) -> float:
@@ -93,24 +403,25 @@ static func dir_to_yaw(dir: int) -> float:
 
 func _on_added(cell: Vector2i) -> void:
 	var m: Dictionary = Factory.machines[cell]
+	var def: Dictionary = Factory.MACHINES.get(m.type, {})
 	var node := build_machine_mesh(m.type)
 	node.position = Factory.cell_to_world(cell)
 	node.rotation.y = dir_to_yaw(m.dir)
-	if COLLIDER_HEIGHT.has(m.type):
-		var body := StaticBody3D.new()
-		body.set_meta("cell", cell)
-		if m.type in WALK_THROUGH:
-			body.collision_layer = 2
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(Factory.CELL * 0.85, COLLIDER_HEIGHT[m.type], Factory.CELL * 0.85)
-		shape.shape = box
-		shape.position.y = COLLIDER_HEIGHT[m.type] * 0.5
-		body.add_child(shape)
-		node.add_child(body)
-	if LABEL_HEIGHT.has(m.type):
+	var height: float = float(def.get("collider", 1.2))
+	var body := StaticBody3D.new()
+	body.set_meta("cell", cell)
+	if m.type.begins_with("ribbon"):
+		body.collision_layer = 2
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(Factory.CELL * 0.85, height, Factory.CELL * 0.85)
+	shape.shape = box
+	shape.position.y = height * 0.5
+	body.add_child(shape)
+	node.add_child(body)
+	if def.has("label_y") or def.get("role", "") == "processor":
 		var label := Label3D.new()
-		label.position.y = LABEL_HEIGHT[m.type]
+		label.position.y = float(def.get("label_y", height + 0.3))
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.pixel_size = 0.004
 		label.font_size = 40
@@ -134,30 +445,62 @@ func _on_removed(cell: Vector2i) -> void:
 func _process(delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	for cell in _labels:
+		if not Factory.machines.has(cell):
+			continue
 		_labels[cell].text = status_line(cell)
+	if not is_inside_tree():
+		return
+	for cell in _machine_nodes:
+		if not Factory.machines.has(cell) or not is_instance_valid(_machine_nodes[cell]):
+			continue
 		var m: Dictionary = Factory.machines[cell]
 		var node: Node3D = _machine_nodes[cell]
+		var busy: bool = m.recipe != "" or m.item != "" or m.timer > 0.0
 		match m.type:
 			"gatherer":
-				if m.output == "":
+				if m.output == "" and node.has_node("Sprout"):
 					node.get_node("Sprout").rotate_y(delta * 2.0)
 			"cauldron":
-				var held: String = m.input if m.input != "" else m.output
-				var brew_color: Color = Factory.ITEMS[held].color if held != "" else IDLE_BREW
+				var held: String = ""
+				if m.recipe != "" and Factory.RECIPES.has(m.recipe):
+					for id in Factory.RECIPES[m.recipe]["in"]:
+						held = id
+						break
+				elif not m.in_items.is_empty():
+					held = m.in_items.keys()[0]
+				elif m.output != "":
+					held = m.output
+				var brew_color: Color = Factory.ITEMS[held].color if held != "" and Factory.ITEMS.has(held) else IDLE_BREW
 				var brew_mat := Palette.toon(brew_color, 1.0, true)
-				(node.get_node("Brew") as MeshInstance3D).material_override = brew_mat
-				for mi in node.get_node("Bubbles").get_children():
-					(mi as MeshInstance3D).material_override = brew_mat
-				node.get_node("Bubbles").position.y = 0.04 * sin(t * 5.0) if m.input != "" else 0.0
+				if node.has_node("Brew"):
+					(node.get_node("Brew") as MeshInstance3D).material_override = brew_mat
+				if node.has_node("Bubbles"):
+					for mi in node.get_node("Bubbles").get_children():
+						(mi as MeshInstance3D).material_override = brew_mat
+					node.get_node("Bubbles").position.y = 0.04 * sin(t * 5.0) if (m.recipe != "" or not m.in_items.is_empty()) else 0.0
+			"alchemy_table":
+				var speed := delta * (1.8 if busy else 0.35)
+				for crystal in node.find_children("TableCrystal*", "MeshInstance3D", true, false):
+					crystal.rotate_y(speed)
+		var spin_speed := 1.6 if busy else 0.35
+		for child in node.get_children():
+			var c3d := child as Node3D
+			if c3d == null:
+				continue
+			if c3d.name.begins_with("Spin"):
+				c3d.rotate_y(delta * spin_speed)
+			elif c3d.name.begins_with("Bob"):
+				var y0: float = float(c3d.get_meta("y0", c3d.position.y))
+				c3d.position.y = y0 + (0.05 * sin(t * 3.2 + cell.x + cell.y) if busy else 0.0)
 	# Collect belt item transforms per type, then write each MultiMesh once.
 	var per_type: Dictionary = {}
 	for cell in Factory.machines:
 		var m: Dictionary = Factory.machines[cell]
-		if m.type != "ribbon" or m.item == "":
+		if m.item == "" or not Factory.MACHINES.get(m.type, {}).has("speed"):
 			continue
 		var d := Factory.DIRS[m.dir]
 		var fwd := Vector3(d.x, 0, d.y) * Factory.CELL
-		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (m.progress - 0.5) + Vector3(0, 0.75 + 0.06 * sin(Time.get_ticks_msec() * 0.004 + cell.x + cell.y), 0)
+		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3(0, 0.75 + 0.06 * sin(Time.get_ticks_msec() * 0.004 + cell.x + cell.y), 0)
 		if not per_type.has(m.item):
 			per_type[m.item] = []
 		per_type[m.item].append(Transform3D(Basis(), p))

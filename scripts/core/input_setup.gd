@@ -9,6 +9,7 @@ const KEYS := {
 	"hotbar_1": [KEY_1], "hotbar_2": [KEY_2], "hotbar_3": [KEY_3], "hotbar_4": [KEY_4], "hotbar_5": [KEY_5],
 	"hotbar_6": [KEY_6], "hotbar_7": [KEY_7], "hotbar_8": [KEY_8], "hotbar_9": [KEY_9],
 	"cycle_outfit": [KEY_C], "toggle_broom": [KEY_F], "fly_down": [KEY_CTRL], "release_mouse": [KEY_ESCAPE],
+	"toggle_minimap": [KEY_M], "quest_log": [KEY_J],
 }
 const MOUSE := { "place": MOUSE_BUTTON_LEFT, "remove": MOUSE_BUTTON_RIGHT }
 

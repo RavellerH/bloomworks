@@ -97,6 +97,14 @@ static func build_piece(type: String, material: String, key := "") -> Node3D:
 				ramp.size = Vector3(T, S, 1.6)
 				ramp.left_to_right = 1.0
 				_add_collider(root, ramp.create_convex_shape(), Vector3(0, S / 2, 0), key)
+		"ramp":
+			var ramp_mesh := PrismMesh.new()
+			ramp_mesh.size = Vector3(T, S, T)
+			ramp_mesh.left_to_right = 1.0
+			_shape(root, ramp_mesh, Vector3(0, S / 2, 0), c.floor, key)
+			# Side rails for readability.
+			for side in [-T / 2 + 0.08, T / 2 - 0.08]:
+				_box(root, Vector3(0.12, 0.5, T), Vector3(side, S * 0.35, 0), c.trim, "")
 	return root
 
 

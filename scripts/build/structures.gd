@@ -25,19 +25,21 @@ const MATERIALS := {
 	"brick": {"name": "Brick", "item": "stone"},
 }
 
-## `cost` is counted in the chosen material's item.
+## Build/customization pieces are free by design (see MASTER_PLAN: build bebas, craft/factory ber-cost).
+## `cost` is kept for legacy/display reference but not charged.
 const PIECES := {
-	"foundation": {"name": "Foundation", "slot": "tile", "cost": 4},
-	"floor": {"name": "Floor", "slot": "tile", "cost": 2},
-	"wall": {"name": "Wall", "slot": "edge", "cost": 3},
-	"wall_window": {"name": "Window Wall", "slot": "edge", "cost": 3},
-	"wall_door": {"name": "Door Wall", "slot": "edge", "cost": 4},
-	"roof": {"name": "Roof", "slot": "tile", "cost": 3},
-	"stairs": {"name": "Stairs", "slot": "fill", "cost": 4},
-	"block": {"name": "Block", "slot": "block", "cost": 1},
-	"slab": {"name": "Slab", "slot": "block", "cost": 1},
-	"glass_block": {"name": "Glass Block", "slot": "block", "cost": 1},
-	"block_stairs": {"name": "Block Stairs", "slot": "block", "cost": 1},
+	"foundation": {"name": "Foundation", "slot": "tile", "cost": 0},
+	"floor": {"name": "Floor", "slot": "tile", "cost": 0},
+	"wall": {"name": "Wall", "slot": "edge", "cost": 0},
+	"wall_window": {"name": "Window Wall", "slot": "edge", "cost": 0},
+	"wall_door": {"name": "Door Wall", "slot": "edge", "cost": 0},
+	"roof": {"name": "Roof", "slot": "tile", "cost": 0},
+	"stairs": {"name": "Stairs", "slot": "fill", "cost": 0},
+	"ramp": {"name": "Ramp", "slot": "fill", "cost": 0},
+	"block": {"name": "Block", "slot": "block", "cost": 0},
+	"slab": {"name": "Slab", "slot": "block", "cost": 0},
+	"glass_block": {"name": "Glass Block", "slot": "block", "cost": 0},
+	"block_stairs": {"name": "Block Stairs", "slot": "block", "cost": 0},
 }
 
 var pieces: Dictionary = {}  # slot key -> {type, material, dir, open}
@@ -96,22 +98,14 @@ func remove(key: String) -> bool:
 	return true
 
 
-## Places a piece and pays for it from the factory stash.
+## Places a piece. Build/customization is free by design (no stash cost).
 func build(type: String, material: String, key: String, dir: int) -> bool:
-	var price := cost(type, material)
-	if not Factory.can_pay(price) or not place(type, material, key, dir):
-		return false
-	Factory.pay(price)
-	return true
+	return place(type, material, key, dir)
 
 
 func dismantle(key: String) -> bool:
-	if not pieces.has(key):
-		return false
-	var p: Dictionary = pieces[key]
-	remove(key)
-	Factory.refund(cost(p.type, p.material))
-	return true
+	# Free-build pieces: remove without refund.
+	return remove(key)
 
 
 func toggle_door(key: String) -> bool:

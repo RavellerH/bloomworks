@@ -1,0 +1,238 @@
+extends Node
+## Quest board, delivery contracts and world-state hand-offs (MVP).
+## Pure data/state: the UI lives in scripts/ui/quest_ui.gd, markers in npc.gd.
+##
+## Rule from the design docs: build/customization is free, so quest requirements are always
+## crafted goods or gathered materials paid from the factory stash (Factory.pay).
+
+signal changed
+
+const QUESTS := {
+	"pim_sweet_delivery": {
+		"type": "main", "giver": "pim", "title": "Sweet Delivery",
+		"summary": "Pim's cafe ran out of Sweet Elixir before the morning rush.",
+		"need": {"sweet_elixir": 1},
+		"prereq": ["first_potion_brewed"],
+		"sets": ["pim_delivery_done"],
+		"board": false, "repeatable": false,
+		"thanks": "Sweet Elixir! The whole cafe smells like summer now. Come by any time, little witch.",
+	},
+	"vesper_fountain": {
+		"type": "town_project", "giver": "vesper", "title": "Moonwell Fountain",
+		"summary": "Stone and potions to wake the plaza fountain again.",
+		"need": {"stone": 10, "moon_potion": 2},
+		"prereq": ["pim_delivery_done"],
+		"sets": ["fountain_fixed"],
+		"board": true, "repeatable": false,
+		"thanks": "The fountain is singing again. Moonwell owes you one, apprentice.",
+	},
+	"odile_moonlit_hem": {
+		"type": "side", "giver": "odile", "title": "Moonlit Hem",
+		"summary": "Odile wants two Moon Potions for a moonlit-blue dye bath.",
+		"need": {"moon_potion": 2},
+		"prereq": [],
+		"sets": ["odile_hem_done"],
+		"board": true, "repeatable": true,
+		"thanks": "Moonlit blue! Hold still, I'll pin the hem while it's still warm.",
+	},
+	"marlow_market_crate": {
+		"type": "side", "giver": "marlow", "title": "Market Crate",
+		"summary": "Marlow needs five Moon Potions for the next trading boat.",
+		"need": {"moon_potion": 5},
+		"prereq": [],
+		"sets": ["marlow_crate_done"],
+		"board": true, "repeatable": true,
+		"thanks": "Five bottles, all sealed. The trading boat leaves at dusk — perfect timing.",
+	},
+	"wren_ribbon_hat": {
+		"type": "side", "giver": "wren", "title": "Ribbon Hat",
+		"summary": "Wren is short of Sweet Elixir for her ribbon-dyeing batch.",
+		"need": {"sweet_elixir": 2},
+		"prereq": [],
+		"sets": ["wren_hat_done"],
+		"board": true, "repeatable": true,
+		"thanks": "These ribbons will glow pink by tonight. You've made a milliner very happy.",
+	},
+	"juniper_garden_glow": {
+		"type": "side", "giver": "juniper", "title": "Garden Glow",
+		"summary": "Juniper wants six Moonpetals to edge the plaza flower beds.",
+		"need": {"moonpetal": 6},
+		"prereq": [],
+		"sets": ["juniper_garden_done"],
+		"board": true, "repeatable": true,
+		"thanks": "Moonpetals along the whole bed! The garden will hum tonight.",
+	},
+}
+
+## Main quests are auto-accepted once their prerequisite flag is set, so the player never has to
+## hunt for a board entry to keep the story moving.
+var accepted: Dictionary = {}    # quest id -> true
+var delivered: Dictionary = {}   # quest id -> times handed in
+
+
+func _ready() -> void:
+	Factory.storage_changed.connect(_on_storage_changed)
+	StoryState.changed.connect(_on_story_changed)
+	sync()
+
+
+func _on_storage_changed(_totals: Dictionary) -> void:
+	sync()
+
+
+func _on_story_changed() -> void:
+	sync()
+
+
+func quest(id: String) -> Dictionary:
+	return QUESTS[id]
+
+
+func prereqs_met(id: String) -> bool:
+	for flag in QUESTS[id].get("prereq", []):
+		if not StoryState.has_flag(flag):
+			return false
+	return true
+
+
+func is_repeatable(id: String) -> bool:
+	return bool(QUESTS[id].get("repeatable", false))
+
+
+func is_completed(id: String) -> bool:
+	return delivered.get(id, 0) > 0 and not is_repeatable(id)
+
+
+func is_active(id: String) -> bool:
+	return accepted.has(id) and not is_completed(id)
+
+
+func can_deliver(id: String) -> bool:
+	return is_active(id) and Factory.can_pay(QUESTS[id].need)
+
+
+## Auto-accept main quests whose prerequisite flags are set.
+func sync() -> void:
+	var dirty := false
+	for id in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if q.type == "main" and not accepted.has(id) and not is_completed(id) and prereqs_met(id):
+			accepted[id] = true
+			dirty = true
+	if dirty:
+		changed.emit()
+
+
+func accept(id: String) -> bool:
+	if not QUESTS.has(id) or accepted.has(id) or not prereqs_met(id) or is_completed(id):
+		return false
+	accepted[id] = true
+	changed.emit()
+	return true
+
+
+## Hands a quest in: pays its requirement from the stash, sets flags, grants friendship.
+func deliver(id: String) -> bool:
+	if not can_deliver(id):
+		return false
+	var q: Dictionary = QUESTS[id]
+	Factory.pay(q.need)
+	delivered[id] = delivered.get(id, 0) + 1
+	if not is_repeatable(id):
+		accepted.erase(id)
+	for flag in q.get("sets", []):
+		StoryState.set_flag(flag)
+	var giver: String = q.giver
+	Town.friendship[giver] = mini(Town.friendship.get(giver, 0) + 1, Town.MAX_FRIENDSHIP)
+	Town.friendship_changed.emit(giver)
+	changed.emit()
+	return true
+
+
+func delivery_line(id: String) -> String:
+	return QUESTS[id].get("thanks", "Thank you, apprentice.")
+
+
+## The quest a townsfolk can take off your hands right now, or "".
+func deliverable_for(npc: String) -> String:
+	for id in QUESTS:
+		if QUESTS[id].giver == npc and can_deliver(id):
+			return id
+	return ""
+
+
+## Quest markers above heads: "!" = can hand in, "?" = open board request for them.
+func npc_marker(npc: String) -> String:
+	if deliverable_for(npc) != "":
+		return "!"
+	for id in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if q.giver == npc and q.get("board", false) and not accepted.has(id) and not is_completed(id) and prereqs_met(id):
+			return "?"
+	return ""
+
+
+func board_offers() -> Array[String]:
+	var out: Array[String] = []
+	for id in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if not q.get("board", false):
+			continue
+		if not accepted.has(id) and not is_completed(id) and prereqs_met(id):
+			out.append(id)
+	return out
+
+
+func active() -> Array[String]:
+	var out: Array[String] = []
+	for id in QUESTS:
+		if is_active(id):
+			out.append(id)
+	return out
+
+
+func progress_text(id: String) -> String:
+	var parts := []
+	for item in QUESTS[id].need:
+		parts.append("%d/%d %s" % [Factory.totals.get(item, 0), QUESTS[id].need[item], Factory.ITEMS[item].name])
+	return ", ".join(parts)
+
+
+func npc_name(npc: String) -> String:
+	return Town.NPCS[npc].name if Town.NPCS.has(npc) else npc
+
+
+## One line for the HUD: the next main objective, or the gate hint once the arc is done.
+func next_objective() -> String:
+	if not StoryState.has_flag("first_potion_brewed"):
+		return "Objective: Brew 1 Moon Potion (gather Moonpetal -> Cauldron -> Chest)."
+	for id in QUESTS:
+		var q: Dictionary = QUESTS[id]
+		if q.type != "main":
+			continue
+		if is_completed(id):
+			continue
+		if not prereqs_met(id):
+			continue
+		if is_active(id):
+			return "Objective: %s — bring %s to %s." % [q.title, progress_text(id), npc_name(q.giver)]
+	if not StoryState.has_flag("moon_gate_found"):
+		return "Objective: Find the Sleeping Moon Gate."
+	return "Objective: Follow the sky route (next slice)."
+
+
+func to_save() -> Dictionary:
+	return {"accepted": accepted.duplicate(), "delivered": delivered.duplicate()}
+
+
+func from_save(data: Dictionary) -> void:
+	accepted = {}
+	delivered = {}
+	for id in data.get("accepted", {}):
+		if QUESTS.has(id):
+			accepted[id] = true
+	for id in data.get("delivered", {}):
+		if QUESTS.has(id):
+			delivered[id] = int(data.delivered[id])
+	sync()
+	changed.emit()

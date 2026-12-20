@@ -7,13 +7,18 @@ extends Node3D
 
 signal tool_changed(tool: String)
 signal talk_requested(npc: Node3D)
+signal board_requested
+signal recipe_requested(cell: Vector2i)
+## The witch casts a spell at `point`: building, dismantling and gathering are crafted by magic;
+## `attack` is a bare-handed cast with no tool out.
+signal cast(point: Vector3, attack: bool)
 
 const REACH := 35.0
 const GATHER_REACH := 6.0
 const HOTBAR_SIZE := 9
 const MESSAGE_TIME := 2.5
 const AIM_MASK := 1 | 2 | 4  # 2: walk-through things the ray should still hit (ribbons); 4: townsfolk
-const DEFAULT_HOTBAR := ["gatherer", "ribbon", "cauldron", "chest", "foundation", "wall", "wall_door", "block", "roof"]
+const DEFAULT_HOTBAR := ["gatherer", "ribbon", "ribbon_splitter", "cauldron", "alchemy_table", "chest", "foundation", "wall", "roof"]
 
 var camera: Camera3D
 var player: CollisionObject3D
@@ -24,6 +29,7 @@ var aimed_cell := Vector2i.ZERO
 var aimed_slot := ""     # slot the current house piece would fill
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
+var aim_point := Vector3.ZERO  # where the crosshair ray ends, hit or not
 var has_aim := false
 var hotbar: Array[String] = []
 var menu_open := false
@@ -55,7 +61,14 @@ func name_of(id: String) -> String:
 
 
 func cost_of(id: String) -> Dictionary:
-	return Structures.cost(id, material) if is_piece(id) else Factory.MACHINES[id].cost
+	# Build/customization is free; only factory/craft machines require resources.
+	if is_piece(id):
+		return {}
+	return Factory.MACHINES[id].cost
+
+
+func requires_cost(id: String) -> bool:
+	return not is_piece(id)
 
 
 func set_tool(t: String) -> void:
@@ -96,6 +109,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		say("Material: %s" % Structures.MATERIALS[material].name)
 		_remake_ghost()
 		tool_changed.emit(tool)
+	elif event.is_action_pressed("place") and tool == "" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		cast.emit(aim_point, true)
 	elif event.is_action_released("place") and _drag_from != "":
 		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim else _drag_from))
 		_drag_from = ""
@@ -111,14 +126,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact()
 
 
-## Machines and foundations sit at y = 0, so they need the flat meadow, lane or town ground.
+## Machines and foundations need an authored flat build surface (meadow/lane/town tiers).
 ## Blocks and other pieces go anywhere, hills included.
 static func needs_flat(id: String) -> bool:
 	return Factory.MACHINES.has(id) or id == "foundation"
 
 
 static func is_flat(p: Vector3) -> bool:
-	return absf(Island.height(p.x, p.z)) < 0.25
+	var h := Island.height(p.x, p.z)
+	var surface := Island.surface_height(p.x, p.z)
+	if not is_inf(surface):
+		return absf(h - surface) < 0.35 and absf(Island.height(p.x + 0.8, p.z) - h) < 0.35 and absf(Island.height(p.x, p.z + 0.8) - h) < 0.35
+	return absf(h) < 0.25
 
 
 func _try_build_machine() -> void:
@@ -129,7 +148,8 @@ func _try_build_machine() -> void:
 		return
 	if _say_missing(cost_of(tool)):
 		return
-	Factory.build(tool, aimed_cell, dir)
+	if Factory.build(tool, aimed_cell, dir):
+		cast.emit(aim_point, false)
 
 
 func _build_pieces(keys: Array[String]) -> void:
@@ -140,10 +160,11 @@ func _build_pieces(keys: Array[String]) -> void:
 		if needs_flat(tool) and not is_flat(Structures.piece_transform(key, 0).origin):
 			say("Foundations need flat ground")
 			continue
-		if _say_missing(cost_of(tool)):
-			break
-		if Structures.build(tool, material, key, dir):
+		# Build/customization is free by design.
+		if Structures.place(tool, material, key, dir):
 			built += 1
+	if built > 0:
+		cast.emit(aim_point, false)
 	if built > 1:
 		say("Built %d %s" % [built, name_of(tool)])
 
@@ -161,10 +182,14 @@ func _say_missing(cost: Dictionary) -> bool:
 
 
 func _dismantle_aimed() -> void:
+	var done: bool
 	if aimed_object.begins_with("piece|"):
-		Structures.dismantle(aimed_object.trim_prefix("piece|"))
+		# Build pieces are free; no refund.
+		done = Structures.remove(aimed_object.trim_prefix("piece|"))
 	else:
-		Factory.dismantle(aimed_cell)
+		done = Factory.dismantle(aimed_cell)
+	if done:
+		cast.emit(aim_point, false)
 
 
 func _interact() -> void:
@@ -172,15 +197,25 @@ func _interact() -> void:
 		if player == null or aimed_npc.global_position.distance_to(player.global_position) <= GATHER_REACH:
 			talk_requested.emit(aimed_npc)
 		return
+	if aimed_object == "board|":
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 2.0:
+			board_requested.emit()
+		return
 	if aimed_object.begins_with("piece|"):
 		Structures.toggle_door(aimed_object.trim_prefix("piece|"))
 		return
 	var spot := Factory.cell_to_world(aimed_cell)
+	if aimed_object.begins_with("cell|") and Factory.machines.has(aimed_cell):
+		var type: String = Factory.machines[aimed_cell].type
+		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and not Factory.recipes_for(type).is_empty():
+			recipe_requested.emit(aimed_cell)
+		return
 	if player and Vector2(spot.x, spot.z).distance_to(Vector2(player.global_position.x, player.global_position.z)) > GATHER_REACH:
 		return
 	var id := Factory.gather(aimed_cell)
 	if id != "":
 		say("+1 %s" % Factory.ITEMS[id].name)
+		cast.emit(aim_point, false)
 
 
 func _physics_process(_delta: float) -> void:
@@ -194,14 +229,18 @@ func _physics_process(_delta: float) -> void:
 	if player:
 		query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	aim_point = query.to
 	if hit.is_empty():
 		return
 	has_aim = true
+	aim_point = hit.position
 	# Step just inside whatever was hit so aiming at a machine's side picks that machine's cell.
 	aimed_cell = Factory.world_to_cell(hit.position - hit.normal * 0.05)
 	if hit.collider.has_meta("npc"):
 		aimed_object = "npc|" + hit.collider.get_meta("npc")
 		aimed_npc = hit.collider
+	elif hit.collider.has_meta("board"):
+		aimed_object = "board|"
 	elif hit.collider.has_meta("piece_key"):
 		aimed_object = "piece|" + hit.collider.get_meta("piece_key")
 	elif hit.collider.has_meta("cell"):

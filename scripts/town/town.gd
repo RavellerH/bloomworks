@@ -2,38 +2,45 @@ extends Node
 ## The witch town: day clock, layout, townsfolk and friendship. Pure data, no nodes or meshes
 ## (the town is drawn by town_view.gd, townsfolk by npc.gd).
 ##
-## Buildings sit on the house-building grid (Structures.TILE) around a plaza. Places are strings:
+## Moonwell Town is tiered (Sandrock-inspired): Tier 0 plaza/market, Tier 1 main street,
+## Tier 2 uptown. Buildings sit on the house-building grid (Structures.TILE). Places are strings:
 ##   "front:<building>"  just outside its door      "inside:<building>"  middle of its ground floor
-##   "stall:<n>"         behind a market stall      "seat:<n>"           a café terrace chair
+##   "stall:<n>"         behind a market stall      "seat:<n>"           a cafe terrace chair
 ##   "plaza:<n>"         around the fountain        "garden:<n>"         at a flower bed
 
 signal friendship_changed(id: String)
 
 const SECONDS_PER_HOUR := 50.0  # a 20-minute day
 const START_HOUR := 9.0
-const PLAZA := Vector3(0, 0, -80)
-const PLAZA_SIZE := 24.0
-const FOUNTAIN_RADIUS := 2.6
+const PLAZA := Vector3(0, 0, -90)
+const PLAZA_SIZE := 30.0
+const FOUNTAIN_RADIUS := 2.8
 const MAX_FRIENDSHIP := 10
 const TILE := 4.0
+const TIER_Y := [0.0, 3.0, 6.0]
 
 ## tile = north-west corner tile; size in tiles; door = side the door faces (S = +Z).
+## tier selects the authored plateau elevation (see TIER_Y / Island town plateaus).
 const BUILDINGS := {
-	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -27), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 2},
-	"cafe": {"name": "Moonbean Café", "tile": Vector2i(-5, -26), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 1},
-	"tailor": {"name": "Thimble & Thread", "tile": Vector2i(3, -26), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 1},
-	"hats": {"name": "Pepperpot Hats", "tile": Vector2i(-5, -16), "size": Vector2i(2, 2), "door": "N", "material": "brick", "storeys": 1},
-	"house1": {"name": "", "tile": Vector2i(3, -16), "size": Vector2i(2, 2), "door": "N", "material": "timber", "storeys": 1},
-	"house2": {"name": "", "tile": Vector2i(-9, -16), "size": Vector2i(2, 2), "door": "N", "material": "stone", "storeys": 1},
-	"house3": {"name": "", "tile": Vector2i(-8, -22), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 1},
-	"house4": {"name": "", "tile": Vector2i(-8, -19), "size": Vector2i(2, 2), "door": "E", "material": "brick", "storeys": 1},
-	"house5": {"name": "", "tile": Vector2i(6, -22), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 1},
-	"house6": {"name": "", "tile": Vector2i(6, -19), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 1},
+	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -43), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 2, "tier": 2},
+	"cafe": {"name": "Moonbean Cafe", "tile": Vector2i(-5, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 1, "tier": 1},
+	"tailor": {"name": "Thimble & Thread", "tile": Vector2i(3, -35), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 1, "tier": 1},
+	"hats": {"name": "Pepperpot Hats", "tile": Vector2i(-6, -29), "size": Vector2i(2, 2), "door": "N", "material": "brick", "storeys": 1, "tier": 1},
+	"house1": {"name": "", "tile": Vector2i(4, -29), "size": Vector2i(2, 2), "door": "N", "material": "timber", "storeys": 1, "tier": 1},
+	"house2": {"name": "", "tile": Vector2i(-10, -26), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 1, "tier": 0},
+	"house3": {"name": "", "tile": Vector2i(-10, -22), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 1, "tier": 0},
+	"house4": {"name": "", "tile": Vector2i(8, -26), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 1, "tier": 0},
+	"house5": {"name": "", "tile": Vector2i(8, -22), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 1, "tier": 0},
+	"house6": {"name": "", "tile": Vector2i(-8, -42), "size": Vector2i(2, 2), "door": "E", "material": "brick", "storeys": 1, "tier": 2},
 }
 
-const STALLS: Array[Vector3] = [Vector3(-7, 0, -86), Vector3(7, 0, -86), Vector3(-7, 0, -74), Vector3(7, 0, -74)]
-const CAFE_TABLES: Array[Vector3] = [Vector3(-16, 0, -89), Vector3(-10.5, 0, -90)]
-const FLOWER_BEDS: Array[Vector3] = [Vector3(-6, 0, -94), Vector3(6, 0, -94)]
+const STALLS: Array[Vector3] = [Vector3(-8, 0, -96), Vector3(8, 0, -96), Vector3(-8, 0, -84), Vector3(8, 0, -84)]
+const CAFE_TABLES: Array[Vector3] = [Vector3(-16, 0, -103), Vector3(-10.5, 0, -104)]
+const FLOWER_BEDS: Array[Vector3] = [Vector3(-28, 0, -100), Vector3(-28, 0, -92)]
+## Ramp centers used as route waypoints when NPCs move between tiers.
+const RAMP_0_1 := Vector3(0, 1.5, -113)
+const RAMP_1_2 := Vector3(0, 4.5, -147)
+const GATE := Vector3(0, 0, -66)
 
 ## body: a CC0 VRoid sample (assets/characters/npcs/LICENSE.txt). outfit (optional) recolours its
 ## tops, bottoms and shoes. schedule: [from hour, place, activity]; activity is idle, talk, sit or kneel.
@@ -43,7 +50,7 @@ const NPCS := {
 		"outfit": {"top": Color("fffaf0"), "bottom": Color("ffb38a"), "shoes": Color("6b4f3f")},
 		"schedule": [[0, "inside:house1", "idle"], [6, "front:cafe", "talk"], [12, "seat:0", "sit"], [13, "front:cafe", "talk"], [19, "plaza:0", "idle"], [21, "inside:house1", "idle"]],
 		"likes": "sweet_elixir",
-		"lines": ["Moonberry buns come out of the oven at dawn. Come early!", "If you ever brew Sweet Elixir, my café could use a few bottles.", "The fountain hums after dark. Have you heard it?"],
+		"lines": ["Moonberry buns come out of the oven at dawn. Come early!", "If you ever brew Sweet Elixir, my cafe could use a few bottles.", "The fountain hums after dark. Have you heard it?"],
 	},
 	"odile": {
 		"name": "Odile Thimbleworth", "role": "Tailor", "home": "house2", "hat": "beret", "body": "Victoria_Rubin", "fashion": true,
@@ -112,24 +119,52 @@ func scheduled(id: String) -> Array:
 	return [current[1], current[2]]
 
 
+func building_tier(building: String) -> int:
+	return int(BUILDINGS[building].get("tier", 0))
+
+
+func building_y(building: String) -> float:
+	return TIER_Y[building_tier(building)]
+
+
+static func _surface(x: float, z: float) -> float:
+	var h := Island.height(x, z)
+	return h if not is_inf(h) else 0.0
+
+
 ## Door position of a building (on its wall) and the outward direction.
 func door(building: String) -> Array:
 	var b: Dictionary = BUILDINGS[building]
 	var t: Vector2i = b.tile
 	var s: Vector2i = b.size
+	var pos := Vector3.ZERO
+	var out := Vector3(0, 0, 1)
 	match b.door:
 		"S":
-			return [Vector3((t.x + 0.5) * TILE, 0, (t.y + s.y) * TILE), Vector3(0, 0, 1)]
+			pos = Vector3((t.x + 0.5) * TILE, 0, (t.y + s.y) * TILE)
+			out = Vector3(0, 0, 1)
 		"N":
-			return [Vector3((t.x + 0.5) * TILE, 0, t.y * TILE), Vector3(0, 0, -1)]
+			pos = Vector3((t.x + 0.5) * TILE, 0, t.y * TILE)
+			out = Vector3(0, 0, -1)
 		"E":
-			return [Vector3((t.x + s.x) * TILE, 0, (t.y + 0.5) * TILE), Vector3(1, 0, 0)]
-	return [Vector3(t.x * TILE, 0, (t.y + 0.5) * TILE), Vector3(-1, 0, 0)]
+			pos = Vector3((t.x + s.x) * TILE, 0, (t.y + 0.5) * TILE)
+			out = Vector3(1, 0, 0)
+		"W":
+			pos = Vector3(t.x * TILE, 0, (t.y + 0.5) * TILE)
+			out = Vector3(-1, 0, 0)
+	pos.y = building_y(building)
+	return [pos, out]
 
 
 func center(building: String) -> Vector3:
 	var b: Dictionary = BUILDINGS[building]
-	return Vector3((b.tile.x + b.size.x * 0.5) * TILE, 0, (b.tile.y + b.size.y * 0.5) * TILE)
+	return Vector3((b.tile.x + b.size.x * 0.5) * TILE, building_y(building), (b.tile.y + b.size.y * 0.5) * TILE)
+
+
+func _with_surface(p: Vector3) -> Vector3:
+	var out := p
+	out.y = _surface(out.x, out.z)
+	return out
 
 
 ## World position and facing (a direction to look along) of a place.
@@ -139,41 +174,75 @@ func place(p: String) -> Array:
 	match kind:
 		"front":
 			var d: Array = door(arg)
-			return [d[0] + d[1] * 2.0, d[1]]
+			var pos: Vector3 = d[0] + d[1] * 2.0
+			return [_with_surface(pos), d[1]]
 		"inside":
 			var d: Array = door(arg)
 			return [center(arg), d[1]]
 		"stall":
 			var s: Vector3 = STALLS[arg.to_int()]
+			s.y = TIER_Y[0]
 			var to_plaza := (PLAZA - s).normalized()
+			to_plaza.y = 0.0
 			return [s - to_plaza * 0.9, to_plaza]
 		"seat":
 			var i := arg.to_int()
 			var table: Vector3 = CAFE_TABLES[int(i / 2.0)]
+			table.y = TIER_Y[1]
 			var side := -1.0 if i % 2 == 0 else 1.0
-			return [table + Vector3(side * 0.85, 0, 0), Vector3(-side, 0, 0)]
+			return [table + Vector3(side * 0.95, 0, 0), Vector3(-side, 0, 0)]
 		"plaza":
 			var a := arg.to_int() * TAU / 8.0
 			var offset := Vector3(cos(a), 0, sin(a)) * (FOUNTAIN_RADIUS + 3.0)
 			return [PLAZA + offset, -offset.normalized()]
 		"garden":
 			var bed: Vector3 = FLOWER_BEDS[arg.to_int()]
+			bed.y = TIER_Y[0]
 			return [bed + Vector3(0, 0, 1.0), Vector3(0, 0, -1)]
 	return [PLAZA, Vector3.FORWARD]
 
 
+func _tier_of_place(p: String) -> int:
+	if p.begins_with("front:") or p.begins_with("inside:"):
+		return building_tier(p.get_slice(":", 1))
+	if p.begins_with("seat:"):
+		return 1
+	return 0
+
+
+func _append_ramp_path(out: Array[Vector3], from_tier: int, to_tier: int) -> void:
+	if from_tier == to_tier:
+		return
+	var step := 1 if to_tier > from_tier else -1
+	var t := from_tier
+	while t != to_tier:
+		var next := t + step
+		var ramp := RAMP_0_1 if mini(t, next) == 0 else RAMP_1_2
+		var lower := ramp + Vector3(0, -1.5, 3.5)
+		var upper := ramp + Vector3(0, 1.5, -3.5)
+		var a := lower if step > 0 else upper
+		var b := upper if step > 0 else lower
+		# Walk the ramp in small steps so the ground follow never has to guess.
+		for i in 5:
+			out.append(_with_surface(a.lerp(b, float(i) / 4.0)))
+		t = next
+
+
 ## The waypoints between two places: out through the door when leaving a building, in through it
-## when entering one. The streets around the plaza are open, so the rest is a straight walk.
+## when entering one, and through the authored ramp when changing tiers.
 func route(from: String, to: String) -> Array[Vector3]:
 	var out: Array[Vector3] = []
+	var from_tier := _tier_of_place(from)
+	var to_tier := _tier_of_place(to)
 	if from.begins_with("inside:"):
 		var d: Array = door(from.get_slice(":", 1))
-		out.append(d[0] - d[1] * 0.8)
-		out.append(d[0] + d[1] * 2.0)
+		out.append(_with_surface(d[0] - d[1] * 0.8))
+		out.append(_with_surface(d[0] + d[1] * 2.0))
+	_append_ramp_path(out, from_tier, to_tier)
 	if to.begins_with("inside:"):
 		var d: Array = door(to.get_slice(":", 1))
-		out.append(d[0] + d[1] * 2.0)
-		out.append(d[0] - d[1] * 0.8)
+		out.append(_with_surface(d[0] + d[1] * 2.0))
+		out.append(_with_surface(d[0] - d[1] * 0.8))
 	out.append(place(to)[0])
 	return out
 

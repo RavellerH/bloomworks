@@ -8,7 +8,12 @@ const BODY := preload("res://assets/characters/witch.vrm")
 const HAT := preload("res://assets/characters/witch_hat.glb")
 ## Quaternius Universal Animation Library (CC0), retargeted to the humanoid profile on import.
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
+const SKIRT := preload("res://scripts/player/skirt_follow.gd")
 const BLEND := 0.2
+## On the broom she sits side-saddle: the body turns a quarter left of the flight direction.
+const SIDE_SADDLE := PI / 2.0
+## Under her thighs in the Sitting_Idle pose (she faces -X while side-saddle).
+const BROOM_SEAT := Vector3(-0.05, 0.45, 0.0)
 ## VRM material name fragments -> outfit slot they get tinted by.
 ## Hair is left alone: its texture is dark, so tinting only muddies it.
 const MATERIAL_SLOTS := {
@@ -23,9 +28,16 @@ const JUMP := 5.5
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
 const TP_DISTANCE := 4.5
+const FP_DISTANCE := 0.35
+const FP_LOCAL := Vector3(0.0, 0.08, -0.15)
 const BROOM_SPEED := 14.0
 const BROOM_BOOST := 24.0
 const BROOM_LIFT := 7.0
+const CAST_SPEED := 1.4
+const CAST_RELEASE := 0.15  # seconds into the cast when the spark leaves her hand
+const BOLT_SPEED := 30.0
+const CRAFT_GLOW := Color("7dffb2")
+const ATTACK_GLOW := Color("ff6bd5")
 
 ## Fashion system placeholder: each outfit recolors the slots.
 const OUTFITS := [
@@ -48,7 +60,11 @@ var _hat_felt: Array[MeshInstance3D] = []
 var _hat_band: MeshInstance3D
 var _tints: Dictionary = {}  # slot name -> Array of [ShaderMaterial, base Color, shade Color]
 var _broom: Node3D
+var _body: Node3D
 var _anim: AnimationPlayer
+var _hand: Node3D
+var _cast_left := 0.0
+var _hidden_head_meshes: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -94,18 +110,26 @@ func _build_body() -> void:
 	_anim.play(&"ual/Idle")
 
 	var skel: Skeleton3D = body.get_node("GeneralSkeleton")
+	skel.add_child(SKIRT.new())
+	_body = body
+	_hand = BoneAttachment3D.new()
+	_hand.bone_name = "RightHand"
+	skel.add_child(_hand)
 
 	for mi in skel.find_children("*", "MeshInstance3D", false, false):
-		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s) as ShaderMaterial
+		var is_head := _is_head_mesh(mi)
+		for s_idx in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s_idx) as ShaderMaterial
 			var slot := _slot_for(mat.resource_name if mat else "")
 			if slot == "":
 				continue
 			mat = mat.duplicate()
-			mi.set_surface_override_material(s, mat)
+			mi.set_surface_override_material(s_idx, mat)
 			if not _tints.has(slot):
 				_tints[slot] = []
 			_tints[slot].append([mat, mat.get_shader_parameter("_Color"), mat.get_shader_parameter("_ShadeColor")])
+		if is_head:
+			_hidden_head_meshes.append(mi)
 
 	# Witch hat (tools/blender/make_witch_hat.py) rides the head bone.
 	var hat: Node3D = HAT.instantiate()
@@ -115,12 +139,12 @@ func _build_body() -> void:
 	_hat_felt = [hat.get_node("Crown"), hat.get_node("Brim")]
 	_hat_band = hat.get_node("Band")
 
-	# Broom (shown while flying): handle + bristles.
+	# Broom (shown while flying): handle points the way she flies, bristles trail behind.
 	_broom = Node3D.new()
 	_broom.add_child(Palette.cyl(0.04, 0.04, 2.0, Color("8a5a3c"), Vector3.ZERO))
 	_broom.add_child(Palette.cyl(0.06, 0.22, 0.5, Color("ffd56b"), Vector3(0, -1.15, 0)))
-	_broom.rotation_degrees.x = 90.0
-	_broom.position = Vector3(0, 0.47, 0.2)  # under her thighs in the Sitting_Idle pose
+	_broom.rotation_degrees.x = -90.0
+	_broom.position = BROOM_SEAT
 	_broom.visible = false
 	_model.add_child(_broom)
 
@@ -145,10 +169,38 @@ func apply_outfit(i: int) -> void:
 	outfit_changed.emit(o.name)
 
 
+func _is_head_mesh(mi: MeshInstance3D) -> bool:
+	var n := String(mi.name).to_lower()
+	if "face" in n or "hair" in n or "eye" in n or "brow" in n or "lash" in n:
+		return true
+	for i in mi.mesh.get_surface_count():
+		var mat := mi.get_active_material(i)
+		var mn := String(mat.resource_name).to_lower() if mat else ""
+		if "face" in n or "hair" in mn or "eye" in mn or "brow" in mn or "lash" in mn or "face" in mn:
+			return true
+	return false
+
+
+func _set_fp_head_hidden(hidden: bool) -> void:
+	# Satisfactory-like FP: keep body/hands visible, hide head/face/hair to avoid clipping.
+	for mi in _hidden_head_meshes:
+		if is_instance_valid(mi):
+			mi.visible = not hidden
+	for mi in _hat_felt:
+		if is_instance_valid(mi):
+			mi.visible = not hidden
+	if is_instance_valid(_hat_band):
+		_hat_band.visible = not hidden
+
+
 func set_first_person(on: bool) -> void:
 	first_person = on
 	_arm.spring_length = 0.0 if on else TP_DISTANCE
-	_model.visible = not on
+	# FP: keep body visible (Satisfactory-like). Place camera slightly forward/down from head pivot.
+	camera.position = FP_LOCAL if on else Vector3.ZERO
+	camera.near = 0.05
+	_model.visible = true
+	_set_fp_head_hidden(on)
 
 
 func set_flying(on: bool) -> void:
@@ -156,6 +208,48 @@ func set_flying(on: bool) -> void:
 	_broom.visible = on
 	if on:
 		velocity.y = BROOM_LIFT  # little hop into the air
+
+
+## Spell cast toward `point`: a mint spark for crafting (build, dismantle, gather), a pink bolt
+## for an attack. On the broom she only flicks the spark; on foot she plays the full cast.
+func cast(point: Vector3, attack: bool) -> void:
+	var delay := 0.0
+	if not flying:
+		var to := point - global_position
+		_model.rotation.y = atan2(-to.x, -to.z)
+		_anim.play(&"ual/Spell_Simple_Shoot", 0.1, CAST_SPEED)
+		_cast_left = _anim.get_animation(&"ual/Spell_Simple_Shoot").length / CAST_SPEED
+		delay = CAST_RELEASE
+	_spark(point, ATTACK_GLOW if attack else CRAFT_GLOW, 0.14 if attack else 0.09, delay)
+
+
+func _spark(point: Vector3, glow: Color, radius: float, delay: float) -> void:
+	var spark := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	spark.mesh = ball
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = glow
+	spark.material_override = mat
+	var light := OmniLight3D.new()
+	light.light_color = glow
+	light.omni_range = 3.0
+	spark.add_child(light)
+	spark.visible = false
+	get_parent().add_child(spark)
+	var tw := spark.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func():
+		spark.global_position = _hand.global_position
+		spark.visible = true)
+	tw.tween_property(spark, "global_position", point, maxf(point.distance_to(_hand.global_position) / BOLT_SPEED, 0.05))
+	tw.tween_property(spark, "scale", Vector3.ONE * 4.0, 0.25)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.25)
+	tw.parallel().tween_property(light, "light_energy", 0.0, 0.25)
+	tw.tween_callback(spark.queue_free)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -201,20 +295,27 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_just_pressed("jump"):
 			velocity.y = JUMP
 		var speed := SPRINT if Input.is_action_pressed("sprint") else WALK
+		if _cast_left > 0.0:
+			speed = 0.0  # rooted for the moment of the cast
 		velocity.x = lerpf(velocity.x, dir.x * speed, 10.0 * delta)
 		velocity.z = lerpf(velocity.z, dir.z * speed, 10.0 * delta)
 		move_and_slide()
 
+	_body.rotation.y = lerp_angle(_body.rotation.y, PI + (SIDE_SADDLE if flying else 0.0), 8.0 * delta)
+
 	# Face where we walk (third person) or where we look (first person).
 	if first_person:
 		_model.rotation.y = _yaw.rotation.y
-	elif dir.length() > 0.1:
+	elif dir.length() > 0.1 and _cast_left <= 0.0:
 		var target := atan2(-dir.x, -dir.z)
 		_model.rotation.y = lerp_angle(_model.rotation.y, target, 12.0 * delta)
 
+	_cast_left = maxf(_cast_left - delta, 0.0)
 	var clip := &"ual/Idle"
 	var ground_speed := Vector2(velocity.x, velocity.z).length()
-	if flying:
+	if _cast_left > 0.0 and not flying:
+		clip = &"ual/Spell_Simple_Shoot"
+	elif flying:
 		clip = &"ual/Sitting_Idle"
 	elif not is_on_floor():
 		clip = &"ual/Jump"

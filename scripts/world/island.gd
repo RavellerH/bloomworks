@@ -2,20 +2,32 @@ class_name Island
 ## The island's shape as one height function (meters), shared by the terrain and anything that
 ## stands on it. Pure math, no nodes.
 ##
-## The meadow (factory), the lane and the town stay perfectly flat at y = 0, because the factory
-## grid and house foundations sit at 0. Everything else rises into terraced hills, a mountain
-## range to the north-west, a lake to the west, and drops into the sea at the edge.
+## Flat buildable zones (meadow, lane, tiered town plateaus and ramps) are authored explicitly so
+## machines/foundations have stable ground. Everything else rises into terraced hills, with a
+## mountain range to the north-west, a lake to the west, and sea at the edge.
 
-const SIZE := 512           # heightmap is SIZE x SIZE samples, 1 m apart, centred on the origin
+const SIZE := 1024          # heightmap is SIZE x SIZE samples, 1 m apart, centred on the origin
 const SEA_LEVEL := -1.0
-const BLEND := 28.0         # meters from a flat zone's edge to full hill height
+const BLEND := 30.0         # meters from natural terrain into flat zones
 const TERRACE := 5.0        # cliff step height on the hills
-const SHORE := 205.0        # radius where the land starts sinking into the sea
+const SHORE := 430.0        # radius where the land starts sinking into the sea
 
-## [centre, radius] flat discs, plus the lane as a capsule between two points.
-const FLAT_DISCS := [[Vector2(0, 0), 40.0], [Vector2(0, -80), 52.0]]
-const LANE := [Vector2(0, -30), Vector2(0, -60), 9.0]
-const LAKE := [Vector2(-75, 15), 26.0, 6.0]  # centre, radius, depth
+## Flat discs: [center, radius, y]. Meadow stays at y=0; Moonwell Town is tiered.
+const FLAT_DISCS := [
+	[Vector2(0, 0), 44.0, 0.0],      # meadow / starter factory
+	[Vector2(0, -90), 30.0, 0.0],    # Tier 0: Lower Market / plaza
+	[Vector2(0, -126), 30.0, 3.0],   # Tier 1: Main Street
+	[Vector2(0, -160), 26.0, 6.0],   # Tier 2: Uptown
+	[Vector2(-28, -96), 10.0, 0.0],  # garden terrace
+]
+## Flat/sloped capsules: [a, b, radius, y_a, y_b].
+const LANES := [
+	[Vector2(0, -34), Vector2(0, -66), 9.0, 0.0, 0.0],    # meadow -> town gate
+	[Vector2(0, -108), Vector2(0, -118), 8.0, 0.0, 3.0],  # ramp Tier 0 -> Tier 1
+	[Vector2(0, -142), Vector2(0, -152), 8.0, 3.0, 6.0],  # ramp Tier 1 -> Tier 2
+	[Vector2(-18, -92), Vector2(-10, -92), 4.0, 0.0, 0.0], # plaza -> garden path
+]
+const LAKE := [Vector2(-120, 40), 34.0, 7.0]  # centre, radius, depth
 
 static var _hills: FastNoiseLite
 static var _ridges: FastNoiseLite
@@ -33,33 +45,67 @@ static func _noise() -> void:
 	_ridges.fractal_octaves = 3
 
 
-## Distance from (x, z) to the nearest flat zone (0 inside one).
-static func flat_distance(x: float, z: float) -> float:
+static func _disc_info(x: float, z: float) -> Array:
 	var p := Vector2(x, z)
-	var d := INF
+	var best_d := INF
+	var best_y := 0.0
 	for disc in FLAT_DISCS:
-		d = minf(d, p.distance_to(disc[0]) - disc[1])
-	var a: Vector2 = LANE[0]
-	var b: Vector2 = LANE[1]
-	var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
-	d = minf(d, p.distance_to(a + (b - a) * t) - LANE[2])
-	return maxf(d, 0.0)
+		var d: float = p.distance_to(disc[0]) - float(disc[1])
+		if d < best_d:
+			best_d = d
+			best_y = disc[2]
+	return [maxf(best_d, 0.0), best_y]
+
+
+static func _lane_info(x: float, z: float) -> Array:
+	var p := Vector2(x, z)
+	var best_d := INF
+	var best_y := 0.0
+	for lane in LANES:
+		var a: Vector2 = lane[0]
+		var b: Vector2 = lane[1]
+		var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+		var d: float = p.distance_to(a + (b - a) * t) - float(lane[2])
+		if d < best_d:
+			best_d = d
+			best_y = lerpf(lane[3], lane[4], t)
+	return [maxf(best_d, 0.0), best_y]
+
+
+static func _zone_info(x: float, z: float) -> Array:
+	var disc := _disc_info(x, z)
+	var lane := _lane_info(x, z)
+	return disc if disc[0] <= lane[0] else lane
+
+
+## Distance from (x, z) to the nearest authored flat/sloped zone (0 inside one).
+static func flat_distance(x: float, z: float) -> float:
+	return _zone_info(x, z)[0]
+
+
+## Authored surface height for flat/sloped zones; INF when outside all zones.
+static func surface_height(x: float, z: float) -> float:
+	var info := _zone_info(x, z)
+	return info[1] if info[0] == 0.0 else INF
 
 
 static func height(x: float, z: float) -> float:
 	if _hills == null:
 		_noise()
-	var d := flat_distance(x, z)
-	if d == 0.0:
-		return 0.0
+	var zone := _zone_info(x, z)
+	var d: float = zone[0]
+	var zone_y: float = zone[1]
 	# Rolling hills cut into terraces, so they read as cliffs and ledges you can build on.
 	var h := 8.0 + _hills.get_noise_2d(x, z) * 14.0
 	h = floorf(h / TERRACE) * TERRACE + smoothstep(0.75, 1.0, fmod(h, TERRACE) / TERRACE) * TERRACE
 	# Mountains rise toward the north-west.
-	var range_mask := smoothstep(60.0, 170.0, Vector2(x, z).dot(Vector2(-0.6, -0.8)))
-	h += maxf(_ridges.get_noise_2d(x, z), 0.0) * 75.0 * range_mask + 25.0 * range_mask
-	h *= smoothstep(0.0, BLEND, d)
+	var range_mask := smoothstep(90.0, 280.0, Vector2(x, z).dot(Vector2(-0.6, -0.8)))
+	h += maxf(_ridges.get_noise_2d(x, z), 0.0) * 90.0 * range_mask + 28.0 * range_mask
 	var lake_d := Vector2(x, z).distance_to(LAKE[0])
 	h = lerpf(h, SEA_LEVEL - LAKE[2], 1.0 - smoothstep(LAKE[1] * 0.5, LAKE[1], lake_d))
 	var shore := smoothstep(SHORE, SIZE / 2.0, Vector2(x, z).length())
-	return lerpf(h, SEA_LEVEL - 10.0, shore)
+	h = lerpf(h, SEA_LEVEL - 10.0, shore)
+	if d == 0.0:
+		return zone_y
+	# Blend natural terrain toward the authored zone height near zone edges.
+	return lerpf(zone_y, h, smoothstep(0.0, BLEND, d))

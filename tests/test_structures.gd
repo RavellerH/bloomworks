@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test for house pieces: slot targeting, placement rules, drag rows, costs/refunds,
+## Headless test for house pieces: slot targeting, placement rules, drag rows, free build,
 ## doors and save/load. Run: godot --headless --path . -s res://tests/test_structures.gd
 
 var _failures: Array[String] = []
@@ -29,29 +29,29 @@ func _init() -> void:
 	_check(not s.can_place("floor", "tile|0|0|0"), "floors only above level 0")
 	_check(not s.can_place("wall", "tile|0|0|0"), "walls only go on edges")
 
-	# Drag a 3x2 foundation pad, then a row of walls.
+	# Drag a 3x2 foundation pad, then a row of walls. Build pieces are free by design.
 	var pad: Array[String] = s.keys_between("tile|0|0|0", "tile|2|0|1")
 	_check(pad.size() == 6, "drag rectangle covers 3x2 tiles")
 	for key in pad:
 		s.build("foundation", "stone", key, 0)
-	_check(factory.totals.stone == 100 - 6 * 4, "foundations paid in stone")
+	_check(factory.totals.stone == 100, "foundations are free")
 	var row: Array[String] = s.keys_between("edge|0|0|0|0", "edge|2|0|5|0")
 	_check(row.size() == 3 and row[2] == "edge|2|0|0|0", "wall drag stays on the start's line")
 	for key in row:
 		s.build("wall", "timber", key, 0)
-	_check(factory.totals.wood == 100 - 3 * 3, "walls paid in wood")
+	_check(factory.totals.wood == 100, "walls are free")
 	_check(not s.build("wall", "timber", row[0], 0), "edge already taken")
 
-	# Doors open and close; dismantle refunds.
+	# Doors open and close; dismantle is free without refund.
 	_check(s.build("wall_door", "timber", "edge|0|0|2|0", 0), "build door")
 	_check(s.toggle_door("edge|0|0|2|0") and s.pieces["edge|0|0|2|0"].open, "door opens")
 	_check(not s.toggle_door(row[0]), "plain walls aren't doors")
 	var wood_before: int = factory.totals.wood
-	_check(s.dismantle(row[0]) and factory.totals.wood == wood_before + 3, "dismantle refunds")
+	_check(s.dismantle(row[0]) and factory.totals.wood == wood_before, "dismantle is free, no refund")
 
-	# Can't build without materials.
+	# Free build works even with an empty stash.
 	factory.totals.wood = 0
-	_check(not s.build("roof", "timber", "tile|0|1|0", 1), "roof needs wood")
+	_check(s.build("roof", "timber", "tile|1|1|0", 1), "roof builds for free with no wood")
 	factory.totals.wood = 10
 	_check(s.build("roof", "timber", "tile|0|1|0", 1), "roof with wood")
 
@@ -63,7 +63,7 @@ func _init() -> void:
 	factory.totals.stone = 20
 	for key in brick_wall:
 		s.build("block", "brick", key, 0)
-	_check(factory.totals.stone == 8 and s.pieces["block|3|2|-4"].material == "brick", "bricks paid in stone")
+	_check(factory.totals.stone == 20 and s.pieces["block|3|2|-4"].material == "brick", "bricks are free")
 	_check(not s.can_place("slab", "block|0|0|-4"), "block cell already taken")
 	_check(s.build("glass_block", "timber", "block|1|1|-5", 0), "glass block")
 

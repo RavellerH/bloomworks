@@ -1,6 +1,11 @@
 extends Node
 ## Factory simulation — pure data, no visuals.
 ## Grid cells are Vector2i, each CELL meters wide. Direction 0..3 = N, E, S, W (north = -Z).
+##
+## Machines run on magic: no power grid, ever.
+## Recipes live in RECIPES (id -> {machine, in, out, time, tier, tags, byproduct?}).
+## Processing machines have a multi-item input buffer (`in_items`) and resolve a recipe once the
+## buffer exactly matches a recipe that machine can run (default recipes first, alternates after).
 
 signal machine_added(cell: Vector2i)
 signal machine_removed(cell: Vector2i)
@@ -10,37 +15,152 @@ const CELL := 2.0
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 const ITEMS := {
-	"moonpetal": {"name": "Moonpetal", "color": Color("c9b6ff")},
-	"moon_potion": {"name": "Moon Potion", "color": Color("7b5cff")},
-	"sugar_crystal": {"name": "Sugar Crystal", "color": Color("ffd1e6")},
-	"sweet_elixir": {"name": "Sweet Elixir", "color": Color("ff4f97")},
-	"wood": {"name": "Timber", "color": Color("c98b5a")},
-	"stone": {"name": "Stone", "color": Color("b9b4c9")},
+	# raw resources (all renewable from source nodes)
+	"moonpetal": {"name": "Moonpetal", "color": Color("c9b6ff"), "kind": "solid"},
+	"sugar_crystal": {"name": "Sugar Crystal", "color": Color("ffd1e6"), "kind": "solid"},
+	"wood": {"name": "Timber", "color": Color("c98b5a"), "kind": "solid"},
+	"stone": {"name": "Stone", "color": Color("b9b4c9"), "kind": "solid"},
+	"quartz": {"name": "Quartz", "color": Color("dff6ff"), "kind": "solid"},
+	"glowcap": {"name": "Glowcap", "color": Color("9dffd0"), "kind": "solid"},
+	"spring_water": {"name": "Spring Water", "color": Color("8fd3ff"), "kind": "liquid"},
+	"clay": {"name": "Clay", "color": Color("d9a07a"), "kind": "solid"},
+	"honey": {"name": "Honey", "color": Color("ffc24d"), "kind": "liquid"},
+	"cloudcotton": {"name": "Cloudcotton", "color": Color("f4f0ff"), "kind": "solid"},
+	"aether_mote": {"name": "Aether Mote", "color": Color("d6b3ff"), "kind": "solid"},
+	# potions & liquids
+	"moon_potion": {"name": "Moon Potion", "color": Color("7b5cff"), "kind": "potion"},
+	"sweet_elixir": {"name": "Sweet Elixir", "color": Color("ff4f97"), "kind": "potion"},
+	"starlight_tonic": {"name": "Starlight Tonic", "color": Color("8ef4e8"), "kind": "potion"},
+	"faerie_cordial": {"name": "Faerie Cordial", "color": Color("ffc8ef"), "kind": "potion"},
+	"glowcap_salve": {"name": "Glowcap Salve", "color": Color("7ff0b0"), "kind": "potion"},
+	"moon_dew": {"name": "Moon Dew", "color": Color("8fd3ff"), "kind": "liquid"},
+	"dew_tonic": {"name": "Dew Tonic", "color": Color("a6e6ff"), "kind": "potion"},
+	"dew_jar": {"name": "Jarred Dew", "color": Color("b8ecff"), "kind": "potion"},
+	"aether_foam": {"name": "Aether Foam", "color": Color("bfe9ff"), "kind": "potion"},
+	"astral_elixir": {"name": "Astral Elixir", "color": Color("c6a6ff"), "kind": "potion"},
+	# materials & goods
+	"moon_glass": {"name": "Moon Glass", "color": Color("bfe7ff"), "kind": "material"},
+	"glass_lens": {"name": "Glass Lens", "color": Color("e8fbff"), "kind": "material"},
+	"glass_jar": {"name": "Glass Jar", "color": Color("d8f3ff"), "kind": "material"},
+	"plank": {"name": "Plank", "color": Color("e0b487"), "kind": "material"},
+	"timber_frame": {"name": "Timber Frame", "color": Color("a9744f"), "kind": "material"},
+	"clay_brick": {"name": "Clay Brick", "color": Color("c97b5a"), "kind": "material"},
+	"glowing_lantern": {"name": "Glowing Lantern", "color": Color("ffe9a8"), "kind": "material"},
+	"cloud_thread": {"name": "Cloud Thread", "color": Color("f6f2ff"), "kind": "material"},
+	"cloud_cloth": {"name": "Cloud Cloth", "color": Color("e6dfff"), "kind": "material"},
+	"moon_silk": {"name": "Moon Silk", "color": Color("b7a6ff"), "kind": "material"},
+	"moon_dye": {"name": "Moon Dye", "color": Color("6f8dff"), "kind": "material"},
+	"wind_charm": {"name": "Wind Charm", "color": Color("b8f5e0"), "kind": "material"},
+	"petal_residue": {"name": "Petal Residue", "color": Color("b68ad9"), "kind": "solid"},
+	"starmetal_ingot": {"name": "Starmetal Ingot", "color": Color("cfd6ff"), "kind": "material"},
+	"aether_dust": {"name": "Aether Dust", "color": Color("f0d5ff"), "kind": "material"},
+	"moon_gate_key": {"name": "Moon Gate Key", "color": Color("ffe08a"), "kind": "key"},
 }
 
-## Machines run on magic: no power grid, ever.
+## Recipes are checked in insertion order; default recipes come before alternates.
+## `out` is the primary output (pushed to the facing cell, count may be > 1);
+## `byproduct` goes straight to the stash when the recipe finishes (MVP choice).
 const RECIPES := {
-	"cauldron": {"moonpetal": "moon_potion", "sugar_crystal": "sweet_elixir"},
+	# --- Cauldron: 1 -> 1 potions & recycling ---
+	"moon_potion": {"machine": "cauldron", "in": {"moonpetal": 1}, "out": {"moon_potion": 1}, "time": 3.0, "tier": 0, "tags": ["potion"]},
+	"sweet_elixir": {"machine": "cauldron", "in": {"sugar_crystal": 1}, "out": {"sweet_elixir": 1}, "time": 3.0, "tier": 0, "tags": ["potion"]},
+	"glowcap_salve": {"machine": "cauldron", "in": {"glowcap": 2}, "out": {"glowcap_salve": 1}, "time": 4.0, "tier": 1, "tags": ["potion"]},
+	"dew_tonic": {"machine": "cauldron", "in": {"moon_dew": 1, "glowcap": 1}, "out": {"dew_tonic": 1}, "time": 3.0, "tier": 4, "tags": ["potion"]},
+	"petal_recycle": {"machine": "cauldron", "in": {"petal_residue": 1, "spring_water": 1}, "out": {"moonpetal": 2}, "time": 4.0, "tier": 4, "tags": ["potion", "byproduct_loop"]},
+	# --- Kiln: glass, bricks, jars (1 -> many) ---
+	"moon_glass": {"machine": "kiln", "in": {"quartz": 2}, "out": {"moon_glass": 1}, "time": 4.0, "tier": 1, "tags": ["glass"]},
+	"glass_jar": {"machine": "kiln", "in": {"moon_glass": 1}, "out": {"glass_jar": 2}, "time": 3.0, "tier": 1, "tags": ["glass"]},
+	"clay_brick": {"machine": "kiln", "in": {"clay": 2}, "out": {"clay_brick": 1}, "time": 4.0, "tier": 1, "tags": ["brick"]},
+	"glass_lens": {"machine": "kiln", "in": {"moon_glass": 2}, "out": {"glass_lens": 1}, "time": 5.0, "tier": 1, "tags": ["glass"]},
+	# --- Spinning Wheel ---
+	"cloud_thread": {"machine": "spinning_wheel", "in": {"cloudcotton": 2}, "out": {"cloud_thread": 2}, "time": 3.0, "tier": 2, "tags": ["cloth"]},
+	# --- Carpenter's Bench ---
+	"plank": {"machine": "carpenter_bench", "in": {"wood": 2}, "out": {"plank": 3}, "time": 3.0, "tier": 2, "tags": ["wood"]},
+	"timber_frame": {"machine": "carpenter_bench", "in": {"plank": 2, "wood": 1}, "out": {"timber_frame": 1}, "time": 4.0, "tier": 2, "tags": ["wood"]},
+	# --- Alchemy Table: 2 -> 1 potions, charms, alternates ---
+	"starlight_tonic": {"machine": "alchemy_table", "in": {"moon_potion": 1, "moon_glass": 1}, "out": {"starlight_tonic": 1}, "time": 4.0, "tier": 2, "tags": ["potion"]},
+	"faerie_cordial": {"machine": "alchemy_table", "in": {"sweet_elixir": 1, "glowcap": 1}, "out": {"faerie_cordial": 1}, "time": 4.0, "tier": 2, "tags": ["potion"]},
+	"glowing_lantern": {"machine": "alchemy_table", "in": {"glass_lens": 1, "moon_potion": 1}, "out": {"glowing_lantern": 1}, "time": 4.0, "tier": 2, "tags": ["decor"]},
+	"wind_charm": {"machine": "alchemy_table", "in": {"cloud_cloth": 1, "aether_mote": 1}, "out": {"wind_charm": 1}, "time": 5.0, "tier": 4, "tags": ["charm"]},
+	"candied_elixir": {"machine": "alchemy_table", "in": {"sugar_crystal": 1, "honey": 1}, "out": {"sweet_elixir": 2}, "time": 6.0, "tier": 2, "tags": ["potion", "alternate"]},
+	"honeyed_tonic": {"machine": "alchemy_table", "in": {"moon_potion": 2, "honey": 1}, "out": {"starlight_tonic": 2}, "time": 6.0, "tier": 2, "tags": ["potion", "alternate"]},
+	# --- Ember Hearth: 2 -> 1 foundry & lens alternate ---
+	"ember_glass": {"machine": "ember_hearth", "in": {"quartz": 2, "stone": 1}, "out": {"moon_glass": 2}, "time": 4.0, "tier": 3, "tags": ["glass"]},
+	"sun_baked_lens": {"machine": "ember_hearth", "in": {"quartz": 3}, "out": {"glass_lens": 1}, "time": 6.0, "tier": 3, "tags": ["glass", "alternate"]},
+	# --- Loom: 2 -> 1 cloth & alternate ---
+	"cloud_cloth": {"machine": "loom", "in": {"cloud_thread": 2}, "out": {"cloud_cloth": 1}, "time": 4.0, "tier": 3, "tags": ["cloth"]},
+	"moon_silk": {"machine": "loom", "in": {"cloud_cloth": 1, "moon_potion": 1}, "out": {"moon_silk": 1}, "time": 5.0, "tier": 3, "tags": ["cloth"]},
+	"rough_weave_cloth": {"machine": "loom", "in": {"cloudcotton": 4}, "out": {"cloud_cloth": 1}, "time": 5.0, "tier": 3, "tags": ["cloth", "alternate"]},
+	# --- Dye Vat ---
+	"moon_dye": {"machine": "dye_vat", "in": {"moon_dew": 1, "moonpetal": 2}, "out": {"moon_dye": 2}, "time": 4.0, "tier": 3, "tags": ["dye"]},
+	# --- Grand Alembic: liquid + solid -> primary + by-product ---
+	"moon_dew": {"machine": "grand_alembic", "in": {"moon_potion": 1, "spring_water": 2}, "out": {"moon_dew": 2}, "byproduct": {"petal_residue": 1}, "time": 6.0, "tier": 4, "tags": ["liquid", "byproduct"]},
+	# --- Jarring Table ---
+	"dew_jar": {"machine": "jarring_table", "in": {"moon_dew": 2, "glass_jar": 1}, "out": {"dew_jar": 2}, "time": 4.0, "tier": 4, "tags": ["ration"]},
+	# --- Whisking Basin: liquid + solids ---
+	"aether_foam": {"machine": "whisking_basin", "in": {"starlight_tonic": 1, "moon_dew": 2, "cloud_thread": 1}, "out": {"aether_foam": 1}, "time": 6.0, "tier": 5, "tags": ["potion"]},
+	# --- Comet Carousel, Aether Sieve, Transmutation Mirror ---
+	"starmetal_ingot": {"machine": "comet_carousel", "in": {"quartz": 2, "sugar_crystal": 2, "moon_glass": 1}, "out": {"starmetal_ingot": 1}, "time": 8.0, "tier": 6, "tags": ["metal"]},
+	"aether_dust": {"machine": "aether_sieve", "in": {"starmetal_ingot": 1, "moon_dew": 2, "glowcap": 2, "quartz": 1}, "out": {"aether_dust": 1}, "byproduct": {"petal_residue": 1}, "time": 8.0, "tier": 6, "tags": ["astral", "byproduct"]},
+	"transmute_glass": {"machine": "transmutation_mirror", "in": {"stone": 2, "moon_dew": 1}, "out": {"moon_glass": 1}, "time": 6.0, "tier": 6, "tags": ["astral", "alternate"]},
+	# --- Enchanting Altar: 4 -> 1 finishers ---
+	"astral_elixir": {"machine": "enchanting_altar", "in": {"starlight_tonic": 1, "faerie_cordial": 1, "moon_dew": 1}, "out": {"astral_elixir": 1}, "time": 8.0, "tier": 5, "tags": ["potion"]},
+	"moon_gate_key": {"machine": "enchanting_altar", "in": {"wind_charm": 1, "moon_silk": 1, "glass_lens": 1, "moon_dew": 2}, "out": {"moon_gate_key": 1}, "time": 8.0, "tier": 5, "tags": ["key"]},
 }
 
 ## Build menu order. Every machine names one of these as its category.
 const CATEGORIES := ["gathering", "logistics", "processing", "storage"]
 
 const MACHINES := {
-	"gatherer": {"name": "Sprout Gatherer", "category": "gathering", "cost": {"moonpetal": 5}, "interval": 2.0, "color": Color("b9e4a0")},
-	"ribbon": {"name": "Floating Ribbon", "category": "logistics", "cost": {"moonpetal": 1}, "speed": 1.5, "color": Color("fff0f6")},
-	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "time": 3.0, "color": Color("5b4b8a")},
-	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a")},
+	# --- gathering ---
+	"gatherer": {"name": "Sprout Gatherer", "category": "gathering", "cost": {"moonpetal": 5}, "interval": 2.0, "gathers": [], "color": Color("b9e4a0"), "collider": 2.1, "label_y": 2.4},
+	"gatherer_mk2": {"name": "Bountiful Gatherer Mk2", "category": "gathering", "cost": {"moonpetal": 8, "wood": 10, "moon_glass": 1}, "interval": 1.35, "gathers": [], "color": Color("c6f0a8"), "collider": 2.1, "label_y": 2.4},
+	"gatherer_mk3": {"name": "Abundant Gatherer Mk3", "category": "gathering", "cost": {"moonpetal": 10, "plank": 4, "starmetal_ingot": 1}, "interval": 1.0, "gathers": [], "color": Color("d8ffb8"), "collider": 2.1, "label_y": 2.4},
+	"crystal_chipper": {"name": "Crystal Chipper", "category": "gathering", "cost": {"moonpetal": 4, "wood": 4, "stone": 4}, "interval": 1.5, "gathers": ["sugar_crystal", "quartz"], "color": Color("ffc7e8"), "collider": 1.7, "label_y": 2.1},
+	"dew_collector": {"name": "Dew Collector", "category": "gathering", "cost": {"moonpetal": 4, "wood": 6, "stone": 6}, "interval": 2.0, "gathers": ["spring_water"], "color": Color("8fd3ff"), "collider": 1.5, "label_y": 1.9},
+	"cloud_spinner": {"name": "Cloud Spinner", "category": "gathering", "cost": {"wood": 8, "moonpetal": 6, "stone": 4}, "interval": 2.0, "gathers": ["cloudcotton"], "color": Color("f4f0ff"), "collider": 1.7, "label_y": 2.1},
+	"beehive": {"name": "Beehive", "category": "gathering", "cost": {"wood": 10, "moonpetal": 6}, "interval": 2.0, "gathers": ["honey"], "color": Color("ffc24d"), "collider": 1.6, "label_y": 2.0},
+	"mushroom_ring": {"name": "Mushroom Ring", "category": "gathering", "cost": {"stone": 6, "moonpetal": 6, "wood": 4}, "interval": 2.0, "gathers": ["glowcap"], "color": Color("9dffd0"), "collider": 1.2, "label_y": 1.7},
+	# --- logistics ---
+	"ribbon": {"name": "Floating Ribbon", "category": "logistics", "cost": {"moonpetal": 1}, "speed": 1.5, "color": Color("fff0f6"), "collider": 0.5},
+	"ribbon_mk2": {"name": "Humming Ribbon Mk2", "category": "logistics", "cost": {"moonpetal": 2, "wood": 2}, "speed": 2.6, "color": Color("d9fff6"), "collider": 0.5},
+	"ribbon_mk3": {"name": "Glimmer Ribbon Mk3", "category": "logistics", "cost": {"moonpetal": 3, "plank": 2, "moon_glass": 1}, "speed": 4.0, "color": Color("fff5cf"), "collider": 0.5},
+	"ribbon_mk4": {"name": "Zephyr Ribbon Mk4", "category": "logistics", "cost": {"moon_glass": 2, "plank": 2, "moon_dew": 1}, "speed": 5.5, "color": Color("d5fff0"), "collider": 0.5},
+	"ribbon_mk5": {"name": "Gale Ribbon Mk5", "category": "logistics", "cost": {"moon_glass": 2, "cloud_cloth": 1, "starmetal_ingot": 1}, "speed": 7.0, "color": Color("e6e0ff"), "collider": 0.5},
+	"ribbon_mk6": {"name": "Tempest Ribbon Mk6", "category": "logistics", "cost": {"aether_dust": 1, "plank": 2, "moon_glass": 2}, "speed": 9.0, "color": Color("ffe8f4"), "collider": 0.5},
+	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
+	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
+	# --- processing ---
+	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
+	"kiln": {"name": "Kiln", "category": "processing", "role": "processor", "cost": {"stone": 10, "wood": 6}, "color": Color("e8a87c"), "collider": 1.5, "label_y": 1.75},
+	"spinning_wheel": {"name": "Spinning Wheel", "category": "processing", "role": "processor", "cost": {"wood": 10, "moonpetal": 6}, "color": Color("cfe8ff"), "collider": 1.5, "label_y": 1.75},
+	"carpenter_bench": {"name": "Carpenter's Bench", "category": "processing", "role": "processor", "cost": {"wood": 12, "stone": 4}, "color": Color("c98b5a"), "collider": 1.3, "label_y": 1.55},
+	"alchemy_table": {"name": "Alchemy Table", "category": "processing", "role": "processor", "cost": {"moonpetal": 8, "wood": 6, "stone": 4}, "color": Color("ffc8ef"), "collider": 1.45, "label_y": 1.75},
+	"ember_hearth": {"name": "Ember Hearth", "category": "processing", "role": "processor", "cost": {"stone": 14, "wood": 8}, "color": Color("ff9c6b"), "collider": 1.5, "label_y": 1.8},
+	"loom": {"name": "Loom", "category": "processing", "role": "processor", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "color": Color("e6dfff"), "collider": 1.6, "label_y": 1.9},
+	"dye_vat": {"name": "Dye Vat", "category": "processing", "role": "processor", "cost": {"wood": 8, "stone": 8, "moonpetal": 4}, "color": Color("6f8dff"), "collider": 1.4, "label_y": 1.65},
+	"grand_alembic": {"name": "Grand Alembic", "category": "processing", "role": "processor", "cost": {"moon_glass": 3, "plank": 2, "clay_brick": 2}, "color": Color("8fd3ff"), "collider": 1.7, "label_y": 2.0},
+	"jarring_table": {"name": "Jarring Table", "category": "processing", "role": "processor", "cost": {"plank": 3, "clay_brick": 2}, "color": Color("d8f3ff"), "collider": 1.3, "label_y": 1.55},
+	"whisking_basin": {"name": "Whisking Basin", "category": "processing", "role": "processor", "cost": {"moon_glass": 3, "plank": 2, "moon_dew": 2}, "color": Color("bfe9ff"), "collider": 1.4, "label_y": 1.65},
+	"comet_carousel": {"name": "Comet Carousel", "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "glass_lens": 2, "plank": 3, "moon_dew": 2}, "color": Color("ffe08a"), "collider": 1.8, "label_y": 2.1},
+	"aether_sieve": {"name": "Aether Sieve", "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "cloud_cloth": 2, "starmetal_ingot": 1, "moon_dew": 2}, "color": Color("f0d5ff"), "collider": 1.6, "label_y": 1.9},
+	"transmutation_mirror": {"name": "Transmutation Mirror", "category": "processing", "role": "processor", "cost": {"glass_lens": 2, "moon_glass": 4, "moon_dew": 3}, "color": Color("cfd6ff"), "collider": 1.7, "label_y": 2.0},
+	"enchanting_altar": {"name": "Enchanting Altar", "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0},
+	# --- storage ---
+	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "collider": 1.25},
+	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "collider": 1.4},
+	"rain_barrel": {"name": "Rain Barrel", "category": "storage", "cost": {"wood": 8, "stone": 4, "moonpetal": 4}, "accepts_kind": "liquid", "color": Color("8fd3ff"), "collider": 1.25, "label_y": 1.6},
+	"cistern": {"name": "Cistern", "category": "storage", "cost": {"stone": 12, "clay_brick": 4, "moon_glass": 1}, "accepts_kind": "liquid", "color": Color("bfe9ff"), "collider": 1.55, "label_y": 1.95},
 }
 
 ## A new game starts with enough for a gatherer, a few ribbons and a first little room.
 const STARTING_ITEMS := {"moonpetal": 12, "wood": 24, "stone": 16}
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 var machines: Dictionary = {}   # Vector2i -> Dictionary
-var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal beds)
+var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal beds, springs...)
 var totals: Dictionary = {}     # item id -> count in the witch's stash (chests + hand-gathered)
-
+var _machine_recipes: Dictionary = {}  # machine type -> Array[String] of recipe ids
 
 
 func world_to_cell(p: Vector3) -> Vector2i:
@@ -51,11 +171,42 @@ func cell_to_world(c: Vector2i) -> Vector3:
 	return Vector3((c.x + 0.5) * CELL, 0.0, (c.y + 0.5) * CELL)
 
 
-func can_place(type: String, cell: Vector2i) -> bool:
-	if machines.has(cell):
+func recipes_for(machine: String) -> Array:
+	if not _machine_recipes.has(machine):
+		var list := []
+		for rid in RECIPES:
+			if RECIPES[rid]["machine"] == machine:
+				list.append(rid)
+		_machine_recipes[machine] = list
+	return _machine_recipes[machine]
+
+
+## Empty selection preserves automatic recipe matching. A running batch completes as usual.
+func select_recipe(cell: Vector2i, recipe_id: String) -> bool:
+	if not machines.has(cell):
 		return false
-	if type == "gatherer":
-		return source_nodes.has(cell)
+	var m: Dictionary = machines[cell]
+	var available := recipes_for(m.type)
+	if available.is_empty() or (recipe_id != "" and recipe_id not in available):
+		return false
+	if m.selected_recipe == recipe_id:
+		return true
+	m.selected_recipe = recipe_id
+	if not m.in_items.is_empty():
+		var returned: Dictionary = m.in_items
+		m.in_items = {}
+		refund(returned)
+	return true
+
+
+func can_place(type: String, cell: Vector2i) -> bool:
+	if machines.has(cell) or not MACHINES.has(type):
+		return false
+	if MACHINES[type].has("gathers"):
+		if not source_nodes.has(cell):
+			return false
+		var wanted: Array = MACHINES[type]["gathers"]
+		return wanted.is_empty() or source_nodes[cell] in wanted
 	return not source_nodes.has(cell)
 
 
@@ -64,9 +215,12 @@ func place(type: String, cell: Vector2i, dir: int) -> bool:
 		return false
 	machines[cell] = {
 		"type": type, "dir": dir % 4,
-		"item": "", "progress": 0.0,   # belts
-		"input": "", "output": "",     # processors
+		"item": "", "progress": 0.0,   # ribbons / splitters / mergers
+		"in_items": {}, "recipe": "",  # processors: multi-input buffer + active recipe
+		"selected_recipe": "",        # empty means automatic
+		"output": "", "output_n": 0,   # completed output waiting for a ribbon
 		"timer": 0.0,
+		"route": 0,                    # splitter's next forward/left/right branch
 	}
 	machine_added.emit(cell)
 	return true
@@ -83,7 +237,7 @@ func remove(cell: Vector2i) -> bool:
 func missing(cost: Dictionary) -> Dictionary:
 	var short := {}
 	for id in cost:
-		var n: int = cost[id] - totals.get(id, 0)
+		var n: int = int(cost[id]) - int(totals.get(id, 0))
 		if n > 0:
 			short[id] = n
 	return short
@@ -95,13 +249,13 @@ func can_pay(cost: Dictionary) -> bool:
 
 func pay(cost: Dictionary) -> void:
 	for id in cost:
-		totals[id] -= cost[id]
+		totals[id] = int(totals.get(id, 0)) - int(cost[id])
 	storage_changed.emit(totals)
 
 
 func refund(cost: Dictionary) -> void:
 	for id in cost:
-		totals[id] = totals.get(id, 0) + cost[id]
+		totals[id] = int(totals.get(id, 0)) + int(cost[id])
 	storage_changed.emit(totals)
 
 
@@ -115,21 +269,31 @@ func missing_for(type: String) -> Dictionary:
 
 ## Places a machine and takes its cost from the stash.
 func build(type: String, cell: Vector2i, dir: int) -> bool:
-	if not MACHINES.has(type) or not can_afford(type) or not place(type, cell, dir):
+	if not MACHINES.has(type) or not can_afford(type) or not can_place(type, cell):
+		return false
+	if not place(type, cell, dir):
 		return false
 	pay(MACHINES[type].cost)
 	return true
 
 
-## Removes a machine, refunding its full cost plus any items it was holding.
+## Removes a machine, refunding its full cost plus everything it holds (incl. active inputs).
 func dismantle(cell: Vector2i) -> bool:
 	if not machines.has(cell):
 		return false
 	var m: Dictionary = machines[cell]
 	var back: Dictionary = MACHINES[m.type].cost.duplicate()
-	for held in [m.item, m.input, m.output]:
-		if held != "":
-			back[held] = back.get(held, 0) + 1
+	for id in m.get("in_items", {}):
+		back[id] = back.get(id, 0) + int(m.in_items[id])
+	var item_held: String = m.get("item", "")
+	if item_held != "":
+		back[item_held] = back.get(item_held, 0) + 1
+	var out_held: String = m.get("output", "")
+	if out_held != "":
+		back[out_held] = back.get(out_held, 0) + maxi(1, int(m.get("output_n", 1)))
+	if m.get("recipe", "") != "" and RECIPES.has(m.recipe):
+		for id in RECIPES[m.recipe]["in"]:
+			back[id] = back.get(id, 0) + int(RECIPES[m.recipe]["in"][id])
 	remove(cell)
 	refund(back)
 	return true
@@ -145,14 +309,14 @@ func gather(cell: Vector2i) -> String:
 
 
 func add_items(id: String, count: int) -> void:
-	totals[id] = totals.get(id, 0) + count
+	totals[id] = int(totals.get(id, 0)) + count
 	storage_changed.emit(totals)
 
 
 func to_save() -> Dictionary:
 	var list := []
 	for cell in machines:
-		var m: Dictionary = machines[cell].duplicate()
+		var m: Dictionary = machines[cell].duplicate(true)
 		m.x = cell.x
 		m.y = cell.y
 		list.append(m)
@@ -164,17 +328,51 @@ func from_save(data: Dictionary) -> void:
 	for cell in machines.keys():
 		remove(cell)
 	totals = {}
-	for id in data.totals:
+	for id in data.get("totals", {}):
 		totals[id] = int(data.totals[id])
-	for saved in data.machines:
-		var m: Dictionary = saved.duplicate()
+	for saved in data.get("machines", []):
+		var m: Dictionary = saved.duplicate(true)
 		var cell := Vector2i(int(m.x), int(m.y))
 		m.erase("x")
 		m.erase("y")
 		m.dir = int(m.dir)
+		m = _normalize_machine(m)
 		machines[cell] = m
 		machine_added.emit(cell)
 	storage_changed.emit(totals)
+
+
+func _normalize_machine(m: Dictionary) -> Dictionary:
+	if not m.has("in_items"):
+		m["in_items"] = {}
+	var buf := {}
+	for id in m.in_items:
+		var n := int(m.in_items[id])
+		if n > 0:
+			buf[id] = n
+	m["in_items"] = buf
+	if m.has("input"):
+		# Migration from v1 saves: single `input` slot becomes the buffer.
+		if m.input != "":
+			m.in_items[m.input] = int(m.in_items.get(m.input, 0)) + 1
+		m.erase("input")
+	if not m.has("recipe"):
+		m["recipe"] = ""
+	var selection: String = str(m.get("selected_recipe", ""))
+	m["selected_recipe"] = selection if selection in recipes_for(m.type) else ""
+	if not m.has("output"):
+		m["output"] = ""
+	if not m.has("output_n"):
+		m["output_n"] = 1 if m.output != "" else 0
+	else:
+		m["output_n"] = int(m.output_n)
+	for key in ["timer", "progress"]:
+		if m.has(key):
+			m[key] = float(m[key])
+	for key in ["route"]:
+		if m.has(key):
+			m[key] = int(m[key])
+	return m
 
 
 func _physics_process(delta: float) -> void:
@@ -185,33 +383,116 @@ func _physics_process(delta: float) -> void:
 func step(delta: float) -> void:
 	for cell in machines.keys():
 		var m: Dictionary = machines[cell]
-		match m.type:
-			"ribbon":
-				if m.item != "":
-					m.progress = minf(m.progress + MACHINES.ribbon.speed * delta, 1.0)
-					if m.progress >= 1.0 and _push(cell, m.item):
+		var def: Dictionary = MACHINES[m.type]
+		if def.has("speed"):
+			if m.item != "":
+				m.progress = minf(float(m.progress) + float(def.speed) * delta, 1.0)
+				if m.progress >= 1.0:
+					var sent: bool = _push_splitter(cell, m) if m.type == "ribbon_splitter" else _push(cell, m.item)
+					if sent:
 						m.item = ""
 						m.progress = 0.0
-			"gatherer":
-				if m.output == "":
-					m.timer += delta
-					if m.timer >= MACHINES.gatherer.interval:
-						m.timer = 0.0
-						m.output = source_nodes[cell]
-				_flush_output(cell, m)
-			"cauldron":
-				if m.input != "" and m.output == "":
-					m.timer += delta
-					if m.timer >= MACHINES.cauldron.time:
-						m.timer = 0.0
-						m.output = RECIPES.cauldron[m.input]
-						m.input = ""
-				_flush_output(cell, m)
+		elif def.has("gathers"):
+			if m.output == "":
+				m.timer = float(m.timer) + delta
+				if m.timer >= float(def.interval):
+					m.timer = 0.0
+					m.output = source_nodes.get(cell, "")
+					m.output_n = 1 if m.output != "" else 0
+			_flush_output(cell, m)
+		elif def.get("role", "") == "processor":
+			_step_processor(cell, m, delta)
+
+
+func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
+	if m.recipe != "":
+		m.timer = float(m.timer) + delta
+		if m.timer >= float(RECIPES[m.recipe]["time"]):
+			_finish_recipe(m)
+	_flush_output(cell, m)
+	if m.recipe == "" and m.output == "":
+		_start_recipe(m)
+
+
+func _finish_recipe(m: Dictionary) -> void:
+	var r: Dictionary = RECIPES[m.recipe]
+	m.recipe = ""
+	m.timer = 0.0
+	var first := true
+	for id in r["out"]:
+		if first:
+			m.output = id
+			m.output_n = int(r["out"][id])
+			first = false
+		else:
+			add_items(id, int(r["out"][id]))
+	if r.has("byproduct"):
+		for id in r["byproduct"]:
+			add_items(id, int(r["byproduct"][id]))
+
+
+func _start_recipe(m: Dictionary) -> void:
+	var rid := _matching_recipe(_candidate_recipes(m), m.in_items)
+	if rid == "":
+		return
+	for id in RECIPES[rid]["in"]:
+		var left: int = int(m.in_items.get(id, 0)) - int(RECIPES[rid]["in"][id])
+		if left > 0:
+			m.in_items[id] = left
+		else:
+			m.in_items.erase(id)
+	m.recipe = rid
+	m.timer = 0.0
+
+
+func _candidate_recipes(m: Dictionary) -> Array:
+	return recipes_for(m.type) if m.selected_recipe == "" else [m.selected_recipe]
+
+
+## The first recipe whose input set exactly matches the buffer.
+func _matching_recipe(candidates: Array, in_items: Dictionary) -> String:
+	for rid in candidates:
+		var need: Dictionary = RECIPES[rid]["in"]
+		if need.size() != in_items.size():
+			continue
+		var ok := true
+		for id in need:
+			if int(in_items.get(id, 0)) != int(need[id]):
+				ok = false
+				break
+		if ok:
+			return rid
+	return ""
+
+
+## Can this machine's buffer still become a valid recipe if one `item` is added?
+func _can_buffer(candidates: Array, in_items: Dictionary, item: String) -> bool:
+	for rid in candidates:
+		var need: Dictionary = RECIPES[rid]["in"]
+		var ok := true
+		for id in in_items:
+			var have: int = int(in_items[id]) + (1 if id == item else 0)
+			if not need.has(id) or have > int(need[id]):
+				ok = false
+				break
+		if not ok:
+			continue
+		if not need.has(item):
+			continue
+		if int(in_items.get(item, 0)) + 1 > int(need[item]):
+			continue
+		return true
+	return false
 
 
 func _flush_output(cell: Vector2i, m: Dictionary) -> void:
-	if m.output != "" and _push(cell, m.output):
-		m.output = ""
+	if m.output == "":
+		return
+	if _push(cell, m.output):
+		m.output_n = int(m.get("output_n", 1)) - 1
+		if m.output_n <= 0:
+			m.output = ""
+			m.output_n = 0
 
 
 ## Tries to hand an item from `from` to the cell it faces.
@@ -220,23 +501,50 @@ func _push(from: Vector2i, item: String) -> bool:
 	return accept(target, item, from)
 
 
+## Splitters try forward, left, then right from a rotating starting branch. Blocked branches
+## are skipped, so one full chest or stalled ribbon cannot freeze the other outputs.
+func _push_splitter(from: Vector2i, m: Dictionary) -> bool:
+	var branches := [m.dir, (m.dir + 3) % 4, (m.dir + 1) % 4]
+	for offset in 3:
+		var index: int = (m.route + offset) % 3
+		var target: Vector2i = from + DIRS[branches[index]]
+		if accept(target, m.item, from):
+			m.route = (index + 1) % 3
+			return true
+	return false
+
+
 func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	if not machines.has(cell):
 		return false
 	var m: Dictionary = machines[cell]
-	match m.type:
-		"ribbon":
-			# Don't accept items from the cell this belt feeds into (no head-on belts).
-			if m.item == "" and cell + DIRS[m.dir] != from:
-				m.item = item
-				m.progress = 0.0
-				return true
-		"cauldron":
-			if m.input == "" and RECIPES.cauldron.has(item):
-				m.input = item
-				return true
-		"chest":
-			totals[item] = totals.get(item, 0) + 1
-			storage_changed.emit(totals)
+	var def: Dictionary = MACHINES[m.type]
+	if m.type == "ribbon_splitter":
+		# A splitter has one input behind it and never accepts items through an output arm.
+		if m.item == "" and from == cell - DIRS[m.dir]:
+			m.item = item
+			m.progress = 0.0
 			return true
+	elif m.type == "ribbon_merger":
+		# Accepts from behind, left or right; never from the cell it feeds.
+		if m.item == "" and from != cell + DIRS[m.dir]:
+			m.item = item
+			m.progress = 0.0
+			return true
+	elif def.has("speed"):
+		# Belts (Mk1-Mk6) don't accept items from the cell they feed into (no head-on belts).
+		if m.item == "" and cell + DIRS[m.dir] != from:
+			m.item = item
+			m.progress = 0.0
+			return true
+	elif def.get("role", "") == "processor":
+		if m.recipe == "" and _can_buffer(_candidate_recipes(m), m.in_items, item):
+			m.in_items[item] = int(m.in_items.get(item, 0)) + 1
+			return true
+	elif def.get("category", "") == "storage":
+		if def.has("accepts_kind"):
+			if not ITEMS.has(item) or ITEMS[item].get("kind", "") != def.accepts_kind:
+				return false
+		add_items(item, 1)
+		return true
 	return false

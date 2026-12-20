@@ -6,7 +6,7 @@ extends Node3D
 const GRASS := [Color("a9db8f"), Color("c3eba6")]
 const ROCK := [Color("a9a2c2"), Color("cfc9e0")]
 const WATER := Color("8fd3ff")
-const TREE_COUNT := 260
+const TREE_COUNT := 520
 const TREE_SEED := 21
 const LEAVES := [Color("9fd88a"), Color("8fcf7c"), Color("ffc2dc"), Color("b9e4a0")]
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 
 	var sea := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1600, 1600)
+	plane.size = Vector2(Island.SIZE * 3.0, Island.SIZE * 3.0)
 	plane.material = Palette.toon(WATER, 0.7)
 	sea.mesh = plane
 	sea.position.y = Island.SEA_LEVEL
@@ -79,13 +79,14 @@ func _plant_forest() -> void:
 	var trunks: Array[Transform3D] = []
 	var crowns: Dictionary = {}  # leaf colour index -> Array[Transform3D]
 	var tries := 0
-	while trunks.size() < TREE_COUNT and tries < TREE_COUNT * 20:
+	var spread := Island.SIZE * 0.42
+	while trunks.size() < TREE_COUNT and tries < TREE_COUNT * 24:
 		tries += 1
-		var x := rng.randf_range(-190.0, 190.0)
-		var z := rng.randf_range(-190.0, 190.0)
+		var x := rng.randf_range(-spread, spread)
+		var z := rng.randf_range(-spread, spread)
 		var y := Island.height(x, z)
 		var slope := absf(Island.height(x + 1.0, z) - y) + absf(Island.height(x, z + 1.0) - y)
-		if Island.flat_distance(x, z) < 6.0 or y < Island.SEA_LEVEL + 0.5 or y > 55.0 or slope > 0.8:
+		if Island.flat_distance(x, z) < 8.0 or y < Island.SEA_LEVEL + 0.5 or y > 75.0 or slope > 0.9:
 			continue
 		var s := rng.randf_range(0.8, 1.4)
 		var base := Vector3(x, y, z)

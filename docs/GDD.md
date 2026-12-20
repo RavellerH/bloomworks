@@ -54,9 +54,10 @@ The reward is self-expression, not power.
 - Photo mode (free camera + poses) — huge for sharing on social media.
 
 ## 7. Camera
-- First person for precise building.
+- First person for precise building, **dengan tangan dan tubuh player tetap terlihat** (ala Satisfactory) — bukan arms-only/floating hands; outfit yang dipakai terlihat saat FP.
 - Third person (spring-arm) for exploring and admiring outfits.
 - Toggle with **V**; the build system aims from the screen center in both.
+- FP view perlu penyesuaian: offset kamera, clipping/head-hide bila perlu, FOV, dan animasi tangan/alat (cast/build/interact) yang terasa natural.
 
 ## 8. Tech architecture
 ```

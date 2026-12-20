@@ -1,4 +1,4 @@
-# Builds assets/machines/{gatherer,ribbon,cauldron,chest}.glb.
+# Builds the magical production set in assets/machines/*.glb.
 # Run: blender -b --python tools/blender/make_machines.py
 # Each machine fills one 2 m grid cell, origin at floor centre.
 # Output side is Blender +Y (glTF/Godot -Z, i.e. "north" at dir 0).
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "machines"
 SEG = 32
@@ -109,6 +109,34 @@ def torus(major, minor, seg=24, tube=10):
 	return bm
 
 
+def beam(name, start, end, radius, mat, seg=12):
+	"""Cylinder between two points; useful for friendly, toy-like mechanisms."""
+	start = Vector(start)
+	end = Vector(end)
+	delta = end - start
+	ob = part(name, cyl(radius, radius, delta.length, seg), mat, loc=(start + end) * 0.5)
+	ob.rotation_mode = "QUATERNION"
+	ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(delta.normalized())
+	return ob
+
+
+def gem(name, radius, height, mat, loc=(0, 0, 0), rot=(0, 0, 0)):
+	"""A faceted crystal with a broad middle and pointed ends."""
+	return part(name, lathe([(0, 0), (radius, height * 0.28), (radius, height * 0.72), (0, height)], 6),
+		mat, loc=loc, rot=rot, smooth=False)
+
+
+def leaf_pair(name, loc, mat, scale=1.0, rot_z=0.0):
+	stem = beam(name + "Stem", loc, (loc[0], loc[1], loc[2] + 0.22 * scale), 0.018 * scale, mat, 8)
+	left = part(name + "Leaf", sphere(0.11 * scale, 10), mat,
+		loc=(loc[0] - 0.07 * scale, loc[1], loc[2] + 0.15 * scale), scale=(1.0, 0.38, 0.26), smooth=False)
+	right = part(name + "Leaf", sphere(0.11 * scale, 10), mat,
+		loc=(loc[0] + 0.07 * scale, loc[1], loc[2] + 0.21 * scale), scale=(1.0, 0.38, 0.26), smooth=False)
+	for ob in (stem, left, right):
+		ob.rotation_euler.z += math.radians(rot_z)
+	return (stem, left, right)
+
+
 def arch(width, radius, z0, seg=20, thick_y=None):
 	"""Half-cylinder along X: a chest lid or a strap over it."""
 	bm = bmesh.new()
@@ -147,12 +175,17 @@ def make_gatherer():
 	pink = material("Accent", "ff9cc6")
 	glow = material("WindowGlow", "ffe9a8", emit=1.5)
 	leaf = material("Leaf", "7fcf6a")
+	metal = material("ArmMetal", "9a6f72", roughness=0.45)
+	soil = material("Soil", "704837")
+	smoke = material("Smoke", "eadff0", emit=0.15)
 
 	part("Roots", lathe([(0, 0), (0.78, 0), (0.8, 0.04), (0.66, 0.1), (0, 0.12)]), root)
 	part("House", lathe([(0, 0.05), (0.6, 0.05), (0.63, 0.3), (0.56, 0.8), (0.5, 1.12), (0, 1.12)]), cream)
 	part("Door", box(0.34, 0.1, 0.52), wood, loc=(0, 0.58, 0.36), smooth=False)
 	part("DoorArch", cyl(0.17, 0.17, 0.1, 16), wood, loc=(0, 0.53, 0.62), rot=(-90, 0, 0))
 	part("Knob", sphere(0.03, 8), pink, loc=(0.1, 0.64, 0.34))
+	for z in (0.22, 0.37, 0.52):
+		part("DoorPlank", box(0.3, 0.012, 0.018), root, loc=(0, 0.64, z), smooth=False)
 	for side in (-1, 1):
 		part("Window", cyl(0.11, 0.11, 0.06, 16), glow, loc=(side * 0.565, 0, 0.72), rot=(0, side * 90, 0))
 		part("WindowFrame", torus(0.12, 0.025, 16, 6), pink, loc=(side * 0.59, 0, 0.72), rot=(0, 90, 0))
@@ -164,6 +197,11 @@ def make_gatherer():
 		ar, er = math.radians(a), math.radians(e)
 		p = (0.98 * math.cos(er) * math.cos(ar), 0.98 * math.cos(er) * math.sin(ar), 1.06 + 0.62 * math.sin(er))
 		part("Spot", sphere(0.1, 12), spot, loc=p, scale=(1, 1, 0.45), rot=(0, 90 - e, a))
+	# Crooked chimney and a soft puff make the building read as a working machine.
+	part("Chimney", cyl(0.09, 0.075, 0.36, 12), metal, loc=(-0.42, -0.05, 1.45), rot=(0, -12, 0))
+	part("ChimneyRim", torus(0.085, 0.022, 12, 6), pink, loc=(-0.49, -0.05, 1.8), rot=(0, -12, 0))
+	for i, (x, z, r) in enumerate(((-0.51, 1.91, 0.10), (-0.44, 2.02, 0.13), (-0.31, 2.08, 0.1))):
+		part("Smoke", sphere(r, 10), smoke, loc=(x, -0.05, z), smooth=False)
 	sprout = [part("SproutStem", cyl(0.03, 0.025, 0.28, 8), leaf, loc=(0, 0, 1.64))]
 	sprout.append(part("SproutLeaf", sphere(0.12, 12), leaf, loc=(0.1, 0, 1.92), scale=(1, 0.45, 0.18), rot=(0, -25, 0)))
 	sprout.append(part("SproutLeaf", sphere(0.12, 12), leaf, loc=(-0.1, 0, 1.92), scale=(1, 0.45, 0.18), rot=(0, 25, 0)))
@@ -171,8 +209,19 @@ def make_gatherer():
 	bpy.context.scene.collection.objects.link(pivot)
 	for ob in sprout:
 		ob.parent = pivot
-	basket = [(0, 0.02), (0.15, 0.02), (0.22, 0.16), (0.2, 0.17), (0.13, 0.05), (0, 0.05)]
-	part("Basket", lathe(basket, 20), pink, loc=(0, 0.78, 0))
+	# Two articulated gathering arms terminate in planted baskets, as in the study.
+	basket = [(0, 0.02), (0.14, 0.02), (0.2, 0.16), (0.18, 0.2), (0.11, 0.06), (0, 0.06)]
+	for side in (-1, 1):
+		shoulder = (side * 0.55, 0.0, 0.92)
+		elbow = (side * 0.86, 0.14, 1.13)
+		hand = (side * 0.98, 0.48, 0.66)
+		beam("GatherArm", shoulder, elbow, 0.055, wood)
+		beam("GatherArm", elbow, hand, 0.052, wood)
+		for joint in (shoulder, elbow, hand):
+			part("ArmJoint", sphere(0.085, 12), metal, loc=joint, smooth=False)
+		part("Basket", lathe(basket, 18), pink, loc=(side * 0.98, 0.48, 0.46))
+		part("BasketSoil", cyl(0.12, 0.16, 0.025, 18), soil, loc=(side * 0.98, 0.48, 0.64))
+		leaf_pair("BasketPlant", (side * 0.98, 0.48, 0.64), leaf, 0.75, side * 10)
 	export("gatherer")
 
 
@@ -180,6 +229,9 @@ def make_ribbon():
 	reset()
 	silk = material("Ribbon", "fff0f6", emit=0.25)
 	pink = material("Accent", "ff9cc6", emit=0.8)
+	wood = material("Posts", "8a5a3c")
+	gold = material("PostCaps", "ffd56b", roughness=0.35)
+	cyan = material("MagicThread", "9fffea", emit=1.2)
 	bm = bmesh.new()
 	rows = 24
 	cols = 4
@@ -206,6 +258,12 @@ def make_ribbon():
 		z = 0.3 + 0.05 * math.sin((y + 1.0) * math.pi) + 0.04
 		for side in (-1, 1):
 			part("Chevron", box(0.3, 0.07, 0.03), pink, loc=(side * 0.1, y, z), rot=(0, 0, side * -40), smooth=False)
+	for x in (-0.62, 0.62):
+		for y in (-0.82, 0.82):
+			part("Post", box(0.12, 0.12, 0.42), wood, loc=(x, y, 0.21), smooth=False)
+			part("PostCap", box(0.17, 0.17, 0.09), gold, loc=(x, y, 0.45), rot=(0, 0, 45), smooth=False)
+	for y in (-0.45, 0.45):
+		gem("FloatingCrystal", 0.065, 0.22, cyan, loc=(0, y, 0.49), rot=(0, 18, 0))
 	export("ribbon")
 
 
@@ -218,6 +276,10 @@ def make_cauldron():
 	log = material("Log", "8a5a3c")
 	ember = material("Ember", "ff9a4d", emit=2.5)
 	pink = material("Accent", "ff9cc6")
+	brick = material("HearthBrick", "c98169")
+	mortar = material("Mortar", "f2c7ae")
+	cyan = material("CharmCyan", "8ef4e8", emit=1.5)
+	purple = material("CharmPurple", "cda5ff", emit=1.2)
 
 	pot = [(0, 0.2), (0.42, 0.22), (0.68, 0.36), (0.8, 0.6), (0.77, 0.84), (0.68, 0.96),
 		(0.62, 0.96), (0.68, 0.8), (0.66, 0.55), (0.5, 0.42), (0, 0.38)]
@@ -228,12 +290,25 @@ def make_cauldron():
 	bpy.context.scene.collection.objects.link(bubbles)
 	for x, y, r in ((0.2, 0.1, 0.07), (-0.25, 0.2, 0.05), (0.05, -0.3, 0.06), (-0.1, -0.05, 0.04)):
 		part("Bubble", sphere(r, 12), brew, loc=(x, y, 0.92)).parent = bubbles
-	for k in range(3):
-		a = math.radians(90 + 120 * k)
-		part("Leg", cyl(0.06, 0.1, 0.3, 12), dark, loc=(0.48 * math.cos(a), 0.48 * math.sin(a), 0))
+	# Low octagonal brick hearth replaces spindly legs and gives the chunky concept silhouette.
+	for k in range(12):
+		a = 2 * math.pi * k / 12
+		part("HearthBrick", box(0.33, 0.24, 0.19), brick,
+			loc=(0.72 * math.cos(a), 0.72 * math.sin(a), 0.095), rot=(0, 0, math.degrees(a) + 90), smooth=False)
+	part("HearthMortar", torus(0.7, 0.025, 32, 6), mortar, loc=(0, 0, 0.19))
 	for side in (-1, 1):
 		part("Handle", torus(0.13, 0.03, 20, 8), rim, loc=(side * 0.82, 0, 0.78), rot=(90, 0, 0))
 	part("Spout", cyl(0.1, 0.07, 0.3, 16), pink, loc=(0, 0.72, 0.68), rot=(-90, 0, 0))
+	# Gauge, pipes and dangling potion charms sell the magical-production language.
+	beam("Pipe", (0.58, -0.05, 0.42), (0.88, -0.05, 0.42), 0.035, rim, 10)
+	beam("Pipe", (0.88, -0.05, 0.42), (0.88, -0.05, 0.72), 0.035, rim, 10)
+	part("Gauge", cyl(0.11, 0.11, 0.045, 20), mortar, loc=(0.88, -0.05, 0.79), rot=(0, 90, 0))
+	part("GaugeFace", cyl(0.085, 0.085, 0.048, 20), dark, loc=(0.91, -0.05, 0.79), rot=(0, 90, 0))
+	for x, mat in ((-0.4, purple), (0.0, cyan), (0.4, purple)):
+		beam("CharmCord", (x, 0.7, 0.82), (x, 0.76, 0.62), 0.012, rim, 6)
+		gem("PotionCharm", 0.055, 0.18, mat, loc=(x, 0.76, 0.48))
+	beam("Ladle", (-0.2, -0.1, 0.93), (0.5, -0.38, 1.45), 0.025, dark, 10)
+	part("LadleCup", sphere(0.1, 12), dark, loc=(-0.2, -0.1, 0.93), scale=(1, 1, 0.45), smooth=False)
 	for k in range(3):
 		part("Log", cyl(0.06, 0.06, 0.7, 10), log, loc=(0, 0, 0.07), rot=(0, 90, 60 * k + 15))
 	part("Embers", sphere(0.16, 12), ember, loc=(0, 0, 0.08), scale=(1, 1, 0.5))
@@ -246,6 +321,9 @@ def make_chest():
 	lid = material("Lid", "a96f48")
 	band = material("Band", "5a4a6a", roughness=0.5)
 	gold = material("Lock", "ffd56b", emit=0.4, roughness=0.3)
+	purple = material("Velvet", "6d477e")
+	potion = material("Potion", "ff9cc6", emit=1.1)
+	paper = material("ScrollPaper", "fff0c9")
 	part("Body", box(1.5, 1.0, 0.72), wood, loc=(0, 0, 0.42), smooth=False)
 	part("Lid", arch(1.52, 0.5, 0.78), lid)
 	part("Base", box(1.6, 1.08, 0.08), band, loc=(0, 0, 0.1), smooth=False)
@@ -257,7 +335,65 @@ def make_chest():
 			part("Foot", box(0.16, 0.16, 0.1), band, loc=(x, y, 0.03), smooth=False)
 	part("Lock", box(0.22, 0.08, 0.26), gold, loc=(0, 0.54, 0.78), smooth=False)
 	part("Keyhole", cyl(0.03, 0.03, 0.02, 10), band, loc=(0, 0.585, 0.76), rot=(-90, 0, 0))
+	for x in (-0.48, 0.48):
+		part("MoonStud", sphere(0.055, 10), gold, loc=(x, 0.535, 0.56), scale=(1, 0.3, 1), smooth=False)
+	# Side caddy with a potion and scroll echoes the prop sheet without changing collision size.
+	part("SideCaddy", box(0.22, 0.62, 0.18), purple, loc=(0.84, 0.0, 0.26), smooth=False)
+	part("PotionBottle", lathe([(0, 0), (0.07, 0), (0.09, 0.14), (0.045, 0.22), (0.04, 0.32), (0, 0.32)], 14), potion,
+		loc=(0.84, 0.14, 0.34))
+	part("BottleCork", cyl(0.045, 0.045, 0.06, 10), gold, loc=(0.84, 0.14, 0.66))
+	part("Scroll", cyl(0.055, 0.055, 0.42, 12), paper,
+		loc=(0.84, -0.17, 0.34), rot=(90, 0, 0))
 	export("chest")
+
+
+def make_alchemy_table():
+	reset()
+	wood = material("TableWood", "9b654f")
+	dark = material("TableDark", "5a3d5c")
+	gold = material("TableGold", "ffd56b", roughness=0.35)
+	rune = material("Runes", "ffc8ef", emit=1.6)
+	cyan = material("CrystalCyan", "8ef4e8", emit=1.4)
+	purple = material("CrystalPurple", "cda5ff", emit=1.4)
+	glass = material("GlassPotion", "9fffea", emit=0.6, roughness=0.2)
+	part("TableTop", box(1.7, 1.15, 0.16), wood, loc=(0, 0, 0.92), smooth=False)
+	part("RuneInlay", cyl(0.34, 0.34, 0.012, 32), rune, loc=(0, 0, 1.01))
+	part("RuneRing", torus(0.46, 0.018, 32, 6), gold, loc=(0, 0, 1.025))
+	for x in (-0.69, 0.69):
+		for y in (-0.42, 0.42):
+			part("TableLeg", box(0.18, 0.18, 0.84), wood, loc=(x, y, 0.44), smooth=False)
+			part("Foot", box(0.24, 0.24, 0.08), gold, loc=(x, y, 0.04), smooth=False)
+	for x, y, mat, h in ((-0.45, 0.05, cyan, 0.32), (0.42, -0.12, purple, 0.42), (0.15, 0.34, cyan, 0.25)):
+		gem("TableCrystal", 0.09, h, mat, loc=(x, y, 1.04))
+	for x, y in ((-0.62, -0.25), (0.62, 0.25)):
+		part("PotionFlask", lathe([(0, 0), (0.08, 0), (0.11, 0.13), (0.04, 0.22), (0.035, 0.36), (0, 0.36)], 16),
+			glass, loc=(x, y, 1.02))
+		part("FlaskCork", cyl(0.04, 0.04, 0.05, 10), gold, loc=(x, y, 1.38))
+	# Drawer bank on the front/right.
+	part("DrawerBank", box(0.42, 0.2, 0.62), dark, loc=(0.48, 0.49, 0.57), smooth=False)
+	for z in (0.38, 0.58, 0.78):
+		part("Drawer", box(0.34, 0.03, 0.15), wood, loc=(0.48, 0.61, z), smooth=False)
+		part("DrawerPull", sphere(0.025, 8), gold, loc=(0.48, 0.64, z), smooth=False)
+	export("alchemy_table")
+
+
+def make_splitter():
+	reset()
+	wood = material("SplitterPosts", "8a5a3c")
+	gold = material("SplitterGold", "ffd56b", roughness=0.35)
+	silk = material("SplitterRibbon", "fff0f6", emit=0.25)
+	pink = material("SplitterPink", "ff9cc6", emit=0.9)
+	cyan = material("SplitterCyan", "9fffea", emit=1.1)
+	# Compact X-shaped junction; separate from the gameplay ribbon until splitter logic lands.
+	for angle, mat in ((0, cyan), (90, silk)):
+		part("RibbonBranch", box(0.76, 1.7, 0.07), mat, loc=(0, 0, 0.34), rot=(0, 0, angle), smooth=False)
+	for x in (-0.72, 0.72):
+		for y in (-0.72, 0.72):
+			part("Post", box(0.12, 0.12, 0.4), wood, loc=(x, y, 0.2), smooth=False)
+			part("PostCap", box(0.17, 0.17, 0.08), gold, loc=(x, y, 0.44), rot=(0, 0, 45), smooth=False)
+	part("JunctionGear", cyl(0.3, 0.3, 0.11, 12), gold, loc=(0, 0, 0.34))
+	part("JunctionRune", torus(0.19, 0.035, 12, 6), pink, loc=(0, 0, 0.46))
+	export("ribbon_splitter")
 
 
 if __name__ == "__main__":
@@ -265,3 +401,5 @@ if __name__ == "__main__":
 	make_ribbon()
 	make_cauldron()
 	make_chest()
+	make_alchemy_table()
+	make_splitter()

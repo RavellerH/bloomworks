@@ -1,19 +1,21 @@
 class_name TownView
 extends Node3D
-## Draws the town from Town's layout data: buildings made of the same house pieces the player
-## builds with, plus the plaza, fountain, market stalls, café terrace, flower beds, lamps and trees.
-## Spawns one NPC per entry in Town.NPCS.
+## Draws Moonwell Town from Town's layout data: tiered terraces, ramps, plaza, buildings,
+## market/cafe props, and trees. Spawns one NPC per entry in Town.NPCS.
 
 const NPC := preload("res://scripts/town/npc.gd")
 const COBBLE := Color("ddd5e8")
+const STONE := Color("cfcade")
 const AWNINGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a")]
 const TREE_SEED := 11
 
 
 func _ready() -> void:
+	_build_plaza()
+	_build_terraces()
+	_build_ramps()
 	for id in Town.BUILDINGS:
 		_build_building(id)
-	_build_plaza()
 	for i in Town.STALLS.size():
 		_build_stall(Town.STALLS[i], AWNINGS[i % AWNINGS.size()])
 	for t in Town.CAFE_TABLES:
@@ -21,10 +23,15 @@ func _ready() -> void:
 	for bed in Town.FLOWER_BEDS:
 		_build_flower_bed(bed)
 	_build_trees()
+	_build_pond_and_bridge()
+	_build_railings()
+	_build_street_furniture()
+	_build_request_board()
 	for id in Town.NPCS:
 		var npc := NPC.new()
 		npc.id = id
-		npc.position = Town.place(Town.scheduled(id)[0])[0]
+		var spot: Vector3 = Town.place(Town.scheduled(id)[0])[0]
+		npc.position = spot
 		add_child(npc)
 
 
@@ -40,6 +47,7 @@ func _build_building(id: String) -> void:
 	var b: Dictionary = Town.BUILDINGS[id]
 	var t: Vector2i = b.tile
 	var s: Vector2i = b.size
+	var y := Town.building_y(id)
 	var door_key: String = {
 		"S": "edge|%d|0|%d|0" % [t.x, t.y + s.y],
 		"N": "edge|%d|0|%d|0" % [t.x, t.y],
@@ -48,12 +56,12 @@ func _build_building(id: String) -> void:
 	}[b.door]
 	for x in s.x:
 		for z in s.y:
-			_piece("foundation", "stone", "tile|%d|0|%d" % [t.x + x, t.y + z])
+			_piece("foundation", "stone", "tile|%d|0|%d" % [t.x + x, t.y + z]).position.y += y
 	for level in b.storeys:
 		if level > 0:
 			for x in s.x:
 				for z in s.y:
-					_piece("floor", b.material, "tile|%d|%d|%d" % [t.x + x, level, t.y + z])
+					_piece("floor", b.material, "tile|%d|%d|%d" % [t.x + x, level, t.y + z]).position.y += y
 		var edges: Array[String] = []
 		for x in s.x:
 			edges.append("edge|%d|%d|%d|0" % [t.x + x, level, t.y])
@@ -64,12 +72,13 @@ func _build_building(id: String) -> void:
 		for i in edges.size():
 			if edges[i] == door_key:
 				var door := _piece("wall_door", b.material, edges[i])
+				door.position.y += y
 				door.get_node("Hinge").rotation_degrees.y = StructureView.DOOR_OPEN_DEG
 			else:
-				_piece("wall_window" if i % 3 != 2 else "wall", b.material, edges[i])
+				_piece("wall_window" if i % 3 != 2 else "wall", b.material, edges[i]).position.y += y
 	for x in s.x:
 		for z in s.y:
-			_piece("roof", b.material, "tile|%d|%d|%d" % [t.x + x, b.storeys, t.y + z], 1 if x < s.x / 2.0 else 3)
+			_piece("roof", b.material, "tile|%d|%d|%d" % [t.x + x, b.storeys, t.y + z], 1 if x < s.x / 2.0 else 3).position.y += y
 	if b.name != "":
 		_build_sign(id, b.name)
 
@@ -93,11 +102,10 @@ func _build_sign(id: String, text: String) -> void:
 
 
 func _build_plaza() -> void:
-	var plaza := Palette.box(Vector3(Town.PLAZA_SIZE, 0.04, Town.PLAZA_SIZE), COBBLE, Town.PLAZA + Vector3(0, 0.02, 0))
-	add_child(plaza)
-	# Lane from the witch's meadow up to the plaza.
+	add_child(Palette.box(Vector3(Town.PLAZA_SIZE, 0.06, Town.PLAZA_SIZE), COBBLE, Town.PLAZA + Vector3(0, 0.03, 0)))
+	# Lane from meadow up to the plaza gate.
 	var lane_end: float = Town.PLAZA.z + Town.PLAZA_SIZE / 2.0
-	add_child(Palette.box(Vector3(3.0, 0.04, -lane_end + 2.0), COBBLE, Vector3(0, 0.02, lane_end / 2.0 + 1.0)))
+	add_child(Palette.box(Vector3(4.2, 0.06, -lane_end + 2.0), COBBLE, Vector3(0, 0.03, lane_end / 2.0 + 1.0)))
 
 	var f := Town.PLAZA
 	add_child(Palette.cyl(Town.FOUNTAIN_RADIUS, Town.FOUNTAIN_RADIUS + 0.1, 0.55, Color("cfcade"), f + Vector3(0, 0.27, 0)))
@@ -116,14 +124,61 @@ func _build_plaza() -> void:
 	body.add_child(shape)
 	add_child(body)
 
-	var half := Town.PLAZA_SIZE / 2.0 - 0.6
-	for corner in [Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(-half, 0, half), Vector3(half, 0, half)]:
+	for corner in [Vector3(-13, 0, -13), Vector3(13, 0, -13), Vector3(-13, 0, 13), Vector3(13, 0, 13)]:
 		add_child(Palette.cyl(0.07, 0.1, 3.0, Color("3a3058"), f + corner + Vector3(0, 1.5, 0)))
 		add_child(_sphere(0.28, Color("fff0b3"), f + corner + Vector3(0, 3.1, 0), true))
 
 
+func _build_terraces() -> void:
+	# Tier 1 Main Street plateau.
+	add_child(Palette.box(Vector3(42.0, 3.0, 30.0), STONE, Vector3(0, 1.5, -126)))
+	add_child(Palette.box(Vector3(42.0, 0.08, 30.0), Color("e7e0f2"), Vector3(0, 3.04, -126)))
+	# Tier 2 Uptown plateau.
+	add_child(Palette.box(Vector3(30.0, 3.0, 24.0), STONE.darkened(0.05), Vector3(0, 4.5, -160)))
+	add_child(Palette.box(Vector3(30.0, 0.08, 24.0), Color("ece6f5"), Vector3(0, 6.04, -160)))
+	# Small garden terrace near plaza.
+	add_child(Palette.box(Vector3(16.0, 0.2, 16.0), Color("d7cfe5"), Vector3(-28, 0.1, -96)))
+	# Simple retaining/edge posts for readability.
+	for x in [-20.0, -10.0, 0.0, 10.0, 20.0]:
+		add_child(Palette.cyl(0.08, 0.1, 1.0, Color("8b86a8"), Vector3(x, 3.5, -111.2)))
+	for x in [-14.0, -7.0, 0.0, 7.0, 14.0]:
+		add_child(Palette.cyl(0.08, 0.1, 1.0, Color("8b86a8"), Vector3(x, 6.5, -148.2)))
+
+
+func _ramp(start: Vector3, end: Vector3, width: float) -> void:
+	var mid := (start + end) * 0.5
+	var length := start.distance_to(end)
+	var ramp := Node3D.new()
+	ramp.position = mid
+	ramp.rotation.y = atan2((end - start).x, (end - start).z)
+	ramp.rotation.x = -atan2(end.y - start.y, Vector2(end.x - start.x, end.z - start.z).length())
+	add_child(ramp)
+	ramp.add_child(Palette.box(Vector3(width, 0.35, length + 0.6), Color("d8d0e6")))
+	# Side rails.
+	for side in [-width * 0.5 + 0.2, width * 0.5 - 0.2]:
+		ramp.add_child(Palette.box(Vector3(0.12, 0.8, length), Color("b8a9d6"), Vector3(side, 0.45, 0)))
+
+
+func _stairs(center: Vector3, steps: int, width: float, dir: Vector3, y0: float, y1: float) -> void:
+	for i in steps:
+		var t := float(i) / float(maxi(steps - 1, 1))
+		var pos := center + dir * (i - (steps - 1) * 0.5) * 0.8
+		pos.y = lerpf(y0, y1, t) + center.y
+		add_child(Palette.box(Vector3(width, 0.25, 0.7), Color("d2c9e3"), pos))
+
+
+func _build_ramps() -> void:
+	# Main route ramps (Tier 0->1->2).
+	_ramp(Vector3(0, 0.2, -106), Vector3(0, 3.2, -118), 6.0)
+	_ramp(Vector3(0, 3.2, -140), Vector3(0, 6.2, -152), 6.0)
+	# Side stairs for visual variety and shorter access.
+	_stairs(Vector3(-9, 0, -112), 6, 2.4, Vector3(0, 0, -1), 0.2, 2.9)
+	_stairs(Vector3(9, 0, -146), 6, 2.4, Vector3(0, 0, -1), 3.1, 5.9)
+
+
 func _build_stall(pos: Vector3, awning: Color) -> void:
 	var to_plaza := (Town.PLAZA - pos).normalized()
+	to_plaza.y = 0
 	var stall := Node3D.new()
 	stall.position = pos
 	stall.rotation.y = atan2(-to_plaza.x, -to_plaza.z)  # local -Z faces the customers
@@ -150,11 +205,13 @@ func _build_stall(pos: Vector3, awning: Color) -> void:
 
 
 func _build_cafe_table(pos: Vector3) -> void:
-	add_child(Palette.cyl(0.55, 0.55, 0.06, Color("fffaf0"), pos + Vector3(0, 0.75, 0)))
-	add_child(Palette.cyl(0.05, 0.05, 2.3, Color("8a5a3c"), pos + Vector3(0, 1.15, 0)))
-	add_child(Palette.cyl(0.0, 1.3, 0.5, Color("ff9cc6"), pos + Vector3(0, 2.4, 0)))
+	var p := pos
+	p.y = Town.TIER_Y[1]
+	add_child(Palette.cyl(0.55, 0.55, 0.06, Color("fffaf0"), p + Vector3(0, 0.75, 0)))
+	add_child(Palette.cyl(0.05, 0.05, 2.3, Color("8a5a3c"), p + Vector3(0, 1.15, 0)))
+	add_child(Palette.cyl(0.0, 1.3, 0.5, Color("ff9cc6"), p + Vector3(0, 2.4, 0)))
 	for side in [-1.0, 1.0]:
-		var seat := pos + Vector3(side * 0.95, 0, 0)
+		var seat := p + Vector3(side * 0.95, 0, 0)
 		add_child(Palette.box(Vector3(0.45, 0.06, 0.45), Color("c98b5a"), seat + Vector3(0, 0.44, 0)))
 		add_child(Palette.box(Vector3(0.06, 0.5, 0.45), Color("c98b5a"), seat + Vector3(side * 0.22, 0.7, 0)))
 		for leg in [Vector3(-0.18, 0, -0.18), Vector3(0.18, 0, -0.18), Vector3(-0.18, 0, 0.18), Vector3(0.18, 0, 0.18)]:
@@ -162,25 +219,181 @@ func _build_cafe_table(pos: Vector3) -> void:
 
 
 func _build_flower_bed(pos: Vector3) -> void:
-	add_child(Palette.box(Vector3(3.0, 0.3, 1.2), Color("8a5a3c"), pos + Vector3(0, 0.15, 0)))
-	add_child(Palette.box(Vector3(2.8, 0.05, 1.0), Color("6b4f3f"), pos + Vector3(0, 0.31, 0)))
+	var p := pos
+	p.y = Town.TIER_Y[0]
+	add_child(Palette.box(Vector3(3.0, 0.3, 1.2), Color("8a5a3c"), p + Vector3(0, 0.15, 0)))
+	add_child(Palette.box(Vector3(2.8, 0.05, 1.0), Color("6b4f3f"), p + Vector3(0, 0.31, 0)))
 	var colors := [Color("ff9cc6"), Color("fff4c2"), Color("c9b6ff"), Color("ff8a65")]
 	for i in 10:
-		var p := pos + Vector3(-1.2 + (i % 5) * 0.6, 0.45, -0.25 + int(i / 5.0) * 0.5)
-		add_child(Palette.cyl(0.015, 0.015, 0.3, Color("7fcf6a"), p - Vector3(0, 0.1, 0)))
-		add_child(_sphere(0.1, colors[i % colors.size()], p + Vector3(0, 0.06, 0)))
+		var fpos := p + Vector3(-1.2 + (i % 5) * 0.6, 0.45, -0.25 + int(i / 5.0) * 0.5)
+		add_child(Palette.cyl(0.015, 0.015, 0.3, Color("7fcf6a"), fpos - Vector3(0, 0.1, 0)))
+		add_child(_sphere(0.1, colors[i % colors.size()], fpos + Vector3(0, 0.06, 0)))
+
+
+func _build_pond_and_bridge() -> void:
+	# Two little pools with a boardwalk between them, linking the plaza to the garden terrace.
+	for p in [Vector3(-22, 0, -90), Vector3(-22, 0, -82)]:
+		add_child(Palette.cyl(2.6, 2.8, 0.25, Color("b8a9d6"), p + Vector3(0, 0.12, 0)))
+		add_child(Palette.cyl(2.4, 2.4, 0.05, Color("8fd3ff"), p + Vector3(0, 0.28, 0), true))
+		for i in 6:
+			var a := TAU * i / 6.0
+			add_child(_sphere(0.3, Color("cfcade"), p + Vector3(cos(a) * 2.7, 0.16, sin(a) * 2.7)))
+	for i in 11:
+		var x := -17.0 - i * 1.0
+		add_child(Palette.box(Vector3(0.9, 0.12, 2.2), Color("c98b5a") if i % 2 == 0 else Color("b97b4c"), Vector3(x, 0.06, -86.0)))
+	for side in [-1.0, 1.0]:
+		add_child(Palette.box(Vector3(11.0, 0.08, 0.08), Color("8a5a3c"), Vector3(-22.0, 1.0, -86.0 + side * 1.05)))
+		for i in 6:
+			add_child(Palette.cyl(0.05, 0.06, 1.0, Color("8a5a3c"), Vector3(-17.0 - i * 2.0, 0.5, -86.0 + side * 1.05)))
+
+
+## Low fences along the tier edges, with gaps where the ramps and side stairs come up.
+func _build_railings() -> void:
+	# Tier 1 front edge (z = -111) and side edges.
+	_railing(Vector3(-21.0, 3.0, -111.0), Vector3(-10.5, 3.0, -111.0))
+	_railing(Vector3(-7.5, 3.0, -111.0), Vector3(-4.0, 3.0, -111.0))
+	_railing(Vector3(4.0, 3.0, -111.0), Vector3(21.0, 3.0, -111.0))
+	_railing(Vector3(-21.0, 3.0, -141.0), Vector3(-4.0, 3.0, -141.0))
+	_railing(Vector3(4.0, 3.0, -141.0), Vector3(21.0, 3.0, -141.0))
+	_railing(Vector3(-21.0, 3.0, -111.0), Vector3(-21.0, 3.0, -141.0))
+	_railing(Vector3(21.0, 3.0, -111.0), Vector3(21.0, 3.0, -141.0))
+	# Tier 2 front edge (z = -148) with a gap for its ramp.
+	_railing(Vector3(-15.0, 6.0, -148.0), Vector3(-4.0, 6.0, -148.0))
+	_railing(Vector3(4.0, 6.0, -148.0), Vector3(15.0, 6.0, -148.0))
+	_railing(Vector3(-15.0, 6.0, -148.0), Vector3(-15.0, 6.0, -172.0))
+	_railing(Vector3(15.0, 6.0, -148.0), Vector3(15.0, 6.0, -172.0))
+
+
+func _railing(from: Vector3, to: Vector3, height := 1.05) -> void:
+	var span := from.distance_to(to)
+	if span < 0.5:
+		return
+	var rail := Node3D.new()
+	rail.position = (from + to) * 0.5
+	rail.rotation.y = atan2((to - from).x, (to - from).z)
+	add_child(rail)
+	var posts := maxi(2, int(span / 2.2) + 1)
+	for i in posts:
+		var z := -span / 2.0 + span * float(i) / float(posts - 1)
+		rail.add_child(Palette.cyl(0.06, 0.08, height, Color("8b86a8"), Vector3(0, height / 2.0, z)))
+	for h in [0.45, 0.95]:
+		rail.add_child(Palette.box(Vector3(0.08, 0.08, span), Color("b8a9d6"), Vector3(0, h, 0)))
+
+
+func _build_street_furniture() -> void:
+	# Lamps: lane, plaza corners, main street, uptown.
+	var lamps := [
+		Vector3(-3.6, 0, -42), Vector3(3.6, 0, -42), Vector3(-3.6, 0, -56), Vector3(3.6, 0, -56),
+		Vector3(-3.6, 0, -70), Vector3(3.6, 0, -70),
+		Vector3(-12, 0, -100), Vector3(12, 0, -100), Vector3(-12, 0, -80), Vector3(12, 0, -80),
+		Vector3(-11, 3, -114), Vector3(11, 3, -114), Vector3(-11, 3, -126), Vector3(11, 3, -126),
+		Vector3(-11, 3, -138), Vector3(11, 3, -138),
+		Vector3(-8, 6, -152), Vector3(8, 6, -152), Vector3(-8, 6, -166), Vector3(8, 6, -166),
+	]
+	for p in lamps:
+		_lamp(p)
+	# Benches around the plaza and along main street.
+	for p in [Vector3(-8, 0, -84), Vector3(8, 0, -84), Vector3(-8, 0, -96), Vector3(8, 0, -96)]:
+		_bench(p, (Town.PLAZA - p).normalized())
+	for p in [Vector3(-9, 3, -118), Vector3(9, 3, -132)]:
+		_bench(p, Vector3(0, 0, 1))
+	# Planters near the market and the plaza entrance.
+	for p in [Vector3(-12, 0, -92), Vector3(12, 0, -92), Vector3(-5, 0, -78), Vector3(5, 0, -78)]:
+		_planter(p)
+	# Banners on the main street buildings.
+	for id in ["cafe", "tailor", "hats"]:
+		_banners(id)
+
+
+func _lamp(p: Vector3) -> void:
+	add_child(Palette.cyl(0.06, 0.09, 3.4, Color("3a3058"), p + Vector3(0, 1.7, 0)))
+	add_child(Palette.cyl(0.32, 0.22, 0.12, Color("3a3058"), p + Vector3(0, 3.5, 0)))
+	add_child(_sphere(0.26, Color("fff0b3"), p + Vector3(0, 3.35, 0), true))
+
+
+func _bench(p: Vector3, facing: Vector3) -> void:
+	var bench := Node3D.new()
+	bench.position = p
+	bench.rotation.y = atan2(facing.x, facing.z)
+	add_child(bench)
+	bench.add_child(Palette.box(Vector3(2.0, 0.12, 0.6), Color("c98b5a"), Vector3(0, 0.5, 0)))
+	bench.add_child(Palette.box(Vector3(2.0, 0.5, 0.1), Color("b97b4c"), Vector3(0, 0.8, -0.28)))
+	for x in [-0.85, 0.85]:
+		bench.add_child(Palette.box(Vector3(0.12, 0.5, 0.5), Color("8a5a3c"), Vector3(x, 0.25, 0)))
+
+
+func _planter(p: Vector3) -> void:
+	add_child(Palette.cyl(0.55, 0.45, 0.6, Color("b5654f"), p + Vector3(0, 0.3, 0)))
+	add_child(Palette.cyl(0.48, 0.48, 0.05, Color("6b4f3f"), p + Vector3(0, 0.6, 0)))
+	var colors := [Color("ff9cc6"), Color("fff4c2"), Color("c9b6ff")]
+	for i in 5:
+		var a := TAU * i / 5.0
+		var fpos := p + Vector3(cos(a) * 0.3, 0.75, sin(a) * 0.3)
+		add_child(Palette.cyl(0.015, 0.015, 0.3, Color("7fcf6a"), fpos - Vector3(0, 0.15, 0)))
+		add_child(_sphere(0.1, colors[i % colors.size()], fpos))
+
+
+func _banners(id: String) -> void:
+	var d: Array = Town.door(id)
+	var out: Vector3 = d[1]
+	var side := Vector3(out.z, 0, -out.x)
+	var colors := [Color("ff9cc6"), Color("8dd8ff")]
+	for i in 2:
+		var p: Vector3 = d[0] + side * (2.6 if i == 0 else -2.6) + out * 0.12 + Vector3(0, 1.9, 0)
+		var banner := Palette.box(Vector3(0.5, 1.5, 0.06), colors[i], p)
+		add_child(banner)
+
+
+func _build_request_board() -> void:
+	var d: Array = Town.door("guild")
+	var pos: Vector3 = d[0] + d[1] * 2.6
+	pos.y = Town.building_y("guild")
+	var board := Node3D.new()
+	board.position = pos
+	board.rotation.y = atan2(d[1].x, d[1].z)  # panel faces away from the guild door
+	add_child(board)
+	for x in [-0.9, 0.9]:
+		board.add_child(Palette.cyl(0.07, 0.09, 1.9, Color("8a5a3c"), Vector3(x, 0.95, 0)))
+	board.add_child(Palette.box(Vector3(2.3, 1.25, 0.12), Color("c98b5a"), Vector3(0, 1.65, 0)))
+	board.add_child(Palette.box(Vector3(2.1, 1.05, 0.02), Color("fff4e0"), Vector3(0, 1.65, 0.08)))
+	var notes := [Color("ffd1e6"), Color("c9b6ff"), Color("8dd8ff")]
+	for i in 3:
+		var note := Palette.box(Vector3(0.34, 0.42, 0.01), notes[i], Vector3(-0.62 + i * 0.56, 1.78, 0.1))
+		note.rotation.z = (i - 1) * 0.07
+		board.add_child(note)
+	var roof := Palette.box(Vector3(2.6, 0.1, 0.55), Color("b5654f"), Vector3(0, 2.38, 0))
+	roof.rotation.x = -0.22
+	board.add_child(roof)
+	var label := Label3D.new()
+	label.text = "Requests"
+	label.position = Vector3(0, 2.15, 0.12)
+	label.pixel_size = 0.003
+	label.font_size = 40
+	label.outline_size = 8
+	label.modulate = Color("5a3d5c")
+	label.outline_modulate = Color.WHITE
+	board.add_child(label)
+	var body := StaticBody3D.new()
+	body.set_meta("board", true)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.4, 2.3, 0.45)
+	shape.shape = box
+	shape.position.y = 1.2
+	body.add_child(shape)
+	board.add_child(body)
 
 
 func _build_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = TREE_SEED
 	var placed := 0
-	while placed < 26:
+	while placed < 32:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(42.0, 60.0)
+		var r := rng.randf_range(34.0, 72.0)
 		var p := Town.PLAZA + Vector3(cos(a) * r, 0, sin(a) * r)
-		if absf(p.x) < 4.0 and p.z > Town.PLAZA.z:
-			continue  # keep the lane clear
+		if absf(p.x) < 5.0 and p.z > Town.PLAZA.z - 8.0:
+			continue  # keep the main lane clear
 		p.y = Island.height(p.x, p.z)
 		if p.y < Island.SEA_LEVEL + 0.5:
 			continue

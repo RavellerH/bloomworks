@@ -1,6 +1,6 @@
 extends SceneTree
-## Headless sim test: gatherer -> ribbons -> cauldron -> ribbons -> chest must produce potions;
-## building costs, dismantle refunds, hand-gathering and save/load must round-trip.
+## Headless sim test: gathers, belts, multi-input processors, alternates, by-product loops,
+## mergers, costs/refunds, gathering rules and save/load round-trip.
 ## Run: godot --headless --path . -s res://tests/test_factory.gd
 
 var _failures: Array[String] = []
@@ -11,10 +11,14 @@ func _check(ok: bool, what: String) -> void:
 		_failures.append(what)
 
 
+func _new_sim():
+	return load("res://scripts/factory/factory_sim.gd").new()
+
+
 func _init() -> void:
-	var sim = load("res://scripts/factory/factory_sim.gd").new()
+	# --- classic chain: gatherer -> ribbons -> cauldron -> ribbons -> chest ---
+	var sim = _new_sim()
 	sim.source_nodes[Vector2i(0, 0)] = "moonpetal"
-	# Everything faces East (dir 1): gatherer x=0, ribbons x=1..2, cauldron x=3, ribbons x=4..5, chest x=6
 	_check(sim.place("gatherer", Vector2i(0, 0), 1), "place gatherer")
 	for x in [1, 2]:
 		sim.place("ribbon", Vector2i(x, 0), 1)
@@ -31,7 +35,157 @@ func _init() -> void:
 	print("Moon potions after 30s: ", potions)
 	_check(potions >= 5, "factory produces potions")
 
-	# Costs and refunds.
+	# --- 2 -> 1 recipe: alchemy table needs Moon Potion + Moon Glass ---
+	var crafting = _new_sim()
+	crafting.place("alchemy_table", Vector2i(0, 0), 1)
+	crafting.place("chest", Vector2i(1, 0), 0)
+	_check(not crafting.accept(Vector2i(0, 0), "stone", Vector2i(-1, 0)), "alchemy table rejects unrelated item")
+	_check(crafting.accept(Vector2i(0, 0), "moon_potion", Vector2i(-1, 0)), "alchemy table buffers first ingredient")
+	_check(crafting.machines[Vector2i(0, 0)].recipe == "", "does not start without the second ingredient")
+	_check(crafting.accept(Vector2i(0, 0), "moon_glass", Vector2i(-1, 0)), "alchemy table buffers second ingredient")
+	crafting.step(0.1)
+	_check(crafting.machines[Vector2i(0, 0)].recipe == "starlight_tonic", "starts matching 2-input recipe")
+	crafting.step(4.0)
+	_check(crafting.totals.get("starlight_tonic", 0) == 1, "2 -> 1 recipe outputs to chest")
+	_check(not crafting.machines[Vector2i(0, 0)].in_items.has("moon_potion"), "inputs consumed")
+
+	# --- alternate recipe resolved from the same buffer ---
+	var alt = _new_sim()
+	alt.place("alchemy_table", Vector2i(0, 0), 1)
+	alt.place("chest", Vector2i(1, 0), 0)
+	alt.accept(Vector2i(0, 0), "moon_potion", Vector2i(-1, 0))
+	alt.accept(Vector2i(0, 0), "moon_potion", Vector2i(-1, 0))
+	alt.accept(Vector2i(0, 0), "honey", Vector2i(-1, 0))
+	alt.step(0.1)
+	_check(alt.machines[Vector2i(0, 0)].recipe == "honeyed_tonic", "alternate picked from buffer")
+	alt.step(6.0)
+	for i in 3:
+		alt.step(1.0)
+	_check(alt.totals.get("starlight_tonic", 0) == 2, "alternate yields 2 tonics")
+
+	# --- independent alternates: candied elixir and rough-weave / sun-baked lens ---
+	var alt2 = _new_sim()
+	alt2.place("alchemy_table", Vector2i(0, 0), 1)
+	alt2.place("chest", Vector2i(1, 0), 0)
+	alt2.accept(Vector2i(0, 0), "sugar_crystal", Vector2i(-1, 0))
+	alt2.accept(Vector2i(0, 0), "honey", Vector2i(-1, 0))
+	alt2.step(0.1)
+	alt2.step(6.0)
+	for i in 3:
+		alt2.step(1.0)
+	_check(alt2.totals.get("sweet_elixir", 0) == 2, "candied elixir alternate yields 2 sweet elixirs")
+
+	var lens = _new_sim()
+	lens.place("ember_hearth", Vector2i(0, 0), 1)
+	lens.place("chest", Vector2i(1, 0), 0)
+	lens.accept(Vector2i(0, 0), "quartz", Vector2i(-1, 0))
+	lens.accept(Vector2i(0, 0), "stone", Vector2i(-1, 0))
+	lens.step(0.1)
+	_check(lens.machines[Vector2i(0, 0)].recipe == "", "ember hearth waits for a second quartz")
+	lens.accept(Vector2i(0, 0), "quartz", Vector2i(-1, 0))
+	lens.step(0.1)
+	_check(lens.machines[Vector2i(0, 0)].recipe == "ember_glass", "ember hearth picks default glass recipe")
+	lens.step(4.0)
+	for i in 4:
+		lens.step(1.0)
+	_check(lens.totals.get("moon_glass", 0) == 2, "ember hearth default recipe yields 2 Moon Glass")
+	var lens2 = _new_sim()
+	lens2.place("ember_hearth", Vector2i(0, 0), 1)
+	lens2.place("chest", Vector2i(1, 0), 0)
+	for i in 3:
+		lens2.accept(Vector2i(0, 0), "quartz", Vector2i(-1, 0))
+	lens2.step(0.1)
+	_check(lens2.machines[Vector2i(0, 0)].recipe == "sun_baked_lens", "3 quartz picks sun-baked lens alternate")
+	lens2.step(6.0)
+	_check(lens2.totals.get("glass_lens", 0) == 1, "sun-baked lens outputs a lens")
+
+	# --- by-product loop: alembic makes Moon Dew + Petal Residue; cauldron recycles residue ---
+	var dew = _new_sim()
+	dew.place("grand_alembic", Vector2i(0, 0), 1)
+	dew.place("chest", Vector2i(1, 0), 0)
+	dew.accept(Vector2i(0, 0), "moon_potion", Vector2i(-1, 0))
+	dew.accept(Vector2i(0, 0), "spring_water", Vector2i(-1, 0))
+	dew.accept(Vector2i(0, 0), "spring_water", Vector2i(-1, 0))
+	dew.step(0.1)
+	dew.step(6.0)
+	for i in 4:
+		dew.step(1.0)
+	_check(dew.totals.get("moon_dew", 0) == 2, "alembic outputs 2 Moon Dew")
+	_check(dew.totals.get("petal_residue", 0) == 1, "by-product goes to stash")
+	_check(dew.totals.get("petal_residue", 0) is int, "by-product count is int")
+	dew.place("cauldron", Vector2i(0, 5), 1)
+	dew.place("chest", Vector2i(1, 5), 0)
+	dew.accept(Vector2i(0, 5), "petal_residue", Vector2i(-1, 5))
+	dew.accept(Vector2i(0, 5), "spring_water", Vector2i(-1, 5))
+	dew.step(0.1)
+	dew.step(4.0)
+	for i in 4:
+		dew.step(1.0)
+	_check(dew.totals.get("moonpetal", 0) == 2, "petal residue recycles into 2 Moonpetals")
+	_check(dew.totals.get("moon_dew", 0) == 2, "primary output still reaches the chest")
+
+	# --- merger: routes side inputs forward, rejects head-on input ---
+	var merge = _new_sim()
+	merge.place("ribbon_merger", Vector2i(0, 0), 0)
+	merge.place("ribbon", Vector2i(0, -1), 0)
+	merge.place("chest", Vector2i(0, -2), 0)
+	_check(not merge.accept(Vector2i(0, 0), "moonpetal", Vector2i(0, -1)), "merger rejects input from its output side")
+	_check(merge.accept(Vector2i(0, 0), "moonpetal", Vector2i(-1, 0)), "merger accepts from left")
+	merge.step(1.0)
+	merge.step(1.0)
+	_check(merge.totals.get("moonpetal", 0) == 1, "merged item reaches chest")
+	_check(merge.accept(Vector2i(0, 0), "sugar_crystal", Vector2i(0, 1)), "merger accepts from behind")
+
+	# --- gatherer specialisation ---
+	var gather_test = _new_sim()
+	gather_test.source_nodes[Vector2i(0, 0)] = "moonpetal"
+	gather_test.source_nodes[Vector2i(2, 0)] = "quartz"
+	_check(not gather_test.can_place("crystal_chipper", Vector2i(0, 0)), "crystal chipper rejects herb patch")
+	_check(gather_test.can_place("crystal_chipper", Vector2i(2, 0)), "crystal chipper fits quartz node")
+	_check(not gather_test.can_place("kiln", Vector2i(0, 0)), "machines can't sit on a source node")
+
+	# --- 1 -> many output count: carpenter bench makes 3 planks per 2 timber ---
+	var wood = _new_sim()
+	wood.place("carpenter_bench", Vector2i(0, 0), 1)
+	wood.place("chest", Vector2i(1, 0), 0)
+	wood.accept(Vector2i(0, 0), "wood", Vector2i(-1, 0))
+	wood.accept(Vector2i(0, 0), "wood", Vector2i(-1, 0))
+	wood.step(0.1)
+	wood.step(3.0)
+	for i in 6:
+		wood.step(1.0)
+	_check(wood.totals.get("plank", 0) == 3, "bench pushes all 3 planks")
+
+	# --- ribbon Mk6 and gatherer Mk2 fast tiers ---
+	var fast = _new_sim()
+	fast.place("ribbon_mk6", Vector2i(0, 0), 1)
+	fast.place("chest", Vector2i(1, 0), 0)
+	fast.accept(Vector2i(0, 0), "moonpetal", Vector2i(-1, 0))
+	fast.step(0.12)
+	_check(fast.totals.get("moonpetal", 0) == 1 and fast.machines[Vector2i(0, 0)].item == "", "Gale/Tempest ribbon moves fast")
+
+	var g2 = _new_sim()
+	g2.source_nodes[Vector2i(0, 0)] = "moonpetal"
+	g2.source_nodes[Vector2i(3, 0)] = "moonpetal"
+	g2.place("gatherer_mk2", Vector2i(0, 0), 1)
+	g2.place("chest", Vector2i(1, 0), 0)
+	g2.place("gatherer", Vector2i(3, 0), 1)
+	g2.place("chest", Vector2i(4, 0), 0)
+	g2.step(1.4)
+	_check(g2.totals.get("moonpetal", 0) == 1, "Bountiful Gatherer Mk2 gathers faster than Mk1")
+	_check(g2.machines[Vector2i(3, 0)].output == "", "base gatherer still waiting at 1.4s")
+
+	# --- liquid-only storage machines: Rain Barrel and Cistern ---
+	var fluids = _new_sim()
+	fluids.place("rain_barrel", Vector2i(0, 0), 0)
+	fluids.place("cistern", Vector2i(2, 0), 0)
+	_check(not fluids.accept(Vector2i(0, 0), "quartz", Vector2i(-1, 0)), "rain barrel rejects solids")
+	_check(fluids.accept(Vector2i(0, 0), "spring_water", Vector2i(-1, 0)), "rain barrel accepts liquids")
+	_check(not fluids.accept(Vector2i(2, 0), "stone", Vector2i(1, 0)), "cistern rejects solids")
+	_check(fluids.accept(Vector2i(2, 0), "moon_dew", Vector2i(1, 0)), "cistern accepts liquids")
+	_check(fluids.totals.get("spring_water", 0) == 1 and fluids.totals.get("moon_dew", 0) == 1, "liquid storage goes to stash")
+
+	# --- costs and refunds (ribbon cost = 1 Moonpetal) ---
 	sim.totals = {"moonpetal": 3}
 	_check(not sim.build("chest", Vector2i(0, 5), 0), "can't build without the cost")
 	_check(sim.missing_for("chest") == {"moonpetal": 5}, "missing_for reports the shortfall")
@@ -41,26 +195,76 @@ func _init() -> void:
 	_check(sim.totals.moonpetal == 3, "ribbon cost refunded")
 	_check(not sim.machines.has(Vector2i(0, 5)), "dismantled cell is empty")
 
-	# Hand-gathering only works on free source nodes.
+	# Dismantling a working processor refunds its buffer and active inputs too.
+	var refund = _new_sim()
+	refund.place("alchemy_table", Vector2i(0, 0), 1)
+	refund.accept(Vector2i(0, 0), "moon_potion", Vector2i(-1, 0))
+	refund.accept(Vector2i(0, 0), "moon_glass", Vector2i(-1, 0))
+	refund.step(0.1)
+	_check(refund.machines[Vector2i(0, 0)].recipe == "starlight_tonic", "recipe active before dismantle")
+	refund.dismantle(Vector2i(0, 0))
+	_check(refund.totals.get("moon_potion", 0) == 1 and refund.totals.get("moon_glass", 0) == 1, "active inputs refunded")
+	_check(refund.totals.get("wood", 0) == 6 and refund.totals.get("stone", 0) == 4, "machine cost refunded")
+
+	# --- hand-gathering only on free source nodes ---
 	sim.source_nodes[Vector2i(0, 9)] = "moonpetal"
 	_check(sim.gather(Vector2i(0, 9)) == "moonpetal" and sim.totals.moonpetal == 4, "gather from free node")
 	_check(sim.gather(Vector2i(0, 0)) == "", "can't gather under a gatherer")
 
-	# Save/load round-trip through JSON, like the real save file.
+	# --- save/load round-trip through JSON, including buffer + active recipe ---
+	var buffer_sim = _new_sim()
+	buffer_sim.place("alchemy_table", Vector2i(0, 0), 1)
+	buffer_sim.place("chest", Vector2i(1, 0), 0)
+	buffer_sim.accept(Vector2i(0, 0), "moon_potion", Vector2i(-1, 0))
+	var buffered_json := JSON.stringify(buffer_sim.to_save())
+	var buffered_loaded = _new_sim()
+	buffered_loaded.from_save(JSON.parse_string(buffered_json))
+	_check(buffered_loaded.machines[Vector2i(0, 0)].in_items.get("moon_potion", 0) == 1, "buffered input survives save")
+	buffered_loaded.accept(Vector2i(0, 0), "moon_glass", Vector2i(-1, 0))
+	buffered_loaded.step(0.1)
+	buffered_loaded.step(4.0)
+	_check(buffered_loaded.totals.get("starlight_tonic", 0) == 1, "loaded buffer completes recipe")
+
+	# A selected recipe filters new ingredients, preserves the running batch and survives JSON.
+	var configured = _new_sim()
+	var processor := Vector2i(0, 0)
+	var inlet := Vector2i(-1, 0)
+	configured.place("cauldron", processor, 1)
+	configured.place("chest", Vector2i(1, 0), 0)
+	configured.accept(processor, "glowcap", inlet)
+	_check(not configured.select_recipe(processor, "glass_lens"), "foreign recipe cannot be selected")
+	_check(configured.select_recipe(processor, "moon_potion"), "choose cauldron recipe")
+	_check(configured.totals.get("glowcap", 0) == 1, "selection returns buffered ingredient")
+	_check(not configured.accept(processor, "sugar_crystal", inlet), "selection filters unrelated ingredient")
+	_check(configured.accept(processor, "moonpetal", inlet), "selection accepts matching ingredient")
+	configured.step(0.1)
+	_check(configured.select_recipe(processor, "sweet_elixir"), "queue different recipe while brewing")
+	configured.step(3.1)
+	_check(configured.totals.get("moon_potion", 0) == 1, "current brew finishes after changing selection")
+	_check(configured.accept(processor, "sugar_crystal", inlet), "new selection applies to next batch")
+	var restored = _new_sim()
+	restored.from_save(JSON.parse_string(JSON.stringify(configured.to_save())))
+	_check(restored.machines[processor].selected_recipe == "sweet_elixir", "recipe choice survives JSON")
+	_check(restored.select_recipe(processor, ""), "restore automatic recipe matching")
+	_check(restored.accept(processor, "moonpetal", inlet), "automatic mode accepts other recipes again")
+	configured.free()
+	restored.free()
+
 	var json := JSON.stringify(sim.to_save())
 	var before: int = sim.machines.size()
-	var loaded = load("res://scripts/factory/factory_sim.gd").new()
+	var loaded = _new_sim()
 	loaded.source_nodes = sim.source_nodes.duplicate()
 	loaded.from_save(JSON.parse_string(json))
 	_check(loaded.machines.size() == before, "same machine count after load")
 	_check(loaded.machines[Vector2i(3, 0)].type == "cauldron" and loaded.machines[Vector2i(3, 0)].dir == 1, "machine type and dir survive")
 	_check(loaded.totals.moonpetal == 4 and loaded.totals.moonpetal is int, "stash survives as ints")
+	_check(loaded.machines[Vector2i(0, 0)].in_items is Dictionary, "in_items survives as dictionary")
 	for i in 60 * 10:
 		loaded.step(1.0 / 60.0)
 	_check(loaded.totals.get("moon_potion", 0) > sim.totals.get("moon_potion", 0), "loaded factory keeps running")
 
-	sim.free()
-	loaded.free()
+	for s in [sim, loaded, crafting, alt, alt2, lens, lens2, dew, merge, gather_test, wood, refund, buffer_sim, buffered_loaded, fast, g2, fluids]:
+		s.free()
 	if _failures.is_empty():
 		print("PASS")
 		quit(0)
