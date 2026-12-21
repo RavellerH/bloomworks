@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
 
 // R = how much accent, G = shading. Walls and floors project in world space so the pattern runs
-// on across neighbouring pieces; roofs (mode 1) follow their own slope.
+// on across neighbouring pieces; roofs (mode 1) follow their own slope; mode 2 uses the mesh UVs
+// (smart roofs: u along the ridge, v down the slope, both in metres).
 uniform sampler2D mask : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 base_color : source_color;
 uniform vec3 accent_color : source_color;
@@ -21,7 +22,9 @@ void vertex() {
 
 void fragment() {
 	vec2 m;
-	if (mode == 1) {
+	if (mode == 2) {
+		m = texture(mask, UV * scale).rg;
+	} else if (mode == 1) {
 		m = texture(mask, vec2(local_pos.z, -(local_pos.x + local_pos.y) * 0.7071) * scale).rg;
 	} else {
 		vec3 w = pow(abs(world_normal), vec3(6.0));

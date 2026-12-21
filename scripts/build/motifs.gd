@@ -27,8 +27,8 @@ static func display_name(id: String) -> String:
 	return ""
 
 
-static func material(id: String, base: Color, accent: Color, roof := false) -> ShaderMaterial:
-	var key := "%s|%s|%s|%s" % [id, base.to_html(false), accent.to_html(false), roof]
+static func material(id: String, base: Color, accent: Color, mode := 0) -> ShaderMaterial:
+	var key := "%s|%s|%s|%s" % [id, base.to_html(false), accent.to_html(false), mode]
 	if _materials.has(key):
 		return _materials[key]
 	var mat := ShaderMaterial.new()
@@ -37,7 +37,7 @@ static func material(id: String, base: Color, accent: Color, roof := false) -> S
 	mat.set_shader_parameter("base_color", base)
 	mat.set_shader_parameter("accent_color", accent)
 	mat.set_shader_parameter("scale", 1.0 / PERIOD.get(id, 1.0))
-	mat.set_shader_parameter("mode", 1 if roof else 0)
+	mat.set_shader_parameter("mode", mode)
 	_materials[key] = mat
 	return mat
 

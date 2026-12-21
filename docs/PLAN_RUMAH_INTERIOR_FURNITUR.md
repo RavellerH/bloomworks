@@ -81,9 +81,9 @@ Dengan gaya pastel dan chunky kita, **model Blender buatan sendiri** (script sep
 - ✅ **Half-timber:** sebagai motif cat (rangka kayu di atas plester).
 
 ### 3.3 Atap dan exterior
-- ⬜ **Atap pintar:** atap dibentuk otomatis dari denah lantai paling atas (seperti The Sims), dengan pilihan gable, hip, atau datar.
+- 🟡 **Atap pintar:** ✅ tile "Roof" yang bersebelahan bergabung jadi satu atap pelana (gable) dengan bubungan di sisi terpanjang, tritisan, dan dinding segitiga di ujung. Motif atap mengikuti lereng. ⬜ Hip dan atap datar; denah L masih memakai kotak pembatas.
 - ⬜ **Dormer**, **gable** dengan lisplang berukir, dan **cerobong asap**.
-- ⬜ **Teras, pergola, balkon**, dan **railing berbaluster** (juga untuk interior lantai dua).
+- 🟡 ✅ **Railing berbaluster** dan **tiang teras**; balkon = lantai di level 1 + railing. ⬜ Pergola.
 - ⬜ **Ornamen dinding luar:** papan nama (teksnya bisa diedit), lampu dinding, bulan dan bintang bertema penyihir, bak bunga.
 
 ### 3.4 Penempatan furnitur (mode Dekorasi)
@@ -135,5 +135,5 @@ Gaya modelnya: bevel di setiap sudut, kaki tebal, proporsi sedikit besar, dua sa
 | C | Dinding tiga zona (wainscot, chair rail, list) + varian jendela dan pintu ✅ (kecuali bay window dan tinggi rail) | besar |
 | D | Mode Dekorasi: grid halus, lantai/dinding/langit-langit, menumpuk benda ✅ (16 furnitur sementara dibuat di kode) | besar |
 | E | Furnitur batch 1 (15 item inti) di Blender + interaksi duduk dan tidur ✅ (16 model, `tools/blender/make_furniture.py`; tidur memakai pose sementara) | besar |
-| F | Atap pintar, dormer, teras, balkon, railing | sangat besar |
+| F | Atap pintar, dormer, teras, balkon, railing 🟡 (atap pelana pintar, railing, tiang teras sudah; dormer, hip, pergola belum) | sangat besar |
 | G | Furnitur batch 2 + lampu interior + ornamen exterior | besar |

@@ -20,7 +20,7 @@ const GATHER_REACH := 6.0
 const HOTBAR_SIZE := 9
 const MESSAGE_TIME := 2.5
 const AIM_MASK := 1 | 2 | 4  # 2: walk-through things the ray should still hit (ribbons); 4: townsfolk
-const DEFAULT_HOTBAR := ["gatherer", "ribbon", "ribbon_splitter", "cauldron", "alchemy_table", "chest", "foundation", "wall", "roof"]
+const DEFAULT_HOTBAR := ["gatherer", "ribbon", "ribbon_splitter", "cauldron", "alchemy_table", "chest", "foundation", "wall", "roof_auto"]
 
 var camera: Camera3D
 var player: CollisionObject3D
