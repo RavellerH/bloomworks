@@ -13,6 +13,9 @@ const FOREST := preload("res://scripts/world/forest_meshes.gd")
 const STONE := Color("cfcade")
 const AWNINGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a")]
 const TREE_SEED := 11
+## Static town meshes are merged into one mesh per material per square of this size (metres):
+## the same picture with a few hundred draws instead of tens of thousands, still frustum-culled.
+const MERGE_CELL := 16.0
 ## Paints per building material: wall, wainscot, floor, roof.
 const STYLE := {
 	"timber": {"wall": "fff4e0:0.10:halftimber:6b4a3a", "low": "c98b5a:0.35:planks:6b4a3a", "floor": "c98b5a:0.40:boards:6b4a3a", "roof": "b5654f:0.25:shingle:000000"},
@@ -43,6 +46,7 @@ func _ready() -> void:
 	for id in Town.BUILDINGS:
 		_dress_building(id)
 	_build_crowd()
+	_merge_static()
 	for id in Town.NPCS:
 		var npc := NPC.new()
 		npc.id = id
@@ -481,6 +485,57 @@ func _string(a: Vector3, b: Vector3, sag: float, lights: bool) -> void:
 		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		flags.material_override = mat
 		add_child(flags)
+
+
+func _merge_static() -> void:
+	var to_local := global_transform.affine_inverse()
+	var groups := {}  # Vector3i cell + material + shadow -> [material, shadow, [[mesh, surface, xform]]]
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree() or _moving(mi):
+			continue
+		var xform := to_local * mi.global_transform
+		var cell := Vector3i((xform.origin / MERGE_CELL).floor())
+		var shadow := mi.cast_shadow
+		var keep := false
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s)
+			if mat is ShaderMaterial and mat.get_shader_parameter("mode") == 1:
+				keep = true
+		if keep:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s)
+			var key := [cell, mat, shadow]
+			if not groups.has(key):
+				groups[key] = [mat, shadow, []]
+			groups[key][2].append([mi.mesh, s, xform])
+		mi.mesh = null
+	var meshes := {}  # [cell, shadow] -> ArrayMesh
+	for key in groups:
+		var g: Array = groups[key]
+		var st := SurfaceTool.new()
+		for part in g[2]:
+			st.append_from(part[0], part[1], part[2])
+		var slot := [key[0], g[1]]
+		if not meshes.has(slot):
+			meshes[slot] = ArrayMesh.new()
+		st.commit(meshes[slot])
+		meshes[slot].surface_set_material(meshes[slot].get_surface_count() - 1, g[0])
+	for slot in meshes:
+		var merged := MeshInstance3D.new()
+		merged.mesh = meshes[slot]
+		merged.cast_shadow = slot[1]
+		add_child(merged)
+
+
+## Anything that walks or swings keeps its own meshes.
+func _moving(node: Node) -> bool:
+	var n := node.get_parent()
+	while n != null and n != self:
+		if n is CharacterBody3D or n.name.begins_with("Hinge"):
+			return true
+		n = n.get_parent()
+	return false
 
 
 func _build_crowd() -> void:
