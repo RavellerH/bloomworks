@@ -32,6 +32,14 @@ static var _block_mats: Dictionary = {}
 static var _patterns: Dictionary = {}  # material -> ImageTexture
 
 var _nodes: Dictionary = {}  # slot key -> Node3D
+## Placed pieces are drawn through one merged mesh per material per MERGE_CELL square (thousands of
+## little boxes would be thousands of draws). Each piece keeps its own nodes and colliders, with its
+## static meshes hidden; a cell is re-merged on the next frame after anything in it changes.
+const MERGE_CELL := 16.0
+var _cell_of := {}     # key -> Vector3i
+var _hidden := {}      # key -> Array[MeshInstance3D] drawn by the merge instead
+var _merged := {}      # Vector3i -> Array of merged MeshInstance3D (one per shadow setting)
+var _dirty := {}       # Vector3i -> true
 
 
 var _painted := {}
@@ -724,6 +732,15 @@ func _on_added(key: String) -> void:
 			_refresh_roofs(key)
 	add_child(node)
 	_nodes[key] = node
+	var cell := Vector3i((node.position / MERGE_CELL).floor())
+	_cell_of[key] = cell
+	_dirty[cell] = true
+	var hidden: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh != null and _mergeable(mi, node):
+			mi.visible = false
+			hidden.append(mi)
+	_hidden[key] = hidden
 	_on_changed(key)
 
 
@@ -731,6 +748,9 @@ func _on_removed(key: String) -> void:
 	if _nodes.has(key):
 		_nodes[key].queue_free()
 		_nodes.erase(key)
+		_hidden.erase(key)
+		_dirty[_cell_of[key]] = true
+		_cell_of.erase(key)
 	if _roofs.has(key) and not Structures.pieces.has(key):
 		_roofs.erase(key)
 		_refresh_roofs(key)
@@ -758,6 +778,58 @@ func _on_changed(key: String) -> void:
 	var hinge2: Node3D = _nodes[key].get_node_or_null("Hinge2")
 	if hinge2:
 		hinge2.rotation_degrees.y = -DOOR_OPEN_DEG if open else 0.0
+
+
+func _process(_delta: float) -> void:
+	if _dirty.is_empty():
+		return
+	for cell in _dirty:
+		_merge_cell(cell)
+	_dirty.clear()
+
+
+func _mergeable(mi: MeshInstance3D, piece: Node3D) -> bool:
+	var n := mi.get_parent()
+	while n != null and n != piece:
+		if n.name.begins_with("Hinge"):
+			return false
+		n = n.get_parent()
+	for s in mi.mesh.get_surface_count():
+		var mat := mi.get_active_material(s)
+		if mat is ShaderMaterial and mat.get_shader_parameter("mode") == 1:
+			return false
+	return true
+
+
+func _merge_cell(cell: Vector3i) -> void:
+	var to_local := global_transform.affine_inverse()
+	var groups := {}  # [material, shadow] -> SurfaceTool
+	for key in _cell_of:
+		if _cell_of[key] != cell:
+			continue
+		for mi: MeshInstance3D in _hidden[key]:
+			var xform := to_local * mi.global_transform
+			for s in mi.mesh.get_surface_count():
+				var group := [mi.get_active_material(s), mi.cast_shadow]
+				if not groups.has(group):
+					groups[group] = SurfaceTool.new()
+				groups[group].append_from(mi.mesh, s, xform)
+	var meshes := {}  # shadow -> ArrayMesh
+	for group in groups:
+		if not meshes.has(group[1]):
+			meshes[group[1]] = ArrayMesh.new()
+		groups[group].commit(meshes[group[1]])
+		meshes[group[1]].surface_set_material(meshes[group[1]].get_surface_count() - 1, group[0])
+	for old in _merged.get(cell, []):
+		old.queue_free()
+	var out := []
+	for shadow in meshes:
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[shadow]
+		mi.cast_shadow = shadow
+		add_child(mi)
+		out.append(mi)
+	_merged[cell] = out
 
 
 func _paint_state(p: Dictionary) -> String:
