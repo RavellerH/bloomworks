@@ -3,8 +3,10 @@ extends Node3D
 ## Builds the island at startup: a Terrain3D heightmap from Island.height, grass and rock
 ## textures blended by slope (Terrain3D's auto shader), sea and lake water, and forests on the hills.
 
-const GRASS := [Color("597c42"), Color("91a966")]
-const ROCK := [Color("6d686c"), Color("a69d93")]
+## Soft cel-shaded bands (dark → light) to sit with the toon buildings, plus tiny blossoms in the grass.
+const GRASS := [Color("7cab61"), Color("8bb969"), Color("9ac572"), Color("aacf7e")]
+const GRASS_SPECKS := [Color("fff4e0"), Color("f4b6cf"), Color("c9b8ec"), Color("ffe08a")]
+const ROCK := [Color("75687f"), Color("8b7b8f"), Color("a1909c"), Color("b8a6a6")]
 const WATER := Color("4e97a3")
 const TREE_COUNT := 520
 const TREE_SEED := 21
@@ -25,8 +27,8 @@ func _ready() -> void:
 	terrain.material.set_shader_param("auto_slope", 4.0)
 	terrain.material.set_shader_param("blend_sharpness", 0.9)
 	# The auto shader puts texture 0 on slopes and texture 1 on flat ground.
-	terrain.assets.set_texture_asset(0, _texture_asset("Rock", ROCK, 0.09))
-	terrain.assets.set_texture_asset(1, _texture_asset("Grass", GRASS, 0.15))
+	terrain.assets.set_texture_asset(0, _texture_asset("Rock", ROCK, 0.09, []))
+	terrain.assets.set_texture_asset(1, _texture_asset("Grass", GRASS, 0.09, GRASS_SPECKS))
 
 	var half := Island.SIZE / 2
 	var img := Image.create_empty(Island.SIZE, Island.SIZE, false, Image.FORMAT_RF)
@@ -46,24 +48,38 @@ func _ready() -> void:
 	_plant_meadow_edges()
 
 
-## A tiling noise texture: albedo with height in alpha, plus a matching normal map with roughness in alpha.
-func _texture_asset(asset_name: String, colors: Array, uv_scale: float) -> Terrain3DTextureAsset:
+## A tiling painterly texture: noise split into soft cel bands, albedo with height in alpha, plus a
+## flat normal map with roughness in alpha. `specks` scatters tiny blossoms.
+func _texture_asset(asset_name: String, colors: Array, uv_scale: float, specks: Array) -> Terrain3DTextureAsset:
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.03
 	var px := 256
 	var albedo := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
 	var normal := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+	var bands := colors.size() - 1
 	for x in px:
 		for y in px:
 			var a := TAU * x / px
 			var b := TAU * y / px
 			# Sample the noise on a torus so the texture tiles seamlessly.
 			var n := noise.get_noise_3d(cos(a) * 40.0, sin(a) * 40.0 + cos(b) * 40.0, sin(b) * 40.0) * 0.5 + 0.5
-			var fleck := noise.get_noise_3d(cos(a) * 225.0, sin(a) * 225.0 + cos(b) * 225.0, sin(b) * 225.0)
-			var c: Color = colors[0].lerp(colors[1], clampf(n * 0.85 + 0.075 + 0.15 * fleck, 0.0, 1.0))
+			var fleck := noise.get_noise_3d(cos(a) * 160.0, sin(a) * 160.0 + cos(b) * 160.0, sin(b) * 160.0)
+			var t := clampf((n - 0.2) / 0.6 + 0.08 * fleck, 0.0, 0.999) * bands
+			var band := floori(t)
+			var c: Color = colors[band].lerp(colors[band + 1], smoothstep(0.42, 0.58, t - band))
 			c.a = n
 			albedo.set_pixel(x, y, c)
-			normal.set_pixel(x, y, Color(0.5, 0.5, 1.0, 0.9))
+			normal.set_pixel(x, y, Color(0.5, 0.5, 1.0, 0.95))
+	if not specks.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 41
+		for i in 70:
+			var center := Vector2i(rng.randi_range(0, px - 1), rng.randi_range(0, px - 1))
+			var color: Color = specks[i % specks.size()]
+			for d in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var p: Vector2i = (center + d + Vector2i(px, px)) % px
+				var keep := albedo.get_pixelv(p).a
+				albedo.set_pixelv(p, Color(color, keep) if d == Vector2i.ZERO else Color(color.lerp(albedo.get_pixelv(p), 0.45), keep))
 	albedo.generate_mipmaps()
 	normal.generate_mipmaps()
 	var ta := Terrain3DTextureAsset.new()
@@ -123,7 +139,7 @@ func _plant_meadow_edges() -> void:
 		var scale := rng.randf_range(0.64, 1.45)
 		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled_local(Vector3.ONE * scale)
 		groups[i % groups.size()].append(Transform3D(basis, Vector3(x, y - 0.04, z)))
-	var colors := [Color("698851"), Color("7d9c53"), Color("547c4b")]
+	var colors := [Color("86b46a"), Color("9cc677"), Color("74a45f")]
 	for i in groups.size():
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
