@@ -34,6 +34,7 @@ var has_aim := false
 var hotbar: Array[String] = []
 var menu_open := false
 var message := ""
+var hint := ""  # what the keys do on the aimed thing, shown under the crosshair
 
 var _message_timer := 0.0
 var _drag_from := ""
@@ -231,6 +232,8 @@ func _physics_process(_delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	aim_point = query.to
 	if hit.is_empty():
+		hit = _ground_hit(query.from, query.to)
+	if hit.is_empty():
 		return
 	has_aim = true
 	aim_point = hit.position
@@ -256,17 +259,77 @@ func _process(delta: float) -> void:
 	_message_timer = maxf(_message_timer - delta, 0.0)
 	if _message_timer == 0.0:
 		message = ""
+	hint = _aim_hint()
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim
-	var ok: bool
+	if not has_aim:
+		hint = ""
+		return
+	var problem := _placement_problem()
+	hint = "LMB  Place %s   ·   R  Rotate" % name_of(tool) if problem == "" else problem
+	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = _ghost_ok if problem == "" else _ghost_bad
+
+
+## Terrain3D's heightmap collision misses some rays, so fall back to marching the ray over the
+## island's own height function.
+func _ground_hit(from: Vector3, to: Vector3) -> Dictionary:
+	var steps := int(from.distance_to(to) / 0.25)
+	for i in steps + 1:
+		var p := from.lerp(to, float(i) / steps)
+		if p.y <= Island.height(p.x, p.z):
+			return {"position": Vector3(p.x, Island.height(p.x, p.z), p.z), "normal": Vector3.UP, "collider": self}
+	return {}
+
+
+## Why the ghost can't go here, or "" when it can.
+func _placement_problem() -> String:
+	var flat: bool
+	var free: bool
 	if is_piece(tool):
 		_ghost.transform = Structures.piece_transform(aimed_slot, dir)
-		ok = Structures.can_place(tool, aimed_slot) and Factory.can_pay(cost_of(tool))
-		ok = ok and (not needs_flat(tool) or is_flat(_ghost.transform.origin))
+		free = Structures.can_place(tool, aimed_slot)
+		flat = not needs_flat(tool) or is_flat(_ghost.transform.origin)
 	else:
 		_ghost.position = Factory.cell_to_world(aimed_cell) + Vector3(0, 0.02, 0)
 		_ghost.rotation.y = FactoryView.dir_to_yaw(dir)
-		ok = Factory.can_place(tool, aimed_cell) and Factory.can_afford(tool) and is_flat(_ghost.position)
-	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = _ghost_ok if ok else _ghost_bad
+		free = Factory.can_place(tool, aimed_cell)
+		flat = is_flat(_ghost.position)
+	if not free:
+		if is_piece(tool) or Factory.machines.has(aimed_cell):
+			return "Something is already here"
+		if Factory.MACHINES[tool].has("gathers"):
+			return "Place on a resource patch it can gather"
+		return "Resource patches are for gatherers"
+	if not flat:
+		return "Needs flat ground"
+	var missing := Factory.missing(cost_of(tool))
+	if not missing.is_empty():
+		var parts := []
+		for id in missing:
+			parts.append("%d %s" % [missing[id], Factory.ITEMS[id].name])
+		return "Need %s more" % ", ".join(parts)
+	return ""
+
+
+## What the keys do on whatever the crosshair is on, with no tool out.
+func _aim_hint() -> String:
+	if not has_aim:
+		return "LMB  Cast spell"
+	if aimed_object.begins_with("npc|"):
+		return "E  Talk to %s" % Town.NPCS[aimed_object.trim_prefix("npc|")].name
+	if aimed_object == "board|":
+		return "E  Read the request board"
+	if aimed_object.begins_with("piece|"):
+		var key := aimed_object.trim_prefix("piece|")
+		if Structures.pieces.get(key, {}).get("type", "") == "wall_door":
+			return "E  Open / close   ·   RMB  Dismantle"
+		return "RMB  Dismantle"
+	if Factory.machines.has(aimed_cell):
+		return "RMB  Dismantle %s" % Factory.MACHINES[Factory.machines[aimed_cell].type].name
+	if Factory.source_nodes.has(aimed_cell):
+		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH
+		var item: String = Factory.ITEMS[Factory.source_nodes[aimed_cell]].name
+		return ("E  Gather %s" % item) if near else ("%s (move closer to gather)" % item)
+	return "LMB  Cast spell"

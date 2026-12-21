@@ -21,6 +21,7 @@ const LIGHTING_PRESETS := [5.5, 12.0, 18.5, 23.0]
 
 ## Dev runs (--demo, --shot, test scripts) never autosave over the player's save.
 var _autosave_on := OS.get_cmdline_user_args().is_empty() and DisplayServer.get_name() != "headless"
+var _hint: Label
 var _autosave_left := AUTOSAVE_SECONDS
 var player: CharacterBody3D
 var build: Node3D
@@ -295,6 +296,16 @@ func _make_hud() -> void:
 	cross.set_anchors_preset(Control.PRESET_CENTER)
 	cross.add_theme_font_size_override("font_size", 28)
 	layer.add_child(cross)
+	_hint = Label.new()
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.position.y += 34
+	_hint.add_theme_font_size_override("font_size", 18)
+	_hint.add_theme_color_override("font_color", Color("5a3d5c"))
+	_hint.add_theme_color_override("font_outline_color", Color.WHITE)
+	_hint.add_theme_constant_override("outline_size", 6)
+	layer.add_child(_hint)
 	hud = Label.new()
 	hud.position = Vector2(16, 12)
 	hud.add_theme_color_override("font_color", Color("5a3d5c"))
@@ -313,6 +324,7 @@ func _process(delta: float) -> void:
 		_autosave_left -= delta
 		if _autosave_left <= 0.0:
 			save_game("Autosaved")
+	_hint.text = build.hint
 	var t: String = build.tool
 	var tool_name: String = build.name_of(t) if t != "" else "(none)"
 	if build.is_piece(t):
@@ -325,10 +337,6 @@ func _process(delta: float) -> void:
 	if build.aimed_object.begins_with("cell|") and Factory.machines.has(build.aimed_cell):
 		var c: Vector2i = build.aimed_cell
 		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
-	elif build.aimed_object.begins_with("npc|"):
-		looking = "\nE: talk to %s" % Town.NPCS[build.aimed_object.trim_prefix("npc|")].name
-	elif build.aimed_object == "board|":
-		looking = "\nE: read the request board"
 	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nV view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load" % [
 		_story_objective(),
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
