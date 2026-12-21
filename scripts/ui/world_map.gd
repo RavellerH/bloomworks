@@ -137,11 +137,19 @@ func _draw_markers() -> void:
 		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		_chart.draw_string_outline(font, at - Vector2(width * 0.5, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, INK)
 		_chart.draw_string(font, at - Vector2(width * 0.5, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("fff6e0"))
+	for sky: String in SkyIslands.LIST:
+		var isle: Dictionary = SkyIslands.LIST[sky]
+		var at := _chart_point(isle.center)
+		var radius: float = isle.radius / Island.SIZE * _chart.size.x
+		_chart.draw_circle(at, radius, Color(0.95, 0.97, 1.0, 0.85))
+		_chart.draw_arc(at, radius, 0.0, TAU, 24, INK, 1.5)
+		_chart.draw_string_outline(font, at + Vector2(radius + 3, 4), "%d m" % int(isle.y), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, INK)
+		_chart.draw_string(font, at + Vector2(radius + 3, 4), "%d m" % int(isle.y), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("eef4ff"))
 	# One diamond per biome resource patch, in the item's colour.
 	var seen := {}
 	for cell: Vector2i in Factory.source_nodes:
 		var id: String = Factory.source_nodes[cell]
-		if seen.has(id) or not Factory.ITEMS[id].has("biome"):
+		if seen.has(id) or not (Factory.ITEMS[id].has("biome") or id == "star_ore"):
 			continue
 		seen[id] = true
 		var w := Factory.cell_to_world(cell)
