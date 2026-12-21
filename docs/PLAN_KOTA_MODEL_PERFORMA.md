@@ -17,7 +17,7 @@ Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push
 5. ⬜ Landmark: menara penyihir tinggi / kubah kaca observatorium di uptown.
 
 ## B. Perbaikan model 3D lama (Blender, satu per satu)
-1. ⬜ Kios pasar (sekarang kotak) → model kios kayu dengan kanopi kain.
+1. ✅ Kios pasar → kios kayu papan, kanopi kain bergelombang, rak peti buah, botol, lentera, papan nama.
 2. ✅ Lampu jalan (bola besar) → lentera besi bergaya.
 3. ✅ Air mancur (silinder polos) → air mancur batu berukir + air animasi.
 4. ⬜ Meja/payung kafe, papan request, pot bunga plaza.

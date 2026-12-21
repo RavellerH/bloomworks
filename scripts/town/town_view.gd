@@ -569,17 +569,41 @@ func _build_stall(pos: Vector3, awning: Color) -> void:
 	stall.position = pos
 	stall.rotation.y = atan2(-to_plaza.x, -to_plaza.z)  # local -Z faces the customers
 	add_child(stall)
-	stall.add_child(Palette.box(Vector3(2.0, 0.9, 0.8), Color("c98b5a"), Vector3(0, 0.45, 0)))
-	for x in [-0.95, 0.95]:
-		for z in [-0.4, 0.4]:
-			stall.add_child(Palette.cyl(0.05, 0.05, 2.4, Color("8a5a3c"), Vector3(x, 1.2, z)))
-	for i in 5:
-		var stripe := Palette.box(Vector3(0.42, 0.06, 1.3), awning if i % 2 == 0 else Color("fffaf0"), Vector3(-0.84 + i * 0.42, 2.42, -0.05))
-		stripe.rotation.x = -0.18
-		stall.add_child(stripe)
-	var goods := [Color("7b5cff"), Color("ff4f97"), Color("c9b6ff"), Color("ffd1e6")]
+	var wood := Color("c98b5a")
+	var dark := Color("8a5a3c")
+	for k in 6:
+		var plank := Palette.box(Vector3(0.32, 0.86, 0.06), wood.darkened(0.06 * (k % 2)), Vector3(-0.83 + k * 0.332, 0.43, -0.4))
+		plank.rotation.z = (k % 3 - 1) * 0.015
+		stall.add_child(plank)
+	stall.add_child(Palette.box(Vector3(1.96, 0.8, 0.7), wood.darkened(0.25), Vector3(0, 0.4, 0.02)))
+	stall.add_child(Palette.box(Vector3(2.2, 0.07, 0.95), Color("e0b07a"), Vector3(0, 0.9, -0.05)))
+	stall.add_child(Palette.box(Vector3(2.0, 0.07, 0.3), dark, Vector3(0, 0.12, -0.45)))
+	for x in [-1.0, 1.0]:
+		stall.add_child(Palette.box(Vector3(0.1, 2.5, 0.1), dark, Vector3(x, 1.25, -0.42)))
+		stall.add_child(Palette.box(Vector3(0.1, 2.85, 0.1), dark, Vector3(x, 1.42, 0.42)))
+	stall.add_child(Palette.box(Vector3(1.9, 0.05, 0.3), dark, Vector3(0, 1.55, 0.35)))
+	var crates := [Color("ffd56b"), Color("9fe7a0"), Color("ff9cc6")]
+	for k in 3:
+		stall.add_child(Palette.box(Vector3(0.5, 0.32, 0.38), wood.darkened(0.12), Vector3(-0.6 + k * 0.6, 1.1, 0.15)))
+		for b in 3:
+			stall.add_child(_sphere(0.08, crates[k], Vector3(-0.72 + k * 0.6 + b * 0.12, 1.29, 0.12 + (b % 2) * 0.08)))
+	for k in 4:
+		stall.add_child(Palette.cyl(0.06, 0.07, 0.2, [Color("7b5cff"), Color("ff4f97"), Color("c9b6ff"), Color("ffd1e6")][k], Vector3(-0.6 + k * 0.4, 1.68, 0.35), true))
+	var cloth := awning
 	for i in 6:
-		stall.add_child(Palette.cyl(0.07, 0.09, 0.22, goods[i % goods.size()], Vector3(-0.7 + i * 0.28, 1.01, -0.1), true))
+		var stripe := Palette.box(Vector3(0.36, 0.04, 1.25), cloth if i % 2 == 0 else Color("fffaf0"), Vector3(-0.9 + i * 0.36, 2.66, 0.0))
+		stripe.rotation.x = -0.32
+		stall.add_child(stripe)
+		var flap := Palette.cyl(0.18, 0.18, 0.36, cloth if i % 2 == 0 else Color("fffaf0"), Vector3(-0.9 + i * 0.36, 2.44, -0.6))
+		flap.rotation.z = PI / 2.0
+		flap.scale = Vector3(1.0, 1.0, 0.25)
+		stall.add_child(flap)
+	var lamp := _sphere(0.11, Color("ffe08a"), Vector3(0.75, 2.1, -0.55), true)
+	stall.add_child(lamp)
+	stall.add_child(Palette.cyl(0.01, 0.01, 0.3, dark, Vector3(0.75, 2.3, -0.55)))
+	var sign := Palette.box(Vector3(0.8, 0.26, 0.04), Color("fff2d6"), Vector3(0, 0.62, -0.45))
+	stall.add_child(sign)
+	stall.add_child(Palette.box(Vector3(0.6, 0.05, 0.02), cloth, Vector3(0, 0.62, -0.475)))
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
