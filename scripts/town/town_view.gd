@@ -10,6 +10,12 @@ const FOREST := preload("res://scripts/world/forest_meshes.gd")
 const STONE := Color("cfcade")
 const AWNINGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a")]
 const TREE_SEED := 11
+## Paints per building material: wall, wainscot, floor, roof.
+const STYLE := {
+	"timber": {"wall": "fff4e0:0.10:halftimber:6b4a3a", "low": "c98b5a:0.35:planks:6b4a3a", "floor": "c98b5a:0.40:boards:6b4a3a", "roof": "b5654f:0.25:shingle:000000"},
+	"stone": {"wall": "efe8f4:0.12:plaster:cbbfd9", "low": "bdb7cf:0.30:brick:8f88a6", "floor": "c9c2d8:0.25:tiles:8f88a6", "roof": "6c8fb3:0.20:rooftile:000000"},
+	"brick": {"wall": "e39a85:0.25:brick:f4e6dc", "low": "8f6a8a:0.25:planks:5a3d5c", "floor": "b8705f:0.30:herringbone:6b4a3a", "roof": "8a4f5c:0.25:shingle:000000"},
+}
 
 
 func _ready() -> void:
@@ -37,10 +43,12 @@ func _ready() -> void:
 		add_child(npc)
 
 
-func _piece(type: String, material: String, key: String, dir := 0) -> Node3D:
+func _piece(type: String, material: String, key: String, dir := 0, p := {}) -> Node3D:
 	# "town" as the collider key: the build ray sees it, but nothing can dismantle it.
-	var node := StructureView.build_piece(type, material, "town")
+	var node := StructureView.build_piece(type, material, "town", p)
 	node.transform = Structures.piece_transform(key, dir)
+	if type in StructureView.ROOF_TYPES:
+		node.basis = Basis()
 	add_child(node)
 	return node
 
@@ -50,6 +58,8 @@ func _build_building(id: String) -> void:
 	var t: Vector2i = b.tile
 	var s: Vector2i = b.size
 	var y := Town.building_y(id)
+	var style: Dictionary = STYLE[b.material]
+	var wall_p := {"paint": style.wall, "paint_b": style.wall, "paint_low": style.low, "paint_b_low": style.low}
 	var door_key: String = {
 		"S": "edge|%d|0|%d|0" % [t.x, t.y + s.y],
 		"N": "edge|%d|0|%d|0" % [t.x, t.y],
@@ -58,12 +68,12 @@ func _build_building(id: String) -> void:
 	}[b.door]
 	for x in s.x:
 		for z in s.y:
-			_piece("foundation", "stone", "tile|%d|0|%d" % [t.x + x, t.y + z]).position.y += y
+			_piece("foundation", "stone", "tile|%d|0|%d" % [t.x + x, t.y + z], 0, {"paint": style.floor}).position.y += y
 	for level in b.storeys:
 		if level > 0:
 			for x in s.x:
 				for z in s.y:
-					_piece("floor", b.material, "tile|%d|%d|%d" % [t.x + x, level, t.y + z]).position.y += y
+					_piece("floor", b.material, "tile|%d|%d|%d" % [t.x + x, level, t.y + z], 0, {"paint": style.floor}).position.y += y
 		var edges: Array[String] = []
 		for x in s.x:
 			edges.append("edge|%d|%d|%d|0" % [t.x + x, level, t.y])
@@ -73,14 +83,19 @@ func _build_building(id: String) -> void:
 			edges.append("edge|%d|%d|%d|1" % [t.x + s.x, level, t.y + z])
 		for i in edges.size():
 			if edges[i] == door_key:
-				var door := _piece("wall_door", b.material, edges[i])
+				var door := _piece("wall_door", b.material, edges[i], 0, wall_p)
 				door.position.y += y
 				door.get_node("Hinge").rotation_degrees.y = StructureView.DOOR_OPEN_DEG
 			else:
-				_piece("wall_window" if i % 3 != 2 else "wall", b.material, edges[i]).position.y += y
+				var kind: String = ["wall_window_box", "wall_window", "wall"][i % 3] if level == 0 else ["wall_window_arch", "wall_window", "wall"][i % 3]
+				_piece(kind, b.material, edges[i], 0, wall_p).position.y += y
+	var roof_tiles := {}
 	for x in s.x:
 		for z in s.y:
-			_piece("roof", b.material, "tile|%d|%d|%d" % [t.x + x, b.storeys, t.y + z], 1 if x < s.x / 2.0 else 3).position.y += y
+			roof_tiles[Vector2i(t.x + x, t.y + z)] = true
+	for tile: Vector2i in roof_tiles:
+		_piece("roof_auto", b.material, "tile|%d|%d|%d" % [tile.x, b.storeys, tile.y], 0,
+			{"paint": style.roof, "paint_b": style.wall, "roof_tiles": roof_tiles, "tile": tile}).position.y += y
 	if b.name != "":
 		_build_sign(id, b.name)
 
@@ -104,7 +119,7 @@ func _build_sign(id: String, text: String) -> void:
 
 
 func _build_plaza() -> void:
-	add_child(Palette.box(Vector3(Town.PLAZA_SIZE, 0.06, Town.PLAZA_SIZE), COBBLE, Town.PLAZA + Vector3(0, 0.03, 0)))
+	add_child(_skin(Palette.box(Vector3(Town.PLAZA_SIZE, 0.06, Town.PLAZA_SIZE), COBBLE, Town.PLAZA + Vector3(0, 0.03, 0)), "cobble", COBBLE, "a99cbc"))
 	# Lane from meadow up to the plaza gate.
 	var lane_end: float = Town.PLAZA.z + Town.PLAZA_SIZE / 2.0
 	var lane := MeshInstance3D.new()
@@ -142,18 +157,23 @@ func _build_plaza() -> void:
 
 func _build_terraces() -> void:
 	# Tier 1 Main Street plateau.
-	add_child(Palette.box(Vector3(42.0, 3.0, 30.0), STONE, Vector3(0, 1.5, -126)))
-	add_child(Palette.box(Vector3(42.0, 0.08, 30.0), Color("e7e0f2"), Vector3(0, 3.04, -126)))
+	add_child(_skin(Palette.box(Vector3(42.0, 3.0, 30.0), STONE, Vector3(0, 1.5, -126)), "brick", STONE, "9d94b5"))
+	add_child(_skin(Palette.box(Vector3(42.0, 0.08, 30.0), Color("e7e0f2"), Vector3(0, 3.04, -126)), "tiles", Color("e7e0f2"), "b3a8c8"))
 	# Tier 2 Uptown plateau.
-	add_child(Palette.box(Vector3(30.0, 3.0, 24.0), STONE.darkened(0.05), Vector3(0, 4.5, -160)))
-	add_child(Palette.box(Vector3(30.0, 0.08, 24.0), Color("ece6f5"), Vector3(0, 6.04, -160)))
+	add_child(_skin(Palette.box(Vector3(30.0, 3.0, 24.0), STONE.darkened(0.05), Vector3(0, 4.5, -160)), "brick", STONE.darkened(0.05), "9d94b5"))
+	add_child(_skin(Palette.box(Vector3(30.0, 0.08, 24.0), Color("ece6f5"), Vector3(0, 6.04, -160)), "cobble", Color("ece6f5"), "b3a8c8"))
 	# Small garden terrace near plaza.
-	add_child(Palette.box(Vector3(16.0, 0.2, 16.0), Color("d7cfe5"), Vector3(-28, 0.1, -96)))
+	add_child(_skin(Palette.box(Vector3(16.0, 0.2, 16.0), Color("d7cfe5"), Vector3(-28, 0.1, -96)), "tiles", Color("d7cfe5"), "a99cbc"))
 	# Simple retaining/edge posts for readability.
 	for x in [-20.0, -10.0, 0.0, 10.0, 20.0]:
 		add_child(Palette.cyl(0.08, 0.1, 1.0, Color("8b86a8"), Vector3(x, 3.5, -111.2)))
 	for x in [-14.0, -7.0, 0.0, 7.0, 14.0]:
 		add_child(Palette.cyl(0.08, 0.1, 1.0, Color("8b86a8"), Vector3(x, 6.5, -148.2)))
+
+
+func _skin(mi: MeshInstance3D, motif: String, base: Color, accent: String) -> MeshInstance3D:
+	mi.material_override = Motifs.material(motif, base, Color(accent))
+	return mi
 
 
 func _ramp(start: Vector3, end: Vector3, width: float) -> void:
@@ -164,7 +184,7 @@ func _ramp(start: Vector3, end: Vector3, width: float) -> void:
 	ramp.rotation.y = atan2((end - start).x, (end - start).z)
 	ramp.rotation.x = -atan2(end.y - start.y, Vector2(end.x - start.x, end.z - start.z).length())
 	add_child(ramp)
-	ramp.add_child(Palette.box(Vector3(width, 0.35, length + 0.6), Color("d8d0e6")))
+	ramp.add_child(_skin(Palette.box(Vector3(width, 0.35, length + 0.6), Color("d8d0e6")), "cobble", Color("d8d0e6"), "a99cbc"))
 	# Side rails.
 	for side in [-width * 0.5 + 0.2, width * 0.5 - 0.2]:
 		ramp.add_child(Palette.box(Vector3(0.12, 0.8, length), Color("b8a9d6"), Vector3(side, 0.45, 0)))
@@ -175,7 +195,7 @@ func _stairs(center: Vector3, steps: int, width: float, dir: Vector3, y0: float,
 		var t := float(i) / float(maxi(steps - 1, 1))
 		var pos := center + dir * (i - (steps - 1) * 0.5) * 0.8
 		pos.y = lerpf(y0, y1, t) + center.y
-		add_child(Palette.box(Vector3(width, 0.25, 0.7), Color("d2c9e3"), pos))
+		add_child(_skin(Palette.box(Vector3(width, 0.25, 0.7), Color("d2c9e3"), pos), "brick", Color("d2c9e3"), "a99cbc"))
 
 
 func _build_ramps() -> void:

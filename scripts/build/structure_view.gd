@@ -112,7 +112,7 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 		"floor":
 			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key, 1.0, floor_mat)
 		"roof_auto", "roof_hip":
-			_build_roof(root, type, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim)
+			_build_roof(root, type, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO))
 		"roof_flat":
 			_box(root, Vector3(T, 0.24, T), Vector3(0, 0.12, 0), c.roof, key, 1.0, surface(paint, key, c.floor))
 			var parapet := surface(p.get("paint_b", ""), key + "b", c.wall)
@@ -361,10 +361,11 @@ static func _column(radius: float, height: float) -> CylinderMesh:
 ## for "roof_hip", a hipped roof with its ridge along the longer side. Each tile draws its own part
 ## of that surface, sampled on a 0.5 m grid so creases fall on cell diagonals, plus eaves and the
 ## triangle of gable wall where a gable ends.
-static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color) -> void:
-	var tile := Vector2i.ZERO
-	var group := {}
-	if key != "":
+## `tiles` (with `start`) stands in for the saved pieces: the town's buildings use it.
+static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tiles := {}, start := Vector2i.ZERO) -> void:
+	var tile := start
+	var group := tiles.duplicate()
+	if tiles.is_empty() and key != "":
 		var s := key.split("|")
 		tile = Vector2i(s[1].to_int(), s[3].to_int())
 		group[tile] = true
