@@ -51,55 +51,68 @@ static func paint_color(paint: String, key: String) -> Color:
 	return color
 
 
-static func build_piece(type: String, material: String, key := "", paint := "") -> Node3D:
+## Material for a painted surface: plain colour, or a two-colour motif ("rrggbb:var:motif:accent").
+static func surface(paint: String, key: String, fallback: Color, roof := false) -> Material:
+	if paint == "":
+		return Palette.toon(fallback)
+	var parts := paint.split(":")
+	if parts.size() > 2 and parts[2] != "":
+		var accent := Color(parts[3]) if parts.size() > 3 else Color("f4e6dc")
+		return Motifs.material(parts[2], paint_color(paint, key), accent, roof)
+	return Palette.toon(paint_color(paint, key))
+
+
+## `paint_b` is the back face of a wall (local −Z), so inside and outside can differ.
+static func build_piece(type: String, material: String, key := "", paint := "", paint_b := "") -> Node3D:
 	var root := Node3D.new()
 	var c: Dictionary = COLORS[material]
-	if paint != "":
-		c = c.duplicate()
-		for part in ["floor", "wall", "block", "roof"]:
-			if c.has(part):
-				c[part] = paint_color(paint, key)
-	var block_color: Color = c.block
+	var floor_mat := surface(paint, key, c.floor)
+	var wall_a := surface(paint, key, c.wall)
+	var wall_b := surface(paint_b, key + "b", c.wall)
+	var block_color: Color = paint_color(paint, key) if paint != "" else c.block
 	if key != "":
 		var shade := (float(hash(key) % 9) / 8.0 - 0.5) * 2.0 * BLOCK_JITTER
 		block_color = block_color.lightened(shade) if shade > 0.0 else block_color.darkened(-shade)
+	var block_mat: Material = _block_material(material, block_color)
+	if paint.split(":").size() > 2:
+		block_mat = surface(paint, key, c.block)
 	match type:
 		"block":
-			_box(root, Vector3(B, B, B), Vector3(0, B / 2, 0), block_color, key, 1.0, _block_material(material, block_color))
+			_box(root, Vector3(B, B, B), Vector3(0, B / 2, 0), block_color, key, 1.0, block_mat)
 		"slab":
-			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, _block_material(material, block_color))
+			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, block_mat)
 		"glass_block":
 			_box(root, Vector3(B, B, B) * 0.98, Vector3(0, B / 2, 0), GLASS, key, 0.45)
 			for corner in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
 				_box(root, Vector3(0.08, B, 0.08), Vector3(corner.x * (B - 0.08) / 2, B / 2, corner.y * (B - 0.08) / 2), c.trim, "")
 		"block_stairs":
-			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, _block_material(material, block_color))
-			_box(root, Vector3(B / 2, B / 2, B), Vector3(B / 4, B * 0.75, 0), block_color, key, 1.0, _block_material(material, block_color))
+			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, block_mat)
+			_box(root, Vector3(B / 2, B / 2, B), Vector3(B / 4, B * 0.75, 0), block_color, key, 1.0, block_mat)
 		"foundation_thin", "foundation", "foundation_thick":
 			var thick: float = Structures.PIECES[type].thickness
-			_box(root, Vector3(T, thick, T), Vector3(0, 0.03 - thick / 2.0, 0), c.floor, key)
+			_box(root, Vector3(T, thick, T), Vector3(0, 0.03 - thick / 2.0, 0), c.floor, key, 1.0, floor_mat)
 			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
 		"floor":
-			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key)
+			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key, 1.0, floor_mat)
 		"wall":
-			_box(root, Vector3(T, S, WALL), Vector3(0, S / 2, 0), c.wall, key)
+			_wall(root, Vector3(T, S, WALL), Vector3(0, S / 2, 0), wall_a, wall_b, key)
 			_box(root, Vector3(T, 0.25, WALL + 0.04), Vector3(0, 0.125, 0), c.trim, "")
 		"wall_window":
 			var gap := 1.4
 			var side := (T - gap) / 2
-			_box(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), c.wall, key)
-			_box(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), c.wall, key)
-			_box(root, Vector3(gap, 1.1, WALL), Vector3(0, 0.55, 0), c.wall, key)
-			_box(root, Vector3(gap, S - 2.2, WALL), Vector3(0, (S + 2.2) / 2, 0), c.wall, key)
+			_wall(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
+			_wall(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
+			_wall(root, Vector3(gap, 1.1, WALL), Vector3(0, 0.55, 0), wall_a, wall_b, key)
+			_wall(root, Vector3(gap, S - 2.2, WALL), Vector3(0, (S + 2.2) / 2, 0), wall_a, wall_b, key)
 			_box(root, Vector3(gap, 1.1, 0.05), Vector3(0, 1.65, 0), GLASS, key, 0.45)
 			_box(root, Vector3(gap + 0.2, 0.1, WALL + 0.12), Vector3(0, 1.1, 0), c.trim, "")
 		"wall_door":
 			var gap := 1.2
 			var side := (T - gap) / 2
 			var height := 2.3
-			_box(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), c.wall, key)
-			_box(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), c.wall, key)
-			_box(root, Vector3(gap, S - height, WALL), Vector3(0, (S + height) / 2, 0), c.wall, key)
+			_wall(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
+			_wall(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
+			_wall(root, Vector3(gap, S - height, WALL), Vector3(0, (S + height) / 2, 0), wall_a, wall_b, key)
 			var hinge := Node3D.new()
 			hinge.name = "Hinge"
 			hinge.position = Vector3(-gap / 2, 0, 0)
@@ -109,12 +122,12 @@ static func build_piece(type: String, material: String, key := "", paint := "") 
 			var prism := PrismMesh.new()
 			prism.size = Vector3(T, ROOF_RISE, T)
 			prism.left_to_right = 1.0
-			_shape(root, prism, Vector3(0, ROOF_RISE / 2, 0), c.roof, key)
+			_shape(root, prism, Vector3(0, ROOF_RISE / 2, 0), c.roof, key, 1.0, surface(paint, key, c.roof, true))
 		"stairs":
 			var steps := 10
 			for i in steps:
 				var h := (i + 1) * S / steps
-				_box(root, Vector3(T / steps, h, 1.6), Vector3(-T / 2 + (i + 0.5) * T / steps, h / 2, 0), c.floor, "")
+				_box(root, Vector3(T / steps, h, 1.6), Vector3(-T / 2 + (i + 0.5) * T / steps, h / 2, 0), c.floor, "", 1.0, floor_mat)
 			if key != "":
 				# One smooth ramp collider so walking up doesn't snag on every step.
 				var ramp := PrismMesh.new()
@@ -125,11 +138,17 @@ static func build_piece(type: String, material: String, key := "", paint := "") 
 			var ramp_mesh := PrismMesh.new()
 			ramp_mesh.size = Vector3(T, S, T)
 			ramp_mesh.left_to_right = 1.0
-			_shape(root, ramp_mesh, Vector3(0, S / 2, 0), c.floor, key)
+			_shape(root, ramp_mesh, Vector3(0, S / 2, 0), c.floor, key, 1.0, floor_mat)
 			# Side rails for readability.
 			for side in [-T / 2 + 0.08, T / 2 - 0.08]:
 				_box(root, Vector3(0.12, 0.5, T), Vector3(side, S * 0.35, 0), c.trim, "")
 	return root
+
+
+static func _wall(parent: Node3D, size: Vector3, center: Vector3, a: Material, b: Material, key: String) -> void:
+	var half := Vector3(size.x, size.y, size.z / 2)
+	_box(parent, half, center + Vector3(0, 0, size.z / 4), Color.WHITE, key, 1.0, a)
+	_box(parent, half, center - Vector3(0, 0, size.z / 4), Color.WHITE, key, 1.0, b)
 
 
 static func _box(parent: Node3D, size: Vector3, center: Vector3, color: Color, key: String, alpha := 1.0, mat: Material = null) -> void:
@@ -221,8 +240,8 @@ static func _add_collider(parent: Node3D, shape: Shape3D, center: Vector3, key: 
 
 func _on_added(key: String) -> void:
 	var p: Dictionary = Structures.pieces[key]
-	var node := build_piece(p.type, p.material, key, p.get("paint", ""))
-	_painted[key] = p.get("paint", "")
+	var node := build_piece(p.type, p.material, key, p.get("paint", ""), p.get("paint_b", ""))
+	_painted[key] = _paint_state(p)
 	node.transform = Structures.piece_transform(key, p.dir)
 	add_child(node)
 	_nodes[key] = node
@@ -236,10 +255,14 @@ func _on_removed(key: String) -> void:
 
 
 func _on_changed(key: String) -> void:
-	if _painted.get(key, "") != Structures.pieces[key].get("paint", ""):
+	if _painted.get(key, "") != _paint_state(Structures.pieces[key]):
 		_on_removed(key)
 		_on_added(key)
 		return
 	var hinge: Node3D = _nodes[key].get_node_or_null("Hinge")
 	if hinge:
 		hinge.rotation_degrees.y = DOOR_OPEN_DEG if Structures.pieces[key].open else 0.0
+
+
+func _paint_state(p: Dictionary) -> String:
+	return "%s|%s" % [p.get("paint", ""), p.get("paint_b", "")]

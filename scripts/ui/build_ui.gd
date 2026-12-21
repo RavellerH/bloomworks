@@ -18,6 +18,17 @@ var _quick := false
 var _details: Label  # input → output of the hovered entry
 var _paint_panel: PanelContainer
 var _paint_preview: ColorRect
+var _motif_pick: OptionButton
+const PREVIEW_SHADER := """shader_type canvas_item;
+uniform sampler2D mask : repeat_enable, filter_linear_mipmap;
+uniform vec3 base_color : source_color;
+uniform vec3 accent_color : source_color;
+uniform bool plain = true;
+void fragment() {
+	vec2 m = plain ? vec2(0.0, 1.0) : texture(mask, UV * vec2(2.0, 0.35)).rg;
+	COLOR = vec4(mix(base_color, accent_color, m.r) * m.g, 1.0);
+}
+"""
 var _sliders := {}  # "h" / "s" / "v" / "var" -> HSlider
 var _recent: HBoxContainer
 
@@ -87,35 +98,78 @@ func _make_paint_panel() -> void:
 	bg.set_corner_radius_all(16)
 	bg.set_border_width_all(2)
 	bg.border_color = Color("c9a85c")
-	bg.set_content_margin_all(18)
+	bg.set_content_margin_all(16)
 	_paint_panel.add_theme_stylebox_override("panel", bg)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", 6)
 	_paint_panel.add_child(box)
 	box.add_child(_label("Paint", 22))
 	_paint_preview = ColorRect.new()
-	_paint_preview.custom_minimum_size = Vector2(300, 46)
+	_paint_preview.custom_minimum_size = Vector2(320, 56)
+	var preview_shader := Shader.new()
+	preview_shader.code = PREVIEW_SHADER
+	_paint_preview.material = ShaderMaterial.new()
+	_paint_preview.material.shader = preview_shader
 	box.add_child(_paint_preview)
 	for row in [["h", "Hue"], ["s", "Saturation"], ["v", "Brightness"], ["var", "Variance"]]:
-		box.add_child(_label(row[1], 15))
+		var line := HBoxContainer.new()
+		var name := _label(row[1], 15)
+		name.custom_minimum_size.x = 96
+		line.add_child(name)
 		var slider := HSlider.new()
 		slider.min_value = 0.0
 		slider.max_value = 1.0
 		slider.step = 0.01
-		slider.custom_minimum_size.x = 300
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slider.value_changed.connect(func(_v): _apply_sliders())
-		box.add_child(slider)
+		line.add_child(slider)
+		box.add_child(line)
 		_sliders[row[0]] = slider
+	var motif_line := HBoxContainer.new()
+	var motif_name := _label("Motif", 15)
+	motif_name.custom_minimum_size.x = 96
+	motif_line.add_child(motif_name)
+	_motif_pick = OptionButton.new()
+	_motif_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_motif_pick.add_item("Plain colour")
+	_motif_pick.set_item_metadata(0, "")
+	for group in Motifs.GROUPS:
+		_motif_pick.add_separator(group[0])
+		for m in group[1]:
+			_motif_pick.add_item(m[1])
+			_motif_pick.set_item_metadata(_motif_pick.item_count - 1, m[0])
+	_motif_pick.item_selected.connect(func(i: int):
+		build.paint_motif = _motif_pick.get_item_metadata(i)
+		_sync_sliders())
+	motif_line.add_child(_motif_pick)
+	box.add_child(motif_line)
+	var accent_line := HBoxContainer.new()
+	var accent_name := _label("Accent", 15)
+	accent_name.custom_minimum_size.x = 96
+	accent_line.add_child(accent_name)
+	for hex in ["fff4e0", "ffffff", "6b4a3a", "c9a85c", "8f88a6", "3d3350"]:
+		var b := _swatch(hex)
+		b.custom_minimum_size = Vector2(32, 26)
+		b.pressed.connect(func():
+			build.paint_accent = Color(hex)
+			_sync_sliders())
+		accent_line.add_child(b)
+	box.add_child(accent_line)
 	box.add_child(_label("Palette", 15))
 	var grid := GridContainer.new()
 	grid.columns = 6
 	box.add_child(grid)
 	for p in build.PAINTS:
-		grid.add_child(_swatch(p[1]))
+		var b := _swatch(p[1])
+		b.pressed.connect(func():
+			build.paint_color = Color(p[1])
+			_sync_sliders())
+		grid.add_child(b)
 	box.add_child(_label("Recent", 15))
 	_recent = HBoxContainer.new()
 	box.add_child(_recent)
-	box.add_child(_label("T or Esc to close", 13))
+	box.add_child(_label("Walls: each face paints on its own.  T or Esc to close", 13))
 	_paint_panel.visible = false
 	add_child(_paint_panel)
 
@@ -130,11 +184,6 @@ func _swatch(paint: String) -> Button:
 	style.border_color = Color("8f88a6")
 	for state in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(state, style)
-	b.pressed.connect(func():
-		build.paint_color = Color(paint.get_slice(":", 0))
-		if ":" in paint:
-			build.paint_variance = paint.get_slice(":", 1).to_float()
-		_sync_sliders())
 	return b
 
 
@@ -147,7 +196,11 @@ func _show_paint_panel(open: bool) -> void:
 		for c in _recent.get_children():
 			c.queue_free()
 		for paint in build.recent_paints:
-			_recent.add_child(_swatch(paint))
+			var b := _swatch(paint)
+			b.pressed.connect(func():
+				build.set_paint(paint)
+				_sync_sliders())
+			_recent.add_child(b)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 
@@ -155,14 +208,26 @@ func _sync_sliders() -> void:
 	var c: Color = build.paint_color
 	for key in _sliders:
 		_sliders[key].set_value_no_signal({"h": c.h, "s": c.s, "v": c.v, "var": build.paint_variance}[key])
-	_paint_preview.color = c
+	for i in _motif_pick.item_count:
+		if not _motif_pick.is_item_separator(i) and _motif_pick.get_item_metadata(i) == build.paint_motif:
+			_motif_pick.select(i)
+	_update_preview()
+
+
+func _update_preview() -> void:
+	var mat: ShaderMaterial = _paint_preview.material
+	mat.set_shader_parameter("base_color", build.paint_color)
+	mat.set_shader_parameter("accent_color", build.paint_accent)
+	mat.set_shader_parameter("plain", build.paint_motif == "")
+	if build.paint_motif != "":
+		mat.set_shader_parameter("mask", Motifs.texture(build.paint_motif))
+	build.tool_changed.emit(build.tool)
 
 
 func _apply_sliders() -> void:
 	build.paint_color = Color.from_hsv(_sliders.h.value, _sliders.s.value, _sliders.v.value)
 	build.paint_variance = _sliders["var"].value
-	_paint_preview.color = build.paint_color
-	build.tool_changed.emit(build.tool)
+	_update_preview()
 
 
 func _unhandled_input(event: InputEvent) -> void:

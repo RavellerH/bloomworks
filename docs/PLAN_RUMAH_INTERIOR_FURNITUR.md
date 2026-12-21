@@ -66,13 +66,13 @@ Dengan gaya pastel dan chunky kita, **model Blender buatan sendiri** (script sep
 
 ### 3.1 Cat dan motif (lanjutan dari #6)
 - ✅ Kuas cat dengan palet 12 warna.
-- 🟡 **Slider warna:** Hue, Saturasi, Brightness, plus **Variance** (setiap potongan sedikit berbeda warnanya) dan warna terakhir dipakai. *Sedang dikerjakan.*
-- ⬜ **Motif** dalam dua warna (dasar + aksen), dibuat di kode:
+- ✅ **Slider warna:** Hue, Saturasi, Brightness, plus **Variance** (setiap potongan sedikit berbeda warnanya) dan warna terakhir dipakai.
+- ✅ **Motif** dalam dua warna (dasar + aksen), dibuat di kode:
   - **Wallpaper:** ogee, belah ketupat, garis, garis putus-putus, titik, bunga kecil, kotak-kotak.
   - **Dinding:** papan kayu, plester, bata, dan half-timber.
   - **Lantai:** papan kayu (variasi per papan), herringbone, ubin besar + nat, cobble, parket.
   - **Atap:** genteng, sirap, dan seng bergelombang.
-- ⬜ **Cat per sisi dinding:** sisi dalam dan sisi luar dinding bisa berbeda (wallpaper di dalam, bata di luar).
+- ✅ **Cat per sisi dinding:** sisi dalam dan sisi luar dinding bisa berbeda (wallpaper di dalam, bata di luar).
 
 ### 3.2 Kit dinding yang lebih kaya
 - ⬜ Dinding punya **tiga zona** yang bisa dicat dan diberi motif terpisah: wainscot (bawah), wallpaper (tengah), list atas. Tinggi chair rail bisa diatur.
@@ -129,8 +129,8 @@ Gaya modelnya: bevel di setiap sudut, kaki tebal, proporsi sedikit besar, dua sa
 
 | Tahap | Isi | Ukuran |
 |---|---|---|
-| A | Slider warna + variance (sedang dikerjakan) | sedang |
-| B | Motif wallpaper, lantai, dan atap + cat per sisi dinding | besar |
+| A | Slider warna + variance ✅ | sedang |
+| B | Motif wallpaper, lantai, dan atap + cat per sisi dinding ✅ | besar |
 | C | Dinding tiga zona (wainscot, chair rail, list) + varian jendela dan pintu | besar |
 | D | Mode Dekorasi: grid halus, lantai/dinding/langit-langit, menumpuk benda | besar |
 | E | Furnitur batch 1 (15 item inti) di Blender + interaksi duduk dan tidur | besar |

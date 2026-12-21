@@ -64,22 +64,42 @@ const PAINTS := [
 
 signal paint_panel_requested
 ## Current brush: a colour plus how much each painted piece may drift from it (0..1), so a
-## room of planks or tiles never looks flat. Saved on pieces as "rrggbb" or "rrggbb:variance".
+## room of planks or tiles never looks flat, and optionally a motif drawn in an accent colour.
+## Saved on pieces as "rrggbb", "rrggbb:variance" or "rrggbb:variance:motif:accent".
 var paint_color := Color("b8a3e3")
 var paint_variance := 0.0
+var paint_motif := ""
+var paint_accent := Color("fff4e0")
 var recent_paints: Array[String] = []
+## Which face of a wall the brush is on: the back face (local −Z) can carry its own paint.
+var aimed_back := false
 
 
 func paint_value() -> String:
 	var hex := paint_color.to_html(false)
+	if paint_motif != "":
+		return "%s:%.2f:%s:%s" % [hex, paint_variance, paint_motif, paint_accent.to_html(false)]
 	return hex if paint_variance <= 0.0 else "%s:%.2f" % [hex, paint_variance]
 
 
+func set_paint(value: String) -> void:
+	var parts := value.split(":")
+	paint_color = Color(parts[0])
+	if parts.size() > 1:
+		paint_variance = parts[1].to_float()
+	if parts.size() > 3:
+		paint_motif = parts[2]
+		paint_accent = Color(parts[3])
+
+
 func paint_name() -> String:
+	var name := "#" + paint_color.to_html(false)
 	for p in PAINTS:
 		if p[1] == paint_color.to_html(false):
-			return p[0]
-	return "#" + paint_color.to_html(false)
+			name = p[0]
+	if paint_motif != "":
+		name += " " + Motifs.display_name(paint_motif)
+	return name
 
 
 static func is_tool(id: String) -> bool:
@@ -222,7 +242,7 @@ func _say_missing(cost: Dictionary) -> bool:
 func _paint_aimed(color: String) -> void:
 	var done := false
 	if aimed_object.begins_with("piece|"):
-		done = Structures.paint(aimed_object.trim_prefix("piece|"), color)
+		done = Structures.paint(aimed_object.trim_prefix("piece|"), color, aimed_back)
 	elif Factory.machines.has(aimed_cell):
 		done = Factory.paint(aimed_cell, color)
 	if done:
@@ -297,6 +317,7 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "board|"
 	elif hit.collider.has_meta("piece_key"):
 		aimed_object = "piece|" + hit.collider.get_meta("piece_key")
+		aimed_back = hit.normal.dot(hit.collider.get_parent().global_basis.z) < -0.5
 	elif hit.collider.has_meta("cell"):
 		var c: Vector2i = hit.collider.get_meta("cell")
 		aimed_cell = c
@@ -313,7 +334,10 @@ func _process(delta: float) -> void:
 	hint = _aim_hint()
 	if tool == PAINT:
 		var paintable := aimed_object.begins_with("piece|") or Factory.machines.has(aimed_cell)
-		hint = "LMB  Paint %s   ·   RMB  Clear   ·   T  Colours" % paint_name() if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
+		var face := ""
+		if aimed_object.begins_with("piece|") and Structures.is_wall(aimed_object.trim_prefix("piece|")):
+			face = " (back face)" if aimed_back else " (front face)"
+		hint = "LMB  Paint %s%s   ·   RMB  Clear   ·   T  Colours" % [paint_name(), face] if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim

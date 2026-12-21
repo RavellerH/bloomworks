@@ -122,10 +122,15 @@ func dismantle(key: String) -> bool:
 
 
 ## Paints a piece; an empty colour clears it back to its material's own colour.
-func paint(key: String, color: String) -> bool:
-	if not pieces.has(key) or pieces[key].get("paint", "") == color:
+func is_wall(key: String) -> bool:
+	return pieces.has(key) and String(pieces[key].type).begins_with("wall")
+
+
+func paint(key: String, color: String, back := false) -> bool:
+	var field := "paint_b" if back and is_wall(key) else "paint"
+	if not pieces.has(key) or pieces[key].get(field, "") == color:
 		return false
-	pieces[key].paint = color
+	pieces[key][field] = color
 	piece_changed.emit(key)
 	return true
 
@@ -201,5 +206,5 @@ func from_save(data: Dictionary) -> void:
 		remove(key)
 	for key in data.pieces:
 		var p: Dictionary = data.pieces[key]
-		pieces[key] = {"type": p.type, "material": p.material, "dir": int(p.dir), "open": bool(p.open), "paint": str(p.get("paint", ""))}
+		pieces[key] = {"type": p.type, "material": p.material, "dir": int(p.dir), "open": bool(p.open), "paint": str(p.get("paint", "")), "paint_b": str(p.get("paint_b", ""))}
 		piece_added.emit(key)
