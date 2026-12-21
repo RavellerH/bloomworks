@@ -35,6 +35,10 @@ func _ready() -> void:
 	_build_railings()
 	_build_street_furniture()
 	_build_request_board()
+	_build_plaza_strings()
+	_build_market_clutter()
+	for id in Town.BUILDINGS:
+		_dress_building(id)
 	for id in Town.NPCS:
 		var npc := NPC.new()
 		npc.id = id
@@ -343,14 +347,132 @@ func _lamp(p: Vector3) -> void:
 
 
 func _bench(p: Vector3, facing: Vector3) -> void:
-	var bench := Node3D.new()
-	bench.position = p
-	bench.rotation.y = atan2(facing.x, facing.z)
-	add_child(bench)
-	bench.add_child(Palette.box(Vector3(2.0, 0.12, 0.6), Color("c98b5a"), Vector3(0, 0.5, 0)))
-	bench.add_child(Palette.box(Vector3(2.0, 0.5, 0.1), Color("b97b4c"), Vector3(0, 0.8, -0.28)))
-	for x in [-0.85, 0.85]:
-		bench.add_child(Palette.box(Vector3(0.12, 0.5, 0.5), Color("8a5a3c"), Vector3(x, 0.25, 0)))
+	_prop("bench", p, atan2(facing.x, facing.z))
+
+
+## A Decor model as fixed town scenery: solid, lit if it has a light, but not pick-up-able.
+func _prop(type: String, p: Vector3, yaw: float, solid := true) -> Node3D:
+	var node := DecorView.build_item(type)
+	node.position = p
+	node.rotation.y = yaw
+	add_child(node)
+	var item: Dictionary = Decor.ITEMS[type]
+	if solid and item.mount == "floor":
+		var body := StaticBody3D.new()
+		body.set_meta("piece_key", "town")
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = item.size
+		shape.shape = box
+		shape.position.y = item.size.y / 2.0
+		body.add_child(shape)
+		node.add_child(body)
+	return node
+
+
+## Bunting and fairy lights strung between posts, sagging in the middle.
+func _string(a: Vector3, b: Vector3, sag: float, lights: bool) -> void:
+	var n := int(a.distance_to(b) / (0.9 if lights else 0.55))
+	var colors := [Color("ff9cc6"), Color("fff4c2"), Color("8dd8ff"), Color("c9b6ff"), Color("9fd88a")]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var along := (b - a).normalized()
+	var points: Array[Vector3] = []
+	for i in n + 1:
+		var t := float(i) / n
+		points.append(a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0))
+	for i in n:
+		var p0 := points[i]
+		var p1 := points[i + 1]
+		var cord := Palette.cyl(0.012, 0.012, p0.distance_to(p1), Color("5a3d5c"), (p0 + p1) / 2.0)
+		cord.look_at_from_position((p0 + p1) / 2.0, p1, Vector3.UP if absf((p1 - p0).normalized().y) < 0.99 else Vector3.RIGHT)
+		cord.rotate_object_local(Vector3.RIGHT, PI / 2)
+		add_child(cord)
+		if lights:
+			add_child(_sphere(0.07, colors[i % colors.size()].lightened(0.3), p0 - Vector3(0, 0.08, 0), true))
+		else:
+			st.set_color(colors[i % colors.size()])
+			var mid := (p0 + p1) / 2.0 - Vector3(0, 0.38, 0)
+			for v in [p0 + along * 0.03, mid, p1 - along * 0.03, p0 + along * 0.03, p1 - along * 0.03, mid]:
+				st.set_normal(along.cross(Vector3.UP).normalized())
+				st.add_vertex(v)
+	if not lights:
+		var flags := MeshInstance3D.new()
+		flags.mesh = st.commit()
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		flags.material_override = mat
+		add_child(flags)
+
+
+func _build_plaza_strings() -> void:
+	var f := Town.PLAZA
+	var c := [Vector3(-13, 2.9, -13), Vector3(13, 2.9, -13), Vector3(13, 2.9, 13), Vector3(-13, 2.9, 13)]
+	for i in 4:
+		_string(f + c[i], f + c[(i + 1) % 4], 0.9, i % 2 == 1)
+	for i in 2:
+		_string(f + c[i], f + Vector3(0, 4.6, 0), 0.5, true)
+		_string(f + c[i + 2], f + Vector3(0, 4.6, 0), 0.5, true)
+	add_child(Palette.cyl(0.05, 0.07, 2.5, Color("3a3058"), f + Vector3(0, 3.4, 0)))
+	add_child(_sphere(0.16, Color("fff0b3"), f + Vector3(0, 4.7, 0), true))
+	# Lights over Main Street.
+	for z in [-114.0, -126.0, -138.0]:
+		_string(Vector3(-11, 6.2, z), Vector3(11, 6.2, z), 0.7, z == -126.0)
+
+
+func _build_market_clutter() -> void:
+	var kinds := ["barrel", "crate", "sack", "crate", "barrel", "sack"]
+	for i in Town.STALLS.size():
+		var p: Vector3 = Town.STALLS[i]
+		var to_plaza := (Town.PLAZA - p)
+		to_plaza.y = 0
+		var yaw := atan2(-to_plaza.x, -to_plaza.z)
+		var basis := Basis(Vector3.UP, yaw)
+		_prop(kinds[i], p + basis * Vector3(1.45, 0, 0.3), yaw + 0.3)
+		_prop(kinds[i + 1], p + basis * Vector3(-1.45, 0, 0.5), yaw - 0.4)
+		_prop("crate", p + basis * Vector3(1.35, 0.66, 0.35), yaw + 0.1, false)
+	_prop("market_cart", Town.PLAZA + Vector3(-10.5, 0, 10.5), PI * 0.25)
+	_prop("market_cart", Town.PLAZA + Vector3(10.5, 0, -10.5), PI * 1.15)
+	for p in [Vector3(-3.2, 0, -76.2), Vector3(3.2, 0, -76.2)]:
+		_prop("barrel", p, 0.5)
+		_prop("plant", p + Vector3(0, 0.77, 0), 0.0, false)
+
+
+func _dress_building(id: String) -> void:
+	var b: Dictionary = Town.BUILDINGS[id]
+	var d: Array = Town.door(id)
+	var door: Vector3 = d[0]
+	var out: Vector3 = d[1]
+	var side := Vector3(out.z, 0, -out.x)
+	var yaw := atan2(out.x, out.z)
+	var centre := Town.center(id)
+	var along := (door - centre).dot(side)
+	var half_w: float = (b.size.x if out.z != 0 else b.size.y) * Town.TILE / 2.0
+	_prop("wall_lamp", door + side * 1.35 + out * 0.105 + Vector3(0, 2.05, 0), yaw)
+	_prop("vase" if b.name == "" else "plant", door + out * 0.45 - side * 1.3, yaw)
+	_prop("plant", door + out * 0.45 + side * 1.3, yaw)
+	if b.name != "":
+		_prop("signboard", door - side * 1.5 + out * 0.105 + Vector3(0, 2.55, 0), yaw)
+		_prop("barrel" if id == "cafe" else "crate", door + out * 0.6 - side * (half_w - 0.9 - along), yaw + 0.4)
+		if id == "guild":
+			_prop("moon_ornament", door + out * 0.105 + Vector3(0, 6.6, 0), yaw)
+		return
+	# Houses: a picket-fenced front yard with a gate at the door, a mailbox and a garden lamp.
+	var depth := 3.6
+	var base := door - side * along
+	for k in [-3.0, -1.0, 1.0, 3.0]:
+		if absf(k - along) < 1.2:
+			continue
+		_prop("fence", base + out * depth + side * k, yaw)
+	for e in [-half_w, half_w]:
+		for k in [0.95, 2.6]:
+			_prop("fence", base + side * e + out * k, yaw + PI / 2)
+	_prop("mailbox", door + out * (depth + 0.4) + side * 1.25, yaw)
+	_prop("garden_lamp", base + out * (depth - 0.4) + side * (-half_w + 0.4 if along > 0 else half_w - 0.4), yaw)
+	_prop("bench", base + out * 1.6 + side * (-half_w + 1.4 if along > 0 else half_w - 1.4), yaw + PI / 2 * (1 if along > 0 else -1))
 
 
 func _planter(p: Vector3) -> void:

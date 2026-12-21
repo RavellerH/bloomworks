@@ -617,11 +617,88 @@ def make_mailbox():
 	export("mailbox")
 
 
+def make_barrel():
+	reset()
+	c = palette()
+	iron = material("Iron", "3d3350", roughness=0.5)
+	part("Staves", lathe([(0, 0), (0.24, 0), (0.29, 0.2), (0.3, 0.38), (0.29, 0.56), (0.24, 0.76), (0, 0.76)], 20), c["wood"], smooth=False)
+	for z, r in ((0.08, 0.258), (0.68, 0.258), (0.26, 0.297), (0.5, 0.297)):
+		part("Hoop", torus(r, 0.014, 24, 6), iron, loc=(0, 0, z))
+	part("Lid", cyl(0.23, 0.23, 0.02, 20), c["dark"], loc=(0, 0, 0.75))
+	export("barrel")
+
+
+def make_crate():
+	reset()
+	c = palette()
+	slab("Box", (0.6, 0.6, 0.56), c["wood"], (0, 0, 0.3), width=0.01)
+	for sy in (-1, 1):
+		for z in (0.08, 0.52):
+			slab("Rail", (0.62, 0.03, 0.07), c["dark"], (0, sy * 0.3, z), width=0.008)
+		slab("Brace", (0.72, 0.03, 0.06), c["dark"], (0, sy * 0.305, 0.3), rot=(0, 37, 0), width=0.008)
+	for i, (x, y, m) in enumerate(((-0.12, -0.1, "pink"), (0.1, 0.05, "leaf2"), (0.0, 0.14, "gold"), (0.14, -0.14, "clay"))):
+		part("Fruit", sphere(0.075, 12), c[m], loc=(x, y, 0.6))
+	export("crate")
+
+
+def make_sack():
+	reset()
+	c = palette()
+	burlap = material("Burlap", "d9bf8c")
+	part("Sack", lathe([(0, 0), (0.18, 0.0), (0.22, 0.12), (0.2, 0.32), (0.12, 0.42), (0.06, 0.45), (0.1, 0.52), (0, 0.5)], 14), burlap, scale=(1, 0.85, 1))
+	part("Tie", torus(0.065, 0.014, 14, 6), c["dark"], loc=(0, 0, 0.45))
+	part("Stamp", cyl(0.06, 0.06, 0.01, 5), c["pink"], loc=(0, -0.19, 0.22), rot=(90, 0, 0), smooth=False)
+	export("sack")
+
+
+def make_fence():
+	reset()
+	c = palette()
+	paint = material("FenceCream", "fff4e0")
+	for x in (-0.95, 0.95):
+		slab("Post", (0.1, 0.1, 1.0), c["wood"], (x, 0, 0.5), width=0.012)
+		part("Cap", sphere(0.06, 10), c["wood"], loc=(x, 0, 1.02))
+	for z in (0.3, 0.68):
+		slab("Rail", (1.9, 0.04, 0.07), c["wood"], (0, 0.04, z), width=0.008)
+	for i in range(9):
+		x = -0.8 + i * 0.2
+		slab("Picket", (0.12, 0.025, 0.74), paint, (x, -0.0, 0.42), width=0.006)
+		part("Tip", lathe([(0, 0), (0.06, 0.0), (0, 0.07)], 4), paint, loc=(x, 0, 0.79), rot=(0, 0, 45), scale=(1, 0.2, 1), smooth=False)
+	export("fence")
+
+
+def make_market_cart():
+	reset()
+	c = palette()
+	awning = material("Awning", "ff9cc6")
+	slab("Bed", (1.6, 0.9, 0.1), c["wood"], (0, 0, 0.6), width=0.015)
+	for sy in (-1, 1):
+		slab("Side", (1.6, 0.05, 0.22), c["dark"], (0, sy * 0.45, 0.76), width=0.01)
+		part("Wheel", torus(0.34, 0.04, 24, 8), c["dark"], loc=(-0.25, sy * 0.52, 0.36), rot=(90, 0, 0))
+		part("Hub", cyl(0.07, 0.07, 0.08, 12), c["gold"], loc=(-0.25, sy * 0.48, 0.36), rot=(90, 0, 0))
+		for k in range(6):
+			a = k * math.pi / 3
+			beam("Spoke", (-0.25, sy * 0.52, 0.36), (-0.25 + math.cos(a) * 0.32, sy * 0.52, 0.36 + math.sin(a) * 0.32), 0.015, c["dark"], 6)
+	for x in (-0.75, 0.75):
+		for sy in (-1, 1):
+			part("Pole", cyl(0.03, 0.03, 1.4, 8), c["dark"], loc=(x, sy * 0.42, 0.6))
+	part("Leg", cyl(0.035, 0.035, 0.55, 8), c["dark"], loc=(0.7, 0, 0.05))
+	for sy in (-1, 1):
+		beam("Handle", (0.8, sy * 0.3, 0.62), (1.35, sy * 0.3, 0.7), 0.025, c["wood"], 8)
+	for i in range(6):
+		slab("Stripe", (0.3, 1.04, 0.04), awning if i % 2 == 0 else c["cream"], (-0.75 + i * 0.3, 0, 2.02), width=0.008)
+	goods = [c["pink"], c["gold"], c["leaf2"], c["clay"], c["lilac"]]
+	for i in range(10):
+		part("Goods", sphere(0.08, 10), goods[i % 5], loc=(-0.6 + (i % 5) * 0.28, -0.18 + 0.3 * (i // 5), 0.73))
+	export("market_cart")
+
+
 BATCH_1 = (make_table, make_chair, make_stool, make_counter, make_bookshelf, make_bed, make_rug, make_plant,
 	make_books, make_bread, make_candle, make_shelf, make_painting, make_clock, make_pendant, make_hanging_plant)
 BATCH_2 = (make_sofa, make_armchair, make_coffee_table, make_floor_lamp, make_fireplace, make_wardrobe, make_potion_shelf,
 	make_cauldron_deco, make_crystal, make_potion, make_vase, make_wall_lamp, make_mirror, make_moon_ornament,
-	make_signboard, make_flower_box, make_chandelier, make_hanging_star, make_bench, make_garden_lamp, make_mailbox)
+	make_signboard, make_flower_box, make_chandelier, make_hanging_star, make_bench, make_garden_lamp, make_mailbox,
+	make_barrel, make_crate, make_sack, make_fence, make_market_cart)
 
 
 if __name__ == "__main__":

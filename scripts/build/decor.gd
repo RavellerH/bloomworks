@@ -51,6 +51,11 @@ const ITEMS := {
 	"bench": {"name": "Garden Bench", "mount": "floor", "size": Vector3(1.5, 0.88, 0.6), "use": "sit", "seat": Vector3(0, 0.6, -0.02)},
 	"garden_lamp": {"name": "Garden Lamp", "mount": "floor", "size": Vector3(0.34, 2.3, 0.34), "light": [Vector3(0, 1.98, 0), Color("ffe2a8"), 8.0, 1.3]},
 	"mailbox": {"name": "Mailbox", "mount": "floor", "size": Vector3(0.3, 1.2, 0.46)},
+	"barrel": {"name": "Barrel", "mount": "floor", "size": Vector3(0.6, 0.77, 0.6), "top": true},
+	"crate": {"name": "Fruit Crate", "mount": "floor", "size": Vector3(0.62, 0.66, 0.62), "top": true},
+	"sack": {"name": "Flour Sack", "mount": "floor", "size": Vector3(0.44, 0.52, 0.38)},
+	"fence": {"name": "Picket Fence", "mount": "floor", "size": Vector3(2.0, 1.05, 0.12)},
+	"market_cart": {"name": "Market Cart", "mount": "floor", "size": Vector3(2.8, 2.1, 1.1)},
 }
 
 var items := {}  # id -> {type, pos: Vector3, yaw: float (radians), paint: String, parent: int}
