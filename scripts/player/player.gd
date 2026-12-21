@@ -28,6 +28,9 @@ const JUMP := 5.5
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
 const TP_DISTANCE := 4.5
+const ZOOM_MIN := 1.5
+const ZOOM_MAX := 10.0
+const ZOOM_STEP := 0.6
 const FP_LOCAL := Vector3(0.0, 0.08, -0.15)
 const FOOT_CAMERA_HEIGHT := 1.45
 const FLIGHT_CAMERA_HEIGHT := 1.17
@@ -68,6 +71,7 @@ var _skeleton: Skeleton3D
 var _hips := -1
 var _anim: AnimationPlayer
 var _hand: Node3D
+var _zoom := TP_DISTANCE
 var _cast_left := 0.0
 var _head_surfaces: Array = []  # [mesh, surface, original material override]
 var _head_mask: ShaderMaterial
@@ -254,7 +258,7 @@ func _set_fp_head_hidden(hidden: bool) -> void:
 
 func set_first_person(on: bool) -> void:
 	first_person = on
-	_arm.spring_length = 0.0 if on else TP_DISTANCE
+	_arm.spring_length = 0.0 if on else _zoom
 	# FP: keep body visible (Satisfactory-like). Place camera slightly forward/down from head pivot.
 	camera.position = FP_LOCAL if on else Vector3.ZERO
 	camera.near = 0.05
@@ -287,6 +291,8 @@ func _update_rider(delta: float) -> void:
 		var seat := BROOM_SEAT + Vector3(0.09, 0.13, 0)
 		body_position = (seat - _body.basis * hip).limit_length(0.48)
 	_body.position = _body.position.lerp(body_position, 1.0 - exp(-14.0 * delta))
+	if not first_person:
+		_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
 	var camera_height := FLIGHT_CAMERA_HEIGHT if flying else FOOT_CAMERA_HEIGHT
 	_yaw.position.y = lerpf(_yaw.position.y, camera_height, 1.0 - exp(-9.0 * delta))
 
@@ -339,6 +345,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw.rotate_y(-event.relative.x * MOUSE_SENS)
 		_pitch.rotation.x = clampf(_pitch.rotation.x - event.relative.y * MOUSE_SENS, -1.4, 1.2)
+	elif event is InputEventMouseButton and event.pressed and not first_person and not event.shift_pressed \
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_zoom = clampf(_zoom + (ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -ZOOM_STEP), ZOOM_MIN, ZOOM_MAX)
 	elif event.is_action_pressed("toggle_view"):
 		set_first_person(not first_person)
 	elif event.is_action_pressed("toggle_broom"):
