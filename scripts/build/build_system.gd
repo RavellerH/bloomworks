@@ -127,10 +127,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact()
 
 
-## Machines and foundations need an authored flat build surface (meadow/lane/town tiers).
-## Blocks and other pieces go anywhere, hills included.
+## Machines need an authored flat build surface (meadow/lane/town tiers).
+## Foundations, blocks and other pieces go anywhere, hills included.
 static func needs_flat(id: String) -> bool:
-	return Factory.MACHINES.has(id) or id == "foundation"
+	return Factory.MACHINES.has(id)
 
 
 static func is_flat(p: Vector3) -> bool:

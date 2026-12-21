@@ -25,7 +25,8 @@ func _init() -> void:
 	_check(s.target("wall", Vector3(7.9, 3.5, 2.0)) == "edge|2|1|0|1", "east side on the second storey")
 
 	# Placement rules.
-	_check(not s.can_place("foundation", "tile|0|1|0"), "foundations only at level 0")
+	_check(s.can_place("foundation", "tile|0|1|0"), "foundations stack above ground level")
+	_check(s.target("foundation_thick", Vector3(5.0, 2.2, 1.0)) == "tile|1|1|0", "foundation on a hill tops out on the storey above the ground")
 	_check(not s.can_place("floor", "tile|0|0|0"), "floors only above level 0")
 	_check(not s.can_place("wall", "tile|0|0|0"), "walls only go on edges")
 

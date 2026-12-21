@@ -28,7 +28,9 @@ const MATERIALS := {
 ## Build/customization pieces are free by design (see MASTER_PLAN: build bebas, craft/factory ber-cost).
 ## `cost` is kept for legacy/display reference but not charged.
 const PIECES := {
-	"foundation": {"name": "Foundation", "slot": "tile", "cost": 0},
+	"foundation_thin": {"name": "Thin Foundation 0.5 m", "slot": "tile", "cost": 0, "thickness": 0.5},
+	"foundation": {"name": "Foundation 1 m", "slot": "tile", "cost": 0, "thickness": 1.0},
+	"foundation_thick": {"name": "Thick Foundation 2 m", "slot": "tile", "cost": 0, "thickness": 2.0},
 	"floor": {"name": "Floor", "slot": "tile", "cost": 0},
 	"wall": {"name": "Wall", "slot": "edge", "cost": 0},
 	"wall_window": {"name": "Window Wall", "slot": "edge", "cost": 0},
@@ -45,6 +47,10 @@ const PIECES := {
 var pieces: Dictionary = {}  # slot key -> {type, material, dir, open}
 
 
+static func is_foundation(type: String) -> bool:
+	return PIECES.has(type) and PIECES[type].has("thickness")
+
+
 func cost(type: String, material: String) -> Dictionary:
 	return {MATERIALS[material].item: PIECES[type].cost}
 
@@ -58,7 +64,14 @@ func target(type: String, p: Vector3) -> String:
 		"block":
 			return "block|%d|%d|%d" % [floori(p.x / BLOCK), maxi(floori(p.y / BLOCK), 0), floori(p.z / BLOCK)]
 		"tile":
-			var level := 0 if type == "foundation" else maxi(roundi(p.y / STOREY), 1)
+			if not is_foundation(type):
+				return "tile|%d|%d|%d" % [tx, maxi(roundi(p.y / STOREY), 1), tz]
+			# Foundations go anywhere: their top sits on the storey line at or just above the
+			# ground (so walls and floors above stay on the grid), and aiming at a foundation's
+			# top stacks the next one on it, for factories that tower up.
+			var level := maxi(ceili((p.y - 0.5) / STOREY), 0)
+			while pieces.has("tile|%d|%d|%d" % [tx, level, tz]):
+				level += 1
 			return "tile|%d|%d|%d" % [tx, level, tz]
 		"fill":
 			return "fill|%d|%d|%d" % [tx, maxi(floori(p.y / STOREY), 0), tz]
@@ -75,9 +88,9 @@ func can_place(type: String, key: String) -> bool:
 	if pieces.has(key) or PIECES[type].slot != key.get_slice("|", 0):
 		return false
 	var level := key.get_slice("|", 2).to_int()
+	if is_foundation(type):
+		return level >= 0
 	match type:
-		"foundation":
-			return level == 0
 		"floor", "roof":
 			return level >= 1
 	return true

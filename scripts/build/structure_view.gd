@@ -53,8 +53,10 @@ static func build_piece(type: String, material: String, key := "") -> Node3D:
 		"block_stairs":
 			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, _block_material(material, block_color))
 			_box(root, Vector3(B / 2, B / 2, B), Vector3(B / 4, B * 0.75, 0), block_color, key, 1.0, _block_material(material, block_color))
-		"foundation":
-			_box(root, Vector3(T, 0.4, T), Vector3(0, -0.17, 0), c.floor, key)
+		"foundation_thin", "foundation", "foundation_thick":
+			var thick: float = Structures.PIECES[type].thickness
+			_box(root, Vector3(T, thick, T), Vector3(0, 0.03 - thick / 2.0, 0), c.floor, key)
+			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
 		"floor":
 			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key)
 		"wall":
