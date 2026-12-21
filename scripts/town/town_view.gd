@@ -451,12 +451,13 @@ func _mound(p: Vector3, a: float) -> void:
 
 
 ## A cherry tree: leaning trunk, a few limbs and a cloud of blossom, with fallen petals below.
-func _sakura(p: Vector3, index: int) -> void:
+func _sakura(p: Vector3, index: int, size := 1.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 300 + index
 	var tree := Node3D.new()
 	tree.position = p
 	tree.rotation.y = rng.randf() * TAU
+	tree.scale = Vector3.ONE * size
 	add_child(tree)
 	var bark := Color("6b4a3a")
 	var trunk := Palette.cyl(0.13, 0.26, 2.6, bark, Vector3(0, 1.25, 0))
@@ -1057,7 +1058,8 @@ func _build_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = TREE_SEED
 	var trees: Array[Transform3D] = []
-	while trees.size() < 32:
+	var planted := 0
+	while planted < 32:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(34.0, 72.0)
 		var p := Town.PLAZA + Vector3(cos(a) * r, 0, sin(a) * r)
@@ -1067,6 +1069,10 @@ func _build_trees() -> void:
 		if p.y < Island.SEA_LEVEL + 0.5:
 			continue
 		var s := rng.randf_range(0.64, 0.92)
+		planted += 1
+		if rng.randf() < 0.4:
+			_sakura(p, 50 + planted, s * 1.5)
+			continue
 		trees.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * s), p))
 	FOREST.plant(self, trees)
 

@@ -22,7 +22,7 @@ Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push
 3. ✅ Air mancur (silinder polos) → air mancur batu berukir + air animasi.
 4. ⬜ Meja/payung kafe, papan request, pot bunga plaza.
 5. ⬜ Mesin pabrik: cek ulang skala/detail (gatherer, cauldron, chest, ribbon).
-6. ⬜ Pohon kota → pohon sakura/bunga sesuai concept art.
+6. ✅ Pohon kota: ±40% jadi sakura (lebih besar), sisanya pohon hijau.
 
 ## C. Performa (tanpa menurunkan visual/UX, tanpa mengganggu simulasi pabrik)
 Prinsip: simulasi `Factory` tetap jalan penuh; yang dioptimasi hanya render.
