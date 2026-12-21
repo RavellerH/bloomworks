@@ -12,6 +12,7 @@ const CARGO_MESH := preload("res://scripts/factory/cargo_mesh.gd")
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _labels: Dictionary = {}         # Vector2i -> Label3D
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
+var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
 
 
 func _ready() -> void:
@@ -85,6 +86,18 @@ static func _variant_of(base: String, type: String) -> Node3D:
 			orb.position = Vector3(x, 0.72, -0.45)
 			root.add_child(orb)
 	return root
+
+
+static func _broom() -> Node3D:
+	var broom := Node3D.new()
+	var stick := _cyl(0.03, 0.03, 1.5, Color("8a5a3a"), Vector3.ZERO)
+	stick.rotation.z = PI / 2.0
+	broom.add_child(stick)
+	var bristles := _cyl(0.05, 0.16, 0.45, Color("e8c060"), Vector3(-0.85, 0, 0))
+	bristles.rotation.z = -PI / 2.0
+	broom.add_child(bristles)
+	broom.add_child(_sphere(0.16, Color("c9a0ff"), Vector3(0.1, -0.2, 0)))
+	return broom
 
 
 static func _mesh(mesh: Mesh, color: Color, pos: Vector3 = Vector3.ZERO, glow: bool = false) -> MeshInstance3D:
@@ -281,6 +294,18 @@ static func _procedural_mesh(type: String) -> Node3D:
 			eye.scale = Vector3(0.8, 1.3, 0.8)
 			root.add_child(_spin(_bob(eye)))
 			root.add_child(_spin(_torus(0.28, 0.035, Color("fff5cf"), Vector3(0, 0.5, 0), true)))
+		"broom_post":
+			root.add_child(_cyl(0.6, 0.7, 0.3, stone, Vector3(0, 0.15, 0)))
+			root.add_child(_cyl(0.09, 0.11, 2.2, wood, Vector3(0, 1.4, 0)))
+			root.add_child(_box(Vector3(1.2, 0.08, 0.8), wood, Vector3(0, 2.2, 0)))
+			var roof := _cyl(0.0, 0.85, 0.5, Color("b5654f"), Vector3(0, 2.55, 0))
+			roof.scale = Vector3(1, 1, 0.7)
+			root.add_child(roof)
+			root.add_child(_box(Vector3(0.7, 0.45, 0.5), Color("c98b5a"), Vector3(0.35, 0.55, 0.35)))
+			root.add_child(_bob(_sphere(0.1, Color("ffe08a"), Vector3(0, 2.0, 0.45), true)))
+			var rest := _broom()
+			rest.position = Vector3(-0.3, 2.32, 0)
+			root.add_child(rest)
 		"ribbon_lift":
 			root.add_child(_box(Vector3(1.4, 0.1, 1.4), stone, Vector3(0, 0.05, 0)))
 			root.add_child(_box(Vector3(1.3, 0.08, 1.3), stone, Vector3(0, 3.0, 0)))
@@ -506,6 +531,33 @@ static func _tint(node: Node3D, color: Color) -> void:
 			mi.set_surface_override_material(i, mat)
 
 
+## Brooms in flight follow an arc between their posts.
+func _fly_brooms() -> void:
+	for cell in _brooms.keys():
+		if not Factory.machines.has(cell) or float(Factory.machines[cell].get("trip", -1.0)) < 0.0:
+			_brooms[cell].queue_free()
+			_brooms.erase(cell)
+	for cell: Vector2i in Factory.machines:
+		var m: Dictionary = Factory.machines[cell]
+		if float(m.get("trip", -1.0)) < 0.0:
+			continue
+		var dest := Factory.link_of(cell)
+		if dest == cell:
+			continue
+		if not _brooms.has(cell):
+			var broom := _broom()
+			broom.scale = Vector3.ONE * 2.4
+			add_child(broom)
+			_brooms[cell] = broom
+		var a := Factory.cell_to_world(cell) + Vector3.UP * (float(m.h) + 2.4)
+		var b := Factory.cell_to_world(dest) + Vector3.UP * (Factory.height_of(dest) + 2.4)
+		var k: float = clampf(m.trip, 0.0, 1.0)
+		var p := a.lerp(b, k) + Vector3.UP * sin(PI * k) * clampf(a.distance_to(b) * 0.15, 6.0, 40.0)
+		var node: Node3D = _brooms[cell]
+		node.position = p
+		node.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
+
+
 func _on_removed(cell: Vector2i) -> void:
 	_labels.erase(cell)
 	if _machine_nodes.has(cell):
@@ -515,6 +567,7 @@ func _on_removed(cell: Vector2i) -> void:
 
 func _process(delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
+	_fly_brooms()
 	for cell in _labels:
 		if not Factory.machines.has(cell):
 			continue

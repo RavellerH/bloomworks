@@ -135,6 +135,7 @@ const MACHINES := {
 	"ribbon_mk6": {"name": "Tempest Ribbon Mk6", "category": "logistics", "cost": {"aether_dust": 1, "plank": 2, "moon_glass": 2}, "speed": 9.0, "color": Color("ffe8f4"), "collider": 0.5},
 	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
 	"ribbon_sorter": {"name": "Smart Splitter", "category": "logistics", "cost": {"moonpetal": 6, "wood": 4, "quartz": 2}, "speed": 1.5, "sorts": true, "color": Color("c9b6ff"), "collider": 0.55, "label_y": 1.1},
+	"broom_post": {"name": "Broom Post", "category": "logistics", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "capacity": 60, "courier": true, "color": Color("e8c9a0"), "collider": 2.4, "label_y": 2.9},
 	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
 	# --- processing ---
@@ -168,6 +169,10 @@ const FILTER_OVERFLOW := "overflow"
 
 ## A chest hands one item to the machine it faces this often (seconds).
 const UNLOAD_TIME := 0.5
+## Broom couriers: items per flight, flying speed (m/s) and the shortest flight (s).
+const BROOM_LOAD := 20
+const BROOM_SPEED := 14.0
+const BROOM_MIN_TIME := 3.0
 
 const STARTING_ITEMS := {"moonpetal": 12, "wood": 24, "stone": 16}
 const SAVE_VERSION := 3
@@ -260,6 +265,11 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 	if MACHINES[type].has("capacity"):
 		machines[cell]["contents"] = {}
 		machines[cell]["out_filter"] = FILTER_ANY
+	if MACHINES[type].has("courier"):
+		machines[cell]["link"] = []
+		machines[cell]["trip"] = -1.0
+		machines[cell]["cargo"] = {}
+		machines[cell]["out_filter"] = FILTER_NONE
 	machine_added.emit(cell)
 	return true
 
@@ -331,6 +341,62 @@ func set_out_filter(cell: Vector2i, value: String) -> bool:
 		return false
 	machines[cell].out_filter = value
 	return true
+
+
+## Sends a Broom Post's flights to another post; Vector2i(-9999, -9999) (or itself) unlinks it.
+func set_link(cell: Vector2i, target: Vector2i) -> bool:
+	if not machines.has(cell) or not machines[cell].has("link"):
+		return false
+	if target == cell or not machines.has(target):
+		machines[cell].link = []
+		return true
+	if not machines[target].has("link"):
+		return false
+	machines[cell].link = [target.x, target.y]
+	return true
+
+
+func link_of(cell: Vector2i) -> Vector2i:
+	var l: Array = machines[cell].get("link", [])
+	return Vector2i(int(l[0]), int(l[1])) if l.size() == 2 else cell
+
+
+func flight_time(from: Vector2i, to: Vector2i) -> float:
+	return maxf(cell_to_world(from).distance_to(cell_to_world(to)) / BROOM_SPEED, BROOM_MIN_TIME)
+
+
+func _fly(cell: Vector2i, m: Dictionary, delta: float) -> void:
+	var dest := link_of(cell)
+	if dest == cell or not machines.has(dest):
+		if not m.cargo.is_empty():
+			for id in m.cargo:
+				_store(cell, id, int(m.cargo[id]))
+			m.cargo = {}
+		m.trip = -1.0
+		return
+	if m.trip < 0.0:
+		var n := mini(BROOM_LOAD, int(MACHINES[machines[dest].type].capacity) - held(dest))
+		for id in m.contents.keys():
+			if n <= 0:
+				break
+			var k := mini(n, int(m.contents[id]))
+			m.cargo[id] = int(m.cargo.get(id, 0)) + k
+			_store(cell, id, -k)
+			n -= k
+		if not m.cargo.is_empty():
+			m.trip = 0.0
+		return
+	m.trip = float(m.trip) + delta / flight_time(cell, dest)
+	if m.trip < 1.0:
+		return
+	for id in m.cargo.keys():
+		var k := mini(int(m.cargo[id]), int(MACHINES[machines[dest].type].capacity) - held(dest))
+		if k > 0:
+			_store(dest, id, k)
+			m.cargo[id] = int(m.cargo[id]) - k
+		if int(m.cargo[id]) <= 0:
+			m.cargo.erase(id)
+	m.trip = -1.0 if m.cargo.is_empty() else 1.0
 
 
 func _store(cell: Vector2i, id: String, n: int) -> void:
@@ -428,6 +494,8 @@ func dismantle(cell: Vector2i) -> bool:
 	var back: Dictionary = {} if creative else MACHINES[m.type].cost.duplicate()
 	for id in m.get("contents", {}):
 		back[id] = back.get(id, 0) + int(m.contents[id])
+	for id in m.get("cargo", {}):
+		back[id] = back.get(id, 0) + int(m.cargo[id])
 	for id in m.get("in_items", {}):
 		back[id] = back.get(id, 0) + int(m.in_items[id])
 	var item_held: String = m.get("item", "")
@@ -529,6 +597,14 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 				contents[id] = int(m.contents[id])
 		m["contents"] = contents
 		m["out_filter"] = str(m.get("out_filter", FILTER_ANY))
+	if MACHINES[m.type].has("courier"):
+		var link: Array = m.get("link", [])
+		m["link"] = [int(link[0]), int(link[1])] if link.size() == 2 else []
+		m["trip"] = float(m.get("trip", -1.0))
+		var cargo := {}
+		for id in m.get("cargo", {}):
+			cargo[id] = int(m.cargo[id])
+		m["cargo"] = cargo
 	if MACHINES[m.type].has("sorts"):
 		var filters: Array = m.get("filters", [])
 		m["filters"] = [str(filters[0]), str(filters[1]), str(filters[2])] if filters.size() == 3 else [FILTER_ANY, FILTER_ANY, FILTER_ANY]
@@ -584,6 +660,8 @@ func step(delta: float) -> void:
 			_step_processor(cell, m, delta)
 		elif def.has("capacity"):
 			_unload(cell, m, delta)
+			if def.has("courier"):
+				_fly(cell, m, delta)
 
 
 func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:

@@ -306,6 +306,30 @@ func _init() -> void:
 	moved.dismantle(Vector2i(0, 0))
 	_check(moved.totals.get("wood", 0) == 3, "dismantling a chest empties it into the bag")
 
+	# --- broom posts fly a chest's worth of items across the island ---
+	var air = _new_sim()
+	var a := Vector2i(0, 0)
+	var b := Vector2i(100, 0)
+	air.place("broom_post", a, 1)
+	air.place("broom_post", b, 1)
+	_check(air.set_link(a, b), "link posts")
+	for i in 25:
+		air.accept(a, "wood", Vector2i(-1, 0))
+	_check(air.link_of(a) == b, "link reads back")
+	air.step(0.1)
+	_check(air.machines[a].trip >= 0.0 and air.machines[a].cargo.get("wood", 0) == 20, "broom takes a load of 20")
+	for i in 40:
+		air.step(1.0)
+	_check(air.machines[b].contents.get("wood", 0) == 25, "both flights arrive at the far post")
+	air.set_out_filter(b, "any")
+	air.place("chest", Vector2i(101, 0), 1)
+	for i in 40:
+		air.step(1.0)
+	_check(air.machines[Vector2i(101, 0)].contents.get("wood", 0) == 25, "far post unloads onto what it faces")
+	var air2 = _new_sim()
+	air2.from_save(JSON.parse_string(JSON.stringify(air.to_save())))
+	_check(air2.link_of(a) == b, "link survives save")
+
 	# --- save/load round-trip through JSON, including buffer + active recipe ---
 	var buffer_sim = _new_sim()
 	buffer_sim.place("alchemy_table", Vector2i(0, 0), 1)

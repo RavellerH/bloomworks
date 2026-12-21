@@ -8,6 +8,9 @@ var _bag := VBoxContainer.new()
 var _chest_title := Label.new()
 var _out := OptionButton.new()
 var _out_ids: Array[String] = []
+var _fly_row := HBoxContainer.new()
+var _dest := OptionButton.new()
+var _dest_cells: Array[Vector2i] = []
 var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
 
 
@@ -53,6 +56,14 @@ func _ready() -> void:
 	_out.item_selected.connect(func(i: int): Factory.set_out_filter(_cell, _out_ids[i]))
 	row.add_child(_out)
 	fields.add_child(row)
+	var fly_label := Label.new()
+	fly_label.text = "Broom flies to"
+	fly_label.custom_minimum_size.x = 170
+	_fly_row.add_child(fly_label)
+	_dest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dest.item_selected.connect(func(i: int): Factory.set_link(_cell, _dest_cells[i]))
+	_fly_row.add_child(_dest)
+	fields.add_child(_fly_row)
 	Factory.storage_changed.connect(func(_t): if visible: _fill())
 	Factory.machine_removed.connect(func(cell: Vector2i): if visible and cell == _cell: hide())
 	visibility_changed.connect(_restore_mouse)
@@ -74,6 +85,20 @@ func open_for(cell: Vector2i) -> void:
 		_out_ids.append(id)
 		_out.add_item("Only %s" % Factory.ITEMS[id].name)
 	_out.select(maxi(_out_ids.find(Factory.machines[cell].out_filter), 0))
+	_fly_row.visible = Factory.machines[cell].has("link")
+	if _fly_row.visible:
+		_dest.clear()
+		_dest_cells.assign([cell])
+		_dest.add_item("Nowhere (keep items here)")
+		var here := Factory.cell_to_world(cell)
+		for other: Vector2i in Factory.machines:
+			if other == cell or not Factory.machines[other].has("link"):
+				continue
+			var there := Factory.cell_to_world(other)
+			var biome := Biomes.dominant(there.x, there.z)
+			_dest_cells.append(other)
+			_dest.add_item("Post in %s · %d m · %.0f s" % [biome.capitalize() if biome != "" else "Countryside", int(here.distance_to(there)), Factory.flight_time(cell, other)])
+		_dest.select(maxi(_dest_cells.find(Factory.link_of(cell)), 0))
 	_fill()
 	_previous_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
