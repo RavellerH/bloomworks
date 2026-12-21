@@ -1,7 +1,7 @@
 class_name Landmarks
 extends Node3D
 ## Big set pieces that mark each biome from afar: the smoking Ember Crater, the Elder Tree, the
-## Azure Coast lighthouse, the bamboo shrine gate and the Skyreach Ruins.
+## Azure Coast lighthouse, the bamboo shrine gate and the old sanctum ruins in Mossveil.
 
 const CRATER := Vector2(-255, -265)
 

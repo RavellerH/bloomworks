@@ -11,9 +11,8 @@ enum Tex { ROCK, GRASS, PATH, SNOW, SAND, SANDSTONE, ASH, MUD, MOSS, BLOSSOM, LA
 const LIST := {
 	"frost": {"name": "Frostpeak Summit", "center": Vector2(-20, -350), "radius": 207.4, "map": Color("eef4ff"), "ground": Tex.SNOW, "cliff": Tex.ROCK},
 	"ember": {"name": "Ember Crater", "center": Vector2(-255, -265), "radius": 140.3, "map": Color("8a4a3c"), "ground": Tex.ASH, "cliff": Tex.ROCK},
-	"ruins": {"name": "Skyreach Ruins", "center": Vector2(270, -255), "radius": 134.2, "map": Color("d9cfa8"), "ground": Tex.GRASS, "cliff": Tex.ROCK},
 	"grove": {"name": "Moonlight Grove", "center": Vector2(-255, -125), "radius": 115.9, "map": Color("9a7fe0"), "ground": Tex.GLOAM, "cliff": Tex.ROCK},
-	"elder": {"name": "Elderwood Forest", "center": Vector2(305, -50), "radius": 134.2, "map": Color("3f8a4a"), "ground": Tex.MOSS, "cliff": Tex.ROCK},
+	"elder": {"name": "Mossveil Sanctum", "center": Vector2(285, -150), "radius": 210.0, "map": Color("3f8a4a"), "ground": Tex.MOSS, "cliff": Tex.ROCK},
 	"desert": {"name": "Sunspire Desert", "center": Vector2(-290, 20), "radius": 152.5, "map": Color("e8b070"), "ground": Tex.SAND, "cliff": Tex.SANDSTONE},
 	"lake": {"name": "Starfall Lake", "center": Vector2(-110, 25), "radius": 70.0, "map": Color("5fb0e0"), "ground": Tex.GRASS, "cliff": Tex.ROCK},
 	"fields": {"name": "Blooming Fields", "center": Vector2(270, 85), "radius": 140.3, "map": Color("ffb7d5"), "ground": Tex.BLOSSOM, "cliff": Tex.ROCK},
@@ -22,12 +21,14 @@ const LIST := {
 	"bamboo": {"name": "Verdant Bamboo", "center": Vector2(235, 245), "radius": 134.2, "map": Color("8fd06a"), "ground": Tex.MOSS, "cliff": Tex.ROCK},
 }
 ## Rivers as polylines: from the snowfields down to the lake, the lake out to the marsh, and an
-## eastern one through Elderwood to the sea.
+## eastern one through Mossveil to the sea.
 const RIVERS := [
 	[Vector2(-40, -240), Vector2(-78, -180), Vector2(-92, -110), Vector2(-100, -50), Vector2(-105, -25)],
 	[Vector2(-80, 85), Vector2(-55, 140), Vector2(-25, 195), Vector2(-15, 240)],
 	[Vector2(60, -265), Vector2(130, -215), Vector2(200, -150), Vector2(255, -95), Vector2(320, -40), Vector2(380, 10), Vector2(440, 30)],
 ]
+## The terraced old sanctum in the north of Mossveil, below the sky islands.
+const SANCTUM_RUINS := Vector2(270, -255)
 const RIVER_BED := -2.6
 const RIVER_WIDTH := 4.5
 
@@ -111,12 +112,12 @@ static func _height(id: String, x: float, z: float) -> float:
 			cone -= pow(1.0 - minf(d / 24.0, 1.0), 2.0) * 38.0
 			var channel := 2.5 if _lava(x, z) else 0.0
 			return cone + _detail.get_noise_2d(x, z) * 5.0 - channel
-		"ruins":
-			return _terrace(24.0 + hills * 6.0, 6.0)
 		"grove":
 			return 9.0 + hills * 7.0
 		"elder":
-			return 10.0 + hills * 9.0
+			var forest := 10.0 + hills * 9.0
+			var plateau := _terrace(24.0 + hills * 6.0, 6.0)
+			return lerpf(forest, plateau, smoothstep(115.0, 55.0, Vector2(x, z).distance_to(SANCTUM_RUINS)))
 		"desert":
 			var m := _mesa.get_noise_2d(x, z)
 			var mesa := smoothstep(0.18, 0.24, m) * 16.0 + smoothstep(0.4, 0.45, m) * 10.0

@@ -61,3 +61,11 @@ Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
 8. ✅ Landmark: asap Ember Crater, Elder Tree raksasa, mercusuar Azure Coast (sinar berputar malam), gerbang kuil bambu, reruntuhan Skyreach.
 9. ✅ Waystone (logistik): E → pilih waystone lain → pemain teleport. Barang tetap lewat Broom Post.
 10. ⬜ Puzzle / hidden gems di setiap bioma yang membuka potongan cerita misteri (ide user 2026-12-22).
+
+## Mossveil Sanctum (gabungan Elderwood + Skyreach, timur laut) — ide user 2026-12-22
+Hutan purba yang menelan reruntuhan sanctum tua di bawah sky island. Gaya kita sendiri (kartun Bloomworks).
+1. ✅ Data bioma digabung (pusat 285,−150, r 210; dataran berteras di reruntuhan), bake ulang terrain, pohon kanopi besar, cemara tinggi, birch daun emas, pakis.
+2. ⬜ Lengkung batu gotik tertutup tanaman rambat + patung penjaga hewan (rubah/burung hantu bulan).
+3. ⬜ Gerbang taman besi + sepasang patung penyihir + manor tua.
+4. ⬜ Cahaya lokal: berkas sinar menembus kanopi, kabut tipis, nuansa lebih hijau-gelap.
+5. ⬜ Bahan khas baru (mis. Mossstone, Glimmer Fern) + hidden gems untuk tahap 10.

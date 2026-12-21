@@ -26,6 +26,10 @@ const KINDS := {
 	"cactus": [300.0, 40.0, true, 0.0, false, false],
 	"deadtree": [350.0, 50.0, true, 0.0, true, false],
 	"reeds": [110.0, 25.0, false, 0.1, true, true],
+	"bigoak": [520.0, 60.0, true, 0.003, false, false],
+	"cypress": [480.0, 60.0, true, 0.004, true, false],
+	"birch": [450.0, 60.0, true, 0.004, false, false],
+	"fern": [110.0, 25.0, false, 0.12, true, true],
 }
 ## Signature plants per biome: [kind, chance per try, may grow on barren ground].
 const FLORA := {
@@ -36,6 +40,7 @@ const FLORA := {
 	"fields": ["sakura", 0.15, false],
 	"marsh": ["deadtree", 0.06, false],
 	"ember": ["deadtree", 0.05, true],
+	"elder": [["bigoak", "bigoak", "cypress", "birch"], 0.75, false],
 }
 const GLOW := {"glowtree": 0.3}
 
@@ -63,6 +68,10 @@ func _ready() -> void:
 	_meshes.cactus = _cactus_mesh()
 	_meshes.deadtree = _dead_tree_mesh()
 	_meshes.reeds = _reeds_mesh()
+	_meshes.bigoak = _canopy_tree_mesh(Color("6b4630"), 6.0, 11, 1.7)
+	_meshes.cypress = _cypress_mesh()
+	_meshes.birch = _birch_mesh()
+	_meshes.fern = _fern_mesh()
 	var materials := {}
 	for kind in KINDS:
 		var k: Array = KINDS[kind]
@@ -233,12 +242,20 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 					var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * 1.6
 					var g := rng.randf_range(0.85, 1.1)
 					out.reeds.append([_xform(rng, q, Island.height(q.x, q.y), rng.randf_range(0.8, 1.3)), Color(g, g, g)])
+		if biome == "elder":
+			for j in rng.randi_range(2, 5):
+				var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * 3.0
+				var fy := _ground(q, 0.6)
+				if not is_nan(fy):
+					var g := rng.randf_range(0.85, 1.15)
+					out.fern.append([_xform(rng, q, fy, rng.randf_range(0.8, 1.5)), Color(g * 0.95, g, g * 0.8)])
 		if not FLORA.has(biome) or rng.randf() > FLORA[biome][1]:
 			continue
 		var y := _ground(p, 0.7, FLORA[biome][2])
 		if is_nan(y) or (biome == "frost" and y > 105.0):
 			continue
-		var kind: String = FLORA[biome][0]
+		var kinds = FLORA[biome][0]
+		var kind: String = kinds[rng.randi() % kinds.size()] if kinds is Array else kinds
 		var tint := Color(1, 1, 1)
 		match kind:
 			"glowtree":
@@ -249,6 +266,12 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 				tint = [Color("ff9cc6"), Color("ffd56b"), Color("ffffff")][rng.randi() % 3]
 			"deadtree":
 				tint = Color(0.55, 0.5, 0.5) if biome == "ember" else Color(1, 1, 1)
+			"bigoak":
+				tint = [Color("2a5e22"), Color("356b26"), Color("427a2a"), Color("24521f")][rng.randi() % 4]
+			"birch":
+				tint = [Color("c08a10"), Color("b07a0c"), Color("5f8a22"), Color("d09a18")][rng.randi() % 4]
+			"cypress":
+				tint = Color(rng.randf_range(0.7, 0.85), rng.randf_range(0.8, 0.95), rng.randf_range(0.65, 0.8))
 		out[kind].append([_xform(rng, p, y - 0.1, rng.randf_range(0.8, 1.3)), tint])
 	for id in Town.BUILDINGS:
 		var bd: Dictionary = Town.BUILDINGS[id]
@@ -506,6 +529,62 @@ func _canopy_tree_mesh(bark: Color, height: float, puffs: int, size: float) -> A
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.3, 1.5) * size
 		_blob(st, top + Vector3(cos(a) * d, rng.randf_range(0.3, 1.2), sin(a) * d), rng.randf_range(0.8, 1.25) * size, Color(1, 1, 1, 0), 0.25, Color(-1, 0, 0), Vector3.ONE, Vector2i(7, 4))
+	return st.commit()
+
+
+## A tall, narrow column of dark leaves, lighter toward the sun.
+func _cypress_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tube(st, Vector3.ZERO, Vector3(0, 1.6, 0), 0.22, 0.16, Color("4a3a2e"), Color("5a4a3a"))
+	for i in 14:
+		var t := i / 13.0
+		var r := lerpf(1.2, 0.3, t * t)
+		_blob(st, Vector3(sin(i * 2.1) * 0.25 * (1.0 - t), 1.5 + i * 0.6, cos(i * 2.1) * 0.25 * (1.0 - t)), r, Color("1f4a26"), 0.5, Color("5f9a3a"), Vector3(1.0, 1.3, 1.0), Vector2i(8, 5))
+	return st.commit()
+
+
+## A white, dark-flecked trunk under a crown of leaves that take the instance colour.
+func _birch_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var pts := [Vector3.ZERO, Vector3(0.15, 2.0, 0.05), Vector3(-0.1, 4.0, 0.12), Vector3(0.2, 6.2, -0.05)]
+	for k in 3:
+		_tube(st, pts[k], pts[k + 1], 0.2 - k * 0.04, 0.16 - k * 0.04, Color("ece8df"), Color("d8d2c8"), 7)
+		_tube(st, pts[k].lerp(pts[k + 1], 0.5), pts[k].lerp(pts[k + 1], 0.56), 0.2 - k * 0.04 + 0.01, 0.2 - k * 0.04 + 0.01, Color("3a3430"), Color("3a3430"), 7)
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.5
+		_tube(st, pts[2], pts[2] + Vector3(cos(a) * 1.3, 1.4, sin(a) * 1.3), 0.07, 0.03, Color("e4dfd5"), Color("e4dfd5"), 5)
+	for i in 9:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(0.3, 1.6)
+		_blob(st, Vector3(cos(a) * d, rng.randf_range(5.0, 7.2), sin(a) * d), rng.randf_range(0.7, 1.05), Color(1, 1, 1, 0), 0.3, Color(-1, 0, 0), Vector3.ONE, Vector2i(7, 4))
+	return st.commit()
+
+
+## A low clump of arching fern fronds.
+func _fern_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 9:
+		var a := TAU * i / 9.0 + (i % 2) * 0.2
+		var dir := Vector3(cos(a), 0, sin(a))
+		var side := dir.cross(Vector3.UP)
+		var prev := Vector3(0, 0.05, 0)
+		for k in 5:
+			var t := (k + 1) / 5.0
+			var at := dir * t * 0.9 + Vector3(0, sin(t * PI * 0.8) * 0.55, 0)
+			var w := 0.16 * (1.0 - t * 0.7)
+			var c0 := Color("3f7a2e").lerp(Color("8fc24a"), t - 0.2)
+			var c1 := Color("3f7a2e").lerp(Color("8fc24a"), t)
+			for quad in [[prev - side * w, prev + side * w, at + side * w * 0.8], [prev - side * w, at + side * w * 0.8, at - side * w * 0.8]]:
+				for v in quad:
+					st.set_color(c0 if v.distance_to(prev) < v.distance_to(at) else c1)
+					st.set_normal(Vector3.UP)
+					st.add_vertex(v)
+			prev = at
 	return st.commit()
 
 
