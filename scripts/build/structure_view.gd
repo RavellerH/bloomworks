@@ -128,6 +128,23 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 				var long := Vector3(T + 0.2, 0.5, 0.2) if d.y != 0 else Vector3(0.2, 0.5, T + 0.2)
 				_box(root, long, Vector3(d.x * T / 2, 0.45, d.y * T / 2), c.wall, key, 1.0, parapet)
 				_box(root, long + Vector3(0.08, -0.4, 0.08), Vector3(d.x * T / 2, 0.73, d.y * T / 2), c.trim, "")
+		"roof_cone":
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = T * 0.66
+			cone.height = 4.6
+			cone.radial_segments = 8
+			cone.rings = 1
+			_shape(root, cone, Vector3(0, 2.3, 0), c.roof, key, 1.0, surface(paint, key, c.roof))
+			var tip := CylinderMesh.new()
+			tip.top_radius = 0.0
+			tip.bottom_radius = 0.08
+			tip.height = 0.9
+			_shape(root, tip, Vector3(0, 5.0, 0), Color("e8c060"), "")
+			var ball := SphereMesh.new()
+			ball.radius = 0.13
+			ball.height = 0.26
+			_shape(root, ball, Vector3(0, 4.62, 0), Color("e8c060"), "")
 		"chimney":
 			var brick := Motifs.material("brick", Color("b5654f"), Color("f4e6dc"))
 			_box(root, Vector3(0.8, B, 0.8), Vector3(0, B / 2, 0), Color("b5654f"), key, 1.0, brick)

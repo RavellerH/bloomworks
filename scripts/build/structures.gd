@@ -45,6 +45,7 @@ const PIECES := {
 	"roof_auto": {"name": "Roof", "slot": "tile", "cost": 0},
 	"roof_hip": {"name": "Hip Roof", "slot": "tile", "cost": 0},
 	"roof_flat": {"name": "Flat Roof", "slot": "tile", "cost": 0},
+	"roof_cone": {"name": "Tower Roof", "slot": "tile", "cost": 0},
 	"chimney": {"name": "Chimney", "slot": "block", "cost": 0},
 	"roof": {"name": "Roof Slope", "slot": "tile", "cost": 0},
 	"railing": {"name": "Railing", "slot": "edge", "cost": 0},
@@ -104,7 +105,7 @@ func can_place(type: String, key: String) -> bool:
 	if is_foundation(type):
 		return level >= 0
 	match type:
-		"floor", "roof", "roof_auto", "roof_hip", "roof_flat":
+		"floor", "roof", "roof_auto", "roof_hip", "roof_flat", "roof_cone":
 			return level >= 1
 	return true
 

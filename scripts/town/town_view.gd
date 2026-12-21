@@ -92,16 +92,75 @@ func _build_building(id: String) -> void:
 				door.get_node("Hinge").rotation_degrees.y = StructureView.DOOR_OPEN_DEG
 			else:
 				var kind: String = ["wall_window_box", "wall_window", "wall"][i % 3] if level == 0 else ["wall_window_arch", "wall_window", "wall"][i % 3]
-				_piece(kind, b.material, edges[i], 0, wall_p).position.y += y
+				var wall := _piece(kind, b.material, edges[i], 0, wall_p)
+				wall.position.y += y
+				wall.set_meta("town_edge", edges[i])
 	var roof_tiles := {}
 	for x in s.x:
 		for z in s.y:
 			roof_tiles[Vector2i(t.x + x, t.y + z)] = true
+	var roof: String = b.get("roof", "roof_auto")
 	for tile: Vector2i in roof_tiles:
-		_piece("roof_auto", b.material, "tile|%d|%d|%d" % [tile.x, b.storeys, tile.y], 0,
+		_piece(roof, b.material, "tile|%d|%d|%d" % [tile.x, b.storeys, tile.y], 0,
 			{"paint": style.roof, "paint_b": style.wall, "roof_tiles": roof_tiles, "tile": tile}).position.y += y
+	var d: Array = Town.door(id)
+	var out: Vector3 = d[1]
+	var side := Vector3(out.z, 0, -out.x)
+	var centre := Town.center(id)
+	var depth: float = (s.y if out.z != 0 else s.x) * Town.TILE
+	var width: float = (s.x if out.z != 0 else s.y) * Town.TILE
+	if b.get("chimney", false):
+		var base := centre - out * (depth / 2.0 - 0.9) + side * (width / 2.0 - 0.9) + Vector3(0, b.storeys * StructureView.S, 0)
+		for i in 4:
+			var block := StructureView.build_piece("chimney", "stone", "town" if i == 3 else "")
+			block.position = base + Vector3(0, i, 0)
+			add_child(block)
+	if b.get("porch", false) and b.storeys > 1:
+		_build_porch(id, roof_tiles, wall_p, style)
 	if b.name != "":
 		_build_sign(id, b.name)
+
+
+## A balcony on the door side: floor tiles at level 1 on posts, railed round, a glass door out.
+func _build_porch(id: String, house: Dictionary, wall_p: Dictionary, style: Dictionary) -> void:
+	var b: Dictionary = Town.BUILDINGS[id]
+	var y := Town.building_y(id)
+	var step: Vector2i = {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}[b.door]
+	var porch := {}
+	for tile: Vector2i in house:
+		if not house.has(tile + step):
+			porch[tile + step] = true
+	var posts := {}
+	for tile: Vector2i in porch:
+		_piece("floor", b.material, "tile|%d|1|%d" % [tile.x, tile.y], 0, {"paint": style.floor}).position.y += y
+		var edges := {Vector2i(0, -1): "edge|%d|1|%d|0" % [tile.x, tile.y], Vector2i(0, 1): "edge|%d|1|%d|0" % [tile.x, tile.y + 1],
+			Vector2i(-1, 0): "edge|%d|1|%d|1" % [tile.x, tile.y], Vector2i(1, 0): "edge|%d|1|%d|1" % [tile.x + 1, tile.y]}
+		for dir: Vector2i in edges:
+			var n: Vector2i = tile + dir
+			if porch.has(n) or house.has(n):
+				continue
+			_piece("railing", b.material, edges[dir], 0, {"paint": wall_p.paint_low}).position.y += y
+		var far := Vector2(tile.x + 0.5, tile.y + 0.5) + Vector2(step) * 0.45
+		var across := Vector2(absf(step.y), absf(step.x)) * 0.45
+		for c in [far + across, far - across]:
+			posts[Vector2i(roundi(c.x * 10), roundi(c.y * 10))] = Vector3(c.x * Town.TILE, y, c.y * Town.TILE)
+	for p: Vector3 in posts.values():
+		var post := StructureView.build_piece("pillar", b.material, "town", {"paint": wall_p.paint_low})
+		post.position = p
+		add_child(post)
+	var d: Array = Town.door(id)
+	var key := ""
+	var t: Vector2i = b.tile
+	match b.door:
+		"S": key = "edge|%d|1|%d|0" % [t.x, t.y + b.size.y]
+		"N": key = "edge|%d|1|%d|0" % [t.x, t.y]
+		"E": key = "edge|%d|1|%d|1" % [t.x + b.size.x, t.y]
+		"W": key = "edge|%d|1|%d|1" % [t.x, t.y]
+	for child in get_children():
+		if child.has_meta("town_edge") and child.get_meta("town_edge") == key:
+			child.queue_free()
+	var door := _piece("wall_door_glass", b.material, key, 0, wall_p)
+	door.position.y += y
 
 
 func _build_sign(id: String, text: String) -> void:
@@ -459,6 +518,8 @@ func _dress_building(id: String) -> void:
 		_prop("barrel" if id == "cafe" else "crate", door + out * 0.6 - side * (half_w - 0.9 - along), yaw + 0.4)
 		if id == "guild":
 			_prop("moon_ornament", door + out * 0.105 + Vector3(0, 6.6, 0), yaw)
+		return
+	if b.size == Vector2i.ONE:
 		return
 	# Houses: a picket-fenced front yard with a gate at the door, a mailbox and a garden lamp.
 	var depth := 3.6

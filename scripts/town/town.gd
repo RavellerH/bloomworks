@@ -21,17 +21,28 @@ const TIER_Y := [0.0, 3.0, 6.0]
 
 ## tile = north-west corner tile; size in tiles; door = side the door faces (S = +Z).
 ## tier selects the authored plateau elevation (see TIER_Y / Island town plateaus).
+## Optional: roof (piece type, default roof_auto), chimney, porch (a balcony over the door on posts).
 const BUILDINGS := {
-	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -43), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 2, "tier": 2},
-	"cafe": {"name": "Moonbean Cafe", "tile": Vector2i(-5, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 1, "tier": 1},
-	"tailor": {"name": "Thimble & Thread", "tile": Vector2i(3, -35), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 1, "tier": 1},
-	"hats": {"name": "Pepperpot Hats", "tile": Vector2i(-6, -29), "size": Vector2i(2, 2), "door": "N", "material": "brick", "storeys": 1, "tier": 1},
-	"house1": {"name": "", "tile": Vector2i(4, -29), "size": Vector2i(2, 2), "door": "N", "material": "timber", "storeys": 1, "tier": 1},
-	"house2": {"name": "", "tile": Vector2i(-10, -26), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 1, "tier": 0},
-	"house3": {"name": "", "tile": Vector2i(-10, -22), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 1, "tier": 0},
-	"house4": {"name": "", "tile": Vector2i(8, -26), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 1, "tier": 0},
-	"house5": {"name": "", "tile": Vector2i(8, -22), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 1, "tier": 0},
-	"house6": {"name": "", "tile": Vector2i(-8, -42), "size": Vector2i(2, 2), "door": "E", "material": "brick", "storeys": 1, "tier": 2},
+	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -43), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 2, "tier": 2, "roof": "roof_hip", "porch": true},
+	"cafe": {"name": "Moonbean Cafe", "tile": Vector2i(-5, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 2, "tier": 1, "chimney": true, "porch": true},
+	"tailor": {"name": "Thimble & Thread", "tile": Vector2i(3, -35), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 2, "tier": 1, "roof": "roof_hip"},
+	"hats": {"name": "Pepperpot Hats", "tile": Vector2i(-6, -29), "size": Vector2i(2, 2), "door": "N", "material": "brick", "storeys": 1, "tier": 1, "chimney": true},
+	"house1": {"name": "", "tile": Vector2i(4, -29), "size": Vector2i(2, 2), "door": "N", "material": "timber", "storeys": 2, "tier": 1, "chimney": true},
+	"house2": {"name": "", "tile": Vector2i(-10, -26), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 1, "tier": 0, "chimney": true},
+	"house3": {"name": "", "tile": Vector2i(-10, -22), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 0},
+	"house4": {"name": "", "tile": Vector2i(8, -26), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 1, "tier": 0, "roof": "roof_hip", "chimney": true},
+	"house5": {"name": "", "tile": Vector2i(8, -22), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 2, "tier": 0},
+	"house6": {"name": "", "tile": Vector2i(-8, -42), "size": Vector2i(2, 2), "door": "E", "material": "brick", "storeys": 1, "tier": 2, "chimney": true},
+	"bakery": {"name": "Bramble Bakery", "tile": Vector2i(5, -25), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 2, "tier": 0, "chimney": true, "porch": true},
+	"apothecary": {"name": "Starlight Apothecary", "tile": Vector2i(5, -21), "size": Vector2i(2, 2), "door": "W", "material": "brick", "storeys": 2, "tier": 0, "roof": "roof_hip"},
+	"inn": {"name": "Crescent Inn", "tile": Vector2i(-6, -18), "size": Vector2i(3, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 0, "chimney": true, "porch": true},
+	"store": {"name": "Odds & Ends", "tile": Vector2i(3, -18), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 1, "tier": 0, "roof": "roof_hip", "porch": true},
+	"gate_w": {"name": "", "tile": Vector2i(-2, -15), "size": Vector2i(1, 1), "door": "E", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
+	"gate_e": {"name": "", "tile": Vector2i(1, -15), "size": Vector2i(1, 1), "door": "W", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
+	"books": {"name": "Quill & Candle", "tile": Vector2i(-5, -32), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 1, "roof": "roof_auto"},
+	"lab": {"name": "Copper Kettle Lab", "tile": Vector2i(3, -32), "size": Vector2i(2, 2), "door": "W", "material": "brick", "storeys": 2, "tier": 1, "chimney": true},
+	"observatory": {"name": "", "tile": Vector2i(-3, -41), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
+	"tower_e": {"name": "", "tile": Vector2i(2, -41), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
 }
 
 const STALLS: Array[Vector3] = [Vector3(-8, 0, -96), Vector3(8, 0, -96), Vector3(-8, 0, -84), Vector3(8, 0, -84)]
