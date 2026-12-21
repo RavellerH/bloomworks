@@ -24,10 +24,10 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
 9. ⬜ Suasana jalan (concept dalam kota):
    - Jalan cobblestone hangat dari plaza naik ke tangga utama, citadel + kubah kaca terlihat di ujung.
    - ✅ Jembatan kayu melengkung di atas tangga Tier 1→2 (bisa diinjak), bunting, lentera.
-   - Tiang lampu besi ganda + banner biru bintang emas di tiang dan dinding.
-   - Papan toko gantung berikon (botol ramuan, roti, topi…), papan kapur A-frame di depan toko.
+   - ✅ Tiang banner biru bintang emas di tiang dan dinding.
+   - ✅ Papan toko gantung berikon (botol ramuan, roti, topi…), papan kapur A-frame di depan toko.
    - Rak ramuan berkilau di kios, tong, pot kayu berbunga, gerobak kayu.
-   - Tanaman rambat dan bunga di dinding penahan, kotak bunga di balkon, bunting di atas jalan.
+   - ✅ Tanaman rambat dan bunga di dinding penahan, kotak bunga di balkon, bunting di atas jalan.
 
 ## Sekaligus: bangunan menyatu dengan tanah
 - ✅ Gradasi kotor/lumut di bawah dinding (shader motif + peta tinggi tanah global) + SSAO lebih lebar, shadow bias lebih rendah.

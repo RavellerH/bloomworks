@@ -116,10 +116,15 @@ func _tower(p: Vector2, r: float) -> void:
 
 
 func _banner(at: Vector3, yaw: float) -> void:
-	var banner := Node3D.new()
+	var banner := make_banner()
 	banner.position = at
 	banner.rotation.y = yaw
 	add_child(banner)
+
+
+## A blue cloth banner with a gold star, hung from a rod at its origin; faces +Z.
+static func make_banner() -> Node3D:
+	var banner := Node3D.new()
 	banner.add_child(Palette.cyl(0.04, 0.04, 1.5, Color("5a4a5c"), Vector3(0, 0.05, 0.05)))
 	banner.get_child(0).rotation.z = PI / 2.0
 	banner.add_child(Palette.box(Vector3(1.2, 2.2, 0.05), BANNER, Vector3(0, -1.05, 0.06)))
@@ -134,6 +139,7 @@ func _banner(at: Vector3, yaw: float) -> void:
 		var ray2 := Palette.box(Vector3(0.8, 0.12, 0.02), GOLD, Vector3(0, -1.1, 0.1), true)
 		ray2.rotation.z = spin
 		banner.add_child(ray2)
+	return banner
 
 
 ## The gatehouse between the two gate towers: a round arch, a crenellated top and open oak doors.

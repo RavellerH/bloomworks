@@ -53,6 +53,7 @@ func _ready() -> void:
 	_build_market_clutter()
 	for id in Town.BUILDINGS:
 		_dress_building(id)
+	add_child(TownStreet.new())
 	_build_crowd()
 	_merge_static()
 	for id in Town.NPCS:
@@ -984,7 +985,6 @@ func _dress_building(id: String) -> void:
 	_prop("vase" if b.name == "" else "plant", door + out * 0.45 - side * 1.3, yaw)
 	_prop("plant", door + out * 0.45 + side * 1.3, yaw)
 	if b.name != "":
-		_prop("signboard", door - side * 1.5 + out * 0.105 + Vector3(0, 2.55, 0), yaw)
 		_prop("barrel" if id == "cafe" else "crate", door + out * 0.6 - side * (half_w - 0.9 - along), yaw + 0.4)
 		if id == "guild":
 			_prop("moon_ornament", door + out * 0.105 + Vector3(0, 6.6, 0), yaw)
