@@ -1,14 +1,20 @@
 class_name SplashIntro
 extends CanvasLayer
-## Short, skippable title card in the design-study palette. The world loads behind it so the
-## transition into play is instant rather than another loading screen.
+## Title card in the design-study palette with the main menu: Continue, New Game, Load, Quit.
+## The world loads behind it so the transition into play is instant rather than another
+## loading screen.
+
+const INK := Color("5a3d5c")
+
+var main: Node  # main.gd: save slots, start_new_game(), load_game()
 
 var _root: Control
 var _background: ColorRect
 var _seal: Panel
 var _title: Label
 var _subtitle: Label
-var _hint: Label
+var _menu: VBoxContainer
+var _slots: VBoxContainer
 var _tween: Tween
 var _closing := false
 
@@ -30,7 +36,7 @@ func _ready() -> void:
 
 	_seal = Panel.new()
 	_seal.set_anchors_preset(Control.PRESET_CENTER)
-	_seal.position = Vector2(-65, -170)
+	_seal.position = Vector2(-65, -270)
 	_seal.size = Vector2(130, 130)
 	_seal.pivot_offset = _seal.size * 0.5
 	_seal.scale = Vector2(0.2, 0.2)
@@ -56,21 +62,47 @@ func _ready() -> void:
 	star.add_theme_constant_override("outline_size", 8)
 	_seal.add_child(star)
 
-	_title = _label("BLOOMWORKS", 78, -25, 95)
+	_title = _label("BLOOMWORKS", 78, -125, 95)
 	_title.add_theme_color_override("font_color", Color("fff4e0"))
 	_title.add_theme_color_override("font_outline_color", Color("6c4d87"))
 	_title.add_theme_constant_override("outline_size", 14)
 	_title.modulate.a = 0.0
 
-	_subtitle = _label("A little magic makes everything grow", 27, 72, 48)
+	_subtitle = _label("A little magic makes everything grow", 27, -28, 48)
 	_subtitle.add_theme_color_override("font_color", Color("5a3d5c"))
 	_subtitle.add_theme_color_override("font_outline_color", Color("fff4e0"))
 	_subtitle.add_theme_constant_override("outline_size", 7)
 	_subtitle.modulate.a = 0.0
 
-	_hint = _label("press any key to begin", 18, 260, 32)
-	_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.78))
-	_hint.modulate.a = 0.0
+	_menu = VBoxContainer.new()
+	_menu.set_anchors_preset(Control.PRESET_CENTER)
+	_menu.position = Vector2(-170, 40)
+	_menu.size = Vector2(340, 0)
+	_menu.add_theme_constant_override("separation", 10)
+	_menu.modulate.a = 0.0
+	_root.add_child(_menu)
+	var latest: String = main.latest_slot() if main else ""
+	if latest != "":
+		var info: Dictionary = main.slot_info(latest)
+		_button(_menu, "Continue  ·  Day %d" % info.day, func(): _play(latest))
+	_button(_menu, "New Game", func():
+		main.start_new_game()
+		_dismiss())
+	_button(_menu, "Load", func(): _slots.visible = not _slots.visible).disabled = latest == ""
+	_slots = VBoxContainer.new()
+	_slots.visible = false
+	_slots.add_theme_constant_override("separation", 6)
+	_menu.add_child(_slots)
+	if main:
+		for slot in main.SLOTS:
+			var info: Dictionary = main.slot_info(slot)
+			var text := "Slot %s  ·  empty" % slot.right(1)
+			if not info.is_empty():
+				text = "Slot %s  ·  Day %d  ·  %s" % [slot.right(1), info.day, info.saved_at]
+			var b := _button(_slots, text, func(): _play(slot))
+			b.disabled = info.is_empty()
+			b.add_theme_font_size_override("font_size", 16)
+	_button(_menu, "Quit", func(): get_tree().quit())
 
 	_tween = create_tween()
 	_tween.tween_property(_background, "modulate:a", 1.0, 0.35)
@@ -78,9 +110,33 @@ func _ready() -> void:
 	_tween.parallel().tween_property(_seal, "modulate:a", 1.0, 0.3)
 	_tween.parallel().tween_property(_title, "modulate:a", 1.0, 0.4)
 	_tween.tween_property(_subtitle, "modulate:a", 1.0, 0.35)
-	_tween.parallel().tween_property(_hint, "modulate:a", 1.0, 0.5)
-	_tween.tween_interval(1.5)
-	_tween.tween_callback(_dismiss)
+	_tween.tween_property(_menu, "modulate:a", 1.0, 0.4)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _button(parent: Control, text: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(340, 46)
+	b.add_theme_font_size_override("font_size", 20)
+	for state in [["normal", Color("fff4e0")], ["hover", Color("f3ecff")], ["pressed", Color("e2d6ff")], ["focus", Color("f3ecff")], ["disabled", Color(1, 0.96, 0.88, 0.5)]]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = state[1]
+		style.set_corner_radius_all(14)
+		style.set_border_width_all(2)
+		style.border_color = Color("c9a85c")
+		b.add_theme_stylebox_override(state[0], style)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, INK)
+	b.add_theme_color_override("font_disabled_color", Color(INK, 0.45))
+	b.pressed.connect(on_press)
+	parent.add_child(b)
+	return b
+
+
+func _play(slot: String) -> void:
+	main.load_game(slot)
+	_dismiss()
 
 
 func _label(text: String, size: int, y: float, height: float) -> Label:
@@ -121,15 +177,16 @@ void fragment() {
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event is InputEventMouseMotion:
+	# The world behind the menu doesn't get keys until play starts.
+	if not _closing:
 		get_viewport().set_input_as_handled()
-		_dismiss()
 
 
 func _dismiss() -> void:
 	if _closing:
 		return
 	_closing = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _tween:
 		_tween.kill()
 	var fade := create_tween()

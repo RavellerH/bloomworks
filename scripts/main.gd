@@ -12,7 +12,9 @@ const WORLD_MAP := preload("res://scripts/ui/world_map.gd")
 const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
 const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
 const RESOURCE_PATCH := preload("res://scripts/world/resource_patch.gd")
-const SAVE_PATH := "user://bloomworks_save.json"
+const OLD_SAVE_PATH := "user://bloomworks_save.json"  # single save from before slots; becomes slot 1
+const SAVE_DIR := "user://saves/"
+const SLOTS := ["slot_1", "slot_2", "slot_3"]
 ## Bump when the save layout changes; older saves still load (missing sections fall back to defaults).
 const SAVE_VERSION := 1
 const AUTOSAVE_SECONDS := 300.0
@@ -23,6 +25,9 @@ const LIGHTING_PRESETS := [5.5, 12.0, 18.5, 23.0]
 var _autosave_on := OS.get_cmdline_user_args().is_empty() and DisplayServer.get_name() != "headless"
 var _hint: Label
 var _autosave_left := AUTOSAVE_SECONDS
+## The slot F5, F9 and autosave use. Set by the title menu; nothing saves until play starts.
+var current_slot := "slot_1"
+var playing := false
 var player: CharacterBody3D
 var build: Node3D
 var hud: Label
@@ -30,7 +35,12 @@ var _outfit_name := ""
 
 
 func _ready() -> void:
-	add_child(SPLASH.new())
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	if FileAccess.file_exists(OLD_SAVE_PATH) and not FileAccess.file_exists(slot_path("slot_1")):
+		DirAccess.rename_absolute(OLD_SAVE_PATH, slot_path("slot_1"))
+	var splash := SPLASH.new()
+	splash.main = self
+	add_child(splash)
 	_make_environment()
 	add_child(WorldTerrain.new())
 	_make_ore_patches()
@@ -225,8 +235,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func save_game(note := "Saved") -> void:
+	var path := slot_path(current_slot)
 	var data := {
 		"version": SAVE_VERSION,
+		"day": Town.day(),
 		"saved_at": Time.get_datetime_string_from_system(),
 		"factory": Factory.to_save(),
 		"structures": Structures.to_save(),
@@ -237,22 +249,69 @@ func save_game(note := "Saved") -> void:
 		"hotbar": build.hotbar,
 	}
 	# Write beside the save, then swap it in, so a crash mid-write never ruins the old save.
-	var file := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		build.say("Couldn't save: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
-	DirAccess.rename_absolute(SAVE_PATH + ".tmp", SAVE_PATH)
+	DirAccess.rename_absolute(path + ".tmp", path)
 	_autosave_left = AUTOSAVE_SECONDS
-	build.say(note)
+	build.say("%s (Slot %s)" % [note, current_slot.right(1)])
 
 
-func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+static func slot_path(slot: String) -> String:
+	return SAVE_DIR + slot + ".json"
+
+
+## Day and save time of a slot, or {} when it's empty or unreadable.
+static func slot_info(slot: String) -> Dictionary:
+	if not FileAccess.file_exists(slot_path(slot)):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(slot_path(slot)))
+	if not data is Dictionary:
+		return {}
+	return {"day": int(data.get("day", 1)), "saved_at": str(data.get("saved_at", "")).replace("T", " ")}
+
+
+## The most recently saved slot, or "" when there are no saves.
+static func latest_slot() -> String:
+	var best := ""
+	var best_time := ""
+	for slot in SLOTS:
+		var info := slot_info(slot)
+		if not info.is_empty() and info.saved_at >= best_time:
+			best = slot
+			best_time = info.saved_at
+	return best
+
+
+## Starts play in the first empty slot (or the oldest one when all are full), on a fresh world.
+func start_new_game() -> void:
+	var oldest := ""
+	var oldest_time := "9999"
+	for slot in SLOTS:
+		var info := slot_info(slot)
+		if info.is_empty():
+			current_slot = slot
+			playing = true
+			return
+		if info.saved_at < oldest_time:
+			oldest = slot
+			oldest_time = info.saved_at
+	current_slot = oldest
+	playing = true
+
+
+func load_game(slot := "") -> void:
+	if slot != "":
+		current_slot = slot
+	var path := slot_path(current_slot)
+	playing = true
+	if not FileAccess.file_exists(path):
 		build.say("No save yet (F5 to save)")
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not data is Dictionary or not data.has("factory"):
 		build.say("Save file is damaged")
 		return
@@ -315,12 +374,12 @@ func _make_hud() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and _autosave_on:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _autosave_on and playing:
 		save_game()
 
 
 func _process(delta: float) -> void:
-	if _autosave_on:
+	if _autosave_on and playing:
 		_autosave_left -= delta
 		if _autosave_left <= 0.0:
 			save_game("Autosaved")
