@@ -272,9 +272,8 @@ func _biome_patches() -> Dictionary:
 		if biome == "":
 			continue
 		var centre: Vector2 = Biomes.LIST[biome].center
-		var best := Vector2i.ZERO
-		var best_score := INF
-		for i in 400:
+		var spots := []
+		for i in 900:
 			var a := i * 2.39996
 			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
 			var y := Island.height(p.x, p.y)
@@ -283,10 +282,15 @@ func _biome_patches() -> Dictionary:
 			var bump := 0.0
 			for d in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
 				bump = maxf(bump, absf(Island.height(p.x + d.x, p.y + d.y) - y))
-			if bump < best_score:
-				best_score = bump
-				best = Factory.world_to_cell(Vector3(p.x, 0, p.y))
-		out[best] = id
+			spots.append([bump + i * 0.0004, p])
+		spots.sort_custom(func(a: Array, b: Array): return a[0] < b[0])
+		var chosen: Array[Vector2] = []
+		for spot: Array in spots:
+			if chosen.size() == 3:
+				break
+			if chosen.all(func(q: Vector2): return q.distance_to(spot[1]) > 40.0):
+				chosen.append(spot[1])
+				out[Factory.world_to_cell(Vector3(spot[1].x, 0, spot[1].y))] = id
 	for sky in SkyIslands.LIST:
 		var c: Vector2 = SkyIslands.LIST[sky].center
 		out[Factory.world_to_cell(Vector3(c.x + 4.0, 0, c.y + 2.0))] = SkyIslands.LIST[sky].resource

@@ -149,13 +149,18 @@ func _draw_markers() -> void:
 	var seen := {}
 	for cell: Vector2i in Factory.source_nodes:
 		var id: String = Factory.source_nodes[cell]
-		if seen.has(id) or not (Factory.ITEMS[id].has("biome") or id == "star_ore"):
+		if not (Factory.ITEMS[id].has("biome") or id == "star_ore"):
 			continue
-		seen[id] = true
 		var w := Factory.cell_to_world(cell)
+		var spots: Array = seen.get_or_add(id, [])
+		if spots.any(func(q: Vector3): return q.distance_to(w) < 20.0):
+			continue
+		spots.append(w)
 		var at := _chart_point(Vector2(w.x, w.z))
 		_chart.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0)]), Factory.ITEMS[id].color)
 		_chart.draw_polyline(PackedVector2Array([at + Vector2(0, -6), at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0), at + Vector2(0, -6)]), INK, 1.5)
+		if spots.size() > 1:
+			continue
 		_chart.draw_string_outline(font, at + Vector2(8, 4), Factory.ITEMS[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, INK)
 		_chart.draw_string(font, at + Vector2(8, 4), Factory.ITEMS[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Factory.ITEMS[id].color.lightened(0.3))
 	# Broom Posts, with their flight lines.
