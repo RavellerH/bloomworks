@@ -253,6 +253,7 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		"output": "", "output_n": 0,   # completed output waiting for a ribbon
 		"timer": 0.0,
 		"route": 0,                    # splitter's next forward/left/right branch
+		"side": {},                    # by-products waiting to leave through the left side
 	}
 	if MACHINES[type].has("sorts"):
 		machines[cell]["filters"] = [FILTER_ANY, FILTER_ANY, FILTER_ANY]
@@ -432,6 +433,8 @@ func dismantle(cell: Vector2i) -> bool:
 	var item_held: String = m.get("item", "")
 	if item_held != "":
 		back[item_held] = back.get(item_held, 0) + 1
+	for id in m.get("side", {}):
+		back[id] = back.get(id, 0) + int(m.side[id])
 	var out_held: String = m.get("output", "")
 	if out_held != "":
 		back[out_held] = back.get(out_held, 0) + maxi(1, int(m.get("output_n", 1)))
@@ -514,6 +517,11 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		m["recipe"] = ""
 	if not m.has("h"):
 		m["h"] = 0.0
+	var side := {}
+	for id in m.get("side", {}):
+		if int(m.side[id]) > 0:
+			side[id] = int(m.side[id])
+	m["side"] = side
 	if MACHINES[m.type].has("capacity"):
 		var contents := {}
 		for id in m.get("contents", {}):
@@ -584,8 +592,26 @@ func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
 		if m.timer >= float(RECIPES[m.recipe]["time"]):
 			_finish_recipe(m)
 	_flush_output(cell, m)
-	if m.recipe == "" and m.output == "":
+	_flush_side(cell, m)
+	if m.recipe == "" and m.output == "" and m.side.is_empty():
 		_start_recipe(m)
+
+
+## By-products and extra outputs leave through the machine's left side. With nothing built
+## there they drop into the bag, so a simple line never stalls on them.
+func _flush_side(cell: Vector2i, m: Dictionary) -> void:
+	if m.side.is_empty():
+		return
+	var left: Vector2i = cell + DIRS[(int(m.dir) + 3) % 4]
+	for id in m.side.keys():
+		if not machines.has(left):
+			add_items(id, int(m.side[id]))
+			m.side.erase(id)
+		elif accept(left, id, cell):
+			m.side[id] = int(m.side[id]) - 1
+			if m.side[id] <= 0:
+				m.side.erase(id)
+		return
 
 
 func _finish_recipe(m: Dictionary) -> void:
@@ -599,10 +625,10 @@ func _finish_recipe(m: Dictionary) -> void:
 			m.output_n = int(r["out"][id])
 			first = false
 		else:
-			add_items(id, int(r["out"][id]))
+			m.side[id] = int(m.side.get(id, 0)) + int(r["out"][id])
 	if r.has("byproduct"):
 		for id in r["byproduct"]:
-			add_items(id, int(r["byproduct"][id]))
+			m.side[id] = int(m.side.get(id, 0)) + int(r["byproduct"][id])
 
 
 func _start_recipe(m: Dictionary) -> void:

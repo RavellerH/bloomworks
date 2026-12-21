@@ -387,6 +387,8 @@ static func status_line(cell: Vector2i) -> String:
 			return "%s → %s  %d%%" % [inputs_text(r["in"]), " + ".join(outs), int(float(m.timer) / float(r["time"]) * 100.0)]
 		if m.output != "":
 			return "%s ready, needs a ribbon out" % Factory.ITEMS[m.output].name
+		if not m.side.is_empty():
+			return "%s waiting to leave on the left" % inputs_text(m.side)
 		if not m.in_items.is_empty():
 			return "Holding %s — needs another ingredient" % inputs_text(m.in_items)
 		return "Waiting for input"
@@ -423,7 +425,7 @@ static func recipe_line(cell: Vector2i) -> String:
 		return "Makes: %s every %.1fs" % [Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?", float(def.interval)]
 	if def.get("role", "") == "processor":
 		var selected: String = m.selected_recipe
-		return "E: choose recipe · " + ("Automatic" if selected == "" else recipe_summary(selected))
+		return "E: choose recipe · by-products exit left · " + ("Automatic" if selected == "" else recipe_summary(selected))
 	if def.has("sorts"):
 		return "E: set filters · Fwd %s · Left %s · Right %s" % [filter_name(m.filters[0]), filter_name(m.filters[1]), filter_name(m.filters[2])]
 	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":
