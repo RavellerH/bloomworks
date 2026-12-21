@@ -35,6 +35,19 @@ func _init() -> void:
 	print("Moon potions after 30s: ", potions)
 	_check(potions >= 5, "factory produces potions")
 
+	# --- heights: ribbons can't climb a storey, a lift can ---
+	var tall = _new_sim()
+	tall.place("ribbon", Vector2i(0, 0), 1)
+	tall.place("ribbon", Vector2i(1, 0), 1, 3.03, false)
+	_check(not tall.accept(Vector2i(1, 0), "wood", Vector2i(0, 0)), "ribbon can't hand up a storey")
+	tall.place("ribbon_lift", Vector2i(0, 1), 1)
+	tall.place("chest", Vector2i(1, 1), 0, 3.03, false)
+	tall.accept(Vector2i(0, 1), "wood", Vector2i(-1, 1))
+	for i in 120:
+		tall.step(1.0 / 60.0)
+	_check(int(tall.totals.get("wood", 0)) == 1, "lift carries an item up to a chest on a foundation")
+	_check(not tall.place("gatherer", Vector2i(5, 5), 0, 3.0, false), "gatherers stay on the ground")
+
 	# --- 2 -> 1 recipe: alchemy table needs Moon Potion + Moon Glass ---
 	var crafting = _new_sim()
 	crafting.place("alchemy_table", Vector2i(0, 0), 1)

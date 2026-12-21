@@ -272,6 +272,20 @@ static func _procedural_mesh(type: String) -> Node3D:
 			for x in [-0.5, 0.5]:
 				root.add_child(_cyl(0.06, 0.08, 0.35, cream, Vector3(x, 0.95, -0.25)))
 				root.add_child(_sphere(0.08, Color("ffe08a"), Vector3(x, 1.17, -0.25), true))
+		"ribbon_lift":
+			root.add_child(_box(Vector3(1.4, 0.1, 1.4), stone, Vector3(0, 0.05, 0)))
+			root.add_child(_box(Vector3(1.3, 0.08, 1.3), stone, Vector3(0, 3.0, 0)))
+			for x in [-0.55, 0.55]:
+				for z in [-0.55, 0.55]:
+					root.add_child(_box(Vector3(0.12, 3.0, 0.12), wood, Vector3(x, 1.5, z)))
+			for i in 20:
+				var a := i * 0.62
+				var step := _box(Vector3(0.42, 0.04, 0.2), Color("fff0f6"), Vector3(cos(a) * 0.3, 0.2 + i * 0.14, sin(a) * 0.3))
+				step.rotation.y = -a
+				root.add_child(step)
+			for y in [0.6, 1.6, 2.6]:
+				root.add_child(_spin(_torus(0.5, 0.035, c, Vector3(0, y, 0), true)))
+			root.add_child(_bob(_sphere(0.12, Color("ffe08a"), Vector3(0, 3.25, 0), true)))
 		"ribbon_merger":
 			root.add_child(_box(Vector3(1.35, 0.08, 1.35), Color("fff0f6"), Vector3(0, 0.12, 0)))
 			root.add_child(_cyl(0.42, 0.48, 0.12, c, Vector3(0, 0.2, 0)))
@@ -425,7 +439,7 @@ func _on_added(cell: Vector2i) -> void:
 	var m: Dictionary = Factory.machines[cell]
 	var def: Dictionary = Factory.MACHINES.get(m.type, {})
 	var node := build_machine_mesh(m.type)
-	node.position = Factory.cell_to_world(cell)
+	node.position = Factory.cell_to_world(cell) + Vector3.UP * float(m.h)
 	node.rotation.y = dir_to_yaw(m.dir)
 	var height: float = float(def.get("collider", 1.2))
 	var body := StaticBody3D.new()
@@ -542,7 +556,13 @@ func _process(delta: float) -> void:
 		var d := Factory.DIRS[m.dir]
 		var fwd := Vector3(d.x, 0, d.y) * Factory.CELL
 		var lift := 0.505 + 0.025 * sin(t * 4.0 + cell.x + cell.y)
-		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3.UP * lift
+		var h: float = m.h
+		if Factory.MACHINES[m.type].has("lift"):
+			var back: Vector2i = cell - d
+			var hb: float = Factory.height_of(back) if Factory.machines.has(back) else h
+			var hf: float = Factory.height_of(cell + d) if Factory.machines.has(cell + d) else h
+			h = lerpf(hb, hf, float(m.progress))
+		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3.UP * (lift + h)
 		if not per_type.has(m.item):
 			per_type[m.item] = []
 		per_type[m.item].append(Transform3D(Basis(Vector3.UP, dir_to_yaw(m.dir)), p))

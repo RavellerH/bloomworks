@@ -13,6 +13,10 @@ signal storage_changed(totals: Dictionary)
 signal machine_painted(cell: Vector2i)
 
 const CELL := 2.0
+## Machines sit at any height (ground, foundations, floors). Neighbours hand items across a
+## step of up to STEP metres; a lift reaches up or down one storey more.
+const STEP := 0.75
+const LIFT_REACH := 3.8
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 const ITEMS := {
@@ -130,6 +134,7 @@ const MACHINES := {
 	"ribbon_mk5": {"name": "Gale Ribbon Mk5", "category": "logistics", "cost": {"moon_glass": 2, "cloud_cloth": 1, "starmetal_ingot": 1}, "speed": 7.0, "color": Color("e6e0ff"), "collider": 0.5},
 	"ribbon_mk6": {"name": "Tempest Ribbon Mk6", "category": "logistics", "cost": {"aether_dust": 1, "plank": 2, "moon_glass": 2}, "speed": 9.0, "color": Color("ffe8f4"), "collider": 0.5},
 	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
+	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
 	# --- processing ---
 	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
@@ -200,9 +205,24 @@ func select_recipe(cell: Vector2i, recipe_id: String) -> bool:
 	return true
 
 
-func can_place(type: String, cell: Vector2i) -> bool:
+func height_of(cell: Vector2i) -> float:
+	return float(machines[cell].get("h", 0.0)) if machines.has(cell) else 0.0
+
+
+## Can an item cross from `from` to `to`, given their heights?
+func reaches(from: Vector2i, to: Vector2i) -> bool:
+	var dh := absf(height_of(to) - height_of(from))
+	if dh <= STEP:
+		return true
+	var lift: bool = MACHINES[machines[from].type].has("lift") or MACHINES[machines[to].type].has("lift")
+	return lift and dh <= LIFT_REACH
+
+
+func can_place(type: String, cell: Vector2i, on_ground := true) -> bool:
 	if machines.has(cell) or not MACHINES.has(type):
 		return false
+	if not on_ground:
+		return not MACHINES[type].has("gathers")
 	if MACHINES[type].has("gathers"):
 		if not source_nodes.has(cell):
 			return false
@@ -211,11 +231,11 @@ func can_place(type: String, cell: Vector2i) -> bool:
 	return not source_nodes.has(cell)
 
 
-func place(type: String, cell: Vector2i, dir: int) -> bool:
-	if not MACHINES.has(type) or not can_place(type, cell):
+func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) -> bool:
+	if not MACHINES.has(type) or not can_place(type, cell, on_ground):
 		return false
 	machines[cell] = {
-		"type": type, "dir": dir % 4,
+		"type": type, "dir": dir % 4, "h": h,
 		"item": "", "progress": 0.0,   # ribbons / splitters / mergers
 		"in_items": {}, "recipe": "",  # processors: multi-input buffer + active recipe
 		"selected_recipe": "",        # empty means automatic
@@ -269,10 +289,10 @@ func missing_for(type: String) -> Dictionary:
 
 
 ## Places a machine and takes its cost from the stash.
-func build(type: String, cell: Vector2i, dir: int) -> bool:
-	if not MACHINES.has(type) or not can_afford(type) or not can_place(type, cell):
+func build(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) -> bool:
+	if not MACHINES.has(type) or not can_afford(type) or not can_place(type, cell, on_ground):
 		return false
-	if not place(type, cell, dir):
+	if not place(type, cell, dir, h, on_ground):
 		return false
 	pay(MACHINES[type].cost)
 	return true
@@ -368,6 +388,8 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		m.erase("input")
 	if not m.has("recipe"):
 		m["recipe"] = ""
+	if not m.has("h"):
+		m["h"] = 0.0
 	var selection: String = str(m.get("selected_recipe", ""))
 	m["selected_recipe"] = selection if selection in recipes_for(m.type) else ""
 	if not m.has("output"):
@@ -376,7 +398,7 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		m["output_n"] = 1 if m.output != "" else 0
 	else:
 		m["output_n"] = int(m.output_n)
-	for key in ["timer", "progress"]:
+	for key in ["timer", "progress", "h"]:
 		if m.has(key):
 			m[key] = float(m[key])
 	for key in ["route"]:
@@ -525,7 +547,7 @@ func _push_splitter(from: Vector2i, m: Dictionary) -> bool:
 
 
 func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
-	if not machines.has(cell):
+	if not machines.has(cell) or (machines.has(from) and not reaches(from, cell)):
 		return false
 	var m: Dictionary = machines[cell]
 	var def: Dictionary = MACHINES[m.type]

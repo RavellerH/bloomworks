@@ -55,7 +55,7 @@ Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
    besar → bake ulang (sebelum user sculpt).
 3. ✅ Tekstur tanah per bioma (salju, batu vulkanik, pasir, lumpur, rumput sakura) di Terrain3D.
 4. ✅ Vegetasi per bioma (pohon ungu bercahaya, bambu, kaktus berbunga, sakura, pohon mati + alang-alang rawa, pinus salju, pohon hangus).
-5. ⬜ Grid pabrik 3D: mesin di atas foundation + ribbon lift.
+5. ✅ Mesin di atas foundation/lantai/atap datar (tinggi per mesin) + Ribbon Lift (naik/turun 1 lantai). Batas: satu mesin per kolom grid.
 6. ⬜ Sky island: mesh pulau melayang + bahan langit.
 7. ⬜ Bahan baru + resep yang memakainya (supaya tiap bioma berguna untuk pabrik).
 8. ⬜ Landmark: reruntuhan, kuil bambu, mercusuar pantai, kawah berasap, pohon raksasa.

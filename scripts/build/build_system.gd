@@ -20,6 +20,8 @@ const GATHER_REACH := 6.0
 const HOTBAR_SIZE := 9
 const MESSAGE_TIME := 2.5
 const AIM_MASK := 1 | 2 | 4  # 2: walk-through things the ray should still hit (ribbons); 4: townsfolk
+## How far above its storey line each deck piece's top sits.
+const DECK_TOP := {"foundation_thin": 0.03, "foundation": 0.03, "foundation_thick": 0.03, "floor": 0.0, "roof_flat": 0.24}
 const DEFAULT_HOTBAR := ["gatherer", "ribbon", "ribbon_splitter", "cauldron", "alchemy_table", "chest", "foundation", "wall", "roof_auto"]
 
 var camera: Camera3D
@@ -236,15 +238,33 @@ static func is_flat(p: Vector3) -> bool:
 	return absf(h) < 0.25
 
 
+## What a machine in `cell` would stand on: a foundation, floor or flat roof near the aimed
+## height, else flat ground. {"h", "ground"}, or {} when there's nothing to stand on.
+func _support(cell: Vector2i) -> Dictionary:
+	var c := Factory.cell_to_world(cell)
+	var tx := floori(c.x / Structures.TILE)
+	var tz := floori(c.z / Structures.TILE)
+	var level := roundi(aim_point.y / Structures.STOREY)
+	for l in [level, level - 1, level + 1]:
+		var piece: Dictionary = Structures.pieces.get("tile|%d|%d|%d" % [tx, l, tz], {})
+		var top: float = float(l) * Structures.STOREY + float(DECK_TOP.get(piece.get("type", ""), NAN))
+		if not is_nan(top) and absf(top - aim_point.y) < 0.8:
+			return {"h": top, "ground": false}
+	if is_flat(c):
+		return {"h": Island.height(c.x, c.z), "ground": true}
+	return {}
+
+
 func _try_build_machine() -> void:
-	if not Factory.can_place(tool, aimed_cell):
+	var support := _support(aimed_cell)
+	if support.is_empty():
+		say("Machines need flat ground or a foundation")
 		return
-	if not is_flat(Factory.cell_to_world(aimed_cell)):
-		say("Machines need flat ground")
+	if not Factory.can_place(tool, aimed_cell, support.ground):
 		return
 	if _say_missing(cost_of(tool)):
 		return
-	if Factory.build(tool, aimed_cell, dir):
+	if Factory.build(tool, aimed_cell, dir, support.h, support.ground):
 		cast.emit(aim_point, false)
 
 
@@ -345,11 +365,27 @@ func _dismantle_aimed() -> void:
 		done = Decor.remove(aimed_object.trim_prefix("decor|").to_int())
 	elif aimed_object.begins_with("piece|"):
 		# Build pieces are free; no refund.
-		done = Structures.remove(aimed_object.trim_prefix("piece|"))
+		var key := aimed_object.trim_prefix("piece|")
+		if _carries_machine(key):
+			say("Move the machines off it first")
+			return
+		done = Structures.remove(key)
 	else:
 		done = Factory.dismantle(aimed_cell)
 	if done:
 		cast.emit(aim_point, false)
+
+
+func _carries_machine(key: String) -> bool:
+	var s := key.split("|")
+	if s[0] != "tile" or not DECK_TOP.has(Structures.pieces.get(key, {}).get("type", "")):
+		return false
+	var top: float = s[2].to_int() * Structures.STOREY + DECK_TOP[Structures.pieces[key].type]
+	for i in 4:
+		var cell := Vector2i(s[1].to_int() * 2 + i % 2, s[3].to_int() * 2 + i / 2)
+		if Factory.machines.has(cell) and absf(Factory.height_of(cell) - top) < 0.1:
+			return true
+	return false
 
 
 func _interact() -> void:
@@ -490,10 +526,11 @@ func _placement_problem() -> String:
 		free = Structures.can_place(tool, aimed_slot)
 		flat = not needs_flat(tool) or is_flat(_ghost.transform.origin)
 	else:
-		_ghost.position = Factory.cell_to_world(aimed_cell) + Vector3(0, 0.02, 0)
+		var support := _support(aimed_cell)
+		_ghost.position = Factory.cell_to_world(aimed_cell) + Vector3(0, support.get("h", 0.0) + 0.02, 0)
 		_ghost.rotation.y = FactoryView.dir_to_yaw(dir)
-		free = Factory.can_place(tool, aimed_cell)
-		flat = is_flat(_ghost.position)
+		free = Factory.can_place(tool, aimed_cell, support.get("ground", true))
+		flat = not support.is_empty()
 	if not free:
 		if is_piece(tool) or Factory.machines.has(aimed_cell):
 			return "Something is already here"
@@ -501,7 +538,7 @@ func _placement_problem() -> String:
 			return "Place on a resource patch it can gather"
 		return "Resource patches are for gatherers"
 	if not flat:
-		return "Needs flat ground"
+		return "Needs flat ground or a foundation"
 	var missing := Factory.missing(cost_of(tool))
 	if not missing.is_empty():
 		var parts := []
