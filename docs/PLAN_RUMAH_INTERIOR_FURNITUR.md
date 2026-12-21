@@ -75,10 +75,10 @@ Dengan gaya pastel dan chunky kita, **model Blender buatan sendiri** (script sep
 - ✅ **Cat per sisi dinding:** sisi dalam dan sisi luar dinding bisa berbeda (wallpaper di dalam, bata di luar).
 
 ### 3.2 Kit dinding yang lebih kaya
-- ⬜ Dinding punya **tiga zona** yang bisa dicat dan diberi motif terpisah: wainscot (bawah), wallpaper (tengah), list atas. Tinggi chair rail bisa diatur.
-- ⬜ **Varian jendela:** kotak, ganda, melengkung, bundar, bay window. Semuanya dengan kusen tebal dan opsi bak bunga.
-- ⬜ **Varian pintu:** tunggal, ganda (double door seperti di acuan), melengkung, dan pintu kaca.
-- ⬜ **Half-timber:** rangka kayu diagonal yang ditempel di atas dinding plester.
+- 🟡 Dinding punya **tiga zona** yang bisa dicat dan diberi motif terpisah: wainscot (bawah), chair rail, dan wallpaper (atas). ✅ Wainscot dan chair rail per sisi sudah ada (rail di 1 m). ⬜ Tinggi rail yang bisa diatur dan list atas.
+- 🟡 **Varian jendela:** ✅ kotak, lebar, melengkung, bundar, kotak + bak bunga, semuanya dengan kusen tebal. ⬜ Bay window.
+- ✅ **Varian pintu:** tunggal (berpanel), ganda (double door seperti di acuan), melengkung, dan pintu kaca.
+- ✅ **Half-timber:** sebagai motif cat (rangka kayu di atas plester).
 
 ### 3.3 Atap dan exterior
 - ⬜ **Atap pintar:** atap dibentuk otomatis dari denah lantai paling atas (seperti The Sims), dengan pilihan gable, hip, atau datar.
@@ -131,7 +131,7 @@ Gaya modelnya: bevel di setiap sudut, kaki tebal, proporsi sedikit besar, dua sa
 |---|---|---|
 | A | Slider warna + variance ✅ | sedang |
 | B | Motif wallpaper, lantai, dan atap + cat per sisi dinding ✅ | besar |
-| C | Dinding tiga zona (wainscot, chair rail, list) + varian jendela dan pintu | besar |
+| C | Dinding tiga zona (wainscot, chair rail, list) + varian jendela dan pintu ✅ (kecuali bay window dan tinggi rail) | besar |
 | D | Mode Dekorasi: grid halus, lantai/dinding/langit-langit, menumpuk benda | besar |
 | E | Furnitur batch 1 (15 item inti) di Blender + interaksi duduk dan tidur | besar |
 | F | Atap pintar, dormer, teras, balkon, railing | sangat besar |

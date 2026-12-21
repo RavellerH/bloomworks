@@ -73,6 +73,8 @@ var paint_accent := Color("fff4e0")
 var recent_paints: Array[String] = []
 ## Which face of a wall the brush is on: the back face (local −Z) can carry its own paint.
 var aimed_back := false
+## Paint the wainscot (below the chair rail) instead of the whole face.
+var paint_low := false
 
 
 func paint_value() -> String:
@@ -242,7 +244,7 @@ func _say_missing(cost: Dictionary) -> bool:
 func _paint_aimed(color: String) -> void:
 	var done := false
 	if aimed_object.begins_with("piece|"):
-		done = Structures.paint(aimed_object.trim_prefix("piece|"), color, aimed_back)
+		done = Structures.paint(aimed_object.trim_prefix("piece|"), color, aimed_back, paint_low)
 	elif Factory.machines.has(aimed_cell):
 		done = Factory.paint(aimed_cell, color)
 	if done:
@@ -336,7 +338,7 @@ func _process(delta: float) -> void:
 		var paintable := aimed_object.begins_with("piece|") or Factory.machines.has(aimed_cell)
 		var face := ""
 		if aimed_object.begins_with("piece|") and Structures.is_wall(aimed_object.trim_prefix("piece|")):
-			face = " (back face)" if aimed_back else " (front face)"
+			face = " (%s face%s)" % ["back" if aimed_back else "front", ", wainscot" if paint_low else ""]
 		hint = "LMB  Paint %s%s   ·   RMB  Clear   ·   T  Colours" % [paint_name(), face] if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
 	if _ghost == null:
 		return
@@ -401,7 +403,7 @@ func _aim_hint() -> String:
 		return "E  Read the request board"
 	if aimed_object.begins_with("piece|"):
 		var key := aimed_object.trim_prefix("piece|")
-		if Structures.pieces.get(key, {}).get("type", "") == "wall_door":
+		if String(Structures.pieces.get(key, {}).get("type", "")).begins_with("wall_door"):
 			return "E  Open / close   ·   RMB  Dismantle"
 		return "RMB  Dismantle"
 	if Factory.machines.has(aimed_cell):

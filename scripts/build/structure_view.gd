@@ -9,6 +9,8 @@ const S := STRUCTURES.STOREY
 const B := STRUCTURES.BLOCK
 const WALL := 0.2
 const ROOF_RISE := 2.0
+## Height of the chair rail that splits a wall face into wainscot and upper wall.
+const WAINSCOT := 1.0
 const DOOR_OPEN_DEG := -95.0
 
 const COLORS := {
@@ -62,13 +64,13 @@ static func surface(paint: String, key: String, fallback: Color, roof := false) 
 	return Palette.toon(paint_color(paint, key))
 
 
-## `paint_b` is the back face of a wall (local −Z), so inside and outside can differ.
-static func build_piece(type: String, material: String, key := "", paint := "", paint_b := "") -> Node3D:
+## `p` is the piece's save data; walls read four paints from it: each face (front = local +Z,
+## back = −Z) and, when set, a separate wainscot below the chair rail on that face.
+static func build_piece(type: String, material: String, key := "", p := {}) -> Node3D:
 	var root := Node3D.new()
 	var c: Dictionary = COLORS[material]
+	var paint: String = p.get("paint", "")
 	var floor_mat := surface(paint, key, c.floor)
-	var wall_a := surface(paint, key, c.wall)
-	var wall_b := surface(paint_b, key + "b", c.wall)
 	var block_color: Color = paint_color(paint, key) if paint != "" else c.block
 	if key != "":
 		var shade := (float(hash(key) % 9) / 8.0 - 0.5) * 2.0 * BLOCK_JITTER
@@ -76,6 +78,14 @@ static func build_piece(type: String, material: String, key := "", paint := "", 
 	var block_mat: Material = _block_material(material, block_color)
 	if paint.split(":").size() > 2:
 		block_mat = surface(paint, key, c.block)
+	if type.begins_with("wall"):
+		var faces := {
+			"a": surface(paint, key, c.wall), "b": surface(p.get("paint_b", ""), key + "b", c.wall),
+			"a_low": surface(p.paint_low, key + "l", c.wall) if p.get("paint_low", "") != "" else null,
+			"b_low": surface(p.paint_b_low, key + "bl", c.wall) if p.get("paint_b_low", "") != "" else null,
+		}
+		_build_wall(root, type, faces, c.trim, key)
+		return root
 	match type:
 		"block":
 			_box(root, Vector3(B, B, B), Vector3(0, B / 2, 0), block_color, key, 1.0, block_mat)
@@ -94,30 +104,6 @@ static func build_piece(type: String, material: String, key := "", paint := "", 
 			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
 		"floor":
 			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key, 1.0, floor_mat)
-		"wall":
-			_wall(root, Vector3(T, S, WALL), Vector3(0, S / 2, 0), wall_a, wall_b, key)
-			_box(root, Vector3(T, 0.25, WALL + 0.04), Vector3(0, 0.125, 0), c.trim, "")
-		"wall_window":
-			var gap := 1.4
-			var side := (T - gap) / 2
-			_wall(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
-			_wall(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
-			_wall(root, Vector3(gap, 1.1, WALL), Vector3(0, 0.55, 0), wall_a, wall_b, key)
-			_wall(root, Vector3(gap, S - 2.2, WALL), Vector3(0, (S + 2.2) / 2, 0), wall_a, wall_b, key)
-			_box(root, Vector3(gap, 1.1, 0.05), Vector3(0, 1.65, 0), GLASS, key, 0.45)
-			_box(root, Vector3(gap + 0.2, 0.1, WALL + 0.12), Vector3(0, 1.1, 0), c.trim, "")
-		"wall_door":
-			var gap := 1.2
-			var side := (T - gap) / 2
-			var height := 2.3
-			_wall(root, Vector3(side, S, WALL), Vector3(-(gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
-			_wall(root, Vector3(side, S, WALL), Vector3((gap + side) / 2, S / 2, 0), wall_a, wall_b, key)
-			_wall(root, Vector3(gap, S - height, WALL), Vector3(0, (S + height) / 2, 0), wall_a, wall_b, key)
-			var hinge := Node3D.new()
-			hinge.name = "Hinge"
-			hinge.position = Vector3(-gap / 2, 0, 0)
-			root.add_child(hinge)
-			_box(hinge, Vector3(gap, height, 0.08), Vector3(gap / 2, height / 2, 0), c.trim, key)
 		"roof":
 			var prism := PrismMesh.new()
 			prism.size = Vector3(T, ROOF_RISE, T)
@@ -145,10 +131,192 @@ static func build_piece(type: String, material: String, key := "", paint := "", 
 	return root
 
 
-static func _wall(parent: Node3D, size: Vector3, center: Vector3, a: Material, b: Material, key: String) -> void:
-	var half := Vector3(size.x, size.y, size.z / 2)
-	_box(parent, half, center + Vector3(0, 0, size.z / 4), Color.WHITE, key, 1.0, a)
-	_box(parent, half, center - Vector3(0, 0, size.z / 4), Color.WHITE, key, 1.0, b)
+## Every wall type is a 4 m panel with one opening, given as the hole's (bottom, top) at each
+## slice across it. Rectangles need one slice; arches and circles use thin slices.
+static func _build_wall(root: Node3D, type: String, faces: Dictionary, trim: Color, key: String) -> void:
+	var w := 0.0
+	var slices := 1
+	var hole := func(_x: float) -> Vector2: return Vector2(-1, -1)
+	match type:
+		"wall_window", "wall_window_box":
+			w = 0.7
+			hole = func(_x: float) -> Vector2: return Vector2(1.0, 2.3)
+		"wall_window_wide":
+			w = 1.3
+			hole = func(_x: float) -> Vector2: return Vector2(1.0, 2.3)
+		"wall_window_arch":
+			w = 0.6
+			slices = 16
+			hole = func(x: float) -> Vector2: return Vector2(1.0, 1.9 + sqrt(maxf(w * w - x * x, 0.0)))
+		"wall_window_round":
+			w = 0.55
+			slices = 16
+			hole = func(x: float) -> Vector2:
+				var dy := sqrt(maxf(w * w - x * x, 0.0))
+				return Vector2(1.75 - dy, 1.75 + dy)
+		"wall_door", "wall_door_glass":
+			w = 0.6
+			hole = func(_x: float) -> Vector2: return Vector2(0.0, 2.3)
+		"wall_door_double":
+			w = 1.0
+			hole = func(_x: float) -> Vector2: return Vector2(0.0, 2.4)
+		"wall_door_arch":
+			w = 0.6
+			slices = 16
+			hole = func(x: float) -> Vector2: return Vector2(0.0, 2.0 + sqrt(maxf(w * w - x * x, 0.0)))
+	if w == 0.0:
+		_wall_box(root, -T / 2, T / 2, 0.0, S, faces, trim, key)
+		return
+	_wall_box(root, -T / 2, -w, 0.0, S, faces, trim, key)
+	_wall_box(root, w, T / 2, 0.0, S, faces, trim, key)
+	for i in slices:
+		var x0 := -w + 2.0 * w * i / slices
+		var x1 := -w + 2.0 * w * (i + 1) / slices
+		var span: Vector2 = hole.call((x0 + x1) / 2.0)
+		if span.x > 0.001:
+			_wall_box(root, x0, x1, 0.0, span.x, faces, trim, key)
+		_wall_box(root, x0, x1, span.y, S, faces, trim, key)
+	var depth := WALL + 0.1
+	var glass := Palette.toon(GLASS, 0.45)
+	match type:
+		"wall_window", "wall_window_box", "wall_window_wide":
+			_frame(root, w, 1.0, 2.3, depth, trim)
+			_box(root, Vector3(2 * w + 0.3, 0.1, WALL + 0.24), Vector3(0, 0.98, 0), trim, "")
+			_box(root, Vector3(2 * w, 1.3, 0.04), Vector3(0, 1.65, 0), GLASS, key, 0.45)
+			_box(root, Vector3(0.07, 1.3, depth - 0.04), Vector3(0, 1.65, 0), trim, "")
+			_box(root, Vector3(2 * w, 0.06, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
+			if type == "wall_window_wide":
+				for x in [-w / 2, w / 2]:
+					_box(root, Vector3(0.05, 1.3, depth - 0.06), Vector3(x, 1.65, 0), trim, "")
+			if type == "wall_window_box":
+				_flower_box(root, w, trim)
+		"wall_window_arch":
+			_frame(root, w, 1.0, 1.9, depth, trim, false)
+			_arc(root, Vector2(0, 1.9), w + 0.05, 0.0, PI, 10, depth, trim)
+			_box(root, Vector3(2 * w, 0.1, WALL + 0.24), Vector3(0, 0.98, 0), trim, "")
+			_box(root, Vector3(2 * w, 0.9, 0.04), Vector3(0, 1.45, 0), GLASS, key, 0.45)
+			_disc(root, Vector2(0, 1.9), w, glass)
+			_box(root, Vector3(0.06, 1.5, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
+			_box(root, Vector3(2 * w, 0.06, depth - 0.04), Vector3(0, 1.9, 0), trim, "")
+		"wall_window_round":
+			_arc(root, Vector2(0, 1.75), w + 0.05, 0.0, TAU, 18, depth, trim)
+			_disc(root, Vector2(0, 1.75), w, glass)
+			_box(root, Vector3(0.06, 2 * w, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
+			_box(root, Vector3(2 * w, 0.06, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
+			if key != "":
+				var shape := BoxShape3D.new()
+				shape.size = Vector3(2 * w, 2 * w, 0.05)
+				_add_collider(root, shape, Vector3(0, 1.75, 0), key)
+		"wall_door", "wall_door_glass":
+			_frame(root, w, 0.0, 2.3, depth, trim, true, false)
+			var hinge := _hinge(root, "Hinge", -w)
+			if type == "wall_door":
+				_box(hinge, Vector3(2 * w, 2.3, 0.08), Vector3(w, 1.15, 0), trim, key)
+				for y in [0.6, 1.7]:
+					_box(hinge, Vector3(2 * w - 0.3, 0.6, 0.11), Vector3(w, y, 0), trim.darkened(0.12), "")
+			else:
+				_frame(hinge, w - 0.02, 0.0, 2.28, 0.09, trim, true, true, w)
+				_box(hinge, Vector3(2 * w - 0.2, 2.1, 0.03), Vector3(w, 1.15, 0), GLASS, key, 0.45)
+				_box(hinge, Vector3(2 * w - 0.2, 0.08, 0.08), Vector3(w, 1.0, 0), trim, "")
+		"wall_door_double":
+			_frame(root, w, 0.0, 2.4, depth, trim, true, false)
+			for side in [-1.0, 1.0]:
+				var leaf := _hinge(root, "Hinge" if side < 0 else "Hinge2", side * w)
+				_box(leaf, Vector3(w - 0.01, 2.4, 0.08), Vector3(-side * w / 2, 1.2, 0), trim, key)
+				_box(leaf, Vector3(w - 0.25, 1.2, 0.03), Vector3(-side * w / 2, 1.55, 0.03), GLASS, "", 0.45)
+				_box(leaf, Vector3(0.05, 0.22, 0.14), Vector3(-side * (w - 0.12), 1.1, 0), Color("c9a85c"), "")
+		"wall_door_arch":
+			_frame(root, w, 0.0, 2.0, depth, trim, false, false)
+			_arc(root, Vector2(0, 2.0), w + 0.05, 0.0, PI, 10, depth, trim)
+			var hinge := _hinge(root, "Hinge", -w)
+			_box(hinge, Vector3(2 * w, 2.0, 0.08), Vector3(w, 1.0, 0), trim, key)
+			_disc(hinge, Vector2(w, 2.0), w, Palette.toon(trim), 0.08)
+			for x in [0.3, 0.6, 0.9]:
+				_box(hinge, Vector3(0.03, 2.4, 0.1), Vector3(x, 1.2, 0), trim.darkened(0.15), "")
+
+
+## One stretch of wall from x0..x1, y0..y1, split into its two faces. A face with a wainscot paint
+## changes paint below the chair rail and gets the rail itself.
+static func _wall_box(root: Node3D, x0: float, x1: float, y0: float, y1: float, faces: Dictionary, trim: Color, key: String) -> void:
+	if x1 - x0 < 0.001 or y1 - y0 < 0.001:
+		return
+	for side in ["a", "b"]:
+		var z := WALL / 4 if side == "a" else -WALL / 4
+		var low: Material = faces[side + "_low"]
+		var cut := clampf(WAINSCOT, y0, y1) if low else y0
+		if cut > y0:
+			_box(root, Vector3(x1 - x0, cut - y0, WALL / 2), Vector3((x0 + x1) / 2, (y0 + cut) / 2, z), Color.WHITE, key, 1.0, low)
+		if y1 > cut:
+			_box(root, Vector3(x1 - x0, y1 - cut, WALL / 2), Vector3((x0 + x1) / 2, (cut + y1) / 2, z), Color.WHITE, key, 1.0, faces[side])
+		if low and y0 < WAINSCOT and y1 > WAINSCOT:
+			_box(root, Vector3(x1 - x0, 0.08, 0.05), Vector3((x0 + x1) / 2, WAINSCOT, signf(z) * (WALL / 2 + 0.02)), trim, "")
+	if y0 == 0.0:
+		_box(root, Vector3(x1 - x0, 0.22, WALL + 0.05), Vector3((x0 + x1) / 2, 0.11, 0), trim, "")
+
+
+## Trim round a rectangular opening: jambs, head and (for windows) the bottom rail.
+static func _frame(parent: Node3D, w: float, y0: float, y1: float, depth: float, trim: Color, head := true, bottom := true, cx := 0.0) -> void:
+	for x in [cx - w - 0.05, cx + w + 0.05]:
+		_box(parent, Vector3(0.1, y1 - y0 + 0.1, depth), Vector3(x, (y0 + y1) / 2, 0), trim, "")
+	if head:
+		_box(parent, Vector3(2 * w + 0.2, 0.12, depth), Vector3(cx, y1 + 0.04, 0), trim, "")
+	if bottom and y0 > 0.0:
+		_box(parent, Vector3(2 * w + 0.2, 0.08, depth), Vector3(cx, y0 - 0.02, 0), trim, "")
+
+
+## Trim following a circle (arches, round windows), built from short straight pieces.
+static func _arc(parent: Node3D, center: Vector2, radius: float, from: float, to: float, pieces: int, depth: float, trim: Color) -> void:
+	var step := (to - from) / pieces
+	for i in pieces:
+		var a := from + step * (i + 0.5)
+		var bm := BoxMesh.new()
+		bm.size = Vector3(radius * absf(step) * 1.15, 0.1, depth)
+		bm.material = Palette.toon(trim)
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.position = Vector3(center.x + cos(a) * radius, center.y + sin(a) * radius, 0)
+		mi.rotation.z = a + PI / 2
+		parent.add_child(mi)
+
+
+static func _disc(parent: Node3D, center: Vector2, radius: float, mat: Material, thickness := 0.04) -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = thickness
+	cm.radial_segments = 24
+	cm.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.position = Vector3(center.x, center.y, 0)
+	mi.rotation.x = PI / 2
+	parent.add_child(mi)
+
+
+static func _hinge(root: Node3D, name: String, x: float) -> Node3D:
+	var hinge := Node3D.new()
+	hinge.name = name
+	hinge.position = Vector3(x, 0, 0)
+	root.add_child(hinge)
+	return hinge
+
+
+static func _flower_box(root: Node3D, w: float, trim: Color) -> void:
+	var z := WALL / 2 + 0.16
+	_box(root, Vector3(2 * w + 0.1, 0.24, 0.3), Vector3(0, 0.84, z), trim.darkened(0.1), "")
+	_box(root, Vector3(2 * w, 0.05, 0.24), Vector3(0, 0.97, z), Color("6b4a3a"), "")
+	var blooms := [Color("f4b6cf"), Color("b8a3e3"), Color("ffd56b"), Color("fff4e0"), Color("d9708f")]
+	for i in 7:
+		var x := -w + 0.12 + (2 * w - 0.24) * i / 6.0
+		_box(root, Vector3(0.14, 0.12, 0.14), Vector3(x, 1.04, z + 0.04 * (i % 2)), Color("8fb98a"), "")
+		var bloom := SphereMesh.new()
+		bloom.radius = 0.075
+		bloom.height = 0.13
+		bloom.material = Palette.toon(blooms[i % blooms.size()])
+		var mi := MeshInstance3D.new()
+		mi.mesh = bloom
+		mi.position = Vector3(x, 1.13 + 0.03 * (i % 3), z + 0.04 * (i % 2))
+		root.add_child(mi)
 
 
 static func _box(parent: Node3D, size: Vector3, center: Vector3, color: Color, key: String, alpha := 1.0, mat: Material = null) -> void:
@@ -240,7 +408,7 @@ static func _add_collider(parent: Node3D, shape: Shape3D, center: Vector3, key: 
 
 func _on_added(key: String) -> void:
 	var p: Dictionary = Structures.pieces[key]
-	var node := build_piece(p.type, p.material, key, p.get("paint", ""), p.get("paint_b", ""))
+	var node := build_piece(p.type, p.material, key, p)
 	_painted[key] = _paint_state(p)
 	node.transform = Structures.piece_transform(key, p.dir)
 	add_child(node)
@@ -259,10 +427,14 @@ func _on_changed(key: String) -> void:
 		_on_removed(key)
 		_on_added(key)
 		return
+	var open: bool = Structures.pieces[key].open
 	var hinge: Node3D = _nodes[key].get_node_or_null("Hinge")
 	if hinge:
-		hinge.rotation_degrees.y = DOOR_OPEN_DEG if Structures.pieces[key].open else 0.0
+		hinge.rotation_degrees.y = DOOR_OPEN_DEG if open else 0.0
+	var hinge2: Node3D = _nodes[key].get_node_or_null("Hinge2")
+	if hinge2:
+		hinge2.rotation_degrees.y = -DOOR_OPEN_DEG if open else 0.0
 
 
 func _paint_state(p: Dictionary) -> String:
-	return "%s|%s" % [p.get("paint", ""), p.get("paint_b", "")]
+	return "%s|%s|%s|%s" % [p.get("paint", ""), p.get("paint_b", ""), p.get("paint_low", ""), p.get("paint_b_low", "")]

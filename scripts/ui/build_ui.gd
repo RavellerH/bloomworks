@@ -126,6 +126,19 @@ func _make_paint_panel() -> void:
 		line.add_child(slider)
 		box.add_child(line)
 		_sliders[row[0]] = slider
+	var zone_line := HBoxContainer.new()
+	var zone_name := _label("Walls", 15)
+	zone_name.custom_minimum_size.x = 96
+	zone_line.add_child(zone_name)
+	var zone := OptionButton.new()
+	zone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zone.add_item("Whole face")
+	zone.add_item("Wainscot (below rail)")
+	zone.item_selected.connect(func(i: int):
+		build.paint_low = i == 1
+		build.tool_changed.emit(build.tool))
+	zone_line.add_child(zone)
+	box.add_child(zone_line)
 	var motif_line := HBoxContainer.new()
 	var motif_name := _label("Motif", 15)
 	motif_name.custom_minimum_size.x = 96
@@ -169,7 +182,7 @@ func _make_paint_panel() -> void:
 	box.add_child(_label("Recent", 15))
 	_recent = HBoxContainer.new()
 	box.add_child(_recent)
-	box.add_child(_label("Walls: each face paints on its own.  T or Esc to close", 13))
+	box.add_child(_label("Each wall face paints on its own.  T or Esc to close", 13))
 	_paint_panel.visible = false
 	add_child(_paint_panel)
 
