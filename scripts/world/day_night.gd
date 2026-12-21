@@ -9,6 +9,11 @@ var _sky_material: ShaderMaterial
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _last_minute := -1
+## Whose roof decides "indoors": under one, ambient light turns warm.
+var follow: Node3D
+var _indoors := 0.0
+var _ambient := Color.WHITE
+var _ambient_energy := 0.3
 
 
 func _ready() -> void:
@@ -57,10 +62,26 @@ func _ready() -> void:
 	_apply_time()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var minute := int(Town.minutes)
 	if minute != _last_minute:
 		_apply_time()
+	if follow == null:
+		return
+	var from := follow.global_position + Vector3(0, 1.8, 0)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 8, 0))
+	ray.exclude = [follow.get_rid()] if follow is CollisionObject3D else []
+	var hit := follow.get_world_3d().direct_space_state.intersect_ray(ray)
+	var target := 1.0 if not hit.is_empty() and hit.collider.has_meta("piece_key") else 0.0
+	if not is_equal_approx(target, _indoors):
+		_indoors = move_toward(_indoors, target, delta * 1.5)
+		_apply_indoors()
+
+
+func _apply_indoors() -> void:
+	environment.ambient_light_color = _ambient.lerp(Color("ffcf9e"), _indoors * 0.7)
+	environment.ambient_light_energy = lerpf(_ambient_energy, maxf(_ambient_energy, 0.42), _indoors)
+	environment.tonemap_exposure = lerpf(0.93, 1.08, _indoors)
 
 
 func _apply_time() -> void:
@@ -89,6 +110,7 @@ func _apply_time() -> void:
 	_sky_material.set_shader_parameter("daylight", daylight)
 	_sky_material.set_shader_parameter("moon_direction", _moon.basis.z.normalized())
 
-	environment.ambient_light_color = Color("9cb9ff").lerp(Color("c0d5f2"), daylight)
-	environment.ambient_light_energy = lerpf(0.20, 0.36, daylight)
+	_ambient = Color("9cb9ff").lerp(Color("c0d5f2"), daylight)
+	_ambient_energy = lerpf(0.20, 0.36, daylight)
+	_apply_indoors()
 	environment.fog_light_color = Color("536795").lerp(Color("9fbbce"), daylight).lerp(horizon, sunset * 0.44)

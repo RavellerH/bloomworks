@@ -312,7 +312,320 @@ def make_hanging_plant():
 	export("hanging_plant")
 
 
+def cushion(name, size, mat, loc):
+	return slab(name, size, mat, loc, width=min(size) * 0.35, segments=3, smooth=True)
+
+
+def make_sofa():
+	reset()
+	c = palette()
+	slab("Base", (1.8, 0.8, 0.3), c["wood"], (0, 0, 0.22), width=0.03, segments=2)
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			part("Foot", cyl(0.045, 0.035, 0.08, 10), c["dark"], loc=(sx * 0.8, sy * 0.32, 0))
+		cushion("Arm", (0.22, 0.82, 0.46), c["lilac"], (sx * 0.8, 0.01, 0.5))
+	cushion("Back", (1.6, 0.24, 0.5), c["lilac"], (0, 0.29, 0.66))
+	for x in (-0.39, 0.39):
+		cushion("Seat", (0.76, 0.6, 0.16), c["pink"], (x, -0.08, 0.44))
+	for x, m in ((-0.5, "cream"), (0.52, "gold")):
+		part("Pillow", sphere(0.5, 14), c[m], loc=(x, 0.1, 0.66), rot=(-15, 0, 0), scale=(0.34, 0.12, 0.3))
+	export("sofa")
+
+
+def make_armchair():
+	reset()
+	c = palette()
+	slab("Base", (0.9, 0.8, 0.3), c["wood"], (0, 0, 0.22), width=0.03, segments=2)
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			part("Foot", cyl(0.04, 0.03, 0.08, 10), c["dark"], loc=(sx * 0.36, sy * 0.32, 0))
+		cushion("Arm", (0.18, 0.8, 0.42), c["sky"], (sx * 0.36, 0.01, 0.5))
+	cushion("Back", (0.86, 0.22, 0.6), c["sky"], (0, 0.3, 0.7))
+	cushion("Seat", (0.56, 0.6, 0.16), c["cream"], (0, -0.08, 0.44))
+	part("Pillow", sphere(0.5, 14), c["pink"], loc=(0, 0.14, 0.68), rot=(-15, 0, 0), scale=(0.3, 0.1, 0.26))
+	export("armchair")
+
+
+def make_coffee_table():
+	reset()
+	c = palette()
+	slab("Top", (1.1, 0.6, 0.06), c["wood"], (0, 0, 0.42), width=0.025, segments=2)
+	slab("Shelf", (0.96, 0.46, 0.03), c["dark"], (0, 0, 0.12))
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			turned_leg("Leg", sx * 0.48, sy * 0.24, 0.4, c["dark"], 0.03)
+	export("coffee_table")
+
+
+def make_floor_lamp():
+	reset()
+	c = palette()
+	part("Base", lathe([(0, 0), (0.18, 0), (0.17, 0.03), (0.06, 0.05), (0, 0.05)], 24), c["gold"])
+	part("Pole", cyl(0.018, 0.018, 1.3, 10), c["gold"], loc=(0, 0, 0.04))
+	part("Bulb", sphere(0.07, 14), c["glow"], loc=(0, 0, 1.36))
+	part("Shade", lathe([(0.21, 0.0), (0.2, 0.01), (0.12, 0.28), (0.13, 0.29), (0.22, 0.01)], 28), c["pink"], loc=(0, 0, 1.26))
+	part("Fringe", torus(0.21, 0.012, 28, 6), c["cream"], loc=(0, 0, 1.26))
+	export("floor_lamp")
+
+
+def make_fireplace():
+	reset()
+	c = palette()
+	brick = material("Brick", "c47a62")
+	soot = material("Soot", "3a2e3a")
+	ember = material("Ember", "ff9a4d", emit=5.0)
+	slab("Body", (1.4, 0.5, 1.12), brick, (0, 0.05, 0.56), width=0.02)
+	slab("Hearth", (1.5, 0.62, 0.08), c["cream"], (0, 0, 0.04), width=0.02)
+	slab("Mantel", (1.56, 0.6, 0.08), c["wood"], (0, 0, 1.16), width=0.025, segments=2)
+	slab("Opening", (0.7, 0.06, 0.52), soot, (0, -0.22, 0.36))
+	part("OpeningArch", mm.arch(0.06, 0.35, 0.0, 20), soot, loc=(0, -0.22, 0.62), rot=(0, 0, 90), scale=(1, 1, 0.5))
+	for i, x in enumerate((-0.16, 0.0, 0.16)):
+		beam("Log", (x - 0.12, -0.3, 0.12 + 0.02 * i), (x + 0.12, -0.27, 0.1), 0.04, c["dark"], 8)
+	part("Flame", sphere(0.11, 12), ember, loc=(0, -0.29, 0.22), scale=(1.3, 0.35, 1.4))
+	part("FlameTip", sphere(0.06, 10), c["flame"], loc=(0.04, -0.3, 0.36), scale=(1, 0.4, 1.6))
+	for x in (-0.6, 0.6):
+		slab("Pillar", (0.12, 0.1, 1.08), c["cream"], (x, -0.22, 0.58), width=0.015)
+	export("fireplace")
+
+
+def make_wardrobe():
+	reset()
+	c = palette()
+	slab("Body", (1.2, 0.58, 1.86), c["cream"], (0, 0.01, 1.01), width=0.025)
+	slab("Plinth", (1.16, 0.54, 0.08), c["dark"], (0, 0.02, 0.04))
+	slab("Crown", (1.3, 0.66, 0.08), c["wood"], (0, 0, 1.96), width=0.02, segments=2)
+	for x in (-0.29, 0.29):
+		slab("Door", (0.54, 0.03, 1.6), c["cream"], (x, -0.29, 1.0), width=0.015)
+		slab("Panel", (0.42, 0.02, 0.6), c["lilac"], (x, -0.305, 1.32), width=0.01)
+		slab("Panel", (0.42, 0.02, 0.6), c["lilac"], (x, -0.305, 0.6), width=0.01)
+		part("Knob", sphere(0.025, 10), c["gold"], loc=(x - 0.2 * (1 if x > 0 else -1), -0.32, 1.0))
+	part("Moon", cyl(0.09, 0.09, 0.02, 24), c["gold"], loc=(0, -0.3, 1.76), rot=(90, 0, 0))
+	part("MoonBite", cyl(0.075, 0.075, 0.022, 24), c["cream"], loc=(0.04, -0.302, 1.79), rot=(90, 0, 0))
+	export("wardrobe")
+
+
+def potion_bottle(name, loc, mat, h=0.2, r=0.05, glass=None):
+	x, y, z = loc
+	part(name, lathe([(0, 0), (r, 0), (r, h * 0.55), (r * 0.35, h * 0.75), (r * 0.3, h * 0.88), (0, h * 0.88)], 14), mat, loc=(x, y, z))
+	part(name + "Cork", cyl(r * 0.32, r * 0.36, h * 0.16, 10), material("Cork", "a8774f"), loc=(x, y, z + h * 0.86))
+
+
+def potion_colors():
+	return [material("PotionPink", "ff7fb6", emit=0.6), material("PotionTeal", "6fe0d2", emit=0.6),
+		material("PotionViolet", "a785ff", emit=0.6), material("PotionGold", "ffd36b", emit=0.6)]
+
+
+def make_potion_shelf():
+	reset()
+	c = palette()
+	potions = potion_colors()
+	for x in (-0.48, 0.48):
+		slab("Side", (0.05, 0.35, 1.6), c["dark"], (x, 0, 0.8))
+	slab("Back", (1.0, 0.03, 1.6), c["wood"], (0, 0.16, 0.8))
+	for i in range(4):
+		z = 0.04 + i * 0.5
+		slab("Shelf", (0.96, 0.33, 0.04), c["dark"], (0, 0, min(z, 1.58)))
+		if i < 3:
+			for k in range(5):
+				h = 0.16 + 0.05 * ((i + k * 2) % 3)
+				potion_bottle("Potion", (-0.36 + k * 0.18, -0.03 * (k % 2), z + 0.02), potions[(i + k) % 4], h, 0.045 + 0.01 * (k % 2))
+	part("Skull", sphere(0.07, 12), c["cream"], loc=(0.3, 0, 1.62), scale=(1, 0.9, 0.85))
+	export("potion_shelf")
+
+
+def make_cauldron_deco():
+	reset()
+	c = palette()
+	iron = material("Iron", "4a4060", roughness=0.5)
+	brew = material("Brew", "8dffb0", emit=2.0)
+	part("Pot", lathe([(0, 0.1), (0.2, 0.1), (0.36, 0.25), (0.39, 0.42), (0.33, 0.58), (0.35, 0.6), (0.38, 0.62), (0.31, 0.62), (0.29, 0.58), (0, 0.5)], 32), iron)
+	part("Brew", cyl(0.3, 0.3, 0.02, 28), brew, loc=(0, 0, 0.55))
+	for i in range(3):
+		a = i * 2 * math.pi / 3
+		beam("Leg", (math.cos(a) * 0.22, math.sin(a) * 0.22, 0.16), (math.cos(a) * 0.3, math.sin(a) * 0.3, 0), 0.035, iron, 8)
+	for i, (x, y) in enumerate(((0.08, 0.05), (-0.1, -0.06), (0.0, -0.12))):
+		part("Bubble", sphere(0.035 + 0.01 * i, 10), brew, loc=(x, y, 0.6 + 0.02 * i))
+	beam("Ladle", (0.12, 0.1, 0.45), (0.3, 0.25, 0.9), 0.015, c["wood"], 8)
+	export("cauldron_deco")
+
+
+def make_crystal():
+	reset()
+	c = palette()
+	quartz = material("Quartz", "c9a8ff", emit=1.2, roughness=0.2)
+	quartz2 = material("QuartzPink", "ffb3d9", emit=1.0, roughness=0.2)
+	part("Rock", sphere(0.13, 10), material("Stone", "8f88a6"), loc=(0, 0, 0.02), scale=(1.1, 1, 0.4))
+	mm.gem("Gem", 0.06, 0.32, quartz, loc=(0, 0, 0.02))
+	mm.gem("Gem", 0.04, 0.2, quartz2, loc=(0.07, 0.02, 0.02), rot=(0, 25, 20))
+	mm.gem("Gem", 0.035, 0.18, quartz, loc=(-0.06, -0.03, 0.02), rot=(-15, -25, 0))
+	export("crystal")
+
+
+def make_potion():
+	reset()
+	potions = potion_colors()
+	potion_bottle("Potion", (0, 0, 0), potions[2], 0.24, 0.065)
+	part("Label", cyl(0.067, 0.067, 0.05, 16), material("Cream", "fff4e0"), loc=(0, 0, 0.05))
+	export("potion")
+
+
+def make_vase():
+	reset()
+	c = palette()
+	part("Vase", lathe([(0, 0), (0.07, 0), (0.09, 0.08), (0.08, 0.16), (0.04, 0.22), (0.05, 0.25), (0.04, 0.25), (0, 0.2)], 20), c["sky"])
+	for i in range(5):
+		a = i * 2 * math.pi / 5
+		tip = (math.cos(a) * 0.08, math.sin(a) * 0.08, 0.38 + 0.04 * (i % 2))
+		beam("Stem", (0, 0, 0.2), tip, 0.006, c["leaf"], 6)
+		part("Bloom", sphere(0.035, 10), c["pink"] if i % 2 else c["cream"], loc=tip)
+	export("vase")
+
+
+def make_wall_lamp():
+	reset()
+	c = palette()
+	slab("Plate", (0.14, 0.03, 0.24), c["gold"], (0, -0.015, 0), width=0.01)
+	beam("Arm", (0, -0.03, -0.05), (0, -0.2, 0.02), 0.012, c["gold"], 8)
+	part("Cup", lathe([(0, 0), (0.04, 0), (0.05, 0.03), (0, 0.03)], 14), c["gold"], loc=(0, -0.2, 0.0))
+	part("Bulb", sphere(0.04, 12), c["glow"], loc=(0, -0.2, 0.08))
+	part("Shade", lathe([(0.1, 0.0), (0.09, 0.01), (0.05, 0.14), (0.055, 0.15), (0.11, 0.01)], 24), c["cream"], loc=(0, -0.2, 0.06))
+	export("wall_lamp")
+
+
+def make_mirror():
+	reset()
+	c = palette()
+	glass = material("Mirror", "dcefff", roughness=0.05)
+	part("Frame", mm.arch(0.04, 0.3, 0.0, 24), c["gold"], loc=(0, -0.02, 0.15), rot=(90, 0, 0), scale=(1, 1, 1))
+	slab("FrameBody", (0.6, 0.04, 0.6), c["gold"], (0, -0.02, -0.15), width=0.015)
+	slab("Glass", (0.5, 0.01, 0.55), glass, (0, -0.042, -0.12), width=0.004)
+	part("GlassTop", cyl(0.25, 0.25, 0.01, 24), glass, loc=(0, -0.037, 0.15), rot=(90, 0, 0), scale=(1, 1, 1))
+	export("mirror")
+
+
+def make_moon_ornament():
+	reset()
+	c = palette()
+	moon = material("MoonGlow", "ffe08a", emit=1.5)
+	part("Moon", cyl(0.3, 0.3, 0.06, 40), moon, loc=(0, -0.01, 0), rot=(90, 0, 0))
+	part("Bite", cyl(0.26, 0.26, 0.08, 40), c["navy"], loc=(0.13, -0.0, 0.07), rot=(90, 0, 0))
+	for i, (x, z, r) in enumerate(((0.18, -0.2, 0.06), (0.24, 0.22, 0.045), (0.06, 0.32, 0.035))):
+		part("Star", lathe([(0, 0), (r, 0.0), (0, 0.02)], 5), moon, loc=(x, -0.06, z), rot=(90, 0, 18 * i), smooth=False)
+	export("moon_ornament")
+
+
+def make_signboard():
+	reset()
+	c = palette()
+	iron = material("Iron", "3d3350", roughness=0.5)
+	slab("Plate", (0.12, 0.03, 0.2), iron, (0, -0.015, 0.25))
+	beam("Rod", (0, -0.02, 0.3), (0, -0.85, 0.3), 0.015, iron, 8)
+	part("Curl", torus(0.06, 0.012, 16, 6), iron, loc=(0, -0.08, 0.2), rot=(0, 90, 0))
+	for y in (-0.25, -0.75):
+		beam("Chain", (0, y, 0.3), (0, y, 0.2), 0.008, iron, 6)
+	slab("Board", (0.05, 0.62, 0.42), c["wood"], (0, -0.5, -0.02), width=0.015)
+	slab("Inset", (0.06, 0.52, 0.32), c["cream"], (0, -0.5, -0.02), width=0.01)
+	for side in (-1, 1):
+		potion_bottle("Potion", (side * 0.04, -0.5, -0.12), potion_colors()[2], 0.18, 0.05)
+	export("signboard")
+
+
+def make_flower_box():
+	reset()
+	c = palette()
+	slab("Box", (1.0, 0.26, 0.2), c["wood"], (0, -0.14, -0.05), width=0.02)
+	slab("Band", (1.02, 0.27, 0.04), c["dark"], (0, -0.14, 0.04))
+	part("Soil", box(0.94, 0.2, 0.02), c["soil"], loc=(0, -0.14, 0.05))
+	blooms = [c["pink"], c["cream"], c["lilac"], material("Coral", "ff8a65")]
+	for i in range(9):
+		x = -0.42 + i * 0.105
+		part("Leaf", sphere(0.06, 10), c["leaf"] if i % 2 else c["leaf2"], loc=(x, -0.14 + 0.03 * (i % 2), 0.09), scale=(1.2, 1, 0.7))
+		part("Bloom", sphere(0.04, 10), blooms[i % 4], loc=(x + 0.02, -0.16, 0.16 + 0.03 * (i % 3)))
+	for i in range(3):
+		x = -0.35 + i * 0.35
+		for k in range(3):
+			part("Vine", sphere(0.03, 8), c["leaf"], loc=(x + 0.02 * k, -0.27, -0.06 - k * 0.07))
+	export("flower_box")
+
+
+def make_chandelier():
+	reset()
+	c = palette()
+	part("Canopy", cyl(0.08, 0.04, 0.04, 16), c["gold"], loc=(0, 0, -0.04))
+	part("Chain", cyl(0.012, 0.012, 0.4, 6), c["gold"], loc=(0, 0, -0.44))
+	part("Hub", sphere(0.07, 14), c["gold"], loc=(0, 0, -0.5))
+	part("Ring", torus(0.38, 0.018, 40, 8), c["gold"], loc=(0, 0, -0.72))
+	for i in range(6):
+		a = i * math.pi / 3
+		x, y = math.cos(a) * 0.38, math.sin(a) * 0.38
+		beam("Spoke", (0, 0, -0.52), (x, y, -0.72), 0.012, c["gold"], 6)
+		part("Cup", cyl(0.035, 0.045, 0.03, 12), c["gold"], loc=(x, y, -0.72))
+		part("Wax", cyl(0.022, 0.022, 0.12, 10), c["cream"], loc=(x, y, -0.69))
+		part("Flame", sphere(0.018, 8), c["flame"], loc=(x, y, -0.55), scale=(1, 1, 1.7))
+	part("Drop", lathe([(0, 0), (0.04, 0.05), (0, 0.12)], 8), material("Crystal", "e6d9ff", emit=0.6), loc=(0, 0, -0.68), smooth=False)
+	export("chandelier")
+
+
+def make_hanging_star():
+	reset()
+	c = palette()
+	star = material("StarGlow", "ffd36b", emit=0.8)
+	part("Hook", torus(0.025, 0.006, 12, 6), c["gold"], loc=(0, 0, -0.025), rot=(90, 0, 0))
+	part("Cord", cyl(0.004, 0.004, 0.3, 6), c["cream"], loc=(0, 0, -0.33))
+	part("Star", lathe([(0, -0.04), (0.16, 0.0), (0, 0.04)], 5), star, loc=(0, 0, -0.45), rot=(90, 0, 0), smooth=False)
+	export("hanging_star")
+
+
+def make_bench():
+	reset()
+	c = palette()
+	iron = material("Iron", "3d3350", roughness=0.5)
+	for x in (-0.7, 0.7):
+		slab("Side", (0.06, 0.55, 0.44), iron, (x, 0, 0.22), width=0.02)
+		slab("ArmRest", (0.1, 0.5, 0.05), c["wood"], (x, -0.02, 0.62), width=0.015)
+		beam("ArmPost", (x, -0.2, 0.44), (x, -0.2, 0.6), 0.02, iron, 8)
+		beam("BackPost", (x, 0.25, 0.4), (x, 0.29, 0.85), 0.025, iron, 8)
+	for i in range(4):
+		slab("SeatSlat", (1.5, 0.11, 0.04), c["wood"], (0, -0.2 + i * 0.13, 0.46), width=0.01)
+	for i in range(3):
+		slab("BackSlat", (1.5, 0.04, 0.1), c["wood"], (0, 0.27, 0.56 + i * 0.12), width=0.01)
+	export("bench")
+
+
+def make_garden_lamp():
+	reset()
+	c = palette()
+	iron = material("Iron", "3d3350", roughness=0.5)
+	part("Base", lathe([(0, 0), (0.15, 0), (0.14, 0.06), (0.06, 0.12), (0, 0.12)], 16), iron)
+	part("Post", cyl(0.04, 0.03, 1.8, 10), iron, loc=(0, 0, 0.1))
+	part("Collar", torus(0.05, 0.012, 14, 6), c["gold"], loc=(0, 0, 1.75))
+	part("Lantern", lathe([(0, 0), (0.1, 0.0), (0.13, 0.18), (0.12, 0.26), (0, 0.26)], 6), material("LanternGlass", "fff0b3", emit=2.5), loc=(0, 0, 1.86), smooth=False)
+	part("Cap", lathe([(0, 0), (0.17, 0.0), (0.03, 0.14), (0, 0.16)], 6), iron, loc=(0, 0, 2.11), smooth=False)
+	part("Finial", sphere(0.025, 8), c["gold"], loc=(0, 0, 2.28))
+	export("garden_lamp")
+
+
+def make_mailbox():
+	reset()
+	c = palette()
+	slab("Post", (0.08, 0.08, 0.9), c["wood"], (0, 0, 0.45), width=0.01)
+	slab("Floor", (0.26, 0.42, 0.04), c["pink"], (0, -0.04, 0.92))
+	part("Body", mm.arch(0.26, 0.13, 0.0, 16), c["pink"], loc=(0, -0.04, 0.94), rot=(0, 0, 90), scale=(1.6, 1, 1))
+	slab("Front", (0.26, 0.02, 0.24), c["cream"], (0, -0.25, 1.0), width=0.008)
+	slab("Flag", (0.02, 0.12, 0.07), material("Coral", "ff8a65"), (0.15, 0.02, 1.1))
+	beam("FlagPost", (0.15, 0.08, 0.96), (0.15, 0.08, 1.1), 0.01, c["dark"], 6)
+	export("mailbox")
+
+
+BATCH_1 = (make_table, make_chair, make_stool, make_counter, make_bookshelf, make_bed, make_rug, make_plant,
+	make_books, make_bread, make_candle, make_shelf, make_painting, make_clock, make_pendant, make_hanging_plant)
+BATCH_2 = (make_sofa, make_armchair, make_coffee_table, make_floor_lamp, make_fireplace, make_wardrobe, make_potion_shelf,
+	make_cauldron_deco, make_crystal, make_potion, make_vase, make_wall_lamp, make_mirror, make_moon_ornament,
+	make_signboard, make_flower_box, make_chandelier, make_hanging_star, make_bench, make_garden_lamp, make_mailbox)
+
+
 if __name__ == "__main__":
-	for make in (make_table, make_chair, make_stool, make_counter, make_bookshelf, make_bed, make_rug, make_plant,
-			make_books, make_bread, make_candle, make_shelf, make_painting, make_clock, make_pendant, make_hanging_plant):
-		make()
+	only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+	for make in BATCH_1 + BATCH_2:
+		if not only or make.__name__[5:] in only:
+			make()

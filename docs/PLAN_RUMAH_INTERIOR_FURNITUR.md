@@ -84,7 +84,7 @@ Dengan gaya pastel dan chunky kita, **model Blender buatan sendiri** (script sep
 - ✅ **Atap pintar:** tile "Roof" yang bersebelahan bergabung jadi satu atap pelana (gable) dengan bubungan di sisi terpanjang, tritisan, dan dinding segitiga di ujung. Motif atap mengikuti lereng. ✅ Denah L dipecah jadi atap utama + sayap, ✅ atap limasan (Hip Roof), ✅ atap datar (Flat Roof) dengan dinding pembatas.
 - 🟡 ✅ **Cerobong asap** bata dengan asap. ⬜ **Dormer**, lisplang berukir.
 - 🟡 ✅ **Railing berbaluster** dan **tiang teras**; balkon = lantai di level 1 + railing. ⬜ Pergola.
-- ⬜ **Ornamen dinding luar:** papan nama (teksnya bisa diedit), lampu dinding, bulan dan bintang bertema penyihir, bak bunga.
+- 🟡 ✅ **Ornamen dinding luar:** papan gantung, lampu dinding, bulan dan bintang, bak bunga; plus bangku taman, lampu taman, kotak surat. ⬜ Teks papan nama yang bisa diedit.
 
 ### 3.4 Penempatan furnitur (mode Dekorasi)
 - ✅ **Grid halus 0,25 m** di dalam tile 4 m. Grid terlihat saat menaruh, seperti di acuan.
@@ -121,8 +121,8 @@ Dengan gaya pastel dan chunky kita, **model Blender buatan sendiri** (script sep
 Gaya modelnya: bevel di setiap sudut, kaki tebal, proporsi sedikit besar, dua sampai tiga warna per benda, dan highlight di tepi lewat vertex color atau tekstur kecil.
 
 ### 3.6 Pencahayaan interior
-- ⬜ Lampu furnitur benar-benar memancarkan cahaya (OmniLight), dengan batas jumlah lampu aktif per ruangan.
-- ⬜ Saat pemain masuk ruangan: ambient lebih hangat dan exposure menyesuaikan.
+- ✅ Lampu furnitur memancarkan cahaya (OmniLight); hanya 16 lampu terdekat kamera yang menyala; api lilin/perapian berkedip.
+- ✅ Saat pemain di bawah atap: ambient lebih hangat dan exposure naik perlahan.
 
 ---
 
@@ -136,4 +136,4 @@ Gaya modelnya: bevel di setiap sudut, kaki tebal, proporsi sedikit besar, dua sa
 | D | Mode Dekorasi: grid halus, lantai/dinding/langit-langit, menumpuk benda ✅ (16 furnitur sementara dibuat di kode) | besar |
 | E | Furnitur batch 1 (15 item inti) di Blender + interaksi duduk dan tidur ✅ (16 model, `tools/blender/make_furniture.py`; tidur memakai pose sementara) | besar |
 | F | Atap pintar, dormer, teras, balkon, railing 🟡 (atap pelana/limasan/datar pintar, denah L, cerobong, railing, tiang teras sudah; dormer, pergola belum) | sangat besar |
-| G | Furnitur batch 2 + lampu interior + ornamen exterior | besar |
+| G | Furnitur batch 2 + lampu interior + ornamen exterior ✅ (21 model baru, total 37; teks papan nama belum) | besar |

@@ -14,7 +14,11 @@ const GOLD := Color("e8c060")
 const NAVY := Color("3d3350")
 const CLAY := Color("c46a4f")
 
+## Only this many decor lights shine at once: the ones nearest the camera.
+const LIGHT_BUDGET := 16
+
 var _nodes := {}
+var _light_timer := 0.0
 
 
 func _ready() -> void:
@@ -30,11 +34,6 @@ static func build_item(type: String, id := -1) -> Node3D:
 	var path := "res://assets/furniture/%s.glb" % type
 	if ResourceLoader.exists(path):
 		root.add_child(load(path).instantiate())
-		match type:
-			"candle":
-				root.add_child(_light(Vector3(0, 0.28, 0), Color("ffc977"), 3.0, 0.6))
-			"pendant":
-				root.add_child(_light(Vector3(0, -0.72, 0), Color("ffd9a0"), 6.0, 1.1))
 	else:
 		match type:
 			"table":
@@ -115,7 +114,6 @@ static func build_item(type: String, id := -1) -> Node3D:
 				root.add_child(Palette.cyl(0.06, 0.07, 0.03, GOLD, Vector3(0, 0.015, 0)))
 				root.add_child(Palette.cyl(0.035, 0.035, 0.2, CREAM, Vector3(0, 0.13, 0)))
 				root.add_child(_ball(0.025, Color("ffc977"), Vector3(0, 0.26, 0), true))
-				root.add_child(_light(Vector3(0, 0.28, 0), Color("ffc977"), 3.0, 0.6))
 			"shelf":
 				root.add_child(Palette.box(Vector3(1.0, 0.05, 0.28), WOOD, Vector3(0, 0, 0.14)))
 				for x in [-0.36, 0.36]:
@@ -145,7 +143,6 @@ static func build_item(type: String, id := -1) -> Node3D:
 				root.add_child(Palette.box(Vector3(0.02, 0.45, 0.02), NAVY, Vector3(0, -0.225, 0)))
 				root.add_child(Palette.cyl(0.06, 0.21, 0.22, CREAM, Vector3(0, -0.56, 0)))
 				root.add_child(_ball(0.07, Color("ffe7b8"), Vector3(0, -0.67, 0), true))
-				root.add_child(_light(Vector3(0, -0.72, 0), Color("ffd9a0"), 6.0, 1.1))
 			"hanging_plant":
 				for i in 3:
 					var a := i * TAU / 3.0
@@ -157,6 +154,13 @@ static func build_item(type: String, id := -1) -> Node3D:
 					root.add_child(_ball(0.08, LEAF.lightened(0.04 * (i % 3)), Vector3(cos(a) * 0.12, -0.48, sin(a) * 0.12)))
 					if i % 2 == 0:
 						root.add_child(Palette.box(Vector3(0.03, 0.3, 0.03), LEAF.darkened(0.1), Vector3(cos(a) * 0.17, -0.65, sin(a) * 0.17)))
+	if Decor.ITEMS[type].has("light"):
+		var l: Array = Decor.ITEMS[type].light
+		var light := _light(l[0], l[1], l[2], l[3])
+		light.set_meta("energy", l[3])
+		light.set_meta("flicker", Decor.ITEMS[type].get("flicker", false))
+		light.add_to_group("decor_light")
+		root.add_child(light)
 	if id >= 0:
 		var body := StaticBody3D.new()
 		body.set_meta("decor_id", id)
@@ -196,6 +200,24 @@ static func _light(at: Vector3, color: Color, reach: float, energy: float) -> Om
 	light.omni_range = reach
 	light.light_energy = energy
 	return light
+
+
+func _process(delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var lights := get_tree().get_nodes_in_group("decor_light")
+	for light: OmniLight3D in lights:
+		if light.get_meta("flicker") and light.visible:
+			var seed := light.get_instance_id() % 97
+			light.light_energy = light.get_meta("energy") * (0.85 + 0.1 * sin(t * 9.0 + seed) + 0.05 * sin(t * 23.0 + seed * 2.0))
+	_light_timer -= delta
+	var cam := get_viewport().get_camera_3d()
+	if _light_timer > 0.0 or cam == null:
+		return
+	_light_timer = 0.3
+	var eye := cam.global_position
+	lights.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
+	for i in lights.size():
+		lights[i].visible = i < LIGHT_BUDGET
 
 
 func _on_added(id: int) -> void:

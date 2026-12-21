@@ -12,6 +12,7 @@ const STACK_GRID := 0.125
 ## out along +Z, ceiling items hang down). top: small things may sit on it. small: may sit on a top.
 ## floorlike: anything may stand on it without being tied to it (rugs).
 ## use: what E does with it (sit, sleep); seat: where her hips go, in the item's own space.
+## light: [where, colour, reach, energy] of the glow it gives; flicker for fires.
 const ITEMS := {
 	"table": {"name": "Wooden Table", "mount": "floor", "size": Vector3(1.5, 0.78, 0.9), "top": true},
 	"chair": {"name": "Cushioned Chair", "mount": "floor", "size": Vector3(0.5, 0.98, 0.5), "use": "sit", "seat": Vector3(0, 0.62, 0.02)},
@@ -23,12 +24,33 @@ const ITEMS := {
 	"plant": {"name": "Potted Plant", "mount": "floor", "size": Vector3(0.34, 0.62, 0.34), "small": true},
 	"books": {"name": "Book Stack", "mount": "floor", "size": Vector3(0.3, 0.2, 0.22), "small": true},
 	"bread": {"name": "Bread Basket", "mount": "floor", "size": Vector3(0.4, 0.2, 0.3), "small": true},
-	"candle": {"name": "Candle", "mount": "floor", "size": Vector3(0.12, 0.3, 0.12), "small": true},
+	"candle": {"name": "Candle", "mount": "floor", "size": Vector3(0.12, 0.3, 0.12), "small": true, "light": [Vector3(0, 0.28, 0), Color("ffc977"), 3.0, 0.6], "flicker": true},
 	"shelf": {"name": "Wall Shelf", "mount": "wall", "size": Vector3(1.0, 0.06, 0.28), "top": true},
 	"painting": {"name": "Meadow Painting", "mount": "wall", "size": Vector3(0.8, 0.6, 0.05)},
 	"clock": {"name": "Moon Clock", "mount": "wall", "size": Vector3(0.46, 0.46, 0.07)},
-	"pendant": {"name": "Pendant Lamp", "mount": "ceiling", "size": Vector3(0.42, 0.75, 0.42)},
+	"pendant": {"name": "Pendant Lamp", "mount": "ceiling", "size": Vector3(0.42, 0.75, 0.42), "light": [Vector3(0, -0.72, 0), Color("ffd9a0"), 6.0, 1.1]},
 	"hanging_plant": {"name": "Hanging Plant", "mount": "ceiling", "size": Vector3(0.45, 0.85, 0.45)},
+	"sofa": {"name": "Chunky Sofa", "mount": "floor", "size": Vector3(1.8, 0.92, 0.85), "use": "sit", "seat": Vector3(0, 0.6, 0.05)},
+	"armchair": {"name": "Armchair", "mount": "floor", "size": Vector3(0.9, 1.0, 0.85), "use": "sit", "seat": Vector3(0, 0.6, 0.05)},
+	"coffee_table": {"name": "Coffee Table", "mount": "floor", "size": Vector3(1.1, 0.45, 0.6), "top": true},
+	"floor_lamp": {"name": "Floor Lamp", "mount": "floor", "size": Vector3(0.45, 1.56, 0.45), "light": [Vector3(0, 1.38, 0), Color("ffd9a0"), 5.0, 1.0]},
+	"fireplace": {"name": "Fireplace", "mount": "floor", "size": Vector3(1.56, 1.2, 0.62), "top": true, "light": [Vector3(0, 0.4, 0.45), Color("ff9a4d"), 6.0, 1.6], "flicker": true},
+	"wardrobe": {"name": "Wardrobe", "mount": "floor", "size": Vector3(1.3, 2.0, 0.66)},
+	"potion_shelf": {"name": "Potion Shelf", "mount": "floor", "size": Vector3(1.0, 1.62, 0.35), "top": true},
+	"cauldron_deco": {"name": "Brewing Cauldron", "mount": "floor", "size": Vector3(0.8, 0.64, 0.8), "light": [Vector3(0, 0.8, 0), Color("8dffb0"), 3.0, 0.7]},
+	"crystal": {"name": "Crystal Cluster", "mount": "floor", "size": Vector3(0.3, 0.34, 0.3), "small": true},
+	"potion": {"name": "Potion Bottle", "mount": "floor", "size": Vector3(0.14, 0.26, 0.14), "small": true},
+	"vase": {"name": "Flower Vase", "mount": "floor", "size": Vector3(0.2, 0.42, 0.2), "small": true},
+	"wall_lamp": {"name": "Wall Lamp", "mount": "wall", "size": Vector3(0.24, 0.3, 0.32), "light": [Vector3(0, 0.1, 0.22), Color("ffd9a0"), 5.0, 0.9]},
+	"mirror": {"name": "Arched Mirror", "mount": "wall", "size": Vector3(0.62, 0.9, 0.05)},
+	"moon_ornament": {"name": "Moon & Stars", "mount": "wall", "size": Vector3(0.66, 0.66, 0.08)},
+	"signboard": {"name": "Hanging Sign", "mount": "wall", "size": Vector3(0.1, 0.7, 0.9)},
+	"flower_box": {"name": "Window Flower Box", "mount": "wall", "size": Vector3(1.04, 0.42, 0.3)},
+	"chandelier": {"name": "Candle Chandelier", "mount": "ceiling", "size": Vector3(0.84, 0.76, 0.84), "light": [Vector3(0, -0.6, 0), Color("ffc977"), 8.0, 1.5], "flicker": true},
+	"hanging_star": {"name": "Hanging Star", "mount": "ceiling", "size": Vector3(0.34, 0.5, 0.34), "light": [Vector3(0, -0.45, 0), Color("fff0a8"), 2.5, 0.4]},
+	"bench": {"name": "Garden Bench", "mount": "floor", "size": Vector3(1.5, 0.88, 0.6), "use": "sit", "seat": Vector3(0, 0.6, -0.02)},
+	"garden_lamp": {"name": "Garden Lamp", "mount": "floor", "size": Vector3(0.34, 2.3, 0.34), "light": [Vector3(0, 1.98, 0), Color("ffe2a8"), 8.0, 1.3]},
+	"mailbox": {"name": "Mailbox", "mount": "floor", "size": Vector3(0.3, 1.2, 0.46)},
 }
 
 var items := {}  # id -> {type, pos: Vector3, yaw: float (radians), paint: String, parent: int}

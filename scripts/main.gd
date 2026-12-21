@@ -57,6 +57,7 @@ func _ready() -> void:
 	build = BUILD.new()
 	build.camera = player.camera
 	build.player = player
+	$DayNight.follow = player
 	build.cast.connect(player.cast)
 	add_child(build)
 
@@ -168,7 +169,9 @@ func _townshot_later(path: String) -> void:
 
 
 func _make_environment() -> void:
-	add_child(DAY_NIGHT.new())
+	var day_night := DAY_NIGHT.new()
+	day_night.name = "DayNight"
+	add_child(day_night)
 
 
 func _make_ore_patches() -> void:
