@@ -1,6 +1,7 @@
 # Moonwell Town sebagai kota benteng
 
-Acuan: `docs/img/concept_moonwell_fortress.png` (concept dari user, 2026-12-22).
+Acuan: `docs/img/concept_moonwell_fortress.png` (luar) dan `docs/img/concept_moonwell_street.png`
+(dalam kota), concept dari user, 2026-12-22.
 Gaya Bloomworks sendiri; semua model dibuat procedural/Blender oleh kita.
 
 Kota sekarang sudah cocok dengan dasarnya: 3 tier naik ke utara (y 0 / 3 / 6), plaza + air mancur
@@ -19,6 +20,14 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
    lengkung di jalan masuk.
 7. ⬜ Kincir angin di barat laut, ladang sayur berpagar + orang-orangan sawah dekat gerbang.
 8. ⬜ Detail: asap cerobong, cemara di luar tembok, lebih banyak kios dan bunting di plaza.
+
+9. ⬜ Suasana jalan (concept dalam kota):
+   - Jalan cobblestone hangat dari plaza naik ke tangga utama, citadel + kubah kaca terlihat di ujung.
+   - Jembatan kayu melengkung di atas tangga, menghubungkan dua sisi tier.
+   - Tiang lampu besi ganda + banner biru bintang emas di tiang dan dinding.
+   - Papan toko gantung berikon (botol ramuan, roti, topi…), papan kapur A-frame di depan toko.
+   - Rak ramuan berkilau di kios, tong, pot kayu berbunga, gerobak kayu.
+   - Tanaman rambat dan bunga di dinding penahan, kotak bunga di balkon, bunting di atas jalan.
 
 ## Sekaligus: bangunan menyatu dengan tanah
 - ⬜ Gradasi kotor/lumut di bawah dinding + contact shadow/SSAO.
