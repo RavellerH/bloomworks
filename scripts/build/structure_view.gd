@@ -115,6 +115,14 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			_box(root, Vector3(B / 2, B / 2, B), Vector3(B / 4, B * 0.75, 0), block_color, key, 1.0, block_mat)
 		"foundation_thin", "foundation", "foundation_thick":
 			var thick: float = Structures.PIECES[type].thickness
+			if key.begins_with("tile|"):
+				# On a slope the slab reaches down to the lowest corner of the ground, so it never floats.
+				var tx := key.get_slice("|", 1).to_int() * T
+				var tz := key.get_slice("|", 3).to_int() * T
+				var low := INF
+				for corner in [Vector2(0, 0), Vector2(T, 0), Vector2(0, T), Vector2(T, T), Vector2(T, T) / 2.0]:
+					low = minf(low, Island.height(tx + corner.x, tz + corner.y))
+				thick = clampf(key.get_slice("|", 2).to_int() * Structures.STOREY + 0.03 - low + 0.3, thick, 12.0)
 			_box(root, Vector3(T, thick, T), Vector3(0, 0.03 - thick / 2.0, 0), c.floor, key, 1.0, floor_mat)
 			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
 		"floor":

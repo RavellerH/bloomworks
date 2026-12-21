@@ -98,7 +98,8 @@ func _footprint(key: String, any_height := false) -> Rect2:
 		return Rect2()
 	var ground := Island.height((x + 0.5) * size, (z + 0.5) * size)
 	var bottom: float = level * Structures.STOREY - float(Structures.PIECES.get(Structures.pieces.get(key, {}).get("type", ""), {}).get("thickness", 0.2)) if s[0] == "tile" else level * Structures.BLOCK
-	if bottom > ground + 0.6 and not any_height:
+	var grounded: bool = Structures.is_foundation(Structures.pieces.get(key, {}).get("type", ""))
+	if bottom > ground + 0.6 and not any_height and not grounded:
 		return Rect2()
 	return Rect2(x * size, z * size, size, size).grow(0.2 if s[0] == "tile" else 0.1)
 
