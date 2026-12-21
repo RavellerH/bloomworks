@@ -20,7 +20,7 @@ Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push
 1. ✅ Kios pasar → kios kayu papan, kanopi kain bergelombang, rak peti buah, botol, lentera, papan nama.
 2. ✅ Lampu jalan (bola besar) → lentera besi bergaya.
 3. ✅ Air mancur (silinder polos) → air mancur batu berukir + air animasi.
-4. ⬜ Meja/payung kafe, papan request, pot bunga plaza.
+4. ✅ Meja kafe kayu berkaki besi + payung 8 panel bergaris bertepi gelombang, cangkir. Papan request & pot bunga sudah ada.
 5. ⬜ Mesin pabrik: cek ulang skala/detail (gatherer, cauldron, chest, ribbon).
 6. ✅ Pohon kota: ±40% jadi sakura (lebih besar), sisanya pohon hijau.
 

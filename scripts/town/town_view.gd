@@ -618,9 +618,37 @@ func _build_stall(pos: Vector3, awning: Color) -> void:
 func _build_cafe_table(pos: Vector3) -> void:
 	var p := pos
 	p.y = Town.TIER_Y[1]
-	add_child(Palette.cyl(0.55, 0.55, 0.06, Color("fffaf0"), p + Vector3(0, 0.75, 0)))
-	add_child(Palette.cyl(0.05, 0.05, 2.3, Color("8a5a3c"), p + Vector3(0, 1.15, 0)))
-	add_child(Palette.cyl(0.0, 1.3, 0.5, Color("ff9cc6"), p + Vector3(0, 2.4, 0)))
+	add_child(Palette.cyl(0.58, 0.58, 0.06, Color("e0b07a"), p + Vector3(0, 0.76, 0)))
+	add_child(Palette.cyl(0.6, 0.6, 0.03, Color("c98b5a"), p + Vector3(0, 0.72, 0)))
+	add_child(Palette.cyl(0.06, 0.08, 0.7, Color("5a4a5c"), p + Vector3(0, 0.37, 0)))
+	add_child(Palette.cyl(0.3, 0.32, 0.04, Color("5a4a5c"), p + Vector3(0, 0.02, 0)))
+	add_child(Palette.cyl(0.03, 0.03, 2.0, Color("8a5a3c"), p + Vector3(0, 1.75, 0)))
+	var tone: Color = [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("b9e88a")][int(absf(p.x * 7.0 + p.z * 3.0)) % 4]
+	var mesh := ArrayMesh.new()
+	var panels := 8
+	for half in 2:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(half, panels, 2):
+			var a0 := TAU * i / panels
+			var a1 := TAU * (i + 1) / panels
+			var e0 := Vector3(cos(a0) * 1.35, 2.3, sin(a0) * 1.35)
+			var e1 := Vector3(cos(a1) * 1.35, 2.3, sin(a1) * 1.35)
+			var mid := Vector3(cos((a0 + a1) * 0.5) * 1.22, 2.24, sin((a0 + a1) * 0.5) * 1.22)
+			for v in [Vector3(0, 2.75, 0), e1, e0, e0, e1, mid]:
+				st.add_vertex(v)
+		st.generate_normals()
+		st.commit(mesh)
+		var mat := Palette.toon(tone if half == 0 else Color("fffaf0")).duplicate()
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mesh.surface_set_material(half, mat)
+	var shade := MeshInstance3D.new()
+	shade.mesh = mesh
+	shade.position = p
+	add_child(shade)
+	add_child(_sphere(0.06, Color("8a5a3c"), p + Vector3(0, 2.8, 0)))
+	add_child(Palette.cyl(0.07, 0.09, 0.14, Color("fffaf0"), p + Vector3(0.18, 0.86, 0.1)))
+	add_child(Palette.cyl(0.05, 0.05, 0.12, tone.darkened(0.2), p + Vector3(-0.15, 0.85, -0.12)))
 	for side in [-1.0, 1.0]:
 		var seat := p + Vector3(side * 0.95, 0, 0)
 		add_child(Palette.box(Vector3(0.45, 0.06, 0.45), Color("c98b5a"), seat + Vector3(0, 0.44, 0)))
