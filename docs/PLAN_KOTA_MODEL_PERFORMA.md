@@ -29,7 +29,7 @@ Prinsip: simulasi `Factory` tetap jalan penuh; yang dioptimasi hanya render.
 1. ✅ Ukur: plaza 23 FPS / 33.902 draw call / 15.531 MeshInstance di kota.
 2. ✅ Gabung mesh statis kota per material per sel 16 m → plaza 52 FPS / 6.857 draw call, visual sama.
    ✅ Sama untuk bangunan buatan pemain (StructureView) — digabung ulang saat ada perubahan.
-3. ⬜ MultiMesh untuk benda berulang (pagar, lampu, tong, bendera, pohon).
+3. ✅ Vegetasi MultiMesh per sel 64 m (rumput, semak, bunga, batu) dengan fade jarak. ⬜ Sisa: pagar, lampu, tong, bendera.
 4. ⬜ Occlusion culling (bangunan + bukit sebagai occluder).
 5. ⬜ `visibility_range` + fade halus untuk props kecil yang jauh (tidak terlihat bedanya dari dekat).
 6. ⬜ Warga jauh: animasi diperbarui lebih jarang (visual saja; jadwal & posisi tetap jalan).

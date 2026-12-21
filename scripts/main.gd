@@ -81,6 +81,7 @@ func _ready() -> void:
 	_outfit_name = player.OUTFITS[player.outfit_index].name
 
 	add_child(TownView.new())
+	add_child(Foliage.new())
 	var dialogue := DIALOGUE_UI.new()
 	add_child(dialogue)
 	var quest_ui := QUEST_UI.new()
