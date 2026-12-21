@@ -10,6 +10,7 @@ signal talk_requested(npc: Node3D)
 signal board_requested
 signal recipe_requested(cell: Vector2i)
 signal storage_requested(cell: Vector2i)
+signal travel_requested(cell: Vector2i)
 ## E on a chair or bed: sit down or sleep.
 signal use_requested(id: int)
 ## The witch casts a spell at `point`: building, dismantling and gathering are crafted by magic;
@@ -426,7 +427,9 @@ func _interact() -> void:
 		var type: String = Factory.machines[aimed_cell].type
 		if player != null and aim_point.distance_to(player.global_position) > GATHER_REACH:
 			return
-		if Factory.MACHINES[type].has("capacity") and Input.is_key_pressed(KEY_SHIFT):
+		if Factory.MACHINES[type].has("teleport"):
+			travel_requested.emit(aimed_cell)
+		elif Factory.MACHINES[type].has("capacity") and Input.is_key_pressed(KEY_SHIFT):
 			var n := 0
 			for id in Factory.machines[aimed_cell].contents.keys():
 				n += Factory.take(aimed_cell, id, int(Factory.machines[aimed_cell].contents[id]))

@@ -157,6 +157,7 @@ const MACHINES := {
 	"ribbon_mk6": {"name": "Tempest Ribbon Mk6", "category": "logistics", "cost": {"aether_dust": 1, "plank": 2, "moon_glass": 2}, "speed": 9.0, "color": Color("ffe8f4"), "collider": 0.5},
 	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
 	"ribbon_sorter": {"name": "Smart Splitter", "category": "logistics", "cost": {"moonpetal": 6, "wood": 4, "quartz": 2}, "speed": 1.5, "sorts": true, "color": Color("c9b6ff"), "collider": 0.55, "label_y": 1.1},
+	"waystone": {"name": "Waystone", "category": "logistics", "cost": {"stone": 12, "aether_mote": 2}, "teleport": true, "color": Color("9fe7ff"), "collider": 2.6, "label_y": 3.0},
 	"broom_post": {"name": "Broom Post", "category": "logistics", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "capacity": 60, "courier": true, "color": Color("e8c9a0"), "collider": 2.4, "label_y": 2.9},
 	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},

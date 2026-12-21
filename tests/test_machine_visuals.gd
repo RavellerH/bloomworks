@@ -107,7 +107,7 @@ func _check_recipe_dialog(game: Node3D, cell: Vector2i) -> void:
 	if choices.is_empty():
 		_check(false, "Recipe picker contains selectable recipes")
 		return
-	choices[0].select(1)
+	choices[0].select(picker._recipe_ids.find("moon_glass"))
 	picker.confirmed.emit()
 	_check(Factory.machines[cell].selected_recipe == "moon_glass", "Selecting a recipe applies to the placed kiln")
 	picker.hide()

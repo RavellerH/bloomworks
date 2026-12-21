@@ -97,6 +97,46 @@ func _ready() -> void:
 	chest_panel.name = "ChestPanel"
 	add_child(chest_panel)
 	build.storage_requested.connect(chest_panel.open_for)
+	var travel := ConfirmationDialog.new()
+	travel.name = "TravelPanel"
+	travel.ok_button_text = "Travel"
+	var stones := ItemList.new()
+	stones.custom_minimum_size = Vector2(420, 220)
+	travel.add_child(stones)
+	add_child(travel)
+	var mouse_before := [Input.MOUSE_MODE_CAPTURED]
+	build.travel_requested.connect(func(from: Vector2i):
+		stones.clear()
+		var here := Factory.cell_to_world(from)
+		for cell: Vector2i in Factory.machines:
+			if cell == from or not Factory.MACHINES[Factory.machines[cell].type].has("teleport"):
+				continue
+			var there := Factory.cell_to_world(cell)
+			var biome := Biomes.dominant(there.x, there.z)
+			var where: String = Biomes.LIST[biome].name if biome != "" else "Countryside"
+			stones.add_item("%s · %d m away" % [where, int(here.distance_to(there))])
+			stones.set_item_metadata(stones.item_count - 1, cell)
+		if stones.item_count == 0:
+			build.say("Build another Waystone to travel to it")
+			return
+		stones.select(0)
+		travel.title = "Waystone · travel"
+		mouse_before[0] = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		travel.popup_centered())
+	travel.confirmed.connect(func():
+		var picked := stones.get_selected_items()
+		if picked.is_empty():
+			return
+		var cell: Vector2i = stones.get_item_metadata(picked[0])
+		var m: Dictionary = Factory.machines[cell]
+		var front := Factory.DIRS[int(m.dir)]
+		var land := Factory.cell_to_world(cell + front)
+		land.y = maxf(Factory.height_of(cell), SkyIslands.ground(land.x, land.z)) + 0.3
+		player.global_position = land
+		player.velocity = Vector3.ZERO
+		build.say("Whoosh!"))
+	travel.visibility_changed.connect(func(): if not travel.visible: Input.mouse_mode = mouse_before[0])
 	build.talk_requested.connect(func(npc: Node3D):
 		npc.listen(player.global_position)
 		var quest_id: String = Quests.deliverable_for(npc.id)

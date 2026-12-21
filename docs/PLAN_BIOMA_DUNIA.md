@@ -59,4 +59,5 @@ Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
 6. ✅ 5 sky island (mesh + collision, bisa dibangun di atasnya), patch Aether Mote / Cloudcotton / Star Ore (baru, resep Star Smelt). Lanjutan: vegetasi di atas pulau, jembatan awan.
 7. ✅ 9 bahan bioma (Frost Crystal, Ember Coal, Sunstone, Moonbloom, Bamboo, Sakura Blossom, Bog Peat, Sea Salt, Elder Sap), satu patch per bioma + 9 resep alternatif. Broom Post untuk mengangkutnya.
 8. ✅ Landmark: asap Ember Crater, Elder Tree raksasa, mercusuar Azure Coast (sinar berputar malam), gerbang kuil bambu, reruntuhan Skyreach.
-9. ⬜ Teleport/fast travel antar bioma (opsional, biar logistik tetap menantang).
+9. ✅ Waystone (logistik): E → pilih waystone lain → pemain teleport. Barang tetap lewat Broom Post.
+10. ⬜ Puzzle / hidden gems di setiap bioma yang membuka potongan cerita misteri (ide user 2026-12-22).

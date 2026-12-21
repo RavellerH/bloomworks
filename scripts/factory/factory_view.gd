@@ -294,6 +294,14 @@ static func _procedural_mesh(type: String) -> Node3D:
 			eye.scale = Vector3(0.8, 1.3, 0.8)
 			root.add_child(_spin(_bob(eye)))
 			root.add_child(_spin(_torus(0.28, 0.035, Color("fff5cf"), Vector3(0, 0.5, 0), true)))
+		"waystone":
+			root.add_child(_cyl(0.9, 1.1, 0.4, stone, Vector3(0, 0.2, 0)))
+			var slab := _box(Vector3(0.9, 2.4, 0.5), Color("a7a1b8"), Vector3(0, 1.6, 0))
+			slab.rotation.y = 0.15
+			root.add_child(slab)
+			root.add_child(_box(Vector3(0.12, 1.4, 0.04), c, Vector3(0, 1.7, -0.27), true))
+			root.add_child(_spin(_bob(_sphere(0.18, c, Vector3(0, 3.1, 0), true))))
+			root.add_child(_spin(_torus(0.55, 0.04, c, Vector3(0, 0.5, 0), true)))
 		"broom_post":
 			root.add_child(_cyl(0.6, 0.7, 0.3, stone, Vector3(0, 0.15, 0)))
 			root.add_child(_cyl(0.09, 0.11, 2.2, wood, Vector3(0, 1.4, 0)))
@@ -451,6 +459,8 @@ static func recipe_line(cell: Vector2i) -> String:
 	if def.get("role", "") == "processor":
 		var selected: String = m.selected_recipe
 		return "E: choose recipe · by-products exit left · " + ("Automatic" if selected == "" else recipe_summary(selected))
+	if def.has("teleport"):
+		return "E: travel to another waystone"
 	if def.has("sorts"):
 		return "E: set filters · Fwd %s · Left %s · Right %s" % [filter_name(m.filters[0]), filter_name(m.filters[1]), filter_name(m.filters[2])]
 	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":
