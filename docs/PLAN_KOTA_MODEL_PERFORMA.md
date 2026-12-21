@@ -1,0 +1,34 @@
+# Plan: Kota Hidup, Model, dan Performa (2026-12-21)
+
+Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push.
+
+## Sudah
+- ✅ Props kota (bendera, lampu tali, pasar, pagar halaman, dekor pintu).
+- ✅ Kota lebih padat: 20 bangunan, menara beratap kerucut, balkon, cerobong.
+- ✅ 18 warga ambient (jalan, ngobrol, belanja, duduk).
+- ✅ Terrain di-bake ke `res://terrain/` → bisa di-sculpt di editor (buka `terrain/terrain.tscn`).
+  Tier kota jadi tanah asli, dinding penahan batu pasir, jalan tanah.
+
+## A. Kota kurang "flat" (vertikal, ala Sandrock + concept art)
+1. ⬜ Tier tambahan & bukit di dalam kota: rumah di lereng, teras kecil berundak, tangga batu antar teras.
+2. ⬜ Jalan layang/jembatan kayu antar balkon, dek kayu di tepi tebing (seperti concept art #3).
+3. ⬜ Sungai kecil + kincir air, jembatan batu (map concept art #1).
+4. ⬜ Plaza diperkecil/dipecah: air mancur bertekstur, pohon sakura, area duduk berundak.
+5. ⬜ Landmark: menara penyihir tinggi / kubah kaca observatorium di uptown.
+
+## B. Perbaikan model 3D lama (Blender, satu per satu)
+1. ⬜ Kios pasar (sekarang kotak) → model kios kayu dengan kanopi kain.
+2. ⬜ Lampu jalan (bola besar) → lentera besi bergaya.
+3. ⬜ Air mancur (silinder polos) → air mancur batu berukir + air animasi.
+4. ⬜ Meja/payung kafe, papan request, pot bunga plaza.
+5. ⬜ Mesin pabrik: cek ulang skala/detail (gatherer, cauldron, chest, ribbon).
+6. ⬜ Pohon kota → pohon sakura/bunga sesuai concept art.
+
+## C. Performa (tanpa menurunkan visual/UX, tanpa mengganggu simulasi pabrik)
+Prinsip: simulasi `Factory` tetap jalan penuh; yang dioptimasi hanya render.
+1. ⬜ Ukur dulu: draw call, objek, waktu frame (Performance monitor) di kota, meadow, pabrik besar.
+2. ⬜ Gabungkan mesh statis: tiap bangunan kota jadi 1 mesh per material (sekarang ratusan node kotak).
+3. ⬜ MultiMesh untuk benda berulang (pagar, lampu, tong, bendera, pohon).
+4. ⬜ Occlusion culling (bangunan + bukit sebagai occluder).
+5. ⬜ `visibility_range` + fade halus untuk props kecil yang jauh (tidak terlihat bedanya dari dekat).
+6. ⬜ Warga jauh: animasi diperbarui lebih jarang (visual saja; jadwal & posisi tetap jalan).
