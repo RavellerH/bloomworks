@@ -134,6 +134,7 @@ const MACHINES := {
 	"ribbon_mk5": {"name": "Gale Ribbon Mk5", "category": "logistics", "cost": {"moon_glass": 2, "cloud_cloth": 1, "starmetal_ingot": 1}, "speed": 7.0, "color": Color("e6e0ff"), "collider": 0.5},
 	"ribbon_mk6": {"name": "Tempest Ribbon Mk6", "category": "logistics", "cost": {"aether_dust": 1, "plank": 2, "moon_glass": 2}, "speed": 9.0, "color": Color("ffe8f4"), "collider": 0.5},
 	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
+	"ribbon_sorter": {"name": "Smart Splitter", "category": "logistics", "cost": {"moonpetal": 6, "wood": 4, "quartz": 2}, "speed": 1.5, "sorts": true, "color": Color("c9b6ff"), "collider": 0.55, "label_y": 1.1},
 	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
 	# --- processing ---
@@ -160,6 +161,11 @@ const MACHINES := {
 }
 
 ## A new game starts with enough for a gatherer, a few ribbons and a first little room.
+## A Smart Splitter's filter per branch (forward, left, right): an item id, or one of these.
+const FILTER_ANY := "any"
+const FILTER_NONE := "none"
+const FILTER_OVERFLOW := "overflow"
+
 const STARTING_ITEMS := {"moonpetal": 12, "wood": 24, "stone": 16}
 const SAVE_VERSION := 2
 
@@ -243,7 +249,19 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		"timer": 0.0,
 		"route": 0,                    # splitter's next forward/left/right branch
 	}
+	if MACHINES[type].has("sorts"):
+		machines[cell]["filters"] = [FILTER_ANY, FILTER_ANY, FILTER_ANY]
 	machine_added.emit(cell)
+	return true
+
+
+## Sets a Smart Splitter branch (0 forward, 1 left, 2 right) to an item id or a FILTER_*.
+func set_filter(cell: Vector2i, branch: int, value: String) -> bool:
+	if not machines.has(cell) or not machines[cell].has("filters") or branch < 0 or branch > 2:
+		return false
+	if value not in [FILTER_ANY, FILTER_NONE, FILTER_OVERFLOW] and not ITEMS.has(value):
+		return false
+	machines[cell].filters[branch] = value
 	return true
 
 
@@ -390,6 +408,9 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		m["recipe"] = ""
 	if not m.has("h"):
 		m["h"] = 0.0
+	if MACHINES[m.type].has("sorts"):
+		var filters: Array = m.get("filters", [])
+		m["filters"] = [str(filters[0]), str(filters[1]), str(filters[2])] if filters.size() == 3 else [FILTER_ANY, FILTER_ANY, FILTER_ANY]
 	var selection: String = str(m.get("selected_recipe", ""))
 	m["selected_recipe"] = selection if selection in recipes_for(m.type) else ""
 	if not m.has("output"):
@@ -420,7 +441,13 @@ func step(delta: float) -> void:
 			if m.item != "":
 				m.progress = minf(float(m.progress) + float(def.speed) * delta, 1.0)
 				if m.progress >= 1.0:
-					var sent: bool = _push_splitter(cell, m) if m.type == "ribbon_splitter" else _push(cell, m.item)
+					var sent: bool
+					if m.type == "ribbon_splitter":
+						sent = _push_splitter(cell, m)
+					elif def.has("sorts"):
+						sent = _push_sorter(cell, m)
+					else:
+						sent = _push(cell, m.item)
 					if sent:
 						m.item = ""
 						m.progress = 0.0
@@ -546,12 +573,36 @@ func _push_splitter(from: Vector2i, m: Dictionary) -> bool:
 	return false
 
 
+## Branches whose filter names the item come first; with none, the "any" branches. When those are
+## all blocked (or there are none), the item spills to the overflow branches.
+func _push_sorter(from: Vector2i, m: Dictionary) -> bool:
+	var branches := [m.dir, (m.dir + 3) % 4, (m.dir + 1) % 4]
+	var named := []
+	var any := []
+	var overflow := []
+	for i in 3:
+		match m.filters[i]:
+			m.item:
+				named.append(i)
+			FILTER_ANY:
+				any.append(i)
+			FILTER_OVERFLOW:
+				overflow.append(i)
+	for group in [named if not named.is_empty() else any, overflow]:
+		for offset in 3:
+			var index: int = (m.route + offset) % 3
+			if index in group and accept(from + DIRS[branches[index]], m.item, from):
+				m.route = (index + 1) % 3
+				return true
+	return false
+
+
 func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	if not machines.has(cell) or (machines.has(from) and not reaches(from, cell)):
 		return false
 	var m: Dictionary = machines[cell]
 	var def: Dictionary = MACHINES[m.type]
-	if m.type == "ribbon_splitter":
+	if m.type == "ribbon_splitter" or def.has("sorts"):
 		# A splitter has one input behind it and never accepts items through an output arm.
 		if m.item == "" and from == cell - DIRS[m.dir]:
 			m.item = item

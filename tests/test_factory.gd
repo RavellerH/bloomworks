@@ -48,6 +48,43 @@ func _init() -> void:
 	_check(int(tall.totals.get("wood", 0)) == 1, "lift carries an item up to a chest on a foundation")
 	_check(not tall.place("gatherer", Vector2i(5, 5), 0, 3.0, false), "gatherers stay on the ground")
 
+	# --- smart splitter: wood goes left, moonpetal forward, the rest overflows right ---
+	var sort = _new_sim()
+	sort.place("ribbon_sorter", Vector2i(0, 0), 1)
+	_check(sort.set_filter(Vector2i(0, 0), 0, "moonpetal"), "filter forward")
+	sort.set_filter(Vector2i(0, 0), 1, "wood")
+	sort.set_filter(Vector2i(0, 0), 2, "overflow")
+	_check(not sort.set_filter(Vector2i(0, 0), 1, "not_an_item"), "unknown filter refused")
+	sort.place("chest", Vector2i(1, 0), 0)
+	sort.place("rain_barrel", Vector2i(0, -1), 0)
+	sort.place("big_trunk", Vector2i(0, 1), 0)
+	for item in ["moonpetal", "wood", "stone"]:
+		sort.accept(Vector2i(0, 0), item, Vector2i(-1, 0))
+		for i in 60:
+			sort.step(1.0 / 60.0)
+	_check(sort.machines[Vector2i(0, 0)].item == "", "sorter emptied")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(sort.to_save()))
+	var again = _new_sim()
+	again.from_save(saved)
+	_check(again.machines[Vector2i(0, 0)].filters == ["moonpetal", "wood", "overflow"], "filters survive save/load")
+	var lane = _new_sim()
+	lane.place("ribbon_sorter", Vector2i(0, 0), 1)
+	lane.set_filter(Vector2i(0, 0), 0, "wood")
+	lane.set_filter(Vector2i(0, 0), 1, "none")
+	lane.set_filter(Vector2i(0, 0), 2, "overflow")
+	lane.place("ribbon", Vector2i(1, 0), 1)
+	lane.place("ribbon", Vector2i(0, -1), 0)
+	lane.place("ribbon", Vector2i(0, 1), 2)
+	lane.accept(Vector2i(0, 0), "stone", Vector2i(-1, 0))
+	for i in 60:
+		lane.step(1.0 / 60.0)
+	_check(lane.machines[Vector2i(0, 1)].item == "stone", "unmatched item spills to overflow (right)")
+	lane.accept(Vector2i(0, 0), "wood", Vector2i(-1, 0))
+	for i in 60:
+		lane.step(1.0 / 60.0)
+	_check(lane.machines[Vector2i(1, 0)].item == "wood", "named item goes forward")
+	_check(lane.machines[Vector2i(0, -1)].item == "", "none branch stays empty")
+
 	# --- 2 -> 1 recipe: alchemy table needs Moon Potion + Moon Glass ---
 	var crafting = _new_sim()
 	crafting.place("alchemy_table", Vector2i(0, 0), 1)

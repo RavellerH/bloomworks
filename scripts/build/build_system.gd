@@ -420,7 +420,7 @@ func _interact() -> void:
 	var spot := Factory.cell_to_world(aimed_cell)
 	if aimed_object.begins_with("cell|") and Factory.machines.has(aimed_cell):
 		var type: String = Factory.machines[aimed_cell].type
-		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and not Factory.recipes_for(type).is_empty():
+		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and (not Factory.recipes_for(type).is_empty() or Factory.MACHINES[type].has("sorts")):
 			recipe_requested.emit(aimed_cell)
 		return
 	if player and Vector2(spot.x, spot.z).distance_to(Vector2(player.global_position.x, player.global_position.z)) > GATHER_REACH:

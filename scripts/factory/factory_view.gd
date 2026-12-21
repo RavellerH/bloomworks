@@ -272,6 +272,15 @@ static func _procedural_mesh(type: String) -> Node3D:
 			for x in [-0.5, 0.5]:
 				root.add_child(_cyl(0.06, 0.08, 0.35, cream, Vector3(x, 0.95, -0.25)))
 				root.add_child(_sphere(0.08, Color("ffe08a"), Vector3(x, 1.17, -0.25), true))
+		"ribbon_sorter":
+			root.add_child(_box(Vector3(1.35, 0.08, 1.35), Color("fff0f6"), Vector3(0, 0.12, 0)))
+			root.add_child(_cyl(0.42, 0.48, 0.14, c, Vector3(0, 0.21, 0)))
+			for a in [Vector3(0.5, 0, 0), Vector3(0, 0, 0.5), Vector3(0, 0, -0.5)]:
+				root.add_child(_box(Vector3(0.34, 0.05, 0.34), c.lightened(0.3), a + Vector3(0, 0.26, 0)))
+			var eye := _sphere(0.16, Color("e6d5ff"), Vector3(0, 0.5, 0), true)
+			eye.scale = Vector3(0.8, 1.3, 0.8)
+			root.add_child(_spin(_bob(eye)))
+			root.add_child(_spin(_torus(0.28, 0.035, Color("fff5cf"), Vector3(0, 0.5, 0), true)))
 		"ribbon_lift":
 			root.add_child(_box(Vector3(1.4, 0.1, 1.4), stone, Vector3(0, 0.05, 0)))
 			root.add_child(_box(Vector3(1.3, 0.08, 1.3), stone, Vector3(0, 3.0, 0)))
@@ -390,6 +399,10 @@ static func status_line(cell: Vector2i) -> String:
 	return ""
 
 
+static func filter_name(value: String) -> String:
+	return Factory.ITEMS[value].name if Factory.ITEMS.has(value) else value.capitalize()
+
+
 static func inputs_text(items: Dictionary) -> String:
 	var parts := []
 	for id in items:
@@ -412,6 +425,8 @@ static func recipe_line(cell: Vector2i) -> String:
 	if def.get("role", "") == "processor":
 		var selected: String = m.selected_recipe
 		return "E: choose recipe · " + ("Automatic" if selected == "" else recipe_summary(selected))
+	if def.has("sorts"):
+		return "E: set filters · Fwd %s · Left %s · Right %s" % [filter_name(m.filters[0]), filter_name(m.filters[1]), filter_name(m.filters[2])]
 	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":
 		return "Merges items from behind, left and right" if m.type == "ribbon_merger" else "Routes items forward, left and right in turn"
 	if def.has("speed"):
