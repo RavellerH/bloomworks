@@ -6,7 +6,6 @@ const MAP_SIZE := 240
 const MARKERS := {
 	"Workshop meadow": Vector2(0, 10),
 	"Moonwell Town": Vector2(0, -126),
-	"West lake": Vector2(-120, 40),
 	"Crystal beds": Vector2(25, -12),
 }
 
@@ -72,6 +71,7 @@ func set_open(open: bool) -> void:
 	if open:
 		if _chart.texture == null:
 			_chart.texture = _make_chart()
+		_chart.queue_redraw()
 		_old_mouse_mode = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
@@ -102,6 +102,9 @@ func _make_chart() -> ImageTexture:
 			if height > Island.SEA_LEVEL:
 				var grade := smoothstep(0.0, 72.0, height)
 				color = Color("799363").lerp(Color("c2b391"), grade)
+				var biome := Biomes.dominant(world.x, world.y)
+				if biome != "":
+					color = color.lerp(Biomes.LIST[biome].map, 0.55)
 				if fposmod(height, 8.0) < 0.48 and height > 4.0:
 					color = color.darkened(0.12)
 				if height < Island.SEA_LEVEL + 1.2:
@@ -128,4 +131,34 @@ func _draw_markers() -> void:
 		_chart.draw_circle(point, 5.0, Color("fff2c1"))
 		_chart.draw_string_outline(font, point + offset, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, INK)
 		_chart.draw_string(font, point + offset, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("f8f0dd"))
+	for biome: String in Biomes.LIST:
+		var at := _chart_point(Biomes.LIST[biome].center)
+		var title: String = Biomes.LIST[biome].name
+		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		_chart.draw_string_outline(font, at - Vector2(width * 0.5, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, INK)
+		_chart.draw_string(font, at - Vector2(width * 0.5, 30), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("fff6e0"))
+	# One diamond per biome resource patch, in the item's colour.
+	var seen := {}
+	for cell: Vector2i in Factory.source_nodes:
+		var id: String = Factory.source_nodes[cell]
+		if seen.has(id) or not Factory.ITEMS[id].has("biome"):
+			continue
+		seen[id] = true
+		var w := Factory.cell_to_world(cell)
+		var at := _chart_point(Vector2(w.x, w.z))
+		_chart.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0)]), Factory.ITEMS[id].color)
+		_chart.draw_polyline(PackedVector2Array([at + Vector2(0, -6), at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0), at + Vector2(0, -6)]), INK, 1.5)
+		_chart.draw_string_outline(font, at + Vector2(8, 4), Factory.ITEMS[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, INK)
+		_chart.draw_string(font, at + Vector2(8, 4), Factory.ITEMS[id].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Factory.ITEMS[id].color.lightened(0.3))
+	# Broom Posts, with their flight lines.
+	for cell: Vector2i in Factory.machines:
+		if not Factory.machines[cell].has("link"):
+			continue
+		var w := Factory.cell_to_world(cell)
+		var at := _chart_point(Vector2(w.x, w.z))
+		var dest := Factory.link_of(cell)
+		if dest != cell:
+			var d := Factory.cell_to_world(dest)
+			_chart.draw_dashed_line(at, _chart_point(Vector2(d.x, d.z)), Color("ffe08a"), 2.0, 6.0)
+		_chart.draw_rect(Rect2(at - Vector2(4, 4), Vector2(8, 8)), Color("e8c9a0"))
 	_chart.draw_string(font, Vector2(_chart.size.x * 0.5 - 5, 25), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("f8f0dd"))
