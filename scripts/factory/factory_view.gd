@@ -432,8 +432,8 @@ static func recipe_line(cell: Vector2i) -> String:
 		return "Moves one item at a time the way it faces (speed %.1f)" % float(def.speed)
 	if def.get("category", "") == "storage":
 		if def.has("accepts_kind"):
-			return "E: open · takes %ss only" % def.accepts_kind
-		return "E: open · takes anything"
+			return "E: open · Shift+E: take all · takes %ss only" % def.accepts_kind
+		return "E: open · Shift+E: take all"
 	return ""
 
 

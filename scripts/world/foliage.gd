@@ -40,6 +40,7 @@ const FLORA := {
 const GLOW := {"glowtree": 0.3}
 
 var _meshes := {}
+var _chunks := {}  # Vector2i -> Array of MultiMeshInstance3D
 var _clumps := FastNoiseLite.new()
 var _blooms := FastNoiseLite.new()
 var _blobs := FastNoiseLite.new()
@@ -79,6 +80,60 @@ func _ready() -> void:
 				if placed[kind].is_empty():
 					continue
 				_batch(kind, placed[kind], materials[kind], Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK))
+				_chunks.get_or_add(Vector2i(cx, cz), []).append(get_child(-1))
+	Structures.piece_added.connect(func(key: String): _clear(_footprint(key), true))
+	Structures.piece_removed.connect(_on_piece_removed)
+	for key in Structures.pieces:
+		_clear(_footprint(key), true)
+
+
+## The ground a piece covers, when it sits low enough to smother plants; else an empty rect.
+func _footprint(key: String, any_height := false) -> Rect2:
+	var s := key.split("|")
+	var x := s[1].to_int()
+	var level := s[2].to_int()
+	var z := s[3].to_int()
+	var size: float = Structures.TILE if s[0] == "tile" else Structures.BLOCK
+	if s[0] != "tile" and s[0] != "block":
+		return Rect2()
+	var ground := Island.height((x + 0.5) * size, (z + 0.5) * size)
+	var bottom: float = level * Structures.STOREY - float(Structures.PIECES.get(Structures.pieces.get(key, {}).get("type", ""), {}).get("thickness", 0.2)) if s[0] == "tile" else level * Structures.BLOCK
+	if bottom > ground + 0.6 and not any_height:
+		return Rect2()
+	return Rect2(x * size, z * size, size, size).grow(0.2 if s[0] == "tile" else 0.1)
+
+
+func _on_piece_removed(key: String) -> void:
+	var rect := _footprint(key, true)
+	_clear(rect, false)
+	for other in Structures.pieces:
+		var r := _footprint(other)
+		if r.intersects(rect):
+			_clear(r, true)
+
+
+## Hides (or brings back) every plant standing inside `rect`.
+func _clear(rect: Rect2, hide_them: bool) -> void:
+	if rect.size == Vector2.ZERO:
+		return
+	for cx in range(floori(rect.position.x / CHUNK), floori(rect.end.x / CHUNK) + 1):
+		for cz in range(floori(rect.position.y / CHUNK), floori(rect.end.y / CHUNK) + 1):
+			for mmi: MultiMeshInstance3D in _chunks.get(Vector2i(cx, cz), []):
+				var mm := mmi.multimesh
+				var hidden: Dictionary = mmi.get_meta("hidden", {})
+				if hide_them:
+					for i in mm.instance_count:
+						var t := mm.get_instance_transform(i)
+						if not hidden.has(i) and rect.has_point(Vector2(t.origin.x, t.origin.z)):
+							hidden[i] = t
+							mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), t.origin))
+				else:
+					for i in hidden.keys():
+						var t: Transform3D = hidden[i]
+						if rect.has_point(Vector2(t.origin.x, t.origin.z)):
+							mm.set_instance_transform(i, t)
+							hidden.erase(i)
+				mmi.set_meta("hidden", hidden)
 
 
 func _scatter(cx: int, cz: int) -> Dictionary:

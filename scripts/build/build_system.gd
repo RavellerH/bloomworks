@@ -423,7 +423,12 @@ func _interact() -> void:
 		var type: String = Factory.machines[aimed_cell].type
 		if player != null and aim_point.distance_to(player.global_position) > GATHER_REACH:
 			return
-		if Factory.MACHINES[type].has("capacity"):
+		if Factory.MACHINES[type].has("capacity") and Input.is_key_pressed(KEY_SHIFT):
+			var n := 0
+			for id in Factory.machines[aimed_cell].contents.keys():
+				n += Factory.take(aimed_cell, id, int(Factory.machines[aimed_cell].contents[id]))
+			say("Took %d items into your bag" % n if n > 0 else "It's empty")
+		elif Factory.MACHINES[type].has("capacity"):
 			storage_requested.emit(aimed_cell)
 		elif not Factory.recipes_for(type).is_empty() or Factory.MACHINES[type].has("sorts"):
 			recipe_requested.emit(aimed_cell)
