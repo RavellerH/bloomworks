@@ -81,10 +81,55 @@ func _ready() -> void:
 					continue
 				_batch(kind, placed[kind], materials[kind], Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK))
 				_chunks.get_or_add(Vector2i(cx, cz), []).append(get_child(-1))
+	_sky_flora(materials)
 	Structures.piece_added.connect(func(key: String): _clear(_footprint(key), true))
 	Structures.piece_removed.connect(_on_piece_removed)
 	for key in Structures.pieces:
 		_clear(_footprint(key), true)
+
+
+## Meadows on the floating islands: grass, wildflowers, a few bushes and one or two trees each.
+func _sky_flora(materials: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED + 7
+	for id in SkyIslands.LIST:
+		var isle: Dictionary = SkyIslands.LIST[id]
+		var c: Vector2 = isle.center
+		var patch := c + Vector2(4, 2)
+		var r: float = isle.radius
+		var out := {"grass": [], "flower": [], "bush": [], "sakura": [], "glowtree": []}
+		for i in int(r * r * 1.6):
+			var p := c + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * r * 0.92
+			var y := SkyIslands.top(p.x, p.y)
+			if is_nan(y) or p.distance_to(patch) < 4.0:
+				continue
+			out.grass.append([_xform(rng, p, y, rng.randf_range(0.75, 1.3)), Color(rng.randf_range(0.9, 1.1), 1.0, rng.randf_range(0.8, 1.0))])
+		for i in int(r * 0.8):
+			var at := c + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * r * 0.8
+			var color: Color = FLOWER_COLORS[rng.randi() % FLOWER_COLORS.size()]
+			for j in rng.randi_range(3, 7):
+				var p := at + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * 1.8
+				var y := SkyIslands.top(p.x, p.y)
+				if not is_nan(y) and p.distance_to(patch) > 4.0:
+					out.flower.append([_xform(rng, p, y, rng.randf_range(0.8, 1.2)), color])
+		for i in int(r * 0.4):
+			var p := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.55, 0.85) * r
+			var y := SkyIslands.top(p.x, p.y)
+			if not is_nan(y):
+				out.bush.append([_xform(rng, p, y - 0.1, rng.randf_range(0.8, 1.3)), Color(0.9, 1, 0.9)])
+		var tree := "glowtree" if isle.resource == "aether_mote" else "sakura"
+		for i in 1 + int(r / 9.0):
+			var p := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.45, 0.7) * r
+			var y := SkyIslands.top(p.x, p.y)
+			if is_nan(y) or p.distance_to(patch) < 6.0:
+				continue
+			var tint: Color = Color("8a5ae0") if tree == "glowtree" else Color("f396bf")
+			out[tree].append([_xform(rng, p, y - 0.1, rng.randf_range(0.9, 1.2)), tint])
+		for kind in out:
+			if out[kind].is_empty():
+				continue
+			_batch(kind, out[kind], materials[kind], Vector3(c.x, isle.y, c.y))
+			_chunks.get_or_add(Vector2i(floori(c.x / CHUNK), floori(c.y / CHUNK)), []).append(get_child(-1))
 
 
 ## The ground a piece covers, when it sits low enough to smother plants; else an empty rect.

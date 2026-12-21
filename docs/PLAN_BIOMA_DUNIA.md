@@ -56,7 +56,7 @@ Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
 3. ✅ Tekstur tanah per bioma (salju, batu vulkanik, pasir, lumpur, rumput sakura) di Terrain3D.
 4. ✅ Vegetasi per bioma (pohon ungu bercahaya, bambu, kaktus berbunga, sakura, pohon mati + alang-alang rawa, pinus salju, pohon hangus).
 5. ✅ Mesin di atas foundation/lantai/atap datar (tinggi per mesin) + Ribbon Lift (naik/turun 1 lantai). Batas: satu mesin per kolom grid.
-6. ✅ 5 sky island (mesh + collision, bisa dibangun di atasnya), patch Aether Mote / Cloudcotton / Star Ore (baru, resep Star Smelt). Lanjutan: vegetasi di atas pulau, jembatan awan.
+6. ✅ 5 sky island (mesh + collision, bisa dibangun di atasnya), patch Aether Mote / Cloudcotton / Star Ore (baru, resep Star Smelt). Vegetasi di atas pulau ✅. Lanjutan: jembatan awan.
 7. ✅ 9 bahan bioma (Frost Crystal, Ember Coal, Sunstone, Moonbloom, Bamboo, Sakura Blossom, Bog Peat, Sea Salt, Elder Sap), satu patch per bioma + 9 resep alternatif. Broom Post untuk mengangkutnya.
 8. ✅ Landmark: asap Ember Crater, Elder Tree raksasa, mercusuar Azure Coast (sinar berputar malam), gerbang kuil bambu, reruntuhan Skyreach.
 9. ✅ Waystone (logistik): E → pilih waystone lain → pemain teleport. Barang tetap lewat Broom Post.
