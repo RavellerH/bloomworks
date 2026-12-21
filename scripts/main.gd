@@ -194,6 +194,8 @@ func _make_ore_patches() -> void:
 		Vector2i(2, 14): "honey", Vector2i(-3, 16): "cloudcotton",
 		Vector2i(14, 12): "aether_mote",
 	}
+	var wild := _biome_patches()
+	patches.merge(wild)
 	for center in patches:
 		for x in range(-1, 2):
 			for y in range(-1, 2):
@@ -201,7 +203,7 @@ func _make_ore_patches() -> void:
 					continue
 				var cell: Vector2i = center + Vector2i(x, y)
 				var world := Factory.cell_to_world(cell)
-				if Island.flat_distance(world.x, world.z) > 0.0:
+				if not wild.has(center) and Island.flat_distance(world.x, world.z) > 0.0:
 					continue
 				Factory.source_nodes[cell] = patches[center]
 				# Preserve the seed's draw order so old saves keep the same source cells.
@@ -210,13 +212,40 @@ func _make_ore_patches() -> void:
 				for k in 3:
 					offsets.append(Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)))
 				var patch := RESOURCE_PATCH.make(patches[center], offsets, yaw)
-				patch.position = world
+				patch.position = world + Vector3.UP * (Island.height(world.x, world.z) if wild.has(center) else 0.0)
 				RESOURCE_PATCH.collect_meshes(patch, mesh_batches)
 				patch.free()
 	var resource_visuals := Node3D.new()
 	resource_visuals.name = "ResourcePatches"
 	RESOURCE_PATCH.add_batches(resource_visuals, mesh_batches)
 	add_child(resource_visuals)
+
+
+## One patch of each biome resource, on the gentlest ground found spiralling out from the biome's
+## centre (crater rims, river beds and the sea are skipped).
+func _biome_patches() -> Dictionary:
+	var out := {}
+	for id in Factory.ITEMS:
+		var biome: String = Factory.ITEMS[id].get("biome", "")
+		if biome == "":
+			continue
+		var centre: Vector2 = Biomes.LIST[biome].center
+		var best := Vector2i.ZERO
+		var best_score := INF
+		for i in 400:
+			var a := i * 2.39996
+			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
+			var y := Island.height(p.x, p.y)
+			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
+				continue
+			var bump := 0.0
+			for d in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+				bump = maxf(bump, absf(Island.height(p.x + d.x, p.y + d.y) - y))
+			if bump < best_score:
+				best_score = bump
+				best = Factory.world_to_cell(Vector3(p.x, 0, p.y))
+		out[best] = id
+	return out
 
 
 func _unhandled_input(event: InputEvent) -> void:

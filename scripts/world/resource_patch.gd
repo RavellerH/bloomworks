@@ -74,6 +74,19 @@ static func make(source: String, offsets: Array[Vector2], yaw: float) -> Node3D:
 					_solid(patch, "hive entrance", p + Vector3(0, 0.205, 0.225), Vector3(0.065, 0.06, 0.03), Color("664b3a"))
 				else:
 					_flower(patch, p, 0.22 + i * 0.05, Color("e8a552"))
+			"moonbloom", "blossom":
+				_flower(patch, p, 0.32 + i * 0.1, Factory.ITEMS[source].color)
+			"bamboo":
+				_stalk(patch, p, 0.9 + i * 0.25, Factory.ITEMS[source].color, 0.05)
+				_leaves(patch, p, 0.9 + i * 0.25)
+			"bog_peat":
+				_solid(patch, "peat clod", p, Vector3(0.3 - i * 0.03, 0.12, 0.24), Factory.ITEMS[source].color)
+				_stalk(patch, p + Vector3(0.12, 0, 0.05), 0.4 + i * 0.1, Color("8a8a50"), 0.018)
+			"frost_crystal", "ember_coal", "sunstone", "sea_salt", "elder_sap":
+				var glow: bool = source in ["frost_crystal", "ember_coal", "sunstone"]
+				_crystal(patch, p + Vector3.UP * 0.1, 0.11, 0.3 + i * 0.1, Factory.ITEMS[source].color, angle)
+				if glow:
+					_solid(patch, "spark", p + Vector3(0.1, 0.3 + i * 0.1, 0.05), Vector3.ONE * 0.04, Factory.ITEMS[source].color, true)
 			"cloudcotton":
 				var height := 0.28 + i * 0.10
 				_stalk(patch, p, height, GRASS)

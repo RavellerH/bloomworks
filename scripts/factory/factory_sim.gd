@@ -32,6 +32,16 @@ const ITEMS := {
 	"honey": {"name": "Honey", "color": Color("ffc24d"), "kind": "liquid"},
 	"cloudcotton": {"name": "Cloudcotton", "color": Color("f4f0ff"), "kind": "solid"},
 	"aether_mote": {"name": "Aether Mote", "color": Color("d6b3ff"), "kind": "solid"},
+	# biome resources: each grows in one biome, so factories need couriers between them
+	"frost_crystal": {"name": "Frost Crystal", "color": Color("c8ecff"), "kind": "solid", "biome": "frost"},
+	"ember_coal": {"name": "Ember Coal", "color": Color("ff7a4a"), "kind": "solid", "biome": "ember"},
+	"sunstone": {"name": "Sunstone", "color": Color("ffcf6b"), "kind": "solid", "biome": "desert"},
+	"moonbloom": {"name": "Moonbloom", "color": Color("a77bff"), "kind": "solid", "biome": "grove"},
+	"bamboo": {"name": "Bamboo", "color": Color("8fc45a"), "kind": "solid", "biome": "bamboo"},
+	"blossom": {"name": "Sakura Blossom", "color": Color("ffb3d1"), "kind": "solid", "biome": "fields"},
+	"bog_peat": {"name": "Bog Peat", "color": Color("6b5a3e"), "kind": "solid", "biome": "marsh"},
+	"sea_salt": {"name": "Sea Salt", "color": Color("f4f7ff"), "kind": "solid", "biome": "coast"},
+	"elder_sap": {"name": "Elder Sap", "color": Color("d99a4a"), "kind": "liquid", "biome": "elder"},
 	# potions & liquids
 	"moon_potion": {"name": "Moon Potion", "color": Color("7b5cff"), "kind": "potion"},
 	"sweet_elixir": {"name": "Sweet Elixir", "color": Color("ff4f97"), "kind": "potion"},
@@ -72,6 +82,16 @@ const RECIPES := {
 	"glowcap_salve": {"machine": "cauldron", "in": {"glowcap": 2}, "out": {"glowcap_salve": 1}, "time": 4.0, "tier": 1, "tags": ["potion"]},
 	"dew_tonic": {"machine": "cauldron", "in": {"moon_dew": 1, "glowcap": 1}, "out": {"dew_tonic": 1}, "time": 3.0, "tier": 4, "tags": ["potion"]},
 	"petal_recycle": {"machine": "cauldron", "in": {"petal_residue": 1, "spring_water": 1}, "out": {"moonpetal": 2}, "time": 4.0, "tier": 4, "tags": ["potion", "byproduct_loop"]},
+	# --- biome resources ---
+	"frost_glass": {"machine": "kiln", "in": {"frost_crystal": 2}, "out": {"moon_glass": 2}, "time": 3.0, "tier": 2, "tags": ["glass", "alternate"]},
+	"coal_starmetal": {"machine": "ember_hearth", "in": {"ember_coal": 2, "stone": 2, "quartz": 1}, "out": {"starmetal_ingot": 1}, "time": 6.0, "tier": 3, "tags": ["metal", "alternate"]},
+	"sunstone_lens": {"machine": "kiln", "in": {"sunstone": 1, "moon_glass": 1}, "out": {"glass_lens": 2}, "time": 4.0, "tier": 2, "tags": ["glass", "alternate"]},
+	"moonbloom_dye": {"machine": "dye_vat", "in": {"moonbloom": 2}, "out": {"moon_dye": 2}, "time": 3.0, "tier": 2, "tags": ["dye", "alternate"]},
+	"bamboo_planks": {"machine": "carpenter_bench", "in": {"bamboo": 2}, "out": {"plank": 4}, "time": 3.0, "tier": 2, "tags": ["wood", "alternate"]},
+	"blossom_cordial": {"machine": "cauldron", "in": {"blossom": 2, "spring_water": 1}, "out": {"faerie_cordial": 1}, "time": 4.0, "tier": 2, "tags": ["potion", "alternate"]},
+	"peat_brick": {"machine": "kiln", "in": {"bog_peat": 1, "clay": 1}, "out": {"clay_brick": 2}, "time": 4.0, "tier": 2, "tags": ["brick", "alternate"]},
+	"salted_jar": {"machine": "jarring_table", "in": {"sea_salt": 1, "honey": 1, "glass_jar": 1}, "out": {"dew_jar": 2}, "time": 4.0, "tier": 3, "tags": ["potion", "alternate"]},
+	"elder_tonic": {"machine": "alchemy_table", "in": {"elder_sap": 1, "moonpetal": 2}, "out": {"starlight_tonic": 1}, "time": 4.0, "tier": 2, "tags": ["potion", "alternate"]},
 	# --- Kiln: glass, bricks, jars (1 -> many) ---
 	"moon_glass": {"machine": "kiln", "in": {"quartz": 2}, "out": {"moon_glass": 1}, "time": 4.0, "tier": 1, "tags": ["glass"]},
 	"glass_jar": {"machine": "kiln", "in": {"moon_glass": 1}, "out": {"glass_jar": 2}, "time": 3.0, "tier": 1, "tags": ["glass"]},
