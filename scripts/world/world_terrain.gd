@@ -1,21 +1,61 @@
 class_name WorldTerrain
 extends Node3D
-## Builds the island at startup: a Terrain3D heightmap from Island.height, grass and rock
-## textures blended by slope (Terrain3D's auto shader), sea and lake water, and forests on the hills.
+## The island's ground: a Terrain3D with grass and rock blended by slope (auto shader) and dirt
+## paths painted through town, plus sea, lake water and forests on the hills.
+## The terrain is baked to res://terrain/ (tools/bake_terrain.gd) so it can be sculpted and painted
+## in the editor (open terrain/terrain.tscn); without a bake it is generated from Island.height.
 
 ## Soft cel-shaded bands (dark → light) to sit with the toon buildings, plus tiny blossoms in the grass.
 const GRASS := [Color("7cab61"), Color("8bb969"), Color("9ac572"), Color("aacf7e")]
 const GRASS_SPECKS := [Color("fff4e0"), Color("f4b6cf"), Color("c9b8ec"), Color("ffe08a")]
 const ROCK := [Color("75687f"), Color("8b7b8f"), Color("a1909c"), Color("b8a6a6")]
+const PATH := [Color("b08a68"), Color("c29c78"), Color("d0ad88"), Color("dcbf9c")]
+const PATH_SPECKS := [Color("f4e6dc"), Color("8f7d6a"), Color("e8d2b8")]
 const WATER := Color("4e97a3")
+const BAKED := "res://terrain/terrain.tscn"
+const BAKED_DATA := "res://terrain/data"
 const TREE_COUNT := 520
 const TREE_SEED := 21
 const FOREST := preload("res://scripts/world/forest_meshes.gd")
 
 var terrain: Terrain3D
+## Ignore an existing bake and build from Island.height (the bake tool sets this).
+var regenerate := false
 
 
 func _ready() -> void:
+	if not regenerate and ResourceLoader.exists(BAKED):
+		terrain = load(BAKED).instantiate()
+		add_child(terrain)
+		terrain.collision_mode = Terrain3DCollision.FULL_GAME
+		Island.data = terrain.data
+	else:
+		_generate()
+	var sea := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(Island.SIZE * 3.0, Island.SIZE * 3.0)
+	plane.material = Palette.toon(WATER, 0.7)
+	sea.mesh = plane
+	sea.position.y = Island.SEA_LEVEL
+	add_child(sea)
+	_plant_forest()
+	_plant_meadow_edges()
+
+
+## Saves the terrain as res://terrain/: region data plus a scene holding the configured node.
+func bake() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BAKED_DATA))
+	terrain.data.save_directory(BAKED_DATA)
+	var copy := terrain.duplicate() as Terrain3D
+	copy.data_directory = BAKED_DATA
+	copy.collision_mode = Terrain3DCollision.DYNAMIC_EDITOR
+	var scene := PackedScene.new()
+	scene.pack(copy)
+	ResourceSaver.save(scene, BAKED)
+	copy.free()
+
+
+func _generate() -> void:
 	terrain = Terrain3D.new()
 	terrain.name = "Terrain3D"
 	terrain.region_size = Terrain3D.SIZE_256
@@ -29,6 +69,7 @@ func _ready() -> void:
 	# The auto shader puts texture 0 on slopes and texture 1 on flat ground.
 	terrain.assets.set_texture_asset(0, _texture_asset("Rock", ROCK, 0.09, []))
 	terrain.assets.set_texture_asset(1, _texture_asset("Grass", GRASS, 0.09, GRASS_SPECKS))
+	terrain.assets.set_texture_asset(2, _texture_asset("Path", PATH, 0.12, PATH_SPECKS))
 
 	var half := Island.SIZE / 2
 	var img := Image.create_empty(Island.SIZE, Island.SIZE, false, Image.FORMAT_RF)
@@ -36,16 +77,48 @@ func _ready() -> void:
 		for z in Island.SIZE:
 			img.set_pixel(x, z, Color(Island.height(x - half, z - half), 0, 0, 1))
 	terrain.data.import_images([img, null, null], Vector3(-half, 0, -half), 0.0, 1.0)
+	_paint_paths()
 
-	var sea := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(Island.SIZE * 3.0, Island.SIZE * 3.0)
-	plane.material = Palette.toon(WATER, 0.7)
-	sea.mesh = plane
-	sea.position.y = Island.SEA_LEVEL
-	add_child(sea)
-	_plant_forest()
-	_plant_meadow_edges()
+
+## Dirt paths through town: the gate lane, round the plaza, Main Street, Uptown and up to each
+## door. Edges wobble with noise so they read as worn ground, not stripes.
+func _paint_paths() -> void:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.15
+	var shapes: Array = [
+		[Vector2(0, -44), Vector2(0, -78), 3.2],
+		[Vector2(-17, -73), Vector2(17, -73), 2.0], [Vector2(-17, -107), Vector2(17, -107), 2.0],
+		[Vector2(-17, -73), Vector2(-17, -107), 2.0], [Vector2(17, -73), Vector2(17, -107), 2.0],
+		[Vector2(0, -104), Vector2(0, -146), 6.5], [Vector2(-22, -124), Vector2(22, -124), 3.0],
+		[Vector2(0, -142), Vector2(0, -168), 8.0], [Vector2(-30, -158), Vector2(16, -158), 2.6],
+		[Vector2(-17, -96), Vector2(-30, -92), 1.8], [Vector2(17, -96), Vector2(30, -92), 1.8],
+		[Vector2(-17, -84), Vector2(-30, -84), 1.8], [Vector2(17, -84), Vector2(30, -84), 1.8],
+	]
+	var town: Node = get_node_or_null("/root/Town")
+	if town == null:
+		town = load("res://scripts/town/town.gd").new()
+		town.queue_free()
+	for id in town.BUILDINGS:
+		var d: Array = town.door(id)
+		var door := Vector2(d[0].x, d[0].z)
+		var out := Vector2(d[1].x, d[1].z)
+		shapes.append([door + out * 0.5, door + out * 5.0, 1.3])
+	for shape in shapes:
+		var a: Vector2 = shape[0]
+		var b: Vector2 = shape[1]
+		var r: float = shape[2]
+		var lo := a.min(b) - Vector2(r + 2, r + 2)
+		var hi := a.max(b) + Vector2(r + 2, r + 2)
+		for x in range(floori(lo.x), ceili(hi.x) + 1):
+			for z in range(floori(lo.y), ceili(hi.y) + 1):
+				var p := Vector2(x, z)
+				var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.001), 0.0, 1.0)
+				if p.distance_to(a + (b - a) * t) > r + noise.get_noise_2d(x, z) * 1.1:
+					continue
+				var at := Vector3(x, 0, z)
+				terrain.data.set_control_auto(at, false)
+				terrain.data.set_control_base_id(at, 2)
+	terrain.data.update_maps(Terrain3DRegion.TYPE_CONTROL)
 
 
 ## A tiling painterly texture: noise split into soft cel bands, albedo with height in alpha, plus a

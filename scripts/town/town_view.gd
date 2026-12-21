@@ -222,20 +222,39 @@ func _build_plaza() -> void:
 		add_child(_sphere(0.28, Color("fff0b3"), f + corner + Vector3(0, 3.1, 0), true))
 
 
+## The tiers are real ground now (Island.TOWN_TIERS); their front steps get sandstone retaining
+## walls with a capstone, broken where the ramps and stairs climb through.
 func _build_terraces() -> void:
-	# Tier 1 Main Street plateau.
-	add_child(_skin(Palette.box(Vector3(42.0, 3.0, 30.0), STONE, Vector3(0, 1.5, -126)), "brick", STONE, "9d94b5"))
-	add_child(_skin(Palette.box(Vector3(42.0, 0.08, 30.0), Color("e7e0f2"), Vector3(0, 3.04, -126)), "tiles", Color("e7e0f2"), "b3a8c8"))
-	# Tier 2 Uptown plateau.
-	add_child(_skin(Palette.box(Vector3(30.0, 3.0, 24.0), STONE.darkened(0.05), Vector3(0, 4.5, -160)), "brick", STONE.darkened(0.05), "9d94b5"))
-	add_child(_skin(Palette.box(Vector3(30.0, 0.08, 24.0), Color("ece6f5"), Vector3(0, 6.04, -160)), "cobble", Color("ece6f5"), "b3a8c8"))
-	# Small garden terrace near plaza.
-	add_child(_skin(Palette.box(Vector3(16.0, 0.2, 16.0), Color("d7cfe5"), Vector3(-28, 0.1, -96)), "tiles", Color("d7cfe5"), "a99cbc"))
-	# Simple retaining/edge posts for readability.
-	for x in [-20.0, -10.0, 0.0, 10.0, 20.0]:
-		add_child(Palette.cyl(0.08, 0.1, 1.0, Color("8b86a8"), Vector3(x, 3.5, -111.2)))
-	for x in [-14.0, -7.0, 0.0, 7.0, 14.0]:
-		add_child(Palette.cyl(0.08, 0.1, 1.0, Color("8b86a8"), Vector3(x, 6.5, -148.2)))
+	_retaining(-26.0, 26.0, -107.0, 3.0, -1.0, [Vector2(-3.8, 3.8), Vector2(-10.6, -7.4)])
+	_retaining(-36.0, 18.0, -146.0, 6.0, 1.5, [Vector2(-3.8, 3.8), Vector2(7.4, 10.6)])
+
+
+func _retaining(x0: float, x1: float, z: float, top: float, bottom: float, gaps: Array) -> void:
+	var cuts: Array[float] = [x0]
+	for g: Vector2 in gaps:
+		cuts.append(g.x)
+		cuts.append(g.y)
+	cuts.append(x1)
+	cuts.sort()
+	var sand := Color("d9b48f")
+	for i in range(0, cuts.size(), 2):
+		var a := cuts[i]
+		var b := cuts[i + 1]
+		var mid := Vector3((a + b) / 2.0, (top + bottom) / 2.0, z - 0.3)
+		var wall := _skin(Palette.box(Vector3(b - a, top - bottom, 0.9), sand, mid), "brick", sand, "f4e6dc")
+		add_child(wall)
+		var body := StaticBody3D.new()
+		body.set_meta("piece_key", "town")
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(b - a, top - bottom, 0.9)
+		shape.shape = box
+		body.position = mid
+		body.add_child(shape)
+		add_child(body)
+		add_child(Palette.box(Vector3(b - a + 0.1, 0.18, 1.1), Color("c9a27a"), Vector3(mid.x, top + 0.06, z - 0.3)))
+		for x in range(ceili(a + 1.0), floori(b), 4):
+			add_child(Palette.box(Vector3(0.5, top - bottom - 0.2, 0.25), Color("c9a27a"), Vector3(x, mid.y - 0.1, z + 0.2)))
 
 
 func _skin(mi: MeshInstance3D, motif: String, base: Color, accent: String) -> MeshInstance3D:
@@ -251,27 +270,29 @@ func _ramp(start: Vector3, end: Vector3, width: float) -> void:
 	ramp.rotation.y = atan2((end - start).x, (end - start).z)
 	ramp.rotation.x = -atan2(end.y - start.y, Vector2(end.x - start.x, end.z - start.z).length())
 	add_child(ramp)
-	ramp.add_child(_skin(Palette.box(Vector3(width, 0.35, length + 0.6), Color("d8d0e6")), "cobble", Color("d8d0e6"), "a99cbc"))
+	ramp.add_child(_skin(Palette.box(Vector3(width, 0.35, length + 0.6), Color("d9c8b0")), "cobble", Color("d9c8b0"), "a8906f"))
 	# Side rails.
 	for side in [-width * 0.5 + 0.2, width * 0.5 - 0.2]:
-		ramp.add_child(Palette.box(Vector3(0.12, 0.8, length), Color("b8a9d6"), Vector3(side, 0.45, 0)))
-
-
-func _stairs(center: Vector3, steps: int, width: float, dir: Vector3, y0: float, y1: float) -> void:
-	for i in steps:
-		var t := float(i) / float(maxi(steps - 1, 1))
-		var pos := center + dir * (i - (steps - 1) * 0.5) * 0.8
-		pos.y = lerpf(y0, y1, t) + center.y
-		add_child(_skin(Palette.box(Vector3(width, 0.25, 0.7), Color("d2c9e3"), pos), "brick", Color("d2c9e3"), "a99cbc"))
+		ramp.add_child(_skin(Palette.box(Vector3(0.3, 0.8, length), Color("d9b48f"), Vector3(side, 0.45, 0)), "brick", Color("d9b48f"), "f4e6dc"))
 
 
 func _build_ramps() -> void:
 	# Main route ramps (Tier 0->1->2).
-	_ramp(Vector3(0, 0.2, -106), Vector3(0, 3.2, -118), 6.0)
-	_ramp(Vector3(0, 3.2, -140), Vector3(0, 6.2, -152), 6.0)
-	# Side stairs for visual variety and shorter access.
-	_stairs(Vector3(-9, 0, -112), 6, 2.4, Vector3(0, 0, -1), 0.2, 2.9)
-	_stairs(Vector3(9, 0, -146), 6, 2.4, Vector3(0, 0, -1), 3.1, 5.9)
+	_ramp(Vector3(0, 0.0, -104), Vector3(0, 3.0, -116), 6.0)
+	_ramp(Vector3(0, 3.0, -142), Vector3(0, 6.0, -154), 6.0)
+	# Side stairs, following the stair lanes cut into the ground.
+	_steps(Vector3(-9, 0, -105), Vector3(-9, 3, -111), 8, 2.4)
+	_steps(Vector3(9, 3, -143), Vector3(9, 6, -149), 8, 2.4)
+
+
+func _steps(a: Vector3, b: Vector3, count: int, width: float) -> void:
+	var sand := Color("d2b896")
+	for i in count:
+		var t := (i + 0.5) / count
+		var top := lerpf(a.y, b.y, (i + 1.0) / count)
+		var p := a.lerp(b, t)
+		var h := top - a.y + 0.3
+		add_child(_skin(Palette.box(Vector3(width, h, (b - a).length() / count + 0.02), sand, Vector3(p.x, top - h / 2.0, p.z)), "brick", sand, "f4e6dc"))
 
 
 func _build_stall(pos: Vector3, awning: Color) -> void:
@@ -347,19 +368,10 @@ func _build_pond_and_bridge() -> void:
 
 ## Low fences along the tier edges, with gaps where the ramps and side stairs come up.
 func _build_railings() -> void:
-	# Tier 1 front edge (z = -111) and side edges.
-	_railing(Vector3(-21.0, 3.0, -111.0), Vector3(-10.5, 3.0, -111.0))
-	_railing(Vector3(-7.5, 3.0, -111.0), Vector3(-4.0, 3.0, -111.0))
-	_railing(Vector3(4.0, 3.0, -111.0), Vector3(21.0, 3.0, -111.0))
-	_railing(Vector3(-21.0, 3.0, -141.0), Vector3(-4.0, 3.0, -141.0))
-	_railing(Vector3(4.0, 3.0, -141.0), Vector3(21.0, 3.0, -141.0))
-	_railing(Vector3(-21.0, 3.0, -111.0), Vector3(-21.0, 3.0, -141.0))
-	_railing(Vector3(21.0, 3.0, -111.0), Vector3(21.0, 3.0, -141.0))
-	# Tier 2 front edge (z = -148) with a gap for its ramp.
-	_railing(Vector3(-15.0, 6.0, -148.0), Vector3(-4.0, 6.0, -148.0))
-	_railing(Vector3(4.0, 6.0, -148.0), Vector3(15.0, 6.0, -148.0))
-	_railing(Vector3(-15.0, 6.0, -148.0), Vector3(-15.0, 6.0, -172.0))
-	_railing(Vector3(15.0, 6.0, -148.0), Vector3(15.0, 6.0, -172.0))
+	for span in [[-26.0, -10.6], [-7.4, -3.8], [3.8, 26.0]]:
+		_railing(Vector3(span[0], 3.0, -107.6), Vector3(span[1], 3.0, -107.6))
+	for span in [[-36.0, -3.8], [3.8, 7.4], [10.6, 18.0]]:
+		_railing(Vector3(span[0], 6.0, -146.6), Vector3(span[1], 6.0, -146.6))
 
 
 func _railing(from: Vector3, to: Vector3, height := 1.05) -> void:
