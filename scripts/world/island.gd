@@ -9,8 +9,6 @@ class_name Island
 const SIZE := 1024          # heightmap is SIZE x SIZE samples, 1 m apart, centred on the origin
 const SEA_LEVEL := -1.0
 const BLEND := 30.0         # meters from natural terrain into flat zones
-const TERRACE := 5.0        # cliff step height on the hills
-const SHORE := 430.0        # radius where the land starts sinking into the sea
 
 ## Flat discs: [center, radius, y]. The meadow stays at y=0.
 const FLAT_DISCS := [
@@ -31,24 +29,10 @@ const LANES := [
 	[Vector2(0, -142), Vector2(0, -154), 3.6, 3.0, 6.0],    # ramp Tier 1 -> Tier 2
 	[Vector2(9, -143), Vector2(9, -149), 1.5, 3.0, 6.0],    # stairs Tier 1 -> Tier 2
 ]
-const LAKE := [Vector2(-120, 40), 34.0, 7.0]  # centre, radius, depth
+const LAKE := [Vector2(-110, 25), 70.0, 8.0]  # Starfall Lake: centre, radius, depth (see Biomes)
 
 ## Once the baked terrain is loaded (WorldTerrain), heights come from it, sculpting included.
 static var data: Terrain3DData
-static var _hills: FastNoiseLite
-static var _ridges: FastNoiseLite
-
-
-static func _noise() -> void:
-	_hills = FastNoiseLite.new()
-	_hills.seed = 3
-	_hills.frequency = 0.009
-	_hills.fractal_octaves = 4
-	_ridges = FastNoiseLite.new()
-	_ridges.seed = 9
-	_ridges.frequency = 0.006
-	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	_ridges.fractal_octaves = 3
 
 
 static func _disc_info(x: float, z: float) -> Array:
@@ -107,21 +91,10 @@ static func height(x: float, z: float) -> float:
 		var baked := data.get_height(Vector3(x, 0, z))
 		if not is_nan(baked):
 			return baked
-	if _hills == null:
-		_noise()
 	var zone := _zone_info(x, z)
 	var d: float = zone[0]
 	var zone_y: float = zone[1]
-	# Rolling hills cut into terraces, so they read as cliffs and ledges you can build on.
-	var h := 8.0 + _hills.get_noise_2d(x, z) * 14.0
-	h = floorf(h / TERRACE) * TERRACE + smoothstep(0.75, 1.0, fmod(h, TERRACE) / TERRACE) * TERRACE
-	# Mountains rise toward the north-west.
-	var range_mask := smoothstep(90.0, 280.0, Vector2(x, z).dot(Vector2(-0.6, -0.8)))
-	h += maxf(_ridges.get_noise_2d(x, z), 0.0) * 90.0 * range_mask + 28.0 * range_mask
-	var lake_d := Vector2(x, z).distance_to(LAKE[0])
-	h = lerpf(h, SEA_LEVEL - LAKE[2], 1.0 - smoothstep(LAKE[1] * 0.5, LAKE[1], lake_d))
-	var shore := smoothstep(SHORE, SIZE / 2.0, Vector2(x, z).length())
-	h = lerpf(h, SEA_LEVEL - 10.0, shore)
+	var h := Biomes.natural_height(x, z)
 	if d == 0.0:
 		return zone_y
 	# Blend natural terrain toward the authored zone height near zone edges.

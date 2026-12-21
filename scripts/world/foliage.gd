@@ -10,6 +10,8 @@ const CHUNK := 64.0
 const REACH := 7  # chunks from the centre in each direction
 const SEED := 4242
 const MEADOW_CLEAR := 42.0
+## Ground textures where nothing green grows (rocks still do).
+const BARREN := [Biomes.Tex.SNOW, Biomes.Tex.SAND, Biomes.Tex.SANDSTONE, Biomes.Tex.ASH, Biomes.Tex.LAVA]
 const FLOWER_COLORS := [Color("ff9cc6"), Color("fff4c2"), Color("c9b6ff"), Color("ffffff"), Color("ffb37a"), Color("8fd3ff")]
 ## kind: [visible to (m), fade margin (m), casts shadow, sway, tint leaves, flat normals]
 const KINDS := {
@@ -164,8 +166,10 @@ func _ground(p: Vector2, max_slope: float) -> float:
 	var y := Island.height(p.x, p.y)
 	if y < Island.SEA_LEVEL + 0.5:
 		return NAN
-	if Island.data != null and Island.data.get_control_base_id(Vector3(p.x, y, p.y)) == 2:
-		return NAN
+	if Island.data != null:
+		var tex := Island.data.get_control_base_id(Vector3(p.x, y, p.y))
+		if tex == Biomes.Tex.PATH or (max_slope < 9.0 and tex in BARREN):
+			return NAN
 	if max_slope < 9.0 and _slope(p, y) > max_slope:
 		return NAN
 	return y

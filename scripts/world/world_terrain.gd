@@ -11,10 +11,23 @@ const GRASS_SPECKS := [Color("fff4e0"), Color("f4b6cf"), Color("c9b8ec"), Color(
 const ROCK := [Color("75687f"), Color("8b7b8f"), Color("a1909c"), Color("b8a6a6")]
 const PATH := [Color("b08a68"), Color("c29c78"), Color("d0ad88"), Color("dcbf9c")]
 const PATH_SPECKS := [Color("f4e6dc"), Color("8f7d6a"), Color("e8d2b8")]
+const SNOW := [Color("c9d3e6"), Color("dde4f0"), Color("eef2fa"), Color("ffffff")]
+const SAND := [Color("dcb886"), Color("e6c493"), Color("efd1a3"), Color("f6deb6")]
+const SANDSTONE := [Color("a8583a"), Color("bf6c45"), Color("d48256"), Color("e29a6a")]
+const ASH := [Color("3f3236"), Color("4d3d40"), Color("5c4a4b"), Color("6d5856")]
+const MUD := [Color("57553b"), Color("656343"), Color("74714c"), Color("837f56")]
+const MOSS := [Color("4c8644"), Color("59964e"), Color("66a457"), Color("74b061")]
+const BLOSSOM := [Color("8fbf6a"), Color("9fca75"), Color("afd482"), Color("bfdc90")]
+const BLOSSOM_SPECKS := [Color("ffb7d5"), Color("ff9cc6"), Color("ffd9e8"), Color("fff4e0")]
+const LAVA := [Color("b8381a"), Color("d85628"), Color("ee8034"), Color("ffae48")]
+const GLOAM := [Color("5a5698"), Color("6865a9"), Color("7775b8"), Color("8886c6")]
+const GLOAM_SPECKS := [Color("c9b6ff"), Color("e8dcff"), Color("8fd3ff")]
 const WATER := Color("4e97a3")
 const BAKED := "res://terrain/terrain.tscn"
 const BAKED_DATA := "res://terrain/data"
-const TREE_COUNT := 520
+const TREE_COUNT := 900
+## Chance a tree survives in each biome ("" = open countryside).
+const TREE_CHANCE := {"": 0.45, "elder": 1.0, "grove": 1.0, "bamboo": 0.9, "marsh": 0.5, "fields": 0.3, "coast": 0.35, "ruins": 0.3, "lake": 0.4}
 const TREE_SEED := 21
 const FOREST := preload("res://scripts/world/forest_meshes.gd")
 
@@ -70,13 +83,31 @@ func _generate() -> void:
 	terrain.assets.set_texture_asset(0, _texture_asset("Rock", ROCK, 0.09, []))
 	terrain.assets.set_texture_asset(1, _texture_asset("Grass", GRASS, 0.09, GRASS_SPECKS))
 	terrain.assets.set_texture_asset(2, _texture_asset("Path", PATH, 0.12, PATH_SPECKS))
+	# The rest follow Biomes.Tex.
+	var more := [["Snow", SNOW, []], ["Sand", SAND, PATH_SPECKS], ["Sandstone", SANDSTONE, []], ["Ash", ASH, []],
+		["Mud", MUD, []], ["Moss", MOSS, GRASS_SPECKS], ["Blossom", BLOSSOM, BLOSSOM_SPECKS], ["Lava", LAVA, []], ["Gloam", GLOAM, GLOAM_SPECKS]]
+	for i in more.size():
+		terrain.assets.set_texture_asset(3 + i, _texture_asset(more[i][0], more[i][1], 0.09, more[i][2]))
 
 	var half := Island.SIZE / 2
-	var img := Image.create_empty(Island.SIZE, Island.SIZE, false, Image.FORMAT_RF)
-	for x in Island.SIZE:
-		for z in Island.SIZE:
-			img.set_pixel(x, z, Color(Island.height(x - half, z - half), 0, 0, 1))
-	terrain.data.import_images([img, null, null], Vector3(-half, 0, -half), 0.0, 1.0)
+	var n := Island.SIZE
+	var heights := PackedFloat32Array()
+	heights.resize(n * n)
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RF)
+	for x in n:
+		for z in n:
+			var h := Island.height(x - half, z - half)
+			heights[z * n + x] = h
+			img.set_pixel(x, z, Color(h, 0, 0, 1))
+	var control := Image.create_empty(n, n, false, Image.FORMAT_RF)
+	for x in n:
+		for z in n:
+			var h := heights[z * n + x]
+			var slope := maxf(absf(heights[z * n + mini(x + 1, n - 1)] - h), absf(heights[mini(z + 1, n - 1) * n + x] - h))
+			var t: Array = Biomes.paint(x - half, z - half, h, slope)
+			var bits := Terrain3DUtil.enc_base(t[0]) | Terrain3DUtil.enc_overlay(t[1]) | Terrain3DUtil.enc_blend(t[2])
+			control.set_pixel(x, z, Color(Terrain3DUtil.as_float(bits), 0, 0, 1))
+	terrain.data.import_images([img, control, null], Vector3(-half, 0, -half), 0.0, 1.0)
 	_paint_paths()
 
 
@@ -179,13 +210,15 @@ func _plant_forest() -> void:
 	var trees: Array[Transform3D] = []
 	var tries := 0
 	var spread := Island.SIZE * 0.42
-	while trees.size() < TREE_COUNT and tries < TREE_COUNT * 24:
+	while trees.size() < TREE_COUNT and tries < TREE_COUNT * 40:
 		tries += 1
 		var x := rng.randf_range(-spread, spread)
 		var z := rng.randf_range(-spread, spread)
 		var y := Island.height(x, z)
 		var slope := absf(Island.height(x + 1.0, z) - y) + absf(Island.height(x, z + 1.0) - y)
 		if Island.flat_distance(x, z) < 8.0 or y < Island.SEA_LEVEL + 0.5 or y > 75.0 or slope > 0.9:
+			continue
+		if rng.randf() > TREE_CHANCE.get(Biomes.dominant(x, z), 0.0) or Biomes.river_distance(x, z) < Biomes.RIVER_WIDTH + 3.0:
 			continue
 		var s := rng.randf_range(0.8, 1.4)
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)

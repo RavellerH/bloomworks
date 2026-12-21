@@ -4,6 +4,8 @@ Sumber: concept map "Bloomworks — Craft · Build · Explore · Live" dari user
 Tujuan gameplay: tiap bioma punya bahan mentah khas, jadi pabrik harus menarik bahan antar
 bioma → logistik (ribbon, lift, nanti kereta/ferry) jadi inti keseruan.
 
+Kode: `scripts/world/biomes.gd` (posisi final, radius ±1,2× tabel). Iterasi berikut: transisi antar bioma lebih halus, kawah berasap, air rawa.
+
 Skala: pulau Ø ~860 m (pantai r 430). Gambar concept: pusat ≈ (627, 640) px, 1 px ≈ 0,7 m.
 Utara = −Z. Koordinat di bawah = pusat bioma (x, z) dalam meter, perkiraan.
 
@@ -18,7 +20,7 @@ Utara = −Z. Koordinat di bawah = pusat bioma (x, z) dalam meter, perkiraan.
 | 5 | Moonwell Town | (0, −110) | 70 | tetap (sudah ada) | — (pasar, quest) |
 | 6 | Elderwood Forest (hutan sihir) | (310, −55) | 100 | hutan lebat, pohon raksasa | wood, honey, ✱elder_sap |
 | 7 | Sunspire Desert (gurun) | (−295, 10) | 110 | mesa batu pasir, ngarai (ala Sandrock) | sugar_crystal, clay, ✱sunstone |
-| 8 | Starfall Lake (danau) | (−90, 30) | 60 | danau besar + pulau kecil, dermaga | spring_water, ✱star_pearl |
+| 8 | Starfall Lake (danau) | (−110, 25) | 70 | danau besar + pulau kecil, dermaga | spring_water, ✱star_pearl |
 | 9 | Meadow / pabrik awal | (0, 0) | 45 | tetap datar (rumah + pabrik awal) | moonpetal, stone |
 | 10 | Blooming Fields (sakura) | (275, 80) | 100 | padang bunga, sakura | moonpetal, honey, ✱blossom |
 | 11 | Azure Coast (tebing pantai) | (−275, 200) | 90 | tebing + air terjun ke laut | ✱sea_salt, ✱coral, spring_water |
@@ -48,10 +50,10 @@ Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
 - Vegetasi/foliage dihapus di bawah foundation saat pemain membangun.
 
 ## Tahapan (satu per satu, tiap tahap: screenshot + tes + commit)
-1. ⬜ Data bioma: `Biomes` (pusat, radius, warna tanah, tinggi, bahan) + peta bioma di world map.
-2. ⬜ Terrain ulang: gunung salju utara, kawah, mesa gurun, rawa, tebing pantai, sungai, danau
+1. ✅ Data bioma: `Biomes` (pusat, radius, warna tanah, tinggi, bahan) + peta bioma di world map.
+2. ✅ Terrain ulang: gunung salju utara, kawah, mesa gurun, rawa, tebing pantai, sungai, danau
    besar → bake ulang (sebelum user sculpt).
-3. ⬜ Tekstur tanah per bioma (salju, batu vulkanik, pasir, lumpur, rumput sakura) di Terrain3D.
+3. ✅ Tekstur tanah per bioma (salju, batu vulkanik, pasir, lumpur, rumput sakura) di Terrain3D.
 4. ⬜ Vegetasi per bioma (pohon ungu, bambu, kaktus, sakura, pohon mati rawa, pinus salju).
 5. ⬜ Grid pabrik 3D: mesin di atas foundation + ribbon lift.
 6. ⬜ Sky island: mesh pulau melayang + bahan langit.
