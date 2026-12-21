@@ -329,6 +329,21 @@ func _init() -> void:
 	var air2 = _new_sim()
 	air2.from_save(JSON.parse_string(JSON.stringify(air.to_save())))
 	_check(air2.link_of(a) == b, "link survives save")
+	var picky = _new_sim()
+	picky.place("broom_post", a, 1)
+	picky.place("broom_post", b, 1)
+	picky.set_link(a, b)
+	_check(picky.set_carries(a, "stone") and not picky.set_carries(a, "nonsense"), "broom cargo filter accepts real items only")
+	for i in 5:
+		picky.accept(a, "wood", Vector2i(-1, 0))
+		picky.accept(a, "stone", Vector2i(-1, 0))
+	for i in 20:
+		picky.step(1.0)
+	_check(picky.machines[b].contents.get("stone", 0) == 5 and not picky.machines[b].contents.has("wood"), "broom carries only the chosen item")
+	_check(picky.machines[a].contents.get("wood", 0) == 5, "other items wait at the post")
+	var picky2 = _new_sim()
+	picky2.from_save(JSON.parse_string(JSON.stringify(picky.to_save())))
+	_check(picky2.machines[a].carries == "stone", "cargo filter survives save")
 
 	# --- save/load round-trip through JSON, including buffer + active recipe ---
 	var buffer_sim = _new_sim()

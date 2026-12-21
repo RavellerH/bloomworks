@@ -292,6 +292,7 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		machines[cell]["link"] = []
 		machines[cell]["trip"] = -1.0
 		machines[cell]["cargo"] = {}
+		machines[cell]["carries"] = FILTER_ANY
 		machines[cell]["out_filter"] = FILTER_NONE
 	machine_added.emit(cell)
 	return true
@@ -379,6 +380,14 @@ func set_link(cell: Vector2i, target: Vector2i) -> bool:
 	return true
 
 
+## What a Broom Post loads: FILTER_ANY or one item id.
+func set_carries(cell: Vector2i, value: String) -> bool:
+	if not machines.has(cell) or not machines[cell].has("carries") or not (value == FILTER_ANY or ITEMS.has(value)):
+		return false
+	machines[cell].carries = value
+	return true
+
+
 func link_of(cell: Vector2i) -> Vector2i:
 	var l: Array = machines[cell].get("link", [])
 	return Vector2i(int(l[0]), int(l[1])) if l.size() == 2 else cell
@@ -402,6 +411,8 @@ func _fly(cell: Vector2i, m: Dictionary, delta: float) -> void:
 		for id in m.contents.keys():
 			if n <= 0:
 				break
+			if m.carries != FILTER_ANY and id != m.carries:
+				continue
 			var k := mini(n, int(m.contents[id]))
 			m.cargo[id] = int(m.cargo.get(id, 0)) + k
 			_store(cell, id, -k)
@@ -628,6 +639,8 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		for id in m.get("cargo", {}):
 			cargo[id] = int(m.cargo[id])
 		m["cargo"] = cargo
+		var carries := str(m.get("carries", FILTER_ANY))
+		m["carries"] = carries if ITEMS.has(carries) else FILTER_ANY
 	if MACHINES[m.type].has("sorts"):
 		var filters: Array = m.get("filters", [])
 		m["filters"] = [str(filters[0]), str(filters[1]), str(filters[2])] if filters.size() == 3 else [FILTER_ANY, FILTER_ANY, FILTER_ANY]

@@ -11,6 +11,8 @@ var _out_ids: Array[String] = []
 var _fly_row := HBoxContainer.new()
 var _dest := OptionButton.new()
 var _dest_cells: Array[Vector2i] = []
+var _carry_row := HBoxContainer.new()
+var _carry := OptionButton.new()
 var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
 
 
@@ -64,6 +66,14 @@ func _ready() -> void:
 	_dest.item_selected.connect(func(i: int): Factory.set_link(_cell, _dest_cells[i]))
 	_fly_row.add_child(_dest)
 	fields.add_child(_fly_row)
+	var carry_label := Label.new()
+	carry_label.text = "Broom carries"
+	carry_label.custom_minimum_size.x = 170
+	_carry_row.add_child(carry_label)
+	_carry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_carry.item_selected.connect(func(i: int): Factory.set_carries(_cell, Factory.FILTER_ANY if i == 0 else _out_ids[i + 1]))
+	_carry_row.add_child(_carry)
+	fields.add_child(_carry_row)
 	Factory.storage_changed.connect(func(_t): if visible: _fill())
 	Factory.machine_removed.connect(func(cell: Vector2i): if visible and cell == _cell: hide())
 	visibility_changed.connect(_restore_mouse)
@@ -86,7 +96,14 @@ func open_for(cell: Vector2i) -> void:
 		_out.add_item("Only %s" % Factory.ITEMS[id].name)
 	_out.select(maxi(_out_ids.find(Factory.machines[cell].out_filter), 0))
 	_fly_row.visible = Factory.machines[cell].has("link")
+	_carry_row.visible = _fly_row.visible
 	if _fly_row.visible:
+		_carry.clear()
+		_carry.add_item("Anything")
+		for id: String in names:
+			_carry.add_item("Only %s" % Factory.ITEMS[id].name)
+		var carries: String = Factory.machines[cell].carries
+		_carry.select(0 if carries == Factory.FILTER_ANY else _out_ids.find(carries) - 1)
 		_dest.clear()
 		_dest_cells.assign([cell])
 		_dest.add_item("Nowhere (keep items here)")
