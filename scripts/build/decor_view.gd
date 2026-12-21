@@ -215,6 +215,11 @@ func _process(delta: float) -> void:
 		return
 	_light_timer = 0.3
 	var eye := cam.global_position
+	var hour: float = Town.hour()
+	if hour > 7.0 and hour < 17.5:
+		for light: Node3D in lights.filter(func(l: Node3D) -> bool: return l.has_meta("street")):
+			light.visible = false
+		lights = lights.filter(func(l: Node3D) -> bool: return not l.has_meta("street"))
 	lights.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
 	for i in lights.size():
 		lights[i].visible = i < LIGHT_BUDGET

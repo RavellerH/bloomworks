@@ -734,6 +734,7 @@ func _lamp(p: Vector3, toward := Vector3.ZERO) -> void:
 	light.light_energy = 0.9
 	light.set_meta("energy", 0.9)
 	light.set_meta("flicker", false)
+	light.set_meta("street", true)
 	light.add_to_group("decor_light")
 	lamp.add_child(light)
 
