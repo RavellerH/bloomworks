@@ -45,7 +45,7 @@ const ATTACK_GLOW := Color("ff6bd5")
 
 ## Fashion system placeholder: each outfit recolors the slots.
 const OUTFITS := [
-	{"name": "Apprentice Robes", "hat": Color("5b4b8a"), "hair": Color("ffd1e6"), "top": Color("7b5cff"), "bottom": Color("3a2f66"), "shoes": Color("2b2238")},
+	{"name": "Apprentice Robes", "hat": Color("b8a3e3"), "hair": Color("ffd1e6"), "top": Color("c9b6f2"), "bottom": Color("f7bcd5"), "shoes": Color("f3e6cf")},
 	{"name": "Moonlit Witch", "hat": Color("1f1b3a"), "hair": Color("e8e6ff"), "top": Color("2b2d5c"), "bottom": Color("ffd56b"), "shoes": Color("ffffff")},
 	{"name": "Herbalist", "hat": Color("6b8f4e"), "hair": Color("6b4f3f"), "top": Color("f4ecd6"), "bottom": Color("9cc07a"), "shoes": Color("6b4f3f")},
 	{"name": "Strawberry Hex", "hat": Color("ff5f9e"), "hair": Color("fff4c2"), "top": Color("ffffff"), "bottom": Color("ff8fbf"), "shoes": Color("c2185b")},
