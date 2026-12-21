@@ -15,6 +15,8 @@ const START_HOUR := 9.0
 const PLAZA := Vector3(0, 0, -90)
 const PLAZA_SIZE := 30.0
 const FOUNTAIN_RADIUS := 2.8
+## Sakura trees standing in grassy bays bitten out of the plaza edge (relative to PLAZA).
+const PLAZA_TREES: Array[Vector3] = [Vector3(-14.5, 0, 4.5), Vector3(14.5, 0, 3.5), Vector3(6.5, 0, -12.5)]
 const MAX_FRIENDSHIP := 10
 const TILE := 4.0
 const TIER_Y := [0.0, 3.0, 6.0]
@@ -143,6 +145,25 @@ func building_tier(building: String) -> int:
 
 func building_y(building: String) -> float:
 	return TIER_Y[building_tier(building)]
+
+
+## Plaza edge distance from its centre at angle `a` (x = cos, z = sin): a soft blob that reaches the
+## meadow lane and the ramp, stays clear of the retaining wall, with bays for the sakura trees.
+static func plaza_radius(a: float) -> float:
+	var r := 15.5 + 1.6 * sin(2.0 * a + 0.6) + 1.0 * sin(3.0 * a + 2.1) + 0.5 * sin(7.0 * a + 1.3)
+	if absf(angle_difference(a, PI / 2.0)) < 0.3:
+		r = maxf(r, 15.6)
+	if absf(angle_difference(a, -PI / 2.0)) < 0.3:
+		r = maxf(r, 15.0)
+	if sin(a) < -0.01:
+		r = minf(r, 16.2 / -sin(a))
+	for t in PLAZA_TREES:
+		var d := Vector2(t.x, t.z).length()
+		var w := 2.8 / d
+		var dt := absf(angle_difference(a, atan2(t.z, t.x)))
+		if dt < w:
+			r = minf(r, d - 2.8 * sqrt(1.0 - (dt / w) * (dt / w)))
+	return r
 
 
 static func _surface(x: float, z: float) -> float:

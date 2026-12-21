@@ -13,13 +13,13 @@ Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push
 1. ⬜ Tier tambahan & bukit di dalam kota: rumah di lereng, teras kecil berundak, tangga batu antar teras.
 2. ⬜ Jalan layang/jembatan kayu antar balkon, dek kayu di tepi tebing (seperti concept art #3).
 3. ⬜ Sungai kecil + kincir air, jembatan batu (map concept art #1).
-4. ⬜ Plaza diperkecil/dipecah: air mancur bertekstur, pohon sakura, area duduk berundak.
+4. ✅ Plaza organik (tepi berkelok, teluk sakura, gundukan bunga). ⬜ Sisa: area duduk berundak — dulu: Plaza diperkecil/dipecah: air mancur bertekstur, pohon sakura, area duduk berundak.
 5. ⬜ Landmark: menara penyihir tinggi / kubah kaca observatorium di uptown.
 
 ## B. Perbaikan model 3D lama (Blender, satu per satu)
 1. ⬜ Kios pasar (sekarang kotak) → model kios kayu dengan kanopi kain.
 2. ⬜ Lampu jalan (bola besar) → lentera besi bergaya.
-3. ⬜ Air mancur (silinder polos) → air mancur batu berukir + air animasi.
+3. ✅ Air mancur (silinder polos) → air mancur batu berukir + air animasi.
 4. ⬜ Meja/payung kafe, papan request, pot bunga plaza.
 5. ⬜ Mesin pabrik: cek ulang skala/detail (gatherer, cauldron, chest, ribbon).
 6. ⬜ Pohon kota → pohon sakura/bunga sesuai concept art.

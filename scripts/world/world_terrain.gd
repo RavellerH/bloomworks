@@ -87,12 +87,10 @@ func _paint_paths() -> void:
 	noise.frequency = 0.15
 	var shapes: Array = [
 		[Vector2(0, -44), Vector2(0, -78), 3.2],
-		[Vector2(-17, -73), Vector2(17, -73), 2.0], [Vector2(-17, -107), Vector2(17, -107), 2.0],
-		[Vector2(-17, -73), Vector2(-17, -107), 2.0], [Vector2(17, -73), Vector2(17, -107), 2.0],
 		[Vector2(0, -104), Vector2(0, -146), 6.5], [Vector2(-22, -124), Vector2(22, -124), 3.0],
 		[Vector2(0, -142), Vector2(0, -168), 8.0], [Vector2(-30, -158), Vector2(16, -158), 2.6],
-		[Vector2(-17, -96), Vector2(-30, -92), 1.8], [Vector2(17, -96), Vector2(30, -92), 1.8],
-		[Vector2(-17, -84), Vector2(-30, -84), 1.8], [Vector2(17, -84), Vector2(30, -84), 1.8],
+		[Vector2(-13, -96), Vector2(-30, -92), 1.8], [Vector2(13, -96), Vector2(30, -92), 1.8],
+		[Vector2(-13, -84), Vector2(-30, -84), 1.8], [Vector2(13, -84), Vector2(30, -84), 1.8],
 	]
 	var town: Node = get_node_or_null("/root/Town")
 	if town == null:
@@ -118,6 +116,17 @@ func _paint_paths() -> void:
 				var at := Vector3(x, 0, z)
 				terrain.data.set_control_auto(at, false)
 				terrain.data.set_control_base_id(at, 2)
+	# A worn, uneven fringe of dirt round the plaza's edge.
+	var plaza: Vector3 = town.PLAZA
+	for x in range(-24, 25):
+		for z in range(-24, 25):
+			var r := Vector2(x, z).length()
+			var edge: float = town.plaza_radius(atan2(z, x))
+			if r < edge - 1.0 or r > edge + 0.4 + maxf(0.0, noise.get_noise_2d(x * 2.0 + 50.0, z * 2.0)) * 3.2:
+				continue
+			var at := plaza + Vector3(x, 0, z)
+			terrain.data.set_control_auto(at, false)
+			terrain.data.set_control_base_id(at, 2)
 	terrain.data.update_maps(Terrain3DRegion.TYPE_CONTROL)
 
 
