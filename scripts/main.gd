@@ -13,9 +13,15 @@ const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
 const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
 const RESOURCE_PATCH := preload("res://scripts/world/resource_patch.gd")
 const SAVE_PATH := "user://bloomworks_save.json"
+## Bump when the save layout changes; older saves still load (missing sections fall back to defaults).
+const SAVE_VERSION := 1
+const AUTOSAVE_SECONDS := 300.0
 const ORE_SEED := 7  # fixed, so source nodes sit in the same cells every run and saves line up
 const LIGHTING_PRESETS := [5.5, 12.0, 18.5, 23.0]
 
+## Dev runs (--demo, --shot, test scripts) never autosave over the player's save.
+var _autosave_on := OS.get_cmdline_user_args().is_empty() and DisplayServer.get_name() != "headless"
+var _autosave_left := AUTOSAVE_SECONDS
 var player: CharacterBody3D
 var build: Node3D
 var hud: Label
@@ -217,8 +223,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func save_game() -> void:
+func save_game(note := "Saved") -> void:
 	var data := {
+		"version": SAVE_VERSION,
+		"saved_at": Time.get_datetime_string_from_system(),
 		"factory": Factory.to_save(),
 		"structures": Structures.to_save(),
 		"town": Town.to_save(),
@@ -227,12 +235,16 @@ func save_game() -> void:
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	# Write beside the save, then swap it in, so a crash mid-write never ruins the old save.
+	var file := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
 	if file == null:
 		build.say("Couldn't save: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify(data, "\t"))
-	build.say("Saved")
+	file.close()
+	DirAccess.rename_absolute(SAVE_PATH + ".tmp", SAVE_PATH)
+	_autosave_left = AUTOSAVE_SECONDS
+	build.say(note)
 
 
 func load_game() -> void:
@@ -242,6 +254,9 @@ func load_game() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	if not data is Dictionary or not data.has("factory"):
 		build.say("Save file is damaged")
+		return
+	if int(data.get("version", 0)) > SAVE_VERSION:
+		build.say("This save is from a newer version of Bloomworks")
 		return
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
@@ -288,7 +303,16 @@ func _make_hud() -> void:
 	layer.add_child(hud)
 
 
-func _process(_delta: float) -> void:
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _autosave_on:
+		save_game()
+
+
+func _process(delta: float) -> void:
+	if _autosave_on:
+		_autosave_left -= delta
+		if _autosave_left <= 0.0:
+			save_game("Autosaved")
 	var t: String = build.tool
 	var tool_name: String = build.name_of(t) if t != "" else "(none)"
 	if build.is_piece(t):
