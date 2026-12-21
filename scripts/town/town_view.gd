@@ -222,8 +222,7 @@ func _build_plaza() -> void:
 		var a: float = TAU * i / 4.0 + PI / 4.0 + wobble[i]
 		var p := f + Vector3(cos(a), 0, sin(a)) * (Town.plaza_radius(a) + 0.7)
 		_poles.append(p)
-		add_child(Palette.cyl(0.07, 0.1, 3.0, Color("3a3058"), p + Vector3(0, 1.5, 0)))
-		add_child(_sphere(0.28, Color("fff0b3"), p + Vector3(0, 3.1, 0), true))
+		_lamp(p, f - p)
 
 
 ## The plaza floor: a cobbled blob with a shallow kerb, its rim fraying into loose flagstones.
@@ -683,10 +682,60 @@ func _build_street_furniture() -> void:
 		_banners(id)
 
 
-func _lamp(p: Vector3) -> void:
-	add_child(Palette.cyl(0.06, 0.09, 3.4, Color("3a3058"), p + Vector3(0, 1.7, 0)))
-	add_child(Palette.cyl(0.32, 0.22, 0.12, Color("3a3058"), p + Vector3(0, 3.5, 0)))
-	add_child(_sphere(0.26, Color("fff0b3"), p + Vector3(0, 3.35, 0), true))
+## A wrought-iron street lamp: stepped base, collared post, a scrolled arm and a hanging lantern.
+func _lamp(p: Vector3, toward := Vector3.ZERO) -> void:
+	if toward == Vector3.ZERO:
+		toward = Vector3(-signf(p.x) if p.x != 0.0 else 1.0, 0, 0)
+	toward.y = 0.0
+	var lamp := Node3D.new()
+	lamp.position = p
+	lamp.rotation.y = atan2(toward.x, toward.z)
+	add_child(lamp)
+	var iron := Color("3a3058")
+	var brass := Color("c9a24e")
+	lamp.add_child(Palette.cyl(0.17, 0.24, 0.22, iron, Vector3(0, 0.11, 0)))
+	lamp.add_child(Palette.cyl(0.1, 0.15, 0.2, iron, Vector3(0, 0.32, 0)))
+	lamp.add_child(Palette.cyl(0.045, 0.065, 3.1, iron, Vector3(0, 1.95, 0)))
+	for y in [0.95, 2.6, 3.45]:
+		lamp.add_child(Palette.cyl(0.085, 0.085, 0.07, brass, Vector3(0, y, 0)))
+	lamp.add_child(_sphere(0.07, brass, Vector3(0, 3.58, 0)))
+	lamp.add_child(Palette.box(Vector3(0.05, 0.05, 0.72), iron, Vector3(0, 3.3, 0.36)))
+	var brace := Palette.box(Vector3(0.035, 0.035, 0.62), iron, Vector3(0, 3.02, 0.24))
+	brace.rotation.x = 0.75
+	lamp.add_child(brace)
+	for i in 5:
+		var a := PI * i / 4.0
+		lamp.add_child(Palette.box(Vector3(0.03, 0.03, 0.06), iron, Vector3(0, 3.18 + sin(a) * 0.08, 0.48 + cos(a) * 0.08)))
+	var hang := Vector3(0, 3.27, 0.66)
+	lamp.add_child(Palette.cyl(0.012, 0.012, 0.1, iron, hang + Vector3(0, -0.03, 0)))
+	var cap := MeshInstance3D.new()
+	var roof := CylinderMesh.new()
+	roof.top_radius = 0.03
+	roof.bottom_radius = 0.24
+	roof.height = 0.16
+	roof.radial_segments = 4
+	roof.rings = 1
+	roof.material = Palette.toon(iron)
+	cap.mesh = roof
+	cap.position = hang + Vector3(0, -0.15, 0)
+	cap.rotation.y = PI / 4.0
+	lamp.add_child(cap)
+	lamp.add_child(_sphere(0.04, brass, hang + Vector3(0, -0.05, 0)))
+	var glass := hang + Vector3(0, -0.42, 0)
+	lamp.add_child(Palette.box(Vector3(0.24, 0.34, 0.24), Color("fff0b3"), glass, true))
+	for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		lamp.add_child(Palette.box(Vector3(0.03, 0.38, 0.03), iron, glass + Vector3(c.x * 0.13, 0, c.y * 0.13)))
+	lamp.add_child(Palette.box(Vector3(0.3, 0.04, 0.3), iron, glass + Vector3(0, -0.19, 0)))
+	lamp.add_child(Palette.cyl(0.02, 0.06, 0.08, iron, glass + Vector3(0, -0.25, 0)))
+	var light := OmniLight3D.new()
+	light.position = glass
+	light.light_color = Color("ffd59a")
+	light.omni_range = 7.0
+	light.light_energy = 0.9
+	light.set_meta("energy", 0.9)
+	light.set_meta("flicker", false)
+	light.add_to_group("decor_light")
+	lamp.add_child(light)
 
 
 func _bench(p: Vector3, facing: Vector3) -> void:

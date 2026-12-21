@@ -18,7 +18,7 @@ Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push
 
 ## B. Perbaikan model 3D lama (Blender, satu per satu)
 1. ⬜ Kios pasar (sekarang kotak) → model kios kayu dengan kanopi kain.
-2. ⬜ Lampu jalan (bola besar) → lentera besi bergaya.
+2. ✅ Lampu jalan (bola besar) → lentera besi bergaya.
 3. ✅ Air mancur (silinder polos) → air mancur batu berukir + air animasi.
 4. ⬜ Meja/payung kafe, papan request, pot bunga plaza.
 5. ⬜ Mesin pabrik: cek ulang skala/detail (gatherer, cauldron, chest, ribbon).
