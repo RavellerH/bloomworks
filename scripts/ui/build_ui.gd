@@ -15,6 +15,7 @@ var _hovered := ""
 var _search := LineEdit.new()
 var _first_match := ""
 var _quick := false
+var _details: Label  # input → output of the hovered entry
 
 
 func _ready() -> void:
@@ -53,6 +54,9 @@ func _ready() -> void:
 	_entries.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_entries.add_theme_constant_override("separation", 10)
 	scroll.add_child(_entries)
+	_details = _label("Hover an entry to see what it takes in and gives out", 18)
+	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(_details)
 	_menu.visible = false
 	add_child(_menu)
 
@@ -149,7 +153,8 @@ func _fill_menu() -> void:
 
 
 func _matches(id: String) -> bool:
-	return _search.text.strip_edges().to_lower() in build.name_of(id).to_lower()
+	var query := _search.text.strip_edges().to_lower()
+	return query.is_empty() or build.name_of(id).to_lower().contains(query)
 
 
 func _choose(id: String) -> void:
@@ -178,9 +183,34 @@ func _entry_button(id: String) -> Button:
 	b.add_theme_color_override("font_color", OK_COLOR if afford else SHORT_COLOR)
 	b.add_theme_color_override("font_hover_color", OK_COLOR if afford else SHORT_COLOR)
 	b.pressed.connect(_choose.bind(id))
-	b.mouse_entered.connect(func(): _hovered = id)
+	b.mouse_entered.connect(func():
+		_hovered = id
+		_details.text = _io_text(id))
 	b.mouse_exited.connect(func(): if _hovered == id: _hovered = "")
 	return b
+
+
+## What a tool takes in and gives out, for the hover tooltip.
+func _io_text(id: String) -> String:
+	if build.is_piece(id):
+		return "%s\nCost: %s" % [build.name_of(id), _cost_text(id)]
+	var m: Dictionary = Factory.MACHINES[id]
+	var lines := [m.name]
+	if m.has("gathers"):
+		var what: Array = m.gathers
+		lines.append("Place on a resource patch. Gathers %s every %ss." % ["whatever the patch grows" if what.is_empty() else ", ".join(what.map(func(i): return Factory.ITEMS[i].name)), m.interval])
+	for rid in Factory.recipes_for(id):
+		var r: Dictionary = Factory.RECIPES[rid]
+		lines.append("%s  →  %s   (%ss)" % [_items_text(r["in"]), _items_text(r.out), r.time])
+	lines.append("Cost: %s" % _cost_text(id))
+	return "\n".join(lines)
+
+
+func _items_text(items: Dictionary) -> String:
+	var parts := []
+	for item in items:
+		parts.append("%d %s" % [items[item], Factory.ITEMS[item].name])
+	return " + ".join(parts)
 
 
 func _cost_text(id: String) -> String:
