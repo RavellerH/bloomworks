@@ -16,6 +16,10 @@ var _search := LineEdit.new()
 var _first_match := ""
 var _quick := false
 var _details: Label  # input → output of the hovered entry
+var _paint_panel: PanelContainer
+var _paint_preview: ColorRect
+var _sliders := {}  # "h" / "s" / "v" / "var" -> HSlider
+var _recent: HBoxContainer
 
 
 func _ready() -> void:
@@ -60,12 +64,113 @@ func _ready() -> void:
 	_menu.visible = false
 	add_child(_menu)
 
-	build.tool_changed.connect(func(_t): _refresh_hotbar())
+	_make_paint_panel()
+	build.paint_panel_requested.connect(func(): _show_paint_panel(not _paint_panel.visible))
+	build.tool_changed.connect(func(t):
+		_refresh_hotbar()
+		if t != build.PAINT and _paint_panel.visible:
+			_show_paint_panel(false))
 	Factory.storage_changed.connect(func(_t): _refresh_hotbar())
 	_refresh_hotbar()
 
 
+## Paint colours: Hue / Saturation / Brightness sliders, Variance (how much each painted piece
+## drifts from the colour), the design-study swatches and the last colours used. T or Esc closes.
+func _make_paint_panel() -> void:
+	_paint_panel = PanelContainer.new()
+	_paint_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_paint_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_paint_panel.offset_right = -24
+	_paint_panel.offset_top = 56
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(1.0, 0.96, 0.98, 0.97)
+	bg.set_corner_radius_all(16)
+	bg.set_border_width_all(2)
+	bg.border_color = Color("c9a85c")
+	bg.set_content_margin_all(18)
+	_paint_panel.add_theme_stylebox_override("panel", bg)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	_paint_panel.add_child(box)
+	box.add_child(_label("Paint", 22))
+	_paint_preview = ColorRect.new()
+	_paint_preview.custom_minimum_size = Vector2(300, 46)
+	box.add_child(_paint_preview)
+	for row in [["h", "Hue"], ["s", "Saturation"], ["v", "Brightness"], ["var", "Variance"]]:
+		box.add_child(_label(row[1], 15))
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.01
+		slider.custom_minimum_size.x = 300
+		slider.value_changed.connect(func(_v): _apply_sliders())
+		box.add_child(slider)
+		_sliders[row[0]] = slider
+	box.add_child(_label("Palette", 15))
+	var grid := GridContainer.new()
+	grid.columns = 6
+	box.add_child(grid)
+	for p in build.PAINTS:
+		grid.add_child(_swatch(p[1]))
+	box.add_child(_label("Recent", 15))
+	_recent = HBoxContainer.new()
+	box.add_child(_recent)
+	box.add_child(_label("T or Esc to close", 13))
+	_paint_panel.visible = false
+	add_child(_paint_panel)
+
+
+func _swatch(paint: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(44, 32)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(paint.get_slice(":", 0))
+	style.set_corner_radius_all(8)
+	style.set_border_width_all(2)
+	style.border_color = Color("8f88a6")
+	for state in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, style)
+	b.pressed.connect(func():
+		build.paint_color = Color(paint.get_slice(":", 0))
+		if ":" in paint:
+			build.paint_variance = paint.get_slice(":", 1).to_float()
+		_sync_sliders())
+	return b
+
+
+func _show_paint_panel(open: bool) -> void:
+	_paint_panel.visible = open
+	build.menu_open = open
+	build.player.controls_locked = open
+	if open:
+		_sync_sliders()
+		for c in _recent.get_children():
+			c.queue_free()
+		for paint in build.recent_paints:
+			_recent.add_child(_swatch(paint))
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+
+func _sync_sliders() -> void:
+	var c: Color = build.paint_color
+	for key in _sliders:
+		_sliders[key].set_value_no_signal({"h": c.h, "s": c.s, "v": c.v, "var": build.paint_variance}[key])
+	_paint_preview.color = c
+
+
+func _apply_sliders() -> void:
+	build.paint_color = Color.from_hsv(_sliders.h.value, _sliders.s.value, _sliders.v.value)
+	build.paint_variance = _sliders["var"].value
+	_paint_preview.color = build.paint_color
+	build.tool_changed.emit(build.tool)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _paint_panel.visible:
+		if event.is_action_pressed("cycle_material") or event.is_action_pressed("release_mouse"):
+			_show_paint_panel(false)
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("quick_build"):
 		if not build.menu_open or _menu.visible:
 			_quick = true

@@ -389,7 +389,7 @@ func _process(delta: float) -> void:
 	if build.is_piece(t):
 		tool_name += " (%s)" % Structures.MATERIALS[build.material].name
 	elif t == build.PAINT:
-		tool_name += " (%s)" % build.PAINTS[build.paint_index][0]
+		tool_name += " (%s)" % build.paint_name()
 	var stored := ""
 	for id in Factory.totals:
 		if Factory.totals[id] > 0:

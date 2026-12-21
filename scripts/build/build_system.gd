@@ -62,7 +62,24 @@ const PAINTS := [
 	["Sky", "9ccfee"], ["Peach", "f6c09a"], ["Slate", "8f88a6"], ["Snow", "ffffff"],
 ]
 
-var paint_index := 0
+signal paint_panel_requested
+## Current brush: a colour plus how much each painted piece may drift from it (0..1), so a
+## room of planks or tiles never looks flat. Saved on pieces as "rrggbb" or "rrggbb:variance".
+var paint_color := Color("b8a3e3")
+var paint_variance := 0.0
+var recent_paints: Array[String] = []
+
+
+func paint_value() -> String:
+	var hex := paint_color.to_html(false)
+	return hex if paint_variance <= 0.0 else "%s:%.2f" % [hex, paint_variance]
+
+
+func paint_name() -> String:
+	for p in PAINTS:
+		if p[1] == paint_color.to_html(false):
+			return p[0]
+	return "#" + paint_color.to_html(false)
 
 
 static func is_tool(id: String) -> bool:
@@ -121,9 +138,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("paint_tool"):
 		set_tool("" if tool == PAINT else PAINT)
 	elif event.is_action_pressed("cycle_material") and tool == PAINT:
-		paint_index = (paint_index + 1) % PAINTS.size()
-		say("Paint: %s" % PAINTS[paint_index][0])
-		tool_changed.emit(tool)
+		paint_panel_requested.emit()
 	elif event.is_action_pressed("cycle_material"):
 		var names := Structures.MATERIALS.keys()
 		material = names[(names.find(material) + 1) % names.size()]
@@ -137,7 +152,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drag_from = ""
 	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and has_aim:
 		if tool == PAINT and (event.is_action_pressed("place") or event.is_action_pressed("remove")):
-			_paint_aimed("" if event.is_action_pressed("remove") else PAINTS[paint_index][1])
+			_paint_aimed("" if event.is_action_pressed("remove") else paint_value())
 		elif event.is_action_pressed("place") and tool != "":
 			if is_piece(tool):
 				_drag_from = aimed_slot
@@ -212,6 +227,10 @@ func _paint_aimed(color: String) -> void:
 		done = Factory.paint(aimed_cell, color)
 	if done:
 		cast.emit(aim_point, false)
+		if color != "":
+			recent_paints.erase(color)
+			recent_paints.push_front(color)
+			recent_paints.resize(mini(recent_paints.size(), 8))
 
 
 func _dismantle_aimed() -> void:
@@ -294,7 +313,7 @@ func _process(delta: float) -> void:
 	hint = _aim_hint()
 	if tool == PAINT:
 		var paintable := aimed_object.begins_with("piece|") or Factory.machines.has(aimed_cell)
-		hint = "LMB  Paint %s   ·   RMB  Clear   ·   T  Next colour" % PAINTS[paint_index][0] if paintable else "Aim at a building or machine to paint it   ·   T  Next colour"
+		hint = "LMB  Paint %s   ·   RMB  Clear   ·   T  Colours" % paint_name() if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim

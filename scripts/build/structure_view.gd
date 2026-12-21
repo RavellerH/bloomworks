@@ -37,6 +37,20 @@ func _ready() -> void:
 
 ## `key` is set for real pieces (colliders carry it as meta so the build ray knows what it hit);
 ## leave it empty for ghosts, which get no colliders.
+## A painted colour, with this piece's own small drift when the paint has variance
+## ("rrggbb:0.40"): brightness and a touch of hue, steady per piece so it never flickers.
+static func paint_color(paint: String, key: String) -> Color:
+	var color := Color(paint.get_slice(":", 0))
+	var variance := paint.get_slice(":", 1).to_float() if ":" in paint else 0.0
+	if variance <= 0.0 or key == "":
+		return color
+	var r1 := float(hash(key) % 1000) / 999.0 * 2.0 - 1.0
+	var r2 := float(hash(key + "h") % 1000) / 999.0 * 2.0 - 1.0
+	color.v = clampf(color.v + r1 * variance * 0.22, 0.0, 1.0)
+	color.h = fposmod(color.h + r2 * variance * 0.04, 1.0)
+	return color
+
+
 static func build_piece(type: String, material: String, key := "", paint := "") -> Node3D:
 	var root := Node3D.new()
 	var c: Dictionary = COLORS[material]
@@ -44,7 +58,7 @@ static func build_piece(type: String, material: String, key := "", paint := "") 
 		c = c.duplicate()
 		for part in ["floor", "wall", "block", "roof"]:
 			if c.has(part):
-				c[part] = Color(paint)
+				c[part] = paint_color(paint, key)
 	var block_color: Color = c.block
 	if key != "":
 		var shade := (float(hash(key) % 9) / 8.0 - 0.5) * 2.0 * BLOCK_JITTER
