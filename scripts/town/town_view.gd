@@ -5,6 +5,8 @@ extends Node3D
 
 const NPC := preload("res://scripts/town/npc.gd")
 const COBBLE := Color("ddd5e8")
+const MEADOW_LANE := preload("res://scripts/world/meadow_lane.gdshader")
+const FOREST := preload("res://scripts/world/forest_meshes.gd")
 const STONE := Color("cfcade")
 const AWNINGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a")]
 const TREE_SEED := 11
@@ -105,7 +107,16 @@ func _build_plaza() -> void:
 	add_child(Palette.box(Vector3(Town.PLAZA_SIZE, 0.06, Town.PLAZA_SIZE), COBBLE, Town.PLAZA + Vector3(0, 0.03, 0)))
 	# Lane from meadow up to the plaza gate.
 	var lane_end: float = Town.PLAZA.z + Town.PLAZA_SIZE / 2.0
-	add_child(Palette.box(Vector3(4.2, 0.06, -lane_end + 2.0), COBBLE, Vector3(0, 0.03, lane_end / 2.0 + 1.0)))
+	var lane := MeshInstance3D.new()
+	var surface := PlaneMesh.new()
+	surface.size = Vector2(5.6, -lane_end + 2.4)
+	lane.mesh = surface
+	lane.position = Vector3(0, 0.026, lane_end / 2.0 + 1.2)
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = MEADOW_LANE
+	lane.material_override = material
+	add_child(lane)
 
 	var f := Town.PLAZA
 	add_child(Palette.cyl(Town.FOUNTAIN_RADIUS, Town.FOUNTAIN_RADIUS + 0.1, 0.55, Color("cfcade"), f + Vector3(0, 0.27, 0)))
@@ -387,8 +398,8 @@ func _build_request_board() -> void:
 func _build_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = TREE_SEED
-	var placed := 0
-	while placed < 32:
+	var trees: Array[Transform3D] = []
+	while trees.size() < 32:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(34.0, 72.0)
 		var p := Town.PLAZA + Vector3(cos(a) * r, 0, sin(a) * r)
@@ -397,12 +408,9 @@ func _build_trees() -> void:
 		p.y = Island.height(p.x, p.z)
 		if p.y < Island.SEA_LEVEL + 0.5:
 			continue
-		placed += 1
-		var h := rng.randf_range(2.2, 3.4)
-		add_child(Palette.cyl(0.18, 0.26, h, Color("8a5a3c"), p + Vector3(0, h / 2.0, 0)))
-		var leaf := Color("9fd88a") if rng.randf() < 0.7 else Color("ffc2dc")
-		add_child(_sphere(1.4, leaf, p + Vector3(0, h + 0.6, 0)))
-		add_child(_sphere(1.0, leaf.lightened(0.1), p + Vector3(0.5, h + 1.4, 0.2)))
+		var s := rng.randf_range(0.64, 0.92)
+		trees.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * s), p))
+	FOREST.plant(self, trees)
 
 
 func _sphere(r: float, color: Color, pos: Vector3, glow := false) -> MeshInstance3D:

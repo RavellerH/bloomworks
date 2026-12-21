@@ -7,6 +7,7 @@ extends Node3D
 ## built from Palette primitives so every catalog entry is visible and buildable.
 
 const IDLE_BREW := Color("8dffcf")
+const CARGO_MESH := preload("res://scripts/factory/cargo_mesh.gd")
 
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _labels: Dictionary = {}         # Vector2i -> Label3D
@@ -19,11 +20,7 @@ func _ready() -> void:
 	for id in Factory.ITEMS:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.2
-		sphere.height = 0.4
-		sphere.material = Palette.toon(Factory.ITEMS[id].color)
-		mm.mesh = sphere
+		mm.mesh = CARGO_MESH.for_item(id, Factory.ITEMS[id].color)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		add_child(mmi)
@@ -40,7 +37,7 @@ static func build_machine_mesh(type: String) -> Node3D:
 			for i in mi.mesh.get_surface_count():
 				var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 				if src:
-					mi.set_surface_override_material(i, Palette.toon(src.albedo_color, 1.0, src.emission_enabled))
+					mi.set_surface_override_material(i, _machine_material(type, mi.name, src))
 		return root
 	if type in ["ribbon_mk2", "ribbon_mk3", "ribbon_mk4", "ribbon_mk5", "ribbon_mk6"]:
 		return _variant_of("ribbon", type)
@@ -51,12 +48,32 @@ static func build_machine_mesh(type: String) -> Node3D:
 	return _procedural_mesh(type)
 
 
+static func _machine_material(type: String, mesh_name: String, source: StandardMaterial3D) -> StandardMaterial3D:
+	if type == "ribbon":
+		if mesh_name == "Ribbon":
+			return Palette.toon(Color("b6a4d4"))
+		if mesh_name.begins_with("Trim"):
+			return Palette.toon(Color("bf759c"))
+		if mesh_name.begins_with("Chevron"):
+			return Palette.toon(Color("f2d2e2"))
+		if mesh_name.begins_with("FloatingCrystal"):
+			return Palette.toon(Color("7ccebf"), 1.0, true)
+	return Palette.toon(source.albedo_color, 1.0, source.emission_enabled)
+
+
 static func _variant_of(base: String, type: String) -> Node3D:
 	var root: Node3D = load("res://assets/machines/%s.glb" % base).instantiate()
 	var tint: Color = Factory.MACHINES[type].color
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, Palette.toon(tint, 0.9))
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src:
+				var mat := _machine_material(base, mi.name, src)
+				if base == "ribbon" and mi.name == "Ribbon":
+					mat = Palette.toon(Color("8d77a8").lerp(tint, 0.64))
+				elif base == "gatherer" and mi.name == "Cap":
+					mat = Palette.toon(tint.darkened(0.17))
+				mi.set_surface_override_material(i, mat)
 	if type == "big_trunk":
 		root.scale = Vector3(1.18, 1.22, 1.18)
 	else:
@@ -500,13 +517,15 @@ func _process(delta: float) -> void:
 			continue
 		var d := Factory.DIRS[m.dir]
 		var fwd := Vector3(d.x, 0, d.y) * Factory.CELL
-		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3(0, 0.75 + 0.06 * sin(Time.get_ticks_msec() * 0.004 + cell.x + cell.y), 0)
+		var lift := 0.505 + 0.025 * sin(t * 4.0 + cell.x + cell.y)
+		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3.UP * lift
 		if not per_type.has(m.item):
 			per_type[m.item] = []
-		per_type[m.item].append(Transform3D(Basis(), p))
+		per_type[m.item].append(Transform3D(Basis(Vector3.UP, dir_to_yaw(m.dir)), p))
 	for id in _item_mm:
 		var mm: MultiMesh = _item_mm[id].multimesh
 		var list: Array = per_type.get(id, [])
-		mm.instance_count = list.size()
+		if mm.instance_count != list.size():
+			mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])

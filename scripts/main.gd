@@ -8,11 +8,13 @@ const DIALOGUE_UI := preload("res://scripts/ui/dialogue_ui.gd")
 const SPLASH := preload("res://scripts/ui/splash_intro.gd")
 const DAY_NIGHT := preload("res://scripts/world/day_night.gd")
 const MINIMAP_UI := preload("res://scripts/ui/minimap_ui.gd")
+const WORLD_MAP := preload("res://scripts/ui/world_map.gd")
 const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
 const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
 const RESOURCE_PATCH := preload("res://scripts/world/resource_patch.gd")
 const SAVE_PATH := "user://bloomworks_save.json"
 const ORE_SEED := 7  # fixed, so source nodes sit in the same cells every run and saves line up
+const LIGHTING_PRESETS := [5.5, 12.0, 18.5, 23.0]
 
 var player: CharacterBody3D
 var build: Node3D
@@ -45,11 +47,18 @@ func _ready() -> void:
 
 	_make_hud()
 	var ui := BUILD_UI.new()
+	ui.name = "BuildMenu"
 	ui.build = build
 	add_child(ui)
 	var minimap := MINIMAP_UI.new()
+	minimap.name = "Minimap"
 	minimap.player = player
 	add_child(minimap)
+	var world_map := WORLD_MAP.new()
+	world_map.name = "WorldMap"
+	world_map.player = player
+	world_map.build = build
+	add_child(world_map)
 	_outfit_name = player.OUTFITS[player.outfit_index].name
 
 	add_child(TownView.new())
@@ -75,6 +84,13 @@ func _ready() -> void:
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
 	var args := OS.get_cmdline_user_args()
+	if OS.is_debug_build():
+		for arg in args:
+			if arg.begins_with("--time="):
+				var hour := arg.trim_prefix("--time=")
+				if hour.is_valid_float():
+					Town.debug_set_hour(hour.to_float())
+		Town.debug_clock_frozen = "--freeze-time" in args
 	if "--demo" in args:
 		_build_demo_factory()
 	if "--townshot" in args:
@@ -180,6 +196,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		save_game()
 	elif event.is_action_pressed("quick_load"):
 		load_game()
+	elif OS.is_debug_build():
+		if event.is_action_pressed("debug_time_preset"):
+			var current := Town.hour()
+			var next: float = LIGHTING_PRESETS[0]
+			for preset: float in LIGHTING_PRESETS:
+				if preset > current + 0.04:
+					next = preset
+					break
+			Town.debug_set_hour(next)
+		elif event.is_action_pressed("debug_time_back"):
+			Town.debug_set_hour(Town.hour() - 1.0)
+		elif event.is_action_pressed("debug_time_forward"):
+			Town.debug_set_hour(Town.hour() + 1.0)
+		elif event.is_action_pressed("debug_time_freeze"):
+			Town.debug_clock_frozen = not Town.debug_clock_frozen
+		else:
+			return
+		build.say("%s%s" % [Town.clock_text(), " · clock frozen" if Town.debug_clock_frozen else ""])
+		get_viewport().set_input_as_handled()
 
 
 func save_game() -> void:
@@ -270,7 +305,7 @@ func _process(_delta: float) -> void:
 		looking = "\nE: talk to %s" % Town.NPCS[build.aimed_object.trim_prefix("npc|")].name
 	elif build.aimed_object == "board|":
 		looking = "\nE: read the request board"
-	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nTab build menu · 1-9 hotbar · Q put away · R rotate · LMB build (drag for rows) · RMB dismantle · E gather/door/talk/board · T material\nV view · C outfit · F broom (Space/Ctrl up/down) · M minimap · J quests · F5 save · F9 load" % [
+	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nV view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load" % [
 		_story_objective(),
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",

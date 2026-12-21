@@ -3,12 +3,12 @@ extends Node3D
 ## Builds the island at startup: a Terrain3D heightmap from Island.height, grass and rock
 ## textures blended by slope (Terrain3D's auto shader), sea and lake water, and forests on the hills.
 
-const GRASS := [Color("a9db8f"), Color("c3eba6")]
-const ROCK := [Color("a9a2c2"), Color("cfc9e0")]
-const WATER := Color("8fd3ff")
+const GRASS := [Color("597c42"), Color("91a966")]
+const ROCK := [Color("6d686c"), Color("a69d93")]
+const WATER := Color("4e97a3")
 const TREE_COUNT := 520
 const TREE_SEED := 21
-const LEAVES := [Color("9fd88a"), Color("8fcf7c"), Color("ffc2dc"), Color("b9e4a0")]
+const FOREST := preload("res://scripts/world/forest_meshes.gd")
 
 var terrain: Terrain3D
 
@@ -25,8 +25,8 @@ func _ready() -> void:
 	terrain.material.set_shader_param("auto_slope", 4.0)
 	terrain.material.set_shader_param("blend_sharpness", 0.9)
 	# The auto shader puts texture 0 on slopes and texture 1 on flat ground.
-	terrain.assets.set_texture_asset(0, _texture_asset("Rock", ROCK, 0.05))
-	terrain.assets.set_texture_asset(1, _texture_asset("Grass", GRASS, 0.08))
+	terrain.assets.set_texture_asset(0, _texture_asset("Rock", ROCK, 0.09))
+	terrain.assets.set_texture_asset(1, _texture_asset("Grass", GRASS, 0.15))
 
 	var half := Island.SIZE / 2
 	var img := Image.create_empty(Island.SIZE, Island.SIZE, false, Image.FORMAT_RF)
@@ -43,6 +43,7 @@ func _ready() -> void:
 	sea.position.y = Island.SEA_LEVEL
 	add_child(sea)
 	_plant_forest()
+	_plant_meadow_edges()
 
 
 ## A tiling noise texture: albedo with height in alpha, plus a matching normal map with roughness in alpha.
@@ -58,7 +59,8 @@ func _texture_asset(asset_name: String, colors: Array, uv_scale: float) -> Terra
 			var b := TAU * y / px
 			# Sample the noise on a torus so the texture tiles seamlessly.
 			var n := noise.get_noise_3d(cos(a) * 40.0, sin(a) * 40.0 + cos(b) * 40.0, sin(b) * 40.0) * 0.5 + 0.5
-			var c: Color = colors[0].lerp(colors[1], n)
+			var fleck := noise.get_noise_3d(cos(a) * 225.0, sin(a) * 225.0 + cos(b) * 225.0, sin(b) * 225.0)
+			var c: Color = colors[0].lerp(colors[1], clampf(n * 0.85 + 0.075 + 0.15 * fleck, 0.0, 1.0))
 			c.a = n
 			albedo.set_pixel(x, y, c)
 			normal.set_pixel(x, y, Color(0.5, 0.5, 1.0, 0.9))
@@ -72,15 +74,14 @@ func _texture_asset(asset_name: String, colors: Array, uv_scale: float) -> Terra
 	return ta
 
 
-## Round, candy-coloured trees on the hills, kept off the flat zones, water and steep cliffs.
+## Clustered canopies on the hills, clear of the build zones, water and steep cliffs.
 func _plant_forest() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = TREE_SEED
-	var trunks: Array[Transform3D] = []
-	var crowns: Dictionary = {}  # leaf colour index -> Array[Transform3D]
+	var trees: Array[Transform3D] = []
 	var tries := 0
 	var spread := Island.SIZE * 0.42
-	while trunks.size() < TREE_COUNT and tries < TREE_COUNT * 24:
+	while trees.size() < TREE_COUNT and tries < TREE_COUNT * 24:
 		tries += 1
 		var x := rng.randf_range(-spread, spread)
 		var z := rng.randf_range(-spread, spread)
@@ -89,27 +90,61 @@ func _plant_forest() -> void:
 		if Island.flat_distance(x, z) < 8.0 or y < Island.SEA_LEVEL + 0.5 or y > 75.0 or slope > 0.9:
 			continue
 		var s := rng.randf_range(0.8, 1.4)
-		var base := Vector3(x, y, z)
-		trunks.append(Transform3D(Basis.from_scale(Vector3.ONE * s), base + Vector3(0, 1.3 * s, 0)))
-		var leaf := rng.randi() % LEAVES.size()
-		if not crowns.has(leaf):
-			crowns[leaf] = []
-		crowns[leaf].append(Transform3D(Basis.from_scale(Vector3.ONE * s), base + Vector3(0, 3.2 * s, 0)))
-	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.18
-	trunk_mesh.bottom_radius = 0.28
-	trunk_mesh.height = 2.6
-	trunk_mesh.radial_segments = 8
-	trunk_mesh.material = Palette.toon(Color("8a5a3c"))
-	add_child(_multimesh(trunk_mesh, trunks))
-	for leaf in crowns:
-		var crown := SphereMesh.new()
-		crown.radius = 1.5
-		crown.height = 2.8
-		crown.radial_segments = 12
-		crown.rings = 6
-		crown.material = Palette.toon(LEAVES[leaf])
-		add_child(_multimesh(crown, crowns[leaf]))
+		var turn := Basis(Vector3.UP, rng.randf() * TAU)
+		trees.append(Transform3D(turn.scaled_local(Vector3.ONE * s), Vector3(x, y - 0.08, z)))
+	# A gentle tree line frames the starter meadow without filling its building cells.
+	for i in 43:
+		var a := i * TAU / 43.0 + rng.randf_range(-0.05, 0.05)
+		var r := rng.randf_range(49.0, 70.0)
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		if Island.flat_distance(p.x, p.z) < 4.0:
+			continue
+		p.y = Island.height(p.x, p.z) - 0.08
+		var s := rng.randf_range(0.75, 1.16)
+		trees.append(Transform3D(Basis(Vector3.UP, a).scaled_local(Vector3.ONE * s), p))
+	FOREST.plant(self, trees)
+
+
+func _plant_meadow_edges() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 137
+	var groups: Array = [[], [], []]
+	# Keep the factory meadow and road navigable; grass frames the buildable area.
+	for i in 3700:
+		var angle := rng.randf_range(0, TAU)
+		var radius := rng.randf_range(39.0, 83.0)
+		var x := cos(angle) * radius
+		var z := sin(angle) * radius
+		if absf(x) < 11.0 and z < 0.0 or Island.flat_distance(x, z) < 0.2:
+			continue
+		var y := Island.height(x, z)
+		if y < Island.SEA_LEVEL + 0.2 or absf(Island.height(x + 0.7, z) - y) > 0.38:
+			continue
+		var scale := rng.randf_range(0.64, 1.45)
+		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled_local(Vector3.ONE * scale)
+		groups[i % groups.size()].append(Transform3D(basis, Vector3(x, y - 0.04, z)))
+	var colors := [Color("698851"), Color("7d9c53"), Color("547c4b")]
+	for i in groups.size():
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for blade in 6:
+			var angle := blade * TAU / 6.0
+			var side := Vector3(cos(angle), 0.0, sin(angle))
+			var forward := Vector3(-side.z, 0.0, side.x)
+			var base := forward * (0.04 + 0.022 * blade)
+			var middle := base + Vector3.UP * 0.17 + forward * 0.045
+			var tip := base + Vector3.UP * (0.30 + 0.024 * blade) + forward * 0.13
+			for vertex: Vector3 in [base - side * 0.047, middle + side * 0.034, base + side * 0.047,
+					base - side * 0.047, middle - side * 0.034, middle + side * 0.034,
+					middle - side * 0.034, tip, middle + side * 0.034]:
+				tool.set_normal(Vector3.UP)
+				tool.add_vertex(vertex)
+		var grass := Palette.toon(colors[i]).duplicate() as StandardMaterial3D
+		grass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		tool.set_material(grass)
+		var batch := _multimesh(tool.commit(), groups[i])
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
 
 
 func _multimesh(mesh: Mesh, xforms: Array) -> MultiMeshInstance3D:

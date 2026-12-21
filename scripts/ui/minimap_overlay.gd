@@ -35,7 +35,7 @@ func _draw() -> void:
 			draw_arc(p, 6.0, 0.0, TAU, 12, col, 1.0)
 
 	# Player arrow pointing where she faces.
-	var f := -player.global_transform.basis.z
+	var f: Vector3 = player.map_forward()
 	var dir := Vector2(f.x, f.z).normalized()
 	if dir.length() < 0.01:
 		dir = Vector2(0, -1)

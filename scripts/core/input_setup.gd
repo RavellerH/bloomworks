@@ -10,6 +10,9 @@ const KEYS := {
 	"hotbar_6": [KEY_6], "hotbar_7": [KEY_7], "hotbar_8": [KEY_8], "hotbar_9": [KEY_9],
 	"cycle_outfit": [KEY_C], "toggle_broom": [KEY_F], "fly_down": [KEY_CTRL], "release_mouse": [KEY_ESCAPE],
 	"toggle_minimap": [KEY_M], "quest_log": [KEY_J],
+	"toggle_world_map": [KEY_N], "quick_build": [KEY_B],
+	"debug_time_preset": [KEY_F6], "debug_time_freeze": [KEY_F7],
+	"debug_time_back": [KEY_BRACKETLEFT], "debug_time_forward": [KEY_BRACKETRIGHT],
 }
 const MOUSE := { "place": MOUSE_BUTTON_LEFT, "remove": MOUSE_BUTTON_RIGHT }
 

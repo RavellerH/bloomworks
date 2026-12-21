@@ -87,13 +87,20 @@ const NPCS := {
 }
 
 var minutes := START_HOUR * 60.0  # game minutes since day 1, 00:00
+var debug_clock_frozen := false
 var friendship: Dictionary = {}   # npc id -> points
 var _last_talk_day: Dictionary = {}
 var _talk_count: Dictionary = {}
 
 
 func _process(delta: float) -> void:
-	minutes += delta * 60.0 / SECONDS_PER_HOUR
+	if not debug_clock_frozen:
+		minutes += delta * 60.0 / SECONDS_PER_HOUR
+
+
+func debug_set_hour(value: float) -> void:
+	if OS.is_debug_build():
+		minutes = floorf(minutes / 1440.0) * 1440.0 + fposmod(value, 24.0) * 60.0
 
 
 func hour() -> float:

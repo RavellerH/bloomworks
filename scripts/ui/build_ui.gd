@@ -12,6 +12,9 @@ var _menu: PanelContainer
 var _entries: VBoxContainer
 var _hotbar: HBoxContainer
 var _hovered := ""
+var _search := LineEdit.new()
+var _first_match := ""
+var _quick := false
 
 
 func _ready() -> void:
@@ -29,8 +32,23 @@ func _ready() -> void:
 	bg.bg_color = Color(1.0, 0.96, 0.98, 0.97)
 	bg.set_content_margin_all(48)
 	_menu.add_theme_stylebox_override("panel", bg)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	_menu.add_child(content)
+	var header := HBoxContainer.new()
+	content.add_child(header)
+	_search.placeholder_text = "Search machines and buildings…"
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.text_changed.connect(func(_text): _fill_menu())
+	_search.text_submitted.connect(func(_text): _choose(_first_match))
+	header.add_child(_search)
+	var close := Button.new()
+	close.text = "Close"
+	close.pressed.connect(_set_open.bind(false))
+	header.add_child(close)
 	var scroll := ScrollContainer.new()
-	_menu.add_child(scroll)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
 	_entries = VBoxContainer.new()
 	_entries.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_entries.add_theme_constant_override("separation", 10)
@@ -44,8 +62,10 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("build_menu"):
-		_set_open(not _menu.visible)
+	if event.is_action_pressed("quick_build"):
+		if not build.menu_open or _menu.visible:
+			_quick = true
+			_set_open(not _menu.visible)
 		get_viewport().set_input_as_handled()
 	elif _menu.visible:
 		if event.is_action_pressed("release_mouse"):
@@ -58,42 +78,92 @@ func _unhandled_input(event: InputEvent) -> void:
 				_refresh_hotbar()
 
 
+func _input(event: InputEvent) -> void:
+	# LineEdit normally consumes Tab as focus navigation and Esc as edit cancellation.
+	if not _menu.visible and build.menu_open:
+		return
+	if event.is_action_pressed("build_menu"):
+		_quick = false
+		_set_open(not _menu.visible)
+		get_viewport().set_input_as_handled()
+	elif _menu.visible and event.is_action_pressed("release_mouse"):
+		_set_open(false)
+		get_viewport().set_input_as_handled()
+
+
 func _set_open(open: bool) -> void:
 	_menu.visible = open
 	build.menu_open = open
+	build.player.controls_locked = open
 	_hovered = ""
 	if open:
+		_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if _quick:
+			_menu.anchor_right = 0.44
+			_menu.offset_left = 18
+			_menu.offset_top = 22
+			_menu.offset_bottom = -95
+		_search.clear()
 		_fill_menu()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if _quick:
+			_search.grab_focus()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _fill_menu() -> void:
 	for c in _entries.get_children():
+		_entries.remove_child(c)
 		c.queue_free()
-	_entries.add_child(_label("Build   ·   click to pick, hover + 1-9 to set a hotbar slot, Tab to close", 26))
+	_first_match = ""
+	if not _quick:
+		_entries.add_child(_label("Build   ·   click to pick, hover + 1–9 to set a hotbar slot", 24))
 	for category in Factory.CATEGORIES:
+		var matching := []
+		for id in Factory.MACHINES:
+			if Factory.MACHINES[id].category == category and _matches(id):
+				matching.append(id)
+		if matching.is_empty():
+			continue
 		_entries.add_child(_label(category.capitalize(), 22))
 		var row := HFlowContainer.new()
 		row.add_theme_constant_override("h_separation", 10)
 		row.add_theme_constant_override("v_separation", 10)
 		_entries.add_child(row)
-		for id in Factory.MACHINES:
-			if Factory.MACHINES[id].category == category:
-				row.add_child(_entry_button(id))
-	_entries.add_child(_label("House   ·   %s (T to switch)   ·   hold and drag to build rows" % Structures.MATERIALS[build.material].name, 22))
+		for id in matching:
+			row.add_child(_entry_button(id))
 	var house := HFlowContainer.new()
 	house.add_theme_constant_override("h_separation", 10)
 	house.add_theme_constant_override("v_separation", 10)
-	_entries.add_child(house)
 	for id in Structures.PIECES:
-		house.add_child(_entry_button(id))
+		if _matches(id):
+			house.add_child(_entry_button(id))
+	if house.get_child_count() > 0:
+		_entries.add_child(_label("Structures  ·  %s" % Structures.MATERIALS[build.material].name, 22))
+		_entries.add_child(house)
+	else:
+		house.free()
+	if _first_match == "":
+		_entries.add_child(_label("No matching build tools", 18))
+
+
+func _matches(id: String) -> bool:
+	return _search.text.strip_edges().to_lower() in build.name_of(id).to_lower()
+
+
+func _choose(id: String) -> void:
+	if id == "":
+		return
+	build.set_tool(id)
+	_set_open(false)
 
 
 func _entry_button(id: String) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(260, 84)
+	if _first_match == "":
+		_first_match = id
+	b.custom_minimum_size = Vector2(205, 62) if _quick else Vector2(260, 84)
 	for state in [["normal", Color("ffffff")], ["hover", Color("f3ecff")], ["pressed", Color("e2d6ff")], ["focus", Color("f3ecff")]]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = state[1]
@@ -107,9 +177,7 @@ func _entry_button(id: String) -> Button:
 	var afford: bool = Factory.can_pay(build.cost_of(id))
 	b.add_theme_color_override("font_color", OK_COLOR if afford else SHORT_COLOR)
 	b.add_theme_color_override("font_hover_color", OK_COLOR if afford else SHORT_COLOR)
-	b.pressed.connect(func():
-		build.set_tool(id)
-		_set_open(false))
+	b.pressed.connect(_choose.bind(id))
 	b.mouse_entered.connect(func(): _hovered = id)
 	b.mouse_exited.connect(func(): if _hovered == id: _hovered = "")
 	return b

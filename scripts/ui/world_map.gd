@@ -1,0 +1,131 @@
+extends CanvasLayer
+## A north-up island chart, sampled from the same terrain function as the playfield.
+
+const INK := Color("30423e")
+const MAP_SIZE := 240
+const MARKERS := {
+	"Workshop meadow": Vector2(0, 10),
+	"Moonwell Town": Vector2(0, -126),
+	"West lake": Vector2(-120, 40),
+	"Crystal beds": Vector2(25, -12),
+}
+
+var player: Node3D
+var build: Node
+var _panel: PanelContainer
+var _chart: TextureRect
+var _cursor := Label.new()
+var _old_mouse_mode := Input.MOUSE_MODE_CAPTURED
+
+
+func _ready() -> void:
+	layer = 5
+	_panel = PanelContainer.new()
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := StyleBoxFlat.new()
+	shade.bg_color = Color(0.08, 0.15, 0.16, 0.94)
+	shade.set_content_margin_all(20)
+	_panel.add_theme_stylebox_override("panel", shade)
+	add_child(_panel)
+	var column := VBoxContainer.new()
+	_panel.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := Label.new()
+	title.text = "Bloomworks  ·  Island Map"
+	title.add_theme_font_size_override("font_size", 26)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close := Button.new()
+	close.text = "Close  [N / Esc]"
+	close.pressed.connect(set_open.bind(false))
+	header.add_child(close)
+	var square := AspectRatioContainer.new()
+	square.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(square)
+	_chart = TextureRect.new()
+	_chart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_chart.stretch_mode = TextureRect.STRETCH_SCALE
+	square.add_child(_chart)
+	_chart.draw.connect(_draw_markers)
+	_cursor.text = "▲"
+	_cursor.add_theme_font_size_override("font_size", 22)
+	_cursor.add_theme_color_override("font_color", Color("fff2c1"))
+	_cursor.add_theme_color_override("font_outline_color", INK)
+	_cursor.add_theme_constant_override("outline_size", 7)
+	_chart.add_child(_cursor)
+	_panel.hide()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_world_map"):
+		set_open(not _panel.visible)
+		get_viewport().set_input_as_handled()
+	elif _panel.visible and event.is_action_pressed("release_mouse"):
+		set_open(false)
+		get_viewport().set_input_as_handled()
+
+
+func set_open(open: bool) -> void:
+	if open == _panel.visible or (open and build.menu_open):
+		return
+	if open:
+		if _chart.texture == null:
+			_chart.texture = _make_chart()
+		_old_mouse_mode = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Input.mouse_mode = _old_mouse_mode
+	_panel.visible = open
+	build.menu_open = open
+	player.controls_locked = open
+
+
+func _process(_delta: float) -> void:
+	if not _panel.visible:
+		return
+	var point := Vector2(player.global_position.x, player.global_position.z)
+	_cursor.position = _chart_point(point) - _cursor.size * 0.5
+	_cursor.pivot_offset = _cursor.size * 0.5
+	var forward: Vector3 = player.map_forward()
+	_cursor.rotation = atan2(forward.x, -forward.z)
+
+
+func _make_chart() -> ImageTexture:
+	var image := Image.create_empty(MAP_SIZE, MAP_SIZE, false, Image.FORMAT_RGB8)
+	var ocean := Color("254b59")
+	for y in MAP_SIZE:
+		for x in MAP_SIZE:
+			var world := (Vector2(x + 0.5, y + 0.5) / MAP_SIZE - Vector2(0.5, 0.5)) * Island.SIZE
+			var height := Island.height(world.x, world.y)
+			var color := ocean
+			if height > Island.SEA_LEVEL:
+				var grade := smoothstep(0.0, 72.0, height)
+				color = Color("799363").lerp(Color("c2b391"), grade)
+				if fposmod(height, 8.0) < 0.48 and height > 4.0:
+					color = color.darkened(0.12)
+				if height < Island.SEA_LEVEL + 1.2:
+					color = Color("c9bc88")
+			elif height > Island.SEA_LEVEL - 4.0:
+				color = ocean.lightened(0.15)
+			image.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(image)
+
+
+func _chart_point(world: Vector2) -> Vector2:
+	return (world / Island.SIZE + Vector2(0.5, 0.5)).clamp(Vector2.ZERO, Vector2.ONE) * _chart.size
+
+
+func _draw_markers() -> void:
+	var font := ThemeDB.fallback_font
+	for label: String in MARKERS:
+		var point := _chart_point(MARKERS[label])
+		var offset := Vector2(9, -7)
+		if label == "Workshop meadow":
+			offset = Vector2(11, 22)
+		elif label == "Crystal beds":
+			offset = Vector2(16, 4)
+		_chart.draw_circle(point, 5.0, Color("fff2c1"))
+		_chart.draw_string_outline(font, point + offset, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, INK)
+		_chart.draw_string(font, point + offset, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("f8f0dd"))
+	_chart.draw_string(font, Vector2(_chart.size.x * 0.5 - 5, 25), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("f8f0dd"))

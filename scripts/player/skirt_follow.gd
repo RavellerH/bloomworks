@@ -1,36 +1,74 @@
 extends SkeletonModifier3D
-## Keeps the dress in the design sheet's compact A-line silhouette. The VRoid skirt has no cloth
-## simulation here, so its root bones follow the *shared* thigh swing: sitting drapes it over the
-## lap, while opposite walking strides cancel instead of pulling the skirt between the legs.
+## Pose the garment around the outside of the animated legs, in the hips' frame.
+## Flying also twists the torso and head toward the broom's direction of travel.
 
-const WEIGHTS := {"Front": 0.58, "Side": 0.42, "Back": 0.22}
-const MAX_SWING := deg_to_rad(58.0)
-const FOLLOW_SPEED := 10.0
-
-var _thighs: Array[int] = []
-var _roots: Array = []  # [bone index, weight]
-var _follow := Quaternion.IDENTITY
+var mounted := false
+var _hips := -1
+var _head := -1
+var _chest := -1
+var _legs: Array[Vector2i] = []
+var _roots: Array[Dictionary] = []
+var _angles := Vector2.ZERO
+var _look := 0.0
 
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skel := get_skeleton()
-	if _thighs.is_empty():
-		_thighs = [skel.find_bone("LeftUpperLeg"), skel.find_bone("RightUpperLeg")]
+	if _legs.is_empty():
+		_hips = skel.find_bone("Hips")
+		_head = skel.find_bone("Head")
+		_chest = skel.find_bone("UpperChest")
+		if _chest < 0:
+			_chest = skel.find_bone("Chest")
+		for side in ["Left", "Right"]:
+			_legs.append(Vector2i(skel.find_bone(side + "UpperLeg"), skel.find_bone(side + "LowerLeg")))
 		for i in skel.get_bone_count():
-			for part in WEIGHTS:
-				if skel.get_bone_name(i).match("J_Sec_?_Skirt%s0_01" % part):
-					_roots.append([i, WEIGHTS[part]])
-		if _thighs.has(-1):
-			set_process(false)
-			return
-	var swing := skel.get_bone_pose_rotation(_thighs[0]).slerp(
-		skel.get_bone_pose_rotation(_thighs[1]), 0.5).normalized()
-	# Limit imported animation extremes and ease the cloth-like response over several frames.
-	var angle := swing.get_angle()
-	if angle > MAX_SWING:
-		swing = Quaternion.IDENTITY.slerp(swing, MAX_SWING / angle)
-	_follow = _follow.slerp(swing, 1.0 - exp(-FOLLOW_SPEED * delta)).normalized()
-	for r in _roots:
-		# Bone poses are offsets from rest. Multiplying the rest rotation here applies it twice and
-		# was the cause of the skirt exploding into a wide horizontal fan.
-		skel.set_bone_pose_rotation(r[0], Quaternion.IDENTITY.slerp(_follow, r[1]))
+			var bone_name := skel.get_bone_name(i)
+			for part in ["Front", "Back", "Side"]:
+				if bone_name.match("J_Sec_?_Skirt%s0_01" % part):
+					_roots.append({"bone": i, "part": part})
+	_look = lerpf(_look, 1.0 if mounted else 0.0, 1.0 - exp(-12.0 * delta))
+	if _look > 0.001:
+		_turn(skel, _chest, Vector3.UP, deg_to_rad(-19.0) * _look)
+		_turn(skel, _head, Vector3.UP, deg_to_rad(-68.0) * _look)
+
+	if _hips < 0:
+		return
+	var hip := skel.get_bone_global_pose(_hips)
+	var angles := Vector2.ZERO
+	for leg in _legs:
+		if leg.x < 0 or leg.y < 0:
+			continue
+		var segment := skel.get_bone_global_pose(leg.y).origin - skel.get_bone_global_pose(leg.x).origin
+		var local := hip.basis.inverse() * segment
+		var swing := atan2(local.z, -local.y)
+		angles.x = maxf(angles.x, swing)
+		angles.y = minf(angles.y, swing)
+	angles.x = clampf(angles.x + _look * 0.11, 0.0, 1.57)
+	angles.y = clampf(angles.y, -0.96, 0.0)
+	_angles = _angles.lerp(angles, 1.0 - exp(-25.0 * delta))
+	for root in _roots:
+		var i: int = root.bone
+		var rest := skel.get_bone_rest(i)
+		skel.set_bone_pose_rotation(i, rest.basis.get_rotation_quaternion())
+		var bend := _angles.x * 0.92 if root.part == "Front" else _angles.y * 0.82
+		if root.part == "Side":
+			bend = _angles.x * (0.34 + 0.22 * _look) + _angles.y * 0.38
+		_turn(skel, i, hip.basis.x.normalized(), -bend)
+		# Push the front and back cloth away from the thigh, especially across the seated lap.
+		var radial := skel.get_bone_global_rest(i).origin - skel.get_bone_global_rest(_hips).origin
+		radial.y = 0.0
+		var offset := hip.basis * radial.normalized() * (0.021 + 0.039 * _look)
+		if root.part == "Front":
+			offset += hip.basis.y * (0.055 * _look)
+		var parent := skel.get_bone_parent(i)
+		skel.set_bone_pose_position(i, rest.origin + skel.get_bone_global_pose(parent).basis.inverse() * offset)
+
+
+func _turn(skel: Skeleton3D, bone: int, axis: Vector3, radians: float) -> void:
+	if bone < 0:
+		return
+	var parent := skel.get_bone_parent(bone)
+	var parent_axis := skel.get_bone_global_pose(parent).basis.inverse() * axis
+	var rotation := Quaternion(parent_axis.normalized(), radians)
+	skel.set_bone_pose_rotation(bone, rotation * skel.get_bone_pose_rotation(bone))

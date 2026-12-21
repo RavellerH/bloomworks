@@ -62,12 +62,19 @@ Rule of thumb: one shared palette/gradient texture for most props, 1K textures b
 | Mouse | Look |
 | **V** | Toggle first / third person |
 | **F** | Mount/dismount broom (Space up, Ctrl down, Shift boost) |
-| **1–4** | Tool: Floating Ribbon, Sprout Gatherer, Bubbling Cauldron, Witch's Chest |
+| **1–9** | Select a hotbar tool |
+| **B** | Open quick build, type a name, and press Enter to equip it |
+| **Tab** | Open the full build catalog |
+| **M** / **N** | Toggle the minimap / world map |
 | **Q** | Put tool away |
 | **R** | Rotate building |
 | LMB / RMB | Place / remove |
 | **C** | Cycle outfit (fashion system placeholder) |
 | Esc | Release mouse |
+
+In debug builds, **F6** cycles dawn, noon, sunset, and night. **F7** freezes or resumes the clock,
+and **[** / **]** step backward or forward one hour. To start at a fixed hour, use
+`godot --path . -- --time=18.5 --freeze-time`.
 
 Try it: put a **Sprout Gatherer** on the lavender Moonpetal patch, run ribbons from it into a
 **Bubbling Cauldron**, then ribbons into a **Witch's Chest**. Moon Potions will start piling up.

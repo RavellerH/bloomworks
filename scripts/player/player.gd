@@ -28,8 +28,9 @@ const JUMP := 5.5
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
 const TP_DISTANCE := 4.5
-const FP_DISTANCE := 0.35
 const FP_LOCAL := Vector3(0.0, 0.08, -0.15)
+const FOOT_CAMERA_HEIGHT := 1.45
+const FLIGHT_CAMERA_HEIGHT := 1.17
 const BROOM_SPEED := 14.0
 const BROOM_BOOST := 24.0
 const BROOM_LIFT := 7.0
@@ -50,6 +51,7 @@ const OUTFITS := [
 var first_person := false
 var flying := false
 var outfit_index := 0
+var controls_locked := false
 
 var _yaw: Node3D
 var _pitch: Node3D
@@ -58,13 +60,19 @@ var camera: Camera3D
 var _model: Node3D
 var _hat_felt: Array[MeshInstance3D] = []
 var _hat_band: MeshInstance3D
+var _hat: Node3D
 var _tints: Dictionary = {}  # slot name -> Array of [ShaderMaterial, base Color, shade Color]
 var _broom: Node3D
 var _body: Node3D
+var _skeleton: Skeleton3D
+var _hips := -1
 var _anim: AnimationPlayer
 var _hand: Node3D
 var _cast_left := 0.0
-var _hidden_head_meshes: Array[MeshInstance3D] = []
+var _head_surfaces: Array = []  # [mesh, surface, original material override]
+var _head_mask: ShaderMaterial
+var _rider_pose: SkeletonModifier3D
+var _flight_wind: GPUParticles3D
 
 
 func _ready() -> void:
@@ -81,19 +89,25 @@ func _ready() -> void:
 	_build_body()
 
 	_yaw = Node3D.new()
-	_yaw.position.y = 1.45
+	_yaw.position.y = FOOT_CAMERA_HEIGHT
 	add_child(_yaw)
 	_pitch = Node3D.new()
 	_pitch.rotation.x = -0.35
 	_yaw.add_child(_pitch)
 	_arm = SpringArm3D.new()
 	_arm.add_excluded_object(get_rid())
+	var camera_probe := SphereShape3D.new()
+	camera_probe.radius = 0.16
+	_arm.shape = camera_probe
 	_arm.spring_length = TP_DISTANCE
 	_arm.margin = 0.2
 	_pitch.add_child(_arm)
 	camera = Camera3D.new()
 	camera.fov = 75
-	_arm.add_child(camera)
+	# SpringArm positions its direct child; the camera keeps its own FP offset.
+	var camera_socket := Node3D.new()
+	_arm.add_child(camera_socket)
+	camera_socket.add_child(camera)
 	camera.make_current()
 
 	apply_outfit(0)
@@ -109,17 +123,24 @@ func _build_body() -> void:
 	_anim.add_animation_library(&"ual", ANIMS)
 	_anim.play(&"ual/Idle")
 
-	var skel: Skeleton3D = body.get_node("GeneralSkeleton")
-	skel.add_child(SKIRT.new())
+	_skeleton = body.get_node("GeneralSkeleton")
+	_hips = _skeleton.find_bone("Hips")
+	_rider_pose = SKIRT.new()
+	_skeleton.add_child(_rider_pose)
 	_body = body
 	_hand = BoneAttachment3D.new()
 	_hand.bone_name = "RightHand"
-	skel.add_child(_hand)
+	_skeleton.add_child(_hand)
 
-	for mi in skel.find_children("*", "MeshInstance3D", false, false):
-		var is_head := _is_head_mesh(mi)
+	_head_mask = ShaderMaterial.new()
+	var hide_shader := Shader.new()
+	hide_shader.code = "shader_type spatial; void fragment() { discard; }"
+	_head_mask.shader = hide_shader
+	for mi: MeshInstance3D in _skeleton.find_children("*", "MeshInstance3D", true, false):
 		for s_idx in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s_idx) as ShaderMaterial
+			if _is_head_surface(mi, mat):
+				_head_surfaces.append([mi, s_idx, mi.get_surface_override_material(s_idx)])
 			var slot := _slot_for(mat.resource_name if mat else "")
 			if slot == "":
 				continue
@@ -128,25 +149,71 @@ func _build_body() -> void:
 			if not _tints.has(slot):
 				_tints[slot] = []
 			_tints[slot].append([mat, mat.get_shader_parameter("_Color"), mat.get_shader_parameter("_ShadeColor")])
-		if is_head:
-			_hidden_head_meshes.append(mi)
 
 	# Witch hat (tools/blender/make_witch_hat.py) rides the head bone.
-	var hat: Node3D = HAT.instantiate()
-	hat.position = Vector3(0, 0.15, 0.0)
-	hat.rotation_degrees.x = -12.0  # tilted back so the brim clears her eyes (the body is turned around)
-	body.get_node("GeneralSkeleton/Head").add_child(hat)
-	_hat_felt = [hat.get_node("Crown"), hat.get_node("Brim")]
-	_hat_band = hat.get_node("Band")
+	_hat = HAT.instantiate()
+	_hat.position = Vector3(0, 0.15, 0.0)
+	_hat.rotation_degrees.x = -12.0  # tilted back so the brim clears her eyes
+	body.get_node("GeneralSkeleton/Head").add_child(_hat)
+	_hat_felt = [_hat.get_node("Crown"), _hat.get_node("Brim")]
+	_hat_band = _hat.get_node("Band")
 
 	# Broom (shown while flying): handle points the way she flies, bristles trail behind.
 	_broom = Node3D.new()
-	_broom.add_child(Palette.cyl(0.04, 0.04, 2.0, Color("8a5a3c"), Vector3.ZERO))
-	_broom.add_child(Palette.cyl(0.06, 0.22, 0.5, Color("ffd56b"), Vector3(0, -1.15, 0)))
+	_broom.name = "FlightBroom"
+	_broom.add_child(Palette.cyl(0.037, 0.051, 2.0, Color("785139"), Vector3(0, 0.13, 0)))
+	_broom.add_child(Palette.cyl(0.071, 0.077, 0.23, Color("6b518a"), Vector3(0, -0.83, 0)))
+	_broom.add_child(Palette.cyl(0.067, 0.178, 0.66, Color("bd8f4e"), Vector3(0, -1.18, 0)))
+	for i in 12:
+		var angle := i * TAU / 12.0
+		var axis := Vector3(cos(angle), 0, sin(angle))
+		var straw := Palette.cyl(0.017, 0.043, 0.61 + 0.034 * (i % 3),
+			Color("c9984d").lightened(0.10 * (i % 3)), axis * 0.113 + Vector3(0, -1.18, 0))
+		straw.rotation = Vector3(-axis.z * 0.17, 0, axis.x * 0.17)
+		_broom.add_child(straw)
+	for y in [-0.92, -0.84]:
+		_broom.add_child(Palette.cyl(0.082, 0.085, 0.032, Color("c4a060"), Vector3(0, y, 0)))
 	_broom.rotation_degrees.x = -90.0
 	_broom.position = BROOM_SEAT
 	_broom.visible = false
 	_model.add_child(_broom)
+	_build_flight_wind()
+
+
+func _build_flight_wind() -> void:
+	_flight_wind = GPUParticles3D.new()
+	_flight_wind.name = "FlightWind"
+	_flight_wind.emitting = false
+	_flight_wind.amount = 28
+	_flight_wind.lifetime = 0.44
+	_flight_wind.position = Vector3(0, 0.94, -2.8)
+	_flight_wind.visibility_aabb = AABB(Vector3(-6, -4, -12), Vector3(12, 8, 24))
+	_flight_wind.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+	_flight_wind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var motion := ParticleProcessMaterial.new()
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	motion.emission_box_extents = Vector3(1.95, 1.02, 0.55)
+	motion.direction = Vector3.BACK
+	motion.spread = 9.0
+	motion.gravity = Vector3.ZERO
+	motion.initial_velocity_min = 11.0
+	motion.initial_velocity_max = 16.0
+	var fade := GradientTexture1D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.offsets = PackedFloat32Array([0.0, 0.22, 0.68, 1.0])
+	fade.gradient.colors = PackedColorArray([Color(0.81, 0.94, 1.0, 0), Color(0.81, 0.94, 1.0, 0.49),
+		Color(0.81, 0.94, 1.0, 0.28), Color(0.81, 0.94, 1.0, 0)])
+	motion.color_ramp = fade
+	_flight_wind.process_material = motion
+	var streak := BoxMesh.new()
+	streak.size = Vector3(0.007, 0.43, 0.007)
+	var finish := StandardMaterial3D.new()
+	finish.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	finish.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	finish.vertex_color_use_as_albedo = true
+	streak.material = finish
+	_flight_wind.draw_pass_1 = streak
+	_model.add_child(_flight_wind)
 
 
 func _slot_for(material_name: String) -> String:
@@ -169,28 +236,20 @@ func apply_outfit(i: int) -> void:
 	outfit_changed.emit(o.name)
 
 
-func _is_head_mesh(mi: MeshInstance3D) -> bool:
+func _is_head_surface(mi: MeshInstance3D, mat: Material) -> bool:
 	var n := String(mi.name).to_lower()
 	if "face" in n or "hair" in n or "eye" in n or "brow" in n or "lash" in n:
 		return true
-	for i in mi.mesh.get_surface_count():
-		var mat := mi.get_active_material(i)
-		var mn := String(mat.resource_name).to_lower() if mat else ""
-		if "face" in n or "hair" in mn or "eye" in mn or "brow" in mn or "lash" in mn or "face" in mn:
-			return true
-	return false
+	var mn := String(mat.resource_name).to_lower() if mat else ""
+	return "hair" in mn or "eye" in mn or "brow" in mn or "lash" in mn or "face" in mn
 
 
 func _set_fp_head_hidden(hidden: bool) -> void:
 	# Satisfactory-like FP: keep body/hands visible, hide head/face/hair to avoid clipping.
-	for mi in _hidden_head_meshes:
-		if is_instance_valid(mi):
-			mi.visible = not hidden
-	for mi in _hat_felt:
-		if is_instance_valid(mi):
-			mi.visible = not hidden
-	if is_instance_valid(_hat_band):
-		_hat_band.visible = not hidden
+	for entry in _head_surfaces:
+		var mi: MeshInstance3D = entry[0]
+		mi.set_surface_override_material(entry[1], _head_mask if hidden else entry[2])
+	_hat.visible = not hidden
 
 
 func set_first_person(on: bool) -> void:
@@ -204,10 +263,32 @@ func set_first_person(on: bool) -> void:
 
 
 func set_flying(on: bool) -> void:
+	if on == flying:
+		return
 	flying = on
 	_broom.visible = on
+	_rider_pose.mounted = on
 	if on:
-		velocity.y = BROOM_LIFT  # little hop into the air
+		_cast_left = 0.0
+		_model.rotation.y = _yaw.rotation.y
+		_body.rotation.y = PI + SIDE_SADDLE
+		_anim.play(&"ual/Sitting_Idle", 0.12)
+		velocity.y = BROOM_LIFT
+
+
+func map_forward() -> Vector3:
+	return -(_yaw.global_basis.z if first_person else _model.global_basis.z)
+
+
+func _update_rider(delta: float) -> void:
+	var body_position := Vector3.ZERO
+	if flying and _hips >= 0:
+		var hip := _skeleton.transform * _skeleton.get_bone_global_pose(_hips).origin
+		var seat := BROOM_SEAT + Vector3(0.09, 0.13, 0)
+		body_position = (seat - _body.basis * hip).limit_length(0.48)
+	_body.position = _body.position.lerp(body_position, 1.0 - exp(-14.0 * delta))
+	var camera_height := FLIGHT_CAMERA_HEIGHT if flying else FOOT_CAMERA_HEIGHT
+	_yaw.position.y = lerpf(_yaw.position.y, camera_height, 1.0 - exp(-9.0 * delta))
 
 
 ## Spell cast toward `point`: a mint spark for crafting (build, dismantle, gather), a pink bolt
@@ -253,6 +334,8 @@ func _spark(point: Vector3, glow: Color, radius: float, delay: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if controls_locked:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw.rotate_y(-event.relative.x * MOUSE_SENS)
 		_pitch.rotation.x = clampf(_pitch.rotation.x - event.relative.y * MOUSE_SENS, -1.4, 1.2)
@@ -270,7 +353,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var input := Vector2.ZERO if controls_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := (_yaw.global_basis * Vector3(input.x, 0, input.y))
 	dir.y = 0
 	dir = dir.normalized()
@@ -278,21 +361,18 @@ func _physics_process(delta: float) -> void:
 	if flying:
 		var speed := BROOM_BOOST if Input.is_action_pressed("sprint") else BROOM_SPEED
 		var vy := 0.0
-		if Input.is_action_pressed("jump"):
+		if not controls_locked and Input.is_action_pressed("jump"):
 			vy = BROOM_LIFT
-		elif Input.is_action_pressed("fly_down"):
+		elif not controls_locked and Input.is_action_pressed("fly_down"):
 			vy = -BROOM_LIFT
-		velocity = velocity.lerp(Vector3(dir.x * speed, vy, dir.z * speed), 4.0 * delta)
+		velocity = velocity.lerp(Vector3(dir.x * speed, vy, dir.z * speed), 1.0 - exp(-4.0 * delta))
 		move_and_slide()
-		# Gentle tilt into the turn/forward motion.
-		_model.rotation.x = lerpf(_model.rotation.x, -0.2 * dir.length(), 5.0 * delta)
 		if is_on_floor() and Input.is_action_pressed("fly_down"):
 			set_flying(false)  # touch down
 	else:
-		_model.rotation.x = lerpf(_model.rotation.x, 0.0, 8.0 * delta)
 		if not is_on_floor():
 			velocity.y -= GRAVITY * delta
-		elif Input.is_action_just_pressed("jump"):
+		elif not controls_locked and Input.is_action_just_pressed("jump"):
 			velocity.y = JUMP
 		var speed := SPRINT if Input.is_action_pressed("sprint") else WALK
 		if _cast_left > 0.0:
@@ -306,7 +386,9 @@ func _physics_process(delta: float) -> void:
 	# Face where we walk (third person) or where we look (first person).
 	if first_person:
 		_model.rotation.y = _yaw.rotation.y
-	elif dir.length() > 0.1 and _cast_left <= 0.0:
+	elif flying and Vector2(velocity.x, velocity.z).length() > 0.45:
+		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-velocity.x, -velocity.z), 1.0 - exp(-9.0 * delta))
+	elif not flying and dir.length() > 0.1 and _cast_left <= 0.0:
 		var target := atan2(-dir.x, -dir.z)
 		_model.rotation.y = lerp_angle(_model.rotation.y, target, 12.0 * delta)
 
@@ -325,6 +407,14 @@ func _physics_process(delta: float) -> void:
 		clip = &"ual/Jog_Fwd"
 	if _anim.current_animation != clip:
 		_anim.play(clip, BLEND)
+	var tilt := clampf(velocity.y / BROOM_LIFT, -1.0, 1.0) * 0.16 if flying else 0.0
+	var bank := -input.x * 0.21 if flying else 0.0
+	_model.rotation.x = lerpf(_model.rotation.x, tilt, 1.0 - exp(-8.0 * delta))
+	_model.rotation.z = lerpf(_model.rotation.z, bank, 1.0 - exp(-8.0 * delta))
+	_update_rider(delta)
+	var wind_strength := smoothstep(3.2, BROOM_BOOST, velocity.length()) if flying else 0.0
+	_flight_wind.amount_ratio = lerpf(0.25, 1.0, wind_strength)
+	_flight_wind.emitting = wind_strength > 0.004
 
 	# Cozy safety net: fall off the world, pop back up. No damage, ever.
 	if global_position.y < -30.0:
