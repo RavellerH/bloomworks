@@ -43,6 +43,7 @@ func _ready() -> void:
 		_build_cafe_table(t)
 	for bed in Town.FLOWER_BEDS:
 		_build_flower_bed(bed)
+	add_child(TownWalls.new())
 	_build_trees()
 	_build_pond_and_bridge()
 	_build_railings()
@@ -1093,6 +1094,8 @@ func _build_trees() -> void:
 		var p := Town.PLAZA + Vector3(cos(a) * r, 0, sin(a) * r)
 		if absf(p.x) < 5.0 and p.z > Town.PLAZA.z - 8.0:
 			continue  # keep the main lane clear
+		if TownWalls.distance(p.x, p.z) < 6.0:
+			continue
 		p.y = Island.height(p.x, p.z)
 		if p.y < Island.SEA_LEVEL + 0.5:
 			continue

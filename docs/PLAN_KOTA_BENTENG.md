@@ -8,10 +8,10 @@ Kota sekarang sudah cocok dengan dasarnya: 3 tier naik ke utara (y 0 / 3 / 6), p
 di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
 
 ## Item (satu per satu, tiap item: screenshot + tes + commit)
-1. ⬜ Tembok benteng melingkar dari batu pasir hangat, dengan crenel, mengikuti tepi Tier 0 dan
+1. ✅ Tembok benteng melingkar dari batu pasir hangat, dengan crenel, mengikuti tepi Tier 0 dan
    naik mengitari Tier 1–2; menara bulat beratap kerucut biru di sudut; banner biru berlambang
    bulan-bunga.
-2. ⬜ Gerbang utama: lengkung batu, pintu kayu berpaku besi (terbuka), lentera, jalan batu masuk.
+2. ✅ Gerbang utama: lengkung batu, pintu kayu berpaku besi (terbuka), lentera, jalan batu masuk.
 3. ⬜ Citadel penyihir di puncak (Uptown): aula batu, menara runcing atap biru, kristal bercahaya di
    ujungnya. Observatorium jadi kubah kaca dengan teleskop.
 4. ⬜ Tangga besar lurus antar tier (seperti concept), dinding penahan tinggi bertanaman.
