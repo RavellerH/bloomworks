@@ -121,6 +121,15 @@ func dismantle(key: String) -> bool:
 	return remove(key)
 
 
+## Paints a piece; an empty colour clears it back to its material's own colour.
+func paint(key: String, color: String) -> bool:
+	if not pieces.has(key) or pieces[key].get("paint", "") == color:
+		return false
+	pieces[key].paint = color
+	piece_changed.emit(key)
+	return true
+
+
 func toggle_door(key: String) -> bool:
 	if not pieces.has(key) or pieces[key].type != "wall_door":
 		return false
@@ -192,5 +201,5 @@ func from_save(data: Dictionary) -> void:
 		remove(key)
 	for key in data.pieces:
 		var p: Dictionary = data.pieces[key]
-		pieces[key] = {"type": p.type, "material": p.material, "dir": int(p.dir), "open": bool(p.open)}
+		pieces[key] = {"type": p.type, "material": p.material, "dir": int(p.dir), "open": bool(p.open), "paint": str(p.get("paint", ""))}
 		piece_added.emit(key)

@@ -10,6 +10,7 @@ extends Node
 signal machine_added(cell: Vector2i)
 signal machine_removed(cell: Vector2i)
 signal storage_changed(totals: Dictionary)
+signal machine_painted(cell: Vector2i)
 
 const CELL := 2.0
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
@@ -311,6 +312,15 @@ func gather(cell: Vector2i) -> String:
 func add_items(id: String, count: int) -> void:
 	totals[id] = int(totals.get(id, 0)) + count
 	storage_changed.emit(totals)
+
+
+## Paints a machine; an empty colour clears it back to its own colours.
+func paint(cell: Vector2i, color: String) -> bool:
+	if not machines.has(cell) or machines[cell].get("paint", "") == color:
+		return false
+	machines[cell].paint = color
+	machine_painted.emit(cell)
+	return true
 
 
 func to_save() -> Dictionary:

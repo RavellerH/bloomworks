@@ -17,6 +17,9 @@ var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
 func _ready() -> void:
 	Factory.machine_added.connect(_on_added)
 	Factory.machine_removed.connect(_on_removed)
+	Factory.machine_painted.connect(func(cell: Vector2i):
+		var paint: String = Factory.machines[cell].get("paint", "")
+		_tint(_machine_nodes[cell], Color(paint) if paint != "" else Color(0, 0, 0, 0)))
 	for id in Factory.ITEMS:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -450,6 +453,27 @@ func _on_added(cell: Vector2i) -> void:
 		_labels[cell] = label
 	add_child(node)
 	_machine_nodes[cell] = node
+	if m.get("paint", "") != "":
+		_tint(node, Color(m.paint))
+
+
+## Paint keeps a machine's shading and detail: every part leans most of the way to the colour.
+## A transparent colour clears the paint. Each part remembers its own material for that.
+static func _tint(node: Node3D, color: Color) -> void:
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var meta := "unpainted_%d" % i
+			if not mi.has_meta(meta):
+				mi.set_meta(meta, mi.get_active_material(i))
+			var own: BaseMaterial3D = mi.get_meta(meta) as BaseMaterial3D
+			if own == null:
+				continue
+			if color.a == 0.0:
+				mi.set_surface_override_material(i, own)
+				continue
+			var mat := own.duplicate() as BaseMaterial3D
+			mat.albedo_color = own.albedo_color.lerp(color, 0.7)
+			mi.set_surface_override_material(i, mat)
 
 
 func _on_removed(cell: Vector2i) -> void:

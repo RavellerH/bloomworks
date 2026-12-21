@@ -8,7 +8,7 @@ const KEYS := {
 	"build_menu": [KEY_TAB], "interact": [KEY_E], "cycle_material": [KEY_T], "quick_save": [KEY_F5], "quick_load": [KEY_F9],
 	"hotbar_1": [KEY_1], "hotbar_2": [KEY_2], "hotbar_3": [KEY_3], "hotbar_4": [KEY_4], "hotbar_5": [KEY_5],
 	"hotbar_6": [KEY_6], "hotbar_7": [KEY_7], "hotbar_8": [KEY_8], "hotbar_9": [KEY_9],
-	"cycle_outfit": [KEY_C], "toggle_broom": [KEY_F], "fly_down": [KEY_CTRL], "release_mouse": [KEY_ESCAPE],
+	"cycle_outfit": [KEY_C], "toggle_broom": [KEY_F], "paint_tool": [KEY_P], "fly_down": [KEY_CTRL], "release_mouse": [KEY_ESCAPE],
 	"toggle_minimap": [KEY_M], "quest_log": [KEY_J],
 	"toggle_world_map": [KEY_N], "quick_build": [KEY_B],
 	"debug_time_preset": [KEY_F6], "debug_time_freeze": [KEY_F7],

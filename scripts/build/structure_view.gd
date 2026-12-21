@@ -26,6 +26,9 @@ static var _patterns: Dictionary = {}  # material -> ImageTexture
 var _nodes: Dictionary = {}  # slot key -> Node3D
 
 
+var _painted := {}  # key -> paint the node was built with
+
+
 func _ready() -> void:
 	Structures.piece_added.connect(_on_added)
 	Structures.piece_removed.connect(_on_removed)
@@ -34,9 +37,14 @@ func _ready() -> void:
 
 ## `key` is set for real pieces (colliders carry it as meta so the build ray knows what it hit);
 ## leave it empty for ghosts, which get no colliders.
-static func build_piece(type: String, material: String, key := "") -> Node3D:
+static func build_piece(type: String, material: String, key := "", paint := "") -> Node3D:
 	var root := Node3D.new()
 	var c: Dictionary = COLORS[material]
+	if paint != "":
+		c = c.duplicate()
+		for part in ["floor", "wall", "block", "roof"]:
+			if c.has(part):
+				c[part] = Color(paint)
 	var block_color: Color = c.block
 	if key != "":
 		var shade := (float(hash(key) % 9) / 8.0 - 0.5) * 2.0 * BLOCK_JITTER
@@ -199,7 +207,8 @@ static func _add_collider(parent: Node3D, shape: Shape3D, center: Vector3, key: 
 
 func _on_added(key: String) -> void:
 	var p: Dictionary = Structures.pieces[key]
-	var node := build_piece(p.type, p.material, key)
+	var node := build_piece(p.type, p.material, key, p.get("paint", ""))
+	_painted[key] = p.get("paint", "")
 	node.transform = Structures.piece_transform(key, p.dir)
 	add_child(node)
 	_nodes[key] = node
@@ -213,6 +222,10 @@ func _on_removed(key: String) -> void:
 
 
 func _on_changed(key: String) -> void:
+	if _painted.get(key, "") != Structures.pieces[key].get("paint", ""):
+		_on_removed(key)
+		_on_added(key)
+		return
 	var hinge: Node3D = _nodes[key].get_node_or_null("Hinge")
 	if hinge:
 		hinge.rotation_degrees.y = DOOR_OPEN_DEG if Structures.pieces[key].open else 0.0

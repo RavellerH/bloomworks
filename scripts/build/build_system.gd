@@ -53,17 +53,31 @@ static func is_piece(id: String) -> bool:
 	return Structures.PIECES.has(id)
 
 
+## The paint brush: not a building, a tool that colours pieces and machines.
+const PAINT := "paint"
+## Design-study palette: lilac, pink, mint, cream, gold, plus deeper and softer partners.
+const PAINTS := [
+	["Lilac", "b8a3e3"], ["Pink", "f4b6cf"], ["Mint", "b9e4d0"], ["Cream", "fff4e0"],
+	["Gold", "ffd56b"], ["Plum", "6c4d87"], ["Rose", "d9708f"], ["Sage", "8fb98a"],
+	["Sky", "9ccfee"], ["Peach", "f6c09a"], ["Slate", "8f88a6"], ["Snow", "ffffff"],
+]
+
+var paint_index := 0
+
+
 static func is_tool(id: String) -> bool:
-	return Factory.MACHINES.has(id) or Structures.PIECES.has(id)
+	return id == PAINT or Factory.MACHINES.has(id) or Structures.PIECES.has(id)
 
 
 func name_of(id: String) -> String:
+	if id == PAINT:
+		return "Paint Brush"
 	return Structures.PIECES[id].name if is_piece(id) else Factory.MACHINES[id].name
 
 
 func cost_of(id: String) -> Dictionary:
 	# Build/customization is free; only factory/craft machines require resources.
-	if is_piece(id):
+	if is_piece(id) or id == PAINT:
 		return {}
 	return Factory.MACHINES[id].cost
 
@@ -83,7 +97,7 @@ func _remake_ghost() -> void:
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
-	if tool == "":
+	if tool == "" or tool == PAINT:
 		return
 	_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(tool)
 	add_child(_ghost)
@@ -104,6 +118,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_tool("")
 	elif event.is_action_pressed("rotate_build"):
 		dir = (dir + 1) % 4
+	elif event.is_action_pressed("paint_tool"):
+		set_tool("" if tool == PAINT else PAINT)
+	elif event.is_action_pressed("cycle_material") and tool == PAINT:
+		paint_index = (paint_index + 1) % PAINTS.size()
+		say("Paint: %s" % PAINTS[paint_index][0])
+		tool_changed.emit(tool)
 	elif event.is_action_pressed("cycle_material"):
 		var names := Structures.MATERIALS.keys()
 		material = names[(names.find(material) + 1) % names.size()]
@@ -116,7 +136,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim else _drag_from))
 		_drag_from = ""
 	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and has_aim:
-		if event.is_action_pressed("place") and tool != "":
+		if tool == PAINT and (event.is_action_pressed("place") or event.is_action_pressed("remove")):
+			_paint_aimed("" if event.is_action_pressed("remove") else PAINTS[paint_index][1])
+		elif event.is_action_pressed("place") and tool != "":
 			if is_piece(tool):
 				_drag_from = aimed_slot
 			else:
@@ -180,6 +202,16 @@ func _say_missing(cost: Dictionary) -> bool:
 		parts.append("%d %s" % [missing[id], Factory.ITEMS[id].name])
 	say("Need %s more" % ", ".join(parts))
 	return true
+
+
+func _paint_aimed(color: String) -> void:
+	var done := false
+	if aimed_object.begins_with("piece|"):
+		done = Structures.paint(aimed_object.trim_prefix("piece|"), color)
+	elif Factory.machines.has(aimed_cell):
+		done = Factory.paint(aimed_cell, color)
+	if done:
+		cast.emit(aim_point, false)
 
 
 func _dismantle_aimed() -> void:
@@ -260,6 +292,9 @@ func _process(delta: float) -> void:
 	if _message_timer == 0.0:
 		message = ""
 	hint = _aim_hint()
+	if tool == PAINT:
+		var paintable := aimed_object.begins_with("piece|") or Factory.machines.has(aimed_cell)
+		hint = "LMB  Paint %s   ·   RMB  Clear   ·   T  Next colour" % PAINTS[paint_index][0] if paintable else "Aim at a building or machine to paint it   ·   T  Next colour"
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim

@@ -148,6 +148,9 @@ func _fill_menu() -> void:
 		_entries.add_child(house)
 	else:
 		house.free()
+	if _matches(build.PAINT):
+		_entries.add_child(_label("Tools", 22))
+		_entries.add_child(_entry_button(build.PAINT))
 	if _first_match == "":
 		_entries.add_child(_label("No matching build tools", 18))
 
@@ -192,6 +195,8 @@ func _entry_button(id: String) -> Button:
 
 ## What a tool takes in and gives out, for the hover tooltip.
 func _io_text(id: String) -> String:
+	if id == build.PAINT:
+		return "Paint Brush (P)\nLMB paints a building piece or machine, RMB clears it, T picks the next colour."
 	if build.is_piece(id):
 		return "%s\nCost: %s" % [build.name_of(id), _cost_text(id)]
 	var m: Dictionary = Factory.MACHINES[id]

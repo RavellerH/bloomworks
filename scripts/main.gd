@@ -388,6 +388,8 @@ func _process(delta: float) -> void:
 	var tool_name: String = build.name_of(t) if t != "" else "(none)"
 	if build.is_piece(t):
 		tool_name += " (%s)" % Structures.MATERIALS[build.material].name
+	elif t == build.PAINT:
+		tool_name += " (%s)" % build.PAINTS[build.paint_index][0]
 	var stored := ""
 	for id in Factory.totals:
 		if Factory.totals[id] > 0:
@@ -396,7 +398,7 @@ func _process(delta: float) -> void:
 	if build.aimed_object.begins_with("cell|") and Factory.machines.has(build.aimed_cell):
 		var c: Vector2i = build.aimed_cell
 		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
-	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nV view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load" % [
+	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nP paint · V view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load" % [
 		_story_objective(),
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",
