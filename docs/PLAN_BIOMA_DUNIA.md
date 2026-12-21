@@ -1,0 +1,60 @@
+# Plan: Bioma Dunia + Sky Island (2026-12-21)
+
+Sumber: concept map "Bloomworks — Craft · Build · Explore · Live" dari user.
+Tujuan gameplay: tiap bioma punya bahan mentah khas, jadi pabrik harus menarik bahan antar
+bioma → logistik (ribbon, lift, nanti kereta/ferry) jadi inti keseruan.
+
+Skala: pulau Ø ~860 m (pantai r 430). Gambar concept: pusat ≈ (627, 640) px, 1 px ≈ 0,7 m.
+Utara = −Z. Koordinat di bawah = pusat bioma (x, z) dalam meter, perkiraan.
+
+## Bioma
+
+| # | Bioma | Pusat (x, z) | Radius | Medan | Bahan mentah (✱ = baru) |
+|---|---|---|---|---|---|
+| 1 | Frostpeak Summit (salju) | (−20, −370) | 120 | gunung tinggi, salju di atas 60 m | stone, ✱frost_crystal, ✱snowmelt |
+| 2 | Ember Crater (vulkanik) | (−250, −275) | 100 | kawah + aliran lava, batu gelap | ✱ember_ore, ✱obsidian, stone |
+| 3 | Skyreach Ruins (reruntuhan) | (270, −260) | 90 | dataran tinggi, pilar & lengkung batu | ✱rune_shard, quartz, aether_mote |
+| 4 | Moonlight Grove (hutan mistis) | (−260, −135) | 90 | pohon ungu bercahaya | glowcap, ✱moonwood, moonpetal |
+| 5 | Moonwell Town | (0, −110) | 70 | tetap (sudah ada) | — (pasar, quest) |
+| 6 | Elderwood Forest (hutan sihir) | (310, −55) | 100 | hutan lebat, pohon raksasa | wood, honey, ✱elder_sap |
+| 7 | Sunspire Desert (gurun) | (−295, 10) | 110 | mesa batu pasir, ngarai (ala Sandrock) | sugar_crystal, clay, ✱sunstone |
+| 8 | Starfall Lake (danau) | (−90, 30) | 60 | danau besar + pulau kecil, dermaga | spring_water, ✱star_pearl |
+| 9 | Meadow / pabrik awal | (0, 0) | 45 | tetap datar (rumah + pabrik awal) | moonpetal, stone |
+| 10 | Blooming Fields (sakura) | (275, 80) | 100 | padang bunga, sakura | moonpetal, honey, ✱blossom |
+| 11 | Azure Coast (tebing pantai) | (−275, 200) | 90 | tebing + air terjun ke laut | ✱sea_salt, ✱coral, spring_water |
+| 12 | Misty Marsh (rawa) | (−10, 225) | 110 | rawa berkabut, air dangkal | clay, glowcap, ✱bog_iron |
+| 13 | Verdant Bamboo (bambu) | (235, 235) | 100 | hutan bambu, kuil | ✱bamboo, wood, cloudcotton |
+
+Sungai: dari Frostpeak turun ke Starfall Lake, cabang ke timur (Elderwood) dan selatan (Marsh).
+
+## Sky Island (melayang)
+Gugusan di timur laut di atas laut/pantai, plus 1–2 kecil di barat.
+
+| Pulau | Posisi (x, z) | Tinggi (y) | Ukuran | Isi |
+|---|---|---|---|---|
+| Sky 1 (gerbang) | (140, −410) | 70 | Ø 40 m | portal/teleport, aether_mote |
+| Sky 2 | (230, −380) | 95 | Ø 30 m | cloudcotton, ✱skysilk |
+| Sky 3 | (320, −345) | 120 | Ø 35 m | ✱starmetal ore |
+| Sky 4 | (375, −275) | 85 | Ø 25 m | aether_mote |
+| Sky W | (−335, −325) | 75 | Ø 20 m | rahasia / dungeon kecil |
+
+Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
+
+## Syarat gameplay penting
+- **Mesin di atas foundation (belum bisa).** Sekarang mesin hanya boleh di tanah datar yang
+  dibuat khusus (meadow/kota). Grid pabrik masih 2D. Perlu: grid pabrik 3D (cell + level), mesin
+  boleh di atas foundation mana saja, ribbon naik/turun (lift). = backlog #7.
+- Simulasi `Factory` tetap data murni; ribbon panjang antar bioma tetap jalan walau jauh dari pemain.
+- Vegetasi/foliage dihapus di bawah foundation saat pemain membangun.
+
+## Tahapan (satu per satu, tiap tahap: screenshot + tes + commit)
+1. ⬜ Data bioma: `Biomes` (pusat, radius, warna tanah, tinggi, bahan) + peta bioma di world map.
+2. ⬜ Terrain ulang: gunung salju utara, kawah, mesa gurun, rawa, tebing pantai, sungai, danau
+   besar → bake ulang (sebelum user sculpt).
+3. ⬜ Tekstur tanah per bioma (salju, batu vulkanik, pasir, lumpur, rumput sakura) di Terrain3D.
+4. ⬜ Vegetasi per bioma (pohon ungu, bambu, kaktus, sakura, pohon mati rawa, pinus salju).
+5. ⬜ Grid pabrik 3D: mesin di atas foundation + ribbon lift.
+6. ⬜ Sky island: mesh pulau melayang + bahan langit.
+7. ⬜ Bahan baru + resep yang memakainya (supaya tiap bioma berguna untuk pabrik).
+8. ⬜ Landmark: reruntuhan, kuil bambu, mercusuar pantai, kawah berasap, pohon raksasa.
+9. ⬜ Teleport/fast travel antar bioma (opsional, biar logistik tetap menantang).
