@@ -331,6 +331,17 @@ func _fill_menu() -> void:
 		_entries.add_child(house)
 	else:
 		house.free()
+	var decor := HFlowContainer.new()
+	decor.add_theme_constant_override("h_separation", 10)
+	decor.add_theme_constant_override("v_separation", 10)
+	for id in Decor.ITEMS:
+		if _matches(id):
+			decor.add_child(_entry_button(id))
+	if decor.get_child_count() > 0:
+		_entries.add_child(_label("Furniture  ·  floors, walls, ceilings", 22))
+		_entries.add_child(decor)
+	else:
+		decor.free()
 	if _matches(build.PAINT):
 		_entries.add_child(_label("Tools", 22))
 		_entries.add_child(_entry_button(build.PAINT))
@@ -382,6 +393,14 @@ func _io_text(id: String) -> String:
 		return "Paint Brush (P)\nLMB paints a building piece or machine, RMB clears it, T picks the next colour."
 	if build.is_piece(id):
 		return "%s\nCost: %s" % [build.name_of(id), _cost_text(id)]
+	if build.is_decor(id):
+		var d: Dictionary = Decor.ITEMS[id]
+		var where: String = {"floor": "Stands on floors", "wall": "Hangs on walls", "ceiling": "Hangs from ceilings"}[d.mount]
+		if d.get("small", false):
+			where += ", tables and shelves"
+		if d.get("top", false):
+			where += ". Small things can sit on top"
+		return "%s\n%s. Snaps to a 25 cm grid; R turns 90°, Shift+R 15°.\nE on a placed item picks it up to move it." % [d.name, where]
 	var m: Dictionary = Factory.MACHINES[id]
 	var lines := [m.name]
 	if m.has("gathers"):

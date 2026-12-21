@@ -41,16 +41,41 @@ var _drag_from := ""
 var _ghost: Node3D
 var _ghost_ok: Material
 var _ghost_bad: Material
+## Furniture placement: where the ghost sits, its turn, and a fine grid drawn round the cursor.
+var decor_yaw := 0.0
+var _decor := {}
+var _carry_paint := ""
+var _grid: MeshInstance3D
 
 
 func _ready() -> void:
 	_ghost_ok = Palette.toon(Color("7dffb2"), 0.45)
 	_ghost_bad = Palette.toon(Color("ff6b6b"), 0.45)
 	hotbar.assign(DEFAULT_HOTBAR)
+	var lines := ImmediateMesh.new()
+	lines.surface_begin(Mesh.PRIMITIVE_LINES)
+	for i in 9:
+		var o := -1.0 + i * Decor.GRID
+		for v in [Vector3(o, 0, -1), Vector3(o, 0, 1), Vector3(-1, 0, o), Vector3(1, 0, o)]:
+			lines.surface_add_vertex(v)
+	lines.surface_end()
+	var grid_mat := StandardMaterial3D.new()
+	grid_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	grid_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	grid_mat.albedo_color = Color(1, 1, 1, 0.5)
+	_grid = MeshInstance3D.new()
+	_grid.mesh = lines
+	_grid.material_override = grid_mat
+	_grid.visible = false
+	add_child(_grid)
 
 
 static func is_piece(id: String) -> bool:
 	return Structures.PIECES.has(id)
+
+
+static func is_decor(id: String) -> bool:
+	return Decor.ITEMS.has(id)
 
 
 ## The paint brush: not a building, a tool that colours pieces and machines.
@@ -105,24 +130,26 @@ func paint_name() -> String:
 
 
 static func is_tool(id: String) -> bool:
-	return id == PAINT or Factory.MACHINES.has(id) or Structures.PIECES.has(id)
+	return id == PAINT or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
 
 
 func name_of(id: String) -> String:
 	if id == PAINT:
 		return "Paint Brush"
+	if is_decor(id):
+		return Decor.ITEMS[id].name
 	return Structures.PIECES[id].name if is_piece(id) else Factory.MACHINES[id].name
 
 
 func cost_of(id: String) -> Dictionary:
 	# Build/customization is free; only factory/craft machines require resources.
-	if is_piece(id) or id == PAINT:
+	if is_piece(id) or is_decor(id) or id == PAINT:
 		return {}
 	return Factory.MACHINES[id].cost
 
 
 func requires_cost(id: String) -> bool:
-	return not is_piece(id)
+	return not is_piece(id) and not is_decor(id)
 
 
 func set_tool(t: String) -> void:
@@ -138,7 +165,10 @@ func _remake_ghost() -> void:
 		_ghost = null
 	if tool == "" or tool == PAINT:
 		return
-	_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(tool)
+	if is_decor(tool):
+		_ghost = DecorView.build_item(tool)
+	else:
+		_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(tool)
 	add_child(_ghost)
 
 
@@ -155,6 +185,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_tool(hotbar[i])
 	if event.is_action_pressed("tool_none"):
 		set_tool("")
+	elif event.is_action_pressed("rotate_build") and is_decor(tool):
+		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 90.0), TAU)
 	elif event.is_action_pressed("rotate_build"):
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):
@@ -175,6 +207,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and has_aim:
 		if tool == PAINT and (event.is_action_pressed("place") or event.is_action_pressed("remove")):
 			_paint_aimed("" if event.is_action_pressed("remove") else paint_value())
+		elif event.is_action_pressed("place") and is_decor(tool):
+			_place_decor()
 		elif event.is_action_pressed("place") and tool != "":
 			if is_piece(tool):
 				_drag_from = aimed_slot
@@ -241,9 +275,57 @@ func _say_missing(cost: Dictionary) -> bool:
 	return true
 
 
+func _place_decor() -> void:
+	if _decor.is_empty() or _decor.problem != "":
+		return
+	Decor.place(tool, _decor.pos, _decor.yaw, _decor.parent, _carry_paint)
+	_carry_paint = ""
+	cast.emit(aim_point, false)
+
+
+## Where a furniture item would go for this ray hit: snapped to the fine grid, turned to face out
+## of walls, tied to the table or shelf it sits on, or why it can't go there.
+func _decor_spot(hit: Dictionary) -> Dictionary:
+	var def: Dictionary = Decor.ITEMS[tool]
+	var n: Vector3 = hit.normal
+	var p: Vector3 = hit.position
+	var on_id: int = hit.collider.get_meta("decor_id", -1)
+	var spot := {"pos": p, "yaw": decor_yaw, "parent": -1, "problem": "", "normal": n}
+	match def.mount:
+		"floor":
+			if n.y < 0.7:
+				spot.problem = "Furniture stands on floors, tables and shelves"
+			elif on_id >= 0 and not Decor.ITEMS[Decor.items[on_id].type].get("floorlike", false):
+				if not Decor.ITEMS[Decor.items[on_id].type].get("top", false):
+					spot.problem = "Nothing can sit on that"
+				elif not def.get("small", false):
+					spot.problem = "Only small things fit on top"
+				else:
+					spot.parent = on_id
+			var g := Decor.STACK_GRID if spot.parent >= 0 else Decor.GRID
+			spot.pos = Vector3(snappedf(p.x, g), p.y, snappedf(p.z, g))
+		"wall":
+			var out := Vector3(n.x, 0, n.z).normalized()
+			if absf(n.y) > 0.3 or not hit.collider.has_meta("piece_key"):
+				spot.problem = "Hang this on a wall"
+			spot.yaw = atan2(out.x, out.z)
+			if absf(out.x) > absf(out.z):
+				spot.pos = Vector3(p.x, snappedf(p.y, Decor.GRID), snappedf(p.z, Decor.GRID))
+			else:
+				spot.pos = Vector3(snappedf(p.x, Decor.GRID), snappedf(p.y, Decor.GRID), p.z)
+			spot.pos += out * 0.005
+		"ceiling":
+			if n.y > -0.7:
+				spot.problem = "Hang this from a ceiling"
+			spot.pos = Vector3(snappedf(p.x, Decor.GRID), p.y, snappedf(p.z, Decor.GRID))
+	return spot
+
+
 func _paint_aimed(color: String) -> void:
 	var done := false
-	if aimed_object.begins_with("piece|"):
+	if aimed_object.begins_with("decor|"):
+		done = Decor.paint(aimed_object.trim_prefix("decor|").to_int(), color)
+	elif aimed_object.begins_with("piece|"):
 		done = Structures.paint(aimed_object.trim_prefix("piece|"), color, aimed_back, paint_low)
 	elif Factory.machines.has(aimed_cell):
 		done = Factory.paint(aimed_cell, color)
@@ -257,7 +339,9 @@ func _paint_aimed(color: String) -> void:
 
 func _dismantle_aimed() -> void:
 	var done: bool
-	if aimed_object.begins_with("piece|"):
+	if aimed_object.begins_with("decor|"):
+		done = Decor.remove(aimed_object.trim_prefix("decor|").to_int())
+	elif aimed_object.begins_with("piece|"):
 		# Build pieces are free; no refund.
 		done = Structures.remove(aimed_object.trim_prefix("piece|"))
 	else:
@@ -274,6 +358,19 @@ func _interact() -> void:
 	if aimed_object == "board|":
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 2.0:
 			board_requested.emit()
+		return
+	if aimed_object.begins_with("decor|"):
+		var id := aimed_object.trim_prefix("decor|").to_int()
+		if not Decor.children_of(id).is_empty():
+			say("Take the things off it first")
+			return
+		var it: Dictionary = Decor.items[id]
+		Decor.remove(id)
+		set_tool(it.type)
+		decor_yaw = it.yaw
+		_carry_paint = it.paint
+		say("Moving %s: place it anywhere" % name_of(it.type))
+		cast.emit(aim_point, false)
 		return
 	if aimed_object.begins_with("piece|"):
 		Structures.toggle_door(aimed_object.trim_prefix("piece|"))
@@ -317,6 +414,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_npc = hit.collider
 	elif hit.collider.has_meta("board"):
 		aimed_object = "board|"
+	elif hit.collider.has_meta("decor_id"):
+		aimed_object = "decor|%d" % hit.collider.get_meta("decor_id")
 	elif hit.collider.has_meta("piece_key"):
 		aimed_object = "piece|" + hit.collider.get_meta("piece_key")
 		aimed_back = hit.normal.dot(hit.collider.get_parent().global_basis.z) < -0.5
@@ -324,6 +423,8 @@ func _physics_process(_delta: float) -> void:
 		var c: Vector2i = hit.collider.get_meta("cell")
 		aimed_cell = c
 		aimed_object = "cell|%d|%d" % [c.x, c.y]
+	if is_decor(tool):
+		_decor = _decor_spot(hit)
 	if is_piece(tool):
 		# Nudge off the surface toward the camera: the empty space next to what we're looking at.
 		aimed_slot = Structures.target(tool, hit.position + hit.normal * 0.1)
@@ -335,11 +436,16 @@ func _process(delta: float) -> void:
 		message = ""
 	hint = _aim_hint()
 	if tool == PAINT:
-		var paintable := aimed_object.begins_with("piece|") or Factory.machines.has(aimed_cell)
+		var paintable := aimed_object.begins_with("piece|") or aimed_object.begins_with("decor|") or Factory.machines.has(aimed_cell)
 		var face := ""
 		if aimed_object.begins_with("piece|") and Structures.is_wall(aimed_object.trim_prefix("piece|")):
 			face = " (%s face%s)" % ["back" if aimed_back else "front", ", wainscot" if paint_low else ""]
 		hint = "LMB  Paint %s%s   ·   RMB  Clear   ·   T  Colours" % [paint_name(), face] if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
+	_grid.visible = is_decor(tool) and has_aim and not _decor.is_empty()
+	if _grid.visible:
+		var n: Vector3 = _decor.normal
+		_grid.basis = Basis(Vector3.UP, _decor.yaw) * Basis(Vector3.RIGHT, PI / 2) if Decor.ITEMS[tool].mount == "wall" else Basis.IDENTITY
+		_grid.position = _decor.pos + n * 0.012
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim
@@ -347,7 +453,7 @@ func _process(delta: float) -> void:
 		hint = ""
 		return
 	var problem := _placement_problem()
-	hint = "LMB  Place %s   ·   R  Rotate" % name_of(tool) if problem == "" else problem
+	hint = "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else ""] if problem == "" else problem
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = _ghost_ok if problem == "" else _ghost_bad
 
@@ -365,6 +471,12 @@ func _ground_hit(from: Vector3, to: Vector3) -> Dictionary:
 
 ## Why the ghost can't go here, or "" when it can.
 func _placement_problem() -> String:
+	if is_decor(tool):
+		if _decor.is_empty():
+			return ""
+		_ghost.position = _decor.pos
+		_ghost.rotation.y = _decor.yaw
+		return _decor.problem
 	var flat: bool
 	var free: bool
 	if is_piece(tool):
@@ -401,6 +513,9 @@ func _aim_hint() -> String:
 		return "E  Talk to %s" % Town.NPCS[aimed_object.trim_prefix("npc|")].name
 	if aimed_object == "board|":
 		return "E  Read the request board"
+	if aimed_object.begins_with("decor|"):
+		var it: Dictionary = Decor.items.get(aimed_object.trim_prefix("decor|").to_int(), {})
+		return "%s   ·   E  Pick up to move   ·   RMB  Remove" % name_of(it.get("type", "chair"))
 	if aimed_object.begins_with("piece|"):
 		var key := aimed_object.trim_prefix("piece|")
 		if String(Structures.pieces.get(key, {}).get("type", "")).begins_with("wall_door"):

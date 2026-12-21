@@ -1,0 +1,92 @@
+extends Node
+## Furniture and decorations: placed freely on a fine grid on floors, walls and ceilings, with
+## small things stacked on tables, counters and shelves. Pure data; DecorView draws it.
+
+signal item_added(id: int)
+signal item_removed(id: int)
+signal item_changed(id: int)
+
+const GRID := 0.25
+const STACK_GRID := 0.125
+## mount: what it attaches to. size: its box (floor items stand on their base, wall items stick
+## out along +Z, ceiling items hang down). top: small things may sit on it. small: may sit on a top.
+## floorlike: anything may stand on it without being tied to it (rugs).
+const ITEMS := {
+	"table": {"name": "Wooden Table", "mount": "floor", "size": Vector3(1.5, 0.78, 0.9), "top": true},
+	"chair": {"name": "Cushioned Chair", "mount": "floor", "size": Vector3(0.5, 0.98, 0.5)},
+	"stool": {"name": "Round Stool", "mount": "floor", "size": Vector3(0.42, 0.5, 0.42), "top": true},
+	"counter": {"name": "Kitchen Counter", "mount": "floor", "size": Vector3(1.0, 0.9, 0.6), "top": true},
+	"bookshelf": {"name": "Bookshelf", "mount": "floor", "size": Vector3(1.0, 1.9, 0.4), "top": true},
+	"bed": {"name": "Cozy Bed", "mount": "floor", "size": Vector3(1.1, 0.95, 2.1)},
+	"rug": {"name": "Round Rug", "mount": "floor", "size": Vector3(2.0, 0.03, 2.0), "floorlike": true},
+	"plant": {"name": "Potted Plant", "mount": "floor", "size": Vector3(0.34, 0.62, 0.34), "small": true},
+	"books": {"name": "Book Stack", "mount": "floor", "size": Vector3(0.3, 0.2, 0.22), "small": true},
+	"bread": {"name": "Bread Basket", "mount": "floor", "size": Vector3(0.4, 0.2, 0.3), "small": true},
+	"candle": {"name": "Candle", "mount": "floor", "size": Vector3(0.12, 0.3, 0.12), "small": true},
+	"shelf": {"name": "Wall Shelf", "mount": "wall", "size": Vector3(1.0, 0.06, 0.28), "top": true},
+	"painting": {"name": "Meadow Painting", "mount": "wall", "size": Vector3(0.8, 0.6, 0.05)},
+	"clock": {"name": "Moon Clock", "mount": "wall", "size": Vector3(0.46, 0.46, 0.07)},
+	"pendant": {"name": "Pendant Lamp", "mount": "ceiling", "size": Vector3(0.42, 0.75, 0.42)},
+	"hanging_plant": {"name": "Hanging Plant", "mount": "ceiling", "size": Vector3(0.45, 0.85, 0.45)},
+}
+
+var items := {}  # id -> {type, pos: Vector3, yaw: float (radians), paint: String, parent: int}
+var _next_id := 1
+
+
+func place(type: String, pos: Vector3, yaw: float, parent := -1, paint := "") -> int:
+	if not ITEMS.has(type):
+		return -1
+	var id := _next_id
+	_next_id += 1
+	items[id] = {"type": type, "pos": pos, "yaw": yaw, "paint": paint, "parent": parent}
+	item_added.emit(id)
+	return id
+
+
+## Removes an item and everything stacked on it.
+func remove(id: int) -> bool:
+	if not items.has(id):
+		return false
+	for child in children_of(id):
+		remove(child)
+	items.erase(id)
+	item_removed.emit(id)
+	return true
+
+
+func children_of(id: int) -> Array[int]:
+	var out: Array[int] = []
+	for other in items:
+		if items[other].parent == id:
+			out.append(other)
+	return out
+
+
+func paint(id: int, color: String) -> bool:
+	if not items.has(id) or items[id].paint == color:
+		return false
+	items[id].paint = color
+	item_changed.emit(id)
+	return true
+
+
+func to_save() -> Dictionary:
+	var out := {}
+	for id in items:
+		var it: Dictionary = items[id]
+		out[str(id)] = {"type": it.type, "pos": [it.pos.x, it.pos.y, it.pos.z], "yaw": it.yaw, "paint": it.paint, "parent": it.parent}
+	return {"items": out, "next": _next_id}
+
+
+func from_save(data: Dictionary) -> void:
+	for id in items.keys():
+		remove(id)
+	_next_id = int(data.get("next", 1))
+	var saved: Dictionary = data.get("items", {})
+	for key in saved:
+		var it: Dictionary = saved[key]
+		var id := int(key)
+		items[id] = {"type": it.type, "pos": Vector3(it.pos[0], it.pos[1], it.pos[2]), "yaw": float(it.yaw), "paint": str(it.paint), "parent": int(it.parent)}
+		_next_id = maxi(_next_id, id + 1)
+		item_added.emit(id)

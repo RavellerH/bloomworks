@@ -47,6 +47,7 @@ func _ready() -> void:
 
 	add_child(FactoryView.new())
 	add_child(StructureView.new())
+	add_child(DecorView.new())
 
 	player = PLAYER.new()
 	player.position = Vector3(0, 1, 6)
@@ -242,6 +243,7 @@ func save_game(note := "Saved") -> void:
 		"saved_at": Time.get_datetime_string_from_system(),
 		"factory": Factory.to_save(),
 		"structures": Structures.to_save(),
+		"decor": Decor.to_save(),
 		"town": Town.to_save(),
 		"story": StoryState.to_save(),
 		"quests": Quests.to_save(),
@@ -320,6 +322,7 @@ func load_game(slot := "") -> void:
 		return
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
+	Decor.from_save(data.get("decor", {}))
 	Town.from_save(data.get("town", {}))
 	StoryState.from_save(data.get("story", {}))
 	Quests.from_save(data.get("quests", {}))

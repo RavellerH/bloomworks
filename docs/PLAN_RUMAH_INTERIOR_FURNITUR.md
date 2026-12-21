@@ -87,20 +87,21 @@ Dengan gaya pastel dan chunky kita, **model Blender buatan sendiri** (script sep
 - ⬜ **Ornamen dinding luar:** papan nama (teksnya bisa diedit), lampu dinding, bulan dan bintang bertema penyihir, bak bunga.
 
 ### 3.4 Penempatan furnitur (mode Dekorasi)
-- ⬜ **Grid halus 0,25 m** di dalam tile 4 m. Grid terlihat saat menaruh, seperti di acuan.
-- ⬜ **Rotasi 15° dan 90°**, plus tombol untuk menempel ke dinding.
-- ⬜ **Tiga cara penempatan:**
+- ✅ **Grid halus 0,25 m** di dalam tile 4 m. Grid terlihat saat menaruh, seperti di acuan.
+- ✅ **Rotasi 15° dan 90°** (R / Shift+R). Benda dinding otomatis menghadap keluar dari dinding.
+- ✅ **Tiga cara penempatan:**
   - **di lantai:** meja, kursi, lemari, kasur
   - **di dinding:** lukisan, rak, jam, lampu dinding, jendela palsu
   - **di langit-langit:** lampu gantung, chandelier, tanaman gantung
-- ⬜ **Menumpuk benda:** benda kecil di atas permukaan meja, rak, atau konter (roti, keranjang, buku, pot).
+- ✅ **Menumpuk benda:** benda kecil di atas permukaan meja, rak, atau konter (roti, keranjang, buku, pot).
 - ⬜ **Interaksi furnitur:**
   - duduk di kursi atau sofa (animasi duduk sudah ada)
   - tidur di kasur, untuk lewat ke hari berikutnya + autosave
   - lemari sebagai storage
   - lampu yang bisa dinyalakan dan dimatikan
   - stasiun crafting sebagai furnitur
-- ⬜ Furnitur juga bisa **dicat**, memakai sistem warna yang sama.
+- ✅ Furnitur juga bisa **dicat**, memakai sistem warna yang sama.
+- ✅ **Pindah furnitur:** E mengangkat benda, lalu taruh di mana saja (teleport). Karpet bisa diinjak furnitur lain.
 - Data furnitur disimpan sebagai daftar (bukan slot grid): `{id, posisi, rotasi, warna, induk}`. Induk dipakai untuk benda yang ditumpuk.
 
 ### 3.5 Katalog furnitur awal (± 40 item, dibuat di Blender)
@@ -132,7 +133,7 @@ Gaya modelnya: bevel di setiap sudut, kaki tebal, proporsi sedikit besar, dua sa
 | A | Slider warna + variance ✅ | sedang |
 | B | Motif wallpaper, lantai, dan atap + cat per sisi dinding ✅ | besar |
 | C | Dinding tiga zona (wainscot, chair rail, list) + varian jendela dan pintu ✅ (kecuali bay window dan tinggi rail) | besar |
-| D | Mode Dekorasi: grid halus, lantai/dinding/langit-langit, menumpuk benda | besar |
+| D | Mode Dekorasi: grid halus, lantai/dinding/langit-langit, menumpuk benda ✅ (16 furnitur sementara dibuat di kode) | besar |
 | E | Furnitur batch 1 (15 item inti) di Blender + interaksi duduk dan tidur | besar |
 | F | Atap pintar, dormer, teras, balkon, railing | sangat besar |
 | G | Furnitur batch 2 + lampu interior + ornamen exterior | besar |
