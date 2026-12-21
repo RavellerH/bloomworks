@@ -4,6 +4,9 @@ extends Node3D
 ## market/cafe props, and trees. Spawns one NPC per entry in Town.NPCS.
 
 const NPC := preload("res://scripts/town/npc.gd")
+const TOWNSFOLK := preload("res://scripts/town/townsfolk.gd")
+## Unnamed townsfolk per tier (plaza, Main Street, uptown).
+const CROWD := [10, 5, 3]
 const COBBLE := Color("ddd5e8")
 const MEADOW_LANE := preload("res://scripts/world/meadow_lane.gdshader")
 const FOREST := preload("res://scripts/world/forest_meshes.gd")
@@ -39,6 +42,7 @@ func _ready() -> void:
 	_build_market_clutter()
 	for id in Town.BUILDINGS:
 		_dress_building(id)
+	_build_crowd()
 	for id in Town.NPCS:
 		var npc := NPC.new()
 		npc.id = id
@@ -465,6 +469,55 @@ func _string(a: Vector3, b: Vector3, sag: float, lights: bool) -> void:
 		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		flags.material_override = mat
 		add_child(flags)
+
+
+func _build_crowd() -> void:
+	var tiers: Array = [[], [], []]
+	var f := Town.PLAZA
+	var blocked: Array[Vector3] = [f + Vector3(-10.5, 0, 10.5), f + Vector3(10.5, 0, -10.5)]
+	blocked.append_array(Town.STALLS)
+	for ring in [[4.2, 8], [10.5, 12]]:
+		for i in ring[1]:
+			var a: float = TAU * i / ring[1] + ring[0]
+			var p: Vector3 = f + Vector3(cos(a), 0, sin(a)) * ring[0]
+			if blocked.all(func(q: Vector3) -> bool: return q.distance_to(p) > 2.6):
+				tiers[0].append([p, Vector3(-cos(a + 1.2), 0, -sin(a + 1.2)), "talk" if i % 3 == 0 else "idle"])
+	for i in 4:
+		var a := TAU * i / 4.0 + PI / 4
+		var p := f + Vector3(cos(a), 0, sin(a)) * 6.6
+		var facing := (f - p).normalized()
+		_bench(p, facing)
+		tiers[0].append([p + facing * 0.12, facing, "sit"])
+	for p: Vector3 in Town.STALLS:
+		var to_plaza := (Town.PLAZA - p)
+		to_plaza.y = 0
+		var front := p + to_plaza.normalized() * 1.3
+		tiers[0].append([front, -to_plaza.normalized(), "idle"])
+	for z in [-64.0, -52.0]:
+		tiers[0].append([Vector3(1.2, 0, z), Vector3(0, 0, -1), "idle"])
+	for x in range(-8, 9, 4):
+		for z in [-120.0, -129.0, -136.0]:
+			tiers[1].append([Vector3(x + 0.5 * (int(z) % 3), 3, z), Vector3(1 if x < 0 else -1, 0, 0.3), "talk" if (x + int(z)) % 3 == 0 else "idle"])
+		tiers[2].append([Vector3(x * 1.2, 6, -152.0 - absf(x) * 0.5), Vector3(0, 0, -1), "idle"])
+	tiers[1].append([Vector3(-9, 3, -117.88), Vector3(0, 0, 1), "sit"])
+	tiers[1].append([Vector3(9, 3, -131.88), Vector3(0, 0, 1), "sit"])
+	for id in Town.BUILDINGS:
+		var b: Dictionary = Town.BUILDINGS[id]
+		if b.name == "" and b.size != Vector2i(2, 2):
+			continue
+		var d: Array = Town.door(id)
+		tiers[Town.building_tier(id)].append([d[0] + d[1] * 1.6, -d[1], "idle"])
+	var seed_value := 1
+	for tier in 3:
+		for i in CROWD[tier]:
+			var folk := TOWNSFOLK.new()
+			folk.spots = tiers[tier]
+			folk.seed_value = seed_value * 7919
+			folk.night_owl = seed_value % 4 == 0
+			seed_value += 1
+			var start: Array = tiers[tier][(i * 5) % tiers[tier].size()]
+			folk.position = start[0] + Vector3(0.6, 0, 0.4)
+			add_child(folk)
 
 
 func _build_plaza_strings() -> void:
