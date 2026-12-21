@@ -19,7 +19,25 @@ const KINDS := {
 	"flower": [110.0, 25.0, false, 0.22, false, true],
 	"bush": [170.0, 35.0, true, 0.035, true, false],
 	"rock": [320.0, 50.0, true, 0.0, true, false],
+	"pine": [450.0, 60.0, true, 0.004, true, false],
+	"glowtree": [450.0, 60.0, true, 0.004, true, false],
+	"sakura": [450.0, 60.0, true, 0.004, true, false],
+	"bamboo": [350.0, 50.0, true, 0.006, true, false],
+	"cactus": [300.0, 40.0, true, 0.0, false, false],
+	"deadtree": [350.0, 50.0, true, 0.0, true, false],
+	"reeds": [110.0, 25.0, false, 0.1, true, true],
 }
+## Signature plants per biome: [kind, chance per try, may grow on barren ground].
+const FLORA := {
+	"frost": ["pine", 0.9, true],
+	"grove": ["glowtree", 0.35, false],
+	"bamboo": ["bamboo", 0.6, false],
+	"desert": ["cactus", 0.12, true],
+	"fields": ["sakura", 0.15, false],
+	"marsh": ["deadtree", 0.06, false],
+	"ember": ["deadtree", 0.05, true],
+}
+const GLOW := {"glowtree": 0.3}
 
 var _meshes := {}
 var _clumps := FastNoiseLite.new()
@@ -37,6 +55,13 @@ func _ready() -> void:
 	_meshes.flower = _flower_mesh()
 	_meshes.bush = _bush_mesh()
 	_meshes.rock = _rock_mesh()
+	_meshes.pine = _pine_mesh()
+	_meshes.glowtree = _canopy_tree_mesh(Color("4a3a5a"), 4.2, 7, 1.15)
+	_meshes.sakura = _canopy_tree_mesh(Color("6b4a3a"), 2.8, 8, 1.0)
+	_meshes.bamboo = _bamboo_mesh()
+	_meshes.cactus = _cactus_mesh()
+	_meshes.deadtree = _dead_tree_mesh()
+	_meshes.reeds = _reeds_mesh()
 	var materials := {}
 	for kind in KINDS:
 		var k: Array = KINDS[kind]
@@ -45,6 +70,7 @@ func _ready() -> void:
 		mat.set_shader_parameter("sway", k[3])
 		mat.set_shader_parameter("tint_leaves", k[4])
 		mat.set_shader_parameter("flat_normals", k[5])
+		mat.set_shader_parameter("glow", GLOW.get(kind, 0.0))
 		materials[kind] = mat
 	for cx in range(-REACH, REACH):
 		for cz in range(-REACH, REACH):
@@ -58,7 +84,9 @@ func _ready() -> void:
 func _scatter(cx: int, cz: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(cx, cz)) + SEED
-	var out := {"grass": [], "flower": [], "bush": [], "rock": []}
+	var out := {}
+	for kind in KINDS:
+		out[kind] = []
 	var x0 := cx * CHUNK
 	var z0 := cz * CHUNK
 	for i in 260:
@@ -94,6 +122,33 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 			if not is_nan(y):
 				var g := rng.randf_range(0.85, 1.15)
 				out.bush.append([_xform(rng, p, y - 0.1, rng.randf_range(0.7, 1.4)), Color(g * rng.randf_range(0.9, 1.1), g, g * rng.randf_range(0.85, 1.0))])
+	for i in 70:
+		var p := Vector2(x0 + rng.randf() * CHUNK, z0 + rng.randf() * CHUNK)
+		var biome := Biomes.dominant(p.x, p.y)
+		if biome == "marsh" and rng.randf() < 0.5:
+			var y := _ground(p, 0.5)
+			if not is_nan(y):
+				for j in rng.randi_range(3, 7):
+					var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * 1.6
+					var g := rng.randf_range(0.85, 1.1)
+					out.reeds.append([_xform(rng, q, Island.height(q.x, q.y), rng.randf_range(0.8, 1.3)), Color(g, g, g)])
+		if not FLORA.has(biome) or rng.randf() > FLORA[biome][1]:
+			continue
+		var y := _ground(p, 0.7, FLORA[biome][2])
+		if is_nan(y) or (biome == "frost" and y > 105.0):
+			continue
+		var kind: String = FLORA[biome][0]
+		var tint := Color(1, 1, 1)
+		match kind:
+			"glowtree":
+				tint = [Color("8a5ae0"), Color("6f4fd0"), Color("a86ee8"), Color("5f7fe8")][rng.randi() % 4]
+			"sakura":
+				tint = [Color("ee7fb0"), Color("f396bf"), Color("e06a9e"), Color("f7a8c8")][rng.randi() % 4]
+			"cactus":
+				tint = [Color("ff9cc6"), Color("ffd56b"), Color("ffffff")][rng.randi() % 3]
+			"deadtree":
+				tint = Color(0.55, 0.5, 0.5) if biome == "ember" else Color(1, 1, 1)
+		out[kind].append([_xform(rng, p, y - 0.1, rng.randf_range(0.8, 1.3)), tint])
 	for id in Town.BUILDINGS:
 		var bd: Dictionary = Town.BUILDINGS[id]
 		var rect := Rect2(Vector2(bd.tile) * Town.TILE, Vector2(bd.size) * Town.TILE).grow(0.75)
@@ -139,7 +194,7 @@ func _slope(p: Vector2, y: float) -> float:
 
 
 ## Ground height at `p`, or NAN where nothing should grow.
-func _ground(p: Vector2, max_slope: float) -> float:
+func _ground(p: Vector2, max_slope: float, barren_ok := false) -> float:
 	var r := p.length()
 	if r > 418.0 or r < MEADOW_CLEAR:
 		return NAN
@@ -168,7 +223,7 @@ func _ground(p: Vector2, max_slope: float) -> float:
 		return NAN
 	if Island.data != null:
 		var tex := Island.data.get_control_base_id(Vector3(p.x, y, p.y))
-		if tex == Biomes.Tex.PATH or (max_slope < 9.0 and tex in BARREN):
+		if tex == Biomes.Tex.PATH or (max_slope < 9.0 and not barren_ok and tex in BARREN):
 			return NAN
 	if max_slope < 9.0 and _slope(p, y) > max_slope:
 		return NAN
@@ -284,6 +339,149 @@ func _blob(st: SurfaceTool, centre: Vector3, radius: float, low: Color, rough: f
 		var v := verts[idx]
 		var p := v * radius * (1.0 + _blobs.get_noise_3dv(v * 2.0 + centre * 3.0) * rough) * squash
 		st.set_color(low if high.r < 0.0 else low.lerp(high, clampf(v.y * 0.5 + 0.5, 0.0, 1.0)))
-		if high.r < 0.0:
-			st.set_normal(v)
+		st.set_normal(v)
 		st.add_vertex(centre + p)
+
+
+## A triangle wound so its front faces along `n` (Godot draws clockwise faces as front).
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		var t := b
+		b = c
+		c = t
+		var tc := cb
+		cb = cc
+		cc = tc
+	st.set_normal(n)
+	st.set_color(ca)
+	st.add_vertex(a)
+	st.set_color(cb)
+	st.add_vertex(b)
+	st.set_color(cc)
+	st.add_vertex(c)
+
+
+## A tapered tube from `a` to `b`, coloured c0 at the base to c1 at the top. A radius of 0 at
+## the top makes a cone.
+func _tube(st: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float, c0: Color, c1: Color, sides := 6) -> void:
+	var axis := (b - a).normalized()
+	var u := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.FORWARD).normalized()
+	var v := axis.cross(u)
+	for i in sides:
+		var a0 := TAU * i / sides
+		var a1 := TAU * (i + 1) / sides
+		var d0 := u * cos(a0) + v * sin(a0)
+		var d1 := u * cos(a1) + v * sin(a1)
+		var n := (d0 + d1).normalized()
+		_tri(st, a + d0 * r0, a + d1 * r0, b + d1 * r1, n, c0, c0, c1)
+		_tri(st, a + d0 * r0, b + d1 * r1, b + d0 * r1, n, c0, c1, c1)
+
+
+func _pine_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tube(st, Vector3.ZERO, Vector3(0, 1.4, 0), 0.2, 0.12, Color("5a3d2e"), Color("6b4a3a"))
+	var tiers := [[1.0, 1.7, 1.7], [2.1, 1.35, 1.5], [3.0, 1.0, 1.3], [3.8, 0.65, 1.1]]
+	for t in tiers:
+		var base := Vector3(0, t[0], 0)
+		var top := base + Vector3(0, t[2], 0)
+		_tube(st, base, top, t[1], 0.0, Color("2f6b4a"), Color("e8f0ff"), 9)
+		_tube(st, base + Vector3(0, -0.01, 0), base + Vector3(0, 0.0, 0), 0.0, t[1], Color("24563b"), Color("24563b"), 9)
+	return st.commit()
+
+
+## Trunk with a few limbs under a cloud of blossom; the blossom takes the instance colour.
+func _canopy_tree_mesh(bark: Color, height: float, puffs: int, size: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = puffs * 13
+	var top := Vector3(0.25, height, 0.1)
+	_tube(st, Vector3.ZERO, top, 0.3 * size, 0.14 * size, bark, bark.lightened(0.15))
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.4
+		_tube(st, top * 0.8, top + Vector3(cos(a) * 1.2, 0.7, sin(a) * 1.2) * size, 0.11 * size, 0.05 * size, bark, bark.lightened(0.15), 5)
+	for i in puffs:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(0.3, 1.5) * size
+		_blob(st, top + Vector3(cos(a) * d, rng.randf_range(0.3, 1.2), sin(a) * d), rng.randf_range(0.8, 1.25) * size, Color(1, 1, 1, 0), 0.25, Color(-1, 0, 0), Vector3.ONE, Vector2i(7, 4))
+	return st.commit()
+
+
+func _bamboo_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 7:
+		var a := rng.randf() * TAU
+		var base := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.7)
+		var h := rng.randf_range(5.0, 8.5)
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.3, 0.9)
+		var segs := int(h / 1.1)
+		for k in segs:
+			var p0 := base + lean * (float(k) / segs) + Vector3(0, h * k / segs, 0)
+			var p1 := base + lean * (float(k + 1) / segs) + Vector3(0, h * (k + 1) / segs - 0.06, 0)
+			_tube(st, p0, p1, 0.12, 0.11, Color("4f8a2e"), Color("7fb043"), 6)
+		var tip := base + lean + Vector3(0, h, 0)
+		for j in 5:
+			var b := rng.randf() * TAU
+			var leaf_at := tip - Vector3(0, rng.randf_range(0.0, 2.2), 0)
+			_blade(st, leaf_at, Vector3(cos(b), -0.3, sin(b)) * 2.2, 0.35, 0.14, Color("3f7a2e"), Color("7fb24a"))
+	return st.commit()
+
+
+func _cactus_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var green := Color("5f9a4f")
+	var light := Color("7fb865")
+	_tube(st, Vector3.ZERO, Vector3(0, 3.0, 0), 0.34, 0.3, green, light, 8)
+	_blob(st, Vector3(0, 3.0, 0), 0.3, light, 0.0, Color(-1, 0, 0), Vector3(1, 0.7, 1), Vector2i(8, 4))
+	for arm in [[Vector3(1, 0, 0), 1.3, 2.2], [Vector3(-0.6, 0, 0.8), 1.7, 2.6]]:
+		var dir: Vector3 = arm[0]
+		var rise: float = arm[2] - arm[1]
+		var start := Vector3(0, arm[1], 0)
+		var elbow := start + dir * 0.75
+		_tube(st, start, elbow, 0.2, 0.2, green, green, 7)
+		_tube(st, elbow, elbow + Vector3(0, rise, 0), 0.2, 0.18, green, light, 7)
+		_blob(st, elbow + Vector3(0, rise, 0), 0.18, light, 0.0, Color(-1, 0, 0), Vector3(1, 0.7, 1), Vector2i(7, 3))
+	_blob(st, Vector3(0.08, 3.2, 0), 0.12, Color(1, 1, 1, 0), 0.2, Color(-1, 0, 0), Vector3.ONE, Vector2i(6, 3))
+	return st.commit()
+
+
+func _dead_tree_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bark := Color("6a5a4e")
+	var pale := Color("8a7a6c")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var top := Vector3(0.3, 3.4, -0.2)
+	_tube(st, Vector3.ZERO, top, 0.28, 0.12, bark, pale)
+	for i in 4:
+		var a := TAU * i / 4.0 + rng.randf_range(-0.4, 0.4)
+		var from := Vector3(0, 0, 0).lerp(top, rng.randf_range(0.5, 0.95))
+		var to := from + Vector3(cos(a) * 1.4, rng.randf_range(0.5, 1.3), sin(a) * 1.4)
+		_tube(st, from, to, 0.09, 0.03, bark, pale, 5)
+		var twig := to + Vector3(cos(a + 0.8) * 0.6, 0.5, sin(a + 0.8) * 0.6)
+		_tube(st, to, twig, 0.03, 0.01, pale, pale, 4)
+	return st.commit()
+
+
+func _reeds_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+	for i in 9:
+		var a := rng.randf() * TAU
+		var dir := Vector3(cos(a), 0, sin(a))
+		_blade(st, dir * rng.randf_range(0.0, 0.2), dir * rng.randf_range(0.05, 0.25), rng.randf_range(1.1, 1.8), 0.035, Color("6d7f45"), Color("c9c07a"))
+	for i in 3:
+		var a := TAU * i / 3.0
+		var at := Vector3(cos(a), 0, sin(a)) * 0.12
+		_blade(st, at, Vector3.ZERO, 1.5, 0.012, Color("6d7f45"), Color("8a9a55"))
+		_blob(st, at + Vector3(0, 1.55, 0), 0.06, Color("6a4a32"), 0.0, Color(-1, 0, 0), Vector3(1, 2.4, 1), Vector2i(5, 3))
+	return st.commit()

@@ -27,7 +27,7 @@ const BAKED := "res://terrain/terrain.tscn"
 const BAKED_DATA := "res://terrain/data"
 const TREE_COUNT := 900
 ## Chance a tree survives in each biome ("" = open countryside).
-const TREE_CHANCE := {"": 0.45, "elder": 1.0, "grove": 1.0, "bamboo": 0.9, "marsh": 0.5, "fields": 0.3, "coast": 0.35, "ruins": 0.3, "lake": 0.4}
+const TREE_CHANCE := {"": 0.45, "elder": 1.0, "grove": 0.15, "bamboo": 0.1, "marsh": 0.15, "fields": 0.15, "coast": 0.35, "ruins": 0.3, "lake": 0.4}
 const TREE_SEED := 21
 const FOREST := preload("res://scripts/world/forest_meshes.gd")
 

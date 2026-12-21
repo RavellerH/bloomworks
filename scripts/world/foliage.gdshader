@@ -6,6 +6,7 @@ render_mode diffuse_burley, cull_disabled;
 uniform float sway = 0.12;
 uniform bool tint_leaves = true;
 uniform bool flat_normals = false;
+uniform float glow = 0.0;
 
 varying vec3 tint;
 varying float petal;
@@ -29,4 +30,5 @@ void fragment() {
 	ALBEDO = mix(leaf, tint, step(0.5, petal));
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
+	EMISSION = tint * glow * step(0.5, petal);
 }
