@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // R = how much accent, G = shading. Walls and floors project in world space so the pattern runs
 // on across neighbouring pieces; roofs (mode 1) follow their own slope; mode 2 uses the mesh UVs
 // (smart roofs: u along the ridge, v down the slope, both in metres).
+// Mode 0 also weathers upright faces near the ground; mode 3 is mode 0 without weathering.
 uniform sampler2D mask : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 base_color : source_color;
 uniform vec3 accent_color : source_color;

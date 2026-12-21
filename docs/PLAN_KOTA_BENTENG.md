@@ -12,9 +12,9 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
    naik mengitari Tier 1–2; menara bulat beratap kerucut biru di sudut; banner biru berlambang
    bulan-bunga.
 2. ✅ Gerbang utama: lengkung batu, pintu kayu berpaku besi (terbuka), lentera, jalan batu masuk.
-3. ⬜ Citadel penyihir di puncak (Uptown): aula batu, menara runcing atap biru, kristal bercahaya di
+3. ✅ Citadel penyihir di puncak (Uptown): aula batu, menara runcing atap biru, kristal bercahaya di
    ujungnya. Observatorium jadi kubah kaca dengan teleskop.
-4. ⬜ Tangga besar lurus antar tier (seperti concept), dinding penahan tinggi bertanaman.
+4. ✅ Tangga besar lurus antar tier (seperti concept), dinding penahan tinggi bertanaman.
 5. ⬜ Air mancur plaza dengan kristal bercahaya di tengah.
 6. ⬜ Sungai kecil di luar tembok barat daya: air terjun kecil, rumah kincir air, jembatan batu
    lengkung di jalan masuk.
@@ -23,7 +23,7 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
 
 9. ⬜ Suasana jalan (concept dalam kota):
    - Jalan cobblestone hangat dari plaza naik ke tangga utama, citadel + kubah kaca terlihat di ujung.
-   - Jembatan kayu melengkung di atas tangga, menghubungkan dua sisi tier.
+   - ✅ Jembatan kayu melengkung di atas tangga Tier 1→2 (bisa diinjak), bunting, lentera.
    - Tiang lampu besi ganda + banner biru bintang emas di tiang dan dinding.
    - Papan toko gantung berikon (botol ramuan, roti, topi…), papan kapur A-frame di depan toko.
    - Rak ramuan berkilau di kios, tong, pot kayu berbunga, gerobak kayu.

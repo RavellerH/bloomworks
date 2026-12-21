@@ -531,24 +531,9 @@ func _skin(mi: MeshInstance3D, motif: String, base: Color, accent: String) -> Me
 	return mi
 
 
-func _ramp(start: Vector3, end: Vector3, width: float) -> void:
-	var mid := (start + end) * 0.5
-	var length := start.distance_to(end)
-	var ramp := Node3D.new()
-	ramp.position = mid
-	ramp.rotation.y = atan2((end - start).x, (end - start).z)
-	ramp.rotation.x = -atan2(end.y - start.y, Vector2(end.x - start.x, end.z - start.z).length())
-	add_child(ramp)
-	ramp.add_child(_skin(Palette.box(Vector3(width, 0.35, length + 0.6), Color("d9c8b0")), "cobble", Color("d9c8b0"), "a8906f"))
-	# Side rails.
-	for side in [-width * 0.5 + 0.2, width * 0.5 - 0.2]:
-		ramp.add_child(_skin(Palette.box(Vector3(0.3, 0.8, length), Color("d9b48f"), Vector3(side, 0.45, 0)), "brick", Color("d9b48f"), "f4e6dc"))
-
-
 func _build_ramps() -> void:
-	# Main route ramps (Tier 0->1->2).
-	_ramp(Vector3(0, 0.0, -104), Vector3(0, 3.0, -116), 6.0)
-	_ramp(Vector3(0, 3.0, -142), Vector3(0, 6.0, -154), 6.0)
+	# The main route climbs by TownCitadel's grand stairs.
+	add_child(TownCitadel.new())
 	# Side stairs, following the stair lanes cut into the ground.
 	_steps(Vector3(-9, 0, -105), Vector3(-9, 3, -111), 8, 2.4)
 	_steps(Vector3(9, 3, -143), Vector3(9, 6, -149), 8, 2.4)

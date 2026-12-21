@@ -43,7 +43,7 @@ const BUILDINGS := {
 	"gate_e": {"name": "", "tile": Vector2i(1, -15), "size": Vector2i(1, 1), "door": "W", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
 	"books": {"name": "Quill & Candle", "tile": Vector2i(-5, -32), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 1, "roof": "roof_auto"},
 	"lab": {"name": "Copper Kettle Lab", "tile": Vector2i(3, -32), "size": Vector2i(2, 2), "door": "W", "material": "brick", "storeys": 2, "tier": 1, "chimney": true},
-	"observatory": {"name": "", "tile": Vector2i(-3, -41), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
+	"observatory": {"name": "", "tile": Vector2i(-3, -41), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_flat"},
 	"tower_e": {"name": "", "tile": Vector2i(2, -41), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
 }
 
