@@ -30,5 +30,5 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
    - Tanaman rambat dan bunga di dinding penahan, kotak bunga di balkon, bunting di atas jalan.
 
 ## Sekaligus: bangunan menyatu dengan tanah
-- ⬜ Gradasi kotor/lumut di bawah dinding + contact shadow/SSAO.
+- ✅ Gradasi kotor/lumut di bawah dinding (shader motif + peta tinggi tanah global) + SSAO lebih lebar, shadow bias lebih rendah.
 - ⬜ Semak, bunga dan pakis otomatis di kaki bangunan (di tanah, bukan di plaza/pabrik).

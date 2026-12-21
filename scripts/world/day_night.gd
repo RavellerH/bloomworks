@@ -35,10 +35,11 @@ func _ready() -> void:
 	env.glow_intensity = 0.42
 	env.glow_bloom = 0.03
 	env.ssao_enabled = true
-	env.ssao_radius = 1.15
-	env.ssao_intensity = 2.0
-	env.ssao_power = 1.6
-	env.ssao_light_affect = 0.25
+	env.ssao_radius = 2.2
+	env.ssao_intensity = 2.4
+	env.ssao_power = 1.5
+	env.ssao_detail = 0.6
+	env.ssao_light_affect = 0.35
 	env.fog_enabled = true
 	env.fog_density = 0.0011
 	env.fog_sky_affect = 0.12
@@ -53,7 +54,8 @@ func _ready() -> void:
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 115.0
 	_sun.directional_shadow_fade_start = 0.75
-	_sun.shadow_bias = 0.085
+	_sun.shadow_bias = 0.04
+	_sun.shadow_normal_bias = 1.2
 	_sun.light_angular_distance = 0.4
 	add_child(_sun)
 

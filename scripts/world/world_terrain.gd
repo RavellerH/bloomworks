@@ -53,6 +53,19 @@ func _ready() -> void:
 	add_child(sea)
 	_plant_forest()
 	_plant_meadow_edges()
+	_publish_ground()
+
+
+## A coarse height map of the island for shaders (walls darken and green where they meet the ground).
+func _publish_ground() -> void:
+	var n := 256
+	var span := float(Island.SIZE)
+	var img := Image.create(n, n, false, Image.FORMAT_RF)
+	for z in n:
+		for x in n:
+			img.set_pixel(x, z, Color(Island.height((x + 0.5) / n * span - span / 2.0, (z + 0.5) / n * span - span / 2.0), 0, 0))
+	RenderingServer.global_shader_parameter_set("ground_height", ImageTexture.create_from_image(img))
+	RenderingServer.global_shader_parameter_set("ground_rect", Vector4(-span / 2.0, -span / 2.0, span, span))
 
 
 ## Saves the terrain as res://terrain/: region data plus a scene holding the configured node.
