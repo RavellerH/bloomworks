@@ -11,13 +11,14 @@ const STACK_GRID := 0.125
 ## mount: what it attaches to. size: its box (floor items stand on their base, wall items stick
 ## out along +Z, ceiling items hang down). top: small things may sit on it. small: may sit on a top.
 ## floorlike: anything may stand on it without being tied to it (rugs).
+## use: what E does with it (sit, sleep); seat: where her hips go, in the item's own space.
 const ITEMS := {
 	"table": {"name": "Wooden Table", "mount": "floor", "size": Vector3(1.5, 0.78, 0.9), "top": true},
-	"chair": {"name": "Cushioned Chair", "mount": "floor", "size": Vector3(0.5, 0.98, 0.5)},
-	"stool": {"name": "Round Stool", "mount": "floor", "size": Vector3(0.42, 0.5, 0.42), "top": true},
+	"chair": {"name": "Cushioned Chair", "mount": "floor", "size": Vector3(0.5, 0.98, 0.5), "use": "sit", "seat": Vector3(0, 0.62, 0.02)},
+	"stool": {"name": "Round Stool", "mount": "floor", "size": Vector3(0.42, 0.5, 0.42), "top": true, "use": "sit", "seat": Vector3(0, 0.62, 0)},
 	"counter": {"name": "Kitchen Counter", "mount": "floor", "size": Vector3(1.0, 0.9, 0.6), "top": true},
 	"bookshelf": {"name": "Bookshelf", "mount": "floor", "size": Vector3(1.0, 1.9, 0.4), "top": true},
-	"bed": {"name": "Cozy Bed", "mount": "floor", "size": Vector3(1.1, 0.95, 2.1)},
+	"bed": {"name": "Cozy Bed", "mount": "floor", "size": Vector3(1.1, 0.95, 2.1), "use": "sleep", "seat": Vector3(0, 0.66, 0.1)},
 	"rug": {"name": "Round Rug", "mount": "floor", "size": Vector3(2.0, 0.03, 2.0), "floorlike": true},
 	"plant": {"name": "Potted Plant", "mount": "floor", "size": Vector3(0.34, 0.62, 0.34), "small": true},
 	"books": {"name": "Book Stack", "mount": "floor", "size": Vector3(0.3, 0.2, 0.22), "small": true},

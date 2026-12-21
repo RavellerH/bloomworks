@@ -134,6 +134,6 @@ Gaya modelnya: bevel di setiap sudut, kaki tebal, proporsi sedikit besar, dua sa
 | B | Motif wallpaper, lantai, dan atap + cat per sisi dinding ✅ | besar |
 | C | Dinding tiga zona (wainscot, chair rail, list) + varian jendela dan pintu ✅ (kecuali bay window dan tinggi rail) | besar |
 | D | Mode Dekorasi: grid halus, lantai/dinding/langit-langit, menumpuk benda ✅ (16 furnitur sementara dibuat di kode) | besar |
-| E | Furnitur batch 1 (15 item inti) di Blender + interaksi duduk dan tidur | besar |
+| E | Furnitur batch 1 (15 item inti) di Blender + interaksi duduk dan tidur ✅ (16 model, `tools/blender/make_furniture.py`; tidur memakai pose sementara) | besar |
 | F | Atap pintar, dormer, teras, balkon, railing | sangat besar |
 | G | Furnitur batch 2 + lampu interior + ornamen exterior | besar |

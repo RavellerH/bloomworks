@@ -55,6 +55,9 @@ var first_person := false
 var flying := false
 var outfit_index := 0
 var controls_locked := false
+## Sitting on a chair or lying in bed ("sit" / "sleep"); she stays put until she moves.
+var resting := ""
+var _rest_seat := Vector3.ZERO  # where her hips go, in model space
 
 var _yaw: Node3D
 var _pitch: Node3D
@@ -280,6 +283,36 @@ func set_flying(on: bool) -> void:
 		velocity.y = BROOM_LIFT
 
 
+## Settle onto furniture at `at` (its floor point) facing `yaw`, hips at `hips` (world).
+func rest(kind: String, at: Vector3, yaw: float, hips: Vector3) -> void:
+	set_flying(false)
+	resting = kind
+	velocity = Vector3.ZERO
+	global_position = at
+	_model.rotation = Vector3(0, yaw, 0)
+	_body.rotation.y = PI
+	_rest_seat = _model.to_local(hips)
+	_rider_pose.mounted = kind == "sit"
+	if kind == "sit":
+		_anim.play(&"ual/Sitting_Idle", 0.25)
+	else:
+		_anim.play(&"ual/Death01", 0.0)
+		_anim.seek(_anim.current_animation_length, true)
+		_anim.pause()
+
+
+func stand_up() -> void:
+	if resting == "":
+		return
+	var step := -_model.global_basis.z * (1.3 if resting == "sleep" else 0.75)
+	if resting == "sleep":
+		step = _model.global_basis.x * 1.0
+	resting = ""
+	_rider_pose.mounted = false
+	global_position += step + Vector3(0, 0.1, 0)
+	_anim.play(&"ual/Idle", 0.2)
+
+
 func map_forward() -> Vector3:
 	return -(_yaw.global_basis.z if first_person else _model.global_basis.z)
 
@@ -290,6 +323,9 @@ func _update_rider(delta: float) -> void:
 		var hip := _skeleton.transform * _skeleton.get_bone_global_pose(_hips).origin
 		var seat := BROOM_SEAT + Vector3(0.09, 0.13, 0)
 		body_position = (seat - _body.basis * hip).limit_length(0.48)
+	elif resting != "" and _hips >= 0:
+		var hip := _skeleton.transform * _skeleton.get_bone_global_pose(_hips).origin
+		body_position = _rest_seat - _body.basis * hip
 	_body.position = _body.position.lerp(body_position, 1.0 - exp(-14.0 * delta))
 	if not first_person:
 		_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
@@ -364,6 +400,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO if controls_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if resting != "":
+		if not controls_locked and (input.length() > 0.1 or Input.is_action_just_pressed("jump")):
+			stand_up()
+		else:
+			_update_rider(delta)
+			return
 	var dir := (_yaw.global_basis * Vector3(input.x, 0, input.y))
 	dir.y = 0
 	dir = dir.normalized()

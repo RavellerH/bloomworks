@@ -9,6 +9,8 @@ signal tool_changed(tool: String)
 signal talk_requested(npc: Node3D)
 signal board_requested
 signal recipe_requested(cell: Vector2i)
+## E on a chair or bed: sit down or sleep.
+signal use_requested(id: int)
 ## The witch casts a spell at `point`: building, dismantling and gathering are crafted by magic;
 ## `attack` is a bare-handed cast with no tool out.
 signal cast(point: Vector3, attack: bool)
@@ -361,6 +363,10 @@ func _interact() -> void:
 		return
 	if aimed_object.begins_with("decor|"):
 		var id := aimed_object.trim_prefix("decor|").to_int()
+		if Decor.ITEMS[Decor.items[id].type].has("use") and not Input.is_key_pressed(KEY_SHIFT):
+			if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+				use_requested.emit(id)
+			return
 		if not Decor.children_of(id).is_empty():
 			say("Take the things off it first")
 			return
@@ -515,6 +521,9 @@ func _aim_hint() -> String:
 		return "E  Read the request board"
 	if aimed_object.begins_with("decor|"):
 		var it: Dictionary = Decor.items.get(aimed_object.trim_prefix("decor|").to_int(), {})
+		var use: String = Decor.ITEMS.get(it.get("type", ""), {}).get("use", "")
+		if use != "":
+			return "E  %s   ·   Shift+E  Pick up to move   ·   RMB  Remove" % ("Sit" if use == "sit" else "Sleep until morning")
 		return "%s   ·   E  Pick up to move   ·   RMB  Remove" % name_of(it.get("type", "chair"))
 	if aimed_object.begins_with("piece|"):
 		var key := aimed_object.trim_prefix("piece|")

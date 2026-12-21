@@ -97,6 +97,7 @@ func _ready() -> void:
 		else:
 			dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
 	build.board_requested.connect(quest_ui.open)
+	build.use_requested.connect(_use_decor)
 	Factory.storage_changed.connect(_on_storage_changed)
 	_update_story_flags()
 
@@ -233,6 +234,38 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		build.say("%s%s" % [Town.clock_text(), " · clock frozen" if Town.debug_clock_frozen else ""])
 		get_viewport().set_input_as_handled()
+
+
+## Sit on a chair, or lie down in bed and sleep through to 6:00 the next morning (with a save).
+func _use_decor(id: int) -> void:
+	var it: Dictionary = Decor.items[id]
+	var def: Dictionary = Decor.ITEMS[it.type]
+	var turn := Basis(Vector3.UP, it.yaw)
+	player.rest(def.use, it.pos, it.yaw + PI, it.pos + turn * def.seat)
+	if def.use != "sleep":
+		return
+	player.controls_locked = true
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	var veil := ColorRect.new()
+	veil.color = Color(0.08, 0.06, 0.16, 0.0)
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(veil)
+	add_child(layer)
+	var tw := create_tween()
+	tw.tween_property(veil, "color:a", 1.0, 1.2)
+	tw.tween_callback(func():
+		Town.minutes = Town.day() * 1440.0 + 6.0 * 60.0
+		if _autosave_on and playing:
+			save_game("Slept well · saved"))
+	tw.tween_interval(0.8)
+	tw.tween_property(veil, "color:a", 0.0, 1.2)
+	tw.tween_callback(func():
+		layer.queue_free()
+		player.controls_locked = false
+		player.stand_up()
+		build.say("Good morning! Day %d" % Town.day()))
 
 
 func save_game(note := "Saved") -> void:
