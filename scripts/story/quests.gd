@@ -3,7 +3,7 @@ extends Node
 ## Pure data/state: the UI lives in scripts/ui/quest_ui.gd, markers in npc.gd.
 ##
 ## Rule from the design docs: build/customization is free, so quest requirements are always
-## crafted goods or gathered materials paid from the factory stash (Factory.pay).
+## crafted goods or gathered materials paid from the witch's bag (Factory.spend), Creative or not.
 
 signal changed
 
@@ -108,7 +108,7 @@ func is_active(id: String) -> bool:
 
 
 func can_deliver(id: String) -> bool:
-	return is_active(id) and Factory.can_pay(QUESTS[id].need)
+	return is_active(id) and Factory.bag_missing(QUESTS[id].need).is_empty()
 
 
 ## Auto-accept main quests whose prerequisite flags are set.
@@ -131,12 +131,12 @@ func accept(id: String) -> bool:
 	return true
 
 
-## Hands a quest in: pays its requirement from the stash, sets flags, grants friendship.
+## Hands a quest in: pays its requirement from the bag, sets flags, grants friendship.
 func deliver(id: String) -> bool:
 	if not can_deliver(id):
 		return false
 	var q: Dictionary = QUESTS[id]
-	Factory.pay(q.need)
+	Factory.spend(q.need)
 	delivered[id] = delivered.get(id, 0) + 1
 	if not is_repeatable(id):
 		accepted.erase(id)

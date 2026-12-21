@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Quest board and journal (J, or interact with the guild request board).
-## Lists active contracts with live stash progress and lets you accept board requests.
+## Lists active contracts with live bag progress and lets you accept board requests.
 
 const INK := Color("5a3d5c")
 const OK_COLOR := Color("3f7a4a")

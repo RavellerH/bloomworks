@@ -11,6 +11,7 @@ const MINIMAP_UI := preload("res://scripts/ui/minimap_ui.gd")
 const WORLD_MAP := preload("res://scripts/ui/world_map.gd")
 const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
 const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
+const CHEST_PANEL := preload("res://scripts/ui/chest_panel.gd")
 const RESOURCE_PATCH := preload("res://scripts/world/resource_patch.gd")
 const OLD_SAVE_PATH := "user://bloomworks_save.json"  # single save from before slots; becomes slot 1
 const SAVE_DIR := "user://saves/"
@@ -90,6 +91,10 @@ func _ready() -> void:
 	picker.name = "RecipePicker"
 	add_child(picker)
 	build.recipe_requested.connect(picker.open_for)
+	var chest_panel := CHEST_PANEL.new()
+	chest_panel.name = "ChestPanel"
+	add_child(chest_panel)
+	build.storage_requested.connect(chest_panel.open_for)
 	build.talk_requested.connect(func(npc: Node3D):
 		npc.listen(player.global_position)
 		var quest_id: String = Quests.deliverable_for(npc.id)
@@ -219,6 +224,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		save_game()
 	elif event.is_action_pressed("quick_load"):
 		load_game()
+	elif event.is_action_pressed("toggle_creative"):
+		Factory.creative = not Factory.creative
+		build.say("Creative mode: building is free" if Factory.creative else "Survival: building costs items from your bag")
+		Factory.storage_changed.emit(Factory.totals)
 	elif OS.is_debug_build():
 		if event.is_action_pressed("debug_time_preset"):
 			var current := Town.hour()
@@ -379,7 +388,7 @@ func _on_storage_changed(_totals: Dictionary) -> void:
 
 
 func _update_story_flags() -> void:
-	if Factory.totals.get("moon_potion", 0) > 0:
+	if Factory.stored("moon_potion") > 0:
 		StoryState.set_flag("first_potion_brewed")
 
 
@@ -438,10 +447,11 @@ func _process(delta: float) -> void:
 	if build.aimed_object.begins_with("cell|") and Factory.machines.has(build.aimed_cell):
 		var c: Vector2i = build.aimed_cell
 		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
-	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s\nStash:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nP paint · V view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load" % [
+	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s   Mode: %s\nBag:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nP paint · V view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load" % [
 		_story_objective(),
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",
+		"Creative (F8)" if Factory.creative else "Survival (F8)",
 		stored if stored != "" else " (empty)",
 		looking,
 		build.message,

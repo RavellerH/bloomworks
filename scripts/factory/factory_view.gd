@@ -392,10 +392,9 @@ static func status_line(cell: Vector2i) -> String:
 		return "Waiting for input"
 	if def.has("speed"):
 		return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
-	if def.get("category", "") == "storage":
-		if def.has("accepts_kind"):
-			return "Stores %ss in your stash" % def.accepts_kind
-		return "Sends everything to your stash"
+	if def.has("capacity"):
+		var out := "everything" if m.out_filter == Factory.FILTER_ANY else filter_name(m.out_filter).to_lower()
+		return "Holds %d/%d · sends out %s" % [Factory.held(cell), int(def.capacity), out]
 	return ""
 
 
@@ -433,8 +432,8 @@ static func recipe_line(cell: Vector2i) -> String:
 		return "Moves one item at a time the way it faces (speed %.1f)" % float(def.speed)
 	if def.get("category", "") == "storage":
 		if def.has("accepts_kind"):
-			return "Takes: %ss only" % def.accepts_kind
-		return "Takes: anything"
+			return "E: open · takes %ss only" % def.accepts_kind
+		return "E: open · takes anything"
 	return ""
 
 

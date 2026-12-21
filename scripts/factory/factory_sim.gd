@@ -154,10 +154,10 @@ const MACHINES := {
 	"transmutation_mirror": {"name": "Transmutation Mirror", "category": "processing", "role": "processor", "cost": {"glass_lens": 2, "moon_glass": 4, "moon_dew": 3}, "color": Color("cfd6ff"), "collider": 1.7, "label_y": 2.0},
 	"enchanting_altar": {"name": "Enchanting Altar", "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0},
 	# --- storage ---
-	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "collider": 1.25},
-	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "collider": 1.4},
-	"rain_barrel": {"name": "Rain Barrel", "category": "storage", "cost": {"wood": 8, "stone": 4, "moonpetal": 4}, "accepts_kind": "liquid", "color": Color("8fd3ff"), "collider": 1.25, "label_y": 1.6},
-	"cistern": {"name": "Cistern", "category": "storage", "cost": {"stone": 12, "clay_brick": 4, "moon_glass": 1}, "accepts_kind": "liquid", "color": Color("bfe9ff"), "collider": 1.55, "label_y": 1.95},
+	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "capacity": 100, "collider": 1.25},
+	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "capacity": 300, "collider": 1.4},
+	"rain_barrel": {"name": "Rain Barrel", "category": "storage", "cost": {"wood": 8, "stone": 4, "moonpetal": 4}, "accepts_kind": "liquid", "color": Color("8fd3ff"), "capacity": 100, "collider": 1.25, "label_y": 1.6},
+	"cistern": {"name": "Cistern", "category": "storage", "cost": {"stone": 12, "clay_brick": 4, "moon_glass": 1}, "accepts_kind": "liquid", "color": Color("bfe9ff"), "capacity": 300, "collider": 1.55, "label_y": 1.95},
 }
 
 ## A new game starts with enough for a gatherer, a few ribbons and a first little room.
@@ -166,12 +166,17 @@ const FILTER_ANY := "any"
 const FILTER_NONE := "none"
 const FILTER_OVERFLOW := "overflow"
 
+## A chest hands one item to the machine it faces this often (seconds).
+const UNLOAD_TIME := 0.5
+
 const STARTING_ITEMS := {"moonpetal": 12, "wood": 24, "stone": 16}
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 var machines: Dictionary = {}   # Vector2i -> Dictionary
 var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal beds, springs...)
-var totals: Dictionary = {}     # item id -> count in the witch's stash (chests + hand-gathered)
+var totals: Dictionary = {}     # item id -> count in the witch's bag (hand-gathered, taken from chests)
+## Creative (the default): building is free and dismantling refunds nothing.
+var creative := true
 var _machine_recipes: Dictionary = {}  # machine type -> Array[String] of recipe ids
 
 
@@ -251,6 +256,9 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 	}
 	if MACHINES[type].has("sorts"):
 		machines[cell]["filters"] = [FILTER_ANY, FILTER_ANY, FILTER_ANY]
+	if MACHINES[type].has("capacity"):
+		machines[cell]["contents"] = {}
+		machines[cell]["out_filter"] = FILTER_ANY
 	machine_added.emit(cell)
 	return true
 
@@ -265,6 +273,89 @@ func set_filter(cell: Vector2i, branch: int, value: String) -> bool:
 	return true
 
 
+## How many of `id` the bag and every chest hold together.
+func stored(id: String) -> int:
+	var n := int(totals.get(id, 0))
+	for cell in machines:
+		n += int(machines[cell].get("contents", {}).get(id, 0))
+	return n
+
+
+func held(cell: Vector2i) -> int:
+	var n := 0
+	var contents: Dictionary = machines[cell].get("contents", {})
+	for id in contents:
+		n += int(contents[id])
+	return n
+
+
+## Room for `count` more of `item` in a chest (fewer when it's nearly full); 0 when it can't take it.
+func room_for(cell: Vector2i, item: String, count := 1) -> int:
+	if not machines.has(cell) or not machines[cell].has("contents"):
+		return 0
+	var def: Dictionary = MACHINES[machines[cell].type]
+	if def.has("accepts_kind") and (not ITEMS.has(item) or ITEMS[item].get("kind", "") != def.accepts_kind):
+		return 0
+	return mini(count, int(def.capacity) - held(cell))
+
+
+## Moves up to `count` of `id` from a chest into the bag. Returns how many moved.
+func take(cell: Vector2i, id: String, count: int) -> int:
+	if not machines.has(cell):
+		return 0
+	var contents: Dictionary = machines[cell].get("contents", {})
+	var n := mini(count, int(contents.get(id, 0)))
+	if n <= 0:
+		return 0
+	_store(cell, id, -n)
+	add_items(id, n)
+	return n
+
+
+## Moves up to `count` of `id` from the bag into a chest. Returns how many moved.
+func put(cell: Vector2i, id: String, count: int) -> int:
+	var n := mini(room_for(cell, id, count), int(totals.get(id, 0)))
+	if n <= 0:
+		return 0
+	_store(cell, id, n)
+	add_items(id, -n)
+	return n
+
+
+## What a chest sends out the side it faces: everything (any), nothing (none) or one item id.
+func set_out_filter(cell: Vector2i, value: String) -> bool:
+	if not machines.has(cell) or not machines[cell].has("out_filter"):
+		return false
+	if value not in [FILTER_ANY, FILTER_NONE] and not ITEMS.has(value):
+		return false
+	machines[cell].out_filter = value
+	return true
+
+
+func _store(cell: Vector2i, id: String, n: int) -> void:
+	var contents: Dictionary = machines[cell].contents
+	var left := int(contents.get(id, 0)) + n
+	if left > 0:
+		contents[id] = left
+	else:
+		contents.erase(id)
+	storage_changed.emit(totals)
+
+
+func _unload(cell: Vector2i, m: Dictionary, delta: float) -> void:
+	if m.out_filter == FILTER_NONE or m.contents.is_empty():
+		return
+	m.timer = float(m.timer) + delta
+	if m.timer < UNLOAD_TIME:
+		return
+	m.timer = 0.0
+	var ids: Array = m.contents.keys() if m.out_filter == FILTER_ANY else ([m.out_filter] if m.contents.has(m.out_filter) else [])
+	for id in ids:
+		if _push(cell, id):
+			_store(cell, id, -1)
+			return
+
+
 func remove(cell: Vector2i) -> bool:
 	if not machines.erase(cell):
 		return false
@@ -273,7 +364,13 @@ func remove(cell: Vector2i) -> bool:
 
 
 ## Item id -> how many more the stash needs to cover `cost`.
+## Build costs: nothing is ever missing in Creative.
 func missing(cost: Dictionary) -> Dictionary:
+	return {} if creative else bag_missing(cost)
+
+
+## What the bag lacks for `cost`, in any mode (quests always take real items).
+func bag_missing(cost: Dictionary) -> Dictionary:
 	var short := {}
 	for id in cost:
 		var n: int = int(cost[id]) - int(totals.get(id, 0))
@@ -287,6 +384,12 @@ func can_pay(cost: Dictionary) -> bool:
 
 
 func pay(cost: Dictionary) -> void:
+	if not creative:
+		spend(cost)
+
+
+## Takes `cost` from the bag in any mode.
+func spend(cost: Dictionary) -> void:
 	for id in cost:
 		totals[id] = int(totals.get(id, 0)) - int(cost[id])
 	storage_changed.emit(totals)
@@ -321,7 +424,9 @@ func dismantle(cell: Vector2i) -> bool:
 	if not machines.has(cell):
 		return false
 	var m: Dictionary = machines[cell]
-	var back: Dictionary = MACHINES[m.type].cost.duplicate()
+	var back: Dictionary = {} if creative else MACHINES[m.type].cost.duplicate()
+	for id in m.get("contents", {}):
+		back[id] = back.get(id, 0) + int(m.contents[id])
 	for id in m.get("in_items", {}):
 		back[id] = back.get(id, 0) + int(m.in_items[id])
 	var item_held: String = m.get("item", "")
@@ -368,7 +473,7 @@ func to_save() -> Dictionary:
 		m.x = cell.x
 		m.y = cell.y
 		list.append(m)
-	return {"version": SAVE_VERSION, "machines": list, "totals": totals.duplicate()}
+	return {"version": SAVE_VERSION, "machines": list, "totals": totals.duplicate(), "creative": creative}
 
 
 ## Replaces the whole factory with a saved one. JSON turns ints into floats, so cast back.
@@ -376,6 +481,7 @@ func from_save(data: Dictionary) -> void:
 	for cell in machines.keys():
 		remove(cell)
 	totals = {}
+	creative = bool(data.get("creative", true))
 	for id in data.get("totals", {}):
 		totals[id] = int(data.totals[id])
 	for saved in data.get("machines", []):
@@ -408,6 +514,13 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		m["recipe"] = ""
 	if not m.has("h"):
 		m["h"] = 0.0
+	if MACHINES[m.type].has("capacity"):
+		var contents := {}
+		for id in m.get("contents", {}):
+			if int(m.contents[id]) > 0:
+				contents[id] = int(m.contents[id])
+		m["contents"] = contents
+		m["out_filter"] = str(m.get("out_filter", FILTER_ANY))
 	if MACHINES[m.type].has("sorts"):
 		var filters: Array = m.get("filters", [])
 		m["filters"] = [str(filters[0]), str(filters[1]), str(filters[2])] if filters.size() == 3 else [FILTER_ANY, FILTER_ANY, FILTER_ANY]
@@ -461,6 +574,8 @@ func step(delta: float) -> void:
 			_flush_output(cell, m)
 		elif def.get("role", "") == "processor":
 			_step_processor(cell, m, delta)
+		elif def.has("capacity"):
+			_unload(cell, m, delta)
 
 
 func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
@@ -624,10 +739,9 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 		if m.recipe == "" and _can_buffer(_candidate_recipes(m), m.in_items, item):
 			m.in_items[item] = int(m.in_items.get(item, 0)) + 1
 			return true
-	elif def.get("category", "") == "storage":
-		if def.has("accepts_kind"):
-			if not ITEMS.has(item) or ITEMS[item].get("kind", "") != def.accepts_kind:
-				return false
-		add_items(item, 1)
+	elif def.has("capacity"):
+		if room_for(cell, item) < 1:
+			return false
+		_store(cell, item, 1)
 		return true
 	return false

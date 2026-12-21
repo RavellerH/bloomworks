@@ -1,6 +1,6 @@
 extends Node3D
 ## Building: aim from screen center with a physics ray, ghost preview, place/dismantle/rotate,
-## a 9-slot hotbar, costs paid from the stash, and hand-gathering from source nodes.
+## a 9-slot hotbar, costs paid from the bag (free in Creative), and hand-gathering from source nodes.
 ## Tools are machine ids (Factory.MACHINES, on the 2 m factory grid) or house piece ids
 ## (Structures.PIECES, snapped to 4 m tiles). Hold the build button and drag to place rows of
 ## house pieces; T switches their material.
@@ -9,6 +9,7 @@ signal tool_changed(tool: String)
 signal talk_requested(npc: Node3D)
 signal board_requested
 signal recipe_requested(cell: Vector2i)
+signal storage_requested(cell: Vector2i)
 ## E on a chair or bed: sit down or sleep.
 signal use_requested(id: int)
 ## The witch casts a spell at `point`: building, dismantling and gathering are crafted by magic;
@@ -420,7 +421,11 @@ func _interact() -> void:
 	var spot := Factory.cell_to_world(aimed_cell)
 	if aimed_object.begins_with("cell|") and Factory.machines.has(aimed_cell):
 		var type: String = Factory.machines[aimed_cell].type
-		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and (not Factory.recipes_for(type).is_empty() or Factory.MACHINES[type].has("sorts")):
+		if player != null and aim_point.distance_to(player.global_position) > GATHER_REACH:
+			return
+		if Factory.MACHINES[type].has("capacity"):
+			storage_requested.emit(aimed_cell)
+		elif not Factory.recipes_for(type).is_empty() or Factory.MACHINES[type].has("sorts"):
 			recipe_requested.emit(aimed_cell)
 		return
 	if player and Vector2(spot.x, spot.z).distance_to(Vector2(player.global_position.x, player.global_position.z)) > GATHER_REACH:

@@ -27,7 +27,7 @@ func _ready() -> void:
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_recipe_box.add_child(_details)
 	var note := Label.new()
-	note.text = "Changing recipes returns buffered ingredients to your stash. The current batch will finish."
+	note.text = "Changing recipes returns buffered ingredients to your bag. The current batch will finish."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_recipe_box.add_child(note)
 	_filter_box.add_theme_constant_override("separation", 10)
