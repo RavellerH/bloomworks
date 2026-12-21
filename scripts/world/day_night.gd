@@ -26,23 +26,26 @@ func _ready() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.0
+	env.ambient_light_sky_contribution = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.93
+	env.tonemap_exposure = 0.88
 	env.glow_enabled = true
 	env.glow_intensity = 0.42
-	env.glow_bloom = 0.0
+	env.glow_bloom = 0.03
 	env.ssao_enabled = true
 	env.ssao_radius = 1.15
-	env.ssao_intensity = 1.45
+	env.ssao_intensity = 2.0
+	env.ssao_power = 1.6
+	env.ssao_light_affect = 0.25
 	env.fog_enabled = true
-	env.fog_density = 0.00155
+	env.fog_density = 0.0011
 	env.fog_sky_affect = 0.12
 	env.fog_sun_scatter = 0.10
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.04
+	env.adjustment_saturation = 1.2
+	env.adjustment_contrast = 1.06
 	environment = env
 
 	_sun = DirectionalLight3D.new()
@@ -51,7 +54,7 @@ func _ready() -> void:
 	_sun.directional_shadow_max_distance = 115.0
 	_sun.directional_shadow_fade_start = 0.75
 	_sun.shadow_bias = 0.085
-	_sun.light_angular_distance = 0.9
+	_sun.light_angular_distance = 0.4
 	add_child(_sun)
 
 	_moon = DirectionalLight3D.new()
@@ -81,7 +84,7 @@ func _process(delta: float) -> void:
 func _apply_indoors() -> void:
 	environment.ambient_light_color = _ambient.lerp(Color("ffcf9e"), _indoors * 0.7)
 	environment.ambient_light_energy = lerpf(_ambient_energy, maxf(_ambient_energy, 0.42), _indoors)
-	environment.tonemap_exposure = lerpf(0.93, 1.08, _indoors)
+	environment.tonemap_exposure = lerpf(0.88, 1.08, _indoors)
 
 
 func _apply_time() -> void:
@@ -93,8 +96,8 @@ func _apply_time() -> void:
 	var sunset := pow(1.0 - absf(height), 5.0) * smoothstep(-0.2, 0.05, height)
 
 	_sun.rotation_degrees = Vector3(-maxf(4.0, height * 58.0), hour / 24.0 * 360.0 - 110.0, 0)
-	_sun.light_energy = lerpf(0.0, 0.88, daylight)
-	_sun.light_color = Color("ffbe88").lerp(Color("fff3d9"), daylight).lerp(Color("ffae78"), sunset * 0.62)
+	_sun.light_energy = lerpf(0.0, 1.25, daylight)
+	_sun.light_color = Color("ffbe88").lerp(Color("ffe2b8"), daylight).lerp(Color("ffae78"), sunset * 0.62)
 	_sun.visible = height > -0.18
 
 	_moon.rotation_degrees = Vector3(-maxf(18.0, -height * 55.0), _sun.rotation_degrees.y + 180.0, 0)
@@ -111,6 +114,6 @@ func _apply_time() -> void:
 	_sky_material.set_shader_parameter("moon_direction", _moon.basis.z.normalized())
 
 	_ambient = Color("9cb9ff").lerp(Color("c0d5f2"), daylight)
-	_ambient_energy = lerpf(0.20, 0.36, daylight)
+	_ambient_energy = lerpf(0.20, 0.3, daylight)
 	_apply_indoors()
-	environment.fog_light_color = Color("536795").lerp(Color("9fbbce"), daylight).lerp(horizon, sunset * 0.44)
+	environment.fog_light_color = Color("536795").lerp(Color("d8cdc4"), daylight).lerp(horizon, sunset * 0.44)

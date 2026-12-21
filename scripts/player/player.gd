@@ -27,12 +27,17 @@ const SPRINT := 9.0
 const JUMP := 5.5
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
-const TP_DISTANCE := 4.5
+const TP_DISTANCE := 7.0
 const ZOOM_MIN := 1.5
-const ZOOM_MAX := 10.0
+const ZOOM_MAX := 14.0
 const ZOOM_STEP := 0.6
 const FP_LOCAL := Vector3(0.0, 0.08, -0.15)
 const FOOT_CAMERA_HEIGHT := 1.45
+## Third-person pivot sits above the head so she stands in the lower third of the frame.
+const TP_LIFT := 0.35
+## Third person uses a narrow lens like a cozy-sim follow camera; first person stays wide.
+const TP_FOV := 50.0
+const FP_FOV := 75.0
 const FLIGHT_CAMERA_HEIGHT := 1.17
 const BROOM_SPEED := 14.0
 const BROOM_BOOST := 24.0
@@ -99,7 +104,7 @@ func _ready() -> void:
 	_yaw.position.y = FOOT_CAMERA_HEIGHT
 	add_child(_yaw)
 	_pitch = Node3D.new()
-	_pitch.rotation.x = -0.35
+	_pitch.rotation.x = -0.36
 	_yaw.add_child(_pitch)
 	_arm = SpringArm3D.new()
 	_arm.add_excluded_object(get_rid())
@@ -110,7 +115,13 @@ func _ready() -> void:
 	_arm.margin = 0.2
 	_pitch.add_child(_arm)
 	camera = Camera3D.new()
-	camera.fov = 75
+	camera.fov = TP_FOV
+	var lens := CameraAttributesPractical.new()
+	lens.dof_blur_far_enabled = true
+	lens.dof_blur_far_distance = 45.0
+	lens.dof_blur_far_transition = 60.0
+	lens.dof_blur_amount = 0.05
+	camera.attributes = lens
 	# SpringArm positions its direct child; the camera keeps its own FP offset.
 	var camera_socket := Node3D.new()
 	_arm.add_child(camera_socket)
@@ -264,6 +275,8 @@ func set_first_person(on: bool) -> void:
 	_arm.spring_length = 0.0 if on else _zoom
 	# FP: keep body visible (Satisfactory-like). Place camera slightly forward/down from head pivot.
 	camera.position = FP_LOCAL if on else Vector3.ZERO
+	camera.fov = FP_FOV if on else TP_FOV
+	camera.attributes.dof_blur_far_enabled = not on
 	camera.near = 0.05
 	_model.visible = true
 	_set_fp_head_hidden(on)
@@ -329,7 +342,7 @@ func _update_rider(delta: float) -> void:
 	_body.position = _body.position.lerp(body_position, 1.0 - exp(-14.0 * delta))
 	if not first_person:
 		_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
-	var camera_height := FLIGHT_CAMERA_HEIGHT if flying else FOOT_CAMERA_HEIGHT
+	var camera_height := (FLIGHT_CAMERA_HEIGHT if flying else FOOT_CAMERA_HEIGHT) + (0.0 if first_person else TP_LIFT)
 	_yaw.position.y = lerpf(_yaw.position.y, camera_height, 1.0 - exp(-9.0 * delta))
 
 

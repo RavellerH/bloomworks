@@ -11,9 +11,8 @@ static func toon(color: Color, alpha: float = 1.0, glow: bool = false) -> Standa
 		return _cache[key]
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(color, alpha)
-	mat.roughness = 0.9
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.roughness = 0.82
+	mat.metallic_specular = 0.3
 	if glow:
 		mat.emission_enabled = true
 		mat.emission = color

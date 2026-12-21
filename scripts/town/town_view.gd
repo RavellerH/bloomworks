@@ -7,7 +7,7 @@ const NPC := preload("res://scripts/town/npc.gd")
 const TOWNSFOLK := preload("res://scripts/town/townsfolk.gd")
 ## Unnamed townsfolk per tier (plaza, Main Street, uptown).
 const CROWD := [10, 5, 3]
-const COBBLE := Color("ddd5e8")
+const COBBLE := Color("bcb2c8")
 const MEADOW_LANE := preload("res://scripts/world/meadow_lane.gdshader")
 const WATER := preload("res://scripts/world/water.gdshader")
 const STONE_PAINT := ["cec6da", "a397ba"]

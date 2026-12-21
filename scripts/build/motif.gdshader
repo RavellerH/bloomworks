@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_disabled;
+render_mode diffuse_burley, specular_schlick_ggx;
 
 // R = how much accent, G = shading. Walls and floors project in world space so the pattern runs
 // on across neighbouring pieces; roofs (mode 1) follow their own slope; mode 2 uses the mesh UVs
@@ -35,5 +35,6 @@ void fragment() {
 			+ texture(mask, vec2(p.x, -p.y)).rg * w.z;
 	}
 	ALBEDO = mix(base_color, accent_color, m.r) * m.g;
-	ROUGHNESS = 0.9;
+	ROUGHNESS = 0.82;
+	SPECULAR = 0.3;
 }
