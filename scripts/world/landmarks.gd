@@ -106,8 +106,30 @@ func _lighthouse(p: Vector3) -> void:
 	_beam = Node3D.new()
 	_beam.position = deck + Vector3(0, 1.6, 0)
 	add_child(_beam)
-	var ray := Palette.box(Vector3(60, 0.9, 0.9), Color("fff2c1"), Vector3(30, 0, 0), true)
-	ray.material_override = Palette.toon(Color("fff2c1"), 0.25, true)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.5
+	cone.bottom_radius = 7.0
+	cone.height = 70.0
+	cone.radial_segments = 20
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var ray := MeshInstance3D.new()
+	ray.mesh = cone
+	ray.position = Vector3(35, 0, 0)
+	ray.rotation.z = PI / 2.0
+	var glow := ShaderMaterial.new()
+	glow.shader = Shader.new()
+	glow.shader.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+varying float along;
+void vertex() { along = 0.5 - VERTEX.y / 70.0; }
+void fragment() {
+	float rim = pow(abs(dot(NORMAL, VIEW)), 1.5);
+	ALBEDO = vec3(1.0, 0.93, 0.72) * 0.45 * rim * pow(1.0 - along, 2.0);
+}
+"""
+	ray.material_override = glow
 	ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam.add_child(ray)
 	_beam_light = SpotLight3D.new()
@@ -163,7 +185,7 @@ func _ruins(p: Vector3) -> void:
 ## Slow, puffy plumes that drift and fade high above the crater; visible from most of the island.
 func _smoke(p: Vector3) -> void:
 	var parts := GPUParticles3D.new()
-	parts.amount = 90
+	parts.amount = 140
 	parts.lifetime = 14.0
 	parts.preprocess = 14.0
 	parts.visibility_aabb = AABB(Vector3(-60, -10, -60), Vector3(120, 160, 120))
@@ -193,15 +215,26 @@ func _smoke(p: Vector3) -> void:
 	fade_tex.gradient = fade
 	pm.color_ramp = fade_tex
 	parts.process_material = pm
-	var puff := SphereMesh.new()
-	puff.radius = 3.0
-	puff.height = 6.0
-	puff.radial_segments = 8
-	puff.rings = 4
+	var puff := QuadMesh.new()
+	puff.size = Vector2(18, 18)
+	var soft := Gradient.new()
+	soft.set_color(0, Color(1, 1, 1, 1))
+	soft.add_point(0.45, Color(1, 1, 1, 0.55))
+	soft.set_color(soft.get_point_count() - 1, Color(1, 1, 1, 0))
+	var blob := GradientTexture2D.new()
+	blob.gradient = soft
+	blob.fill = GradientTexture2D.FILL_RADIAL
+	blob.fill_from = Vector2(0.5, 0.5)
+	blob.fill_to = Vector2(1.0, 0.5)
+	blob.width = 64
+	blob.height = 64
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1, 1, 1, 0.9)
+	mat.albedo_texture = blob
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1, 1, 1, 0.45)
 	puff.material = mat
 	parts.draw_pass_1 = puff
 	parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
