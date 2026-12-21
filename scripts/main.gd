@@ -83,6 +83,7 @@ func _ready() -> void:
 
 	add_child(TownView.new())
 	add_child(Foliage.new())
+	add_child(Landmarks.new())
 	var dialogue := DIALOGUE_UI.new()
 	add_child(dialogue)
 	var quest_ui := QUEST_UI.new()

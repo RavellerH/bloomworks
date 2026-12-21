@@ -58,5 +58,5 @@ Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
 5. ✅ Mesin di atas foundation/lantai/atap datar (tinggi per mesin) + Ribbon Lift (naik/turun 1 lantai). Batas: satu mesin per kolom grid.
 6. ⬜ Sky island: mesh pulau melayang + bahan langit.
 7. ✅ 9 bahan bioma (Frost Crystal, Ember Coal, Sunstone, Moonbloom, Bamboo, Sakura Blossom, Bog Peat, Sea Salt, Elder Sap), satu patch per bioma + 9 resep alternatif. Broom Post untuk mengangkutnya.
-8. ⬜ Landmark: reruntuhan, kuil bambu, mercusuar pantai, kawah berasap, pohon raksasa.
+8. 🟡 Landmark (asap kawah ✅; sisanya ⬜): reruntuhan, kuil bambu, mercusuar pantai, kawah berasap, pohon raksasa.
 9. ⬜ Teleport/fast travel antar bioma (opsional, biar logistik tetap menantang).
