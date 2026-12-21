@@ -15,6 +15,8 @@ const WAINSCOT := 1.0
 const ROOF_PITCH := 0.7
 const ROOF_EAVE := 0.4
 const ROOF_THICK := 0.14
+## Roof pieces that shape themselves from their neighbours on the same level.
+const ROOF_TYPES := ["roof_auto", "roof_hip", "roof_flat"]
 const DOOR_OPEN_DEG := -95.0
 
 const COLORS := {
@@ -109,8 +111,31 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
 		"floor":
 			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key, 1.0, floor_mat)
-		"roof_auto":
-			_build_roof(root, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim)
+		"roof_auto", "roof_hip":
+			_build_roof(root, type, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim)
+		"roof_flat":
+			_box(root, Vector3(T, 0.24, T), Vector3(0, 0.12, 0), c.roof, key, 1.0, surface(paint, key, c.floor))
+			var parapet := surface(p.get("paint_b", ""), key + "b", c.wall)
+			var here := Vector2i.ZERO
+			var level := ""
+			if key != "":
+				here = Vector2i(key.get_slice("|", 1).to_int(), key.get_slice("|", 3).to_int())
+				level = key.get_slice("|", 2)
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = here + d
+				if key != "" and Structures.pieces.get("tile|%d|%s|%d" % [n.x, level, n.y], {}).get("type", "") == "roof_flat":
+					continue
+				var long := Vector3(T + 0.2, 0.5, 0.2) if d.y != 0 else Vector3(0.2, 0.5, T + 0.2)
+				_box(root, long, Vector3(d.x * T / 2, 0.45, d.y * T / 2), c.wall, key, 1.0, parapet)
+				_box(root, long + Vector3(0.08, -0.4, 0.08), Vector3(d.x * T / 2, 0.73, d.y * T / 2), c.trim, "")
+		"chimney":
+			var brick := Motifs.material("brick", Color("b5654f"), Color("f4e6dc"))
+			_box(root, Vector3(0.8, B, 0.8), Vector3(0, B / 2, 0), Color("b5654f"), key, 1.0, brick)
+			_box(root, Vector3(0.95, 0.12, 0.95), Vector3(0, B - 0.06, 0), c.trim, "")
+			if key != "":
+				var above := "block|%s|%d|%s" % [key.get_slice("|", 1), key.get_slice("|", 2).to_int() + 1, key.get_slice("|", 3)]
+				if Structures.pieces.get(above, {}).get("type", "") != "chimney":
+					root.add_child(_smoke())
 		"railing":
 			var rail := surface(paint, key, c.trim)
 			for x in [-T / 2 + 0.06, T / 2 - 0.06]:
@@ -280,6 +305,48 @@ static func _wall_box(root: Node3D, x0: float, x1: float, y0: float, y1: float, 
 		_box(root, Vector3(x1 - x0, 0.22, WALL + 0.05), Vector3((x0 + x1) / 2, 0.11, 0), trim, "")
 
 
+## Soft grey puffs drifting up from a chimney.
+static func _smoke() -> GPUParticles3D:
+	var smoke := GPUParticles3D.new()
+	smoke.amount = 14
+	smoke.lifetime = 4.0
+	smoke.position = Vector3(0, B + 0.1, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.5
+	pm.initial_velocity_max = 0.8
+	pm.gravity = Vector3(0.15, 0.05, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.0
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.4))
+	grow.add_point(Vector2(1, 1.6))
+	var grow_tex := CurveTexture.new()
+	grow_tex.curve = grow
+	pm.scale_curve = grow_tex
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.7))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	var fade_tex := GradientTexture1D.new()
+	fade_tex.gradient = fade
+	pm.color_ramp = fade_tex
+	smoke.process_material = pm
+	var puff := SphereMesh.new()
+	puff.radius = 0.22
+	puff.height = 0.44
+	puff.radial_segments = 10
+	puff.rings = 5
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("ece8f2")
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	puff.material = mat
+	smoke.draw_pass_1 = puff
+	return smoke
+
+
 static func _column(radius: float, height: float) -> CylinderMesh:
 	var cm := CylinderMesh.new()
 	cm.top_radius = radius
@@ -289,77 +356,95 @@ static func _column(radius: float, height: float) -> CylinderMesh:
 	return cm
 
 
-## Smart roof: every "roof_auto" tile on one level joins its 4-neighbours into one gable roof. The
-## ridge runs along the group's longer side; each tile draws its own stretch of the slopes, with
-## eaves and gable-end walls where the group ends.
-static func _build_roof(root: Node3D, key: String, mat: Material, gable_mat: Material, trim: Color) -> void:
+## Smart roofs: tiles of one roof type on one level join their 4-neighbours. The group splits into
+## rectangles, biggest first (an L becomes a main roof plus a wing); each rectangle is a gable or,
+## for "roof_hip", a hipped roof with its ridge along the longer side. Each tile draws its own part
+## of that surface, sampled on a 0.5 m grid so creases fall on cell diagonals, plus eaves and the
+## triangle of gable wall where a gable ends.
+static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color) -> void:
 	var tile := Vector2i.ZERO
-	var level := "0"
-	var group := {tile: true}
+	var group := {}
 	if key != "":
 		var s := key.split("|")
 		tile = Vector2i(s[1].to_int(), s[3].to_int())
-		level = s[2]
-		group = {tile: true}
+		group[tile] = true
 		var todo: Array[Vector2i] = [tile]
 		while not todo.is_empty():
 			var t: Vector2i = todo.pop_back()
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var n: Vector2i = t + d
-				if not group.has(n) and Structures.pieces.get("tile|%d|%s|%d" % [n.x, level, n.y], {}).get("type", "") == "roof_auto":
+				if not group.has(n) and Structures.pieces.get("tile|%d|%s|%d" % [n.x, s[2], n.y], {}).get("type", "") == type:
 					group[n] = true
 					todo.append(n)
-	var lo := tile
-	var hi := tile
-	for t: Vector2i in group:
-		lo = Vector2i(mini(lo.x, t.x), mini(lo.y, t.y))
-		hi = Vector2i(maxi(hi.x, t.x), maxi(hi.y, t.y))
-	var along_x := hi.x - lo.x >= hi.y - lo.y
+	group[tile] = true
+	var rect: Rect2i = _roof_rects(group)[tile]
+	var hip := type == "roof_hip"
+	var along_x := rect.size.x >= rect.size.y
 	var across := Vector2i(0, 1) if along_x else Vector2i(1, 0)
 	var along := Vector2i(1, 0) if along_x else Vector2i(0, 1)
-	var a_lo := float(lo.y if along_x else lo.x) * T
-	var a_hi := float((hi.y if along_x else hi.x) + 1) * T
+	var a_lo := float(rect.position.y if along_x else rect.position.x) * T
+	var a_hi := float(rect.end.y if along_x else rect.end.x) * T
+	var r_lo := float(rect.position.x if along_x else rect.position.y) * T
+	var r_hi := float(rect.end.x if along_x else rect.end.y) * T
 	var ridge := (a_lo + a_hi) / 2.0
 	var half := (a_hi - a_lo) / 2.0
+	var top_y := ROOF_PITCH * half
 	var a0 := float(tile.y if along_x else tile.x) * T
 	var a1 := a0 + T
 	var r0 := float(tile.x if along_x else tile.y) * T
 	var r1 := r0 + T
-	var ea0 := a0 - (0.0 if group.has(tile - across) else ROOF_EAVE)
-	var ea1 := a1 + (0.0 if group.has(tile + across) else ROOF_EAVE)
-	var end0 := not group.has(tile - along)
-	var end1 := not group.has(tile + along)
-	var er0 := r0 - (0.25 if end0 else 0.0)
-	var er1 := r1 + (0.25 if end1 else 0.0)
+	var side_eave := func(d: Vector2i) -> bool: return not rect.has_point(tile + d)
+	var end0: bool = side_eave.call(-along)
+	var end1: bool = side_eave.call(along)
+	var ea0 := a0 - (ROOF_EAVE if side_eave.call(-across) else 0.0)
+	var ea1 := a1 + (ROOF_EAVE if side_eave.call(across) else 0.0)
+	var end_eave := ROOF_EAVE if hip else 0.25
+	var er0 := r0 - (end_eave if end0 else 0.0)
+	var er1 := r1 + (end_eave if end1 else 0.0)
 	var mid := Vector2((tile.x + 0.5) * T, (tile.y + 0.5) * T)
 	var at := func(r: float, a: float, y: float) -> Vector3:
 		return Vector3(r - mid.x, y, a - mid.y) if along_x else Vector3(a - mid.x, y, r - mid.y)
-	var h := func(a: float) -> float: return ROOF_PITCH * (half - absf(a - ridge))
+	var h := func(r: float, a: float) -> float:
+		var y := ROOF_PITCH * (half - absf(a - ridge))
+		if hip:
+			y = minf(y, ROOF_PITCH * minf(r - r_lo, r_hi - r))
+		return y
 	var slant := sqrt(1.0 + ROOF_PITCH * ROOF_PITCH)
 	var axis_r := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
 	var axis_a := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
-	var breaks := [ea0]
-	if ea0 < ridge and ridge < ea1:
-		breaks.append(ridge)
-	breaks.append(ea1)
+	var rs := _steps(er0, er1, r0, r1)
+	var as_ := _steps(ea0, ea1, a0, a1)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in breaks.size() - 1:
-		var p0: float = breaks[i]
-		var p1: float = breaks[i + 1]
-		var v0 := absf(p0 - ridge) * slant
-		var v1 := absf(p1 - ridge) * slant
-		for drop in [0.0, ROOF_THICK]:
-			_quad(st, [at.call(er0, p0, h.call(p0) - drop), at.call(er1, p0, h.call(p0) - drop), at.call(er1, p1, h.call(p1) - drop), at.call(er0, p1, h.call(p1) - drop)],
-				[Vector2(er0, v0), Vector2(er1, v0), Vector2(er1, v1), Vector2(er0, v1)], Vector3.UP if drop == 0.0 else Vector3.DOWN)
-		for r in ([er0] if end0 else []) + ([er1] if end1 else []):
-			_quad(st, [at.call(r, p0, h.call(p0)), at.call(r, p1, h.call(p1)), at.call(r, p1, h.call(p1) - ROOF_THICK), at.call(r, p0, h.call(p0) - ROOF_THICK)],
-				[Vector2(0, v0), Vector2(0, v1), Vector2(0.1, v1), Vector2(0.1, v0)], axis_r * (-1.0 if r == er0 else 1.0))
-	for a in [ea0, ea1]:
-		if a == a0 or a == a1:
+	for i in rs.size() - 1:
+		for j in as_.size() - 1:
+			var c := [Vector2(rs[i], as_[j]), Vector2(rs[i + 1], as_[j]), Vector2(rs[i + 1], as_[j + 1]), Vector2(rs[i], as_[j + 1])]
+			var hs := c.map(func(q: Vector2) -> float: return h.call(q.x, q.y))
+			var centre: float = h.call((rs[i] + rs[i + 1]) / 2.0, (as_[j] + as_[j + 1]) / 2.0)
+			var tris := [[0, 1, 2], [0, 2, 3]] if absf((hs[0] + hs[2]) / 2.0 - centre) <= absf((hs[1] + hs[3]) / 2.0 - centre) else [[0, 1, 3], [1, 2, 3]]
+			for tri in tris:
+				for drop in [0.0, ROOF_THICK]:
+					var v := []
+					var uv := []
+					for k in tri:
+						v.append(at.call(c[k].x, c[k].y, hs[k] - drop))
+					var n: Vector3 = (v[1] - v[0]).cross(v[2] - v[0])
+					var runs_along := absf(n.dot(axis_a)) >= absf(n.dot(axis_r))
+					for k in tri:
+						uv.append(Vector2(c[k].x if runs_along else c[k].y, (top_y - hs[k]) / ROOF_PITCH * slant))
+					_tri(st, v, uv, Vector3.UP if drop == 0.0 else Vector3.DOWN)
+	# Edge strips where this tile's roof stops: eaves and gable ends.
+	for edge in [[er0, true, -1.0], [er1, true, 1.0], [ea0, false, -1.0], [ea1, false, 1.0]]:
+		var fixed: float = edge[0]
+		if fixed == r0 or fixed == r1 or fixed == a0 or fixed == a1:
 			continue
-		_quad(st, [at.call(er0, a, h.call(a)), at.call(er1, a, h.call(a)), at.call(er1, a, h.call(a) - ROOF_THICK), at.call(er0, a, h.call(a) - ROOF_THICK)],
-			[Vector2(er0, 0), Vector2(er1, 0), Vector2(er1, 0.1), Vector2(er0, 0.1)], axis_a * (-1.0 if a == ea0 else 1.0))
+		var steps: Array = as_ if edge[1] else rs
+		for i in steps.size() - 1:
+			var p: Array = [[fixed, steps[i]], [fixed, steps[i + 1]]] if edge[1] else [[steps[i], fixed], [steps[i + 1], fixed]]
+			var y0: float = h.call(p[0][0], p[0][1])
+			var y1: float = h.call(p[1][0], p[1][1])
+			_quad(st, [at.call(p[0][0], p[0][1], y0), at.call(p[1][0], p[1][1], y1), at.call(p[1][0], p[1][1], y1 - ROOF_THICK), at.call(p[0][0], p[0][1], y0 - ROOF_THICK)],
+				[Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.1), Vector2(0, 0.1)], (axis_r if edge[1] else axis_a) * edge[2])
 	var mesh := st.commit()
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -367,6 +452,8 @@ static func _build_roof(root: Node3D, key: String, mat: Material, gable_mat: Mat
 	root.add_child(mi)
 	if key != "":
 		_add_collider(root, mesh.create_trimesh_shape(), Vector3.ZERO, key)
+	if hip:
+		return
 	# Gable ends: the triangle of wall under the roof where the ridge line stops.
 	var gable := SurfaceTool.new()
 	gable.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -379,10 +466,10 @@ static func _build_roof(root: Node3D, key: String, mat: Material, gable_mat: Mat
 			for i in inner.size() - 1:
 				var p0: float = inner[i]
 				var p1: float = inner[i + 1]
-				_quad(gable, [at.call(r + side, p0, 0.0), at.call(r + side, p1, 0.0), at.call(r + side, p1, h.call(p1) - ROOF_THICK), at.call(r + side, p0, h.call(p0) - ROOF_THICK)],
+				_quad(gable, [at.call(r + side, p0, 0.0), at.call(r + side, p1, 0.0), at.call(r + side, p1, h.call(r, p1) - ROOF_THICK), at.call(r + side, p0, h.call(r, p0) - ROOF_THICK)],
 					[Vector2(p0, 0), Vector2(p1, 0), Vector2(p1, 1), Vector2(p0, 1)], axis_r * signf(side))
-		var ridge_y: float = h.call(clampf(ridge, a0, a1))
-		_box(root, Vector3(0.18, 0.18, 0.18), at.call(r, clampf(ridge, a0, a1), ridge_y + 0.02), trim, "")
+		if a0 <= ridge and ridge <= a1:
+			_box(root, Vector3(0.18, 0.18, 0.18), at.call(r, ridge, top_y + 0.02), trim, "")
 	if end0 or end1:
 		var gmi := MeshInstance3D.new()
 		gmi.mesh = gable.commit()
@@ -390,6 +477,57 @@ static func _build_roof(root: Node3D, key: String, mat: Material, gable_mat: Mat
 		root.add_child(gmi)
 		if key != "":
 			_add_collider(root, gmi.mesh.create_trimesh_shape(), Vector3.ZERO, key)
+
+
+## Rectangles a roof group splits into, biggest first. Returns tile -> its rectangle.
+static func _roof_rects(group: Dictionary) -> Dictionary:
+	var left := group.duplicate()
+	var out := {}
+	while not left.is_empty():
+		var best := Rect2i()
+		var best_area := 0
+		for t: Vector2i in left:
+			var w := 0
+			while left.has(t + Vector2i(w, 0)):
+				w += 1
+			var rows := 0
+			while true:
+				var run := 0
+				while run < w and left.has(t + Vector2i(run, rows)):
+					run += 1
+				if run == 0:
+					break
+				w = mini(w, run)
+				rows += 1
+				if w * rows > best_area:
+					best_area = w * rows
+					best = Rect2i(t, Vector2i(w, rows))
+		for x in range(best.position.x, best.end.x):
+			for y in range(best.position.y, best.end.y):
+				left.erase(Vector2i(x, y))
+				out[Vector2i(x, y)] = best
+	return out
+
+
+## Sample points from `lo` to `hi`: the ends, plus every 0.5 m strictly inside the tile span.
+static func _steps(lo: float, hi: float, t0: float, t1: float) -> Array:
+	var out := [lo]
+	var x := t0 if t0 > lo else t0 + 0.5
+	while x < hi - 0.001:
+		if x > lo + 0.001:
+			out.append(x)
+		x += 0.5
+	out.append(hi)
+	return out
+
+
+static func _tri(st: SurfaceTool, v: Array, uv: Array, out: Vector3) -> void:
+	var n: Vector3 = (v[1] - v[0]).cross(v[2] - v[0]).normalized()
+	var order := [0, 2, 1] if n.dot(out) > 0.0 else [0, 1, 2]
+	st.set_normal(n if n.dot(out) > 0.0 else -n)
+	for i in order:
+		st.set_uv(uv[i])
+		st.add_vertex(v[i])
 
 
 ## A flat quad facing `out`: wound clockwise as seen from that side (Godot's front face).
@@ -561,7 +699,7 @@ func _on_added(key: String) -> void:
 	var node := build_piece(p.type, p.material, key, p)
 	_painted[key] = _paint_state(p)
 	node.transform = Structures.piece_transform(key, p.dir)
-	if p.type == "roof_auto":
+	if p.type in ROOF_TYPES:
 		node.basis = Basis()
 		if not _roofs.has(key):
 			_roofs[key] = true
