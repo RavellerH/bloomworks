@@ -84,6 +84,7 @@ func _ready() -> void:
 	add_child(TownView.new())
 	add_child(Foliage.new())
 	add_child(Landmarks.new())
+	add_child(SkyIslands.new())
 	var dialogue := DIALOGUE_UI.new()
 	add_child(dialogue)
 	var quest_ui := QUEST_UI.new()
@@ -213,7 +214,7 @@ func _make_ore_patches() -> void:
 				for k in 3:
 					offsets.append(Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)))
 				var patch := RESOURCE_PATCH.make(patches[center], offsets, yaw)
-				patch.position = world + Vector3.UP * (Island.height(world.x, world.z) if wild.has(center) else 0.0)
+				patch.position = world + Vector3.UP * (SkyIslands.ground(world.x, world.z) if wild.has(center) else 0.0)
 				RESOURCE_PATCH.collect_meshes(patch, mesh_batches)
 				patch.free()
 	var resource_visuals := Node3D.new()
@@ -246,6 +247,9 @@ func _biome_patches() -> Dictionary:
 				best_score = bump
 				best = Factory.world_to_cell(Vector3(p.x, 0, p.y))
 		out[best] = id
+	for sky in SkyIslands.LIST:
+		var c: Vector2 = SkyIslands.LIST[sky].center
+		out[Factory.world_to_cell(Vector3(c.x + 4.0, 0, c.y + 2.0))] = SkyIslands.LIST[sky].resource
 	return out
 
 

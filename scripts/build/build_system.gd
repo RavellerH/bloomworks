@@ -251,6 +251,9 @@ func _support(cell: Vector2i) -> Dictionary:
 		var top: float = float(l) * Structures.STOREY + float(DECK_TOP.get(piece.get("type", ""), NAN))
 		if not is_nan(top) and absf(top - aim_point.y) < 0.8:
 			return {"h": top, "ground": false}
+	var sky := SkyIslands.top(c.x, c.z)
+	if not is_nan(sky) and absf(sky - aim_point.y) < 3.0:
+		return {"h": sky, "ground": true}
 	if is_flat(c) or Factory.source_nodes.has(cell):
 		return {"h": Island.height(c.x, c.z), "ground": true}
 	return {}

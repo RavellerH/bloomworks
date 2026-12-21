@@ -42,6 +42,7 @@ const ITEMS := {
 	"bog_peat": {"name": "Bog Peat", "color": Color("6b5a3e"), "kind": "solid", "biome": "marsh"},
 	"sea_salt": {"name": "Sea Salt", "color": Color("f4f7ff"), "kind": "solid", "biome": "coast"},
 	"elder_sap": {"name": "Elder Sap", "color": Color("d99a4a"), "kind": "liquid", "biome": "elder"},
+	"star_ore": {"name": "Star Ore", "color": Color("b9c4ff"), "kind": "solid"},
 	# potions & liquids
 	"moon_potion": {"name": "Moon Potion", "color": Color("7b5cff"), "kind": "potion"},
 	"sweet_elixir": {"name": "Sweet Elixir", "color": Color("ff4f97"), "kind": "potion"},
@@ -91,6 +92,7 @@ const RECIPES := {
 	"blossom_cordial": {"machine": "cauldron", "in": {"blossom": 2, "spring_water": 1}, "out": {"faerie_cordial": 1}, "time": 4.0, "tier": 2, "tags": ["potion", "alternate"]},
 	"peat_brick": {"machine": "kiln", "in": {"bog_peat": 1, "clay": 1}, "out": {"clay_brick": 2}, "time": 4.0, "tier": 2, "tags": ["brick", "alternate"]},
 	"salted_jar": {"machine": "jarring_table", "in": {"sea_salt": 1, "honey": 1, "glass_jar": 1}, "out": {"dew_jar": 2}, "time": 4.0, "tier": 3, "tags": ["potion", "alternate"]},
+	"star_smelt": {"machine": "ember_hearth", "in": {"star_ore": 3}, "out": {"starmetal_ingot": 1}, "time": 5.0, "tier": 3, "tags": ["metal", "alternate"]},
 	"elder_tonic": {"machine": "alchemy_table", "in": {"elder_sap": 1, "moonpetal": 2}, "out": {"starlight_tonic": 1}, "time": 4.0, "tier": 2, "tags": ["potion", "alternate"]},
 	# --- Kiln: glass, bricks, jars (1 -> many) ---
 	"moon_glass": {"machine": "kiln", "in": {"quartz": 2}, "out": {"moon_glass": 1}, "time": 4.0, "tier": 1, "tags": ["glass"]},
