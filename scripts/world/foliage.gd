@@ -350,15 +350,16 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 			var steps := int(a.distance_to(b) / 1.3)
 			for k in steps + 1:
 				var p := a.lerp(b, float(k) / steps) + Vector2(rng.randf_range(-0.15, 0.15), rng.randf_range(-0.15, 0.15))
-				if p.distance_to(door) < 2.4 or rng.randf() < 0.3:
+				if p.distance_to(door) < 2.4 or rng.randf() < 0.3 or _indoors(p):
 					continue
 				var y := Island.height(p.x, p.y)
 				if Island.data != null and Island.data.get_control_base_id(Vector3(p.x, y, p.y)) == 2:
 					continue
 				var g := rng.randf_range(0.85, 1.15)
 				out.bush.append([_xform(rng, p, y - 0.1, rng.randf_range(0.55, 0.9)), Color(g, g, g * 0.95)])
-				if rng.randf() < 0.35:
-					out.flower.append([_xform(rng, p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)), y, 1.0), FLOWER_COLORS[rng.randi() % FLOWER_COLORS.size()]])
+				var bloom := p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6))
+				if rng.randf() < 0.35 and not _indoors(bloom):
+					out.flower.append([_xform(rng, bloom, y, 1.0), FLOWER_COLORS[rng.randi() % FLOWER_COLORS.size()]])
 	for i in 18:
 		var p := Vector2(x0 + rng.randf() * CHUNK, z0 + rng.randf() * CHUNK)
 		var y := _ground(p, 9.0)
@@ -727,3 +728,10 @@ func _reeds_mesh() -> ArrayMesh:
 		_blade(st, at, Vector3.ZERO, 1.5, 0.012, Color("6d7f45"), Color("8a9a55"))
 		_blob(st, at + Vector3(0, 1.55, 0), 0.06, Color("6a4a32"), 0.0, Color(-1, 0, 0), Vector3(1, 2.4, 1), Vector2i(5, 3))
 	return st.commit()
+
+
+func _indoors(p: Vector2) -> bool:
+	for b: Dictionary in Town.BUILDINGS.values():
+		if Rect2(Vector2(b.tile) * Town.TILE, Vector2(b.size) * Town.TILE).grow(0.2).has_point(p):
+			return true
+	return false

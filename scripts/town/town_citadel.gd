@@ -23,7 +23,7 @@ func _ready() -> void:
 		_stairs(lo - dir * 0.5, hi + dir * 0.5, s[2], 18 if s[3] else 10)
 	var upper: Vector3 = Island.stair(3)[0]
 	_bridge(upper.z - 1.6, 6.2, 6.4)
-	_citadel(Vector3(0, 6.0, -166.0))
+	_citadel(Vector3(0, 6.0, -166.95))
 	_dome(Town.center("observatory") + Vector3(0, 9.24, 0))
 
 

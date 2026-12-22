@@ -135,14 +135,14 @@ func _room() -> void:
 	var plaster := Color("fff4e0")
 	for part: Array in [[Vector3(0.14, 2.72, 3.3), Vector3(0, 1.36, -2.25)], [Vector3(0.14, 2.72, 3.3), Vector3(0, 1.36, 2.25)], [Vector3(0.14, 0.62, 1.2), Vector3(0, 2.41, 0)]]:
 		var wall := Palette.box(part[0], plaster, part[1])
-		wall.material_override = Motifs.material("halftimber", plaster, Color("6b4a3a"))
+		wall.material_override = Motifs.material("halftimber", plaster, Color("6b4a3a"), 3)
 		r.add_child(wall)
 		_solid(part[0], part[1], r)
 	for z: float in [-0.62, 0.62]:
 		r.add_child(Palette.box(Vector3(0.24, 2.1, 0.1), DARK, Vector3(0, 1.05, z)))
 	_door = _group(Vector3(0, 0, -0.57), r)
 	var leaf := Palette.box(Vector3(0.09, 2.05, 1.12), Color("5f7fae"), Vector3(0, 1.03, 0.57))
-	leaf.material_override = Motifs.material("planks", Color("5f7fae"), Color("3a4f78"))
+	leaf.material_override = Motifs.material("planks", Color("5f7fae"), Color("3a4f78"), 3)
 	_door.add_child(leaf)
 	_door.add_child(Palette.cyl(0.05, 0.05, 0.05, GOLD, Vector3(0.09, 1.0, 1.0)))
 	for k in 3:
@@ -169,12 +169,12 @@ func _bed(b: Node3D) -> void:
 
 func _trunk(t: Node3D) -> void:
 	var base := Palette.box(Vector3(1.1, 0.5, 0.66), WOOD, Vector3(0, 0.25, 0))
-	base.material_override = Motifs.material("planks", WOOD, DARK)
+	base.material_override = Motifs.material("planks", WOOD, DARK, 3)
 	t.add_child(base)
 	t.add_child(Palette.box(Vector3(0.96, 0.02, 0.54), Color("2e2438"), Vector3(0, 0.505, 0)))
 	_lid = _group(Vector3(0, 0.5, -0.33), t)
 	var top := Palette.box(Vector3(1.14, 0.18, 0.7), WOOD.lightened(0.08), Vector3(0, 0.09, 0.33))
-	top.material_override = Motifs.material("planks", WOOD.lightened(0.08), DARK)
+	top.material_override = Motifs.material("planks", WOOD.lightened(0.08), DARK, 3)
 	_lid.add_child(top)
 	for x: float in [-0.4, 0.4]:
 		t.add_child(Palette.box(Vector3(0.08, 0.52, 0.69), GOLD, Vector3(x, 0.25, 0)))

@@ -5,6 +5,7 @@ extends Node
 ## Moonwell Town is tiered (Sandrock-inspired): Tier 0 plaza/market, Tier 1 main street,
 ## Tier 2 uptown. Buildings sit on the house-building grid (Structures.TILE). Places are strings:
 ##   "front:<building>"  just outside its door      "inside:<building>"  middle of its ground floor
+##   "counter:<shop>"    behind its counter (COUNTERS)
 ##   "stall:<n>"         behind a market stall      "seat:<n>"           a cafe terrace chair
 ##   "plaza:<n>"         around the fountain        "garden:<n>"         at a flower bed
 ##   "spot:<name>"       a named viewpoint (SPOTS)
@@ -48,6 +49,14 @@ const BUILDINGS := {
 	"tower_e": {"name": "", "tile": Vector2i(3, -40), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
 }
 
+## Where a shopkeeper stands: metres to the side (away from the door) and back from the middle of the
+## shop. They get there down the lane behind the door (see tools/blender/make_interiors.py).
+const COUNTERS := {
+	"cafe": Vector2(1.4, 2.15), "bakery": Vector2(1.3, 2.05), "tailor": Vector2(1.5, 2.1), "hats": Vector2(1.7, 2.1), "apothecary": Vector2(1.6, 2.1),
+	"inn": Vector2(2.3, 1.3), "store": Vector2(1.7, 2.15), "books": Vector2(1.5, 2.1), "lab": Vector2(1.3, 2.1), "guild": Vector2(1.4, 4.4),
+}
+const LANE := -2.0
+
 ## A ring of stalls round the fountain, as angles on the plaza (degrees; 90 = south toward the gate).
 const STALL_ANGLES := [-28.0, 35.0, 65.0, 115.0, 145.0, 232.0]
 const STALL_RING := 11.5
@@ -79,13 +88,13 @@ const GATE := Vector3(0, 0, -68)
 const NPCS := {
 	"pim": {
 		"name": "Pim Bramblecake", "role": "Baker", "home": "house1", "hat": "toque", "body": "Pim",
-		"schedule": [[0, "inside:house1", "idle"], [6, "front:cafe", "talk"], [12, "seat:0", "sit"], [13, "front:cafe", "talk"], [19, "plaza:0", "idle"], [21, "inside:house1", "idle"]],
+		"schedule": [[0, "inside:house1", "idle"], [5, "counter:bakery", "idle"], [8, "front:cafe", "talk"], [12, "seat:0", "sit"], [13, "counter:cafe", "idle"], [16, "front:cafe", "talk"], [19, "plaza:0", "idle"], [21, "inside:house1", "idle"]],
 		"likes": "sweet_elixir",
 		"lines": ["Moonberry buns come out of the oven at dawn. Come early!", "If you ever brew Sweet Elixir, my cafe could use a few bottles.", "The fountain hums after dark. Have you heard it?"],
 	},
 	"odile": {
 		"name": "Odile Thimbleworth", "role": "Tailor", "home": "house2", "body": "Victoria_Rubin", "fashion": true,
-		"schedule": [[0, "inside:house2", "idle"], [8, "front:tailor", "talk"], [12, "seat:1", "sit"], [13, "front:tailor", "talk"], [18, "plaza:2", "idle"], [21, "inside:house2", "idle"]],
+		"schedule": [[0, "inside:house2", "idle"], [8, "front:tailor", "talk"], [12, "seat:1", "sit"], [13, "counter:tailor", "idle"], [18, "plaza:2", "idle"], [21, "inside:house2", "idle"]],
 		"likes": "moon_potion",
 		"lines": ["Bring me cloth spun from cloud cotton and I'll make you something wonderful.", "A good hem is like a good spell. Nobody notices until it fails.", "I'm planning a whole collection in moonlit blue."],
 	},
@@ -97,13 +106,13 @@ const NPCS := {
 	},
 	"vesper": {
 		"name": "Vesper Vale", "role": "Guildmaster", "home": "house4", "hat": "top_hat", "body": "Vesper",
-		"schedule": [[0, "inside:house4", "idle"], [9, "front:guild", "idle"], [12, "seat:3", "sit"], [14, "plaza:4", "idle"], [16, "front:guild", "idle"], [20, "inside:house4", "idle"]],
+		"schedule": [[0, "inside:house4", "idle"], [9, "front:guild", "idle"], [12, "seat:3", "sit"], [14, "plaza:4", "idle"], [16, "counter:guild", "idle"], [20, "inside:house4", "idle"]],
 		"likes": "moon_potion",
 		"lines": ["The guild posts requests on the board. Your workshop could take a few.", "One day we'll light the old clock tower again.", "A town grows when its makers do."],
 	},
 	"wren": {
 		"name": "Wren Pepperpot", "role": "Milliner", "home": "house5", "hat": "beret", "body": "Wren", "fashion": true,
-		"schedule": [[0, "inside:house5", "idle"], [8, "front:hats", "talk"], [12, "plaza:6", "idle"], [13, "front:hats", "talk"], [18, "plaza:5", "idle"], [21, "inside:house5", "idle"]],
+		"schedule": [[0, "inside:house5", "idle"], [8, "front:hats", "talk"], [12, "plaza:6", "idle"], [13, "counter:hats", "idle"], [18, "plaza:5", "idle"], [21, "inside:house5", "idle"]],
 		"likes": "sweet_elixir",
 		"lines": ["A hat is a promise of what kind of day you'll have.", "Ribbons, feathers, little moons. I could trim a hat for you!", "My berets sell out every spring."],
 	},
@@ -121,25 +130,25 @@ const NPCS := {
 	},
 	"barnaby": {
 		"name": "Barnaby Hollowell", "role": "Innkeeper", "home": "inn", "body": "Barnaby",
-		"schedule": [[0, "inside:inn", "idle"], [6, "front:inn", "talk"], [11, "stall:2", "talk"], [13, "front:inn", "talk"], [17, "plaza:3", "idle"], [19, "front:inn", "talk"], [23, "inside:inn", "idle"]],
+		"schedule": [[0, "inside:inn", "idle"], [6, "front:inn", "talk"], [11, "stall:2", "talk"], [13, "front:inn", "talk"], [17, "plaza:3", "idle"], [19, "counter:inn", "idle"], [23, "inside:inn", "idle"]],
 		"likes": "sweet_elixir",
 		"lines": ["Welcome to the Crescent! Soup's hot, beds are soft, and the third stair squeaks.", "I've kept one room locked eleven years. Paid in advance. By your grandmother, as it happens.", "Travellers say there's a caravan with lanterns on the southern road. I'd better air the blankets.", "A full inn sounds like a purring cat. Lately she's been a quiet cat.", "Leave your boots by the door and your worries in them."],
 	},
 	"sorrel": {
 		"name": "Sorrel Nightbloom", "role": "Apothecary", "home": "apothecary", "body": "Sorrel",
-		"schedule": [[0, "inside:apothecary", "idle"], [6, "garden:1", "idle"], [9, "front:apothecary", "talk"], [13, "plaza:1", "idle"], [14, "front:apothecary", "talk"], [18, "spot:pools", "idle"], [20, "inside:apothecary", "idle"]],
+		"schedule": [[0, "inside:apothecary", "idle"], [6, "garden:1", "idle"], [9, "front:apothecary", "talk"], [13, "plaza:1", "idle"], [14, "counter:apothecary", "idle"], [18, "spot:pools", "idle"], [20, "inside:apothecary", "idle"]],
 		"likes": "glowcap",
 		"lines": ["A pinch cures, a handful teaches you not to use a handful.", "My remedies fade faster than they used to. Same herbs, same hands. Something in the water is tired.", "Glowcaps sulk if you pick them at noon. Go at dusk and be polite.", "You look well. That is my professional opinion and it's free.", "Moira swore by hot springs up on Frostpeak. For the knees, she said. She had perfect knees."],
 	},
 	"fennick": {
 		"name": "Fennick Brasswhistle", "role": "Inventor", "home": "lab", "body": "Fennick",
-		"schedule": [[0, "inside:lab", "idle"], [8, "front:lab", "kneel"], [11, "front:lab", "talk"], [13, "spot:terrace", "idle"], [14, "front:lab", "kneel"], [18, "plaza:5", "talk"], [21, "inside:lab", "idle"]],
+		"schedule": [[0, "inside:lab", "idle"], [8, "front:lab", "kneel"], [11, "front:lab", "talk"], [13, "spot:terrace", "idle"], [14, "counter:lab", "idle"], [18, "plaza:5", "talk"], [21, "inside:lab", "idle"]],
 		"likes": "quartz",
 		"lines": ["Stand back! Actually, stand forward, I want a witness.", "It didn't explode. It arrived early in several directions.", "I took apart one of your gran's cauldrons once. No firebox. So what was keeping it warm?", "Your ribbons never jam. Mine write rude words on the floor. Teach me?", "I'm going to fix the cable car up Frostpeak. Right after I fix the thing I fixed yesterday."],
 	},
 	"thessaly": {
 		"name": "Thessaly Wick", "role": "Archivist", "home": "books", "body": "Thessaly",
-		"schedule": [[0, "inside:books", "idle"], [8, "front:books", "idle"], [12, "spot:overlook", "idle"], [14, "front:books", "talk"], [18, "plaza:7", "idle"], [20, "inside:books", "idle"]],
+		"schedule": [[0, "inside:books", "idle"], [8, "front:books", "idle"], [12, "spot:overlook", "idle"], [14, "counter:books", "idle"], [18, "plaza:7", "idle"], [20, "inside:books", "idle"]],
 		"likes": "moonpetal",
 		"lines": ["Please don't lean on the poetry. It leans back.", "Five pages are missing from the town ledger. Cut with a very sharp, very sorry knife.", "Every founding story says the island 'breathed'. I used to think that was a metaphor.", "Your grandmother returned her books on time. Except the last one.", "I have a map of Frostpeak that shows a creature where the ridge should be. Cartographers do get bored."],
 	},
@@ -151,7 +160,7 @@ const NPCS := {
 	},
 	"nettie": {
 		"name": "Nettie Oddson", "role": "Shopkeeper", "home": "store", "body": "Nettie",
-		"schedule": [[0, "inside:store", "idle"], [7, "front:store", "talk"], [12, "stall:3", "talk"], [15, "front:store", "talk"], [18, "spot:gate", "idle"], [20, "inside:store", "idle"]],
+		"schedule": [[0, "inside:store", "idle"], [7, "front:store", "talk"], [12, "stall:3", "talk"], [15, "counter:store", "idle"], [18, "spot:gate", "idle"], [20, "inside:store", "idle"]],
 		"likes": "sugar_crystal",
 		"lines": ["Everything here is one of a kind! Except the spoons. I have so many spoons.", "I buy odd things from odd people. This lamp came with a warning. I've lost the warning.", "Somebody sold me a box marked 'M.' It's locked, it's warm, and it's not for sale. Yet.", "If you ever find a left glove with stars on it, I have the right one.", "Marlow counts coins. I count stories. Mine don't fit in a purse."],
 	},
@@ -242,7 +251,7 @@ func whereabouts(id: String) -> String:
 func place_name(p: String) -> String:
 	var arg := p.get_slice(":", 1)
 	match p.get_slice(":", 0):
-		"front", "inside":
+		"front", "inside", "counter":
 			if arg.begins_with("house"):
 				return "at home"
 			return {"tower_e": "in the citadel's east tower", "observatory": "at the observatory"}.get(arg, "at %s" % BUILDINGS[arg].name)
@@ -334,6 +343,14 @@ func center(building: String) -> Vector3:
 	return Vector3((b.tile.x + b.size.x * 0.5) * TILE, building_y(building), (b.tile.y + b.size.y * 0.5) * TILE)
 
 
+## A point on a shop's floor, `right` metres to the side (the door is at LANE) and `back` from its middle.
+func _in_shop(shop: String, right: float, back: float) -> Vector3:
+	var d: Array = door(shop)
+	var out: Vector3 = d[1]
+	var side := (Vector3(d[0]) - center(shop)).slide(out).normalized() * -1.0
+	return center(shop) + side * right - out * back
+
+
 func _with_surface(p: Vector3) -> Vector3:
 	var out := p
 	out.y = _surface(out.x, out.z)
@@ -351,7 +368,9 @@ func place(p: String) -> Array:
 			return [_with_surface(pos), d[1]]
 		"inside":
 			var d: Array = door(arg)
-			return [center(arg), d[1]]
+			return [center(arg) if not COUNTERS.has(arg) else _in_shop(arg, LANE, COUNTERS[arg].y), d[1]]
+		"counter":
+			return [_in_shop(arg, COUNTERS[arg].x, COUNTERS[arg].y), door(arg)[1]]
 		"stall":
 			var s: Vector3 = STALLS[arg.to_int()]
 			s.y = TIER_Y[0]
@@ -390,8 +409,12 @@ func place(p: String) -> Array:
 	return [PLAZA, Vector3.FORWARD]
 
 
+static func indoors(p: String) -> bool:
+	return p.begins_with("inside:") or p.begins_with("counter:")
+
+
 func _tier_of_place(p: String) -> int:
-	if p.begins_with("front:") or p.begins_with("inside:"):
+	if p.begins_with("front:") or indoors(p):
 		return building_tier(p.get_slice(":", 1))
 	if p.begins_with("seat:"):
 		return 1
@@ -424,8 +447,12 @@ func route(from: String, to: String) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var from_tier := _tier_of_place(from)
 	var to_tier := _tier_of_place(to)
-	if from.begins_with("inside:"):
+	if indoors(from) and indoors(to) and from.get_slice(":", 1) == to.get_slice(":", 1):
+		return [_in_shop(from.get_slice(":", 1), LANE, COUNTERS[from.get_slice(":", 1)].y), place(to)[0]]
+	if indoors(from):
 		var d: Array = door(from.get_slice(":", 1))
+		if from.begins_with("counter:"):
+			out.append(place("inside:" + from.get_slice(":", 1))[0])
 		out.append(_with_surface(d[0] - d[1] * 0.8))
 		out.append(_with_surface(d[0] + d[1] * 2.0))
 	_append_ramp_path(out, from_tier, to_tier)
@@ -433,10 +460,12 @@ func route(from: String, to: String) -> Array[Vector3]:
 		out.append_array([Vector3(0, 0, -30), GATE])
 	elif to.begins_with("yours:"):
 		out.append_array([GATE, Vector3(0, 0, -30)])
-	if to.begins_with("inside:"):
+	if indoors(to):
 		var d: Array = door(to.get_slice(":", 1))
 		out.append(_with_surface(d[0] + d[1] * 2.0))
 		out.append(_with_surface(d[0] - d[1] * 0.8))
+		if to.begins_with("counter:"):
+			out.append(place("inside:" + to.get_slice(":", 1))[0])
 	out.append(place(to)[0])
 	return out
 

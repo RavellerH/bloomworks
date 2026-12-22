@@ -1,0 +1,113 @@
+class_name ShopInteriors
+extends Node3D
+## The insides of the town's shops. Each is one model (tools/blender/make_interiors.py) that is read
+## in the background as you come near, and drawn only while you are close enough to see in.
+
+const PATH := "res://assets/interiors/%s.glb"
+const LOAD_RANGE := 48.0
+const SEE_RANGE := 30.0
+## Render layer the lamps light: rooms and walls. Toon-shaded people would burn out under them, so
+## one soft lamp a room is for them.
+const LAMPLIT := 2
+## The wallpaper, the panelling below it and the floor of each shop (see StructureView.surface).
+const ROOMS := {
+	"cafe": ["f3e3c8::stripes:e6cfa6", "5f9a92:0.10:planks:4a7f78", "b9794a:0.35:boards:7a4e36"],
+	"bakery": ["fde9d2::check:f8d8b8", "e9a58c:0.10:planks:c98468", "e0b48c:0.12:tiles:b98a66"],
+	"tailor": ["f9dfe8::flowers:e58fb0", "fbf1f4:0.05:planks:dcb6c6", "c99a6b:0.25:herringbone:8a5f3e"],
+	"hats": ["dccdf0::diamond:b8a3e3", "8a6aa8:0.08:planks:6a4a86", "d6a873:0.20:parquet:a87b4c"],
+	"apothecary": ["dfe6c9::ogee:b4c692", "5a6a58:0.10:planks:3f4d40", "9aa58c:0.20:tiles:6f7a66"],
+	"inn": ["f0cf9c::ogee:dda86a", "8a5a3c:0.15:planks:5a3a2c", "a86b45:0.35:boards:6b4230"],
+	"store": ["cfe3e3::dots:7fa8b0", "c98b5a:0.20:planks:8a5a3c", "c49a6c:0.35:boards:7a5a3e"],
+	"books": ["d9c9ea::ogee:b49bd6", "6a4a3e:0.12:planks:4a322a", "8a5a42:0.25:herringbone:5a3828"],
+	"lab": ["d7e3e6::dashed:7a9aa6", "7a8a9a:0.10:planks:55636f", "a9b0ba:0.20:tiles:75808c"],
+	"guild": ["d5cdea::diamond:9a8fc6", "5a4a6a:0.10:planks:3d3049", "c9c2d8:0.20:tiles:8f88a6"],
+}
+
+static var _glow: StandardMaterial3D
+static var _glass: StandardMaterial3D
+
+var _rooms := {}     # shop -> its node, once built
+var _asked := {}     # shop -> true while its model is being read
+var _timer := 0.0
+
+
+func _process(delta: float) -> void:
+	_timer -= delta
+	var cam := get_viewport().get_camera_3d()
+	if _timer > 0.0 or cam == null:
+		return
+	_timer = 0.2
+	for shop: String in ROOMS:
+		var far := cam.global_position.distance_to(Town.center(shop) + Vector3(0, 1.5, 0))
+		if _rooms.has(shop):
+			_rooms[shop].visible = far < SEE_RANGE
+		elif _asked.has(shop):
+			if ResourceLoader.load_threaded_get_status(PATH % shop) == ResourceLoader.THREAD_LOAD_LOADED:
+				_open(shop)
+				return
+		elif far < LOAD_RANGE:
+			_asked[shop] = true
+			ResourceLoader.load_threaded_request(PATH % shop)
+
+
+func _open(shop: String) -> void:
+	if _glow == null:
+		_glow = StandardMaterial3D.new()
+		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_glow.vertex_color_use_as_albedo = true
+		_glow.vertex_color_is_srgb = true
+		_glow.albedo_color = Color(1.15, 1.15, 1.15)
+		_glass = _glow.duplicate()
+		_glass.albedo_color = Color(1, 1, 1, 0.22)
+		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var room := Node3D.new()
+	room.name = shop
+	var out: Vector3 = Town.door(shop)[1]
+	room.position = Town.center(shop)
+	room.rotation.y = atan2(out.x, out.z)
+	var body := StaticBody3D.new()
+	body.set_meta("piece_key", "town")
+	room.add_child(body)
+	var model: Node3D = (ResourceLoader.load_threaded_get(PATH % shop) as PackedScene).instantiate()
+	for node: Node3D in model.get_children():
+		if node is MeshInstance3D:
+			node.material_override = {"Paint": Palette.vertex_paint(), "Glow": _glow, "Glass": _glass}[String(node.name)]
+			node.layers = LAMPLIT
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif node.name.begins_with("Solid"):
+			var shape := CollisionShape3D.new()
+			shape.shape = BoxShape3D.new()
+			shape.shape.size = node.scale.abs()
+			shape.transform = Transform3D(node.basis.orthonormalized(), node.position)
+			body.add_child(shape)
+		elif node.name.begins_with("Light"):
+			var tag := String(node.name).split("_")   # Light, colour, reach, energy, flicker
+			var lamp := OmniLight3D.new()
+			lamp.position = node.position
+			lamp.light_color = Color(tag[1])
+			lamp.omni_range = float(tag[2]) / 10.0
+			lamp.light_energy = float(tag[3]) / 10.0
+			lamp.light_cull_mask = LAMPLIT
+			lamp.set_meta("energy", lamp.light_energy)
+			lamp.set_meta("flicker", tag[4] == "1")
+			lamp.add_to_group("decor_light")
+			room.add_child(lamp)
+	room.add_child(model)
+	var size: Vector2i = Town.BUILDINGS[shop].size
+	var deep: float = (size.y if out.z != 0 else size.x) * Town.TILE
+	var ground := MeshInstance3D.new()     # its own floor, a hair over the street's paving
+	ground.mesh = PlaneMesh.new()
+	ground.mesh.size = Vector2(7.8, deep - 0.2)
+	ground.material_override = StructureView.surface(ROOMS[shop][2], shop, Color.WHITE, 3)
+	ground.position.y = 0.036
+	ground.layers = LAMPLIT
+	room.add_child(ground)
+	var soft := OmniLight3D.new()
+	soft.position = Vector3(0, 2.2, 0)
+	soft.omni_range = deep
+	soft.light_energy = 0.18
+	soft.light_color = Color("ffe2c0")
+	soft.light_cull_mask = 1
+	room.add_child(soft)
+	add_child(room)
+	_rooms[shop] = room

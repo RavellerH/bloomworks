@@ -65,6 +65,7 @@ func _ready() -> void:
 	for wall: Node3D in _walls.values():
 		wall.free()
 	_walls.clear()
+	add_child(ShopInteriors.new())
 	add_child(CaravanView.new())
 	for id in Town.NPCS:
 		if Town.NPCS[id].get("caravan", false) or Town.NPCS[id].has("later"):
@@ -106,7 +107,8 @@ func _build_building(id: String) -> void:
 	}[b.door]
 	for x in s.x:
 		for z in s.y:
-			_piece("foundation", "stone", "tile|%d|0|%d" % [t.x + x, t.y + z], 0, {"paint": style.floor}).position.y += y
+			_piece("foundation", "stone", "tile|%d|0|%d" % [t.x + x, t.y + z], 0, {"paint": ShopInteriors.ROOMS[id][2] if id in ShopInteriors.ROOMS else style.floor}).position.y += y
+	var room: Array = ShopInteriors.ROOMS.get(id, [])
 	for level in b.storeys:
 		if level > 0:
 			for x in s.x:
@@ -120,13 +122,23 @@ func _build_building(id: String) -> void:
 			edges.append("edge|%d|%d|%d|1" % [t.x, level, t.y + z])
 			edges.append("edge|%d|%d|%d|1" % [t.x + s.x, level, t.y + z])
 		for i in edges.size():
+			if not room and _shops_wall(edges[i], level, b.tier):
+				continue
+			var paints := wall_p
+			var kind: String = ["wall_window_box", "wall_window", "wall"][i % 3] if level == 0 else ["wall_window_arch", "wall_window", "wall"][i % 3]
+			if room and level == 0:
+				var side := _side_of(b, edges[i])
+				kind = {"front": "wall_window_box", "side": "wall_window", "back": "wall"}[side[0]]
+				paints = wall_p.duplicate()
+				paints["indoors"] = "a" if side[1] else "b"
+				paints["paint" if side[1] else "paint_b"] = room[0]
+				paints["paint_low" if side[1] else "paint_b_low"] = room[1]
 			if edges[i] == door_key:
-				var door := _piece("wall_door", b.material, edges[i], 0, wall_p)
+				var door := _piece("wall_door", b.material, edges[i], 0, paints)
 				door.position.y += y
 				door.get_node("Hinge").rotation_degrees.y = StructureView.DOOR_OPEN_DEG
 			else:
-				var kind: String = ["wall_window_box", "wall_window", "wall"][i % 3] if level == 0 else ["wall_window_arch", "wall_window", "wall"][i % 3]
-				var wall := _piece(kind, b.material, edges[i], 0, wall_p)
+				var wall := _piece(kind, b.material, edges[i], 0, paints)
 				wall.position.y += y
 				wall.set_meta("town_edge", edges[i])
 	var roof_tiles := {}
@@ -153,6 +165,38 @@ func _build_building(id: String) -> void:
 		_build_porch(id, roof_tiles, wall_p, style)
 	if b.name != "":
 		_build_sign(id, b.name)
+
+
+## Whether a shop next door already has this wall.
+func _shops_wall(edge: String, level: int, tier: int) -> bool:
+	var part := edge.split("|")
+	var at := Vector2i(part[1].to_int(), part[3].to_int())
+	for id: String in ShopInteriors.ROOMS:
+		var b: Dictionary = Town.BUILDINGS[id]
+		var o := at - Vector2i(b.tile)
+		var ends: Vector2i = b.size
+		if b.tier != tier or level >= b.storeys:
+			continue
+		if part[4] == "0" and o.x >= 0 and o.x < ends.x and (o.y == 0 or o.y == ends.y):
+			return true
+		if part[4] == "1" and o.y >= 0 and o.y < ends.y and (o.x == 0 or o.x == ends.x):
+			return true
+	return false
+
+
+## Which wall of a shop an edge is: "front" (with the door), "back" (whole, for tall shelves; the last
+## stretch of each side counts too) or "side", and whether its front face is the one indoors.
+func _side_of(b: Dictionary, edge: String) -> Array:
+	var part := edge.split("|")
+	var at := Vector2i(part[1].to_int(), part[3].to_int()) - Vector2i(b.tile)
+	var across := part[4] == "0"
+	var first: bool = (at.y if across else at.x) == 0     # the north or west wall
+	var deep: Vector2i = {"S": Vector2i(0, 1), "N": Vector2i(0, -1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}[b.door]
+	if across == (deep.x == 0):
+		return ["front" if first == (deep.x + deep.y < 0) else "back", first]
+	var along: int = at.x if across else at.y
+	var last: int = 0 if deep.x + deep.y > 0 else (b.size.x if across else b.size.y) - 1
+	return ["back" if along == last else "side", first]
 
 
 ## A balcony on the door side: floor tiles at level 1 on posts, railed round, a glass door out.
@@ -851,6 +895,7 @@ func _add_merged(mesh: ArrayMesh, shadow: int) -> void:
 	var merged := MeshInstance3D.new()
 	merged.mesh = mesh
 	merged.cast_shadow = shadow
+	merged.layers = 1 | ShopInteriors.LAMPLIT
 	add_child(merged)
 
 

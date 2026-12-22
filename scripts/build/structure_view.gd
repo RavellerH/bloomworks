@@ -94,10 +94,12 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 	if paint.split(":").size() > 2:
 		block_mat = surface(paint, key, c.block)
 	if type.begins_with("wall"):
+		var in_a := 3 if p.get("indoors", "") == "a" else 0   # no moss or dirt on wallpaper
+		var in_b := 3 if p.get("indoors", "") == "b" else 0
 		var faces := {
-			"a": surface(paint, key, c.wall), "b": surface(p.get("paint_b", ""), key + "b", c.wall),
-			"a_low": surface(p.paint_low, key + "l", c.wall) if p.get("paint_low", "") != "" else null,
-			"b_low": surface(p.paint_b_low, key + "bl", c.wall) if p.get("paint_b_low", "") != "" else null,
+			"a": surface(paint, key, c.wall, in_a), "b": surface(p.get("paint_b", ""), key + "b", c.wall, in_b),
+			"a_low": surface(p.paint_low, key + "l", c.wall, in_a) if p.get("paint_low", "") != "" else null,
+			"b_low": surface(p.paint_b_low, key + "bl", c.wall, in_b) if p.get("paint_b_low", "") != "" else null,
 		}
 		_build_wall(root, type, faces, c.trim, key)
 		return root

@@ -19,8 +19,8 @@ func _init() -> void:
 		for entry in town.NPCS[id].schedule:
 			var p: String = entry[1]
 			var kind := p.get_slice(":", 0)
-			_check(kind in ["front", "inside", "stall", "seat", "plaza", "garden", "spot"], "%s: unknown place %s" % [id, p])
-			if kind in ["front", "inside"]:
+			_check(kind in ["front", "inside", "counter", "stall", "seat", "plaza", "garden", "spot"], "%s: unknown place %s" % [id, p])
+			if kind in ["front", "inside", "counter"]:
 				_check(town.BUILDINGS.has(p.get_slice(":", 1)), "%s: unknown building in %s" % [id, p])
 			_check(entry[2] in ["idle", "talk", "sit", "kneel"], "%s: unknown activity %s" % [id, entry[2]])
 		_check(town.NPCS[id].get("caravan", false) or town.BUILDINGS.has(town.NPCS[id].home), "%s: home exists" % id)
@@ -49,6 +49,12 @@ func _init() -> void:
 		_check(Island.tier_distance(tier, c.x, c.z) < 0.0, "%s stands on its tier" % id)
 		if tier < 2:
 			_check(Island.tier_distance(tier + 1, c.x, c.z) > 4.0, "%s clear of the tier above" % id)
+	for shop: String in town.COUNTERS:
+		var b: Dictionary = town.BUILDINGS[shop]
+		var behind: Vector3 = town.place("counter:" + shop)[0]
+		_check(ResourceLoader.exists("res://assets/interiors/%s.glb" % shop) and load("res://scripts/town/shop_interiors.gd").ROOMS.has(shop), "%s is fitted out" % shop)
+		_check(Rect2(Vector2(b.tile) * town.TILE, Vector2(b.size) * town.TILE).grow(-1.0).has_point(Vector2(behind.x, behind.z)), "%s's counter is inside it" % shop)
+		_check(town.route("front:" + shop, "counter:" + shop).size() >= 4 and town.place_name("counter:" + shop) != "", "there is a way to the counter of %s" % shop)
 	var climb: Array[Vector3] = town.route("front:store", "front:guild")
 	_check(climb.size() >= 15 and absf(climb[-1].y - 6.0) < 0.3, "route climbs both grand stairs to the guild")
 	var route: Array[Vector3] = town.route("inside:house1", "front:cafe")

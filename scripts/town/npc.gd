@@ -232,7 +232,7 @@ func _process(delta: float) -> void:
 		return
 	_marker_timer = 0.35
 	var cam := get_viewport().get_camera_3d()
-	var reach := INDOOR_RANGE if _route.is_empty() and _place.begins_with("inside:") else SHOW_RANGE
+	var reach := INDOOR_RANGE if _route.is_empty() and Town.indoors(_place) else SHOW_RANGE
 	_model.visible = cam != null and cam.global_position.distance_to(global_position) < reach
 	_anim.active = _model.visible
 	_seen = _model.visible
