@@ -118,8 +118,8 @@ func _draw_face() -> void:
 		var p: Vector2 = spot.call(Vector2(goal.x, goal.z))
 		if p.distance_to(c) > RADIUS - 9.0:
 			p = c + (p - c).normalized() * (RADIUS - 9.0)
-		_star(p, 8.0, UiKit.CREAM)
-		_star(p, 6.0, Color("e0668f"))
+		UiKit.star(_face, p, 8.0, UiKit.CREAM)
+		UiKit.star(_face, p, 6.0, Color("e0668f"))
 	var f: Vector3 = player.map_forward()
 	var d := Vector2(f.x, f.z).normalized()
 	var r := d.orthogonal()
@@ -153,10 +153,3 @@ func _draw_town(spot: Callable, k: float) -> void:
 		if inside.call(from) and inside.call(from + size) and inside.call(from + Vector2(size.x, 0)) and inside.call(from + Vector2(0, size.y)):
 			_face.draw_rect(Rect2(from, size), {"timber": Color("d0694c"), "stone": Color("7f9cc4"), "brick": Color("a85a66")}[b.material])
 			_face.draw_rect(Rect2(from, size), Color(UiKit.INK, 0.35), false, 1.0)
-
-
-func _star(at: Vector2, size: float, color: Color) -> void:
-	var points := PackedVector2Array()
-	for i in 10:
-		points.append(at + Vector2.UP.rotated(TAU * i / 10.0) * (size if i % 2 == 0 else size * 0.45))
-	_face.draw_colored_polygon(points, color)

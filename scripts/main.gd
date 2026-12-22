@@ -217,6 +217,13 @@ func _ready() -> void:
 	Factory.storage_changed.connect(_on_storage_changed)
 	Graphics.changed.connect(func(mode_name: String): build.say("Graphics: %s" % mode_name))
 	_update_story_flags()
+	var menu := GameMenu.new()
+	menu.name = "GameMenu"
+	menu.main = self
+	menu.player = player
+	add_child(menu)
+	player.menu_requested.connect(menu.open)
+	splash.stage(_autosave_on)
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
 	var args := OS.get_cmdline_user_args()
@@ -427,7 +434,7 @@ func _use_decor(id: int) -> void:
 		build.say("Good morning! Day %d" % Town.day()))
 
 
-func save_game(note := "Saved") -> void:
+func save_game(note := "Saved") -> bool:
 	var path := slot_path(current_slot)
 	var data := {
 		"version": SAVE_VERSION,
@@ -448,12 +455,13 @@ func save_game(note := "Saved") -> void:
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		build.say("Couldn't save: %s" % error_string(FileAccess.get_open_error()))
-		return
+		return false
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
 	DirAccess.rename_absolute(path + ".tmp", path)
 	_autosave_left = AUTOSAVE_SECONDS
 	build.say("%s (Slot %s)" % [note, current_slot.right(1)])
+	return true
 
 
 static func slot_path(slot: String) -> String:
@@ -482,20 +490,11 @@ static func latest_slot() -> String:
 	return best
 
 
-## Starts play in the first empty slot (or the oldest one when all are full), on a fresh world.
-func start_new_game() -> void:
-	var oldest := ""
-	var oldest_time := "9999"
-	for slot in SLOTS:
-		var info := slot_info(slot)
-		if info.is_empty():
-			current_slot = slot
-			playing = true
-			return
-		if info.saved_at < oldest_time:
-			oldest = slot
-			oldest_time = info.saved_at
-	current_slot = oldest
+## Starts play on a fresh world, in the given slot or the first empty one.
+func start_new_game(slot := "") -> void:
+	current_slot = slot
+	if slot == "":
+		current_slot = SLOTS.filter(func(s): return slot_info(s).is_empty())[0]
 	playing = true
 
 

@@ -6,10 +6,13 @@ config_version=5
 config/name="Bloomworks"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.905, 0.847, 0.957, 1)
+boot_splash/image="res://assets/ui/boot.png"
 
 [autoload]
 
 GameInput="*res://scripts/core/input_setup.gd"
+Settings="*res://scripts/core/settings.gd"
 Graphics="*res://scripts/core/graphics.gd"
 Factory="*res://scripts/factory/factory_sim.gd"
 Structures="*res://scripts/build/structures.gd"

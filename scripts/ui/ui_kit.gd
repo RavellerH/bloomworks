@@ -109,6 +109,14 @@ static func theme() -> Theme:
 	t.set_stylebox("scroll", "VScrollBar", groove)
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		t.set_stylebox(state, "VScrollBar", box(LILAC if state == "grabber" else GOLD, Color.TRANSPARENT, 4, 0, 0.0))
+	var track := box(LILAC_SOFT, LILAC, 6, 1, 0.0)
+	track.content_margin_top = 5
+	track.content_margin_bottom = 5
+	t.set_stylebox("slider", "HSlider", track)
+	for state in ["grabber_area", "grabber_area_highlight"]:
+		t.set_stylebox(state, "HSlider", box(HONEY, GOLD, 6, 1, 5.0))
+	t.set_icon("grabber", "HSlider", _knob(CREAM))
+	t.set_icon("grabber_highlight", "HSlider", _knob(HONEY))
 	t.set_stylebox("panel", "AcceptDialog", box(CREAM, GOLD, 0, 0, 16.0))
 	var frame := panel(14.0, 16)
 	frame.expand_margin_top = 40
@@ -135,6 +143,25 @@ static func theme() -> Theme:
 	t.set_color("font_color", "TooltipLabel", INK)
 	_theme = t
 	return t
+
+
+## A five-pointed star drawn on any canvas item.
+static func star(on: CanvasItem, at: Vector2, size: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.UP.rotated(TAU * i / 10.0) * (size if i % 2 == 0 else size * 0.45))
+	on.draw_colored_polygon(points, color)
+
+
+## A round slider knob: gold rim, cream or honey middle.
+static func _knob(fill: Color) -> ImageTexture:
+	var image := Image.create_empty(26, 26, false, Image.FORMAT_RGBA8)
+	for y in 26:
+		for x in 26:
+			var d := Vector2(x - 12.5, y - 12.5).length()
+			var c := fill if d < 9.5 else GOLD
+			image.set_pixel(x, y, Color(c, clampf(12.5 - d, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
 
 
 static func label(text: String, size := 16, color := INK) -> Label:

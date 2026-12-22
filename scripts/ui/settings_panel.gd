@@ -1,0 +1,173 @@
+class_name SettingsPanel
+extends PanelContainer
+## Picture, sound and controls, on one card. The title screen and the game menu both hold one.
+
+signal closed
+
+const TABS := [["Picture", "decor_painting"], ["Sound", "item_wind_charm"], ["Controls", "broom_post"]]
+const NOTES := {
+	"Smooth": "Clean edges and the best speed for most computers.",
+	"Sharp": "Every pixel drawn at full size. Needs a strong graphics card.",
+	"Light": "Softer picture, for small laptops.",
+}
+
+var _tabs: Array[Button] = []
+var _page: VBoxContainer
+var _tab := 0
+
+
+func _ready() -> void:
+	custom_minimum_size = Vector2(820, 560)
+	add_theme_stylebox_override("panel", UiKit.panel(22.0, 20))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	add_child(column)
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	var title := UiKit.heading("Settings", 30)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var back := Button.new()
+	back.text = "Done"
+	back.custom_minimum_size.x = 110
+	back.pressed.connect(func(): closed.emit())
+	head.add_child(back)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 24)
+	column.add_child(body)
+	var rail := VBoxContainer.new()
+	rail.add_theme_constant_override("separation", 8)
+	body.add_child(rail)
+	for i in TABS.size():
+		var b := Button.new()
+		b.text = TABS[i][0]
+		b.icon = load(UiKit.ICONS + TABS[i][1] + ".png")
+		b.expand_icon = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(168, 58)
+		b.pressed.connect(show_tab.bind(i))
+		rail.add_child(b)
+		_tabs.append(b)
+	_page = VBoxContainer.new()
+	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page.add_theme_constant_override("separation", 14)
+	body.add_child(_page)
+	visibility_changed.connect(func():
+		if is_visible_in_tree():
+			show_tab(_tab)
+		else:
+			Settings.store())
+	show_tab(0)
+
+
+func show_tab(index: int) -> void:
+	_tab = index
+	for i in _tabs.size():
+		for state in ["normal", "hover", "pressed"]:
+			_tabs[i].add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if i == index else UiKit.TILE, UiKit.GOLD if i == index else Color("e3cfa6"), 12, 2, 8.0))
+	for c in _page.get_children():
+		_page.remove_child(c)
+		c.queue_free()
+	match TABS[index][0]:
+		"Picture":
+			var note := UiKit.label(NOTES[Graphics.MODES[Graphics.mode]], 14, UiKit.INK_SOFT)
+			_row("Quality", _choice(Graphics.MODES, Graphics.mode, func(i: int):
+				Graphics.set_mode(i)
+				note.text = NOTES[Graphics.MODES[i]]))
+			_page.add_child(note)
+			_row("Full screen", _toggle("full_screen"))
+			_row("V-Sync", _toggle("vsync"))
+			_row("View angle", _slider("view_angle", 40.0, 75.0, 1.0, func(v: float): return "%d°" % int(v)))
+		"Sound":
+			var percent := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
+			_row("Overall", _slider("master", 0.0, 1.0, 0.05, percent))
+			_row("Music", _slider("music", 0.0, 1.0, 0.05, percent))
+			_row("Effects", _slider("effects", 0.0, 1.0, 0.05, percent))
+		"Controls":
+			_row("Mouse speed", _slider("mouse_speed", 0.3, 2.5, 0.05, func(v: float): return "%.2f×" % v))
+			_row("Flip up and down", _toggle("invert_y"))
+			_page.add_child(HSeparator.new())
+			var grid := GridContainer.new()
+			grid.columns = 2
+			grid.add_theme_constant_override("h_separation", 22)
+			grid.add_theme_constant_override("v_separation", 4)
+			_page.add_child(grid)
+			for entry: Array in Hud.HELP:
+				grid.add_child(UiKit.key_row([entry], 13))
+
+
+func _row(text: String, control: Control) -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 44
+	var l := UiKit.label(text, 18)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	control.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(control)
+	_page.add_child(row)
+
+
+func _slider(key: String, low: float, high: float, step: float, words: Callable) -> Control:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	var s := HSlider.new()
+	s.min_value = low
+	s.max_value = high
+	s.step = step
+	s.value = Settings.values[key]
+	s.custom_minimum_size = Vector2(270, 28)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(s)
+	var value := UiKit.label(words.call(s.value), 16, UiKit.GOLD_DEEP)
+	value.custom_minimum_size.x = 56
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	box.add_child(value)
+	s.value_changed.connect(func(v: float):
+		Settings.put(key, v)
+		value.text = words.call(v))
+	return box
+
+
+## Buttons side by side, one of them chosen.
+func _choice(names: Array, at: int, pick: Callable) -> Control:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.LILAC_SOFT, UiKit.LILAC, 16, 2, 3.0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	frame.add_child(row)
+	var group := ButtonGroup.new()
+	for i in names.size():
+		var b := Button.new()
+		b.text = names[i]
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = i == at
+		b.custom_minimum_size = Vector2(104, 38)
+		b.add_theme_stylebox_override("normal", UiKit.box(Color.TRANSPARENT, Color.TRANSPARENT, 13, 0, 4.0))
+		b.add_theme_stylebox_override("hover", UiKit.box(Color(1, 1, 1, 0.6), Color.TRANSPARENT, 13, 0, 4.0))
+		for state in ["pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY, UiKit.GOLD, 13, 2, 4.0))
+		b.pressed.connect(pick.bind(i))
+		row.add_child(b)
+	return frame
+
+
+## A switch whose knob is a crescent when off and a full moon when on.
+func _toggle(key: String) -> Control:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_pressed = Settings.values[key]
+	b.custom_minimum_size = Vector2(70, 36)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.draw.connect(func():
+		var on := b.button_pressed
+		var fill := UiKit.LILAC if on else Color("5b5580")
+		b.draw_style_box(UiKit.box(fill, UiKit.GOLD, 18, 2, 0.0), Rect2(Vector2.ZERO, b.size))
+		var c := Vector2(b.size.x - 18.0 if on else 18.0, b.size.y / 2.0)
+		b.draw_circle(c, 12.0, Color("fff4d0"), true, -1.0, true)
+		if not on:
+			b.draw_circle(c + Vector2(6.0, -3.0), 10.0, fill, true, -1.0, true))
+	b.toggled.connect(func(on: bool): Settings.put(key, on))
+	return b

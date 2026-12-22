@@ -10,7 +10,7 @@ const HELP := [
 	["LMB", "Place, or cast"], ["RMB", "Take down"], ["E", "Use, talk, gather"], ["P", "Paint brush  (T colours)"],
 	["I", "Bag"], ["J", "Journal and requests"], ["N", "World map"], ["M", "Minimap"],
 	["V", "First or third person"], ["C", "Change outfit"], ["F5  F9", "Save, load"], ["F8", "Creative or Survival"],
-	["F10", "Picture quality"],
+	["F10", "Picture quality"], ["Esc", "Menu, settings"],
 ]
 const TOAST_TIME := 2.6
 
@@ -262,6 +262,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_help.visible = not _help.visible
 	elif event.is_action_pressed("debug_readout"):
 		_debug.visible = not _debug.visible
+	elif event.is_action_pressed("release_mouse") and (_bag.visible or _help.visible):
+		_bag.visible = false
+		_help.visible = false
+		get_viewport().set_input_as_handled()
 
 
 func _fill_bag() -> void:

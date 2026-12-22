@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Apprentice witch: first/third person, broom flight, no fall damage, gentle movement.
 ## Body is the VRoid heroine (witch.vrm) with a procedural witch hat pinned to her head bone.
 
+signal menu_requested
 signal outfit_changed(outfit_name: String)
 
 const BODY := preload("res://assets/characters/witch.vrm")
@@ -36,7 +37,6 @@ const FOOT_CAMERA_HEIGHT := 1.45
 ## Third-person pivot sits above the head so she stands in the lower third of the frame.
 const TP_LIFT := 0.35
 ## Third person uses a narrow lens like a cozy-sim follow camera; first person stays wide.
-const TP_FOV := 50.0
 const FP_FOV := 75.0
 const FLIGHT_CAMERA_HEIGHT := 1.17
 const BROOM_SPEED := 14.0
@@ -115,7 +115,7 @@ func _ready() -> void:
 	_arm.margin = 0.2
 	_pitch.add_child(_arm)
 	camera = Camera3D.new()
-	camera.fov = TP_FOV
+	camera.fov = Settings.values.view_angle
 	var lens := CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = true
 	lens.dof_blur_far_distance = 45.0
@@ -128,6 +128,7 @@ func _ready() -> void:
 	camera_socket.add_child(camera)
 	camera.make_current()
 
+	Settings.changed.connect(func(): if not first_person: camera.fov = Settings.values.view_angle)
 	apply_outfit(0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -286,7 +287,7 @@ func set_first_person(on: bool) -> void:
 	_arm.spring_length = 0.0 if on else _zoom
 	# FP: keep body visible (Satisfactory-like). Place camera slightly forward/down from head pivot.
 	camera.position = FP_LOCAL if on else Vector3.ZERO
-	camera.fov = FP_FOV if on else TP_FOV
+	camera.fov = FP_FOV if on else float(Settings.values.view_angle)
 	camera.attributes.dof_blur_far_enabled = not on
 	camera.near = 0.05
 	_model.visible = true
@@ -403,8 +404,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if controls_locked:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_yaw.rotate_y(-event.relative.x * MOUSE_SENS)
-		_pitch.rotation.x = clampf(_pitch.rotation.x - event.relative.y * MOUSE_SENS, -1.4, 1.2)
+		var turn: Vector2 = event.relative * MOUSE_SENS * Settings.values.mouse_speed
+		_yaw.rotate_y(-turn.x)
+		_pitch.rotation.x = clampf(_pitch.rotation.x + (turn.y if Settings.values.invert_y else -turn.y), -1.4, 1.2)
 	elif event is InputEventMouseButton and event.pressed and not first_person and not event.shift_pressed \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -416,7 +418,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("cycle_outfit"):
 		apply_outfit(outfit_index + 1)
 	elif event.is_action_pressed("release_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		menu_requested.emit()
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()

@@ -21,13 +21,17 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("cycle_graphics"):
-		mode = (mode + 1) % MODES.size()
-		_apply()
-		var file := ConfigFile.new()
-		file.load(PATH)
-		file.set_value("graphics", "mode", mode)
-		file.save(PATH)
+		set_mode((mode + 1) % MODES.size())
 		changed.emit(MODES[mode])
+
+
+func set_mode(to: int) -> void:
+	mode = to
+	_apply()
+	var file := ConfigFile.new()
+	file.load(PATH)
+	file.set_value("graphics", "mode", mode)
+	file.save(PATH)
 
 
 func _apply() -> void:

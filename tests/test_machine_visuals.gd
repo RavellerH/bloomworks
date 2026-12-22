@@ -201,7 +201,7 @@ func _check_navigation(game: Node3D) -> void:
 	for id in Factory.ITEMS:
 		_check(UiKit.item_icon(id) != null, "icon for item %s" % id)
 	world._unhandled_input(_pressed("toggle_world_map"))
-	_check(world._panel.visible and world._chart.texture != null and game.build.menu_open, "N shows the island chart")
+	_check(world._panel.visible and not world._resources.is_empty() and game.build.menu_open, "N shows the island chart")
 	world._unhandled_input(_pressed("toggle_world_map"))
 	_check(not world._panel.visible and not game.player.controls_locked, "Closing the map restores controls")
 	catalog._unhandled_input(_pressed("quick_build"))
