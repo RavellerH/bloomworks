@@ -5,6 +5,8 @@ NAV = [
     ("items", ("Barang", "Items")),
     ("machines", ("Mesin", "Machines")),
     ("recipes", ("Resep", "Recipes")),
+    ("factory", ("Pabrik", "Factory")),
+    ("calculator", ("Kalkulator", "Calculator")),
     ("world", ("Dunia", "World")),
     ("people", ("Warga", "Townsfolk")),
     ("shops", ("Toko", "Shops")),

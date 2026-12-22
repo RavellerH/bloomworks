@@ -125,6 +125,7 @@ class Tongue:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(full)}</title>
 <meta name="description" content="{esc(about)}">
+<meta name="theme-color" content="#14111f">
 <meta property="og:title" content="{esc(full)}">
 <meta property="og:description" content="{esc(about)}">
 <meta property="og:image" content="{SITE}shot/01_flight_moonwell.jpg">
@@ -177,6 +178,8 @@ class Tongue:
 			self.page(f"machines/{id_}.html", d["name"], self.w(W.MACHINES[id_]), lambda: self.one_machine(id_))
 			self.seen(d["name"], t("Mesin", "Machine"), f"machines/{id_}.html", id_)
 		self.page("recipes.html", nav["recipes"], t("Semua resep dengan hasil per menit.", "Every recipe, with output per minute."), self.recipes)
+		self.page("factory.html", nav["factory"], t("Cara menyusun, memilah, mengalirkan cairan, dan mengirim jauh.", "How to lay out lines, sort, pipe liquids and send things far."), self.factory)
+		self.page("calculator.html", nav["calculator"], t("Hitung mesin dan bahan untuk produksi apa pun.", "Work out the machines and ingredients for anything."), self.calculator)
 		self.page("world.html", nav["world"], t("Peta pulau, bioma, dan letak setiap bahan.", "A map of the island, its biomes and where everything grows."), self.world)
 		for id_, d in MAP["biomes"].items():
 			self.seen(d["name"], t("Bioma", "Biome"), f"world.html#{id_}")
@@ -204,9 +207,9 @@ class Tongue:
 	def home(self):
 		t = self.t
 		names = {s: self.w(n) for s, n in W.NAV}
-		tiles = [("items", "item_moon_potion", len(ITEMS)), ("machines", "cauldron", len(MACHINES)), ("recipes", "item_astral_elixir", len(RECIPES)), ("world", "item_moonbloom", t("10 bioma", "10 biomes")),
+		tiles = [("items", "item_moon_potion", len(ITEMS)), ("machines", "cauldron", len(MACHINES)), ("recipes", "item_astral_elixir", len(RECIPES)), ("factory", "ribbon_sorter", ""), ("calculator", "aether_sieve", ""), ("world", "item_moonbloom", t("10 bioma", "10 biomes")),
 			("people", "face_juniper", sum(not p["later"] for p in PEOPLE.values())), ("shops", "decor_cake_stand", len(SHOPS)), ("creatures", "gloom_button", ""), ("calendar", "item_glowing_lantern", ""),
-			("building", "decor_bed", len(PIECES) + len(DECOR)), ("wardrobe", "look_1", ""), ("story", "item_moon_gate_key", t("spoiler tertutup", "spoilers hidden"))]
+			("building", "decor_bed", len(PIECES) + len(DECOR)), ("wardrobe", "look_0", ""), ("story", "item_moon_gate_key", t("spoiler tertutup", "spoilers hidden"))]
 		shots = [("04b_factory_close", t("Pabrik ramuan", "A potion factory")), ("02_plaza", t("Plaza Moonwell", "The plaza in Moonwell")), ("05_town_night", t("Kota pada malam hari", "The town at night")),
 			("08_mossveil", "Mossveil Sanctum"), ("09_sky_islands", t("Pulau-pulau langit", "The sky islands")), ("03_talk_mayor", t("Berbicara dengan wali kota", "Talking to the mayor"))]
 		return f"""<div class="hero"><img src="{self.up}shot/01_flight_moonwell.jpg" alt="{t("Penyihir muda terbang naik sapu di atas kota Moonwell", "The young witch on her broom above Moonwell")}">
@@ -298,6 +301,8 @@ class Tongue:
 			body += f'<p>{t("Hadiah untuk", "A gift for")} <a href="{self.here}people.html#romance">{t("romansa", "romance")}</a>. {t("Resepnya harus dipilih sendiri di mesin, supaya jalur otomatis tidak membuatnya tanpa sengaja.", "Its recipe has to be chosen by hand, so that an automatic line never turns into one.")}</p>'
 		if made:
 			body += f"<h2>{t('Cara membuat', 'How it is made')}</h2>" + self.recipe_table(made)
+			if any(id_ in RECIPES[r]["out"] for r in made):
+				body += f'<p><a href="{self.here}calculator.html#{id_}">{t("Hitung mesin yang dibutuhkan", "Work out how many machines you need")}</a></p>'
 		if into:
 			body += f"<h2>{t('Dipakai untuk', 'Goes into')}</h2>" + self.recipe_table(into)
 		builds = [m for m, d in MACHINES.items() if id_ in d["cost"]]
@@ -356,6 +361,62 @@ class Tongue:
 		return f"""<h1>{t("Resep", "Recipes")}</h1><p class="lead">{t("“Per menit” adalah hasil satu mesin tanpa Starshard.", "“Per minute” is what one machine makes without any Starshards.")}</p>
 <input type="search" class="filter" data-rows="tbody tr" aria-label="{t("Saring resep", "Filter recipes")}" placeholder="{t("Saring bahan atau hasil…", "Filter by ingredient or product…")}">{self.recipe_table(ids)}"""
 
+	def photo(self, name, id_, en, words=True):
+		alt = esc(self.t(id_, en))
+		return f'<figure><img src="{self.up}shot/{name}.jpg" alt="{"" if words else alt}" width="1200" height="675" loading="lazy">{f"<figcaption>{alt}</figcaption>" if words else ""}</figure>'
+
+	def factory(self):
+		t, m = self.t, self.machine
+		load = {k: MACHINES[k] for k in ["broom_post", "carriage_stop", "raft_dock", "moonrail_station"]}
+		needs = {"broom_post": t("Dua pos. Terbang di atas apa saja.", "Two posts. It flies over anything."), "carriage_stop": t("Dua halte dan satu kali perjalanan yang kamu kendarai sendiri.", "Two stops, and one trip that you drive yourself."),
+			"raft_dock": t("Dua dermaga di tepi air dan satu kali perjalanan yang kamu kemudikan.", "Two docks by the water, and one trip that you steer."), "moonrail_station": t("Dua stasiun yang dihubungkan dengan Moonrail Post, paling jauh 36 meter antar tiang.", "Two stations joined by Moonrail Posts, up to 36 metres apart.")}
+		way = {"broom_post": t("Sapu", "Broom"), "carriage_stop": t("Kereta Labu", "Pumpkin Carriage"), "raft_dock": t("Rakit teratai", "Lily raft"), "moonrail_station": t("Kereta bulan", "Moon train")}
+		return f"""<h1>{t("Pabrik", "Factory")}</h1><p class="lead">{t("Dari satu kuali sampai jalur yang melintasi seluruh pulau. Tidak ada yang rusak atau meledak kalau salah, jadi coba saja.", "From one cauldron to lines that cross the island. Nothing breaks or blows up when you get it wrong, so try things.")}</p>
+{self.photo("line", "Jalur paling sederhana: pengumpul, pita, kuali, pita, peti", "The simplest line: a gatherer, ribbons, a cauldron, more ribbons and a chest")}
+<h2 id="line">{t("Menyusun jalur", "Laying out a line")}</h2>
+<ul><li>{t("Setiap mesin mengeluarkan hasilnya ke arah ia menghadap. Putar dengan <kbd>R</kbd> sebelum dipasang.", "Every machine hands on what it makes in the direction it faces. Turn it with <kbd>R</kbd> before you set it down.")}</li>
+<li>{t("Mesin yang butuh dua bahan boleh diisi dari sisi mana saja. Bahan yang tidak dibutuhkan akan menunggu di pita.", "A machine that needs two ingredients takes them from any side. What it can't use waits on the ribbon.")}</li>
+<li>{t("Peti yang menghadap mesin atau pita mengeluarkan isinya sendiri. Buka petinya dengan <kbd>E</kbd> untuk memilih apa yang boleh keluar.", "A chest facing a machine or a ribbon hands its things on by itself. Open it with <kbd>E</kbd> to choose what may leave.")}</li>
+<li>{t("Hasil sampingan, seperti", "By-products, such as")} {self.item("petal_residue")}{t("keluar lewat sisi kiri mesin.", "leave by the machine's left side.")}</li>
+<li>{t("<kbd>X</kbd> menyalin sebagian pabrik yang sudah jadi.", "<kbd>X</kbd> copies a piece of a factory that already works.")}</li></ul>
+<h2 id="sort">{t("Membagi dan memilah", "Sharing out and sorting")}</h2>
+{self.photo("sorter", "Smart Splitter memilah tiga barang ke tiga peti", "A Smart Splitter sorting three things into three chests")}
+<ul><li>{m("ribbon_splitter")}{t("membagi bergiliran ke depan, kiri, dan kanan. Cocok untuk memberi makan beberapa mesin sekaligus.", "deals things out in turn, ahead, left and right. Good for feeding several machines at once.")}</li>
+<li>{m("ribbon_sorter")}{t("menyaring. Tiap cabang diatur untuk satu barang, apa saja, tidak ada, atau luapan. Cabang luapan hanya dipakai saat cabang lain penuh.", "sorts. Set each branch to one item, anything, nothing or overflow. An overflow branch is only used while the others are full.")}</li>
+<li>{m("ribbon_merger")}{t("menerima dari belakang, kiri, dan kanan, lalu menyatukannya.", "takes from behind, left and right and makes one ribbon of it.")}</li>
+<li>{m("ribbon_lift")}{t("dan", "and")} {m("ribbon_arc")}{t("untuk naik lantai dan melompati jalan atau sungai.", "go up a storey, or leap over roads and rivers.")}</li></ul>
+<h2 id="liquid">{t("Cairan", "Liquids")}</h2>
+{self.photo("pipes", "Air dari Cistern lewat pipa kaca, pintu air, dan lorong bawah tanah di bawah pita", "Water from a Cistern, through glass pipe and a sluice gate, then underground beneath a ribbon")}
+<p>{t("Cairan boleh naik pita seperti barang lain, tapi", "Liquids may ride a ribbon like anything else, but a")} {m("brook_pipe")}{t("lebih cepat. Pipa yang bersebelahan tersambung sendiri dan mengalir ke arah mana pun yang membutuhkan. Satu saluran hanya untuk satu cairan. Simpan cadangannya di", "is quicker. Pipes side by side join up and run whichever way they are needed. One run of pipe holds one liquid. Keep some by in a")} {m("rain_barrel")}{t("atau", "or a")} {m("cistern")}</p>
+<h2 id="far">{t("Mengirim jauh", "Sending things far")}</h2>
+<div class="shots">{"".join(f'<img src="{self.up}shot/{f}.jpg" alt="{esc(a)}" loading="lazy">' for f, a in [("carriage", way["carriage_stop"]), ("raft", way["raft_dock"]), ("rail", way["moonrail_station"])])}</div>
+{self.table([t("Kurir", "Courier"), t("Bangunan", "Build"), ">" + t("Muatan", "Load"), ">" + t("Kecepatan", "Speed"), t("Yang diperlukan", "What it takes")], [[way[k], m(k), v["load"], f"{self.n(v['pace'])} m/{t('dtk', 's')}", needs[k]] for k, v in load.items()])}
+<ul><li>{t("Buka pos, halte, dermaga, atau stasiun dengan <kbd>E</kbd> untuk memilih tujuan dan barang yang dibawa.", "Open a post, stop, dock or station with <kbd>E</kbd> to choose where it goes and what it carries.")}</li>
+<li>{t("Bahan khas tiap bioma hanya tumbuh di biomanya, jadi pabrik besar biasanya butuh beberapa kurir.", "Each biome's own resource grows only there, so a big factory will want a few couriers.")}</li>
+<li>{t("Untuk dirimu sendiri, pasang dua", "For yourself, raise two")} {m("waystone")}{t("dan berpindah seketika.", "and be there at once.")}</li></ul>
+<h2 id="quicker">{t("Lebih cepat, lebih banyak", "Quicker, and more of it")}</h2>
+{self.table([t("Cara", "What"), t("Efek", "What it does")], [[self.item("starshard"), t("+50% kecepatan tiap buah, paling banyak tiga per mesin", "50% quicker each, up to three to a machine")], [self.item("golden_sprout"), t("Hasil dua kali lipat, satu per mesin", "Twice as much, one to a machine")],
+	[f'<a href="creatures.html">{t("Gloomling yang membantu", "A Gloomling lending a hand")}</a>', t("+25% kecepatan", "25% quicker") + (t(" (versi berikutnya)", " (next version)") if SOON else "")], [t("Pengumpul dan pita tingkat lanjut", "Later gatherers and ribbons"), f'{m("gatherer_mk2")} {m("gatherer_mk3")} {m("ribbon_mk2")} {m("ribbon_mk6")}']])}
+<p>{t("Butuh berapa mesin?", "How many machines do you need?")} <a href="calculator.html">{t("Hitung di kalkulator", "Work it out in the calculator")}</a>.</p>"""
+
+	def calculator(self):
+		t = self.t
+		raw = {}
+		for id_ in SOURCES:
+			best = next((k for k, d in MACHINES.items() if id_ in d.get("gathers", [])), "gatherer")
+			raw[id_] = [best, 60 / MACHINES[best]["interval"]]
+		for id_ in [i for r in RECIPES.values() for i in [*r["in"], *r["out"]]]:
+			used_pictures.add("item_" + id_)
+		data = {"items": {k: v["name"] for k, v in ITEMS.items()}, "machines": {k: v["name"] for k, v in MACHINES.items()}, "recipes": {k: {x: v[x] for x in ["machine", "in", "out", "time"]} for k, v in sorted(RECIPES.items(), key=lambda r: "alternate" in r[1]["tags"])}, "raw": raw,
+			"words": {"recipe": t("Resep untuk", "Recipe for"), "left": t("hasil sampingan", "a by-product")}}
+		return f"""<h1>{t("Kalkulator produksi", "Production calculator")}</h1><p class="lead">{t("Pilih barang dan jumlahnya per menit. Kalkulator menghitung mesin dan bahan yang dibutuhkan.", "Choose what you want and how much of it a minute. It works out the machines and the ingredients.")}</p>
+<div class="sum"><label>{t("Barang", "Item")}<select id="what"></select></label><label>{t("Per menit", "Per minute")}<input type="number" id="rate" min="0" step="1" value="15"></label>
+<label>{t("Starshard per mesin", "Starshards in each")}<select id="shards"><option>0</option><option>1</option><option>2</option><option>3</option></select></label><label class="tick"><input type="checkbox" id="sprout">{t("Golden Sprout di semua mesin", "A Golden Sprout in each")}</label></div>
+<noscript><p class="note">{t("Kalkulator butuh JavaScript.", "The calculator needs JavaScript.")}</p></noscript>
+<h2>{t("Mesin", "Machines")}</h2><div class="scroll"><table><thead><tr><th>{t("Membuat", "Makes")}</th><th class="n">{t("Per menit", "Per minute")}</th><th>{t("Mesin", "Machine")}</th><th class="n">{t("Tepatnya", "Exactly")}</th><th>{t("Dari", "From")}</th></tr></thead><tbody id="made" aria-live="polite"></tbody></table></div>
+<h2>{t("Bahan mentah", "Raw materials")}</h2><div class="scroll"><table><thead><tr><th>{t("Bahan", "Material")}</th><th class="n">{t("Per menit", "Per minute")}</th><th>{t("Pengumpul", "Gatherers")}</th></tr></thead><tbody id="bare" aria-live="polite"></tbody></table></div>
+<script type="application/json" id="data">{json.dumps(data, ensure_ascii=False)}</script><script src="{self.up}calculator.js" defer></script>"""
+
 	def pin(self, uv, layer, label, inside="", dot=""):
 		style = f"left:{uv[0] * 100:.2f}%;top:{uv[1] * 100:.2f}%" + (f";--dot:{dot}" if dot else "")
 		return f'<button type="button" class="pin{" dot" if dot else ""}" data-layer="{layer}" style="{style}" aria-label="{esc(label)}">{inside}<span>{esc(label)}</span></button>'
@@ -384,7 +445,7 @@ class Tongue:
 <h2>{t("Bioma", "Biomes")}</h2>"""
 		for id_, about in W.BIOMES.items():
 			mine = [i for i, spots in SOURCES.items() if any(r == id_ for r, _ in spots)]
-			body += f'<h3 id="{id_ or "meadow"}">{self.region(id_)}</h3><p>{self.w(about[2:])}</p>' + (f"<p>{' '.join(self.item(i) for i in mine)}</p>" if mine else "")
+			body += f'<h3 id="{id_ or "meadow"}">{self.region(id_)}</h3>{self.photo(id_ or "meadow", self.region(id_), self.region(id_), False)}<p>{self.w(about[2:])}</p>' + (f"<p>{' '.join(self.item(i) for i in mine)}</p>" if mine else "")
 			if id_ == "sky":
 				body += f'<p>{t("Tinggi pulau", "How high they are")}: ' + ", ".join(f'{int(s["y"])} m ({ITEMS[s["resource"]]["name"]})' for s in MAP["sky"].values()) + "</p>"
 			if id_ == "grove":
@@ -485,9 +546,12 @@ class Tongue:
 			nature, how = W.CREATURES[id_] if self.i == 0 else (k["nature"], k["how"])
 			body += f'<h2 id="{id_}">{k["name"]}</h2><p>{nature}</p>'
 			body += self.facts([(t("Tempat", "Lives in"), f'<a href="world.html#{k["biome"]}">{MAP["biomes"][k["biome"]]["name"]}</a>'), (t("Kesukaan", "Likes"), " ".join(self.item(i) for i in k["likes"]))])
+			if id_ == "old_hush":
+				body += self.spoiler(t("Lihat rupanya setelah tenang", "See it once it has been soothed"), self.photo("old_hush", "", "", False))
 			body += self.spoiler(t("Cara menenangkannya", "How to soothe it"), f"<p>{how}</p>")
 			body += '<ul class="tiles">' + "".join(self.still("gloom_" + w, n) for w, (n, _) in k["who"].items()) + "</ul>"
 		return body + f"""<h2>{t("Setelah menjadi teman", "Once you are friends")}</h2>
+{self.photo("friend_broom", "Button ikut naik sapu", "Button along for the ride")}
 <ul><li>{t("<b>Pulang bersamamu:</b> tekan E, dan ia menunggu di dekat tempat tidurmu.", "<b>Home with you:</b> press E, and it will be waiting by your bed.")}</li>
 <li>{t("<b>Ikut jalan-jalan:</b> tekan Shift+E. Satu teman sekali jalan, dan ia juga ikut naik sapu.", "<b>Along for the walk:</b> press Shift+E. One friend at a time, and yes, on the broom.")}</li>
 <li>{t("<b>Membantu mesin:</b> buka mesin dengan E dan pilih teman. Mesin itu bekerja 25% lebih cepat.", "<b>A hand at the machines:</b> open a machine with E and choose a friend. It works 25% quicker.")}</li></ul>"""
@@ -573,6 +637,8 @@ def pictures():
 		im = Image.open(HERE / f"docs/img/promo/{f}.jpg").convert("RGB")
 		im.thumbnail((1600, 1600) if f.startswith("01") else (900, 900), Image.LANCZOS)
 		im.save(OUT / "shot" / f"{f}.jpg", quality=82, optimize=True, progressive=True)
+	for src in (HERE / "docs/img/wiki").glob("*.jpg"):
+		shutil.copy(src, OUT / "shot" / src.name)
 	im = Image.open(HERE / "assets/ui/map/island.jpg").convert("RGB").resize((1800, 1200), Image.LANCZOS)
 	im.save(OUT / "shot/island.jpg", quality=80, optimize=True, progressive=True)
 	for src, to in [("MarcellusSC-Regular.ttf", "marcellus.woff"), ("Nunito.ttf", "nunito.woff")]:
@@ -590,7 +656,7 @@ def broken():
 				continue
 			path, _, part = link.partition("#")
 			to = (page.parent / path).resolve() if path else page
-			if not to.is_file() or (part and f'id="{part}"' not in to.read_text(encoding="utf-8")):
+			if not to.is_file() or (part and to.name != "calculator.html" and f'id="{part}"' not in to.read_text(encoding="utf-8")):
 				bad.append(f"{page.relative_to(OUT)} -> {link}")
 	return bad
 
@@ -612,12 +678,12 @@ def main():
 	for i in range(2):
 		Tongue(i).write()
 	pictures()
-	for f in ["style.css", "wiki.js"]:
+	for f in ["style.css", "wiki.js", "calculator.js"]:
 		shutil.copy(HERE / "tools/wiki" / f, OUT / f)
 	(OUT / ".nojekyll").write_text("")
 	(OUT / "index.html").write_text(f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bloomworks Wiki</title>
-<meta name="description" content="Bloomworks Wiki, dalam bahasa Indonesia dan Inggris. In Indonesian and English."><meta property="og:image" content="{SITE}shot/01_flight_moonwell.jpg"><link rel="icon" href="img/icon.png">
+<meta name="description" content="Bloomworks Wiki, dalam bahasa Indonesia dan Inggris. In Indonesian and English."><meta property="og:image" content="{SITE}shot/01_flight_moonwell.jpg"><link rel="icon" href="img/icon.png"><style>body {{ background: #14111f; color: #e6dcec; }} a {{ color: #c9a6f5; }}</style>
 <script>let t; try {{ t = localStorage.tongue; }} catch {{}} location.replace((t || (/^(id|ms|jv|su)/.test(navigator.language) ? "id" : "en")) + "/index.html");</script></head>
 <body><p><a href="id/index.html">Bahasa Indonesia</a> · <a href="en/index.html">English</a></p></body></html>
 """, encoding="utf-8")
