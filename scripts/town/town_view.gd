@@ -22,6 +22,8 @@ const MERGE_CELL := 16.0
 
 var _rocks: Array[ArrayMesh] = []
 var _fountain: TownFountain
+var _sakura_meshes: Array[ArrayMesh] = []
+var _sakura_paint: ShaderMaterial
 var _poles: Array[Vector3] = []
 ## Paints per building material: wall, wainscot, floor, roof.
 const STYLE := {
@@ -326,21 +328,21 @@ func _sakura(p: Vector3, index: int, size := 1.0) -> void:
 	tree.rotation.y = rng.randf() * TAU
 	tree.scale = Vector3.ONE * size
 	add_child(tree)
-	var bark := Color("6b4a3a")
-	var trunk := Palette.cyl(0.13, 0.26, 2.6, bark, Vector3(0, 1.25, 0))
-	trunk.rotation.z = 0.12
-	tree.add_child(trunk)
-	for i in 3:
-		var limb := Palette.cyl(0.05, 0.11, 1.5, bark)
-		var a := TAU * i / 3.0 + rng.randf_range(-0.3, 0.3)
-		limb.position = Vector3(cos(a) * 0.45 - 0.1, 2.75, sin(a) * 0.45)
-		limb.rotation = Vector3(sin(a) * 0.8, 0, -cos(a) * 0.8)
-		tree.add_child(limb)
-	for i in 9:
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(0.2, 1.4)
-		var r := rng.randf_range(0.75, 1.25)
-		tree.add_child(_sphere(r, SAKURA[i % SAKURA.size()], Vector3(cos(a) * d - 0.2, 3.4 + rng.randf_range(-0.4, 0.5), sin(a) * d)))
+	if _sakura_meshes.is_empty():
+		for k in 3:
+			_sakura_meshes.append(TreeKit.tree(31 + k * 7, Color("6b4a3a"), 3.7, 7 + k % 2, 1.65, 1.12, Color(0.78, 0.6, 0.74, 0), Color(0.98, 0.88, 0.95, 0), 20))
+		_sakura_paint = TreeKit.material("blossom", 0.003)
+	var one := MultiMesh.new()
+	one.transform_format = MultiMesh.TRANSFORM_3D
+	one.use_custom_data = true
+	one.mesh = _sakura_meshes[index % 3]
+	one.instance_count = 1
+	one.set_instance_transform(0, Transform3D.IDENTITY)
+	one.set_instance_custom_data(0, SAKURA[index % SAKURA.size()])
+	var crown := MultiMeshInstance3D.new()
+	crown.multimesh = one
+	crown.material_override = _sakura_paint
+	tree.add_child(crown)
 	for i in 10:
 		var a := rng.randf() * TAU
 		var petal := Palette.cyl(0.09, 0.09, 0.01, SAKURA[i % SAKURA.size()], Vector3(cos(a), 0.02, sin(a)) * rng.randf_range(0.6, 2.4))
@@ -362,6 +364,43 @@ func _sakura(p: Vector3, index: int, size := 1.0) -> void:
 func _build_terraces() -> void:
 	for tier in [1, 2]:
 		_retaining(tier)
+		_rim_walk(tier)
+
+
+## A paved walk along the top of a retaining wall. The ground itself steps down behind the wall
+## (Island.RIM), so it never bulges through the stones.
+func _rim_walk(tier: int) -> void:
+	var top: float = Island.TOWN_TIERS[tier][2]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points := rim(tier, 1.0, 0.5)
+	for i in points.size():
+		var here: Array = points[i]
+		var next: Array = points[(i + 1) % points.size()]
+		if here[2] or next[2]:
+			continue
+		var a: Vector2 = here[0] - here[1] * 0.2
+		var b: Vector2 = next[0] - next[1] * 0.2
+		var c: Vector2 = next[0] - next[1] * (Island.RIM + 1.5)
+		var d: Vector2 = here[0] - here[1] * (Island.RIM + 1.5)
+		var up := [Vector3(a.x, top + 0.03, a.y), Vector3(b.x, top + 0.03, b.y), Vector3(c.x, top + 0.03, c.y), Vector3(d.x, top + 0.03, d.y)]
+		var low := Vector3(0, -0.5, 0)
+		var flip: bool = (up[1] - up[0]).cross(up[2] - up[0]).y > 0.0
+		for quad: Array in [[up, Vector3.UP], [[up[2], up[3], up[3] + low, up[2] + low], Vector3(-here[1].x, 0, -here[1].y)]]:
+			st.set_normal(quad[1])
+			for k: int in ([0, 2, 1, 0, 3, 2] if flip else [0, 1, 2, 0, 2, 3]):
+				st.add_vertex(quad[0][k])
+	var walk := MeshInstance3D.new()
+	walk.mesh = st.commit()
+	add_child(walk)
+	_skin(walk, "cobble", COBBLE, "b99a78")
+	var body := StaticBody3D.new()
+	body.set_meta("piece_key", "town")
+	var shape := CollisionShape3D.new()
+	shape.shape = walk.mesh.create_trimesh_shape()
+	(shape.shape as ConcavePolygonShape3D).backface_collision = true
+	body.add_child(shape)
+	add_child(body)
 
 
 ## Points round a tier's rim about `step` metres apart: [point, outward normal], skipping stair gaps.
@@ -603,9 +642,6 @@ func _build_street_furniture() -> void:
 	# Planters at the plaza entrance and the stair heads.
 	for p in [Vector3(-5, 0, -75), Vector3(5, 0, -75), Vector3(-5.5, 3, -114), Vector3(5.5, 3, -114)]:
 		_planter(p)
-	# Banners on the main street buildings.
-	for id in ["cafe", "tailor", "hats"]:
-		_banners(id)
 
 
 ## A wrought-iron street lamp: stepped base, collared post, a scrolled arm and a hanging lantern.
@@ -919,17 +955,6 @@ func _planter(p: Vector3) -> void:
 		var fpos := p + Vector3(cos(a) * 0.3, 0.75, sin(a) * 0.3)
 		add_child(Palette.cyl(0.015, 0.015, 0.3, Color("7fcf6a"), fpos - Vector3(0, 0.15, 0)))
 		add_child(_sphere(0.1, colors[i % colors.size()], fpos))
-
-
-func _banners(id: String) -> void:
-	var d: Array = Town.door(id)
-	var out: Vector3 = d[1]
-	var side := Vector3(out.z, 0, -out.x)
-	var colors := [Color("ff9cc6"), Color("8dd8ff")]
-	for i in 2:
-		var p: Vector3 = d[0] + side * (2.6 if i == 0 else -2.6) + out * 0.12 + Vector3(0, 1.9, 0)
-		var banner := Palette.box(Vector3(0.5, 1.5, 0.06), colors[i], p)
-		add_child(banner)
 
 
 func _build_request_board() -> void:

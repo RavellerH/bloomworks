@@ -21,6 +21,9 @@ const TOWN_TIERS := [
 	[Vector2(0, -140), Vector2(40, 34), 3.0],   # Tier 1: Main Street ring
 	[Vector2(0, -154), Vector2(26, 17), 6.0],   # Tier 2: Uptown and the citadel
 ]
+## Width of the strip behind a tier's retaining wall where the ground is left low; a paved walk
+## (TownView) covers it.
+const RIM := 1.9
 ## Stairs up a tier's rim: [tier climbed to, angle on its ellipse (deg, 90 = south), width, grand].
 const STAIRS := [
 	[1, 90.0, 7.0, true], [1, 26.0, 3.2, false], [1, 148.0, 3.2, false],
@@ -153,6 +156,11 @@ static func height(x: float, z: float) -> float:
 	var zone_y: float = zone[1]
 	var h := Biomes.natural_height(x, z)
 	if d == 0.0:
+		if _lane_info(x, z)[0] > 0.0:
+			for tier in [2, 1]:
+				var inside := tier_distance(tier, x, z)
+				if inside <= 0.0:
+					return TOWN_TIERS[tier - 1][2] if inside > -RIM else zone_y
 		return zone_y
 	# Blend natural terrain toward the authored zone height near zone edges.
 	h = lerpf(zone_y, h, smoothstep(0.0, BLEND, d))

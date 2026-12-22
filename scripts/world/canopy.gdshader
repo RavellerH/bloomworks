@@ -1,0 +1,47 @@
+shader_type spatial;
+render_mode diffuse_burley, cull_disabled;
+
+// Tree crowns and bushes built by TreeKit: solid wood and inner foliage, wrapped in leaf cards cut
+// from a cluster picture (UV2.x = 1 marks a card). Vertex colour as in foliage.gdshader: alpha 0
+// takes the instance colour, scaled by the vertex brightness. Normals follow the whole crown, so
+// it shades as one soft shape.
+uniform sampler2D cluster : filter_linear_mipmap, repeat_disable;
+uniform float sway = 0.004;
+uniform bool tint_leaves = true;
+uniform float glow = 0.0;
+
+varying vec3 tint;
+varying vec3 crown_normal;
+
+void vertex() {
+	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float h = max(VERTEX.y, 0.0);
+	float phase = TIME * 1.7 + root.x * 0.31 + root.z * 0.23;
+	float gust = 0.6 + 0.4 * sin(TIME * 0.45 + root.x * 0.05);
+	VERTEX.x += sin(phase) * sway * gust * h * h;
+	VERTEX.z += cos(phase * 0.83) * sway * 0.6 * gust * h * h;
+	// Each card also flutters a little on its own.
+	float flutter = UV2.x * 0.035 * sin(TIME * 2.6 + VERTEX.x * 3.0 + VERTEX.z * 4.0 + UV2.y * 20.0);
+	VERTEX += NORMAL * flutter;
+	tint = INSTANCE_CUSTOM.rgb;
+	crown_normal = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	float light = 1.0;
+	if (UV2.x > 0.5) {
+		vec4 leaf = texture(cluster, UV);
+		if (leaf.a < 0.45) {
+			discard;
+		}
+		light = 0.78 + leaf.r * 0.34;
+	}
+	NORMAL = crown_normal;
+	float petal = step(0.5, 1.0 - COLOR.a);
+	vec3 plain = tint_leaves ? COLOR.rgb * tint : COLOR.rgb;
+	ALBEDO = mix(plain, tint * COLOR.rgb, petal) * light;
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.15;
+	BACKLIGHT = ALBEDO * 0.25 * UV2.x;
+	EMISSION = tint * glow * petal * pow(light * COLOR.r, 3.0);
+}

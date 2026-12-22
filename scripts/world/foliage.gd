@@ -42,6 +42,8 @@ const FLORA := {
 	"ember": ["deadtree", 0.05, true],
 	"elder": [["bigoak", "bigoak", "cypress", "birch"], 0.75, false],
 }
+## Kinds with a leafy crown (TreeKit) and the picture on its cards.
+const CANOPY := {"bush": "leaf", "glowtree": "leaf", "sakura": "blossom", "bigoak": "leaf", "cypress": "leaf", "birch": "leaf"}
 const GLOW := {"glowtree": 0.3}
 
 var _meshes := {}
@@ -62,21 +64,25 @@ func _ready() -> void:
 	_meshes.bush = _bush_mesh()
 	_meshes.rock = _rock_mesh()
 	_meshes.pine = _pine_mesh()
-	_meshes.glowtree = _canopy_tree_mesh(Color("4a3a5a"), 4.2, 7, 1.15)
-	_meshes.sakura = _canopy_tree_mesh(Color("6b4a3a"), 2.8, 8, 1.0)
+	_meshes.glowtree = TreeKit.tree(5, Color("4a3a5a"), 5.0, 6, 1.7, 1.25)
+	_meshes.sakura = TreeKit.tree(9, Color("6b4a3a"), 3.6, 7, 1.6, 1.1)
 	_meshes.bamboo = _bamboo_mesh()
 	_meshes.cactus = _cactus_mesh()
 	_meshes.deadtree = _dead_tree_mesh()
 	_meshes.reeds = _reeds_mesh()
-	_meshes.bigoak = _canopy_tree_mesh(Color("6b4630"), 6.0, 11, 1.7)
+	_meshes.bigoak = TreeKit.tree(14, Color("6b4630"), 8.0, 8, 2.9, 2.0, Color(0.66, 0.68, 0.66, 0), Color(1.08, 1.06, 0.98, 0), 18)
 	_meshes.cypress = _cypress_mesh()
 	_meshes.birch = _birch_mesh()
 	_meshes.fern = _fern_mesh()
 	for kind in _meshes:
-		_meshes[kind] = Palette.with_lods(_meshes[kind])
+		if not CANOPY.has(kind):
+			_meshes[kind] = Palette.with_lods(_meshes[kind])
 	var materials := {}
 	for kind in KINDS:
 		var k: Array = KINDS[kind]
+		if CANOPY.has(kind):
+			materials[kind] = TreeKit.material(CANOPY[kind], k[3], k[4], GLOW.get(kind, 0.0))
+			continue
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
 		mat.set_shader_parameter("sway", k[3])
@@ -436,13 +442,12 @@ func _bush_mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var parts := [[Vector3(0, 0.42, 0), 0.5]]
+	var low := Color("3f7a3a")
+	var high := Color("94cf6c")
+	TreeKit.puff(st, rng, Vector3(0, 0.4, 0), 0.52, Vector3(0, 0.1, 0), low, high, 11)
 	for i in 4:
 		var a := TAU * i / 4.0 + rng.randf_range(-0.3, 0.3)
-		parts.append([Vector3(cos(a) * 0.38, rng.randf_range(0.25, 0.4), sin(a) * 0.38), rng.randf_range(0.3, 0.4)])
-	for part in parts:
-		_blob(st, part[0], part[1], Color("3f7a3a"), 0.28, Color("8cc867"), Vector3.ONE, Vector2i(6, 4))
-	st.generate_normals()
+		TreeKit.puff(st, rng, Vector3(cos(a) * 0.42, rng.randf_range(0.22, 0.34), sin(a) * 0.42), rng.randf_range(0.32, 0.42), Vector3(0, 0.1, 0), low, high, 7)
 	return st.commit()
 
 
@@ -519,33 +524,17 @@ func _pine_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-## Trunk with a few limbs under a cloud of blossom; the blossom takes the instance colour.
-func _canopy_tree_mesh(bark: Color, height: float, puffs: int, size: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = puffs * 13
-	var top := Vector3(0.25, height, 0.1)
-	_tube(st, Vector3.ZERO, top, 0.3 * size, 0.14 * size, bark, bark.lightened(0.15))
-	for i in 3:
-		var a := TAU * i / 3.0 + 0.4
-		_tube(st, top * 0.8, top + Vector3(cos(a) * 1.2, 0.7, sin(a) * 1.2) * size, 0.11 * size, 0.05 * size, bark, bark.lightened(0.15), 5)
-	for i in puffs:
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(0.3, 1.5) * size
-		_blob(st, top + Vector3(cos(a) * d, rng.randf_range(0.3, 1.2), sin(a) * d), rng.randf_range(0.8, 1.25) * size, Color(1, 1, 1, 0), 0.25, Color(-1, 0, 0), Vector3.ONE, Vector2i(7, 4))
-	return st.commit()
-
-
 ## A tall, narrow column of dark leaves, lighter toward the sun.
 func _cypress_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tube(st, Vector3.ZERO, Vector3(0, 1.6, 0), 0.22, 0.16, Color("4a3a2e"), Color("5a4a3a"))
-	for i in 14:
-		var t := i / 13.0
-		var r := lerpf(1.2, 0.3, t * t)
-		_blob(st, Vector3(sin(i * 2.1) * 0.25 * (1.0 - t), 1.5 + i * 0.6, cos(i * 2.1) * 0.25 * (1.0 - t)), r, Color("1f4a26"), 0.5, Color("5f9a3a"), Vector3(1.0, 1.3, 1.0), Vector2i(8, 5))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	TreeKit.limb(st, [Vector3.ZERO, Vector3(0, 2.0, 0)], 0.26, 0.18, Color("4a3a2e"), Color("5a4a3a"))
+	for i in 8:
+		var t := i / 7.0
+		var at := Vector3(sin(i * 2.1) * 0.2 * (1.0 - t), 1.7 + i * 1.08, cos(i * 2.1) * 0.2 * (1.0 - t))
+		TreeKit.puff(st, rng, at, lerpf(1.2, 0.42, pow(t, 1.5)), at - Vector3(0, 1.0, 0), Color("1f4a26"), Color("6aa443"), 12, Vector3(1.0, 1.35, 1.0))
 	return st.commit()
 
 
@@ -555,6 +544,8 @@ func _birch_mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
 	var pts := [Vector3.ZERO, Vector3(0.15, 2.0, 0.05), Vector3(-0.1, 4.0, 0.12), Vector3(0.2, 6.2, -0.05)]
 	for k in 3:
 		_tube(st, pts[k], pts[k + 1], 0.2 - k * 0.04, 0.16 - k * 0.04, Color("ece8df"), Color("d8d2c8"), 7)
@@ -562,10 +553,10 @@ func _birch_mesh() -> ArrayMesh:
 	for i in 4:
 		var a := TAU * i / 4.0 + 0.5
 		_tube(st, pts[2], pts[2] + Vector3(cos(a) * 1.3, 1.4, sin(a) * 1.3), 0.07, 0.03, Color("e4dfd5"), Color("e4dfd5"), 5)
-	for i in 9:
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(0.3, 1.6)
-		_blob(st, Vector3(cos(a) * d, rng.randf_range(5.0, 7.2), sin(a) * d), rng.randf_range(0.7, 1.05), Color(1, 1, 1, 0), 0.3, Color(-1, 0, 0), Vector3.ONE, Vector2i(7, 4))
+	for i in 7:
+		var a := TAU * i / 6.0 + rng.randf_range(-0.3, 0.3)
+		var d := 0.0 if i == 6 else rng.randf_range(0.8, 1.4)
+		TreeKit.puff(st, rng, Vector3(cos(a) * d, 7.2 if i == 6 else rng.randf_range(5.2, 6.7), sin(a) * d), rng.randf_range(0.8, 1.05), Vector3(0, 5.8, 0), Color(0.76, 0.74, 0.74, 0), Color(1.06, 1.05, 1.0, 0), 12, Vector3(1, 0.85, 1))
 	return st.commit()
 
 
