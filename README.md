@@ -10,7 +10,7 @@ No combat, no power grid stress, no grind gates — just exploring, building and
 
 ![Prototype: apprentice witch on her broom](docs/img/prototype-witch.png)
 
-**[Download for Windows](https://github.com/RavellerH/bloomworks/releases)** (pre-release: the whole story is playable, no music or sound yet)
+**[Download for Windows](https://github.com/RavellerH/bloomworks/releases)** (pre-release: the whole story is playable, no music yet)
 
 ## Design pillars
 
