@@ -153,7 +153,7 @@ const NPCS := {
 		"name": "Fennick Brasswhistle", "role": "Inventor", "home": "lab", "body": "Fennick",
 		"schedule": [[0, "inside:lab", "idle"], [8, "front:lab", "kneel"], [11, "front:lab", "talk"], [13, "spot:terrace", "idle"], [14, "counter:lab", "idle"], [18, "plaza:5", "talk"], [21, "inside:lab", "idle"]],
 		"likes": "quartz",
-		"lines": ["Stand back! Actually, stand forward, I want a witness.", "It didn't explode. It arrived early in several directions.", "I took apart one of your gran's cauldrons once. No firebox. So what was keeping it warm?", "Your ribbons never jam. Mine write rude words on the floor. Teach me?", "I'm going to fix the cable car up Frostpeak. Right after I fix the thing I fixed yesterday."],
+		"lines": ["Stand back! Actually, stand forward, I want a witness.", "It didn't explode. It arrived early in several directions.", "I took apart one of your gran's cauldrons once. No firebox. So what was keeping it warm?", "Your ribbons never jam. Mine write rude words on the floor. Teach me?", "The cable car up Frostpeak and I have an understanding. I understand it. It hasn't said."],
 	},
 	"thessaly": {
 		"name": "Thessaly Wick", "role": "Archivist", "home": "books", "body": "Thessaly",

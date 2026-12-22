@@ -432,8 +432,121 @@ def soil():
 		S(0.10, "7a5846", (-0.42 + k * 0.17, -0.2 + 0.4 * (k % 2), 0.10), (1.3, 1, 0.5), 7)
 
 
+# ---- the cable car up Frostpeak ----------------------------------------------------------------------------
+
+def cable_cabin():
+	"""Rides along Y, open at both ends; the bench is on +X and looks out over -X. Floor at 0, cable at 4.7."""
+	ROOF, REDDER = "4f6aa8", "c8504a"
+	for k in range(7):
+		B((0.30, 2.80, 0.10), (OAK, PINE)[k % 2], (-0.93 + k * 0.31, 0, -0.05), bev=0.012)
+	for s in (-1, 1):
+		B((0.10, 2.90, 0.16), WALNUT, (s * 1.09, 0, -0.06), bev=0.02)
+		B((2.20, 0.10, 0.14), WALNUT, (0, s * 1.38, -0.08), bev=0.02)
+		for y in (-1, 1):
+			B((0.12, 0.12, 2.30), WALNUT, (s * 1.05, y * 1.33, 1.15), bev=0.02)
+			S(0.085, GOLD, (s * 1.05, y * 1.33, 0.98), seg=10)
+			o = B((0.07, 0.42, 0.07), WALNUT, (s * 1.05, y * 1.14, 2.06), (y * 45, 0, 0), 0.01)
+	for s, h in ((1, 0.98), (-1, 0.62)):
+		B((0.06, 2.56, h - 0.12), REDDER, (s * 1.05, 0, h / 2), bev=0.012)
+		B((0.13, 2.60, 0.08), CREAM, (s * 1.05, 0, h), bev=0.025)
+		B((0.10, 2.60, 0.08), CREAM, (s * 1.05, 0, 0.08), bev=0.02)
+		for k in range(5):
+			S(0.055, GOLD, (s * 1.09, -1.0 + k * 0.5, h * 0.55), (0.5, 1, 1), 10)
+	# the bench, its cushions and a folded blanket
+	B((0.52, 2.30, 0.07), OAK, (0.72, 0, 0.45), bev=0.02)
+	B((0.05, 2.30, 0.36), WALNUT, (0.50, 0, 0.24), bev=0.012)
+	for k in range(3):
+		B((0.48, 0.72, 0.09), (PINK, LILAC, PINK)[k], (0.72, -0.76 + k * 0.76, 0.52), bev=0.035, seg=2)
+		B((0.10, 0.66, 0.40), (LILAC, PINK, LILAC)[k], (0.95, -0.76 + k * 0.76, 0.78), (0, 8, 0), 0.035, 2)
+	B((0.36, 0.30, 0.10), TEAL, (0.72, 0.96, 0.62), bev=0.03, seg=2)
+	# roof
+	L([(0, 0), (1.42, 0), (1.46, 0.07), (1.36, 0.22), (1.02, 0.44), (0.42, 0.60), (0, 0.63)], ROOF, (0, 0, 2.30), seg=26, scale=(0.94, 1.18, 1))
+	for k in range(26):
+		a = k * TAU / 26
+		S(0.09, (GOLD, CREAM)[k % 2], (math.cos(a) * 1.33, math.sin(a) * 1.67, 2.31), (1, 1, 0.9), 8)
+	S(0.13, GOLD, (0, 0, 2.95), seg=12)
+	# hanger, its two wheels on the cable
+	R((0, 0, 2.90), (0.26, 0, 3.55), 0.055, IRON, 10)
+	R((0.26, 0, 3.55), (0.26, 0, 4.72), 0.055, IRON, 10)
+	R((0.26, -0.42, 4.72), (0.26, 0.42, 4.72), 0.05, IRON, 10)
+	for y in (-0.40, 0.40):
+		R((-0.07, y, 4.86), (0.28, y, 4.80), 0.03, IRON, 8)
+		T(0.15, 0.045, COPPER, (0, y, 4.88), (0, 90, 0), 18)
+		C(0.12, 0.12, 0.05, IRON, (-0.025, y, 4.88), (0, 90, 0), 14)
+	# a lantern inside, flowers outside
+	R((0, 0, 2.32), (0, 0, 2.12), 0.012, IRON, 6)
+	C(0.10, 0.10, 0.20, "ffe2a8*", (0, 0, 1.90), seg=8)
+	C(0.13, 0.03, 0.09, IRON, (0, 0, 2.09), seg=8)
+	C(0.11, 0.11, 0.03, IRON, (0, 0, 1.88), seg=8)
+	light(0, 0, 1.85, "ffd9a0", 5.0, 1.0)
+	B((0.20, 1.50, 0.16), OAK, (-1.20, 0, 0.44), bev=0.02)
+	for k in range(9):
+		S(0.10, (LEAF, LEAF2, MOSS)[k % 3], (-1.21, -0.64 + k * 0.16, 0.55), (0.9, 1, 0.8), 8)
+		S(0.045, (PINK, "fff4e0", ROSE)[k % 3], (-1.26 - 0.03 * (k % 2), -0.62 + k * 0.155, 0.63), seg=8)
+
+
+def cable_station():
+	"""The roof the cabin comes in under, 5.6 m clear, with the wheel the rope goes round."""
+	for x in (-1.75, 1.75):
+		for y in (-1.95, 1.95):
+			B((0.30, 0.30, 5.7), WALNUT, (x, y, 2.85), bev=0.03)
+			B((0.44, 0.44, 0.40), GREY, (x, y, 0.20), bev=0.05)
+			B((0.12, 0.90, 0.12), OAK, (x, y - math.copysign(0.36, y), 5.18), (math.copysign(45, y), 0, 0), 0.015)
+		B((0.24, 4.30, 0.26), OAK, (x, 0, 5.68), bev=0.03)
+	for y in (-1.95, 1.95):
+		B((3.80, 0.24, 0.26), OAK, (0, y, 5.70), bev=0.03)
+	for s in (-1, 1):
+		B((2.75, 5.0, 0.13), "b5654f", (s * 1.12, 0, 6.52), (0, s * 34, 0), 0.03)
+		for k in range(10):
+			B((2.80, 0.09, 0.06), "9a5240", (s * 1.12, -2.25 + 0.5 * k, 6.61), (0, s * 34, 0), 0.01)
+	R((0, -2.6, 7.28), (0, 2.6, 7.28), 0.10, "9a5240", 8)
+	for y in (-2.02, 1.90):
+		prism([(-1.95, 0), (1.95, 0), (0, 1.32)], 0.10, CREAM, (0, y + 0.1, 5.82))
+		S(0.17, GOLD, (0, y, 6.28), (1, 0.4, 1), 14)
+	T(0.92, 0.075, IRON, (0, 0, 5.24), seg=32)
+	T(0.92, 0.035, COPPER, (0, 0, 5.32), seg=32)
+	for k in range(6):
+		a = k * TAU / 6
+		R((0, 0, 5.24), (math.cos(a) * 0.9, math.sin(a) * 0.9, 5.24), 0.035, IRON, 6)
+	C(0.17, 0.17, 0.45, COPPER, (0, 0, 5.10), seg=14)
+	for x in (-1.75, 1.75):   # lanterns
+		R((x, -2.12, 3.1), (x, -2.42, 3.1), 0.025, IRON, 6)
+		B((0.20, 0.20, 0.28), "ffe2a8*", (x, -2.42, 2.84), bev=0.02)
+		L([(0.19, 0), (0, 0.16)], IRON, (x, -2.42, 2.99), seg=4, smooth=False)
+	light(0, -2.4, 2.7, "ffd9a0", 7.0, 1.0)
+
+
+def cable_deck():
+	"""From the cabin's door at y = 0 back to the terrace, 6.2 m of boards with a rail each side."""
+	for k in range(20):
+		B((2.90, 0.29, 0.10), (OAK, PINE, "a87647")[k % 3], (0, 0.16 + k * 0.31, -0.05), bev=0.012)
+	for s in (-1, 1):
+		B((0.20, 6.2, 0.26), WALNUT, (s * 1.25, 3.1, -0.22), bev=0.03)
+		for k in range(5):
+			y = 0.15 + k * 1.45
+			B((0.12, 0.12, 1.10), WALNUT, (s * 1.38, y, 0.52), bev=0.02)
+			S(0.09, GOLD if k % 2 == 0 else CREAM, (s * 1.38, y, 1.12), seg=10)
+		R((s * 1.38, 0.15, 0.96), (s * 1.38, 5.95, 0.96), 0.045, OAK, 8)
+		R((s * 1.38, 0.15, 0.52), (s * 1.38, 5.95, 0.52), 0.030, OAK, 8)
+
+
+def cable_bell():
+	"""Rung to bring the cabin from the other end."""
+	B((0.16, 0.16, 1.90), WALNUT, (0, 0, 0.95), bev=0.02)
+	L([(0.20, 0), (0.14, 0.12), (0, 0.12)], GREY, seg=10)
+	R((0, 0, 1.78), (0, -0.42, 1.78), 0.04, WALNUT, 8)
+	R((0, 0, 1.45), (0, -0.30, 1.76), 0.03, OAK, 8)
+	L([(0.15, 0), (0.135, 0.03), (0.095, 0.10), (0.08, 0.18), (0.04, 0.23), (0, 0.24)], GOLD, (0, -0.36, 1.48), seg=18)
+	S(0.035, IRON, (0, -0.36, 1.47), seg=8)
+	R((0, -0.36, 1.45), (0, -0.36, 1.12), 0.010, LINEN, 6)
+	S(0.035, RED, (0, -0.36, 1.10), seg=8)
+	B((0.52, 0.05, 0.32), OAK, (0, -0.10, 1.20), bev=0.02)
+	prism([(-0.16, 0), (-0.02, 0), (-0.02, -0.06), (0.14, 0.03), (-0.02, 0.12), (-0.02, 0.06), (-0.16, 0.06)], 0.02, CREAM, (0, -0.12, 1.17))
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
-	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil)}
+	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
+	cable_cabin, cable_station, cable_deck, cable_bell)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

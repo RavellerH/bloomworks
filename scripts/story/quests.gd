@@ -62,6 +62,15 @@ const QUESTS := {
 		"board": true, "repeatable": true,
 		"thanks": "Moonpetals along the whole bed! The garden will hum tonight.",
 	},
+	"fennick_cable_car": {
+		"type": "side", "giver": "fennick", "title": "The Sunday Cable",
+		"summary": "The cable car up Frostpeak came off its wheel years ago. Fennick is sure it only wants eight planks, something to drink and some encouragement.",
+		"need": {"plank": 8, "moon_potion": 2},
+		"prereq": [],
+		"sets": ["cable_fixed"],
+		"board": true, "repeatable": false,
+		"thanks": "It MOVED! Up! AND down! In that order! The lower station's up behind the fields. Sit on the bench side, the other side's all view!",
+	},
 }
 
 ## Main quests are auto-accepted once their prerequisite flag is set, so the player never has to

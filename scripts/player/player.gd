@@ -47,6 +47,7 @@ var wardrobe: Wardrobe
 var controls_locked := false
 ## Sitting on a chair or lying in bed ("sit" / "sleep"); she stays put until she moves.
 var resting := ""
+var _held: CollisionObject3D     # what is carrying her along; she stays sat till it stops
 var _rise := Vector3.ZERO       # which way she gets up, when not straight ahead
 var _rest_seat := Vector3.ZERO  # where her hips go, in model space
 
@@ -254,6 +255,8 @@ func set_flying(on: bool) -> void:
 	if on == flying:
 		return
 	flying = on
+	if on:
+		resting = ""
 	_broom.visible = on
 	_rider_pose.mounted = on
 	if on:
@@ -293,6 +296,24 @@ func stand_up() -> void:
 	_rider_pose.mounted = false
 	global_position += step + Vector3(0, 0.1, 0)
 	_anim.play(&"ual/Idle", 0.2)
+
+
+## Sits her tight on something that moves, and keeps the camera from bumping into it; null lets go.
+func hold(ride: CollisionObject3D) -> void:
+	if _held:
+		_arm.remove_excluded_object(_held.get_rid())
+	_held = ride
+	if ride:
+		_arm.add_excluded_object(ride.get_rid())
+		_yaw.rotation.y = _model.rotation.y + 0.35
+		_pitch.rotation.x = -0.2
+
+
+## Gets up and out to `to`, facing that way.
+func leave(to: Vector3) -> void:
+	_rise = to - global_position
+	_model.rotation.y = atan2(-_rise.x, -_rise.z)
+	stand_up()
 
 
 func map_forward() -> Vector3:
@@ -382,7 +403,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO if controls_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if resting != "":
-		if not controls_locked and (input.length() > 0.1 or Input.is_action_just_pressed("jump")):
+		if _held == null and not controls_locked and (input.length() > 0.1 or Input.is_action_just_pressed("jump")):
 			stand_up()
 		else:
 			_update_rider(delta)

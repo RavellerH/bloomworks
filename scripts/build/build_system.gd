@@ -39,6 +39,7 @@ var material := "timber"
 var aimed_cell := Vector2i.ZERO
 var aimed_slot := ""     # slot the current house piece would fill
 var secrets: SecretSites
+var cable: CableCar
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -617,6 +618,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			secrets.use(aimed_object.trim_prefix("secret|"))
 		return
+	if aimed_object.begins_with("cable|"):
+		if player == null or aim_point.distance_to(player.global_position) <= CableCar.REACH:
+			cable.use(aimed_object.trim_prefix("cable|"))
+		return
 	if aimed_object == "seat|":
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			seat_requested.emit(aimed_seat)
@@ -711,6 +716,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "caravan|"
 	elif hit.collider.has_meta("secret"):
 		aimed_object = "secret|" + hit.collider.get_meta("secret")
+	elif hit.collider.has_meta("cable"):
+		aimed_object = "cable|" + hit.collider.get_meta("cable")
 	elif hit.collider.has_meta("seat"):
 		aimed_object = "seat|"
 		aimed_seat = hit.collider.get_meta("seat")
@@ -847,6 +854,8 @@ func _aim_hint() -> String:
 		return Festival.hint(aimed_object.trim_prefix("festival|"))
 	if aimed_object.begins_with("secret|"):
 		return secrets.hint(aimed_object.trim_prefix("secret|"))
+	if aimed_object.begins_with("cable|"):
+		return cable.hint(aimed_object.trim_prefix("cable|"))
 	if aimed_object == "seat|":
 		return "E  Sit"
 	if aimed_object == "caravan|":

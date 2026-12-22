@@ -232,6 +232,10 @@ func _ready() -> void:
 	secrets.player = player
 	add_child(secrets)
 	build.secrets = secrets
+	build.cable = CableCar.new()
+	build.cable.player = player
+	build.cable.say = build.say
+	add_child(build.cable)
 	secrets.said.connect(func(text: String): build.say(text))
 	secrets.page.connect(func(content: Array):
 		page_panel.open(content)
@@ -638,6 +642,8 @@ func load_game(slot := "") -> void:
 	Letters.from_save(data.get("letters", {}))
 	Secrets.from_save(data.get("secrets", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
+	player.hold(null)
+	player.stand_up()
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO

@@ -1,7 +1,7 @@
 class_name Frostpeak
 extends Node3D
 ## Things to find on Frostpeak Summit, mostly from the air: a shrine on the peak with a beacon
-## crystal and prayer flags, a hermitage on a ledge facing Moonwell with a cable car down to town,
+## crystal and prayer flags, a hermitage on a ledge facing Moonwell (cable_car.gd goes up to it),
 ## the bones of a great dragon on the east slope, steaming hot springs, an old crystal mine and
 ## a ruined watchtower on the second peak.
 
@@ -13,22 +13,18 @@ const WOOD := Color("8a5a3c")
 const DARK := Color("3a3440")
 const BONE := Color("efe6d2")
 const FLAGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a"), Color("c9b6ff")]
-const CABLE_SECONDS := 70.0
 
 ## Where the old dragon's head and heart are, for the story.
 static var dragon_head := Transform3D()
 static var dragon_chest := Vector3.ZERO
 static var dragon_body: DragonBody
 var _beacon: Node3D
-var _cabin: Node3D
-var _cable: Array[Vector3] = []
 
 
 func _ready() -> void:
 	_shrine(_site("shrine"))
 	var ledge := _site("hermitage") + Vector3(0, 0, 5)
 	_hermitage(ledge)
-	_cable_car(_site("station"), ledge + Vector3(8, 0.4, 5))
 	_dragon(_site("dragon"))
 	_springs(_site("springs"))
 	_mine(_site("mine"))
@@ -45,11 +41,6 @@ func _process(_delta: float) -> void:
 	if _beacon:
 		_beacon.rotation.y = t * 0.5
 		_beacon.position.y = _beacon.get_meta("y") + sin(t * 1.1) * 0.4
-	if _cabin and _cable.size() > 1:
-		var u := pingpong(t / CABLE_SECONDS, 1.0)
-		var f := smoothstep(0.0, 1.0, u) * (_cable.size() - 1)
-		var i := mini(int(f), _cable.size() - 2)
-		_cabin.position = _cable[i].lerp(_cable[i + 1], f - i) - Vector3(0, 2.6, 0)
 
 
 func _h(x: float, z: float) -> float:
@@ -213,48 +204,6 @@ func _hermitage(p: Vector3) -> void:
 			_add(Palette.box(Vector3(0.3, 0.4, 0.3), Color("ffd27a"), Vector3(x, top + 1.35, p.z + 7.6), true))
 	_add(Palette.box(Vector3(20.2, 0.1, 0.12), WOOD, Vector3(p.x, top + 1.0, p.z + 7.6)))
 	_string(hall + Vector3(-5.5, 5.4, 4.0), tower + Vector3(-2.0, 7.5, 2.0), 0.8, 10)
-
-
-## A cable car from just outside Moonwell's north wall up to the hermitage terrace.
-func _cable_car(low: Vector3, high: Vector3) -> void:
-	low.y = _h(low.x, low.z)
-	var a := low + Vector3(0, 7.5, 0)
-	var b := high + Vector3(0, 7.2, 0)
-	for end: Vector3 in [low, high]:
-		var station := Node3D.new()
-		station.position = end
-		station.rotation.y = atan2(b.x - a.x, b.z - a.z)
-		add_child(station)
-		for c: Vector2 in [Vector2(-1.6, -1.6), Vector2(1.6, -1.6), Vector2(-1.6, 1.6), Vector2(1.6, 1.6)]:
-			station.add_child(Palette.box(Vector3(0.35, 7.6, 0.35), WOOD, Vector3(c.x, 3.8, c.y)))
-		station.add_child(Palette.box(Vector3(4.2, 0.4, 4.2), WOOD.darkened(0.2), Vector3(0, 7.6, 0)))
-		var cap := MeshInstance3D.new()
-		var prism := PrismMesh.new()
-		prism.size = Vector3(4.8, 1.6, 4.8)
-		cap.mesh = prism
-		cap.material_override = Palette.toon(Color("b5654f"))
-		cap.position = Vector3(0, 8.6, 0)
-		station.add_child(cap)
-		var wheel := Palette.cyl(1.0, 1.0, 0.2, DARK, Vector3(0, 6.9, 0))
-		wheel.rotation.x = PI / 2.0
-		station.add_child(wheel)
-	var steps := 24
-	var span := a.distance_to(b)
-	for i in steps + 1:
-		var t := float(i) / steps
-		var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * span * 0.008, 0)
-		_cable.append(p)
-	for i in steps:
-		_line(_cable[i], _cable[i + 1], 0.05, DARK)
-		_line(_cable[i] + Vector3(0, 0.4, 0), _cable[i + 1] + Vector3(0, 0.4, 0), 0.03, DARK)
-	_cabin = Node3D.new()
-	_cabin.rotation.y = atan2(b.x - a.x, b.z - a.z)
-	add_child(_cabin)
-	_cabin.add_child(Palette.box(Vector3(0.12, 2.0, 0.12), DARK, Vector3(0, 1.6, 0)))
-	_cabin.add_child(Palette.box(Vector3(2.0, 1.7, 2.6), Color("c8504a"), Vector3(0, -0.2, 0)))
-	_cabin.add_child(Palette.box(Vector3(2.08, 0.7, 2.2), Color("d8f0ff"), Vector3(0, 0.1, 0), true))
-	_cabin.add_child(Palette.box(Vector3(2.3, 0.2, 2.9), Color("fff4e0"), Vector3(0, 0.75, 0)))
-	_cabin.add_child(Palette.box(Vector3(2.1, 0.15, 2.7), DARK, Vector3(0, -1.1, 0)))
 
 
 ## A great dragon, long dead, lying on a high ledge: spine, ribs, skull and horns, with crystals
