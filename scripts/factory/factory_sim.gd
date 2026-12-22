@@ -13,6 +13,7 @@ signal storage_changed(totals: Dictionary)
 signal machine_painted(cell: Vector2i)
 signal rails_changed
 signal road_added
+signal gate_turned(cell: Vector2i)
 signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
 
 const CELL := 2.0
@@ -180,6 +181,9 @@ const MACHINES := {
 	"moonrail_post": {"name": "Moonrail Post", "category": "logistics", "cost": {"plank": 2, "moon_glass": 1}, "rails": 2, "anywhere": true, "color": Color("b9c4ff"), "collider": 2.2},
 	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
+	"brook_pipe": {"name": "Brook Pipe", "category": "logistics", "cost": {"moonpetal": 1, "quartz": 1}, "brook": 5, "color": Color("bfe9ff"), "collider": 0.7},
+	"brook_burrow": {"name": "Brook Burrow", "category": "logistics", "cost": {"stone": 4, "quartz": 2}, "brook": 5, "burrow": 10, "color": Color("b9b4c9"), "collider": 0.8},
+	"brook_gate": {"name": "Sluice Gate", "category": "logistics", "cost": {"wood": 4, "quartz": 1}, "brook": 5, "gate": true, "color": Color("e8bd62"), "collider": 1.0},
 	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": "potion", "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
 	# --- processing ---
 	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
@@ -216,6 +220,7 @@ const UNLOAD_TIME := 0.5
 ## itself; anything with wheels, a hull or rails has to go there and return.
 const ARC_GAP := 0.85   # metres between things on a Soaring Ribbon
 const SHORTEST_TRIP := 3.0
+const FLOW_TIME := 0.1     # a pipe hands each thing beside it one measure this often
 const RAIL_SPAN := 36.0    # metres between two Moonrail posts
 const RAIL_RIDE := 2.62    # how high over a post's foot the rails run
 
@@ -231,6 +236,10 @@ var creative := true
 var roads: Array[Dictionary] = []
 var _ways: Dictionary = {}        # [from, to] -> that way as [path, length], worked out once
 var _last_rail := Vector2i.MAX
+## Pipes that hang together: each {"cells", "liquid", "amount", "room", "outlets": [[pipe, machine], ...], "timer"}.
+var brooks: Array[Dictionary] = []
+var _brook_of: Dictionary = {}    # pipe -> its brook
+var _brooks_stale := false
 var _arc: Dictionary = {}         # the far end of the Soaring Ribbon being placed
 var _automatic: Dictionary = {}   # machine type -> the recipes it may pick by itself
 var _machine_recipes: Dictionary = {}  # machine type -> Array[String] of recipe ids
@@ -324,9 +333,15 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		machines[cell]["cargo"] = {}
 		machines[cell]["carries"] = FILTER_ANY
 		machines[cell]["out_filter"] = FILTER_NONE
+	if MACHINES[type].has("brook"):
+		machines[cell]["liquid"] = ""
+		machines[cell]["fill"] = 0
+	if MACHINES[type].has("gate"):
+		machines[cell]["shut"] = false
 	if MACHINES[type].has("rails"):
 		machines[cell]["rails"] = []
 		_join_rails(cell)
+	_brooks_stale = true
 	machine_added.emit(cell)
 	return true
 
@@ -511,6 +526,138 @@ func add_road(a: Vector2i, b: Vector2i, path: PackedVector3Array) -> void:
 	roads.append({"by": by, "a": a, "b": b, "path": path, "length": ArcPath.length(path)})
 	_ways.clear()
 	road_added.emit()
+
+
+# ---- Brooks: pipes that hang together share what is in them ----
+
+func brook_at(cell: Vector2i) -> Dictionary:
+	if _brooks_stale:
+		_find_brooks()
+	return _brook_of.get(cell, {})
+
+
+## The pipes a pipe opens into: those beside it, up or down a storey, and the far mouth of a burrow.
+func pipes_by(cell: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for d in 4:
+		var other: Vector2i = cell + DIRS[d]
+		if opens(cell, d) and machines.has(other) and MACHINES[machines[other].type].has("brook") and opens(other, (d + 2) % 4) and absf(height_of(other) - height_of(cell)) <= LIFT_REACH:
+			out.append(other)
+	var far := burrow_end(cell)
+	if far != cell:
+		out.append(far)
+	return out
+
+
+## Whether a pipe has an opening on one side. A burrow goes under on the side it faces; a shut gate has none.
+func opens(cell: Vector2i, d: int) -> bool:
+	var m: Dictionary = machines[cell]
+	return not m.get("shut", false) and not (MACHINES[m.type].has("burrow") and d == int(m.dir))
+
+
+## The burrow this one comes up at: the first in the way it faces, if that one faces back. Itself for none.
+func burrow_end(cell: Vector2i) -> Vector2i:
+	var m: Dictionary = machines[cell]
+	if not MACHINES[m.type].has("burrow"):
+		return cell
+	for i in range(1, int(MACHINES[m.type].burrow) + 1):
+		var other: Vector2i = cell + DIRS[m.dir] * i
+		if machines.has(other) and MACHINES[machines[other].type].has("burrow") and (int(machines[other].dir) + int(m.dir)) % 2 == 0:
+			return other if int(machines[other].dir) != int(m.dir) else cell
+	return cell
+
+
+## Puts what is in each brook back into its pipes, share and share alike.
+func settle_brooks() -> void:
+	if _brooks_stale:
+		_find_brooks()
+	for brook in brooks:
+		var left: int = brook.amount
+		for i in brook.cells.size():
+			var m: Dictionary = machines[brook.cells[i]]
+			m.fill = ceili(float(left) / (brook.cells.size() - i))
+			m.liquid = brook.liquid if m.fill > 0 else ""
+			left -= m.fill
+
+
+func _find_brooks() -> void:
+	_brooks_stale = false
+	for brook in brooks:   # what they held, before they are joined or cut
+		var here: Array = brook.cells.filter(func(c: Vector2i) -> bool: return machines.has(c) and machines[c].has("fill"))
+		var left: int = brook.amount
+		for i in here.size():
+			machines[here[i]].fill = mini(ceili(float(left) / (here.size() - i)), int(MACHINES[machines[here[i]].type].brook))
+			machines[here[i]].liquid = brook.liquid if machines[here[i]].fill > 0 else ""
+			left -= machines[here[i]].fill
+	brooks.clear()
+	_brook_of.clear()
+	for cell: Vector2i in machines:
+		if _brook_of.has(cell) or not MACHINES[machines[cell].type].has("brook"):
+			continue
+		var brook := {"cells": [cell], "liquid": "", "amount": 0, "room": 0, "outlets": [], "timer": 0.0}
+		_brook_of[cell] = brook
+		var i := 0
+		while i < brook.cells.size():
+			for other in pipes_by(brook.cells[i]):
+				if not _brook_of.has(other):
+					_brook_of[other] = brook
+					brook.cells.append(other)
+			i += 1
+		var held := {}
+		for c: Vector2i in brook.cells:
+			var m: Dictionary = machines[c]
+			brook.room += int(MACHINES[m.type].brook)
+			if int(m.fill) > 0:
+				held[m.liquid] = int(held.get(m.liquid, 0)) + int(m.fill)
+			for d in 4:
+				if opens(c, d) and _drinks(c, c + DIRS[d]):
+					brook.outlets.append([c, c + DIRS[d]])
+		for liquid: String in held:
+			if brook.liquid == "" or held[liquid] > held[brook.liquid]:
+				brook.liquid = liquid
+		for liquid: String in held:
+			if liquid == brook.liquid:
+				brook.amount = held[liquid]
+			else:   # two that don't mix: the lesser goes back in her bag
+				add_items(liquid, held[liquid])
+		brooks.append(brook)
+
+
+## Whether a pipe pours into what stands beside it: not into what pours into the pipe, nor onto a
+## ribbon going past.
+func _drinks(pipe: Vector2i, other: Vector2i) -> bool:
+	if not machines.has(other) or not reaches(pipe, other):
+		return false
+	var m: Dictionary = machines[other]
+	var def: Dictionary = MACHINES[m.type]
+	if def.has("brook") or other + DIRS[m.dir] == pipe:
+		return false
+	if def.has("speed") or def.has("span"):
+		return other - DIRS[m.dir] == pipe
+	return def.get("role", "") == "processor" or def.has("capacity")
+
+
+func _flow(brook: Dictionary, delta: float) -> void:
+	brook.timer += delta
+	if brook.timer < FLOW_TIME:
+		return
+	brook.timer = 0.0
+	for i in brook.outlets.size():
+		if int(brook.amount) <= 0:
+			break
+		var out: Array = brook.outlets.pop_front()
+		brook.outlets.append(out)
+		if accept(out[1], brook.liquid, out[0]):
+			brook.amount -= 1
+	if int(brook.amount) <= 0:
+		brook.liquid = ""
+
+
+func set_gate(cell: Vector2i, shut: bool) -> void:
+	if machines.get(cell, {}).has("shut") and machines[cell].shut != shut:
+		machines[cell].shut = shut
+		_brooks_stale = true
+		gate_turned.emit(cell)
 
 
 # ---- Moonrail: posts and stations joined into lines ----
@@ -742,6 +889,7 @@ func remove(cell: Vector2i) -> bool:
 	if not machines.erase(cell):
 		return false
 	_ways.clear()
+	_brooks_stale = true
 	machine_removed.emit(cell)
 	return true
 
@@ -808,6 +956,7 @@ func dismantle(cell: Vector2i) -> bool:
 		return false
 	if machines[cell].has("from") and machines.has(cells_of(cell)[0]):
 		return dismantle(cells_of(cell)[0])   # both ends go together
+	settle_brooks()
 	var m: Dictionary = machines[cell]
 	if m.has("to") and machines.has(cells_of(cell)[1]):
 		var end: Vector2i = cells_of(cell)[1]
@@ -819,6 +968,9 @@ func dismantle(cell: Vector2i) -> bool:
 		back[id] = back.get(id, 0) + int(m.contents[id])
 	for id in m.get("cargo", {}):
 		back[id] = back.get(id, 0) + int(m.cargo[id])
+	if int(m.get("fill", 0)) > 0:
+		back[m.liquid] = back.get(m.liquid, 0) + int(m.fill)
+		_brook_of[cell].amount -= int(m.fill)
 	for load: Array in m.get("load", []):
 		back[load[0]] = back.get(load[0], 0) + 1
 	for id in m.get("in_items", {}):
@@ -863,6 +1015,7 @@ func paint(cell: Vector2i, color: String) -> bool:
 
 
 func to_save() -> Dictionary:
+	settle_brooks()
 	var list := []
 	for cell in machines:
 		var m: Dictionary = machines[cell].duplicate(true)
@@ -883,6 +1036,8 @@ func to_save() -> Dictionary:
 func from_save(data: Dictionary) -> void:
 	for cell in machines.keys():
 		remove(cell)
+	brooks.clear()
+	_brook_of.clear()
 	roads.clear()
 	_last_rail = Vector2i.MAX
 	totals = {}
@@ -903,6 +1058,7 @@ func from_save(data: Dictionary) -> void:
 			path.append(Vector3(saved.path[i], saved.path[i + 1], saved.path[i + 2]))
 		roads.append({"by": saved.by, "a": Vector2i(saved.a[0], saved.a[1]), "b": Vector2i(saved.b[0], saved.b[1]), "path": path, "length": ArcPath.length(path)})
 	_ways.clear()
+	_brooks_stale = true
 	for cell: Vector2i in machines:
 		machine_added.emit(cell)
 	storage_changed.emit(totals)
@@ -977,7 +1133,7 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 	for key in ["timer", "progress", "h"]:
 		if m.has(key):
 			m[key] = float(m[key])
-	for key in ["route", "given"]:
+	for key in ["route", "given", "fill"]:
 		if m.has(key):
 			m[key] = int(m[key])
 	return m
@@ -989,6 +1145,11 @@ func _physics_process(delta: float) -> void:
 
 ## Advances the simulation. Public so tests can drive it without a scene tree.
 func step(delta: float) -> void:
+	if _brooks_stale:
+		_find_brooks()
+	for brook in brooks:
+		if int(brook.amount) > 0:
+			_flow(brook, delta)
 	for cell in machines.keys():
 		var m: Dictionary = machines[cell]
 		var def: Dictionary = MACHINES[m.type]
@@ -1232,4 +1393,12 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	elif def.has("gives") and ITEMS[item].kind == def.gives:
 		_pour(cell, 1)
 		return true
+	elif def.has("brook") and ITEMS[item].kind == "liquid":
+		if _brooks_stale:
+			_find_brooks()
+		var brook: Dictionary = _brook_of[cell]
+		if int(brook.amount) < int(brook.room) and brook.liquid in ["", item]:
+			brook.liquid = item
+			brook.amount += 1
+			return true
 	return false

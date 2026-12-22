@@ -7,7 +7,7 @@ extends RefCounted
 
 const REMEMBERS := 100
 ## What of a machine is a choice, rather than what it happens to be holding.
-const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "link", "to", "to_dir", "to_h", "arch", "from", "rails"]
+const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "link", "to", "to_dir", "to_h", "arch", "from", "rails", "shut"]
 
 var _done: Array = []
 var _undone: Array = []
@@ -144,6 +144,8 @@ static func put_machine(cell: Vector2i, s: Dictionary) -> bool:
 		Factory.set_out_filter(cell, s.out_filter)
 	if s.has("carries"):
 		Factory.set_carries(cell, s.carries)
+	if s.has("shut"):
+		Factory.set_gate(cell, s.shut)
 	if s.has("rails"):
 		Factory.set_rails(cell, s.rails)
 	Factory.paint(cell, s.get("paint", ""))

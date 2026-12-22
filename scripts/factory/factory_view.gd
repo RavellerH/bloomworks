@@ -68,6 +68,8 @@ static func build_machine_mesh(type: String) -> Node3D:
 				if src:
 					mi.set_surface_override_material(i, _machine_material(type, mi.name, src))
 		return root
+	if Factory.MACHINES.get(type, {}).has("brook"):
+		return BrookView.sample(type)
 	if ResourceLoader.exists("res://assets/sites/%s.glb" % type):   # stops, docks and rail posts
 		var stand := Couriers.piece(type)
 		for mi: MeshInstance3D in stand.find_children("*", "MeshInstance3D", true, false):
@@ -475,6 +477,9 @@ static func status_line(cell: Vector2i) -> String:
 		return "Waiting for input"
 	if def.has("speed"):
 		return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
+	if def.has("brook"):
+		var brook := Factory.brook_at(cell)
+		return "%s %d/%d" % [Factory.ITEMS[brook.liquid].name, brook.amount, brook.room] if int(brook.get("amount", 0)) > 0 else "Dry"
 	if def.has("gives"):
 		return "%d potions given back" % int(m.get("given", 0))
 	if def.has("capacity"):
@@ -541,13 +546,13 @@ static func dir_to_yaw(dir: int) -> float:
 func _on_added(cell: Vector2i) -> void:
 	var m: Dictionary = Factory.machines[cell]
 	var def: Dictionary = Factory.MACHINES.get(m.type, {})
-	var node := build_machine_mesh(m.type)
+	var node := build_machine_mesh(m.type) if not def.has("brook") else Node3D.new()   # pipes are drawn by BrookView
 	node.position = Factory.cell_to_world(cell) + Vector3.UP * float(m.h)
 	node.rotation.y = dir_to_yaw(m.dir)
 	var height: float = float(def.get("collider", 1.2))
 	var body := StaticBody3D.new()
 	body.set_meta("cell", cell)
-	if m.type.begins_with("ribbon"):
+	if m.type.begins_with("ribbon") or def.has("brook"):
 		body.collision_layer = 2
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

@@ -64,6 +64,7 @@ func _ready() -> void:
 
 	add_child(FactoryView.new())
 	add_child(Couriers.new())
+	add_child(BrookView.new())
 	add_child(StructureView.new())
 	add_child(DecorView.new())
 

@@ -691,7 +691,10 @@ func _interact() -> void:
 		var type: String = Factory.machines[aimed_cell].type
 		if player != null and aim_point.distance_to(player.global_position) > GATHER_REACH:
 			return
-		if Factory.MACHINES[type].has("teleport"):
+		if Factory.MACHINES[type].has("gate"):
+			Factory.set_gate(aimed_cell, not Factory.machines[aimed_cell].shut)
+			say("The gate is shut" if Factory.machines[aimed_cell].shut else "The gate is open")
+		elif Factory.MACHINES[type].has("teleport"):
 			travel_requested.emit(aimed_cell)
 		elif Factory.MACHINES[type].has("gives"):
 			var potion := _most_potions(aimed_cell)
@@ -934,7 +937,10 @@ func _aim_hint() -> String:
 		var type: String = Factory.machines[aimed_cell].type
 		var def: Dictionary = Factory.MACHINES[type]
 		var use := ""
-		if def.has("teleport"):
+		if def.has("brook"):
+			var brook := Factory.brook_at(aimed_cell)
+			use = "%s%s   ·   " % ["E  Turn the gate   ·   " if def.has("gate") else "", "%s, %d of %d" % [Factory.ITEMS[brook.liquid].name, brook.amount, brook.room] if int(brook.get("amount", 0)) > 0 else "Dry"]
+		elif def.has("teleport"):
 			use = "E  Travel   ·   "
 		elif def.has("gives"):
 			var potion := _most_potions(aimed_cell)
