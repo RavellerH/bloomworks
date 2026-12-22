@@ -35,7 +35,7 @@ const ITEMS := {
 	"coffee_table": {"name": "Coffee Table", "mount": "floor", "size": Vector3(1.1, 0.45, 0.6), "top": true},
 	"floor_lamp": {"name": "Floor Lamp", "mount": "floor", "size": Vector3(0.45, 1.56, 0.45), "light": [Vector3(0, 1.38, 0), Color("ffd9a0"), 5.0, 1.0]},
 	"fireplace": {"name": "Fireplace", "mount": "floor", "size": Vector3(1.56, 1.2, 0.62), "top": true, "light": [Vector3(0, 0.4, 0.45), Color("ff9a4d"), 6.0, 1.6], "flicker": true},
-	"wardrobe": {"name": "Wardrobe", "mount": "floor", "size": Vector3(1.3, 2.0, 0.66)},
+	"wardrobe": {"name": "Wardrobe", "mount": "floor", "size": Vector3(1.3, 2.0, 0.66), "use": "dress"},
 	"potion_shelf": {"name": "Potion Shelf", "mount": "floor", "size": Vector3(1.0, 1.62, 0.35), "top": true},
 	"cauldron_deco": {"name": "Brewing Cauldron", "mount": "floor", "size": Vector3(0.8, 0.64, 0.8), "light": [Vector3(0, 0.8, 0), Color("8dffb0"), 3.0, 0.7]},
 	"crystal": {"name": "Crystal Cluster", "mount": "floor", "size": Vector3(0.3, 0.34, 0.3), "small": true},

@@ -1,0 +1,1114 @@
+# Makes the player's wardrobe: separate garments, hair and accessories, each skinned to the witch's
+# own bones (assets/characters/wear/wardrobe.glb), plus the grey fabric pictures they are dyed
+# through (fabric_*.png, hair_*.png). Clothing is measured off her body and what she already wears.
+# Materials are named "<role>:<picture>": role is main, trim, gold or glow; scripts/player/wardrobe.gd
+# dyes them. Hair comes from CC0 VRoid samples (https://github.com/madjin/vrm-samples, vroid/beta).
+# Needs the "VRM format" extension. Run: blender -b --python tools/blender/make_wardrobe.py -- <samples dir>
+import math
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
+
+SRC = Path(sys.argv[sys.argv.index("--") + 1])
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "assets" / "characters" / "wear"
+OUT.mkdir(parents=True, exist_ok=True)
+TAU = math.tau
+SKIN, CAP, SHOES, DRESS, JACKET, TIGHTS = range(6)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.preferences.addon_enable(module="bl_ext.user_default.vrm")
+bpy.ops.import_scene.vrm(filepath=str(ROOT / "assets" / "characters" / "witch.vrm"))
+arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+body = bpy.data.objects["Body"]
+face = bpy.data.objects["Face"]
+mesh = body.data
+names = {g.index: g.name for g in body.vertex_groups}
+P = np.array([v.co for v in mesh.vertices])
+N = np.array([v.normal for v in mesh.vertices])
+W = [{names[g.group]: g.weight for g in v.groups if g.weight > 0.001} for v in mesh.vertices]
+part = {k: sorted({v for p in mesh.polygons if p.material_index == k for v in p.vertices}) for k in range(6)}
+made = []
+
+
+def bone(n):
+	return arm.data.bones[n].head_local
+
+
+# What she already wears, as surfaces to read weights off.
+class Cloth:
+	def __init__(self, parts, keep=lambda q: True):
+		self.faces = [tuple(p.vertices) for p in mesh.polygons if p.material_index in parts and all(keep(P[v]) for v in p.vertices)]
+		self.tree = BVHTree.FromPolygons([tuple(q) for q in P], self.faces)
+
+	# The weights at the point of the surface nearest `q`, blended across its face.
+	def at(self, q):
+		spot, _, face, _ = self.tree.find_nearest(Vector(q))
+		corners = self.faces[face]
+		out = {}
+		for v, k in zip(corners, poly_3d_calc([Vector(P[v]) for v in corners], spot)):
+			for b, w in W[v].items():
+				out[b] = out.get(b, 0) + w * k
+		s = sum(out.values())
+		return {b: w / s for b, w in out.items()}
+
+
+near = {TIGHTS: Cloth([TIGHTS])}
+upper = Cloth([DRESS, JACKET])
+skirt_ids = [i for i in part[DRESS] if P[i][2] < 0.94]
+skirt = Cloth([DRESS], lambda q: q[2] < 0.97)
+HEM = min(P[i][2] for i in skirt_ids)
+
+
+# Weights for something worn: like the clothes under it above the waist, like the skirt below.
+def worn(p):
+	if p[2] > 0.95:
+		return upper.at(p)
+	return hung(p)
+
+
+def hung(p):
+	q = Vector((p[0], p[1], max(p[2], HEM + 0.01)))
+	return skirt.at(q)
+
+
+# Where cloth down the back lies at (x, z): off her back, then clear of any skirt or coat below.
+def behind(x, z, gap):
+	y = 0.0
+	if z > 0.93:
+		for dz in (0.0, 0.03):
+			cloud = CLOTHED[(np.abs(CLOTHED[:, 2] - z - dz) < 0.03) & (np.abs(CLOTHED[:, 0] - x) < 0.035)]
+			if len(cloud):
+				y = max(y, float(cloud[:, 1].max()))
+		y += gap
+	if z < 1.02:
+		over = gap + (0.086 - gap) * min((1.02 - z) / 0.14, 1)
+		low = max(z, HEM)
+		R = 0.2
+		for _ in range(4):
+			a = math.pi - math.asin(min(max(x / R, -0.98), 0.98))
+			R = flare(a % TAU, min(low, 0.94)) + over + 0.10 * (low - z)
+		y = max(y, math.sqrt(max(R * R - x * x, 0.0004)) + 0.004) if z < 0.96 else max(y, 0)
+	return y
+
+
+# Cloth down the back: from the chest, then with the skirt under it.
+def draped(p):
+	if p[2] < 1.02:
+		t = min((1.02 - p[2]) / 0.12, 1)
+		out = {b: w * t for b, w in hung(p).items()}
+		for b, w in (("J_Bip_C_Spine", 0.5), ("J_Bip_C_UpperChest", 0.5)):
+			out[b] = out.get(b, 0) + w * (1 - t)
+		return out
+	t = min(max((1.20 - p[2]) / 0.30, 0), 1)
+	low = {"J_Bip_C_Hips": 1.0}
+	if p[2] < 0.90:
+		k = min((0.90 - p[2]) / 0.35, 1) * 0.85
+		side = min(max(0.5 + p[0] / 0.24, 0), 1)
+		low = {"J_Bip_C_Hips": 1 - k, "J_Sec_L_SkirtBack2_01": k * side, "J_Sec_R_SkirtBack2_01": k * (1 - side)}
+	out = {"J_Bip_C_UpperChest": 1 - t}
+	for b, w in low.items():
+		out[b] = out.get(b, 0) + w * t
+	return out
+
+
+def limb(p):
+	s = "L" if p[0] > 0 else "R"
+	x = abs(p[0])
+	elbow = abs(bone("J_Bip_L_LowerArm").x)
+	t = min(max((x - elbow + 0.03) / 0.06, 0), 1)
+	top = min(max((0.135 - x) / 0.05, 0), 1) * 0.6
+	return {f"J_Bip_{s}_Shoulder": top * (1 - t), f"J_Bip_{s}_UpperArm": (1 - top) * (1 - t), f"J_Bip_{s}_LowerArm": t}
+
+
+def shin(p):
+	s = "L" if p[0] > 0 else "R"
+	return near[TIGHTS].at(p) if p[2] > 0.02 else {f"J_Bip_{s}_Foot": 1.0}
+
+
+def head(p):
+	return {"J_Bip_C_Head": 1.0}
+
+
+def chest(p):
+	return {"J_Bip_C_UpperChest": 1.0}
+
+
+def material(role):
+	return bpy.data.materials.get(role) or bpy.data.materials.new(role)
+
+
+class Piece:
+	"""One garment: patches of cloth in different roles, joined into one skinned mesh."""
+
+	def __init__(self, name):
+		self.name = name
+		self.v, self.f, self.uv, self.m, self.w = [], [], [], [], []
+		self.roles = []
+
+	def add(self, verts, faces, uvs, role, weights):
+		if role not in self.roles:
+			self.roles.append(role)
+		base = len(self.v)
+		self.v += [tuple(map(float, p)) for p in verts]
+		self.w += [weights(tuple(p)) if callable(weights) else weights for p in verts]
+		for f, u in zip(faces, uvs):
+			self.f.append([base + i for i in f])
+			self.uv.append(u)
+			self.m.append(self.roles.index(role))
+
+	# Rows of points, joined into cloth. wide/tall: how often the picture repeats.
+	def sheet(self, rows, role, weights, closed=False, wide=1.0, tall=1.0):
+		n = len(rows[0])
+		verts = [p for r in rows for p in r]
+		faces, uvs = [], []
+		cols = n if closed else n - 1
+		for r in range(len(rows) - 1):
+			for c in range(cols):
+				d = (c + 1) % n
+				faces.append((r * n + c, (r + 1) * n + c, (r + 1) * n + d, r * n + d))
+				u0, u1 = c / cols * wide, (c + 1) / cols * wide
+				v0, v1 = 1 - r / (len(rows) - 1) * tall, 1 - (r + 1) / (len(rows) - 1) * tall
+				uvs.append([(u0, v0), (u0, v1), (u1, v1), (u1, v0)])
+		self.add(verts, faces, uvs, role, weights)
+
+	def tube(self, points, radius, role, weights, closed=False, sides=8, taper=False, flat=1.0):
+		pts = [Vector(p) for p in points]
+		n = len(pts)
+		rows = []
+		for i, p in enumerate(pts):
+			ahead = (pts[(i + 1) % n] if closed or i < n - 1 else p) - (pts[i - 1] if closed or i > 0 else p)
+			ahead.normalize()
+			u = ahead.cross(Vector((0, 0, 1)) if abs(ahead.z) < 0.9 else Vector((1, 0, 0))).normalized()
+			q = ahead.cross(u)
+			r = radius(i / max(n - 1, 1)) if callable(radius) else radius
+			if taper:
+				r *= math.sin(math.pi * (0.1 + 0.8 * i / (n - 1)))
+			rows.append([p + (u * math.cos(TAU * s / sides) * flat + q * math.sin(TAU * s / sides)) * r for s in range(sides)])
+		if closed:
+			rows.append(rows[0])
+		self.sheet(rows, role, weights, True, 2, 1)
+
+	def ball(self, at, radius, role, weights, squash=(1, 1, 1), seg=12):
+		rows = []
+		for i in range(seg // 2 + 1):
+			a = math.pi * i / (seg // 2)
+			rows.append([(at[0] + math.sin(a) * math.cos(TAU * s / seg) * radius * squash[0], at[1] + math.sin(a) * math.sin(TAU * s / seg) * radius * squash[1], at[2] + math.cos(a) * radius * squash[2]) for s in range(seg)])
+		self.sheet(rows, role, weights, True)
+
+	def star(self, at, size, out, role, weights, thick=0.006):
+		at, out = Vector(at), Vector(out).normalized()
+		u = out.cross(Vector((0, 0, 1))).normalized() if abs(out.z) < 0.95 else Vector((1, 0, 0))
+		q = u.cross(out)
+		ring = [at + (u * math.sin(TAU * k / 10) + q * math.cos(TAU * k / 10)) * size * (1 if k % 2 == 0 else 0.45) for k in range(10)]
+		verts = [at + out * thick] + ring + [at - out * thick]
+		faces = [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)] + [(11, 1 + (k + 1) % 10, 1 + k) for k in range(10)]
+		self.add(verts, faces, [[(0.5, 0.5)] * 3] * 20, role, weights)
+
+	# Faces of what she already wears, lifted `out` metres off it. keep: which corners count (or, with
+	# middle, where the face's middle is, so two copies meet without a gap).
+	def copy(self, k, out, role, keep=lambda p: True, own_uv=False, middle=False):
+		layer = mesh.uv_layers.active.data
+		seen, verts, faces, uvs, w = {}, [], [], [], []
+		for p in mesh.polygons:
+			if p.material_index != k or not (keep(np.mean([P[v] for v in p.vertices], axis=0)) if middle else all(keep(P[v]) for v in p.vertices)):
+				continue
+			f = []
+			for v in p.vertices:
+				if v not in seen:
+					seen[v] = len(verts)
+					verts.append(P[v] + N[v] * out)
+					w.append(W[v])
+				f.append(seen[v])
+			faces.append(f)
+			uvs.append([tuple(layer[i].uv) for i in p.loop_indices] if own_uv else [(P[v][0] * 4, P[v][2] * 4) for v in p.vertices])
+		it = iter(w)
+		self.add(verts, faces, uvs, role, lambda p: next(it))
+
+	def done(self, smooth=True):
+		m = bpy.data.meshes.new(self.name)
+		m.from_pydata(self.v, [], self.f)
+		for r in self.roles:
+			m.materials.append(material(r))
+		layer = m.uv_layers.new(name="UVMap")
+		i = 0
+		for p, u, k in zip(m.polygons, self.uv, self.m):
+			p.material_index = k
+			p.use_smooth = smooth
+			for c in u:
+				layer.data[i].uv = c
+				i += 1
+		o = bpy.data.objects.new(self.name, m)
+		bpy.context.scene.collection.objects.link(o)
+		for v, w in enumerate(self.w):
+			top = sorted(w.items(), key=lambda e: -e[1])[:4]
+			s = sum(x for _, x in top)
+			for b, x in top:
+				g = o.vertex_groups.get(b) or o.vertex_groups.new(name=b)
+				g.add([v], x / s, "REPLACE")
+		o.parent = arm
+		o.modifiers.new("Armature", "ARMATURE").object = arm
+		made.append(o)
+		print("PIECE", self.name, len(self.v), self.roles)
+
+
+# ---- measuring --------------------------------------------------------------------------------
+# How far out her clothes reach at height z toward angle a (0 = front). Arms are left out.
+CLOTHED = np.array([P[i] for k in (SKIN, DRESS, JACKET) for i in part[k] if abs(P[i][0]) < 0.15 or P[i][2] < 1.0])
+BODICE = np.array([P[i] for i in part[DRESS] if P[i][2] > 0.9])
+
+
+def reach(a, z, cloud=CLOTHED, band=0.02):
+	d = np.array([math.sin(a), -math.cos(a)])
+	near_z = cloud[np.abs(cloud[:, 2] - z) < band]
+	if len(near_z) == 0:
+		return 0.05
+	along = near_z[:, :2] @ d
+	off = np.abs(near_z[:, :2] @ np.array([d[1], -d[0]]))
+	pick = along[(off < 0.03) & (along > 0)]
+	return float(pick.max()) if len(pick) else float(along.max())
+
+
+def ringed(z, gap, a0=0.0, a1=TAU, n=72, cloud=CLOTHED, floor=None):
+	closed = a1 - a0 > TAU - 0.01
+	angles = [a0 + (a1 - a0) * i / (n if closed else n - 1) for i in range(n)]
+	r = np.array([reach(a, z, cloud) + gap for a in angles])
+	for _ in range(4):
+		s = (np.roll(r, 1) + 2 * r + np.roll(r, -1)) / 4
+		if not closed:
+			s[0], s[-1] = r[0], r[-1]
+		r = np.maximum(s, r - 0.006)
+	if floor is not None:
+		r = np.maximum(r, floor)
+	return angles, r
+
+
+def polar(a, r, z):
+	return (math.sin(a) * r, -math.cos(a) * r + 0.004, z)
+
+
+SKIRT = np.array([P[i] for i in skirt_ids])
+WAIST = 0.955
+
+
+# The outline of her own skirt at height z, carried on below its hem.
+def flare(a, z):
+	if z >= HEM + 0.02:
+		return reach(a, z, SKIRT, 0.03) if z < 0.93 else reach(a, 0.955, BODICE, 0.02)
+	low = reach(a, HEM + 0.02, SKIRT, 0.03)
+	return low + (HEM + 0.02 - z) * 0.30
+
+
+FLARE = {}
+
+
+def skirt_rows(z0, z1, rows, n=96, gap=0.004, shape=lambda a, t: 0.0, a0=0.0, a1=TAU):
+	closed = a1 - a0 > TAU - 0.01
+	out = []
+	for i in range(rows + 1):
+		t = i / rows
+		z = z0 + (z1 - z0) * t
+		r = []
+		angles = [a0 + (a1 - a0) * c / (n if closed else n - 1) for c in range(n)]
+		for a in angles:
+			key = (round(a, 3), round(z, 3))
+			if key not in FLARE:
+				FLARE[key] = flare(a, z)
+			r.append(FLARE[key])
+		r = np.array(r)
+		for _ in range(5):
+			s = (np.roll(r, 1) + 2 * r + np.roll(r, -1)) / 4
+			if not closed:
+				s[0], s[-1] = r[0], r[-1]
+			r = s
+		out.append([polar(a, x + gap + shape(a, t), z) for a, x in zip(angles, r)])
+	return out
+
+
+def hem_band(p, row, role, tall=0.018, out=0.004, closed=True, weights=hung):
+	def shift(q, dz):
+		k = 1 + out / max(math.hypot(q[0], q[1]), 1e-6)
+		return (q[0] * k, q[1] * k, q[2] + dz)
+	p.sheet([[shift(q, tall) for q in row], [shift(q, -0.002) for q in row]], role, weights, closed, 10, 1)
+
+
+# ---- skirts -----------------------------------------------------------------------------------
+
+def below(p):
+	return p[2] < 0.955
+
+
+p = Piece("skirt_plain")
+p.copy(DRESS, 0.0, "main:own_dress", below, True, True)
+p.done()
+
+p = Piece("skirt_stars")
+p.copy(DRESS, 0.0, "main:own_dress", below, True, True)
+rows = skirt_rows(0.80, HEM - 0.004, 6, gap=0.006)
+p.sheet(rows, "main:stars", hung, True, 5, 1)
+hem_band(p, rows[-1], "gold:plain", 0.014)
+p.done()
+
+p = Piece("skirt_tiers")
+wave = lambda k, amp, n: lambda a, t: amp * t * t * (math.sin(a * n + k) + 0.4 * math.sin(a * (n + 7) + k * 2)) + 0.012 * t
+for k, (z0, z1, role) in enumerate([(0.74, 0.565, "main:folds"), (0.86, 0.67, "trim:folds"), (WAIST, 0.785, "main:folds")]):
+	rows = skirt_rows(z0, z1, 8, 128, 0.002 + k * 0.010, wave(k * 1.7, 0.010, 19))
+	p.sheet(rows, role, hung, True, 4, 1)
+	hem_band(p, rows[-1], "trim:lace" if k != 1 else "main:lace", 0.020, 0.003)
+p.done()
+
+p = Piece("skirt_petals")
+p.copy(DRESS, -0.004, "trim:own_dress", below, True, True)
+for layer, (count, low, gap, role) in enumerate([(9, 0.555, 0.012, "trim:petal"), (9, 0.63, 0.028, "main:petal")]):
+	for c in range(count):
+		mid = TAU * (c + 0.5 * layer) / count
+		rows = []
+		for i in range(11):
+			t = i / 10
+			wide = (0.40 + 0.10 * math.sin(t * math.pi)) * (1 - max(t - 0.62, 0) ** 2 * 6.6)
+			z = WAIST + (low - WAIST) * t
+			row = []
+			for s in range(9):
+				u = s / 8 * 2 - 1
+				a = mid + u * wide
+				zz = z + 0.030 * abs(u) ** 2 * t
+				r = flare(a % TAU, max(zz, 0.5)) + gap + 0.010 * (1 - u * u) + 0.020 * t * t
+				row.append(polar(a, r, zz))
+			rows.append(row)
+		p.sheet(rows, role, hung, False, 1, 1)
+p.done()
+
+p = Piece("skirt_pleats")
+fold = lambda a, t: 0.011 * (0.25 + 0.75 * t) * (abs(((a * 28 / TAU) % 1) * 2 - 1) - 0.5) * 2
+rows = skirt_rows(WAIST, 0.60, 9, 224, 0.012, fold)
+p.sheet(rows, "main:plain", hung, True, 1, 1)
+for z in (1, 2):
+	hem_band(p, [tuple(a + (b - a) * (0.35 if z == 1 else 0.0) for a, b in zip(q1, q0)) for q1, q0 in zip(rows[-1], rows[-2])], "trim:plain", 0.012 if z == 1 else 0.006, 0.0025)
+p.done()
+
+p = Piece("skirt_train")
+p.copy(DRESS, 0.0, "trim:own_dress", below, True, True)
+rows = []
+base = {}
+for i in range(15):
+	t = i / 14
+	row = []
+	for c in range(81):
+		u = c / 80 * 2 - 1
+		open_at = 0.30 + 0.34 * t
+		a = math.pi + u * (math.pi - open_at)
+		low = 0.30 + 0.34 * abs(u) ** 2.2
+		z = WAIST + (low - WAIST) * t
+		r = flare(a % TAU, max(z, 0.42)) + 0.010 + 0.012 * min(t * 5, 1) + 0.008 * t + 0.010 * t * math.sin(a * 15)
+		row.append(polar(a, r, z))
+	rows.append(row)
+p.sheet(rows, "main:vines", hung, False, 4, 1)
+hem_band(p, rows[-1], "gold:plain", 0.012, 0.003, False)
+for c in (0, -1):
+	p.tube([r[c] for r in rows], 0.0045, "gold:plain", hung, sides=6)
+p.done()
+
+# ---- bodice and tops --------------------------------------------------------------------------
+
+p = Piece("top_tied")
+p.copy(JACKET, 0.0, "main:own_jacket", own_uv=True)
+p.done()
+
+ARM_Y, ARM_Z = bone("J_Bip_L_UpperArm").y, bone("J_Bip_L_UpperArm").z
+
+
+# A sleeve along the arm: size(t) is its half-thickness, from x0 (inside the armhole) to x1.
+def sleeve(p, x0, x1, size, role, folds=0, amp=0.0, rows=16, wide=2, tall=1, drop=lambda t: 0.0, weights=limb):
+	last = {}
+	for s in (1, -1):
+		grid = []
+		for i in range(rows + 1):
+			t = i / rows
+			x = x0 + (x1 - x0) * t
+			r = size(t)
+			row = []
+			for c in range(40):
+				a = TAU * c / 40 * s
+				k = r + amp * math.sin(a * folds) * math.sin(math.pi * min(t * 1.02, 1))
+				up = 1.0 + (0.22 * (1 - t / 0.2) if t < 0.2 else 0)
+				row.append((s * (x - (0.030 * (1 - t / 0.2) * -math.cos(a) if t < 0.2 else 0)), ARM_Y + math.sin(a) * k, ARM_Z + math.cos(a) * k * up - drop(t)))
+			grid.append(row)
+		p.sheet(grid, role, weights, True, wide, tall)
+		last[s] = grid[-1]
+	return last
+
+
+def cuff(p, x, r, wide, role, thick=0.005):
+	for s in (1, -1):
+		rows = [[(s * (x + dx), ARM_Y + math.sin(TAU * c / 32 * s) * (r + dr), ARM_Z + math.cos(TAU * c / 32 * s) * (r + dr)) for c in range(32)] for dx, dr in ((-wide / 2, -0.006), (-wide / 2, thick), (wide / 2, thick), (wide / 2, -0.006))]
+		p.sheet(rows, role, limb, True, 6, 1)
+
+
+def neck_ring(p, radius, role, z=1.300, lift=0.012, lumps=0, amp=0.0, back=0.0):
+	pts = []
+	for i in range(48):
+		a = TAU * i / 48
+		r = 0.058 + 0.014 * abs(math.sin(a))
+		k = 1 + amp * math.sin(a * lumps) if lumps else 1
+		pts.append((math.sin(a) * r * k, 0.022 - math.cos(a) * r * k, z - math.cos(a) * lift + (back if math.cos(a) < 0 else 0)))
+	p.tube(pts, radius, role, chest, True)
+
+
+def torso_rows(z0, z1, rows, gap, a0=0.0, a1=TAU, n=72, cloud=BODICE):
+	out = []
+	for i in range(rows + 1):
+		z = z0 + (z1 - z0) * i / rows
+		angles, r = ringed(z, gap, a0, a1, n, cloud)
+		out.append([polar(a, x, z) for a, x in zip(angles, r)])
+	return out
+
+
+p = Piece("bodice")
+p.copy(DRESS, 0.0, "trim:own_dress", lambda q: q[2] >= 0.955, True, True)
+p.sheet(torso_rows(1.000, 0.938, 3, 0.009), "trim:plain", worn, True, 1, 1)
+p.done()
+
+
+def corset(p, role, lace):
+	rows = torso_rows(1.095, 0.937, 8, 0.013)
+	p.sheet(rows, role, worn, True, 6, 1)
+	hem_band(p, rows[0], "gold:plain", 0.004, 0.003, True, worn)
+	hem_band(p, rows[-1], "gold:plain", 0.006, 0.003, True, worn)
+	for i in range(4):
+		z = 1.075 - i * 0.034
+		w = 0.018
+		for s in (1, -1):
+			a = [polar(math.atan2(x, 0.09), reach(0, zz, BODICE) + 0.019, zz) for x, zz in ((-w * s, z), (0, z - 0.017), (w * s, z - 0.034))]
+			p.tube(a, 0.0028, lace, worn, sides=5)
+
+
+p = Piece("top_puff")
+puff = lambda t: 0.048 + 0.034 * math.sin(math.pi * min(t * 1.08, 1)) ** 0.8 - 0.004 * t
+sleeve(p, 0.082, 0.375, puff, "main:folds", 9, 0.005)
+cuff(p, 0.378, 0.046, 0.026, "trim:lace")
+corset(p, "main:diamonds", "gold:plain")
+neck_ring(p, 0.010, "trim:lace", 1.292, 0.020, 16, 0.05)
+p.done()
+
+p = Piece("top_bell")
+bell = lambda t: 0.050 - 0.006 * min(t / 0.45, 1) + (0.052 * ((t - 0.45) / 0.55) ** 1.6 if t > 0.45 else 0)
+ends = sleeve(p, 0.082, 0.515, bell, "main:folds", 5, 0.002, 20)
+for s in (1, -1):
+	p.tube(ends[s], 0.005, "gold:plain", limb, True, 6)
+rows = []
+for i in range(9):   # a pointed mantle over the shoulders
+	t = i / 8
+	row = []
+	for c in range(72):
+		a = TAU * c / 72
+		point = 0.055 * max(math.cos(a * 2), 0) * t * t
+		wide = 0.060 + 0.012 * abs(math.sin(a)) + t * (0.075 + 0.055 * abs(math.sin(a)) ** 1.5)
+		z = 1.302 + 0.010 * -math.cos(a) - 0.030 * t - (0.085 * t * t) * (0.35 + 0.65 * abs(math.cos(a))) - point
+		hold = reach(a, z, BODICE, 0.02) + 0.016 if z < 1.25 else 0
+		row.append((math.sin(a) * max(wide, hold if abs(math.sin(a)) < 0.8 else 0), 0.018 - math.cos(a) * max(wide * 0.92, hold), z))
+	rows.append(row)
+mantle = lambda q: {"J_Bip_C_UpperChest": 1 - min(max((abs(q[0]) - 0.07) / 0.09, 0), 1) * 0.55, ("J_Bip_L_Shoulder" if q[0] > 0 else "J_Bip_R_Shoulder"): min(max((abs(q[0]) - 0.07) / 0.09, 0), 1) * 0.55}
+p.sheet(rows, "main:stars", mantle, True, 4, 1)
+p.tube(rows[-1], 0.0045, "gold:plain", mantle, True, 6)
+neck_ring(p, 0.013, "trim:plain", 1.300, 0.012)
+p.star((0, rows[2][0][1] - 0.012, rows[2][0][2] - 0.004), 0.020, (0, -1, 0.2), "gold:plain", chest)
+p.done()
+
+p = Piece("top_vest")
+sleeve(p, 0.082, 0.370, lambda t: 0.049 - 0.005 * t, "trim:folds", 6, 0.0025)
+cuff(p, 0.368, 0.045, 0.034, "trim:plain", 0.007)
+rows = []
+for i in range(13):
+	t = i / 12
+	z = 1.235 - 0.300 * t
+	gape = 0.55 * (1 - min(t / 0.62, 1)) ** 1.2 + 0.05 + (0.25 * max(t - 0.8, 0) / 0.2)
+	angles, r = ringed(z, 0.013, gape, TAU - gape, 72, BODICE)
+	row = []
+	for a, x in zip(angles, r):   # in at the armholes, over the shoulder blades
+		side = abs(math.sin(a)) ** 6
+		row.append(polar(a, min(x, 0.122) if z > 1.15 and abs(math.sin(a)) > 0.86 else x, z - (0.045 * side * max(1 - t / 0.25, 0))))
+	rows.append(row)
+p.sheet(rows, "main:vines", worn, False, 5, 1)
+for c in (0, -1):
+	p.tube([r[c] for r in rows], 0.0045, "gold:plain", worn, sides=6)
+p.tube(rows[-1], 0.004, "gold:plain", worn, sides=6)
+for i in range(4):
+	q = rows[7 + i][0]
+	p.ball((q[0] + 0.010, q[1] - 0.006, q[2]), 0.0065, "gold:plain", worn, seg=8)
+neck_ring(p, 0.012, "trim:plain", 1.296, 0.016)
+bow = (0, 0.022 - 0.080, 1.268)
+for s in (1, -1):
+	p.ball((s * 0.022, bow[1] - 0.004, bow[2]), 0.020, "main:plain", chest, (1.1, 0.45, 0.75))
+	p.tube([(s * 0.004, bow[1] - 0.004, bow[2]), (s * 0.014, bow[1] - 0.008, bow[2] - 0.035), (s * 0.018, bow[1] - 0.006, bow[2] - 0.065)], 0.007, "main:plain", chest, flat=0.5)
+p.ball((bow[0], bow[1] - 0.008, bow[2]), 0.009, "gold:plain", chest)
+p.done()
+
+p = Piece("top_coat")
+ends = sleeve(p, 0.082, 0.505, lambda t: 0.052 - 0.008 * t, "main:folds", 6, 0.002, 18)
+fur = lambda q, r: None
+
+
+def fluffy(p, ring, radius, role, weights):
+	p.tube(ring, radius, role, weights, True, 7)
+	for i, q in enumerate(ring):
+		if i % 2 == 0:
+			p.ball(q, radius * 1.18, role, weights, seg=8)
+
+
+for s in (1, -1):
+	fluffy(p, [ends[s][i] for i in range(0, 40, 2)], 0.013, "trim:fur", limb)
+rows = []
+for i in range(19):
+	t = i / 18
+	z = 1.255 - 0.735 * t
+	gape = 0.34 * (1 - min(t / 0.30, 1)) + 0.10 + 0.40 * max(t - 0.42, 0)
+	a0, a1 = gape, TAU - gape
+	if z > 0.95:
+		angles, r = ringed(z, 0.016, a0, a1, 81, BODICE)
+		r = np.where((np.abs(np.sin(angles)) > 0.86) & (z > 1.15), np.minimum(r, 0.130), r)
+	else:
+		angles = [a0 + (a1 - a0) * c / 80 for c in range(81)]
+		r = [flare(a % TAU, z) + 0.014 + 0.036 * min((0.95 - z) / 0.10, 1) + 0.004 * math.sin(a * 13) * t for a in angles]
+	rows.append([polar(a, x, z) for a, x in zip(angles, r)])
+p.sheet(rows, "main:diamonds", worn, False, 5, 1)
+for c in (0, -1):
+	p.tube([r[c] for r in rows], 0.007, "trim:fur", worn, sides=7)
+fluffy(p, rows[-1][::3], 0.012, "trim:fur", worn) if False else p.tube(rows[-1], 0.010, "trim:fur", worn, sides=7)
+collar = [(math.sin(TAU * i / 36) * (0.082 + 0.030 * abs(math.sin(TAU * i / 36))), 0.016 - math.cos(TAU * i / 36) * 0.085, 1.288 - 0.030 * math.cos(TAU * i / 36) * (1 if math.cos(TAU * i / 36) > 0 else 0.2)) for i in range(36)]
+fluffy(p, collar, 0.019, "trim:fur", chest)
+for i in range(3):
+	z = 1.075 - i * 0.045
+	w = reach(0, z, BODICE) + 0.018
+	p.tube([(-0.032, -w + 0.010, z), (0, -w, z - 0.004), (0.032, -w + 0.010, z)], 0.0035, "gold:plain", worn, sides=6)
+	for s in (1, -1):
+		p.ball((s * 0.033, -w + 0.010, z), 0.0075, "gold:plain", worn, seg=8)
+p.done()
+
+# ---- capes ------------------------------------------------------------------------------------
+
+
+# Down the back from the shoulders. low(u): where it ends across its width (-1..1).
+def cape(p, low, role, rows=18, cols=41, half0=0.115, half1=0.235, gap=0.022, wave=0.010, wide=4, top=1.288, tall=1):
+	grid = []
+	held = [0.0] * cols
+	for i in range(rows + 1):
+		t = i / rows
+		row = []
+		for c in range(cols):
+			u = c / (cols - 1) * 2 - 1
+			z = top - 0.012 * abs(u) + (low(u) - top) * t
+			half = half0 + (half1 - half0) * min(t * 1.3, 1) ** 0.8
+			x = half * u
+			y = max(behind(x, z, gap), held[c] * 0.998 if t > 0 else 0)
+			held[c] = y
+			curl = 0.055 * abs(u) ** 3 * min(t * 3, 1)
+			row.append((x, y - curl + wave * t * math.sin(u * 13), z))
+		grid.append(row)
+	for i in range(1, len(grid)):   # ease the cloth so it doesn't step over what is under it
+		for _ in range(3):
+			ys = [q[1] for q in grid[i]]
+			grid[i] = [(q[0], max((ys[max(k - 1, 0)] + 2 * ys[k] + ys[min(k + 1, cols - 1)]) / 4, ys[k] - 0.004), q[2]) for k, q in enumerate(grid[i])]
+	p.sheet(grid, role, draped, False, wide, tall)
+	return grid
+
+
+def yoke(p, role="main:plain", clasp=True, radius=0.017):
+	neck_ring(p, radius, role, 1.302, 0.016)
+	if clasp:
+		p.ball((0, 0.022 - 0.074 - radius * 0.7, 1.284), 0.013, "gold:plain", chest, (1, 0.6, 1))
+		p.ball((0, 0.022 - 0.074 - radius * 0.7 - 0.008, 1.284), 0.007, "glow:plain", chest, seg=8)
+
+
+p = Piece("cape_short")
+grid = cape(p, lambda u: 0.93 + 0.03 * u * u, "main:vines", 12)
+p.tube(grid[-1], 0.0045, "gold:plain", draped, sides=6)
+yoke(p)
+p.done()
+
+p = Piece("cape_stars")
+grid = cape(p, lambda u: 0.34 + 0.06 * u * u, "main:stars", 24, 49, 0.115, 0.290, wide=3, tall=4)
+p.tube(grid[-1], 0.0055, "gold:plain", draped, sides=6)
+for c in (0, -1):
+	p.tube([r[c] for r in grid], 0.004, "gold:plain", draped, sides=6)
+yoke(p, "trim:plain")
+p.done()
+
+p = Piece("cape_leaves")
+for layer in range(4):
+	low = 1.10 - 0.155 * layer
+	count = 5 + layer
+	base = []
+	for c in range(count):
+		mid = (c + 0.5) / count * 2 - 1
+		half = (0.125 + 0.038 * layer)
+		rows = []
+		for i in range(9):
+			t = i / 8
+			w = 0.066 * math.sin(math.pi * (0.16 + 0.84 * (1 - t)) ** 0.8) + 0.002
+			z = low + 0.150 - 0.215 * t
+			row = []
+			for s in range(7):
+				u = s / 6 * 2 - 1
+				x = mid * half * (0.86 + 0.14 * t) + u * w
+				row.append((x, behind(x, z, 0.022) + 0.009 * (3 - layer) + 0.010 * (1 - u * u) + 0.012 * t, z))
+			rows.append(row)
+		p.sheet(rows, "main:petal" if (c + layer) % 2 else "trim:petal", draped, False, 1, 1)
+yoke(p, "main:plain")
+p.done()
+
+p = Piece("cape_hood")
+grid = cape(p, lambda u: 0.60 + 0.05 * u * u, "main:folds", 18, 45, 0.118, 0.225)
+p.tube(grid[-1], 0.010, "trim:fur", draped, sides=7)
+for c in (0, -1):
+	p.tube([r[c] for r in grid], 0.008, "trim:fur", draped, sides=7)
+rows = []
+for i in range(9):   # the hood, let down behind the neck
+	t = i / 8
+	a = math.pi * (0.15 + 1.0 * t)
+	rows.append([(math.sin(u) * (0.085 + 0.030 * math.sin(a)), 0.050 - math.cos(u) * (0.060 + 0.050 * math.sin(a)) + 0.022, 1.270 + 0.040 * math.cos(a) * (0.4 - math.cos(u) * 0.6) + 0.012) for u in [math.pi * (0.42 + 1.16 * k / 24) for k in range(25)]])
+p.sheet(rows, "main:folds", chest, False, 2, 1)
+p.tube(rows[0], 0.011, "trim:fur", chest, sides=7)
+yoke(p, "trim:fur", True, 0.015)
+p.done()
+
+# ---- legs, feet and hands ---------------------------------------------------------------------
+
+# Cotton bloomers she always has on under the skirt, gathered above the knee.
+p = Piece("bloomers")
+LOW, HIGH = 0.625, 0.985
+p.copy(SKIN, 0.0, "main:plain", lambda q: LOW < q[2] < HIGH and abs(q[0]) < 0.25, middle=True)
+p.v = [tuple(Vector(q) + Vector((q[0] - math.copysign(0.080, q[0]) * (1 if q[2] < 0.86 else 0), q[1], 0)).normalized() * (0.005 + 0.011 * math.sin(math.pi * min(max((q[2] - LOW) / 0.24, 0), 1)))) for q in p.v]
+for s in (1, -1):
+	ids = [i for i in part[SKIN] + part[TIGHTS] if P[i][0] * s > 0 and abs(P[i][2] - LOW - 0.012) < 0.02]
+	c = P[ids].mean(axis=0)
+	r = max(np.hypot(P[ids][:, 0] - c[0], P[ids][:, 1] - c[1]))
+	ring = lambda dr, dz: [(c[0] + math.sin(TAU * k / 48) * (r + dr + 0.003 * math.sin(k * 1.6)), c[1] - math.cos(TAU * k / 48) * (r + dr + 0.003 * math.sin(k * 1.6)), LOW + dz) for k in range(48)]
+	leg = {f"J_Bip_{'L' if s > 0 else 'R'}_UpperLeg": 1.0}
+	p.sheet([ring(0.004, 0.030), ring(0.008, 0.012), ring(0.007, 0.004), ring(0.014, -0.014)], "main:lace", leg, True, 8, 1)
+p.done()
+
+p = Piece("legs_garters")
+for s in (1, -1):
+	ids = [i for i in part[TIGHTS] if P[i][0] * s > 0 and abs(P[i][2] - 0.575) < 0.02]
+	c = P[ids].mean(axis=0)
+	r = max(np.hypot(P[ids][:, 0] - c[0], P[ids][:, 1] - c[1]))
+	ring = lambda dr, dz: [(c[0] + math.sin(TAU * k / 36) * (r + dr), c[1] - math.cos(TAU * k / 36) * (r + dr), 0.565 + dz + 0.004 * math.sin(k * 2.1)) for k in range(36)]
+	leg = {f"J_Bip_{'L' if s > 0 else 'R'}_UpperLeg": 1.0}
+	p.sheet([ring(0.003, 0.012), ring(0.010, 0.0), ring(0.004, -0.014)], "trim:lace", leg, True, 8, 1)
+	p.ball((c[0], c[1] - r - 0.010, 0.562), 0.008, "gold:plain", leg, seg=8)
+p.done()
+
+
+def boots(name, top, turn):
+	p = Piece(name)
+	p.copy(TIGHTS, 0.0075, "main:plain", lambda q: q[2] < top)
+	p.copy(SHOES, 0.006, "main:plain")
+	for s in (1, -1):
+		ids = [i for i in part[TIGHTS] if P[i][0] * s > 0 and abs(P[i][2] - top + 0.02) < 0.018]
+		c = P[ids].mean(axis=0)
+		r = max(np.hypot(P[ids][:, 0] - c[0], P[ids][:, 1] - c[1])) + 0.006
+		ring = lambda dr, z: [(c[0] + math.sin(TAU * k / 32) * (r + dr), c[1] - math.cos(TAU * k / 32) * (r + dr), z) for k in range(32)]
+		if turn == "fur":
+			q = ring(0.004, top - 0.022)
+			p.tube(q, 0.014, "trim:fur", shin, True, 7)
+			for k in range(0, 32, 3):
+				p.ball(q[k], 0.016, "trim:fur", shin, seg=8)
+		else:
+			p.sheet([ring(0.000, top - 0.012), ring(0.008, top - 0.006), ring(0.012, top - 0.050), ring(0.003, top - 0.052)], "trim:diamonds", shin, True, 4, 1)
+			front = c[1] - r - 0.002
+			for k in range(3):
+				z = top - 0.085 - k * 0.045
+				near_front = min(P[i][1] for i in part[TIGHTS] if P[i][0] * s > 0 and abs(P[i][2] - z) < 0.012)
+				p.tube([(c[0] - 0.020, near_front - 0.006, z + 0.006), (c[0], near_front - 0.012, z), (c[0] + 0.020, near_front - 0.006, z + 0.006)], 0.003, "gold:plain", shin, sides=5)
+	p.done()
+
+
+boots("feet_boots", 0.40, "cuff")
+boots("feet_ankle", 0.21, "fur")
+
+p = Piece("hands_gloves")
+p.copy(SKIN, 0.0028, "main:plain", lambda q: abs(q[0]) > 0.485 and q[2] > 1.0)
+for s in (1, -1):
+	ids = [i for i in part[SKIN] if P[i][0] * s > 0.48 and P[i][0] * s < 0.51 and P[i][2] > 1.0]
+	c = P[ids].mean(axis=0)
+	r = max(np.hypot(P[ids][:, 1] - c[1], P[ids][:, 2] - c[2]))
+	rows = [[(s * x, c[1] + math.sin(TAU * k / 28 * s) * (r + d), c[2] + math.cos(TAU * k / 28 * s) * (r + d)) for k in range(28)] for x, d in ((0.505, 0.003), (0.480, 0.010), (0.462, 0.016))]
+	p.sheet(rows, "main:plain", limb, True, 4, 1)
+	p.tube(rows[-1], 0.0035, "gold:plain", limb, True, 6)
+p.done()
+
+# ---- little things ----------------------------------------------------------------------------
+
+EYE = Vector((abs(bone("J_Adj_L_FaceEye").x), bone("J_Adj_L_FaceEye").y, bone("J_Adj_L_FaceEye").z))
+F = np.array([v.co for v in face.data.vertices])
+
+
+def face_front(x, z):
+	n = F[(np.abs(F[:, 2] - z) < 0.012) & (np.abs(F[:, 0] - x) < 0.012)]
+	return float(n[:, 1].min())
+
+
+p = Piece("extra_glasses")
+z = EYE.z - 0.008
+for s in (1, -1):
+	x = s * 0.033
+	y = face_front(x, z) - 0.012
+	p.tube([(x + math.sin(TAU * k / 28) * 0.026, y + 0.008 * abs(math.sin(TAU * k / 28)) * (1 if s * math.sin(TAU * k / 28) > 0 else 0), z + math.cos(TAU * k / 28) * 0.024) for k in range(28)], 0.0020, "gold:plain", head, True, 6)
+	p.tube([(x + s * 0.026, y + 0.008, z + 0.004), (s * 0.074, y + 0.045, z + 0.006), (s * 0.080, y + 0.100, z)], 0.0018, "gold:plain", head, sides=5)
+p.tube([(-0.008, face_front(0, z) - 0.010, z + 0.003), (0, face_front(0, z) - 0.013, z + 0.007), (0.008, face_front(0, z) - 0.010, z + 0.003)], 0.0020, "gold:plain", head, sides=5)
+p.done()
+
+p = Piece("extra_moon")
+pts = []
+for i in range(25):
+	u = i / 24 * 2 - 1
+	z = 1.292 - 0.105 * (1 - abs(u) ** 1.7)
+	x = 0.070 * u
+	front = reach(math.atan2(x, 0.09), z, BODICE, 0.02) if z < 1.25 else 0.055
+	pts.append((x, -front - 0.010 if z < 1.27 else -0.030, z))
+p.tube(pts, 0.0024, "gold:plain", chest, sides=5)
+at = Vector(pts[12]) + Vector((0, -0.006, -0.022))
+moon = [(at.x + math.sin(a) * 0.017, at.y, at.z + math.cos(a) * 0.017) for a in [TAU * (0.12 + 0.76 * k / 16) for k in range(17)]]
+p.tube(moon, 0.0060, "gold:plain", chest, sides=7, taper=True)
+p.ball((at.x + 0.004, at.y - 0.001, at.z), 0.0055, "glow:plain", chest, seg=8)
+p.done()
+
+p = Piece("extra_satchel")
+strap = []
+for i in range(25):
+	t = i / 24
+	a = lerp = 0.75 * math.pi * 0 + (-0.95 + 1.9 * t)
+	z = 1.285 - 0.36 * t
+	x = -0.085 + 0.245 * t
+	front = reach(math.atan2(x, 0.10), min(z, 1.22), BODICE if z > 0.95 else CLOTHED, 0.02)
+	strap.append((x, -math.sqrt(max((front + 0.012) ** 2 - min(x * x, front * front * 0.9), 0.0016)), z))
+back = [(q[0], 0.0 + reach(math.pi, min(max(q[2], 0.95), 1.22), BODICE, 0.02) + 0.014 - 0.35 * max(q[0] - 0.05, 0), q[2]) for q in strap]
+p.tube(strap, 0.010, "main:plain", worn, sides=6, flat=1.0)
+p.tube(back, 0.010, "main:plain", worn, sides=6)
+p.tube([strap[0], (-0.090, 0.03, 1.300), back[0]], 0.010, "main:plain", worn, sides=6)
+hip = Vector((0.200, 0.010, 0.880))
+bag = {"J_Bip_C_Hips": 0.7, "J_Sec_L_SkirtSide0_01": 0.3}
+box = lambda sx, sy, sz, dy=0.0, dz=0.0: [[(hip.x + dx * sx, hip.y + dy + ddy * sy, hip.z + dz + e * sz) for dx, ddy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for e in (1, -1)]
+rows = []
+for e in range(9):
+	t = e / 8 * 2 - 1
+	k = (1 - abs(t) ** 6) ** 0.35 if abs(t) < 1 else 0.02
+	rows.append([(hip.x + 0.026 * k * math.copysign(abs(math.cos(a)) ** 0.5, math.cos(a)), hip.y + 0.062 * k * math.copysign(abs(math.sin(a)) ** 0.5, math.sin(a)), hip.z - 0.050 * t) for a in [TAU * c / 28 for c in range(28)]])
+p.sheet(rows, "main:folds", bag, True, 1, 1)
+flap = [[(hip.x + 0.0285 + 0.004 * math.sin(math.pi * t), hip.y + 0.060 * u * (1 - 0.25 * t * t), hip.z + 0.048 - 0.062 * t + 0.012 * u * u * t) for u in [k / 8 * 2 - 1 for k in range(9)]] for t in [i / 5 for i in range(6)]]
+p.sheet(flap, "trim:diamonds", bag, False, 1, 1)
+p.ball((hip.x + 0.034, hip.y, hip.z - 0.008), 0.008, "gold:plain", bag, seg=8)
+p.done()
+
+p = Piece("extra_scarf")
+neck_ring(p, 0.026, "main:stripes", 1.300, 0.014, 5, 0.03)
+tail = [(0.045, -0.062, 1.285), (0.058, -(reach(0.5, 1.22, BODICE) + 0.018), 1.225), (0.062, -(reach(0.5, 1.16, BODICE) + 0.022), 1.155), (0.064, -(reach(0.5, 1.09, BODICE) + 0.024), 1.085)]
+p.tube(tail, 0.026, "main:stripes", worn, sides=8, flat=1.0)
+for k in range(5):
+	p.tube([(0.044 + k * 0.010, tail[-1][1], 1.085), (0.043 + k * 0.0105, tail[-1][1] - 0.002, 1.055)], 0.0035, "trim:plain", worn, sides=5)
+p.done()
+
+p = Piece("extra_wings")
+for s in (1, -1):
+	for big, (tip, w, z0) in enumerate([((0.290, 0.230, 1.040), 0.062, 1.165), ((0.430, 0.215, 1.430), 0.105, 1.190)]):
+		root = Vector((s * 0.022, reach(math.pi, 1.18, BODICE) + 0.030, z0))
+		end = Vector((s * tip[0], tip[1], tip[2]))
+		ahead = end - root
+		side = Vector((0, 0, 1)).cross(ahead).normalized().cross(ahead).normalized()
+		rows = []
+		for i in range(13):
+			t = i / 12
+			k = w * math.sin(math.pi * (0.04 + 0.92 * t) ** 0.75) + 0.002
+			m = root + ahead * t + Vector((0, 0.045 * math.sin(math.pi * t), 0))
+			rows.append([m + side * k * u for u in (-1, -0.5, 0, 0.5, 1)])
+		p.sheet(rows, "glow:wing", chest, False, 1, 1)
+		p.tube([r[0] for r in rows], 0.0022, "gold:plain", chest, sides=5)
+		p.tube([r[-1] for r in rows], 0.0022, "gold:plain", chest, sides=5)
+p.done()
+
+p = Piece("extra_belt")
+rows = torso_rows(0.985, 0.945, 2, 0.021)
+p.sheet(rows, "main:plain", worn, True, 8, 1)
+f = rows[1][0]
+p.tube([(f[0] + math.sin(TAU * k / 20) * 0.024, f[1] - 0.006, f[2] + math.cos(TAU * k / 20) * 0.021) for k in range(20)], 0.0042, "gold:plain", worn, True, 6)
+for k, (a, role) in enumerate(((0.95, "glow:plain"), (1.35, "trim:plain"), (-1.15, "glow:plain"))):
+	r = reach(a, 0.955, BODICE) + 0.052
+	q = polar(a, r, 0.905)
+	keep = hung(q)
+	p.ball(q, 0.021, role, keep, (1, 1, 1.05))
+	p.tube([(q[0], q[1], q[2] + 0.016), (q[0], q[1], q[2] + 0.036)], 0.0085, role, keep)
+	p.ball((q[0], q[1], q[2] + 0.040), 0.0095, "main:plain", keep, seg=8)
+p.done()
+
+p = Piece("extra_bow")
+y = reach(math.pi, 0.965, BODICE) + 0.020
+for s in (1, -1):
+	rows = []
+	for i in range(9):
+		t = i / 8
+		k = 0.012 + 0.052 * math.sin(math.pi * min(t * 0.9 + 0.05, 1)) ** 0.8
+		rows.append([(s * (0.006 + 0.105 * t), y + 0.016 * math.cos(TAU * c / 14) * (1 - 0.4 * t) + 0.018 * math.sin(math.pi * t), 0.975 + math.sin(TAU * c / 14) * k + 0.010 * t) for c in range(14)])
+	p.sheet(rows, "main:folds", {"J_Bip_C_Hips": 0.6, "J_Bip_C_Spine": 0.4}, True, 1, 1)
+	rows = []
+	for i in range(9):
+		t = i / 8
+		z = 0.965 - 0.300 * t
+		yy = max(behind(0.0, z, 0.020), y)
+		rows.append([(s * (0.012 + 0.055 * t) + u * (0.014 + 0.020 * t), yy, z + 0.018 * abs(u) * (1 if i == 8 else 0)) for u in (-1, -0.5, 0, 0.5, 1)])
+	p.sheet(rows, "main:folds", draped, False, 1, 1)
+p.ball((0, y + 0.012, 0.975), 0.020, "trim:plain", {"J_Bip_C_Hips": 0.6, "J_Bip_C_Spine": 0.4}, (1, 0.8, 1.1))
+p.done()
+
+# ---- hats (the plain witch hat and the older ones are their own files) --------------------------
+
+HEAD = bone("J_Bip_C_Head")
+CROWN = max(v.co.z for v in bpy.data.objects["Hair"].data.vertices)
+MID = Vector((0, HEAD.y - 0.012, CROWN - 0.052))
+
+
+def tilt(q, a=-0.20, about=None):
+	c = about or MID
+	y, z = q[1] - c.y, q[2] - c.z
+	return (q[0], c.y + y * math.cos(a) - z * math.sin(a), c.z + y * math.sin(a) + z * math.cos(a))
+
+
+def lathe(p, profile, role, bend=lambda t: (0, 0), n=48, wave=0.0, wide=6, a=-0.20, tall=1):
+	rows = []
+	for i, (r, h) in enumerate(profile):
+		t = i / (len(profile) - 1)
+		bx, by = bend(t)
+		rows.append([tilt((MID.x + bx + math.sin(TAU * c / n) * r, MID.y + by - math.cos(TAU * c / n) * r, MID.z + h + wave * r * math.sin(TAU * c / n * 3 + 0.8)), a) for c in range(n)])
+	p.sheet(rows, role, head, True, wide, tall)
+	return rows
+
+
+p = Piece("hat_moon")
+curl = lambda t: (0.075 * t ** 3, 0.045 * t ** 2)
+lathe(p, [(0.112, -0.006), (0.200, -0.012), (0.270, 0.004), (0.274, 0.010), (0.200, 0.000), (0.112, 0.006)], "main:plain", wave=0.10)
+cone = lathe(p, [(0.114 * (1 - t) ** 0.85 + 0.010, 0.004 + 0.330 * t - 0.060 * max(t - 0.7, 0) ** 1.2) for t in [i / 14 for i in range(15)]], "main:stars", curl, wide=3, tall=2)
+lathe(p, [(0.119, 0.006), (0.117, 0.046)], "trim:diamonds")
+tip = Vector(cone[-1][0]) + Vector((0.008, 0, 0))
+p.tube([tip, tip + Vector((0.012, 0, -0.020)), tip + Vector((0.014, 0, -0.040))], 0.0015, "gold:plain", head, sides=5)
+p.star(tip + Vector((0.014, 0, -0.058)), 0.020, (0, -1, 0), "gold:plain", head)
+c = Vector(tilt((0, MID.y - 0.122, MID.z + 0.030)))
+p.tube([(c.x + math.sin(a) * 0.024, c.y - 0.004, c.z + math.cos(a) * 0.024) for a in [TAU * (0.10 + 0.80 * k / 16) for k in range(17)]], 0.0085, "gold:plain", head, sides=7, taper=True)
+p.done()
+
+p = Piece("hat_mushroom")
+cap = [(0.004, 0.128), (0.060, 0.120), (0.112, 0.094), (0.150, 0.054), (0.166, 0.012), (0.158, -0.010), (0.112, 0.000)]
+rows = lathe(p, cap, "main:plain", n=48, a=-0.14)
+lathe(p, [(0.112, 0.001), (0.104, -0.014)], "trim:folds", a=-0.14)
+for k in range(11):
+	a = k * 2.39996
+	i = 1 + (k % 4)
+	q = Vector(rows[i][int(a / TAU * 48) % 48])
+	out = (q - Vector((MID.x, MID.y, MID.z + 0.01))).normalized()
+	size = 0.020 - 0.0012 * k
+	u = out.cross(Vector((0, 0, 1))).normalized()
+	v = u.cross(out)
+	disc = [[q + out * h + (u * math.cos(TAU * c / 14) + v * math.sin(TAU * c / 14)) * size * r for c in range(14)] for r, h in ((1, -0.004), (0.9, 0.004), (0.05, 0.006))]
+	p.sheet(disc, "trim:plain", head, True)
+p.done()
+
+p = Piece("hat_circlet")
+ring = []
+for i in range(60):
+	a = TAU * i / 60
+	H = np.array([v.co for v in bpy.data.objects["Hair"].data.vertices]) if i == 0 else H
+	z = EYE.z + 0.066 + 0.018 * (1 - math.cos(a)) / 2
+	d = np.array([math.sin(a), -math.cos(a)])
+	band = H[np.abs(H[:, 2] - z) < 0.012]
+	along = (band[:, :2] - np.array([0, MID.y])) @ d
+	ring.append((math.sin(a) * (along.max() + 0.003), MID.y - math.cos(a) * (along.max() + 0.003), z))
+p.tube(ring, 0.0036, "gold:plain", head, True, 6)
+for i, big in ((0, 0.016), (4, 0.010), (-4, 0.010), (8, 0.008), (-8, 0.008)):
+	q = Vector(ring[i])
+	out = (q - Vector((0, MID.y, q.z))).normalized()
+	p.star(q + out * 0.004 + Vector((0, 0, big * 0.7)), big, out, "gold:plain", head)
+p.ball(Vector(ring[0]) + Vector((0, -0.007, -0.012)), 0.007, "glow:plain", head, (0.8, 0.6, 1.4), 8)
+p.done()
+
+p = Piece("hat_ears")
+band = [(math.cos(a) * 0.094, MID.y + 0.002, MID.z - 0.028 + math.sin(a) * 0.088) for a in [math.pi * (0.04 + 0.92 * k / 24) for k in range(25)]]
+p.tube(band, 0.0055, "trim:plain", head, sides=6)
+for s in (1, -1):
+	root = Vector((s * 0.058, MID.y + 0.002, MID.z + 0.036))
+	for scale, role, fwd in ((1.0, "main:plain", 0.0), (0.68, "trim:plain", -0.0075)):
+		rows = []
+		for i in range(9):
+			t = i / 8
+			w = 0.036 * scale * (1 - t) ** 0.72
+			m = root + Vector((s * 0.026 * t, fwd, (0.074 * scale) * t + (1 - scale) * 0.010))
+			rows.append([(m.x + math.cos(TAU * c / 12) * w, m.y + math.sin(TAU * c / 12) * (0.013 * scale * (1 - t) + 0.001), m.z) for c in range(12)])
+		p.sheet(rows, role, head, True)
+p.ball((0.084, MID.y - 0.004, MID.z + 0.012), 0.010, "gold:plain", head, seg=8)
+p.done()
+
+# ---- hair -------------------------------------------------------------------------------------
+
+
+def grey(image, out):
+	w, h = image.size
+	px = np.empty(w * h * 4, dtype=np.float32)
+	image.pixels.foreach_get(px)
+	px = px.reshape(-1, 4)
+	lum = px[:, :3] @ np.array([0.299, 0.587, 0.114])
+	solid = lum[px[:, 3] > 0.1]
+	lo, hi = np.percentile(solid, 2), np.percentile(solid, 97)
+	k = 0.46 + 0.54 * np.clip((lum - lo) / max(hi - lo, 1e-4), 0, 1)
+	px[:, 0] = px[:, 1] = px[:, 2] = k
+	new = bpy.data.images.new(out, w, h, alpha=True)
+	new.pixels.foreach_set(px.ravel())
+	if max(w, h) > 1024:
+		new.scale(w * 1024 // max(w, h), h * 1024 // max(w, h))
+	new.filepath_raw = str(OUT / f"{out}.png")
+	new.file_format = "PNG"
+	new.save()
+
+
+def base_picture(m):
+	t = m.vrm_addon_extension.mtoon1.pbr_metallic_roughness.base_color_texture.index.source
+	return t
+
+
+def hair(name, source, objects, eye, scale=1.0, lift=(0, 0, 0)):
+	o = next(x for x in objects if x.type == "MESH" and "air" in x.name)
+	p = Piece("hair_" + name)
+	pics = {}
+	for i, sl in enumerate(o.material_slots):
+		pic = base_picture(sl.material)
+		if pic is not None and pic.name not in pics:
+			pics[pic.name] = f"hair_{name}{len(pics) if pics else ''}"
+			grey(pic, pics[pic.name])
+	layer = o.data.uv_layers.active.data
+	M = o.matrix_world
+	verts = []
+	for v in o.data.vertices:
+		q = (M @ v.co - eye) * scale + Vector((0, EYE.y, EYE.z)) + Vector(lift)
+		verts.append(tuple(q))
+	groups = {g.index: g.name for g in o.vertex_groups}
+	by_role = {}
+	for f in o.data.polygons:
+		pic = base_picture(o.material_slots[f.material_index].material)
+		by_role.setdefault("hair:" + (pics[pic.name] if pic else "plain"), []).append(f)
+	for role, faces in by_role.items():
+		used = sorted({v for f in faces for v in f.vertices})
+		at = {v: i for i, v in enumerate(used)}
+		if source == "own":
+			it = iter([{groups[g.group]: g.weight for g in o.data.vertices[v].groups if g.weight > 0.001} for v in used])
+			weights = lambda q: next(it)
+		else:
+			weights = head
+		p.add([verts[v] for v in used], [[at[v] for v in f.vertices] for f in faces], [[tuple(layer[i].uv) for i in f.loop_indices] for f in faces], role, weights)
+	p.done()
+
+
+hair("long", "own", [bpy.data.objects["Hair"]], Vector((0, EYE.y, EYE.z)))
+for name, sample in (("bob", "Sendagaya_Shibu"), ("straight", "Sendagaya_Shino"), ("cat", "HairSample_Female"), ("bangs", "Vivi"), ("side", "Victoria_Rubin"), ("short", "HairSample_Male")):
+	before = set(bpy.data.objects)
+	bpy.ops.import_scene.vrm(filepath=str(SRC / f"{sample}.vrm"))
+	new = [o for o in bpy.data.objects if o not in before]
+	a = next(o for o in new if o.type == "ARMATURE")
+	e = a.data.bones["J_Adj_L_FaceEye"].head_local
+	h = a.data.bones["J_Bip_C_Head"].head_local
+	k = (EYE.z - HEAD.z) / (e.z - h.z)
+	print("HAIR", name, "eye", [round(x, 3) for x in e], "scale", round(k, 3))
+	hair(name, sample, new, Vector((0, e.y, e.z)), min(max(k, 0.94), 1.08))
+	for o in new:
+		bpy.data.objects.remove(o)
+
+# ---- fabric pictures: red = light and folds, green = where the pattern takes the second colour -----
+
+
+def picture(name, light, pattern=None, n=512, alpha=None):
+	u, v = np.meshgrid((np.arange(n) + 0.5) / n, (np.arange(n) + 0.5) / n)
+	px = np.ones((n, n, 4), dtype=np.float32)
+	px[:, :, 0] = np.clip(light(u, v) if callable(light) else np.full_like(u, light), 0, 1)
+	px[:, :, 1] = np.clip(pattern(u, v), 0, 1) if pattern else 0
+	px[:, :, 2] = 0
+	if alpha:
+		px[:, :, 3] = alpha(u, v)
+	img = bpy.data.images.new("fabric_" + name, n, n, alpha=True, is_data=True)
+	img.pixels.foreach_set(px.ravel())
+	img.filepath_raw = str(OUT / f"fabric_{name}.png")
+	img.file_format = "PNG"
+	img.save()
+
+
+edge = lambda d, w=0.012: np.clip(0.5 - d / w, 0, 1)
+cell = lambda x: (x % 1.0) - 0.5
+folded = lambda u, v: 0.93 - 0.20 * np.clip(np.sin(u * TAU * 5 + np.sin(v * 3) * 0.5), 0, 1) ** 3 * (0.45 + 0.55 * (1 - v)) + 0.07 * np.sin(u * TAU * 5 + 2.6) - 0.05 * (1 - v)
+
+
+def star5(x, y, r):
+	a = np.arctan2(x, y)
+	k = np.cos(((a + math.pi / 5) % (TAU / 5)) - math.pi / 5)
+	k2 = np.cos(((a) % (TAU / 5)) - math.pi / 5)
+	d = np.hypot(x, y)
+	return d - r * (0.45 + 0.55 * np.clip((k - 0.809) / 0.191, 0, 1) ** 1.6)
+
+
+def stars(u, v):
+	out = np.zeros_like(u)
+	rng = np.random.default_rng(4)
+	for i in range(16):
+		cx, cy, r = rng.random(), 0.10 + 0.86 * rng.random(), rng.uniform(0.016, 0.046) * (1.0 if i % 3 else 1.3)
+		x = ((u - cx + 0.5) % 1.0) - 0.5
+		out = np.maximum(out, edge(star5(x, v - cy, r)))
+	return out
+
+
+def diamonds(u, v):
+	x, y = cell(u * 6), cell(v * 6)
+	lines = edge(np.abs(np.abs(x) + np.abs(y) - 0.47) - 0.022, 0.03)
+	return np.maximum(lines, edge(np.abs(x) + np.abs(y) - 0.11, 0.03))
+
+
+def vines(u, v):
+	out = np.zeros_like(u)
+	for k in range(2):
+		row = 0.115 + k * 0.0
+	y = v - 0.12 - 0.035 * np.sin(u * TAU * 4)
+	out = np.maximum(out, edge(np.abs(y) - 0.006, 0.006))
+	for i in range(16):
+		cx = (i + 0.5) / 16
+		s = 1 if i % 2 else -1
+		cy = 0.12 + 0.035 * math.sin(cx * TAU * 4) + s * 0.040
+		x = ((u - cx + 0.5) % 1.0) - 0.5
+		a = 0.9 * s
+		dx, dy = x * math.cos(a) - (v - cy) * math.sin(a), x * math.sin(a) + (v - cy) * math.cos(a)
+		out = np.maximum(out, edge(np.hypot(dx / 0.011, dy / 0.030) - 1, 0.25))
+	for i in range(8):
+		cx = (i + 0.25) / 8
+		x = ((u - cx + 0.5) % 1.0) - 0.5
+		cy = 0.12 + 0.035 * math.sin(cx * TAU * 4)
+		a = np.arctan2(x, v - cy)
+		out = np.maximum(out, edge(np.hypot(x, v - cy) - 0.020 * (0.65 + 0.35 * np.cos(a * 5)), 0.006))
+	for y0 in (0.026, 0.046, 0.222):
+		out = np.maximum(out, edge(np.abs(v - y0) - 0.004, 0.005))
+	return out
+
+
+picture("plain", lambda u, v: 0.95 + 0.03 * np.sin(u * TAU * 2) * np.sin(v * TAU), n=128)
+picture("folds", folded)
+picture("stars", folded, stars)
+picture("diamonds", lambda u, v: 0.94 + 0.0 * u, diamonds)
+picture("vines", folded, vines)
+picture("stripes", lambda u, v: 0.93 + 0.0 * u, lambda u, v: edge(np.abs(cell(v * 7)) - 0.25, 0.04), 256)
+picture("petal", lambda u, v: 0.98 - 0.30 * v ** 1.6 - 0.06 * np.abs(np.sin((u - 0.5) * 30 * (0.4 + v))), lambda u, v: np.maximum(edge(np.abs(u - 0.5) - 0.012, 0.01), edge(np.minimum(np.minimum(u, 1 - u), v) - 0.055, 0.02) * 0.9), 256)
+picture("lace", lambda u, v: 0.97 - 0.25 * (np.abs(cell(u * 8)) < 0.10) * (np.abs(cell(v * 2)) < 0.22), None, 256)
+picture("fur", lambda u, v: 0.90 + 0.10 * np.sin(u * 90 + 6 * np.sin(v * 40)) * np.sin(v * 60 + 5 * np.sin(u * 33)), None, 256)
+picture("wing", lambda u, v: 0.86 + 0.14 * np.sin(v * math.pi), lambda u, v: np.maximum(edge(np.abs(np.sin(u * 9.42 + v * 2)) - 0.08, 0.06), edge(np.abs(cell(v * 5 + np.abs(u - 0.5) * 1.6)) - 0.03, 0.03)) * 0.8, 256)
+
+# ---- write ------------------------------------------------------------------------------------
+bpy.ops.object.select_all(action="DESELECT")
+for o in made + [arm]:
+	o.select_set(True)
+bpy.context.view_layer.objects.active = arm
+bpy.ops.export_scene.gltf(filepath=str(OUT / "wardrobe.glb"), use_selection=True, export_format="GLB", export_yup=True, export_skins=True, export_animations=False, export_materials="EXPORT", export_image_format="NONE", export_tangents=False, export_def_bones=False)
+print("WROTE", len(made), "pieces", (OUT / "wardrobe.glb").stat().st_size // 1000, "KB")

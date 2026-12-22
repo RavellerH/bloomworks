@@ -1,12 +1,11 @@
 extends CharacterBody3D
 ## Apprentice witch: first/third person, broom flight, no fall damage, gentle movement.
-## Body is the VRoid heroine (witch.vrm) with a procedural witch hat pinned to her head bone.
+## Body is the VRoid heroine (witch.vrm); what she wears is Wardrobe's.
 
 signal menu_requested
 signal outfit_changed(outfit_name: String)
 
 const BODY := preload("res://assets/characters/witch.vrm")
-const HAT := preload("res://assets/characters/witch_hat.glb")
 ## Quaternius Universal Animation Library (CC0), retargeted to the humanoid profile on import.
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
 const SKIRT := preload("res://scripts/player/skirt_follow.gd")
@@ -15,14 +14,6 @@ const BLEND := 0.2
 const SIDE_SADDLE := PI / 2.0
 ## Under her thighs in the Sitting_Idle pose (she faces -X while side-saddle).
 const BROOM_SEAT := Vector3(-0.05, 0.45, 0.0)
-## VRM material name fragments -> outfit slot they get tinted by.
-## Hair is left alone: its texture is dark, so tinting only muddies it.
-const MATERIAL_SLOTS := {
-	"N00_007_01_Tops": "top",      # jacket
-	"N00_002_03_Tops": "bottom",   # dress
-	"Shoes": "shoes",
-}
-
 const WALK := 5.0
 const SPRINT := 9.0
 const JUMP := 5.5
@@ -48,19 +39,11 @@ const BOLT_SPEED := 30.0
 const CRAFT_GLOW := Color("7dffb2")
 const ATTACK_GLOW := Color("ff6bd5")
 
-## Fashion system placeholder: each outfit recolors the slots.
-const OUTFITS := [
-	{"name": "Apprentice Robes", "hat": Color("b8a3e3"), "hair": Color("ffd1e6"), "top": Color("c9b6f2"), "bottom": Color("f7bcd5"), "shoes": Color("f3e6cf")},
-	{"name": "Moonlit Witch", "hat": Color("1f1b3a"), "hair": Color("e8e6ff"), "top": Color("2b2d5c"), "bottom": Color("ffd56b"), "shoes": Color("ffffff")},
-	{"name": "Herbalist", "hat": Color("6b8f4e"), "hair": Color("6b4f3f"), "top": Color("f4ecd6"), "bottom": Color("9cc07a"), "shoes": Color("6b4f3f")},
-	{"name": "Strawberry Hex", "hat": Color("ff5f9e"), "hair": Color("fff4c2"), "top": Color("ffffff"), "bottom": Color("ff8fbf"), "shoes": Color("c2185b")},
-]
-
 ## A clip to stand in instead of idling, for scenes; "" for none.
 var performing := &""
 var first_person := false
 var flying := false
-var outfit_index := 0
+var wardrobe: Wardrobe
 var controls_locked := false
 ## Sitting on a chair or lying in bed ("sit" / "sleep"); she stays put until she moves.
 var resting := ""
@@ -71,10 +54,6 @@ var _pitch: Node3D
 var _arm: SpringArm3D
 var camera: Camera3D
 var _model: Node3D
-var _hat_felt: Array[MeshInstance3D] = []
-var _hat_band: MeshInstance3D
-var _hat: Node3D
-var _tints: Dictionary = {}  # slot name -> Array of [ShaderMaterial, base Color, shade Color]
 var _broom: Node3D
 var _body: Node3D
 var _skeleton: Skeleton3D
@@ -160,24 +139,9 @@ func _build_body() -> void:
 	for mi: MeshInstance3D in _skeleton.find_children("*", "MeshInstance3D", true, false):
 		for s_idx in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s_idx) as ShaderMaterial
-			if _is_head_surface(mi, mat):
+			if _is_head_surface(mi, mat) and mi.mesh.get_blend_shape_count() > 0:
 				_head_surfaces.append([mi, s_idx, mi.get_surface_override_material(s_idx)])
-			var slot := _slot_for(mat.resource_name if mat else "")
-			if slot == "":
-				continue
-			mat = mat.duplicate()
-			mi.set_surface_override_material(s_idx, mat)
-			if not _tints.has(slot):
-				_tints[slot] = []
-			_tints[slot].append([mat, mat.get_shader_parameter("_Color"), mat.get_shader_parameter("_ShadeColor")])
-
-	# Witch hat (tools/blender/make_witch_hat.py) rides the head bone.
-	_hat = HAT.instantiate()
-	_hat.position = Vector3(0, 0.15, 0.0)
-	_hat.rotation_degrees.x = -12.0  # tilted back so the brim clears her eyes
-	body.get_node("GeneralSkeleton/Head").add_child(_hat)
-	_hat_felt = [_hat.get_node("Crown"), _hat.get_node("Brim")]
-	_hat_band = _hat.get_node("Band")
+	wardrobe = Wardrobe.new(_skeleton, body.get_node("GeneralSkeleton/Head"))
 
 	# Broom (shown while flying): handle points the way she flies, bristles trail behind.
 	_broom = Node3D.new()
@@ -237,24 +201,13 @@ func _build_flight_wind() -> void:
 	_model.add_child(_flight_wind)
 
 
-func _slot_for(material_name: String) -> String:
-	for fragment in MATERIAL_SLOTS:
-		if fragment in material_name:
-			return MATERIAL_SLOTS[fragment]
-	return ""
-
-
 func apply_outfit(i: int) -> void:
-	outfit_index = posmod(i, OUTFITS.size())
-	var o: Dictionary = OUTFITS[outfit_index]
-	for slot in _tints:
-		for entry in _tints[slot]:
-			entry[0].set_shader_parameter("_Color", entry[1] * o[slot])
-			entry[0].set_shader_parameter("_ShadeColor", entry[2] * o[slot])
-	for mi in _hat_felt:
-		mi.material_override = Palette.toon(o.hat)
-	_hat_band.material_override = Palette.toon(o.hat.darkened(0.5))
-	outfit_changed.emit(o.name)
+	wear(Wardrobe.ready_made(i))
+
+
+func wear(look: Dictionary) -> void:
+	wardrobe.wear(look)
+	outfit_changed.emit(Wardrobe.name_of(wardrobe.look))
 
 
 ## Turns the witch toward a point (while talking).
@@ -281,7 +234,7 @@ func _set_fp_head_hidden(hidden: bool) -> void:
 	for entry in _head_surfaces:
 		var mi: MeshInstance3D = entry[0]
 		mi.set_surface_override_material(entry[1], _head_mask if hidden else entry[2])
-	_hat.visible = not hidden
+	wardrobe.show_head(not hidden)
 
 
 func set_first_person(on: bool) -> void:
@@ -417,8 +370,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_first_person(not first_person)
 	elif event.is_action_pressed("toggle_broom"):
 		set_flying(not flying)
-	elif event.is_action_pressed("cycle_outfit"):
-		apply_outfit(outfit_index + 1)
 	elif event.is_action_pressed("release_mouse"):
 		menu_requested.emit()
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:

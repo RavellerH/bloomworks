@@ -624,7 +624,7 @@ func _aim_hint() -> String:
 		var it: Dictionary = Decor.items.get(aimed_object.trim_prefix("decor|").to_int(), {})
 		var use: String = Decor.ITEMS.get(it.get("type", ""), {}).get("use", "")
 		if use != "":
-			return "E  %s   ·   Shift+E  Pick up to move   ·   RMB  Remove" % ("Sit" if use == "sit" else "Sleep until morning")
+			return "E  %s   ·   Shift+E  Pick up to move   ·   RMB  Remove" % {"sit": "Sit", "sleep": "Sleep until morning", "dress": "Open the wardrobe"}[use]
 		return "%s   ·   E  Pick up to move   ·   RMB  Remove" % name_of(it.get("type", "chair"))
 	if aimed_object.begins_with("piece|"):
 		var key := aimed_object.trim_prefix("piece|")

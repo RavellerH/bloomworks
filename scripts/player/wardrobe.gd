@@ -1,0 +1,347 @@
+class_name Wardrobe
+extends RefCounted
+## Everything the witch can wear, and how a look is put on her. A look is {slot: [item, colour,
+## second colour]}. The garments come from assets/characters/wear/wardrobe.glb (made by
+## tools/blender/make_wardrobe.py), are hung on her own bones and dyed in two colours.
+
+const PIECES := preload("res://assets/characters/wear/wardrobe.glb")
+const FABRICS := "res://assets/characters/wear/"
+const TOON := preload("res://addons/Godot-MToon-Shader/mtoon_common.gdshaderinc")
+const GOLD := Color("e8bd62")
+const GLOW := Color("bdf3ff")
+const COTTON := Color("fff3e2")
+
+## slot -> [name, {item: [name, pieces to wear]}]. An item of "hat:<file>" comes from assets/characters/hats.
+const SLOTS := {
+	"hair": ["Hair", {
+		"long": ["Long waves", ["hair_long"]], "straight": ["Straight and long", ["hair_straight"]], "bob": ["Neat bob", ["hair_bob"]],
+		"cat": ["Cat-eared twin tails", ["hair_cat"]], "side": ["Side ponytail", ["hair_side"]], "bangs": ["Little buns", ["hair_bangs"]], "short": ["Short and tousled", ["hair_short"]],
+	}],
+	"hat": ["Hat", {
+		"none": ["Bare head", []], "witch": ["Witch's hat", ["witch"]], "moon": ["Moonchaser hat", ["hat_moon"]], "mushroom": ["Toadstool cap", ["hat_mushroom"]],
+		"circlet": ["Star circlet", ["hat_circlet"]], "ears": ["Cat-ear band", ["hat_ears"]], "beret": ["Beret", ["hat:beret"]], "bonnet": ["Bonnet", ["hat:bonnet"]],
+		"flowers": ["Flower crown", ["hat:flower_crown"]], "straw": ["Straw hat", ["hat:straw_hat"]], "top": ["Top hat", ["hat:top_hat"]],
+	}],
+	"top": ["Top", {
+		"tied": ["Tied jacket", ["top_tied"]], "puff": ["Puff sleeves and corset", ["top_puff"]], "bell": ["Stargazer mantle", ["top_bell"]],
+		"vest": ["Embroidered waistcoat", ["top_vest"]], "coat": ["Fur-trimmed coat", ["top_coat"]],
+	}],
+	"skirt": ["Skirt", {
+		"plain": ["Plain skirt", ["skirt_plain"]], "stars": ["Star-stitched skirt", ["skirt_stars"]], "tiers": ["Three tiers", ["skirt_tiers"]],
+		"petals": ["Petal skirt", ["skirt_petals"]], "pleats": ["Pleated skirt", ["skirt_pleats"]], "train": ["Trailing overskirt", ["skirt_train"]],
+	}],
+	"back": ["Cape", {
+		"none": ["Nothing", []], "short": ["Travelling capelet", ["cape_short"]], "stars": ["Starfall cape", ["cape_stars"]], "leaves": ["Leaf mantle", ["cape_leaves"]],
+		"hood": ["Hooded winter cloak", ["cape_hood"]], "bow": ["Great bow", ["extra_bow"]], "wings": ["Lantern-fly wings", ["extra_wings"]],
+	}],
+	"legs": ["Stockings", {
+		"tights": ["Stockings", []], "striped": ["Striped stockings", []], "garters": ["Stockings and garters", ["legs_garters"]], "bare": ["Bare legs", []],
+	}],
+	"feet": ["Shoes", {
+		"flats": ["Buckled shoes", []], "boots": ["Laced boots", ["feet_boots"]], "ankle": ["Fur ankle boots", ["feet_ankle"]],
+	}],
+	"hands": ["Gloves", {"none": ["Bare hands", []], "gloves": ["Gloves", ["hands_gloves"]]}],
+	"neck": ["Neck", {"none": ["Nothing", []], "moon": ["Moon necklace", ["extra_moon"]], "scarf": ["Striped scarf", ["extra_scarf"]]}],
+	"extra": ["Extras", {
+		"none": ["Nothing", []], "glasses": ["Round glasses", ["extra_glasses"]], "satchel": ["Satchel", ["extra_satchel"]], "belt": ["Potion belt", ["extra_belt"]],
+	}],
+}
+
+const DYES := ["ffffff", "fff0dc", "f3d9b8", "c9a27a", "8a5a3c", "4a342e", "ffd1e6", "ff9ab8", "e0567f", "a8324a", "ffb38a", "f08a3c", "ffd56b", "e8bd62",
+	"cfe6a4", "8fb96a", "4f7a4a", "2f5f56", "b9ecf0", "6fc3d8", "3f7fb0", "2b3a6b", "c9b6f2", "9a7fe0", "5b3f86", "2f2444", "b9b4c9", "2a2833"]
+
+## Ready-made looks. The first four are the ones the game began with, in their old order.
+const LOOKS := [
+	["Apprentice Robes", {"hair": ["long", "ffb0cf", "ffb0cf"], "hat": ["witch", "b8a3e3", "b8a3e3"], "top": ["tied", "c9b6f2", "f7bcd5"], "skirt": ["plain", "f7bcd5", "f7bcd5"], "legs": ["tights", "fff0dc", "fff0dc"], "feet": ["flats", "f3e6cf", "f3e6cf"]}],
+	["Moonlit Witch", {"hair": ["straight", "e8e6ff", "c9b6f2"], "hat": ["moon", "1f1b3a", "ffd56b"], "top": ["bell", "2b2d5c", "c9b6f2"], "skirt": ["stars", "343a72", "ffd56b"], "legs": ["tights", "2f2444", "2f2444"], "feet": ["boots", "2a2833", "5b3f86"], "neck": ["moon", "ffffff", "ffffff"]}],
+	["Herbalist", {"hair": ["bob", "8a5a3c", "8a5a3c"], "hat": ["mushroom", "a8324a", "fff0dc"], "top": ["vest", "4f7a4a", "fff0dc"], "skirt": ["petals", "8fb96a", "4f7a4a"], "legs": ["tights", "f3d9b8", "f3d9b8"], "feet": ["boots", "8a5a3c", "c9a27a"], "extra": ["satchel", "8a5a3c", "8fb96a"]}],
+	["Strawberry Hex", {"hair": ["cat", "fff0c8", "ff9ab8"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "ffffff", "ff9ab8"], "skirt": ["tiers", "ff9ab8", "ffffff"], "legs": ["striped", "ffffff", "e0567f"], "feet": ["flats", "a8324a", "a8324a"], "back": ["bow", "e0567f", "ffffff"]}],
+	["Starfall", {"hair": ["side", "2b3a6b", "9a7fe0"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["bell", "c9b6f2", "ffd56b"], "skirt": ["train", "5b3f86", "c9b6f2"], "back": ["stars", "2b2d5c", "ffd56b"], "legs": ["tights", "2f2444", "2f2444"], "feet": ["boots", "2b3a6b", "c9b6f2"], "hands": ["gloves", "2f2444", "2f2444"]}],
+	["Frostpeak Traveller", {"hair": ["bangs", "b9b4c9", "ffffff"], "hat": ["none", "ffffff", "ffffff"], "top": ["coat", "3f7fb0", "ffffff"], "skirt": ["pleats", "2b3a6b", "b9ecf0"], "back": ["hood", "2b3a6b", "ffffff"], "legs": ["tights", "b9b4c9", "b9b4c9"], "feet": ["ankle", "8a5a3c", "fff0dc"], "hands": ["gloves", "8a5a3c", "8a5a3c"]}],
+	["Grove Keeper", {"hair": ["long", "cfe6a4", "6fc3d8"], "hat": ["flowers", "ffffff", "ffffff"], "top": ["puff", "2f5f56", "ffd56b"], "skirt": ["petals", "cfe6a4", "2f5f56"], "back": ["leaves", "8fb96a", "4f7a4a"], "legs": ["bare", "ffffff", "ffffff"], "feet": ["ankle", "8a5a3c", "cfe6a4"], "neck": ["moon", "ffffff", "ffffff"]}],
+	["Harvest Baker", {"hair": ["bob", "f08a3c", "ffd56b"], "hat": ["straw", "ffffff", "ffffff"], "top": ["vest", "a8324a", "fff0dc"], "skirt": ["tiers", "f3d9b8", "a8324a"], "legs": ["garters", "ffffff", "ffffff"], "feet": ["boots", "8a5a3c", "a8324a"], "neck": ["scarf", "ffd56b", "a8324a"]}],
+	["Lantern Night", {"hair": ["straight", "2a2833", "a8324a"], "hat": ["moon", "a8324a", "ffd56b"], "top": ["puff", "2a2833", "ffd56b"], "skirt": ["train", "a8324a", "2a2833"], "back": ["wings", "ffd56b", "ffd56b"], "legs": ["striped", "2a2833", "a8324a"], "feet": ["boots", "2a2833", "a8324a"], "extra": ["belt", "8a5a3c", "e0567f"]}],
+	["Little Inventor", {"hair": ["short", "8a5a3c", "8a5a3c"], "hat": ["top", "ffffff", "ffffff"], "top": ["vest", "c9a27a", "ffffff"], "skirt": ["pleats", "2f5f56", "ffd56b"], "back": ["short", "2f5f56", "ffd56b"], "legs": ["striped", "fff0dc", "2f5f56"], "feet": ["boots", "4a342e", "c9a27a"], "extra": ["glasses", "ffffff", "ffffff"], "hands": ["gloves", "fff0dc", "fff0dc"]}],
+]
+
+## VRoid's bone names and what they are called on the imported skeleton.
+const BONES := {"C_Hips": "Hips", "C_Spine": "Spine", "C_Chest": "Chest", "C_UpperChest": "UpperChest", "C_Neck": "Neck", "C_Head": "Head",
+	"Shoulder": "Shoulder", "UpperArm": "UpperArm", "LowerArm": "LowerArm", "Hand": "Hand", "UpperLeg": "UpperLeg", "LowerLeg": "LowerLeg", "Foot": "Foot", "ToeBase": "Toes",
+	"Thumb1": "ThumbMetacarpal", "Thumb2": "ThumbProximal", "Thumb3": "ThumbDistal", "Index1": "IndexProximal", "Index2": "IndexIntermediate", "Index3": "IndexDistal",
+	"Middle1": "MiddleProximal", "Middle2": "MiddleIntermediate", "Middle3": "MiddleDistal", "Ring1": "RingProximal", "Ring2": "RingIntermediate", "Ring3": "RingDistal",
+	"Little1": "LittleProximal", "Little2": "LittleIntermediate", "Little3": "LittleDistal"}
+const SKIN := Color("ffe9dd")
+enum { BODY_SKIN, BODY_CAP, BODY_SHOES, BODY_DRESS, BODY_JACKET, BODY_LEGS }
+
+static var _library: Dictionary = {}   # piece -> MeshInstance3D as it came
+static var _measured_body: ArrayMesh
+static var _cloth: Shader
+static var _outline: Shader
+
+var look: Dictionary = {}
+var _skeleton: Skeleton3D
+var _head: Node3D
+var _body: MeshInstance3D
+var _own := {}                         # body surface -> the material it came with
+var _worn: Dictionary = {}             # slot -> [nodes]
+var _bodice: MeshInstance3D
+var _hide: ShaderMaterial
+
+
+## The look numbered `i`, with every slot filled in.
+static func ready_made(i: int) -> Dictionary:
+	return whole(LOOKS[posmod(i, LOOKS.size())][1])
+
+
+static func whole(part: Dictionary) -> Dictionary:
+	var out := {}
+	for slot: String in SLOTS:
+		var first: String = SLOTS[slot][1].keys()[0]
+		var kept: Array = part.get(slot, [first, "ffffff", "ffffff"])
+		out[slot] = [str(kept[0]) if SLOTS[slot][1].has(str(kept[0])) else first, str(kept[1]), str(kept[2])]
+	return out
+
+
+## What to call a look: its own name when it is one of ours, else the most striking thing in it.
+static func name_of(worn: Dictionary) -> String:
+	for i in LOOKS.size():
+		if ready_made(i) == worn:
+			return LOOKS[i][0]
+	for slot in ["back", "hat", "skirt", "top"]:
+		if worn[slot][0] != "none":
+			return SLOTS[slot][1][worn[slot][0]][0]
+	return LOOKS[0][0]
+
+
+## How many colours an item can be dyed: 0, 1 or 2.
+static func colours(slot: String, item: String) -> int:
+	if item in ["none", "bare", "circlet", "glasses", "moon"] and not (slot == "hat" and item == "moon"):
+		return 0
+	if slot == "hat" and SLOTS.hat[1][item][1][0].begins_with("hat:"):
+		return 0
+	if item in ["witch", "tights", "gloves", "flats", "garters", "wings"]:
+		return 1
+	return 2
+
+
+func _init(skeleton: Skeleton3D, head: Node3D) -> void:
+	_skeleton = skeleton
+	_head = head
+	_stock()
+	_hide = ShaderMaterial.new()
+	_hide.shader = Shader.new()
+	_hide.shader.code = "shader_type spatial; void fragment() { discard; }"
+	for mi: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh.get_surface_count() == 6:
+			_body = mi
+		elif mi.mesh.get_surface_count() == 1:
+			mi.visible = false   # her own hair; "Long waves" is the same, dyed
+	for s in 6:
+		_own[s] = _body.get_active_material(s)
+	if _measured_body == null:
+		_measured_body = with_height(_body.mesh)
+	_body.mesh = _measured_body
+	_body.set_surface_override_material(BODY_SKIN, _own[BODY_SKIN])
+	_body.set_surface_override_material(BODY_DRESS, _hide)
+	_body.set_surface_override_material(BODY_JACKET, _hide)
+	_bodice = _hang("bodice")
+	_paint(_hang("bloomers"), COTTON, COTTON)
+
+
+static func _stock() -> void:
+	if not _library.is_empty():
+		return
+	for mi: MeshInstance3D in PIECES.instantiate().find_children("*", "MeshInstance3D", true, false):
+		_library[String(mi.name)] = mi
+	var code := TOON.code
+	code = code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 raw = texture(_MainTex, mainUv);
+	float light = raw.r;
+	float second = raw.g;
+	if (_Mode == 1) {          // a picture she came with: only its light and dark
+		light = clamp(dot(raw.rgb, vec3(0.30, 0.59, 0.11)) * 1.18, 0.0, 1.0);
+		second = 0.0;
+	} else if (_Mode == 2) {   // hair: the second colour gathers at the tips
+		second = smoothstep(_Tips.x, _Tips.y, tall);
+	} else if (_Mode == 3) {   // stripes round the legs
+		light = 0.95;
+		second = step(0.5, fract(tall * 17.0));
+	} else if (_Mode == 4) {
+		light = 0.95;
+		second = 0.0;
+	}
+	vec3 dye = mix(_Color.rgb, _Trim.rgb, second);
+	vec4 mainTex = vec4(vec3(light), raw.a);""")
+	code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
+	code = code.replace("shade *= _ShadeColor;", "shade *= vec4(_ShadeColor.rgb * dye, 1.0);")
+	code = code.replace("lit *= _Color;", "lit *= vec4(dye, _Color.a);")
+	code = code.replace("uniform vec4 _ShadeColor", "uniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
+	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
+	_cloth = Shader.new()
+	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + code
+	_outline = load("res://addons/Godot-MToon-Shader/mtoon_outline_cutout.gdshader")
+
+
+static func _bone(name: String) -> String:
+	if not name.begins_with("J_Bip_"):
+		return name
+	var rest := name.trim_prefix("J_Bip_")
+	if rest.begins_with("C_"):
+		return BONES.get(rest, rest)
+	return ("Left" if rest.begins_with("L_") else "Right") + String(BONES.get(rest.substr(2), rest.substr(2)))
+
+
+## Hangs a piece on her skeleton: its own weights, bound to where her bones rest.
+func _hang(piece: String) -> MeshInstance3D:
+	var from: MeshInstance3D = _library[piece]
+	var mi := MeshInstance3D.new()
+	mi.name = piece
+	mi.mesh = _measured(piece)
+	var skin := Skin.new()
+	for i in from.skin.get_bind_count():
+		var at := maxi(_skeleton.find_bone(_bone(from.skin.get_bind_name(i))), 0)   # eye bones have no cloth on them
+		skin.add_bind(at, _skeleton.get_bone_global_rest(at).affine_inverse())
+	mi.skin = skin
+	_skeleton.add_child(mi)
+	mi.skeleton = mi.get_path_to(_skeleton) if mi.is_inside_tree() else NodePath("..")
+	return mi
+
+
+## The mesh with each point's height kept beside it (the shader's stripes and hair tips go by it).
+static func _measured(piece: String) -> ArrayMesh:
+	var from: MeshInstance3D = _library[piece]
+	if from.has_meta("measured"):
+		return from.get_meta("measured")
+	var out := with_height(from.mesh)
+	from.set_meta("measured", out)
+	return out
+
+
+static func with_height(mesh: Mesh) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var heights := PackedFloat32Array()
+		for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			heights.append(v.y)
+		arrays[Mesh.ARRAY_CUSTOM0] = heights
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var was := mesh.surface_get_material(s)
+		out.surface_set_name(s, was.resource_name if was else "")
+	return out
+
+
+## Cloth in two colours. mode: see the shader; line: whether it gets the drawn outline.
+func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, line := true) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = _cloth
+	var like: ShaderMaterial = _own[BODY_JACKET]
+	for key in ["_ShadeShift", "_ShadeToony", "_BumpMap", "_SphereAdd", "_RimColor", "_RimFresnelPower", "_RimLift", "_RimLightingMix", "_IndirectLightIntensity", "_LightColorAttenuation", "_MatcapColor", "_AlphaCutoutEnable", "_Cutoff"]:
+		mat.set_shader_parameter(key, like.get_shader_parameter(key))
+	mat.set_shader_parameter("_MainTex", picture)
+	mat.set_shader_parameter("_Color", first)
+	mat.set_shader_parameter("_Trim", second)
+	mat.set_shader_parameter("_ShadeColor", Color(0.70, 0.66, 0.86))
+	mat.set_shader_parameter("_EmissionColor", Color.BLACK)
+	mat.set_shader_parameter("_Mode", mode)
+	if line and like.next_pass:
+		var pen: ShaderMaterial = like.next_pass.duplicate()
+		pen.set_shader_parameter("_MainTex", picture)
+		mat.next_pass = pen
+	return mat
+
+
+func _fabric(name: String) -> Texture2D:
+	if name == "own_dress":
+		return _own[BODY_DRESS].get_shader_parameter("_MainTex")
+	if name == "own_jacket":
+		return _own[BODY_JACKET].get_shader_parameter("_MainTex")
+	return load(FABRICS + ("" if name.begins_with("hair_") else "fabric_") + name + ".png")
+
+
+func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
+	for s in mi.mesh.get_surface_count():
+		var tag: String = (mi.mesh as ArrayMesh).surface_get_name(s)
+		var role := tag.get_slice(":", 0)
+		var picture := tag.get_slice(":", 1)
+		var mat: Material
+		match role:
+			"gold":
+				mat = _dyed(_fabric("plain"), GOLD, GOLD)
+			"glow":
+				mat = Palette.toon(first if picture == "wing" else GLOW, 0.62 if picture == "wing" else 1.0, true)
+				if picture == "wing":
+					mat = mat.duplicate()
+					mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			"hair":
+				mat = _dyed(_fabric(picture), first, second, 2, false)
+			"trim":
+				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0)
+			_:
+				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0)
+		mi.set_surface_override_material(s, mat)
+
+
+## Puts a whole look on her, changing only what is different.
+func wear(next: Dictionary) -> void:
+	next = whole(next)
+	for slot: String in SLOTS:
+		if look.get(slot, []) == next[slot]:
+			continue
+		var item: String = next[slot][0]
+		var first := Color(next[slot][1])
+		var second := Color(next[slot][2])
+		if look.get(slot, [""])[0] != item:
+			for node: Node in _worn.get(slot, []):
+				node.queue_free()
+			_worn[slot] = []
+			for piece: String in SLOTS[slot][1][item][1]:
+				_worn[slot].append(_hat(piece) if piece == "witch" or piece.begins_with("hat:") else _hang(piece))
+		for node: Node3D in _worn[slot]:
+			if node is MeshInstance3D:
+				_paint(node, first, second)
+			elif item == "witch":
+				for part in ["Crown", "Brim"]:
+					node.get_node(part).material_override = Palette.toon(first)
+				node.get_node("Band").material_override = Palette.toon(first.darkened(0.5))
+		match slot:
+			"hair":
+				_body.set_surface_override_material(BODY_CAP, _dyed(_own[BODY_CAP].get_shader_parameter("_MainTex"), first, first, 1, false))
+			"top":
+				_paint(_bodice, first, second)
+			"feet":
+				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1))
+			"legs":
+				var shade: Color = SKIN if item == "bare" else first
+				_body.set_surface_override_material(BODY_LEGS, _dyed(_fabric("plain"), shade, second, 3 if item == "striped" else 4))
+	look = next
+
+
+func _hat(piece: String) -> Node3D:
+	var witch := piece == "witch"
+	var hat: Node3D = load("res://assets/characters/witch_hat.glb" if witch else "res://assets/characters/hats/%s.glb" % piece.trim_prefix("hat:")).instantiate()
+	hat.position = Vector3(0, 0.15, 0)
+	hat.rotation_degrees.x = -12.0 if witch else -8.0
+	if not witch:
+		for mi: MeshInstance3D in hat.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+				if src:
+					mi.set_surface_override_material(i, Palette.toon(src.albedo_color))
+	_head.add_child(hat)
+	return hat
+
+
+## Hides what sits on her head, for looking out through her eyes.
+func show_head(on: bool) -> void:
+	for slot in ["hair", "hat"]:
+		for node: Node3D in _worn.get(slot, []):
+			node.visible = on
+	if look.get("extra", [""])[0] == "glasses":
+		for node: Node3D in _worn.extra:
+			node.visible = on
+	if on:
+		var kept: Array = look.hair
+		look.erase("hair")
+		wear(look.merged({"hair": kept}))
+	else:
+		_body.set_surface_override_material(BODY_CAP, _hide)

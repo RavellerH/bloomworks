@@ -8,6 +8,7 @@ const OURS := {
 	"Godot-MToon-Shader (character shader)": "res://addons/Godot-MToon-Shader/LICENSE",
 	"Animations": "res://assets/animations/ual_LICENSE.txt",
 	"Townsfolk": "res://assets/characters/npcs/LICENSE.txt",
+	"Wardrobe": "res://assets/characters/wear/LICENSE.txt",
 	"Font: Marcellus SC": "res://assets/ui/fonts/MarcellusSC-OFL.txt",
 	"Font: Nunito": "res://assets/ui/fonts/Nunito-OFL.txt",
 	"Font: Caveat": "res://assets/ui/fonts/Caveat-OFL.txt",

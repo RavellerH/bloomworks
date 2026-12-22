@@ -100,7 +100,7 @@ func _ready() -> void:
 	world_map.player = player
 	world_map.build = build
 	add_child(world_map)
-	_outfit_name = player.OUTFITS[player.outfit_index].name
+	_outfit_name = Wardrobe.name_of(player.wardrobe.look)
 
 	_town_view = TownView.new()
 	add_child(_town_view)
@@ -277,6 +277,10 @@ func _ready() -> void:
 	Factory.storage_changed.connect(_on_storage_changed)
 	Graphics.changed.connect(func(mode_name: String): build.say("Graphics: %s" % mode_name))
 	_update_story_flags()
+	var closet := WardrobePanel.new()
+	closet.name = "WardrobePanel"
+	closet.player = player
+	add_child(closet)
 	var menu := GameMenu.new()
 	menu.name = "GameMenu"
 	menu.main = self
@@ -468,6 +472,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _use_decor(id: int) -> void:
 	var it: Dictionary = Decor.items[id]
 	var def: Dictionary = Decor.ITEMS[it.type]
+	if def.use == "dress":
+		get_node("WardrobePanel").open()
+		return
 	var turn := Basis(Vector3.UP, it.yaw)
 	player.rest(def.use, it.pos, it.yaw + PI, it.pos + turn * def.seat)
 	if def.use != "sleep":
@@ -512,7 +519,7 @@ func save_game(note := "Saved") -> bool:
 		"chapter": Chapter.to_save(),
 		"hearts": Hearts.to_save(),
 		"festival": Festival.to_save(),
-		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
+		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look},
 		"hotbar": build.hotbar,
 	}
 	# Write beside the save, then swap it in, so a crash mid-write never ruins the old save.
@@ -591,7 +598,10 @@ func load_game(slot := "") -> void:
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
-	player.apply_outfit(int(data.player.outfit))
+	if data.player.has("look"):
+		player.wear(data.player.look)
+	else:   # a save from before the wardrobe
+		player.apply_outfit(int(data.player.get("outfit", 0)))
 	for i in mini(data.hotbar.size(), build.HOTBAR_SIZE):
 		var id: String = data.hotbar[i]
 		build.hotbar[i] = id if build.is_tool(id) else ""

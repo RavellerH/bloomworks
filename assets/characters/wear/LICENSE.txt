@@ -1,0 +1,10 @@
+The witch's wardrobe. Clothing, hats, accessories and fabric pictures are made for Bloomworks by
+tools/blender/make_wardrobe.py.
+
+Hair: "Long waves" is the witch's own. The others are from VRoid Studio sample models by pixiv,
+released under CC0 1.0 (each file's embedded metadata reads licenseName "CC0"), with their pictures
+turned grey so they can be dyed: Sendagaya_Shibu (neat bob), Sendagaya_Shino (straight and long),
+HairSample_Female (cat-eared twin tails), Vivi (little buns), Victoria_Rubin (side ponytail),
+HairSample_Male (short and tousled).
+Source mirror: https://github.com/madjin/vrm-samples (vroid/beta)
+CC0: https://creativecommons.org/publicdomain/zero/1.0/

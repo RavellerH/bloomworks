@@ -9,7 +9,7 @@ const HELP := [
 	["Tab", "Build catalog"], ["1–9", "Hotbar"], ["R", "Rotate"], ["Q", "Put the tool away"],
 	["LMB", "Place, or cast"], ["RMB", "Take down"], ["E", "Use, talk, gather"], ["P", "Paint brush  (T colours)"],
 	["I", "Bag"], ["J", "Journal and requests"], ["N", "World map"], ["M", "Minimap"],
-	["V", "First or third person"], ["C", "Change outfit"], ["F5  F9", "Save, load"], ["F8", "Creative or Survival"],
+	["V", "First or third person"], ["C", "Wardrobe"], ["F5  F9", "Save, load"], ["F8", "Creative or Survival"],
 	["F10", "Picture quality"], ["Esc", "Menu, settings"],
 ]
 const TOAST_TIME := 2.6
