@@ -1,12 +1,12 @@
 extends CharacterBody3D
 ## An unnamed townsperson who drifts between spots on one tier of town: strolling, chatting,
-## browsing stalls, sitting on benches. A recoloured CC0 VRoid body like the named NPCs.
+## browsing stalls, sitting on benches. One of four plain Folk bodies, their cloth recoloured.
 
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
-const MATERIAL_SLOTS := {"Tops": "top", "Bottoms": "bottom", "Shoes": "shoes"}
-const BODIES := ["Sakurada_Fumiriya", "Sendagaya_Shibu", "Sendagaya_Shino", "Victoria_Rubin", "Vita", "Vivi"]
-const HATS := ["", "", "beret", "bonnet", "flower_crown", "straw_hat", "top_hat"]
-const CLOTH := [Color("ffd1e6"), Color("c9b6ff"), Color("9fd8ff"), Color("b8e6a0"), Color("ffe3a3"), Color("ffb38a"), Color("e6e0f0"), Color("a7a1c8"), Color("f4a6a6")]
+const MATERIAL_SLOTS := {"Tops": "top", "Cloth_": "bottom", "Bottoms": "shoes", "Shoes": "shoes"}
+const BODIES := ["Folk_A", "Folk_B", "Folk_C", "Folk_D"]
+const HATS := ["", "", "", "beret", "flower_crown", "straw_hat"]
+const CLOTH := [Color("ffd1e6"), Color("c9b6ff"), Color("9fd8ff"), Color("b8e6a0"), Color("ffe3a3"), Color("ffb38a"), Color("c98a6a"), Color("a7a1c8"), Color("f4a6a6"), Color("8fae7a"), Color("7f9fc4")]
 const CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
 const WALK_SPEED := 1.3
 const GRAVITY := 14.0

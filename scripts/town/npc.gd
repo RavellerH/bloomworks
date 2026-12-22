@@ -3,8 +3,6 @@ extends CharacterBody3D
 ## tools/blender/make_shopkeepers.py), an optional role hat from make_npc_hats.py, and a walk between the places on their Town schedule.
 
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
-## VRoid material name fragments -> outfit slot.
-const MATERIAL_SLOTS := {"Tops": "top", "Bottoms": "bottom", "Shoes": "shoes"}
 const WALK_SPEED := 1.7
 const ARRIVE := 0.25
 const GRAVITY := 14.0
@@ -61,19 +59,6 @@ func _ready() -> void:
 	_model.add_child(body)
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
-	var skel: Skeleton3D = body.get_node("GeneralSkeleton")
-	for mi in skel.find_children("*", "MeshInstance3D", false, false):
-		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s) as ShaderMaterial
-			if mat == null or not data.has("outfit"):
-				continue
-			for fragment in MATERIAL_SLOTS:
-				if fragment in mat.resource_name:
-					var tint: Color = data.outfit[MATERIAL_SLOTS[fragment]]
-					mat = mat.duplicate()
-					mat.set_shader_parameter("_Color", mat.get_shader_parameter("_Color") * tint)
-					mat.set_shader_parameter("_ShadeColor", mat.get_shader_parameter("_ShadeColor") * tint)
-					mi.set_surface_override_material(s, mat)
 	_head = body.get_node("GeneralSkeleton/Head")
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh.get_blend_shape_count() == 0:

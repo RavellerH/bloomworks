@@ -104,6 +104,10 @@ Dibuat langsung di engine, bukan video, jadi baju dan rambut pemain ikut tampil.
 - Potongan yang tersedia: jubah, mantel terbuka, celemek, jubah punggung, sabuk, tas pinggang, syal,
   kacamata, goggles, mahkota kecil, ikat kepala, kumis/janggut, tanda usia.
 - ⬜ Pakai potongan yang sama untuk lemari baju pemain.
+- ✅ Semua warga berbusana dunia sihir (2026-12-22): seragam sekolah dan baju fiksi ilmiah diganti.
+- **Aturan anti-tembus:** jubah menghapus kaki yang ditutupinya (`cut_skirt`), jadi tak ada yang bisa
+  menembus. NPC berjubah panjang tidak dijadwalkan jongkok. Tiap baju baru dicek dalam pose jalan,
+  duduk dan bicara sebelum dipakai.
 
 ## Risiko
 - Bahan CC0 yang dipakai ada 9. AvatarSample A/B/C tidak dipakai karena lisensinya bukan CC0.

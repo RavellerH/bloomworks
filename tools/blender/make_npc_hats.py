@@ -1,4 +1,4 @@
-# Builds assets/characters/hats/{toque,beret,top_hat,straw_hat,bonnet,flower_crown}.glb:
+# Builds assets/characters/hats/{toque,beret,top_hat,straw_hat,flower_crown}.glb:
 # one role hat per townsperson, so the shared VRoid body reads as different people.
 # Run: blender -b --python tools/blender/make_npc_hats.py
 # Same convention as the witch hat: origin where the hat sits on the head, front is Blender -Y.
@@ -62,19 +62,6 @@ def straw_hat():
 	export("straw_hat")
 
 
-def bonnet():
-	reset()
-	main = material("Main", "ffd1e6")
-	trim = material("Trim", "fffaf0")
-	hood = [(0, 0.18), (0.08, 0.17), (0.13, 0.12), (0.15, 0.04), (0.15, -0.06), (0.14, -0.06),
-		(0.14, 0.04), (0.12, 0.11), (0.07, 0.16), (0, 0.17)]
-	part("Hood", lathe(hood, 32), main, loc=(0, 0.04, 0), rot=(-35, 0, 0))
-	part("Frill", torus(0.15, 0.02, 32, 8), trim, loc=(0, -0.01, 0.0), rot=(55, 0, 0))
-	for side in (-1, 1):
-		part("Bow", sphere(0.04, 10), trim, loc=(side * 0.12, -0.05, -0.12), scale=(1.4, 0.6, 1.0))
-	export("bonnet")
-
-
 def flower_crown():
 	reset()
 	leaf = material("Main", "7fcf6a")
@@ -93,5 +80,4 @@ toque()
 beret()
 top_hat()
 straw_hat()
-bonnet()
 flower_crown()

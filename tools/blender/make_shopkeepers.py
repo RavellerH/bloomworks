@@ -1,8 +1,8 @@
-# Builds the mayor, the shopkeepers and the lantern caravan (assets/characters/npcs/<name>.vrm) from CC0 VRoid samples:
+# Builds the named townsfolk, the lantern caravan and the unnamed Folk (assets/characters/npcs/<name>.vrm) from CC0 VRoid samples:
 # a base body, another sample's hair, recoloured cloth/hair/eyes, and new skinned clothing (robes,
 # coats, aprons, capes, glasses...) wrapped round the body's measured shape. Textures are cut to 1K.
 # Needs the "VRM format" extension and the CC0 samples from https://github.com/madjin/vrm-samples
-# (vroid/beta: HairSample_Female, HairSample_Male) in SRC; the rest are already in the project.
+# (vroid/beta) in SRC.
 # Run: blender -b --python tools/blender/make_shopkeepers.py -- <SRC> [preview dir] [name ...]
 import math
 import sys
@@ -45,7 +45,7 @@ def textures(m):
 def load(name):
 	before = set(bpy.data.objects)
 	path = SRC / f"{name}.vrm"
-	bpy.ops.import_scene.vrm(filepath=str(path if path.exists() else OUT / f"{name}.vrm"))
+	bpy.ops.import_scene.vrm(filepath=str(path))
 	new = [o for o in bpy.data.objects if o not in before]
 	return {o.name.split(".")[0]: o for o in new if o.type in ("MESH", "ARMATURE")}
 
@@ -265,14 +265,21 @@ class Body:
 		self.verts = np.vstack([self.verts, np.array(verts)])
 		return grid
 
-	# Cuts the base dress off below `z`, where a long robe takes its place.
-	def cut_skirt(self, z):
+	# Cuts away the base dress below `z`, where a robe takes its place, and the legs it hides down
+	# to a little above the hem: what isn't there can't poke through.
+	def cut_skirt(self, z, hem):
 		mesh = self.body.data
 		cloth = {i for i, sl in enumerate(self.body.material_slots) if "Tops" in sl.material.name or "Bottoms" in sl.material.name}
 		bm = bmesh.new()
 		bm.from_mesh(mesh)
 		world = self.body.matrix_world
-		gone = [f for f in bm.faces if f.material_index in cloth and max((world @ v.co).z for v in f.verts) < z and max(abs((world @ v.co).x) for v in f.verts) < 0.32]
+		gone = []
+		for f in bm.faces:
+			points = [world @ v.co for v in f.verts]
+			if max(q.z for q in points) > z or max(abs(q.x) for q in points) > 0.32:
+				continue
+			if f.material_index in cloth or min(q.z for q in points) > hem + 0.17:
+				gone.append(f)
 		bmesh.ops.delete(bm, geom=gone, context="FACES")
 		bm.to_mesh(mesh)
 		bm.free()
@@ -351,7 +358,7 @@ def robe(b, colour, trim, open_front=0.0, flare=0.13, bottom=0.10, top=None, sti
 	top = top or b.bone("J_Bip_C_Spine").z + 0.03
 	full = open_front == 0
 	if full:
-		b.cut_skirt(top - 0.02)
+		b.cut_skirt(top - 0.02, bottom)
 	a0, a1 = (0, 2 * math.pi) if full else (open_front, 2 * math.pi - open_front)
 	grid = b.wrap("Robe", colour, top, bottom, a0, a1, 0.014, flare, 0.011 if full else 0.006, stitch=trim if stitch else None, folds=11)
 	b.band("Hem", trim, grid[-1], 0.035, full)
@@ -625,6 +632,7 @@ def sorrel(b):
 
 
 def fennick(b):
+	robe(b, "7a5236", "c98a4a", 0.62, 0.02, b.bone("J_Bip_C_Hips").z - 0.06, b.bone("J_Bip_C_UpperChest").z + 0.05, False)
 	belt(b, "5a4032", "c98a4a", b.bone("J_Bip_C_Hips").z + 0.03, 0.05, 0.02)
 	pouch(b, "7a5236", 1, b.bone("J_Bip_C_Hips").z)
 	pouch(b, "7a5236", -1, b.bone("J_Bip_C_Hips").z)
@@ -700,6 +708,53 @@ def lumi(b):
 	lute(b)
 
 
+def pim(b):
+	robe(b, "f0a878", "fff4e0", 0.0, 0.12, 0.30)
+	apron(b, "fff8ea", "e58a5a", b.bone("J_Bip_L_LowerLeg").z + 0.02)
+	collar(b, "fff4e0", 0.018)
+
+
+def marlow(b):
+	robe(b, "4f6b3f", GOLD, 0.45, 0.08, b.bone("J_Bip_L_LowerLeg").z - 0.02, b.bone("J_Bip_C_UpperChest").z + 0.05)
+	belt(b, "5a4032", GOLD, b.bone("J_Bip_C_Hips").z + 0.05)
+	pouch(b, "8a5a3c", 1, b.bone("J_Bip_C_Hips").z + 0.01)
+	pouch(b, "8a5a3c", -1, b.bone("J_Bip_C_Hips").z + 0.01)
+
+
+def vesper(b):
+	robe(b, "2a2f5c", "c8d4f0", 0.0, 0.14, 0.08)
+	belt(b, "c8d4f0", "8dd8ff", height=0.045)
+	cape(b, "3f5f9a", "c8d4f0", b.bone("J_Bip_L_LowerLeg").z - 0.1)
+	chain(b, "c8d4f0", "8dd8ff", 0.09)
+
+
+def wren(b):
+	robe(b, "d987a8", "fff4e0", 0.0, 0.14, 0.28)
+	belt(b, "8a4a6a", GOLD, height=0.04)
+	cape(b, "fff0e4", "d987a8", b.bone("J_Bip_C_Hips").z + 0.06, 0.04)
+
+
+def folk_dress(b):
+	robe(b, "efe8da", "a89a86", 0.0, 0.12, 0.30)
+	belt(b, "7a5a42", GOLD, height=0.04)
+
+
+def folk_apron(b):
+	robe(b, "efe8da", "a89a86", 0.0, 0.12, 0.24)
+	apron(b, "fbf6ea", "b8a890", b.bone("J_Bip_L_LowerLeg").z + 0.03)
+
+
+def folk_vest(b):
+	robe(b, "efe8da", "a89a86", 0.55, 0.03, b.bone("J_Bip_C_Hips").z - 0.12, b.bone("J_Bip_C_UpperChest").z + 0.05)
+	belt(b, "7a5a42", GOLD, b.bone("J_Bip_C_Hips").z + 0.05)
+	collar(b, "c9bda6", 0.02, 0.008)
+
+
+def folk_coat(b):
+	robe(b, "efe8da", "a89a86", 0.45, 0.08, b.bone("J_Bip_L_LowerLeg").z, b.bone("J_Bip_C_UpperChest").z + 0.05)
+	pouch(b, "7a5a42", 1)
+
+
 # base body, hair donor, hair colour, iris, cloth paints [(material fragment, colour, part)], garments
 PEOPLE = {
 	"Isolde": ("HairSample_Female", "Sendagaya_Shino", "e6e4ee", "7f8fb0", [("Tops", "3a5796", None), ("Shoes", "3a3350", None)], isolde),
@@ -712,6 +767,14 @@ PEOPLE = {
 	"Zahra": ("HairSample_Female", "Victoria_Rubin", "4a2438", "d98a2e", [("Tops", "c0405a", None), ("Shoes", "6b3a2a", None)], zahra),
 	"Kito": ("HairSample_Male", "HairSample_Male", "2c2430", "7a5a34", [("Tops", "e6dcc0", None), ("Bottoms", "6a5a44", None), ("Shoes", "5a3d28", None)], kito),
 	"Lumi": ("HairSample_Female", "Vita", "ffb0c8", "7a6fe0", [("Tops", "efe6ff", None), ("Shoes", "4b3f9a", None)], lumi),
+	"Pim": ("HairSample_Female", "Sendagaya_Shibu", "5a3a30", "c98a3a", [("Tops", "fff0dc", None), ("Shoes", "8a5a3c", None)], pim),
+	"Marlow": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "c79a5a", "5f8fae", [("Tops", "a5653a", "dark"), ("AccessoryNeck", "4f6b3f", None), ("Bottoms", "6a5440", None), ("Shoes", "4a3426", None)], marlow),
+	"Vesper": ("HairSample_Female", "Vita", "e8eef8", "6fc8d8", [("Tops", "3a4478", None), ("Shoes", "2a2f4c", None)], vesper),
+	"Wren": ("HairSample_Female", "Sendagaya_Shino", "4a3444", "a86fc0", [("Tops", "f6dde6", None), ("Shoes", "8a4a6a", None)], wren),
+	"Folk_A": ("HairSample_Female", "Sendagaya_Shibu", "7a5238", "7a6a4a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_dress),
+	"Folk_B": ("HairSample_Female", "Victoria_Rubin", "a8683a", "5f8a6a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_apron),
+	"Folk_C": ("HairSample_Male", "Sakurada_Fumiriya", "4a3a34", "5a7a9a", [("Tops", "f4eee2", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_vest),
+	"Folk_D": ("Sakurada_Fumiriya", "HairSample_Male", "9a9298", "7a6048", [("Tops", "f4eee2", None), ("AccessoryNeck", "b0785a", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_coat),
 }
 
 
@@ -727,6 +790,12 @@ LOOKS = {
 	"Zahra": ((0.52, 0.33, 0.23), {"MTH_Fun": 0.6}),
 	"Kito": ((0.66, 0.46, 0.34), {"MTH_Fun": 0.9, "BRW_Fun": 0.4}),
 	"Lumi": ((1, 0.94, 0.92), {"MTH_Fun": 0.6, "EYE_Joy": 0.15}),
+	"Pim": ((0.92, 0.78, 0.68), {"MTH_Fun": 0.8, "EYE_Joy": 0.15}),
+	"Marlow": ((0.88, 0.72, 0.6), {"MTH_Fun": 0.5}),
+	"Vesper": ((1, 0.95, 0.93), {"MTH_Fun": 0.2}),
+	"Wren": ((0.97, 0.88, 0.83), {"MTH_Fun": 0.5}),
+	"Folk_A": ((0.9, 0.76, 0.66), {"MTH_Fun": 0.4}), "Folk_B": ((0.6, 0.4, 0.29), {"MTH_Fun": 0.5}),
+	"Folk_C": ((0.72, 0.52, 0.4), {"MTH_Fun": 0.4}), "Folk_D": ((0.94, 0.82, 0.74), {"MTH_Fun": 0.3}),
 }
 
 
