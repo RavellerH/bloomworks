@@ -47,7 +47,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
 		get_viewport().set_input_as_handled()
 		for action in ["interact", "place", "jump", "ui_cancel", "release_mouse"]:
-			if event.is_action_pressed(action) and not event.is_echo() and (_index > 0 or _time > 0.4):
+			if event.is_action_pressed(action) and not event.is_echo() and (_index > 0 or _time > 1.5):
 				_skip()
 				return
 

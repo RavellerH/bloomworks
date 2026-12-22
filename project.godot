@@ -22,6 +22,7 @@ Caravan="*res://scripts/town/caravan.gd"
 StoryState="*res://scripts/story/story_state.gd"
 Quests="*res://scripts/story/quests.gd"
 Chapter="*res://scripts/story/chapter.gd"
+Hearts="*res://scripts/story/hearts.gd"
 
 [display]
 

@@ -176,7 +176,8 @@ const NPCS := {
 
 var minutes := START_HOUR * 60.0  # game minutes since day 1, 00:00
 var debug_clock_frozen := false
-var friendship: Dictionary = {}   # npc id -> points
+var friendship: Dictionary = {}   # npc id -> hearts
+var _warmth: Dictionary = {}      # npc id -> points toward the next heart
 var _last_talk_day: Dictionary = {}
 var _talk_count: Dictionary = {}
 
@@ -206,6 +207,13 @@ func clock_text() -> String:
 
 ## Where an NPC should be right now: [place, activity].
 func scheduled(id: String) -> Array:
+	var now := _timetable(id)
+	if Hearts.stage(id) == "married" and (now[0].begins_with("inside:") or (NPCS[id].get("caravan", false) and not Caravan.here())):
+		return ["yours:0", "idle"]
+	return now
+
+
+func _timetable(id: String) -> Array:
 	var h := hour()
 	var current: Array = NPCS[id].schedule[0]
 	for entry in NPCS[id].schedule:
@@ -235,6 +243,8 @@ func place_name(p: String) -> String:
 			return "by the fountain"
 		"garden":
 			return "in the flower beds"
+		"yours":
+			return "at home, with you"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
 	return {"overlook": "on the citadel overlook", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
@@ -349,6 +359,12 @@ func place(p: String) -> Array:
 			var bed: Vector3 = FLOWER_BEDS[arg.to_int()]
 			bed.y = TIER_Y[0]
 			return [bed + Vector3(0, 0, 1.0), Vector3(0, 0, -1)]
+		"yours":
+			for item: Dictionary in Decor.items.values():
+				if item.type == "bed":
+					var side := Basis(Vector3.UP, item.yaw) * Vector3.RIGHT
+					return [item.pos + side * 1.15, side]
+			return [Vector3(3.0, 0, 9.0), Vector3(0, 0, 1)]
 	return [PLAZA, Vector3.FORWARD]
 
 
@@ -391,6 +407,10 @@ func route(from: String, to: String) -> Array[Vector3]:
 		out.append(_with_surface(d[0] - d[1] * 0.8))
 		out.append(_with_surface(d[0] + d[1] * 2.0))
 	_append_ramp_path(out, from_tier, to_tier)
+	if from.begins_with("yours:"):
+		out.append_array([Vector3(0, 0, -30), GATE])
+	elif to.begins_with("yours:"):
+		out.append_array([GATE, Vector3(0, 0, -30)])
 	if to.begins_with("inside:"):
 		var d: Array = door(to.get_slice(":", 1))
 		out.append(_with_surface(d[0] + d[1] * 2.0))
@@ -400,8 +420,30 @@ func route(from: String, to: String) -> Array[Vector3]:
 
 
 func befriend(id: String) -> void:
-	friendship[id] = mini(friendship.get(id, 0) + 1, MAX_FRIENDSHIP)
+	friendship[id] = mini(friendship.get(id, 0) + 1, Hearts.cap(id))
 	friendship_changed.emit(id)
+
+
+func heart_cost(hearts: int) -> int:
+	return 1 + hearts / 2
+
+
+## Adds points of affection; enough of them make a heart.
+func warm(id: String, points: int) -> void:
+	_warmth[id] = int(_warmth.get(id, 0)) + points
+	var hearts := int(friendship.get(id, 0))
+	while hearts < Hearts.cap(id) and _warmth[id] >= heart_cost(hearts):
+		_warmth[id] -= heart_cost(hearts)
+		hearts += 1
+	if hearts >= Hearts.cap(id):
+		_warmth[id] = 0
+	friendship[id] = hearts
+	friendship_changed.emit(id)
+
+
+## How far along the next heart is, 0..1.
+func warmth(id: String) -> float:
+	return float(_warmth.get(id, 0)) / heart_cost(int(friendship.get(id, 0)))
 
 
 ## Talking: a greeting, then the NPC's own lines in turn. Friendship grows once per day.
@@ -409,8 +451,7 @@ func talk(id: String, outfit_name: String) -> String:
 	var npc: Dictionary = NPCS[id]
 	if _last_talk_day.get(id, 0) != day():
 		_last_talk_day[id] = day()
-		friendship[id] = mini(friendship.get(id, 0) + 1, MAX_FRIENDSHIP)
-		friendship_changed.emit(id)
+		warm(id, 1)
 	var n: int = _talk_count.get(id, 0)
 	_talk_count[id] = n + 1
 	var h := hour()
@@ -424,7 +465,7 @@ func talk(id: String, outfit_name: String) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"minutes": minutes, "friendship": friendship.duplicate(), "last_talk_day": _last_talk_day.duplicate(), "talk_count": _talk_count.duplicate()}
+	return {"minutes": minutes, "friendship": friendship.duplicate(), "warmth": _warmth.duplicate(), "last_talk_day": _last_talk_day.duplicate(), "talk_count": _talk_count.duplicate()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -434,6 +475,9 @@ func from_save(data: Dictionary) -> void:
 	_talk_count = {}
 	for id in data.get("friendship", {}):
 		friendship[id] = int(data.friendship[id])
+	_warmth = {}
+	for id in data.get("warmth", {}):
+		_warmth[id] = int(data.warmth[id])
 	for id in data.get("last_talk_day", {}):
 		_last_talk_day[id] = int(data.last_talk_day[id])
 	for id in data.get("talk_count", {}):

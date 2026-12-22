@@ -1,0 +1,331 @@
+class_name Talks
+extends Node
+## What happens when the witch speaks to someone: a delivery, the story, a heart talk or a chat with
+## its replies (a gift, a ribbon, an evening out), and the small scenes that follow from them.
+
+const PETALS := [Color("ff9cc4"), Color("ffd2e2")]
+
+var main: Node
+var player: CharacterBody3D
+var build: Node
+var dialogue: CanvasLayer
+var camera: TalkCamera
+var gifts: GiftPanel
+var scene: Cutscene
+var outfit: Callable          # the name of what the witch is wearing
+var _lines: Array = []        # a told passage; empty while chatting
+var _told := Callable()       # runs with its last line
+var _after := Callable()      # runs once they part
+var _chats := 0
+var _cast: Array = []         # who belongs in the scene that is playing
+var _sent_off: Array = []     # who stepped out of its picture
+
+
+func _ready() -> void:
+	camera.next_line.connect(_next)
+	camera.reply.connect(_reply)
+	camera.ended.connect(func():
+		var then := _after
+		_after = Callable()
+		if then.is_valid():
+			then.call())
+	gifts.chosen.connect(_give)
+
+
+func begin(npc: Node3D) -> void:
+	if camera.active() or scene.playing():
+		return
+	var id: String = npc.id
+	_lines = []
+	_after = Callable()
+	_chats = 0
+	var quest := Quests.deliverable_for(id)
+	if quest != "":
+		camera.begin(npc)
+		Quests.deliver(quest)
+		dialogue.say(id, Quests.delivery_line(quest))
+		if quest == "vesper_fountain":
+			_after = main._play_scene.bind("fountain")
+	elif not Chapter.lines_for(id).is_empty():
+		camera.begin(npc)
+		_tell(npc, Chapter.lines_for(id), func():
+			Chapter.finish_talk(id)
+			if StoryState.has_flag("chapter_1"):
+				_after = main._play_scene.bind("chapter_1"))
+	elif Hearts.talk_ready(id) > 0:
+		var at := Hearts.talk_ready(id)
+		camera.begin(npc)
+		_tell(npc, Hearts.TALKS[id][at], Hearts.heard.bind(id, at))
+	else:
+		camera.begin(npc)
+		_chat(npc)
+
+
+## Passers-by keep out of the picture during a scene.
+func _process(_delta: float) -> void:
+	if not scene.playing():
+		return
+	for folk in get_tree().get_nodes_in_group("townsfolk"):
+		if folk.global_position.distance_to(player.global_position) < 5.0 or folk.global_position.distance_to(scene.global_position) < 5.0:
+			folk._model.visible = false
+	for npc: Node3D in get_tree().get_nodes_in_group("npc") if not _cast.is_empty() else []:
+		if npc.visible and not npc in _cast and npc.global_position.distance_to(player.global_position) < 12.0:
+			npc.visible = false
+			_sent_off.append(npc)
+
+
+## Runs through `lines`, one per press; `told` runs as the last one shows.
+func _tell(npc: Node3D, lines: Array, told: Callable) -> void:
+	_lines = lines
+	_told = told
+	camera.restart(lines.size())
+	_next(npc)
+
+
+func _next(npc: Node3D) -> void:
+	if _lines.is_empty():
+		_chat(npc)
+		return
+	var i := camera.line()
+	dialogue.say(npc.id, _lines[i])
+	if i == _lines.size() - 1:
+		_told.call()
+
+
+func _chat(npc: Node3D) -> void:
+	var id: String = npc.id
+	var text := Chapter.news(id) if Town.friendship.get(id, 0) > 0 else ""
+	if text == "":
+		text = Town.talk(id, outfit.call())
+		if Hearts.stage(id) != "" and _chats % 2 == 0:
+			text = Hearts.sweet_line(id)
+	_chats += 1
+	dialogue.say(id, text)
+	var kept := Hearts.morning_gift(id)
+	if not kept.is_empty():
+		var item: String = kept.keys()[0]
+		dialogue.say(id, "Good morning, you. I put something aside for you. (%d %s)" % [kept[item], Factory.ITEMS[item].name])
+	dialogue.offer(_replies(id))
+
+
+func _replies(id: String) -> Array:
+	var out := [["E", "Keep talking"]]
+	if Hearts.can_gift(id):
+		out.append(["G", "Give a gift"])
+	if Hearts.offering(id) != "":
+		out.append(["R", "Offer the %s" % Factory.ITEMS[Hearts.offering(id)].name])
+	if Hearts.can_date(id):
+		out.append(["T", "Spend the evening together"])
+	out.append(["Q", "Goodbye"])
+	return out
+
+
+func _reply(key: String) -> void:
+	var npc := camera.npc
+	if not _lines.is_empty():
+		return
+	if key == "G" and Hearts.can_gift(npc.id):
+		camera.paused = true
+		gifts.open(npc.id)
+		await gifts.closed
+		camera.paused = false
+	elif key == "R" and Hearts.offering(npc.id) == Hearts.RIBBON:
+		Hearts.court(npc.id)
+		_tell(npc, Hearts.ANSWERS[npc.id].ribbon, func(): pass)
+	elif key == "R" and Hearts.offering(npc.id) == Hearts.PROMISE:
+		if not Decor.items.values().any(func(it): return it.type == "bed"):
+			dialogue.say(npc.id, "A lantern needs a doorway to hang in. Do you have a home of your own yet? With a bed in it? Build that first. I'll wait.")
+			dialogue.offer(_replies(npc.id))
+			return
+		Hearts.marry(npc.id)
+		_after = _wedding.bind(npc)
+		_tell(npc, Hearts.ANSWERS[npc.id].promise, func(): pass)
+	elif key == "T" and Hearts.can_date(npc.id):
+		_after = _evening.bind(npc, Hearts.go_out(npc.id))
+		camera.finish()
+
+
+func _give(item: String) -> void:
+	var npc := camera.npc
+	dialogue.say(npc.id, Hearts.give(npc.id, item))
+	dialogue.offer(_replies(npc.id))
+
+
+# ---- Scenes ----
+
+## Closes the picture to plum, runs `then` in the dark, and opens it again.
+func _veil(then: Callable, dark := 0.6) -> void:
+	player.controls_locked = true
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	var shade := ColorRect.new()
+	shade.color = Color(0.14, 0.08, 0.2, 0.0)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(shade)
+	add_child(layer)
+	var tw := create_tween()
+	tw.tween_property(shade, "color:a", 1.0, dark)
+	tw.tween_callback(then)
+	tw.tween_interval(0.35)
+	tw.tween_property(shade, "color:a", 0.0, 0.8)
+	tw.tween_callback(layer.queue_free)
+
+
+## Where the pair stands for an evening: [the ground between them, the way they look out, how far
+## behind them the camera has room].
+static func date_spot(place: String) -> Array:
+	var spot: Array = {
+		"springs": [Vector2(-110.0, -304.5), Vector3(-0.7, 0, 0.7)],        # over the steaming pools
+		"lighthouse": [Vector2(-307.0, 265.0), Vector3(-0.94, 0, -0.33)],   # the headland across from it
+		"stars": [Vector2(0.0, -146.4), Vector3(0, 0, 1), 0.4],            # the town below the citadel
+		"cablecar": [Vector2(106.8, -162.2), Vector3(-0.97, 0, 0.26)],
+	}[place]
+	return [Vector3(spot[0].x, Island.height(spot[0].x, spot[0].y), spot[0].y), spot[1].normalized(), spot[2] if spot.size() > 2 else 1.0]
+
+
+func _place_pair(npc: Node3D, at: Vector3, out: Vector3, gap := 0.42) -> void:
+	var right := out.cross(Vector3.UP)
+	player.set_flying(false)
+	player.velocity = Vector3.ZERO
+	player.global_position = _on_ground(at - right * gap)
+	player._model.rotation.y = atan2(-out.x, -out.z)
+	npc.pose(_on_ground(at + right * gap), out)
+
+
+func _on_ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, maxf(Island.height(p.x, p.z), p.y - 0.6) + 0.02, p.z)
+
+
+## Lifts any camera that a slope would swallow.
+func _above_ground(shots: Array) -> Array:
+	for shot: Dictionary in shots:
+		for end in ["from", "to"]:
+			var p: Vector3 = shot[end]
+			shot[end].y = maxf(p.y, Island.height(p.x, p.z) + 1.1)
+	return shots
+
+
+func _turn_to_each_other(npc: Node3D) -> void:
+	var d: Vector3 = npc.global_position - player.global_position
+	player._model.rotation.y = atan2(-d.x, -d.z)
+	npc.pose(npc.global_position, -d)
+	npc.speaking = true
+
+
+func _evening(npc: Node3D, place: String) -> void:
+	if place == "":
+		return
+	var back := player.global_position
+	var name: String = Town.NPCS[npc.id].name.get_slice(" ", 0)
+	var date: Dictionary = Hearts.DATES[place]
+	var spot := date_spot(place)
+	var c: Vector3 = spot[0]
+	var out: Vector3 = spot[1]
+	var side := out.cross(Vector3.UP)
+	var room: float = spot[2]
+	_veil(func():
+		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + (20.5 if place == "stars" else 17.4) * 60.0)
+		_cast = [npc]
+		_place_pair(npc, c, out)
+		var face := c + Vector3(0, 1.35, 0)
+		scene.play(_above_ground([
+			{"from": c - out * 6.5 * room + side * 2.2 * room + Vector3(0, 2.3, 0), "to": c - out * 5.0 * room + side * 1.2 * room + Vector3(0, 1.9, 0), "look": c + out * 14.0 + Vector3(0, 1.2, 0), "time": 5.0, "fov": 46.0,
+				"text": date.opening},
+			{"from": c + out * 2.7 + side * 0.9 + Vector3(0, 1.45, 0), "to": c + out * 2.3 + side * 0.5 + Vector3(0, 1.42, 0), "look": face, "time": 5.5, "fov": 38.0,
+				"text": "%s: “%s”" % [name, date[npc.id][0]], "at": 0.0, "act": _turn_to_each_other.bind(npc)},
+			{"from": c + out * 2.0 - side * 1.7 + Vector3(0, 1.4, 0), "to": c + out * 2.2 - side * 1.3 + Vector3(0, 1.4, 0), "look": face + side * 0.2, "time": 5.5, "fov": 34.0,
+				"text": "%s: “%s”" % [name, date[npc.id][1]]},
+			{"from": c - out * 5.0 * room - side * 2.0 * room + Vector3(0, 2.0, 0), "to": c - out * 9.0 * room - side * 3.5 * room + Vector3(0, 4.2 * room, 0), "look": c + out * 14.0 + Vector3(0, 1.8, 0), "time": 4.5, "fov": 48.0,
+				"text": "They stayed until the lamps came on in town.", "at": 0.0, "act": func():
+					Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 17.9 * 60.0)
+					_place_pair(npc, c, out, 0.3)},
+		]))
+		scene.ended.connect(_home_again.bind(npc, back, "An evening with %s" % name), CONNECT_ONE_SHOT))
+
+
+func _home_again(npc: Node3D, back: Vector3, words: String) -> void:
+	_veil(func():
+		_cast = []
+		for n: Node3D in _sent_off:
+			n.visible = true
+		_sent_off = []
+		npc.unpose()
+		player.global_position = back
+		player.controls_locked = false
+		build.say(words), 0.0)
+
+
+## The Lantern Promise, by the fountain with everyone there.
+func _wedding(npc: Node3D) -> void:
+	var back := player.global_position
+	var id: String = npc.id
+	var name: String = Town.NPCS[id].name.get_slice(" ", 0)
+	var c := Town.PLAZA + Vector3(0, 0, 5.4)
+	c.y = Island.height(c.x, c.z)
+	var guests := get_tree().get_nodes_in_group("npc").filter(func(n): return n != npc and n.is_visible_in_tree())
+	var petals := _petal_fall(c + Vector3(0, 6.5, 0))
+	_veil(func():
+		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 18.0 * 60.0)
+		add_child(petals)
+		_cast = [npc] + guests
+		_place_pair(npc, c, Vector3(0, 0, 1), 0.5)
+		_turn_to_each_other(npc)
+		for i in guests.size():
+			var a := lerpf(-0.15, PI + 0.15, i / maxf(guests.size() - 1.0, 1.0))
+			var at := c + Vector3(cos(a) * 4.6, 0, sin(a) * 3.6 + 1.2)
+			guests[i].pose(_on_ground(at), c - at)
+		var face := c + Vector3(0, 1.35, 0)
+		scene.play([
+			{"from": c + Vector3(-6.0, 5.0, 11.0), "to": c + Vector3(-2.0, 3.4, 8.6), "look": c + Vector3(0, 1.4, -2), "time": 5.5, "fov": 50.0,
+				"text": "They hung the lantern by the fountain, where the whole town could see it."},
+			{"from": c + Vector3(1.6, 1.5, 2.5), "to": c + Vector3(1.0, 1.45, 2.2), "look": face, "time": 6.5, "fov": 34.0,
+				"text": "%s: “%s”" % [name, Hearts.VOWS[id]]},
+			{"from": c + Vector3(-1.9, 1.5, 1.9), "to": c + Vector3(-1.5, 1.5, 2.1), "look": face, "time": 5.0, "fov": 34.0,
+				"text": "And the witch, who had words for everything, had to try twice."},
+			{"from": c + Vector3(0, 3.0, 9.0), "to": c + Vector3(0, 9.0, 17.0), "look": c + Vector3(0, 2, -4), "look_to": c + Vector3(0, 9, -30), "time": 6.0, "fov": 50.0,
+				"text": "%s and the witch of Moonwell, one door, one lantern." % name},
+		])
+		scene.ended.connect(func():
+			for g in guests:
+				g.unpose()
+			petals.queue_free()
+			_home_again(npc, back, "%s will come home with you" % name), CONNECT_ONE_SHOT))
+
+
+func _petal_fall(at: Vector3) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.position = at
+	p.amount = 160
+	p.lifetime = 7.0
+	p.preprocess = 7.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(9, 0.5, 9)
+	p.direction = Vector3(0.3, -1, 0)
+	p.spread = 25.0
+	p.gravity = Vector3(0.1, -0.12, 0)
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 0.9
+	p.angle_max = 360.0
+	p.angular_velocity_min = -90.0
+	p.angular_velocity_max = 90.0
+	var petal := QuadMesh.new()
+	petal.size = Vector2(0.12, 0.12)
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.vertex_color_use_as_albedo = true
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var shape := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			var q := Vector2(x - 7.5, y - 7.5) / 7.5
+			shape.set_pixel(x, y, Color(1, 1, 1, 1.0 if Vector2(q.x + q.y * 0.5, q.y * 1.7).length() < 0.9 else 0.0))
+	paint.albedo_texture = ImageTexture.create_from_image(shape)
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	paint.vertex_color_is_srgb = true
+	petal.material = paint
+	p.mesh = petal
+	var tints := Gradient.new()
+	tints.colors = PackedColorArray(PETALS)
+	p.color_initial_ramp = tints
+	return p

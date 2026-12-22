@@ -166,25 +166,6 @@ func _ready() -> void:
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
-	var story: Array = []
-	var after := [""]   # the scene to play when the talk ends
-	var speak := func(npc: Node3D) -> void:
-		var i := talk_camera.line()
-		if not story.is_empty():
-			dialogue.say(npc.id, story[i])
-			if i == story.size() - 1:
-				Chapter.finish_talk(npc.id)
-				if StoryState.has_flag("chapter_1"):
-					after[0] = "chapter_1"
-			return
-		var news := Chapter.news(npc.id) if Town.friendship.get(npc.id, 0) > 0 else ""
-		dialogue.say(npc.id, news if news != "" else Town.talk(npc.id, _outfit_name))
-	talk_camera.next_line.connect(speak)
-	talk_camera.ended.connect(func():
-		var id: String = after[0]
-		after[0] = ""
-		if id != "":
-			_play_scene(id))
 	build.story_requested.connect(func(object: String):
 		if not Chapter.use(object):
 			return
@@ -194,19 +175,21 @@ func _ready() -> void:
 			page_panel.open(Chapter.PAGES.page_1)
 		else:
 			build.say("Stone slides on stone behind you"))
-	build.talk_requested.connect(func(npc: Node3D):
-		if talk_camera.active() or _scene.playing():
-			return
-		var quest_id: String = Quests.deliverable_for(npc.id)
-		story.assign(Chapter.lines_for(npc.id) if quest_id == "" else [])
-		talk_camera.begin(npc, story.size() if not story.is_empty() else TalkCamera.CHAT)
-		if quest_id != "":
-			Quests.deliver(quest_id)
-			dialogue.say(npc.id, Quests.delivery_line(quest_id))
-			if quest_id == "vesper_fountain":
-				after[0] = "fountain"
-		else:
-			speak.call(npc))
+	var gifts := GiftPanel.new()
+	gifts.name = "GiftPanel"
+	add_child(gifts)
+	var talks := Talks.new()
+	talks.name = "Talks"
+	talks.main = self
+	talks.player = player
+	talks.build = build
+	talks.dialogue = dialogue
+	talks.camera = talk_camera
+	talks.gifts = gifts
+	talks.scene = _scene
+	talks.outfit = func() -> String: return _outfit_name
+	add_child(talks)
+	build.talk_requested.connect(talks.begin)
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()
 	caravan_panel.name = "CaravanPanel"
@@ -452,6 +435,7 @@ func save_game(note := "Saved") -> bool:
 		"quests": Quests.to_save(),
 		"caravan": Caravan.to_save(),
 		"chapter": Chapter.to_save(),
+		"hearts": Hearts.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
@@ -525,6 +509,7 @@ func load_game(slot := "") -> void:
 	Quests.from_save(data.get("quests", {}))
 	Caravan.from_save(data.get("caravan", {}))
 	Chapter.from_save(data.get("chapter", {}))
+	Hearts.from_save(data.get("hearts", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])

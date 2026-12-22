@@ -71,6 +71,8 @@ const ITEMS := {
 	"starmetal_ingot": {"name": "Starmetal Ingot", "color": Color("cfd6ff"), "kind": "material"},
 	"aether_dust": {"name": "Aether Dust", "color": Color("f0d5ff"), "kind": "material"},
 	"moon_gate_key": {"name": "Moon Gate Key", "color": Color("ffe08a"), "kind": "key"},
+	"moon_ribbon": {"name": "Moon Ribbon", "color": Color("8f7bff"), "kind": "keepsake"},
+	"promise_lantern": {"name": "Lantern Promise", "color": Color("ffc4dc"), "kind": "keepsake"},
 }
 
 ## Recipes are checked in insertion order; default recipes come before alternates.
@@ -133,6 +135,9 @@ const RECIPES := {
 	# --- Enchanting Altar: 4 -> 1 finishers ---
 	"astral_elixir": {"machine": "enchanting_altar", "in": {"starlight_tonic": 1, "faerie_cordial": 1, "moon_dew": 1}, "out": {"astral_elixir": 1}, "time": 8.0, "tier": 5, "tags": ["potion"]},
 	"moon_gate_key": {"machine": "enchanting_altar", "in": {"wind_charm": 1, "moon_silk": 1, "glass_lens": 1, "moon_dew": 2}, "out": {"moon_gate_key": 1}, "time": 8.0, "tier": 5, "tags": ["key"]},
+	# --- Keepsakes: only made when chosen by hand, so an automatic line never turns into one ---
+	"moon_ribbon": {"machine": "loom", "in": {"moon_silk": 1, "moon_dye": 1}, "out": {"moon_ribbon": 1}, "time": 10.0, "tier": 4, "tags": ["keepsake"]},
+	"promise_lantern": {"machine": "enchanting_altar", "in": {"glowing_lantern": 1, "moon_silk": 1, "astral_elixir": 1}, "out": {"promise_lantern": 1}, "time": 12.0, "tier": 6, "tags": ["keepsake"]},
 }
 
 ## Build menu order. Every machine names one of these as its category.
@@ -205,6 +210,7 @@ var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal 
 var totals: Dictionary = {}     # item id -> count in the witch's bag (hand-gathered, taken from chests)
 ## Creative (the default): building is free and dismantling refunds nothing.
 var creative := true
+var _automatic: Dictionary = {}   # machine type -> the recipes it may pick by itself
 var _machine_recipes: Dictionary = {}  # machine type -> Array[String] of recipe ids
 
 
@@ -760,7 +766,11 @@ func _start_recipe(m: Dictionary) -> void:
 
 
 func _candidate_recipes(m: Dictionary) -> Array:
-	return recipes_for(m.type) if m.selected_recipe == "" else [m.selected_recipe]
+	if m.selected_recipe != "":
+		return [m.selected_recipe]
+	if not _automatic.has(m.type):
+		_automatic[m.type] = recipes_for(m.type).filter(func(rid): return not "keepsake" in RECIPES[rid].tags)
+	return _automatic[m.type]
 
 
 ## The first recipe whose input set exactly matches the buffer.

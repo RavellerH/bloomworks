@@ -143,8 +143,10 @@ func deliver(id: String) -> bool:
 	for flag in q.get("sets", []):
 		StoryState.set_flag(flag)
 	var giver: String = q.giver
-	Town.friendship[giver] = mini(Town.friendship.get(giver, 0) + 1, Town.MAX_FRIENDSHIP)
-	Town.friendship_changed.emit(giver)
+	if is_repeatable(id):
+		Town.warm(giver, 2)
+	else:
+		Town.befriend(giver)
 	changed.emit()
 	return true
 

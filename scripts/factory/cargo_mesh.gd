@@ -119,6 +119,23 @@ func _shape(id: String, color: Color) -> void:
 				var a := i * TAU / 6.0
 				_box(Vector3(cos(a) * 0.112, 0.150, sin(a) * 0.112), Vector3(0.022, 0.213, 0.025), BRASS)
 			_ring(Vector3(0, 0.33, 0), 0.041, 0.012, BRASS, Vector3(PI / 2, 0, 0))
+		"moon_ribbon":
+			_ring(Vector3(0, 0.17, 0), 0.085, 0.030, color, Vector3(PI / 2, 0, 0))
+			for x in [-1.0, 1.0]:
+				_ring(Vector3(x * 0.115, 0.215, 0), 0.066, 0.026, color.lightened(0.18), Vector3(PI / 2, 0, 0))
+				_box(Vector3(x * 0.055, 0.052, 0.01), Vector3(0.050, 0.105, 0.03), color.darkened(0.12))
+			_crystal(Vector3(0, 0.135, 0.02), 0.034, 0.08, Color("fff2c1"), 0.0)
+		"promise_lantern":
+			_cylinder(Vector3(0, 0.157, 0), 0.118, 0.104, 0.20, Color("ffeab0"), 6)
+			_rock(Vector3(-0.032, 0.18, 0.10), Vector3(0.075, 0.075, 0.05), Color("e0668f"))
+			_rock(Vector3(0.032, 0.18, 0.10), Vector3(0.075, 0.075, 0.05), Color("e0668f"))
+			_crystal(Vector3(0, 0.178, 0.105), 0.034, -0.07, Color("e0668f"), 0.0)
+			for y in [0.040, 0.267]:
+				_cylinder(Vector3(0, y, 0), 0.146, 0.146, 0.065, color, 6)
+			for i in 6:
+				var a := i * TAU / 6.0
+				_box(Vector3(cos(a) * 0.112, 0.150, sin(a) * 0.112), Vector3(0.020, 0.200, 0.022), BRASS)
+			_ring(Vector3(0, 0.33, 0), 0.045, 0.013, BRASS, Vector3(PI / 2, 0, 0))
 		"wind_charm":
 			_ring(Vector3(0, 0.179, 0), 0.129, 0.022, BRASS, Vector3(PI / 2, 0, 0))
 			_crystal(Vector3(0, 0.09, 0), 0.062, 0.22, color, 0.30)

@@ -8,9 +8,32 @@ extends Node3D
 
 const IDLE_BREW := Color("8dffcf")
 const CARGO_MESH := preload("res://scripts/factory/cargo_mesh.gd")
+const BADGE_RANGE := 17.0
+const WORKING := Color("7cc58a")
+const BLOCKED := Color("e0668f")
+const RESTING := Color("c9b6ff")
+const BADGE := """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+instance uniform float progress = 0.0;
+instance uniform vec4 tint : source_color = vec4(1.0);
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float edge = fwidth(r);
+	float turn = fract(atan(p.x, -p.y) / TAU);
+	vec3 ring = mix(vec3(0.60, 0.50, 0.36), tint.rgb * 0.8, step(turn, progress));
+	ALBEDO = mix(vec3(0.74, 0.67, 0.56), ring, smoothstep(0.78 - edge, 0.78, r));
+	ALPHA = 1.0 - smoothstep(0.98 - edge, 0.98, r);
+}
+"""
+
+static var _badge_mesh: QuadMesh
 
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
-var _labels: Dictionary = {}         # Vector2i -> Label3D
+var _labels: Dictionary = {}         # Vector2i -> its status badge
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
 var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
 
@@ -505,17 +528,10 @@ func _on_added(cell: Vector2i) -> void:
 	body.add_child(shape)
 	node.add_child(body)
 	if def.has("label_y") or def.get("role", "") == "processor":
-		var label := Label3D.new()
-		label.position.y = float(def.get("label_y", height + 0.3))
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.pixel_size = 0.004
-		label.font_size = 40
-		label.outline_size = 12
-		label.modulate = Color("5a3d5c")
-		label.outline_modulate = Color.WHITE
-		label.visibility_range_end = 16.0
-		node.add_child(label)
-		_labels[cell] = label
+		var badge := _make_badge()
+		badge.position.y = float(def.get("label_y", height + 0.3)) + 0.2
+		node.add_child(badge)
+		_labels[cell] = badge
 	add_child(node)
 	_machine_nodes[cell] = node
 	if m.get("paint", "") != "":
@@ -568,6 +584,76 @@ func _fly_brooms() -> void:
 		node.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
 
 
+## A round picture over a machine: what it is busy with, and a ring that fills as it works.
+func _make_badge() -> MeshInstance3D:
+	if _badge_mesh == null:
+		_badge_mesh = QuadMesh.new()
+		_badge_mesh.size = Vector2(0.62, 0.62)
+		var look := ShaderMaterial.new()
+		look.shader = Shader.new()
+		look.shader.code = BADGE
+		_badge_mesh.material = look
+	var badge := MeshInstance3D.new()
+	badge.mesh = _badge_mesh
+	badge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	badge.visible = false
+	var icon := Sprite3D.new()
+	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icon.pixel_size = 0.0026
+	icon.render_priority = 1
+	icon.modulate = Color(0.82, 0.82, 0.82)
+	icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	badge.add_child(icon)
+	return badge
+
+
+## What a machine's badge shows: [item id, how far along 0..1, ring colour], or [] for none.
+static func badge_of(cell: Vector2i) -> Array:
+	var m: Dictionary = Factory.machines[cell]
+	var def: Dictionary = Factory.MACHINES[m.type]
+	if def.has("gathers"):
+		var id: String = Factory.source_nodes.get(cell, "")
+		if not Factory.ITEMS.has(id):
+			return []
+		return [id, 1.0, BLOCKED] if m.output != "" else [id, float(m.timer) / float(def.interval), WORKING]
+	if def.get("role", "") == "processor":
+		if Factory.RECIPES.has(m.recipe):
+			var r: Dictionary = Factory.RECIPES[m.recipe]
+			return [r["out"].keys()[0], float(m.timer) / float(r["time"]), WORKING]
+		if m.output != "":
+			return [m.output, 1.0, BLOCKED]
+		if not m.side.is_empty():
+			return [m.side.keys()[0], 1.0, BLOCKED]
+		if not m.in_items.is_empty():
+			return [m.in_items.keys()[0], 0.0, RESTING]
+		if m.selected_recipe != "":
+			return [Factory.RECIPES[m.selected_recipe]["out"].keys()[0], 0.0, RESTING]
+		return []
+	if def.has("capacity"):
+		var most := ""
+		for id: String in m.contents:
+			if int(m.contents[id]) > 0 and (most == "" or int(m.contents[id]) > int(m.contents[most])):
+				most = id
+		return [most, float(Factory.held(cell)) / float(def.capacity), RESTING] if most != "" else []
+	return []
+
+
+func _show_badges(t: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for cell in _labels:
+		var badge: MeshInstance3D = _labels[cell]
+		var state := badge_of(cell) if Factory.machines.has(cell) and cam.global_position.distance_to(badge.global_position) < BADGE_RANGE else []
+		badge.visible = not state.is_empty()
+		if state.is_empty():
+			continue
+		var icon: Sprite3D = badge.get_child(0)
+		icon.texture = UiKit.item_icon(state[0])
+		badge.set_instance_shader_parameter("progress", clampf(state[1], 0.0, 1.0))
+		badge.set_instance_shader_parameter("tint", state[2].lerp(Color("ffe3a0"), 0.5 + 0.5 * sin(t * 4.0)) if state[2] == BLOCKED else state[2])
+
+
 func _on_removed(cell: Vector2i) -> void:
 	_labels.erase(cell)
 	if _machine_nodes.has(cell):
@@ -578,12 +664,9 @@ func _on_removed(cell: Vector2i) -> void:
 func _process(delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	_fly_brooms()
-	for cell in _labels:
-		if not Factory.machines.has(cell):
-			continue
-		_labels[cell].text = status_line(cell)
 	if not is_inside_tree():
 		return
+	_show_badges(t)
 	for cell in _machine_nodes:
 		if not Factory.machines.has(cell) or not is_instance_valid(_machine_nodes[cell]):
 			continue

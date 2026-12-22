@@ -29,6 +29,7 @@ var _talk_face := Vector3.ZERO
 var _stuck_timer := 0.0
 var speaking := false
 var _in_talk := false
+var _posed := false
 var _face_mesh: MeshInstance3D
 var _casters: Array[MeshInstance3D] = []
 var _shapes: Dictionary = {}  # name ending -> blend shape index
@@ -134,6 +135,29 @@ func stop_talk() -> void:
 	_marker.visible = true
 
 
+## Stands somewhere for a scene, whatever the schedule says, until unpose().
+func pose(at: Vector3, facing: Vector3) -> void:
+	_posed = true
+	speaking = false
+	_in_talk = true
+	_route.clear()
+	velocity = Vector3.ZERO
+	global_position = at
+	_label.visible = false
+	_marker.visible = false
+	_face(facing)
+
+
+func unpose() -> void:
+	_posed = false
+	stop_talk()
+	_talk_timer = 0.0
+	var now: Array = Town.scheduled(id)
+	_place = now[0]
+	_activity = now[1]
+	global_position = Vector3(Town.place(_place)[0]) + Vector3(0, 0.05, 0)
+
+
 func head_position() -> Vector3:
 	return _head.global_position + Vector3(0, 0.07, 0)
 
@@ -205,9 +229,15 @@ func _process(delta: float) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.text = Quests.npc_marker(id)
 	_marker.modulate = Color("ffcf4d") if _marker.text == "!" else Color("c9b6ff")
+	if _marker.text == "" and Hearts.talk_ready(id) > 0:
+		_marker.text = "♥"
+		_marker.modulate = Color("ff8fb3")
 
 
 func _physics_process(delta: float) -> void:
+	if _posed:
+		_play(&"ual/Idle_Talking" if speaking else &"ual/Idle")
+		return
 	var now: Array = Town.scheduled(id)
 	if now[0] != _place:
 		_route = Town.route(_place, now[0])

@@ -6,6 +6,7 @@ extends Camera3D
 
 signal next_line(npc: Node3D)
 signal ended
+signal reply(key: String)
 
 const CHAT := 3         # lines in one idle chat before they part
 const GLIDE := 3.6
@@ -17,6 +18,7 @@ const ANGLES := [[0.85, 0.62, 0.12, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "
 var player: CharacterBody3D
 var dialogue: CanvasLayer
 var npc: Node3D
+var paused := false      # while a panel is open over the conversation
 var _line := 0
 var _lines := CHAT
 var _side := 1.0
@@ -89,6 +91,12 @@ func begin(who: Node3D, lines := CHAT) -> void:
 	set_process(true)
 
 
+## Starts counting again, for a passage of `lines` lines.
+func restart(lines: int) -> void:
+	_lines = lines
+	_line = 0
+
+
 func finish() -> void:
 	if npc == null:
 		return
@@ -106,7 +114,7 @@ func finish() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if npc == null or event is InputEventMouseMotion:
+	if npc == null or paused or event is InputEventMouseMotion:
 		return
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
 		get_viewport().set_input_as_handled()
@@ -120,6 +128,14 @@ func _input(event: InputEvent) -> void:
 			next_line.emit(npc)
 		else:
 			finish()
+		return
+	if event is InputEventKey and event.pressed and not dialogue.typing():
+		match event.physical_keycode:
+			KEY_G: reply.emit("G")
+			KEY_R: reply.emit("R")
+			KEY_T: reply.emit("T")
+			KEY_Q: finish()
+	if npc == null:
 		return
 	for action in ["move_left", "move_right", "move_forward", "move_back", "ui_cancel", "remove"]:
 		if event.is_action_pressed(action):

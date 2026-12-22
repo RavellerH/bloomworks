@@ -402,9 +402,10 @@ func _fill_people() -> void:
 		return
 	var npc: Dictionary = Town.NPCS[_who]
 	var points := int(Town.friendship.get(_who, 0))
-	_title(_right, npc.name, npc.role)
+	var bond: String = {"courting": "  ·  your sweetheart", "married": "  ·  your spouse"}.get(Hearts.stage(_who), "")
+	_title(_right, npc.name, npc.role + bond)
 	var top := CenterContainer.new()
-	top.add_child(_face(_who, 200.0))
+	top.add_child(_face(_who, 168.0))
 	_right.add_child(top)
 	_centred("♥".repeat(points) + "♡".repeat(Town.MAX_FRIENDSHIP - points), 25, ROSE)
 	if npc.get("caravan", false) and not Caravan.here():
@@ -414,6 +415,22 @@ func _fill_people() -> void:
 	var marker := Quests.npc_marker(_who)
 	if marker != "":
 		_centred("Has something to say to you" if marker == "!" else "Has a request on the guild board", 15, ROSE)
+	var given: Array = Hearts.known.get(_who, [])
+	if not given.is_empty():
+		var gifts := HBoxContainer.new()
+		gifts.alignment = BoxContainer.ALIGNMENT_CENTER
+		gifts.add_theme_constant_override("separation", 5)
+		_right.add_child(gifts)
+		given = given.duplicate()
+		var order := ["loved", "liked", "fine", "unwanted"]
+		given.sort_custom(func(a, b): return order.find(Hearts.taste(_who, a)) < order.find(Hearts.taste(_who, b)))
+		for item: String in given.slice(0, 9):
+			var tile := UiKit.item_tile(item, "♥", 46.0)
+			var mark: Label = tile.get_child(1)
+			mark.add_theme_color_override("font_color", GiftPanel.MARKS[Hearts.taste(_who, item)])
+			mark.add_theme_font_size_override("font_size", 17)
+			tile.tooltip_text += " · " + GiftPanel.WORDS[Hearts.taste(_who, item)]
+			gifts.add_child(tile)
 	_right.add_child(UiKit.heading("A usual day", 18, UiKit.GOLD_DEEP))
 	var day := GridContainer.new()
 	day.columns = 2
@@ -422,7 +439,22 @@ func _fill_people() -> void:
 	_right.add_child(day)
 	for entry: Array in npc.schedule:
 		day.add_child(UiKit.label("%02d:00" % entry[0], 14, UiKit.GOLD_DEEP))
-		day.add_child(UiKit.label(Town.place_name(entry[1]), 14))
+		day.add_child(UiKit.label(Town.place_name("yours:0" if Hearts.stage(_who) == "married" and entry[1].begins_with("inside:") else entry[1]), 14))
+
+
+	if bond != "":
+		_spring(_right)
+		var part := Button.new()
+		part.text = "Go back to being friends"
+		part.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		part.add_theme_font_size_override("font_size", 13)
+		part.pressed.connect(func():
+			if part.text.begins_with("Go"):
+				part.text = "Are you sure? Press again"
+			else:
+				Hearts.part(_who)
+				_fill())
+		_right.add_child(part)
 
 
 func _centred(text: String, size: int, color: Color) -> void:

@@ -16,6 +16,7 @@ var _flames: Array[Node3D] = []
 var _fire_light: OmniLight3D
 var _lamps: Array[OmniLight3D] = []
 var _sign: Label3D
+var _folk: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -48,12 +49,18 @@ func _ready() -> void:
 		npc.id = id
 		npc.position = Vector3(Town.place(Town.scheduled(id)[0])[0]) - position
 		_camp.add_child(npc)
+		_folk.append(npc)
 	Caravan.changed.connect(_show)
+	Hearts.changed.connect(_show)
 	_show()
 
 
 func _show() -> void:
 	var here := Caravan.here()
+	for npc: Node3D in _folk:   # a spouse stays behind when the wagons roll
+		var home: Node3D = self if Hearts.stage(npc.id) == "married" else _camp
+		if npc.get_parent() != home:
+			npc.reparent(home)
 	_camp.visible = here
 	_camp.process_mode = Node.PROCESS_MODE_INHERIT if here else Node.PROCESS_MODE_DISABLED
 	_sign.text = "Lantern Caravan\n%s" % ("Come trade!" if here else "back on day %d" % Caravan.next_day())

@@ -228,7 +228,7 @@ func _capture_cargo(game: Node3D, view: FactoryView, path: String) -> void:
 	for child in game.get_children():
 		if child is CanvasLayer:
 			child.hide()
-	for label: Label3D in view._labels.values():
+	for label: Node3D in view._labels.values():
 		label.hide()
 	var camera := Camera3D.new()
 	game.add_child(camera)
@@ -265,7 +265,7 @@ func _capture(game: Node3D, view: FactoryView, path: String) -> void:
 	for child in game.get_children():
 		if child is CanvasLayer:
 			child.hide()
-	for label: Label3D in view._labels.values():
+	for label: Node3D in view._labels.values():
 		label.hide()
 	# The same camera and lighting used by gameplay, with a fixed overview framing.
 	var camera := Camera3D.new()

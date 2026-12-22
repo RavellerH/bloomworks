@@ -7,6 +7,7 @@ extends Node3D
 const CRATER := Vector2(-255, -265)
 
 
+static var lighthouse_at := Vector3.ZERO
 var _beam: Node3D
 var _beam_light: SpotLight3D
 
@@ -14,7 +15,8 @@ var _beam_light: SpotLight3D
 func _ready() -> void:
 	_smoke(Vector3(CRATER.x, Island.height(CRATER.x, CRATER.y) + 4.0, CRATER.y))
 	_elder_tree(_at(Vector2(305, -50)))
-	_lighthouse(_shore(Vector2(-270, 205), Vector2(-1, 0.6)))
+	lighthouse_at = _shore(Vector2(-270, 205), Vector2(-1, 0.6))
+	_lighthouse(lighthouse_at)
 	_shrine_gate(_at(Vector2(235, 245)), 0.7)
 	_ruins(_at(Vector2(270, -255)))
 	add_child(Frostpeak.new())
