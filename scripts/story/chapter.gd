@@ -1,7 +1,7 @@
 extends Node
 ## The main mystery as data, chapter by chapter. Each step is finished by talking to someone or by
 ## using a story object, and sets a StoryState flag. Pure state; the props are in story_props.gd and
-## forge_props.gd, root_props.gd, beacon_props.gd and shrine_props.gd, the scenes in main.gd, the pages on the journal screen (J).
+## forge_props.gd, root_props.gd, beacon_props.gd, shrine_props.gd and gate_props.gd, the scenes in main.gd, the pages on the journal screen (J).
 
 signal changed
 signal rang(vent: int, right: bool)   # a forge bell was answered
@@ -14,9 +14,10 @@ const CHAPTERS := [
 	{"title": "Chapter Four", "name": "An Honest Light"},
 	{"title": "Chapter Five", "name": "Share Evenly"},
 	{"title": "Chapter Six", "name": "What Isolde Said"},
+	{"title": "Chapter Seven", "name": "The Other Way Round"},
 ]
 ## Steps in order. done: flag it sets. npc + lines, or object: how it is finished; or build:
-## a machine to put up within `near` metres of a PEAK_SITES place. need: what a step
+## a machine to put up within `near` metres of a PEAK_SITES place (`site`), or pour: potions to give there. need: what a step
 ## takes from the bag. gives: what it puts there. chapter: which one it belongs to (default the first).
 ## calls: holds the Lantern Festival soon. festival: only while it is on. choices: what the witch can
 ## say at the end, and the answers.
@@ -112,7 +113,7 @@ const STEPS := [
 			"And we thought they were for getting about! It's as if someone found a letterbox and decided it was a chair.",
 			"You can raise a Waystone. Your workshop has everything for it. Put one up beside the Elder Tree, and then, I suppose... say good evening.",
 		]},
-	{"chapter": 2, "done": "chapter_3", "build": "waystone", "near": 20.0, "goal": "Raise a Waystone in the clearing by the Elder Tree", "gives": {"moon_silk": 2}},
+	{"chapter": 2, "done": "chapter_3", "build": "waystone", "site": "elder", "near": 20.0, "goal": "Raise a Waystone in the clearing by the Elder Tree", "gives": {"moon_silk": 2}},
 	{"chapter": 3, "done": "blink_seen", "npc": "orin", "goal": "Orin has seen something over the Azure Coast. Find out what",
 		"lines": [
 			"Ah. Good. I was on my way to find you. I'd got as far as putting on one shoe.",
@@ -201,6 +202,29 @@ const STEPS := [
 			["You were frightened. So was she.", "...Yes. She was, wasn't she? I'd always thought it was only me. Thank you, dear. Up I go."],
 			["They should hear it from you.", "Straight as a rule. You are so very like her. Give me your arm as far as the step."],
 			["(Take her hand)", "Oh. ...Yes. That will do nicely. That will do better than anything."],
+		]},
+	{"chapter": 6, "done": "drawing_seen", "npc": "fennick", "goal": "Fennick has a drawing. It is mostly arrows",
+		"lines": [
+			"You came! Look! LOOK! This is the Gate, this is the town, this is her. All the arrows go this way. Three hundred years of arrows!",
+			"So we don't open it. We turn it ROUND. The same tap, the same pipe, only now we're the ones pouring! I've drawn it eleven times and it works in nine!",
+			"It's on the green hill east of the meadow. Three rings, three moons, three wheels. Every wheel drags two of the rings, because whoever built it was a horrible person, or in a hurry.",
+			"Get all three moons to the top, under the gold star, and the lock lets go. It can't break. It's been asleep. It'll only be grumpy.",
+		]},
+	{"chapter": 6, "done": "gate_turned", "object": "wheel", "goal": "Turn the wheels at the Moon Gate, on the hill east of the meadow, until all three moons stand at the top"},
+	{"chapter": 6, "done": "key_asked", "npc": "thessaly", "goal": "There is a keyhole under the rings. Ask Thessaly what fits it",
+		"lines": [
+			"A keyhole. Well, of course there is. And Moira will have thrown the old key somewhere very deep, if I know her at all.",
+			"Here. 'The Key is not forged. It is persuaded.' A Wind Charm, so that it turns. Moon Silk, so that it turns quietly. A lens, to see by. Two measures of Moon Dew, 'for manners'.",
+			"An Enchanting Altar will do it. The old people needed a whole choir and a week of fasting. You have a workshop.",
+		]},
+	{"chapter": 6, "done": "gate_open", "object": "keyhole", "goal": "Make a Moon Gate Key at an Enchanting Altar and put it in the lock", "need": {"moon_gate_key": 1}},
+	{"chapter": 6, "done": "bowl_set", "build": "giving_bowl", "site": "gate", "near": 22.0, "goal": "Build a Giving Bowl beside the Moon Gate"},
+	{"chapter": 6, "done": "poured_back", "pour": 60, "site": "gate", "near": 22.0, "goal": "Lead a ribbon of potions into the Giving Bowl. Any potion will do"},
+	{"chapter": 6, "done": "chapter_7", "npc": "isolde", "goal": "The Gate is full. Isolde held the lantern when it was put to sleep. Go and fetch her",
+		"lines": [
+			"Full? You filled it? With that little line of ribbons I can see from my window? I thought you were making jam.",
+			"Three hundred years we took, dear, and never once did anyone think to send something up. It isn't that we were wicked. It simply never came up at a meeting.",
+			"I've kept the lantern. The same one. It has been under my bed. I should like to hold it again, if you'll have me. I should like to be there when it goes the right way.",
 		]},
 ]
 
@@ -318,6 +342,29 @@ const NEWS := {
 		"wren": "She wore my hat. For the speech. She didn't say anything about it. She just wore it. I've had to sit down several times.",
 		"zahra": "I've stood in a great many squares. I never saw one go so quiet, or get so warm afterwards.",
 	},
+	"gate_turned": {
+		"nettie": "My whole shop turned round with it! The spoons all point at the mountain now! I'm leaving them!",
+		"orin": "I had the telescope on it. Eleven years it has looked at us. I don't think I'd understood how much it was staring.",
+		"isolde": "I felt it go round. In my teeth, dear. It was a very old feeling, and then it was gone.",
+	},
+	"chapter_7": {
+		"isolde": "I held the lantern when it was shut, and I held it when it was opened. I think I may put it down now.",
+		"fennick": "It WORKS! It works BACKWARDS! That's the same as working! That's BETTER than working!",
+		"thessaly": "I've crossed out 'gate' in the index and written 'tap'. Then I crossed out 'tap' and wrote 'gift'. I ought to use pencil.",
+		"pim": "The ovens are a bit slower. I don't mind. The buns come out rounder. I think they like having the time.",
+		"vesper": "Entry. 'Paid, first instalment.' I underlined it twice. I have never underlined anything twice.",
+		"sorrel": "Good colour. Good weight. Nobody can see through her at all. I've discharged her, and she isn't even my patient.",
+		"orin": "There's a river in the sky at night, going the right way. I've given up on sleep entirely. It's wonderful.",
+		"odile": "Four hundred ells of blanket, and then she goes and grows her own coat. It's a very good coat. I've taken notes.",
+		"juniper": "Roses, dear. In the shade. In the wrong month. Every one of them facing north.",
+		"barnaby": "I put a sign in the window. 'Room with a view of the dragon.' I've had to start a waiting list.",
+		"marlow": "I've a stall full of souvenirs and I can't bring myself to charge for them. I'm not well.",
+		"wren": "She has a crest! On her head! Like a HAT! She was one of us the whole time!",
+		"nettie": "Something on the little sky island's knocking. I heard it from the roof. Tap tap. Very polite.",
+		"zahra": "All the lanterns have gone still. Nine years they've been pointing at something. I think they've arrived.",
+		"kito": "I had to draw a whole dragon. I ran out of page. I've glued on another page.",
+		"lumi": "There isn't a last verse any more. It just goes round. I should have known it would go round.",
+	},
 }
 
 ## The spring stones: colours each one steps through, and the answer (dawn, noon, night).
@@ -341,12 +388,18 @@ const CUP_SIZES := [8, 5, 3]
 const CUPS_AT_FIRST := [8, 0, 0]
 const CUPS_SHARED := [4, 4, 0]
 const ROOT_OUT := 7
+## The Moon Gate's rings, outer to inner: eighths of a turn each moon starts from the top, and the
+## two rings every wheel drags.
+const RINGS_AT_FIRST := [3, 5, 4]
+const WHEELS := [[0, 1], [1, 2], [2, 0]]
 
 var stones: Array[int] = [0, 0, 0]
 var answered: Array[int] = []   # bells rung right so far
 var roots: Array[int] = []      # quarter turns of each stone
 var lamps: Array[bool] = []     # which tide lamps burn
 var cups: Array[int] = []       # measures of water in each cup
+var rings: Array[int] = []      # eighths of a turn past the top for each moon
+var poured := 0                 # potions given back at the Gate
 var lifted := -1                # the cup in the witch's hands
 var _told: Dictionary = {}   # "flag|npc" -> true
 
@@ -355,6 +408,8 @@ func _ready() -> void:
 	roots.assign(ROOTS_AT_FIRST)
 	lamps.assign(LAMPS_AT_FIRST)
 	cups.assign(CUPS_AT_FIRST)
+	rings.assign(RINGS_AT_FIRST)
+	Factory.given.connect(_on_given)
 	StoryState.changed.connect(changed.emit)
 	Factory.machine_added.connect(func(_cell): _look_for_build.call_deferred())
 	StoryState.changed.connect(func(): _look_for_build.call_deferred())
@@ -372,6 +427,20 @@ func _look_for_build() -> void:
 			_finish(step)
 			raised.emit(step.done)
 			return
+
+
+func _on_given(cell: Vector2i, count: int) -> void:
+	var step := current()
+	if not step.has("pour"):
+		return
+	var at := Factory.cell_to_world(cell)
+	var to := target()
+	if Vector2(at.x - to.x, at.z - to.z).length() >= step.near:
+		return
+	poured += count
+	if poured >= step.pour:
+		_finish(step)
+		raised.emit(step.done)
 
 
 ## The stones the light reaches, following the roots from where it comes in.
@@ -473,7 +542,9 @@ func hint(object: String) -> String:
 		return "E  Put it back" if lifted == i else ("E  Pour into this one" if cups[i] < CUP_SIZES[i] else "This cup is full")
 	if kind == "beacon":
 		return "E  Feed the lamp" if _paid(current()) else "It wants 3 Glowing Lanterns and 4 Star Ore"
-	return {"trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
+	if kind == "keyhole":
+		return "E  Turn the key" if _paid(current()) else "It wants a Moon Gate Key"
+	return {"wheel": "E  Turn the wheel", "trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
 		"root": "E  Turn the stone", "page3": "E  Take the page", "lamp": "E  Touch the lamp", "page4": "E  Take the page",
 		"page5": "E  Take the page", "heart": "E  Put your hand on it"}[kind]
 
@@ -525,6 +596,12 @@ func use(object: String) -> bool:
 		if cups != CUPS_SHARED:
 			changed.emit()
 			return false
+	elif object.begins_with("wheel"):
+		for ring: int in WHEELS[object.get_slice(":", 1).to_int()]:
+			rings[ring] = (rings[ring] + 1) % 8
+		if rings != [0, 0, 0]:
+			changed.emit()
+			return false
 	_finish(current())
 	return true
 
@@ -532,8 +609,8 @@ func use(object: String) -> bool:
 ## Where the story points: a world position, or INF when it isn't a place.
 func target() -> Vector3:
 	var step := current()
-	if step.has("build"):
-		var s: Array = Island.PEAK_SITES.elder
+	if step.has("site"):
+		var s: Array = Island.PEAK_SITES[step.site]
 		return Vector3(s[0].x, s[2], s[0].y)
 	if step.has("festival") and not Festival.is_open():
 		return Town.PLAZA
@@ -557,6 +634,9 @@ func target() -> Vector3:
 		"cup", "page5":
 			var s: Array = Island.PEAK_SITES.bamboo
 			return Vector3(s[0].x, s[2], s[0].y)
+		"wheel", "keyhole":
+			var s: Array = Island.PEAK_SITES.gate
+			return Vector3(s[0].x, s[2], s[0].y)
 		"heart":
 			var s: Array = Island.PEAK_SITES.dragon
 			return Vector3(s[0].x + 2.0, s[2], s[0].y + 8.5)
@@ -573,6 +653,8 @@ func goal() -> String:
 		for item in step.need:
 			parts.append("%d/%d %s" % [mini(Factory.totals.get(item, 0), step.need[item]), step.need[item], Factory.ITEMS[item].name])
 		return "%s: %s" % [step.goal, ", ".join(parts)]
+	if step.has("pour"):
+		return "%s: %d/%d given" % [step.goal, poured, step.pour]
 	if step.has("festival") and not Festival.is_open():
 		var day := Festival.next_day()
 		return "%s. It opens %s at %d:00, on the plaza" % [step.goal, "today" if day == Town.day() else "on day %d" % day, int(Festival.OPENS)]
@@ -596,7 +678,7 @@ func pages() -> Array:
 
 
 func to_save() -> Dictionary:
-	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "lamps": lamps.duplicate(), "cups": cups.duplicate(), "told": _told.keys()}
+	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "lamps": lamps.duplicate(), "cups": cups.duplicate(), "rings": rings.duplicate(), "poured": poured, "told": _told.keys()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -613,6 +695,11 @@ func from_save(data: Dictionary) -> void:
 	var burning: Array = data.get("lamps", [])
 	for i in mini(burning.size(), 9):
 		lamps[i] = bool(burning[i])
+	poured = int(data.get("poured", 0))
+	rings.assign(RINGS_AT_FIRST)
+	var moons: Array = data.get("rings", [])
+	for i in mini(moons.size(), 3):
+		rings[i] = posmod(int(moons[i]), 8)
 	roots.assign(ROOTS_AT_FIRST)
 	var turned: Array = data.get("roots", [])
 	for i in mini(turned.size(), roots.size()):

@@ -18,6 +18,7 @@ const CABLE_SECONDS := 70.0
 ## Where the old dragon's head and heart are, for the story.
 static var dragon_head := Transform3D()
 static var dragon_chest := Vector3.ZERO
+static var dragon_body: DragonBody
 var _beacon: Node3D
 var _cabin: Node3D
 var _cable: Array[Vector3] = []
@@ -325,6 +326,11 @@ func _dragon(p: Vector3) -> void:
 		gem.position = at + Vector3(0, prism.size.y * 0.4, 0)
 		gem.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 		add_child(gem)
+	dragon_body = DragonBody.new()
+	dragon_body.spine = spine
+	dragon_body.ground = p.y
+	dragon_body.head = dragon_head
+	add_child(dragon_body)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("c9a6ff")
 	glow.light_energy = 1.5

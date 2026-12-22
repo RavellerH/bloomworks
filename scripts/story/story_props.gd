@@ -22,6 +22,7 @@ var _bloom: Node3D
 var _heart: MeshInstance3D       # the light under the old dragon's ribs
 var _heart_light: OmniLight3D
 var _eyes: Node3D
+var _lids: Array[MeshInstance3D] = []
 var _wakes := 0.0                # 0 asleep, 1 awake
 var _hand: StaticBody3D
 var _faces: Array[Node3D] = []   # one more ring of crystal for every chapter after the first
@@ -53,6 +54,7 @@ func _refresh() -> void:
 		open_face(i, StoryState.has_flag("chapter_%d" % (i + 2)), 0.0)
 	_hand.collision_layer = 2 if Chapter.current().get("object", "") == "heart" else 0
 	wake(StoryState.has_flag("chapter_5"), 0.0)
+	mend(StoryState.has_flag("chapter_7"), 0.0)
 
 
 func _ease(node: Node3D, property: String, value: float, seconds: float) -> void:
@@ -324,6 +326,7 @@ func _dragon_wakes() -> void:
 		# A heavy lid, so she looks at you as someone does who has just been asleep.
 		var lid := _bead(0.52, Frostpeak.BONE, Vector3(0, 0.27, 0) - out * 0.02, Vector3(1.0, 0.62, 1.0))
 		lid.rotation.x = -0.42
+		_lids.append(lid)
 		eye.add_child(lid)
 
 
@@ -339,6 +342,20 @@ func _bead(radius: float, color: Color, at: Vector3, squash := Vector3.ONE, glow
 	bead.position = at
 	bead.scale = squash
 	return bead
+
+
+## Her own body, closing round the bones from tail to nose.
+func mend(on: bool, seconds: float) -> void:
+	for lid in _lids:
+		lid.material_override = Palette.toon(Color("4d5796") if on else Frostpeak.BONE)
+		lid.position.y = 0.40 if on else 0.27
+	for lamp: OmniLight3D in _bloom.find_children("*", "OmniLight3D", true, false) + _faces.map(func(f): return f.get_child(0)):
+		lamp.light_energy = 0.6 if on else 2.2
+	if seconds > 0.0:
+		Frostpeak.dragon_body.fill = 0.0
+		create_tween().tween_property(Frostpeak.dragon_body, "fill", 1.0, seconds)
+	else:
+		Frostpeak.dragon_body.fill = 1.0 if on else 0.0
 
 
 func wake(on: bool, seconds: float) -> void:

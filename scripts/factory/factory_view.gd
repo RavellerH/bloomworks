@@ -325,6 +325,17 @@ static func _procedural_mesh(type: String) -> Node3D:
 			root.add_child(_box(Vector3(0.12, 1.4, 0.04), c, Vector3(0, 1.7, -0.27), true))
 			root.add_child(_spin(_bob(_sphere(0.18, c, Vector3(0, 3.1, 0), true))))
 			root.add_child(_spin(_torus(0.55, 0.04, c, Vector3(0, 0.5, 0), true)))
+		"giving_bowl":
+			root.add_child(_cyl(0.62, 0.78, 0.16, stone, Vector3(0, 0.08, 0)))
+			root.add_child(_cyl(0.3, 0.46, 0.34, stone.lightened(0.12), Vector3(0, 0.33, 0)))
+			root.add_child(_cyl(0.84, 0.36, 0.38, Color("d9d3e6"), Vector3(0, 0.66, 0)))
+			root.add_child(_torus(0.8, 0.07, Color("e8c069"), Vector3(0, 0.86, 0)))
+			root.add_child(_cyl(0.72, 0.72, 0.03, c, Vector3(0, 0.86, 0), true))
+			root.add_child(_spin(_torus(0.4, 0.025, Color("f4fbff"), Vector3(0, 0.885, 0), true)))
+			for i in 8:
+				var a := TAU * i / 8.0
+				root.add_child(_sphere(0.055, Color("fff0c0"), Vector3(cos(a) * 0.64, 0.68, sin(a) * 0.64), true))
+			root.add_child(_bob(_sphere(0.09, Color("c9a6ff"), Vector3(0, 1.2, 0), true)))
 		"broom_post":
 			root.add_child(_cyl(0.6, 0.7, 0.3, stone, Vector3(0, 0.15, 0)))
 			root.add_child(_cyl(0.09, 0.11, 2.2, wood, Vector3(0, 1.4, 0)))
@@ -450,6 +461,8 @@ static func status_line(cell: Vector2i) -> String:
 		return "Waiting for input"
 	if def.has("speed"):
 		return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
+	if def.has("gives"):
+		return "%d potions given back" % int(m.get("given", 0))
 	if def.has("capacity"):
 		var out := "everything" if m.out_filter == Factory.FILTER_ANY else filter_name(m.out_filter).to_lower()
 		return "Holds %d/%d · sends out %s" % [Factory.held(cell), int(def.capacity), out]
@@ -484,6 +497,8 @@ static func recipe_line(cell: Vector2i) -> String:
 		return "E: choose recipe · by-products exit left · " + ("Automatic" if selected == "" else recipe_summary(selected))
 	if def.has("teleport"):
 		return "E: travel to another waystone"
+	if def.has("gives"):
+		return "Takes potions from a ribbon and gives them back to the mountain"
 	if def.has("sorts"):
 		return "E: set filters · Fwd %s · Left %s · Right %s" % [filter_name(m.filters[0]), filter_name(m.filters[1]), filter_name(m.filters[2])]
 	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":

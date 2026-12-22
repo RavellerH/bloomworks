@@ -42,6 +42,7 @@ var _props: StoryProps
 var _forge: ForgeProps
 var _roots: RootProps
 var _beacon: BeaconProps
+var _gate: GateProps
 var _scene: Cutscene
 
 
@@ -176,6 +177,8 @@ func _ready() -> void:
 	_beacon = BeaconProps.new()
 	add_child(_beacon)
 	add_child(ShrineProps.new())
+	_gate = GateProps.new()
+	add_child(_gate)
 	var festival := FestivalView.new()
 	festival.name = "FestivalView"
 	festival.player = player
@@ -219,11 +222,12 @@ func _ready() -> void:
 			return
 		if Chapter.PAGES.has(done):
 			page_panel.open(Chapter.PAGES[done])
-		elif done.begins_with("chapter_"):
+		elif done.begins_with("chapter_") or done == "gate_turned":
 			_play_scene(done)
 		else:
 			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow", "lamps_lit": "Nine lamps burn. The keeper's door swings open",
-				"water_shared": "Four and four. Something settles on the altar"}[done]))
+				"water_shared": "Four and four. Something settles on the altar",
+				"gate_open": "The key turns by itself. Behind the lock, something stops pulling"}[done]))
 	var gifts := GiftPanel.new()
 	gifts.name = "GiftPanel"
 	add_child(gifts)
@@ -243,7 +247,10 @@ func _ready() -> void:
 		if talk_camera.active():
 			await talk_camera.ended
 		await get_tree().create_timer(1.2).timeout
-		_play_scene(done))
+		if done.begins_with("chapter_"):
+			_play_scene(done)
+		else:
+			build.say({"bowl_set": "The bowl begins to hum. It wants to be given something", "poured_back": "The rings are full to the brim. The Gate is waiting"}[done]))
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()
 	caravan_panel.name = "CaravanPanel"
@@ -762,6 +769,74 @@ func _play_scene(id: String) -> void:
 				"text": "Chapter Six  ·  What Isolde Said", "at": 0.0, "act": func():
 					for n: Node3D in folk.values():
 						n.unpose()},
+		])
+	elif id == "gate_turned":
+		var g := _gate.global_position
+		var m := _gate.middle()
+		_gate.turn(false, 0.0)
+		_scene.play([
+			{"from": _gate.yard(Vector3(-2.0, 2.6, 17.0)), "to": _gate.yard(Vector3(-1.4, 2.4, 14.5)), "look": m + Vector3(0, -0.5, 0), "time": 4.5, "fov": 62.0,
+				"text": "Three moons, one above another. Something very large let go of something very small."},
+			{"from": g + Vector3(-9.0, 3.4, 16.0), "to": g + Vector3(-13.0, 6.0, 15.0), "look": m, "time": 9.0, "fov": 58.0,
+				"text": "And the Moon Gate, which had looked at the town for three hundred years, turned its back on it.", "at": 0.4, "act": _gate.turn.bind(true, 8.0)},
+			{"from": g + Vector3(2.0, 3.0, 17.0), "to": g + Vector3(2.0, 4.4, 20.0), "look": m + Vector3(0, 6.0, -20), "time": 5.0, "fov": 60.0,
+				"text": "Now it faced the mountain, like everybody else."},
+		])
+	elif id == "chapter_7":
+		var g := _gate.global_position
+		var m := _gate.middle()
+		var head := Frostpeak.dragon_head
+		var face := head.origin
+		var ahead := head.basis.z.normalized()
+		var aside := ahead.cross(Vector3.UP)
+		var chest := Frostpeak.dragon_chest
+		var tail: Vector3 = Frostpeak.dragon_body.spine[-1]
+		var t := Town.PLAZA
+		var isle: Dictionary = SkyIslands.LIST.sky_west
+		var nest := Vector3(isle.center.x, isle.y, isle.center.y)
+		var mayor: Node3D
+		for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+			if npc.id == "isolde":
+				mayor = npc
+		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 19.4 * 60.0)
+		var stand := g + Vector3(-1.5, 0.05, 3.0)
+		mayor.pose(stand, Vector3(0.1, 0, -1))
+		player.global_position = g + Vector3(1.0, 0.1, 3.4)
+		player._model.rotation.y = PI
+		var lamp := GateProps.lantern()
+		var bones: Skeleton3D = mayor.find_children("*", "Skeleton3D", true, false)[0]
+		add_child(lamp)
+		var hand := bones.find_bone("RightHand")
+		var follow := func(): lamp.global_position = (bones.global_transform * bones.get_bone_global_pose(hand)).origin + Vector3(0, -0.04, 0)
+		get_tree().process_frame.connect(follow)
+		_scene.ended.connect(func():
+			get_tree().process_frame.disconnect(follow)
+			lamp.queue_free(), CONNECT_ONE_SHOT)
+		_gate.flow(false, 0.0)
+		_props.mend(false, 0.0)
+		_scene.play([
+			{"from": g + Vector3(-7.5, 2.4, 12.5), "to": g + Vector3(-6.0, 2.0, 10.5), "look": g + Vector3(0, 3.2, -1), "time": 6.0, "fov": 58.0,
+				"text": "Eleven years ago she had held the lantern while it went to sleep. She held it again now."},
+			{"from": stand + Vector3(1.5, 1.6, -2.4), "to": stand + Vector3(1.1, 1.55, -2.0), "look": stand + Vector3(0, 1.18, 0), "time": 5.5, "fov": 42.0,
+				"text": "“Good evening,” said Isolde Quillfeather. “We've brought some back.”", "at": 0.0, "act": func(): mayor.speaking = true},
+			{"from": g + Vector3(6.5, 3.0, 13.0), "to": g + Vector3(8.5, 4.0, 17.0), "look": m, "look_to": m + Vector3(0, 9, -10), "time": 7.5, "fov": 64.0,
+				"text": "And for the first time since it was built, the Moon Gate did not drink. It poured.", "at": 0.8, "act": func():
+					mayor.speaking = false
+					_gate.flow(true, 9.0, true)},
+			{"from": g + Vector3(-34, 14, 46), "to": g + Vector3(-42, 24, 56), "look": g + Vector3(0, 40, -90), "time": 7.0, "fov": 66.0,
+				"text": "All the way over the forest, and up, and up."},
+			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 5.5, "fov": 52.0,
+				"text": "In Moonwell they had braced themselves for the lamps to go out. Not one of them did."},
+			{"from": tail + Vector3(-6, 9, 17), "to": chest + Vector3(-7, 11, 23), "look": tail.lerp(chest, 0.4), "look_to": chest + Vector3(-5, -1, 0), "time": 10.0, "fov": 56.0,
+				"text": "It reached her tail first. Then the long back, that had carried an island and never once been asked.", "at": 0.3, "act": _props.mend.bind(true, 9.5)},
+			{"from": face + ahead * 11.0 + aside * 6.5 + Vector3(0, 1.4, 0), "to": face + ahead * 9.0 + aside * 5.2 + Vector3(0, 0.9, 0), "look": face + ahead * 0.8 + Vector3(0, 0.7, 0), "time": 7.0, "fov": 44.0,
+				"text": "You could not see through her any more."},
+			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(16, 4.5, 15), "look": nest + Vector3(0, 2, 0), "time": 6.5, "fov": 44.0,
+				"text": "On the smallest of the sky islands, something tapped, twice, from the inside."},
+			{"from": g + Vector3(-22, 9, 34), "to": g + Vector3(-28, 14, 42), "look": g + Vector3(0, 26, -60), "time": 6.0, "fov": 62.0,
+				"text": "Chapter Seven  ·  The Other Way Round", "at": 0.0, "act": func():
+					mayor.unpose()
+					_gate.flow(true, 0.0)},
 		])
 
 

@@ -181,8 +181,8 @@ func _fill_story() -> void:
 			else:
 				_step(Chapter.goal(), false)
 				break
-	if Chapter.current().is_empty() and StoryState.has_flag("chapter_6"):
-		_step("Moonwell knows. The Moon Gate is still asleep", false)
+	if Chapter.current().is_empty() and StoryState.has_flag("chapter_7"):
+		_step("On the smallest of the sky islands, someone is tapping from the inside", false)
 	_spring(_left)
 	if not StoryState.has_flag("journal_found"):
 		_title(_right, "An empty page")

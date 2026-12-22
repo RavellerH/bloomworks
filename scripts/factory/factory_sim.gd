@@ -11,6 +11,7 @@ signal machine_added(cell: Vector2i)
 signal machine_removed(cell: Vector2i)
 signal storage_changed(totals: Dictionary)
 signal machine_painted(cell: Vector2i)
+signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
 
 const CELL := 2.0
 ## Machines sit at any height (ground, foundations, floors). Neighbours hand items across a
@@ -166,6 +167,7 @@ const MACHINES := {
 	"broom_post": {"name": "Broom Post", "category": "logistics", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "capacity": 60, "courier": true, "color": Color("e8c9a0"), "collider": 2.4, "label_y": 2.9},
 	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
+	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": "potion", "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
 	# --- processing ---
 	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
 	"kiln": {"name": "Kiln", "category": "processing", "role": "processor", "cost": {"stone": 10, "wood": 6}, "color": Color("e8a87c"), "collider": 1.5, "label_y": 1.75},
@@ -361,6 +363,21 @@ func put(cell: Vector2i, id: String, count: int) -> int:
 	_store(cell, id, n)
 	add_items(id, -n)
 	return n
+
+
+## Pours up to `count` of a potion from the bag into a Giving Bowl. Returns how many went.
+func give(cell: Vector2i, id: String, count: int) -> int:
+	var n := mini(count, int(totals.get(id, 0)))
+	if n <= 0 or ITEMS[id].kind != MACHINES[machines[cell].type].gives:
+		return 0
+	add_items(id, -n)
+	_pour(cell, n)
+	return n
+
+
+func _pour(cell: Vector2i, n: int) -> void:
+	machines[cell].given = int(machines[cell].get("given", 0)) + n
+	given.emit(cell, n)
 
 
 ## What a chest sends out the side it faces: everything (any), nothing (none) or one item id.
@@ -661,7 +678,7 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 	for key in ["timer", "progress", "h"]:
 		if m.has(key):
 			m[key] = float(m[key])
-	for key in ["route"]:
+	for key in ["route", "given"]:
 		if m.has(key):
 			m[key] = int(m[key])
 	return m
@@ -893,5 +910,8 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 		if room_for(cell, item) < 1:
 			return false
 		_store(cell, item, 1)
+		return true
+	elif def.has("gives") and ITEMS[item].kind == def.gives:
+		_pour(cell, 1)
 		return true
 	return false

@@ -182,7 +182,44 @@ func _ready() -> void:
 	Festival.from_save(fest)
 	_check(Festival.hung == 2 and Festival.wished and not Festival.can_dance("orin") and Festival.best == 13, "the festival survives a save")
 	Chapter.finish_talk("isolde")
-	_check(StoryState.has_flag("chapter_6") and Chapter.current().is_empty(), "chapter six ends")
+	_check(StoryState.has_flag("chapter_6") and Chapter.chapter() == 6, "chapter six ends, seven begins")
+	Chapter.finish_talk("fennick")
+	_check(Chapter.hint("wheel:0") != "" and Chapter.hint("keyhole") == "", "the wheels can be turned, the lock waits")
+	_check(not Chapter.use("wheel:0") and Chapter.rings == [4, 6, 4], "a wheel drags two rings")
+	var gate := Chapter.to_save()
+	for i in 3:
+		Chapter.use("wheel:%d" % i)
+	Chapter.from_save(JSON.parse_string(JSON.stringify(gate)))
+	_check(Chapter.rings == [4, 6, 4], "the rings survive a save")
+	for i: int in [0, 1, 2, 2, 2]:
+		Chapter.use("wheel:%d" % i)
+	_check(StoryState.has_flag("gate_turned") and Chapter.rings == [0, 0, 0], "three moons at the top turn the Gate")
+	Chapter.finish_talk("thessaly")
+	_check(not Chapter.use("keyhole"), "the lock wants its key")
+	Factory.add_items("moon_gate_key", 1)
+	_check(Chapter.use("keyhole") and Factory.totals.get("moon_gate_key", 0) == 0, "the lock takes the key")
+	var by_gate := Factory.world_to_cell(Vector3(Island.PEAK_SITES.gate[0].x - 6.0, 0, Island.PEAK_SITES.gate[0].y + 10.0))
+	Factory.place("giving_bowl", Vector2i(3, 30), 0)
+	await get_tree().process_frame
+	_check(not StoryState.has_flag("bowl_set"), "a bowl far from the Gate doesn't count")
+	Factory.place("giving_bowl", by_gate, 0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(StoryState.has_flag("bowl_set"), "a bowl by the Gate does")
+	_check(Factory.accept(by_gate, "moon_potion", by_gate + Vector2i(1, 0)) and not Factory.accept(by_gate, "wood", by_gate + Vector2i(1, 0)), "the bowl takes potions only")
+	Factory.accept(Vector2i(3, 30), "moon_potion", Vector2i(4, 30))
+	_check(Chapter.poured == 1, "only what is given at the Gate counts")
+	Factory.add_items("sweet_elixir", 70)
+	_check(Factory.give(by_gate, "sweet_elixir", 40) == 40 and Chapter.poured == 41, "a bag can be poured in by hand")
+	var brimming := Chapter.to_save()
+	Chapter.from_save(JSON.parse_string(JSON.stringify(brimming)))
+	_check(Chapter.poured == 41, "what was given survives a save")
+	Factory.give(by_gate, "sweet_elixir", 19)
+	_check(StoryState.has_flag("poured_back") and Chapter.lines_for("isolde").size() == 3, "the Gate is full")
+	Factory.remove(by_gate)
+	Factory.remove(Vector2i(3, 30))
+	Chapter.finish_talk("isolde")
+	_check(StoryState.has_flag("chapter_7") and Chapter.current().is_empty(), "chapter seven ends")
 	Town.minutes = 6.0 * 1440.0 + 12.0 * 60.0
 	await get_tree().process_frame
 	await get_tree().process_frame

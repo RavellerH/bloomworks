@@ -57,7 +57,7 @@ func begin(npc: Node3D) -> void:
 				dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]]))
 				return
 			Chapter.finish_talk(id)
-			if step.done in ["chapter_1", "chapter_6"]:
+			if step.done.begins_with("chapter_"):
 				_after = main._play_scene.bind(step.done))
 	elif Hearts.talk_ready(id) > 0:
 		var at := Hearts.talk_ready(id)

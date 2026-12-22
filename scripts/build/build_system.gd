@@ -237,9 +237,9 @@ static func needs_flat(id: String) -> bool:
 
 static func is_flat(p: Vector3) -> bool:
 	var h := Island.height(p.x, p.z)
-	var clearing: Array = Island.PEAK_SITES.elder
-	if Vector2(p.x, p.z).distance_to(clearing[0]) < clearing[1]:
-		return true
+	for clearing: Array in [Island.PEAK_SITES.elder, Island.PEAK_SITES.gate]:
+		if Vector2(p.x, p.z).distance_to(clearing[0]) < clearing[1]:
+			return true
 	var surface := Island.surface_height(p.x, p.z)
 	if not is_inf(surface):
 		return absf(h - surface) < 0.35 and absf(Island.height(p.x + 0.8, p.z) - h) < 0.35 and absf(Island.height(p.x, p.z + 0.8) - h) < 0.35
@@ -399,6 +399,15 @@ func _carries_machine(key: String) -> bool:
 	return false
 
 
+## The potion there is most of in the bag, for a Giving Bowl, or "".
+func _most_potions(cell: Vector2i) -> String:
+	var most := ""
+	for id: String in Factory.totals:
+		if Factory.ITEMS[id].kind == Factory.MACHINES[Factory.machines[cell].type].gives and int(Factory.totals[id]) > int(Factory.totals.get(most, 0)):
+			most = id
+	return most
+
+
 func _interact() -> void:
 	if aimed_object.begins_with("npc|"):
 		if player == null or aimed_npc.global_position.distance_to(player.global_position) <= GATHER_REACH:
@@ -447,6 +456,13 @@ func _interact() -> void:
 			return
 		if Factory.MACHINES[type].has("teleport"):
 			travel_requested.emit(aimed_cell)
+		elif Factory.MACHINES[type].has("gives"):
+			var potion := _most_potions(aimed_cell)
+			if potion == "":
+				say("You have no potions with you")
+			else:
+				say("You pour in %d %s" % [Factory.give(aimed_cell, potion, 10), Factory.ITEMS[potion].name])
+				cast.emit(aim_point, false)
 		elif Factory.MACHINES[type].has("capacity") and Input.is_key_pressed(KEY_SHIFT):
 			var n := 0
 			for id in Factory.machines[aimed_cell].contents.keys():
@@ -621,6 +637,9 @@ func _aim_hint() -> String:
 		var use := ""
 		if def.has("teleport"):
 			use = "E  Travel   ·   "
+		elif def.has("gives"):
+			var potion := _most_potions(aimed_cell)
+			use = "E  Pour in %d %s   ·   " % [mini(10, Factory.totals[potion]), Factory.ITEMS[potion].name] if potion != "" else "Lead a ribbon of potions here   ·   "
 		elif def.has("capacity"):
 			use = "E  Open   ·   Shift+E  Take all   ·   "
 		elif def.has("sorts"):

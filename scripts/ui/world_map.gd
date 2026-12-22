@@ -12,6 +12,7 @@ const ROSE := Color("e0668f")
 const PLACES := {
 	"Workshop Meadow": Vector2(0, 48),
 	"Moonwell Town": Vector2(0, -62),
+	"Moon Gate": Vector2(92, -26),
 }
 const LEGEND := [["story", "Story"], ["people", "Townsfolk"], ["things", "Resources"], ["travel", "Waystones, brooms"], ["names", "Place names"]]
 

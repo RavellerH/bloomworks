@@ -218,7 +218,7 @@ func next_objective() -> String:
 			continue
 		if is_active(id):
 			return "Objective: %s — bring %s to %s." % [q.title, progress_text(id), npc_name(q.giver)]
-	return "Moonwell knows. The Moon Gate is still asleep."
+	return "The Moon Gate pours the other way. On the smallest sky island, someone is tapping."
 
 
 func to_save() -> Dictionary:
