@@ -553,9 +553,9 @@ func _play_scene(id: String) -> void:
 	if id == "fountain":
 		var f := Town.PLAZA
 		_scene.play([
-			{"from": f + Vector3(7.5, 1.5, 7.0), "to": f + Vector3(5.6, 1.7, 5.6), "look": f + Vector3(0, 1.4, 0), "time": 4.0, "fov": 40.0,
-				"text": "Dry stone, eleven years.", "at": 2.2, "act": _town_view.set_fountain.bind(true, 2.6)},
-			{"from": f + Vector3(2.6, 2.5, 2.4), "to": f + Vector3(1.7, 3.0, 1.9), "look": f + Vector3(0, 2.4, 0), "time": 4.0, "fov": 38.0,
+			{"from": f + Vector3(8.6, 1.7, 8.0), "to": f + Vector3(6.6, 2.0, 6.4), "look": f + Vector3(0, 2.0, 0), "time": 4.6, "fov": 42.0,
+				"text": "Dry stone, eleven years.", "at": 1.9, "act": _town_view.set_fountain.bind(true, 3.0)},
+			{"from": f + Vector3(3.9, 3.0, 3.4), "to": f + Vector3(2.9, 4.3, 3.0), "look": f + Vector3(0, 2.6, 0), "look_to": f + Vector3(0, 3.9, 0), "time": 4.4, "fov": 42.0,
 				"text": "Then a breath, and the water remembers the way."},
 			{"from": f + Vector3(9, 5, 17), "to": f + Vector3(5, 12, 24), "look": f + Vector3(0, 3, -6), "look_to": f + Vector3(0, 12, -60), "time": 5.5, "fov": 50.0,
 				"text": "And somewhere under the mountain, something breathes back."},

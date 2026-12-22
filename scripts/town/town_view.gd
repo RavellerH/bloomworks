@@ -7,9 +7,8 @@ const NPC := preload("res://scripts/town/npc.gd")
 const TOWNSFOLK := preload("res://scripts/town/townsfolk.gd")
 ## Unnamed townsfolk per tier (plaza, Main Street, uptown).
 const CROWD := [6, 3, 2]
-const COBBLE := Color("bcb2c8")
+const COBBLE := Color("c9ab82")
 const MEADOW_LANE := preload("res://scripts/world/meadow_lane.gdshader")
-const WATER := preload("res://scripts/world/water.gdshader")
 const STONE_PAINT := ["cec6da", "a397ba"]
 const MOSS := Color("86b46a")
 const SAKURA := [Color("ffb7d5"), Color("ffc9de"), Color("f7a1c4"), Color("ffd9e8")]
@@ -22,8 +21,7 @@ const TREE_SEED := 11
 const MERGE_CELL := 16.0
 
 var _rocks: Array[ArrayMesh] = []
-var _fountain_water: Array[GeometryInstance3D] = []
-var _fountain_moon: Node3D
+var _fountain: TownFountain
 var _poles: Array[Vector3] = []
 ## Paints per building material: wall, wainscot, floor, roof.
 const STYLE := {
@@ -205,6 +203,8 @@ func _build_sign(id: String, text: String) -> void:
 
 func _build_plaza() -> void:
 	add_child(_paving())
+	for band: Array in [[6.0, 0.34], [8.9, 0.22], [9.5, 0.5]]:
+		_paving_band(band[0], band[1])
 	# Lane from meadow up to the plaza gate.
 	var lane_end: float = Town.PLAZA.z + Town.PLAZA_SIZE / 2.0
 	var lane := MeshInstance3D.new()
@@ -219,17 +219,12 @@ func _build_plaza() -> void:
 	add_child(lane)
 
 	var f := Town.PLAZA
-	var before := get_child_count()
-	_build_fountain(f)
-	for i in range(before, get_child_count()):
-		var part := get_child(i)
-		if part is GPUParticles3D or part is MeshInstance3D and part.material_override is ShaderMaterial and part.material_override.shader == WATER:
-			_fountain_water.append(part)
+	_fountain = TownFountain.new()
+	_fountain.position = f
+	add_child(_fountain)
 	set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	for i in Town.PLAZA_TREES.size():
 		_sakura(f + Town.PLAZA_TREES[i], i)
-	for a in [0.0, PI]:
-		_mound(f + Vector3(cos(a), 0, sin(a)) * 6.8, a)
 	var wobble := [0.35, -0.3, 0.3, -0.35]
 	for i in 4:
 		var a: float = TAU * i / 4.0 + PI / 4.0 + wobble[i]
@@ -261,7 +256,7 @@ func _paving() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.position = Town.PLAZA
-	_skin(mi, "cobble", COBBLE, "a99cbc")
+	_skin(mi, "cobble", COBBLE, "b99a78")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var i := 0
@@ -270,9 +265,19 @@ func _paving() -> MeshInstance3D:
 		var r := Town.plaza_radius(a) + rng.randf_range(0.25, 1.1)
 		var s := rng.randf_range(0.5, 1.0)
 		var stone := _rock(rng.randi(), Vector3(s, 0.2, s * rng.randf_range(0.6, 0.95)), Town.PLAZA + Vector3(cos(a) * r, -0.02, sin(a) * r), rng.randf() * TAU)
-		stone.material_override = Motifs.material("plaster", COBBLE, Color(STONE_PAINT[1]))
+		stone.material_override = Motifs.material("plaster", COBBLE, Color("b99a78"))
 		i += rng.randi_range(2, 5)
 	return mi
+
+
+## A ring of pale slabs let into the paving round the fountain.
+func _paving_band(radius: float, width: float) -> void:
+	var count := int(radius * 5.0)
+	for i in count:
+		var a := TAU * (i + 0.5) / count
+		var slab := Palette.box(Vector3(TAU * radius / count - 0.05, 0.04, width), Color("d9bd92") if i % 7 else Color("bf9c70"), Town.PLAZA + Vector3(cos(a) * radius, 0.065, sin(a) * radius))
+		slab.rotation.y = PI / 2.0 - a
+		add_child(slab)
 
 
 ## A lumpy boulder: a noisy sphere, shared between a few variants.
@@ -308,197 +313,8 @@ func _rock(variant: int, size: Vector3, p: Vector3, yaw := 0.0, mossy := false) 
 	return mi
 
 
-## A surface of revolution with a rough, hand-cut edge: profile points are (radius, height).
-func _lathe(profile: PackedVector2Array, segments: int, rough: float, p: Vector3) -> MeshInstance3D:
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.9
-	noise.seed = int(p.y * 10.0)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ring := func(j: int, k: int) -> Vector3:
-		var a := TAU * (j % segments) / segments
-		var dir := Vector3(cos(a), 0, sin(a))
-		var r := profile[k].x
-		if r > 0.01:
-			r += noise.get_noise_3dv(dir * 3.0 + Vector3(0, profile[k].y * 4.0, 0)) * rough
-		return dir * r + Vector3(0, profile[k].y, 0)
-	for j in segments:
-		for k in profile.size() - 1:
-			var a: Vector3 = ring.call(j, k)
-			var b: Vector3 = ring.call(j + 1, k)
-			var c: Vector3 = ring.call(j, k + 1)
-			var d: Vector3 = ring.call(j + 1, k + 1)
-			for v in [a, b, d, a, d, c]:
-				st.add_vertex(v)
-	st.index()
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.position = p
-	mi.material_override = Motifs.material("plaster", Color(STONE_PAINT[0]), Color(STONE_PAINT[1]))
-	add_child(mi)
-	return mi
-
-
-func _water(radius: float, p: Vector3, fall := false, height := 0.0, bottom := 0.0) -> void:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius
-	cm.bottom_radius = bottom if fall else radius
-	cm.height = height if fall else 0.02
-	cm.radial_segments = 32
-	cm.rings = 1
-	cm.cap_top = not fall
-	cm.cap_bottom = false
-	mi.mesh = cm
-	var mat := ShaderMaterial.new()
-	mat.shader = WATER
-	mat.set_shader_parameter("fall", 1.0 if fall else 0.0)
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = p
-	add_child(mi)
-
-
-func _spray(p: Vector3, amount: int, ring: float, speed: float, spread: float) -> void:
-	var parts := GPUParticles3D.new()
-	parts.amount = amount
-	parts.lifetime = 0.8
-	var pm := ParticleProcessMaterial.new()
-	if ring > 0.0:
-		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-		pm.emission_ring_axis = Vector3.UP
-		pm.emission_ring_radius = ring
-		pm.emission_ring_inner_radius = ring - 0.15
-		pm.emission_ring_height = 0.05
-	pm.direction = Vector3.UP
-	pm.spread = spread
-	pm.initial_velocity_min = speed * 0.6
-	pm.initial_velocity_max = speed
-	pm.gravity = Vector3(0, -9.8, 0)
-	pm.scale_min = 0.035
-	pm.scale_max = 0.075
-	parts.process_material = pm
-	var drop := SphereMesh.new()
-	drop.radial_segments = 6
-	drop.rings = 3
-	drop.material = Palette.toon(Color("eaf9ff"), 0.85)
-	parts.draw_pass_1 = drop
-	parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parts.position = p
-	add_child(parts)
-
-
-## A natural stone fountain: a rough-hewn basin ringed with boulders and lily pads, a stack of
-## rocks carrying a small bowl that spills a curtain of water, and the moon orb on top.
-func _build_fountain(f: Vector3) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 21
-	_lathe(PackedVector2Array([Vector2(2.7, 0.0), Vector2(3.1, 0.06), Vector2(3.22, 0.4), Vector2(3.08, 0.62), Vector2(2.75, 0.66), Vector2(2.5, 0.5), Vector2(2.35, 0.24), Vector2(1.2, 0.18), Vector2(0.0, 0.18)]), 30, 0.14, f)
-	_water(2.55, f + Vector3(0, 0.5, 0))
-	var count := 12
-	for i in count:
-		var a := TAU * i / count + rng.randf_range(-0.12, 0.12)
-		var s := rng.randf_range(0.38, 0.66)
-		_rock(i, Vector3(s * 1.2, s * 0.8, s), f + Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.85, 3.1) + Vector3(0, 0.6, 0), rng.randf() * TAU, i % 4 == 1)
-	for i in 4:
-		var a := rng.randf() * TAU
-		var p := f + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.65, 2.25) + Vector3(0, 0.52, 0)
-		add_child(Palette.cyl(0.24, 0.24, 0.015, Color("7fcf6a"), p))
-		if i % 2 == 0:
-			add_child(_sphere(0.08, SAKURA[i % SAKURA.size()], p + Vector3(0.06, 0.05, 0)))
-	_rock(0, Vector3(1.5, 1.0, 1.35), f + Vector3(0, 0.55, 0), 0.4)
-	_rock(1, Vector3(1.05, 0.8, 1.0), f + Vector3(0.08, 1.15, -0.05), 1.3, true)
-	_rock(2, Vector3(0.75, 0.6, 0.75), f + Vector3(-0.05, 1.55, 0.04), 2.2)
-	_lathe(PackedVector2Array([Vector2(0.3, 0.0), Vector2(0.85, 0.12), Vector2(1.08, 0.32), Vector2(1.02, 0.42), Vector2(0.86, 0.38), Vector2(0.7, 0.24), Vector2(0.0, 0.24)]), 22, 0.07, f + Vector3(0, 1.78, 0))
-	_water(0.9, f + Vector3(0, 2.13, 0))
-	_water(1.02, f + Vector3(0, 1.33, 0), true, 1.62, 1.38)
-	_rock(3, Vector3(0.45, 0.4, 0.45), f + Vector3(0, 2.22, 0), 0.7)
-	_fountain_moon = Node3D.new()
-	_fountain_moon.position = f + Vector3(0, 2.62, 0)
-	_fountain_moon.set_meta("y", _fountain_moon.position.y)
-	add_child(_fountain_moon)
-	var orb := _sphere(0.22, Color("c9b6ff"), Vector3.ZERO)
-	orb.name = "Orb"
-	_fountain_moon.add_child(orb)
-	var glow := OmniLight3D.new()
-	glow.name = "Light"
-	glow.light_color = Color("c9b6ff")
-	glow.light_energy = 0.7
-	glow.omni_range = 9.0
-	_fountain_moon.add_child(glow)
-	_spray(f + Vector3(0, 0.53, 0), 56, 1.4, 1.4, 30.0)
-	_spray(f + Vector3(0, 2.4, 0), 24, 0.0, 2.2, 10.0)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = Town.FOUNTAIN_RADIUS + 0.4
-	cyl.height = 1.0
-	shape.shape = cyl
-	body.position = f + Vector3(0, 0.5, 0)
-	body.add_child(shape)
-	add_child(body)
-
-
-## The fountain stands dry and its moon dark until the town project wakes it; over some seconds the
-## basins fill, the curtain falls and the moon lights up.
 func set_fountain(on: bool, seconds: float) -> void:
-	for i in _fountain_water.size():
-		var part := _fountain_water[i]
-		part.visible = on
-		if part is GPUParticles3D:
-			part.emitting = on
-		elif on and seconds > 0.0:
-			var to := part.position.y
-			part.position.y = to - 0.35
-			part.transparency = 1.0
-			var tween := create_tween().set_parallel()
-			tween.tween_property(part, "position:y", to, seconds)
-			tween.tween_property(part, "transparency", 0.0, seconds * 0.6)
-	var glow: OmniLight3D = _fountain_moon.get_node("Light")
-	glow.visible = on
-	var orb: MeshInstance3D = _fountain_moon.get_node("Orb")
-	orb.material_override = Palette.toon(Color("c9b6ff") if on else Color("8a84a0"), 1.0, on)
-	if on and seconds > 0.0:
-		glow.light_energy = 0.0
-		var flare := create_tween()
-		flare.tween_property(glow, "light_energy", 1.8, seconds)
-		flare.tween_property(glow, "light_energy", 0.7, seconds)
-
-
-## A low grassy flower mound inside the plaza, edged with stones, curving round the fountain.
-func _mound(p: Vector3, a: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(p.x) + 77
-	var yaw := atan2(cos(a), -sin(a))
-	var grass := _rock(1, Vector3(1.7, 0.5, 4.2), p + Vector3(0, 0.02, 0), yaw + PI / 2.0)
-	grass.material_override = Palette.toon(Color("9fd07c"))
-	var basis := Basis(Vector3.UP, yaw + PI / 2.0)
-	for i in 9:
-		var t := (i / 8.0 - 0.5) * 3.8
-		for side in [-0.88, 0.88]:
-			if rng.randf() < 0.35:
-				continue
-			var s := rng.randf_range(0.3, 0.48)
-			_rock(rng.randi(), Vector3(s, s * 0.55, s), p + basis * Vector3(side * sqrt(maxf(0.0, 1.0 - (t / 2.2) * (t / 2.2))) + rng.randf_range(-0.05, 0.05), 0.04, t), rng.randf() * TAU)
-	var colors := [Color("ff9cc6"), Color("fff4c2"), Color("c9b6ff"), Color("ffffff")]
-	for i in 22:
-		var t := rng.randf_range(-1.6, 1.6)
-		var w := rng.randf_range(-0.55, 0.55) * sqrt(maxf(0.0, 1.0 - (t / 2.0) * (t / 2.0)))
-		var q := p + basis * Vector3(w, 0.22 - absf(w) * 0.2, t)
-		add_child(Palette.cyl(0.012, 0.012, 0.26, Color("6fb85a"), q + Vector3(0, 0.08, 0)))
-		add_child(_sphere(rng.randf_range(0.07, 0.11), colors[i % colors.size()], q + Vector3(0, 0.22, 0)))
-	_prop("plant", p + basis * Vector3(0, 0.12, 0.2), rng.randf() * TAU, false)
-	var body := StaticBody3D.new()
-	body.set_meta("piece_key", "town")
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(1.5, 0.5, 3.6)
-	shape.shape = box
-	body.position = p + Vector3(0, 0.15, 0)
-	body.rotation.y = yaw + PI / 2.0
-	body.add_child(shape)
-	add_child(body)
+	_fountain.wake(on, seconds)
 
 
 ## A cherry tree: leaning trunk, a few limbs and a cloud of blossom, with fallen petals below.
@@ -979,7 +795,7 @@ func _build_crowd() -> void:
 	var f := Town.PLAZA
 	var blocked: Array[Vector3] = [f + Vector3(-10.5, 0, 10.5), f + Vector3(10.5, 0, -10.5)]
 	blocked.append_array(Town.STALLS)
-	for ring in [[4.2, 8], [10.5, 12]]:
+	for ring in [[5.0, 8], [10.5, 12]]:
 		for i in ring[1]:
 			var a: float = TAU * i / ring[1] + ring[0]
 			var p: Vector3 = f + Vector3(cos(a), 0, sin(a)) * ring[0]

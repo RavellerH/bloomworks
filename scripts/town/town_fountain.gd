@@ -1,0 +1,354 @@
+class_name TownFountain
+extends Node3D
+## The plaza fountain: round steps, a ring garden behind a low wall, an eight-sided basin of
+## sandstone blocks, four little stone witches pouring water, and a rune tower that holds up the
+## moon crystal in a cage of gold. It stands dry and dark until wake().
+
+const SAND := Color("c99f74")
+const TRIM := Color("dcbf94")
+const SHADE := Color("9c7450")
+const GOLD := Color("e8b84a")
+const STATUE := Color("b9aeb0")
+const RUNE := Color("5f9cff")
+const CRYSTAL := Color("8566ff")
+const FLOWERS := [Color("ff9cc6"), Color("fffaf0"), Color("c9b6ff"), Color("ffd56b"), Color("ff8a65")]
+const WATER := preload("res://scripts/world/water.gdshader")
+
+const BASIN := 2.6
+const WATER_Y := 0.82
+const CRYSTAL_Y := 4.0
+
+var _live: Node3D
+var _surface: MeshInstance3D
+var _jets: Array[GPUParticles3D] = []
+var _runes: Array[MeshInstance3D] = []
+var _crystal: Node3D
+var _gems: Array[MeshInstance3D] = []
+var _light: OmniLight3D
+var _pool_light: OmniLight3D
+var _awake := false
+
+
+func _ready() -> void:
+	_steps_and_garden()
+	_basin()
+	_tower()
+	_live = Node3D.new()
+	_live.set_meta("y", 0.0)  # keeps its own meshes when the town is merged
+	add_child(_live)
+	_water()
+	for i in 4:
+		_witch(PI / 4.0 + PI / 2.0 * i)
+	_moon_crystal()
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 3.65
+	cyl.height = 1.2
+	shape.shape = cyl
+	body.position.y = 0.6
+	body.add_child(shape)
+	add_child(body)
+
+
+func _process(_delta: float) -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	if _awake:
+		_crystal.rotation.y = t * 0.5
+		_crystal.position.y = CRYSTAL_Y + sin(t * 1.2) * 0.07
+		var h := Town.hour()
+		var dark := 1.0 - smoothstep(5.5, 7.5, h) * (1.0 - smoothstep(17.0, 19.0, h))
+		_light.light_energy = lerpf(0.8, 4.0, dark) * (0.94 + 0.06 * sin(t * 1.7))
+		_pool_light.light_energy = lerpf(0.4, 1.8, dark)
+
+
+## Wakes or stills the fountain, at once or over some seconds: the basin fills, the witches pour,
+## the runes light from the bottom up and the crystal rises.
+func wake(on: bool, seconds: float) -> void:
+	_awake = false
+	for jet in _jets:
+		jet.emitting = on
+		jet.visible = on
+	_surface.visible = on
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for i in _runes.size():
+		var lit := func() -> void: _runes[i].material_override = Palette.toon(RUNE if on else SHADE, 1.0, on)
+		if seconds > 0.0 and on:
+			tween.tween_callback(lit).set_delay(seconds * (0.2 + 0.12 * (i % 5)))
+		else:
+			lit.call()
+	var gem := Palette.toon(CRYSTAL if on else Color("8f8aa6"), 1.0, on)
+	for g in _gems:
+		g.material_override = gem
+	_light.visible = on
+	_pool_light.visible = on
+	if on and seconds > 0.0:
+		_surface.position.y = WATER_Y - 0.6
+		tween.tween_property(_surface, "position:y", WATER_Y, seconds)
+		_crystal.position.y = CRYSTAL_Y - 0.55
+		tween.tween_property(_crystal, "position:y", CRYSTAL_Y, seconds)
+		_light.light_energy = 0.0
+		tween.tween_property(_light, "light_energy", 0.8, seconds)
+		tween.chain().tween_callback(func(): _awake = true)
+	else:
+		_surface.position.y = WATER_Y
+		_crystal.position.y = CRYSTAL_Y if on else CRYSTAL_Y - 0.55
+		_light.light_energy = 0.8
+		_awake = on
+		tween.tween_interval(0.01)
+
+
+func _disc(radius: float, height: float, y: float, color: Color, motif := "", sides := 48, top := -1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = radius
+	cm.top_radius = top if top >= 0.0 else radius
+	cm.height = height
+	cm.radial_segments = sides
+	cm.rings = 0
+	mi.mesh = cm
+	mi.position.y = y + height / 2.0
+	if sides == 8:
+		mi.rotation.y = PI / 8.0
+	mi.material_override = Motifs.material(motif, color, Color("f4e6dc")) if motif != "" else Palette.toon(color)
+	add_child(mi)
+	return mi
+
+
+## A box standing at an angle round the centre, its +Z facing out.
+func _around(a: float, r: float, size: Vector3, y: float, color: Color, motif := "") -> MeshInstance3D:
+	var mi := Palette.box(size, color, Vector3(cos(a) * r, y, sin(a) * r))
+	mi.rotation.y = PI / 2.0 - a
+	if motif != "":
+		mi.material_override = Motifs.material(motif, color, Color("f4e6dc"))
+	add_child(mi)
+	return mi
+
+
+func _ball(r: float, color: Color, at: Vector3, squash := Vector3.ONE, parent: Node3D = self) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 14 if r > 0.1 else 8
+	sm.rings = 7 if r > 0.1 else 4
+	mi.mesh = sm
+	mi.material_override = Palette.toon(color)
+	mi.position = at
+	mi.scale = squash
+	parent.add_child(mi)
+	return mi
+
+
+func _steps_and_garden() -> void:
+	_disc(4.45, 0.1, 0.05, TRIM)
+	_disc(4.05, 0.12, 0.12, SAND, "plaster")
+	# The garden wall: short curved lengths between eight posts, open soil and planting inside.
+	_disc(3.45, 0.24, 0.2, Color("6b4f3f"))
+	_disc(3.4, 0.05, 0.42, Color("6fa04a"))
+	for i in 40:
+		var a := TAU * (i + 0.5) / 40.0
+		_around(a, 3.55, Vector3(0.58, 0.36, 0.26), 0.4, SAND, "brick")
+		_around(a, 3.55, Vector3(0.6, 0.07, 0.34), 0.61, TRIM)
+	for i in 8:
+		var a := TAU * i / 8.0 + PI / 8.0
+		_around(a, 3.55, Vector3(0.44, 0.6, 0.44), 0.5, SAND, "plaster")
+		_around(a, 3.55, Vector3(0.52, 0.08, 0.52), 0.83, TRIM)
+		_ball(0.15, TRIM, Vector3(cos(a) * 3.55, 0.98, sin(a) * 3.55))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for i in 46:
+		var a := TAU * i / 46.0 + rng.randf_range(-0.05, 0.05)
+		var r := rng.randf_range(2.85, 3.25)
+		var s := rng.randf_range(0.13, 0.24)
+		_ball(s, Color("5f9a3a").lightened(rng.randf_range(0.0, 0.18)), Vector3(cos(a) * r, 0.5, sin(a) * r), Vector3(1.0, 0.75, 1.0))
+		for k in 2:
+			var b := a + rng.randf_range(-0.06, 0.06)
+			var q := r + rng.randf_range(-0.12, 0.12)
+			_ball(rng.randf_range(0.05, 0.08), FLOWERS[rng.randi() % FLOWERS.size()], Vector3(cos(b) * q, 0.5 + s * 0.75, sin(b) * q))
+
+
+func _basin() -> void:
+	var apothem := BASIN * cos(PI / 8.0)
+	var side := 2.0 * BASIN * sin(PI / 8.0)
+	_disc(BASIN + 0.12, 0.2, 0.32, SHADE, "plaster", 8)
+	for i in 8:
+		var a := TAU * i / 8.0
+		_around(a, apothem - 0.16, Vector3(side - 0.12, 0.72, 0.32), 0.68, SAND, "brick")
+		_around(a, apothem - 0.16, Vector3(side - 0.02, 0.12, 0.46), 1.08, TRIM)
+		_around(a, apothem + 0.015, Vector3(0.62, 0.34, 0.03), 0.7, TRIM)
+		var moon := Palette.cyl(0.11, 0.11, 0.03, SHADE, Vector3(cos(a) * (apothem + 0.035), 0.7, sin(a) * (apothem + 0.035)))
+		moon.basis = Basis(Vector3.UP, PI / 2.0 - a) * Basis(Vector3.RIGHT, PI / 2.0)
+		add_child(moon)
+		var corner := a + PI / 8.0
+		_around(corner, BASIN - 0.1, Vector3(0.4, 0.95, 0.4), 0.75, SAND.lightened(0.06), "plaster")
+		_around(corner, BASIN - 0.1, Vector3(0.5, 0.1, 0.5), 1.26, TRIM)
+	_disc(BASIN - 0.3, 0.02, 0.4, Color("6f9fc0"), "", 8)
+
+
+## The tapering rune tower in the middle, buttressed on its corners.
+func _tower() -> void:
+	_disc(1.0, 0.55, 0.4, SAND, "brick", 8, 0.92)
+	_disc(1.06, 0.1, 0.95, TRIM, "", 8)
+	_disc(0.74, 1.75, 1.05, SAND, "brick", 8, 0.56)
+	_disc(0.78, 0.12, 2.76, TRIM, "", 8, 0.84)
+	_disc(0.7, 0.16, 2.88, SAND, "plaster", 8, 0.62)
+	_disc(0.5, 0.1, 3.04, GOLD, "", 8, 0.42)
+	for i in 4:
+		var a := PI / 2.0 * i + PI / 4.0
+		var rib := _around(a, 0.74, Vector3(0.2, 1.9, 0.24), 1.86, TRIM, "plaster")
+		rib.rotate_object_local(Vector3.RIGHT, -0.1)
+		_ball(0.12, GOLD, Vector3(cos(a) * 0.8, 3.0, sin(a) * 0.8))
+		# A cage of gold ribs round the crystal.
+		var last := Vector3.INF
+		for k in 13:
+			var t := k / 12.0
+			var out := 0.44 + sin(t * PI) * 0.34 - t * 0.44
+			var p := Vector3(cos(a) * out, 3.05 + t * 2.1, sin(a) * out)
+			if last != Vector3.INF:
+				var bar := Palette.cyl(0.028, 0.028, last.distance_to(p) + 0.02, GOLD, (last + p) / 2.0)
+				bar.quaternion = Quaternion(Vector3.UP, (p - last).normalized())
+				add_child(bar)
+			last = p
+	_ball(0.09, GOLD, Vector3(0, 5.18, 0))
+	add_child(Palette.cyl(0.0, 0.05, 0.34, GOLD, Vector3(0, 5.4, 0)))
+
+
+func _water() -> void:
+	_surface = MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = BASIN - 0.22
+	cm.bottom_radius = BASIN - 0.22
+	cm.height = 0.02
+	cm.radial_segments = 8
+	cm.rings = 0
+	_surface.mesh = cm
+	_surface.rotation.y = PI / 8.0
+	var mat := ShaderMaterial.new()
+	mat.shader = WATER
+	mat.set_shader_parameter("shallow", Color("7fd8ff"))
+	mat.set_shader_parameter("deep", Color("3f8fe0"))
+	_surface.material_override = mat
+	_surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_live.add_child(_surface)
+	_pool_light = OmniLight3D.new()
+	_pool_light.light_color = Color("7fb8ff")
+	_pool_light.light_energy = 0.7
+	_pool_light.omni_range = 3.4
+	_pool_light.position.y = 1.5
+	_live.add_child(_pool_light)
+
+
+## A little stone witch on a plinth in the water, tipping a jar toward the rim.
+func _witch(a: float) -> void:
+	var w := Node3D.new()
+	w.position = Vector3(cos(a) * 1.5, 0.5, sin(a) * 1.5)
+	w.rotation.y = PI / 2.0 - a
+	add_child(w)
+	var plinth := Palette.cyl(0.24, 0.3, 0.62, SAND, Vector3(0, 0.28, 0))
+	plinth.material_override = Motifs.material("plaster", SAND, Color("f4e6dc"))
+	w.add_child(plinth)
+	w.add_child(Palette.cyl(0.3, 0.3, 0.07, TRIM, Vector3(0, 0.62, 0)))
+	w.add_child(Palette.cyl(0.1, 0.25, 0.62, STATUE, Vector3(0, 0.96, 0)))
+	w.add_child(Palette.cyl(0.13, 0.13, 0.05, STATUE.darkened(0.12), Vector3(0, 1.1, 0)))
+	_ball(0.13, STATUE, Vector3(0, 1.38, 0), Vector3.ONE, w)
+	w.add_child(Palette.cyl(0.27, 0.27, 0.03, STATUE.darkened(0.08), Vector3(0, 1.47, 0)))
+	var hat := Palette.cyl(0.0, 0.14, 0.36, STATUE.darkened(0.08), Vector3(0, 1.65, -0.02))
+	hat.rotation.x = -0.14
+	w.add_child(hat)
+	for side: float in [-1.0, 1.0]:
+		var arm := Palette.cyl(0.04, 0.05, 0.36, STATUE, Vector3(side * 0.12, 1.18, 0.15))
+		arm.rotation = Vector3(1.25, 0, side * -0.25)
+		w.add_child(arm)
+	var jar := Palette.cyl(0.1, 0.07, 0.24, STATUE.darkened(0.15), Vector3(0, 1.17, 0.34))
+	jar.rotation.x = 1.15
+	w.add_child(jar)
+	_jets.append(_stream(w.transform * Vector3(0, 1.14, 0.47), Vector3(cos(a), 0.5, sin(a))))
+
+
+## A pouring arc of water: many small drops along one path.
+func _stream(at: Vector3, toward: Vector3) -> GPUParticles3D:
+	var parts := GPUParticles3D.new()
+	parts.amount = 70
+	parts.lifetime = 0.36
+	parts.preprocess = 0.5
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = toward
+	pm.spread = 3.5
+	pm.initial_velocity_min = 0.36
+	pm.initial_velocity_max = 0.48
+	pm.gravity = Vector3(0, -9.8, 0)
+	pm.scale_min = 0.04
+	pm.scale_max = 0.075
+	parts.process_material = pm
+	var drop := SphereMesh.new()
+	drop.radius = 0.5
+	drop.height = 1.6
+	drop.radial_segments = 6
+	drop.rings = 3
+	drop.material = Palette.toon(Color("d8f3ff"), 0.85)
+	parts.draw_pass_1 = drop
+	parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parts.position = at
+	_live.add_child(parts)
+	return parts
+
+
+func _moon_crystal() -> void:
+	# Rune windows on the four faces: a pointed arch of light with a sign in it.
+	for i in 4:
+		var a := PI / 2.0 * i
+		for part: Array in [[Vector3(0.24, 0.62, 0.04), 0.0, 1.62], [Vector3(0.17, 0.17, 0.04), PI / 4.0, 1.93]]:
+			var pane := Palette.box(part[0], RUNE, Vector3.ZERO)
+			pane.basis = Basis(Vector3.UP, PI / 2.0 - a) * Basis(Vector3.RIGHT, -0.1) * Basis(Vector3.BACK, part[1])
+			pane.position = Vector3(cos(a), 0, sin(a)) * (0.655 - (part[2] - 1.62) * 0.1) + Vector3(0, part[2], 0)
+			_live.add_child(pane)
+			_runes.append(pane)
+		var mark := Palette.box(Vector3(0.05, 0.3, 0.02), TRIM, Vector3.ZERO)
+		mark.basis = Basis(Vector3.UP, PI / 2.0 - a) * Basis(Vector3.RIGHT, -0.1)
+		mark.position = Vector3(cos(a), 0, sin(a)) * 0.685 + Vector3(0, 1.66, 0)
+		_live.add_child(mark)
+	_crystal = Node3D.new()
+	_crystal.position.y = CRYSTAL_Y
+	_live.add_child(_crystal)
+	for half: Array in [[0.0, 0.5, 1.05, 0.525], [0.5, 0.0, 0.62, -0.31]]:
+		var gem := Palette.cyl(half[0], half[1], half[2], CRYSTAL, Vector3(0, half[3], 0))
+		(gem.mesh as CylinderMesh).radial_segments = 6
+		_crystal.add_child(gem)
+		_gems.append(gem)
+	_light = OmniLight3D.new()
+	_light.light_color = Color("b9a8ff")
+	_light.omni_range = 12.0
+	_light.position.y = CRYSTAL_Y
+	_live.add_child(_light)
+	# Motes of light rising off the crystal.
+	var motes := GPUParticles3D.new()
+	motes.amount = 26
+	motes.lifetime = 3.2
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.35
+	pm.direction = Vector3.UP
+	pm.spread = 14.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 0.8
+	pm.gravity = Vector3(0.05, 0.1, 0)
+	pm.scale_min = 0.03
+	pm.scale_max = 0.07
+	var fade := Curve.new()
+	fade.add_point(Vector2(0, 0.2))
+	fade.add_point(Vector2(0.3, 1.0))
+	fade.add_point(Vector2(1, 0))
+	var fade_tex := CurveTexture.new()
+	fade_tex.curve = fade
+	pm.scale_curve = fade_tex
+	motes.process_material = pm
+	var mote := SphereMesh.new()
+	mote.radial_segments = 6
+	mote.rings = 3
+	mote.material = Palette.toon(Color("d8ccff"), 1.0, true)
+	motes.draw_pass_1 = mote
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.position.y = CRYSTAL_Y + 0.6
+	_live.add_child(motes)
+	_jets.append(motes)

@@ -15,7 +15,7 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
 3. ✅ Citadel penyihir di puncak (Uptown): aula batu, menara runcing atap biru, kristal bercahaya di
    ujungnya. Observatorium jadi kubah kaca dengan teleskop.
 4. ✅ Tangga besar lurus antar tier (seperti concept), dinding penahan tinggi bertanaman.
-5. ⬜ Air mancur plaza dengan kristal bercahaya di tengah.
+5. ✅ Air mancur plaza dengan kristal bercahaya di tengah (`town_fountain.gd`), plaza batu hangat bergaris lingkar.
 6. ⬜ Sungai kecil di luar tembok barat daya: air terjun kecil, rumah kincir air, jembatan batu
    lengkung di jalan masuk.
 7. ⬜ Kincir angin di barat laut, ladang sayur berpagar + orang-orangan sawah dekat gerbang.
