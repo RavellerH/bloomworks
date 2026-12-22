@@ -62,7 +62,7 @@ func _ready() -> void:
 
 	_model = Node3D.new()
 	add_child(_model)
-	var body: Node3D = load("res://assets/characters/npcs/%s.vrm" % data.body).instantiate()
+	var body: Node3D = Baked.body(data.body).instantiate()
 	body.rotation.y = PI  # VRM faces +Z; our forward is -Z
 	_model.add_child(body)
 	_springs = body.find_children("*", "VRMSecondary", true, false)

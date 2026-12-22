@@ -110,8 +110,14 @@ func _ready() -> void:
 		var copy: ShaderMaterial = mat.duplicate()
 		copy.shader = still[mat.shader]
 		mat.set_meta("still", copy)
-	for cx in range(-REACH, REACH):
+	var kept: Array = Baked.part("plants") if Baked.part("plants") != null else []
+	for one: Array in kept:
+		_plant(one[0], one[1], materials[one[0]])
+		_chunks.get_or_add(one[2], []).append(get_child(-1))
+	var record := []
+	for cx in range(-REACH, REACH if kept.is_empty() else -REACH):
 		for cz in range(-REACH, REACH):
+			Palette.breathe()
 			var placed := _scatter(cx, cz)
 			for kind in placed:
 				if placed[kind].is_empty():
@@ -123,8 +129,11 @@ func _ready() -> void:
 					var key := Vector2i(floori((o.x / CHUNK - cx) * cut), floori((o.z / CHUNK - cz) * cut)).clampi(0, cut - 1)
 					parts.get_or_add(key, []).append(item)
 				for key in parts:
-					_batch(kind, parts[key], materials[kind], Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK))
+					_batch(kind, parts[key], materials[kind])
+					if Baked.recording:
+						record.append([kind, _buffer(parts[key]), Vector2i(cx, cz)])
 					_chunks.get_or_add(Vector2i(cx, cz), []).append(get_child(-1))
+	Baked.keep("plants", record)
 	_sky_flora(materials)
 	Structures.piece_added.connect(func(key: String): _clear(_footprint(key), true))
 	Structures.piece_removed.connect(_on_piece_removed)
@@ -191,7 +200,7 @@ func _sky_flora(materials: Dictionary) -> void:
 		for kind in out:
 			if out[kind].is_empty():
 				continue
-			_batch(kind, out[kind], materials[kind], Vector3(c.x, isle.y, c.y))
+			_batch(kind, out[kind], materials[kind])
 			_chunks.get_or_add(Vector2i(floori(c.x / CHUNK), floori(c.y / CHUNK)), []).append(get_child(-1))
 
 
@@ -411,16 +420,29 @@ func _ground(p: Vector2, max_slope: float, barren_ok := false) -> float:
 	return y
 
 
-func _batch(kind: String, items: Array, mat: ShaderMaterial, centre: Vector3) -> void:
+## Plants as a MultiMesh keeps them: three rows of the transform, then the tint.
+func _buffer(items: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for item: Array in items:
+		var b: Basis = item[0].basis
+		var o: Vector3 = item[0].origin
+		var c: Color = item[1]
+		out.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, c.r, c.g, c.b, c.a])
+	return out
+
+
+func _batch(kind: String, items: Array, mat: ShaderMaterial) -> void:
+	_plant(kind, _buffer(items), mat)
+
+
+func _plant(kind: String, buffer: PackedFloat32Array, mat: ShaderMaterial) -> void:
 	var k: Array = KINDS[kind]
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = _meshes[kind]
-	mm.instance_count = items.size()
-	for i in items.size():
-		mm.set_instance_transform(i, items[i][0])
-		mm.set_instance_custom_data(i, items[i][1])
+	mm.instance_count = buffer.size() / 16
+	mm.buffer = buffer
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = kind.capitalize()
 	mmi.set_meta("kind", kind)

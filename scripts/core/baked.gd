@@ -1,0 +1,38 @@
+class_name Baked
+extends RefCounted
+## Things the world works out the same way every time it is built (the town's joined meshes, where
+## every plant stands, the painted patterns), worked out once by tools/bake_world.gd and read back
+## by the released game so it starts sooner. The editor always works them out afresh, so a bake can
+## never go stale while the game is being made; set BLOOM_BAKED=1 to try one there.
+
+const PATH := "res://assets/baked/world.res"
+const BODIES := "res://assets/baked/bodies/"
+
+static var recording := false
+static var made := {}
+static var _parts := {}
+static var _looked := false
+
+
+static func _wanted() -> bool:
+	return not recording and (not OS.has_feature("editor") or OS.get_environment("BLOOM_BAKED") == "1") and ResourceLoader.exists(PATH)
+
+
+## What was baked under this name, or null.
+static func part(id: String) -> Variant:
+	if not _looked:
+		_looked = true
+		if _wanted():
+			_parts = load(PATH).get_meta("parts")
+	return _parts.get(id)
+
+
+## A townsperson's model, with its pictures compressed in the released game.
+static func body(who: String) -> PackedScene:
+	var small := BODIES + who + ".scn"
+	return load(small if _wanted() and ResourceLoader.exists(small) else "res://assets/characters/npcs/%s.vrm" % who)
+
+
+static func keep(id: String, value: Variant) -> void:
+	if recording:
+		made[id] = value

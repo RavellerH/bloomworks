@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_child(col)
 	_model = Node3D.new()
 	add_child(_model)
-	var body: Node3D = load("res://assets/characters/npcs/%s.vrm" % BODIES[_rng.randi() % BODIES.size()]).instantiate()
+	var body: Node3D = Baked.body(BODIES[_rng.randi() % BODIES.size()]).instantiate()
 	body.rotation.y = PI
 	_model.add_child(body)
 	for spring in body.find_children("*", "VRMSecondary", true, false):

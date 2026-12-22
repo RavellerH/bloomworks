@@ -44,12 +44,17 @@ static func material(id: String, base: Color, accent: Color, mode := 0) -> Shade
 
 static func texture(id: String) -> ImageTexture:
 	if not _textures.has(id):
+		var kept: Image = Baked.part("motif_" + id)
+		if kept != null:
+			_textures[id] = ImageTexture.create_from_image(kept)
+			return _textures[id]
 		var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
 		for x in SIZE:
 			for y in SIZE:
 				var m := _sample(id, (x + 0.5) / SIZE, (y + 0.5) / SIZE, x, y)
 				img.set_pixel(x, y, Color(clampf(m.x, 0.0, 1.0), clampf(m.y, 0.0, 1.0), 0.0))
 		img.generate_mipmaps()
+		Baked.keep("motif_" + id, img)
 		_textures[id] = ImageTexture.create_from_image(img)
 	return _textures[id]
 

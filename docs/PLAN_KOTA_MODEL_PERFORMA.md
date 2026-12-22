@@ -6,7 +6,7 @@ Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push
 - ✅ Props kota (bendera, lampu tali, pasar, pagar halaman, dekor pintu).
 - ✅ Kota lebih padat: 20 bangunan, menara beratap kerucut, balkon, cerobong.
 - ✅ 18 warga ambient (jalan, ngobrol, belanja, duduk).
-- ✅ Terrain di-bake ke `res://terrain/` → bisa di-sculpt di editor (buka `terrain/terrain.tscn`).
+- ✅ Terrain di-bake ke `res://terrain/` → bisa di-sculpt di editor (buka `terrain/terrain.scn`).
   Tier kota jadi tanah asli, dinding penahan batu pasir, jalan tanah.
 
 ## A. Kota kurang "flat" (vertikal, ala Sandrock + concept art)

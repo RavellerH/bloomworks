@@ -3,7 +3,7 @@ extends Node3D
 ## The island's ground: a Terrain3D with grass and rock blended by slope (auto shader) and dirt
 ## paths painted through town, plus sea, lake water and forests on the hills.
 ## The terrain is baked to res://terrain/ (tools/bake_terrain.gd) so it can be sculpted and painted
-## in the editor (open terrain/terrain.tscn); without a bake it is generated from Island.height.
+## in the editor (open terrain/terrain.scn); without a bake it is generated from Island.height.
 
 ## Soft cel-shaded bands (dark → light) to sit with the toon buildings, plus tiny blossoms in the grass.
 const GRASS := [Color("7cab61"), Color("8bb969"), Color("9ac572"), Color("aacf7e")]
@@ -23,7 +23,7 @@ const LAVA := [Color("b8381a"), Color("d85628"), Color("ee8034"), Color("ffae48"
 const GLOAM := [Color("5a5698"), Color("6865a9"), Color("7775b8"), Color("8886c6")]
 const GLOAM_SPECKS := [Color("c9b6ff"), Color("e8dcff"), Color("8fd3ff")]
 const WATER := Color("4e97a3")
-const BAKED := "res://terrain/terrain.tscn"
+const BAKED := "res://terrain/terrain.scn"
 const BAKED_DATA := "res://terrain/data"
 const TREE_COUNT := 900
 ## Chance a tree survives in each biome ("" = open countryside).

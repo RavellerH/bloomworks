@@ -33,6 +33,9 @@ const STYLE := {
 }
 
 
+var _walls := {}   # kind, material and paints -> a wall to copy while the town is built
+
+
 func _ready() -> void:
 	_build_plaza()
 	_build_terraces()
@@ -59,6 +62,9 @@ func _ready() -> void:
 	add_child(TownStreet.new())
 	_build_crowd()
 	_merge_static()
+	for wall: Node3D in _walls.values():
+		wall.free()
+	_walls.clear()
 	add_child(CaravanView.new())
 	for id in Town.NPCS:
 		if Town.NPCS[id].get("caravan", false) or Town.NPCS[id].has("later"):
@@ -73,7 +79,11 @@ func _ready() -> void:
 
 func _piece(type: String, material: String, key: String, dir := 0, p := {}) -> Node3D:
 	# "town" as the collider key: the build ray sees it, but nothing can dismantle it.
-	var node := StructureView.build_piece(type, material, "town", p)
+	# Every wall of one kind and paint is the same, so the first is copied.
+	var alike := "%s|%s|%s" % [type, material, p]
+	var node: Node3D = _walls[alike].duplicate() if _walls.has(alike) else StructureView.build_piece(type, material, "town", p)
+	if type.begins_with("wall") and not _walls.has(alike):
+		_walls[alike] = node.duplicate()
 	node.transform = Structures.piece_transform(key, dir)
 	if type in StructureView.ROOF_TYPES:
 		node.basis = Basis()
@@ -790,9 +800,20 @@ func _merge_static() -> void:
 		mi.mesh = null
 		if mi.get_child_count() == 0 and mi.get_script() == null:
 			mi.queue_free()
+	var kept: Array = Baked.part("town") if Baked.part("town") != null else []
+	if not kept.is_empty() and kept[0] == groups.size():
+		var used := groups.values()
+		for one: Array in kept[1]:
+			for s in one[2].size():
+				one[0].surface_set_material(s, used[one[2][s]][0] if one[2][s] >= 0 else Palette.vertex_paint())
+			_add_merged(one[0], one[1])
+		return
+	var from := {}    # [cell, shadow] -> which group each surface came from, -1 for the shared paint
+	var count := -1
 	var meshes := {}  # [cell, shadow] -> ArrayMesh
 	var plain := {}   # [cell, shadow] -> [[arrays, color]]: flat paints share one vertex-coloured surface
 	for key in groups:
+		count += 1
 		var g: Array = groups[key]
 		var st := SurfaceTool.new()
 		Palette.breathe()
@@ -807,16 +828,30 @@ func _merge_static() -> void:
 		if not meshes.has(slot):
 			meshes[slot] = ArrayMesh.new()
 		st.commit(meshes[slot])
+		from.get_or_add(slot, []).append(count)
 		meshes[slot].surface_set_material(meshes[slot].get_surface_count() - 1, g[0])
 	for slot in plain:
 		if not meshes.has(slot):
 			meshes[slot] = ArrayMesh.new()
 		Palette.add_plain_surface(meshes[slot], plain[slot])
+		from.get_or_add(slot, []).append(-1)
+	var out := []
 	for slot in meshes:
-		var merged := MeshInstance3D.new()
-		merged.mesh = Palette.with_lods(meshes[slot])
-		merged.cast_shadow = slot[1]
-		add_child(merged)
+		var mesh := Palette.with_lods(meshes[slot])
+		_add_merged(mesh, slot[1])
+		if Baked.recording:
+			var bare: ArrayMesh = mesh.duplicate()
+			for s in bare.get_surface_count():
+				bare.surface_set_material(s, null)
+			out.append([bare, slot[1], from[slot]])
+	Baked.keep("town", [groups.size(), out])
+
+
+func _add_merged(mesh: ArrayMesh, shadow: int) -> void:
+	var merged := MeshInstance3D.new()
+	merged.mesh = mesh
+	merged.cast_shadow = shadow
+	add_child(merged)
 
 
 ## Anything that walks or swings keeps its own meshes.

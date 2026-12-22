@@ -17,7 +17,7 @@ README = f"""BLOOMWORKS {VERSION} (Windows 64-bit)
 CARA MAIN
 1. Ekstrak seluruh isi zip ke satu folder. Jangan jalankan dari dalam zip.
 2. Buka Bloomworks.exe.
-Layar judul butuh sekitar 20 sampai 60 detik untuk muncul, paling lama saat pertama kali.
+Layar judul butuh sekitar 10 sampai 30 detik untuk muncul, paling lama saat pertama kali.
 Kalau muncul "Windows protected your PC": klik More info, lalu Run anyway.
 Itu muncul karena game ini belum ditandatangani secara digital.
 
@@ -46,9 +46,9 @@ Game ini belum punya musik dan suara.
 """
 
 
-def godot(*args):
-	done = subprocess.run([str(GODOT), "--headless", "--path", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
-	bad = [line for line in (done.stdout + done.stderr).splitlines() if re.search(r"ERROR|Parse Error", line)]
+def godot(*args, window=False):
+	done = subprocess.run([str(GODOT), *([] if window else ["--headless"]), "--path", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+	bad = [line for line in (done.stdout + done.stderr).splitlines() if re.search(r"ERROR|Parse Error", line) and not re.search(r"static string|leaked at exit|PagedAllocator", line)]
 	print("\n".join(bad[:20]))
 	return done.returncode
 
@@ -56,6 +56,9 @@ def godot(*args):
 if OUT.exists():
 	shutil.rmtree(OUT)
 OUT.mkdir(parents=True)
+shutil.rmtree(ROOT / "assets" / "baked", ignore_errors=True)
+godot("-s", "res://tools/bake_world.gd", window=True)
+assert (ROOT / "assets" / "baked" / "world.res").exists() and len(list((ROOT / "assets" / "baked" / "bodies").glob("*.scn"))) == len(list((ROOT / "assets" / "characters" / "npcs").glob("*.vrm"))), "bake failed"
 code = godot("--export-release", "Windows", str(OUT / "Bloomworks.exe"))
 assert (OUT / "Bloomworks.exe").exists() and (OUT / "Bloomworks.pck").exists(), f"export failed ({code})"
 godot("-s", "res://tools/write_licences.gd", "--", str(OUT / "LICENSES.txt"))

@@ -84,13 +84,17 @@ static func add_plain_surface(mesh: ArrayMesh, parts: Array) -> void:
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, vertex_paint())
+
+
+static func vertex_paint() -> StandardMaterial3D:
 	if _vertex_paint == null:
 		_vertex_paint = StandardMaterial3D.new()
 		_vertex_paint.vertex_color_use_as_albedo = true
 		_vertex_paint.vertex_color_is_srgb = true
 		_vertex_paint.roughness = 0.82
 		_vertex_paint.metallic_specular = 0.3
-	mesh.surface_set_material(mesh.get_surface_count() - 1, _vertex_paint)
+	return _vertex_paint
 
 
 static func box(size: Vector3, color: Color, offset: Vector3 = Vector3.ZERO, glow := false) -> MeshInstance3D:
