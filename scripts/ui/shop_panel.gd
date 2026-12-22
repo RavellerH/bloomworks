@@ -132,6 +132,7 @@ func open(shop: String) -> void:
 	player.controls_locked = true
 	player.velocity = Vector3.ZERO
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sound.play("page", -9.0)
 	_awning.queue_redraw()
 	_purse.get_parent().get_child(1).queue_redraw()
 	_show(false)

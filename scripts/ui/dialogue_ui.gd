@@ -185,6 +185,9 @@ func _process(delta: float) -> void:
 	_replies.visible = _panel.visible and not typing()
 	if _panel.visible:
 		_shown += delta * LETTERS_PER_SECOND
+		var before := _text.visible_characters
 		_text.visible_characters = mini(int(_shown), _text.get_total_character_count())
+		if _text.visible_characters / 3 != before / 3 and typing():
+			Sound.speak(_who)
 		_star.visible = not typing()
 		_star.queue_redraw()

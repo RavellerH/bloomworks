@@ -58,6 +58,7 @@ func open(page: Array) -> void:
 	_title.text = page[0]
 	_text.text = page[1]
 	_shade.visible = true
+	Sound.play("page", -6.0)
 	player.controls_locked = true
 
 
@@ -71,6 +72,7 @@ func _input(event: InputEvent) -> void:
 	for action in ["interact", "place", "ui_cancel", "release_mouse"]:
 		if event.is_action_pressed(action):
 			_shade.visible = false
+			Sound.play("page_back", -8.0)
 			player.controls_locked = false
 			closed.emit()
 			return

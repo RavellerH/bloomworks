@@ -85,6 +85,11 @@ func _begin(by: String, cell: Vector2i, at: Vector3) -> void:
 	_body.add_collision_exception_with(player)
 
 
+## Metres a second just now.
+func pace() -> float:
+	return _pace if _curve else absf(_speed)
+
+
 func hint() -> String:
 	if _curve:
 		return "F  Get off on your broom"

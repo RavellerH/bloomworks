@@ -345,6 +345,7 @@ func _ready() -> void:
 	menu.player = player
 	add_child(menu)
 	player.menu_requested.connect(menu.open)
+	Sound.attend(self)
 	splash.stage(_autosave_on)
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
@@ -605,6 +606,7 @@ func save_game(note := "Saved") -> bool:
 	file.close()
 	DirAccess.rename_absolute(path + ".tmp", path)
 	_autosave_left = AUTOSAVE_SECONDS
+	Sound.play("saved", -12.0)
 	build.say("%s (Slot %s)" % [note, current_slot.right(1)])
 	return true
 
@@ -659,6 +661,7 @@ func load_game(slot := "") -> void:
 		build.say("This save is from a newer version of Bloomworks")
 		return
 	build.edits.forget()
+	Sound.hush()
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
 	Decor.from_save(data.get("decor", {}))

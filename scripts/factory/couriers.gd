@@ -17,6 +17,7 @@ const SEATS := {"carriage": [Vector3(0, 0.62, 0.70), Vector3(0, 1.20, 0.68)], "r
 
 static var out_with_her := Vector2i.MAX   # the stop whose carriage the witch is driving
 
+static var _here: Couriers
 var _going: Dictionary = {}     # stop -> its carriage, raft or train
 var _curves: Dictionary = {}    # [from, to] -> [the way, Curve3D]
 var _rails: Dictionary = {}     # [post, post] -> its rails
@@ -25,6 +26,7 @@ var _opened := 0
 
 
 func _ready() -> void:
+	_here = self
 	Factory.machine_added.connect(func(_c: Vector2i): _stale = true)
 	Factory.machine_removed.connect(func(_c: Vector2i): _stale = true)
 	Factory.rails_changed.connect(func(): _stale = true)
@@ -89,6 +91,21 @@ static func liven(node: Node3D, kind: String, speed: float, delta: float) -> voi
 	var pony: Node3D = node.get_node("Pony")
 	pony.position.y = 0.10 + 0.07 * sin(t * (7.0 if absf(speed) > 0.5 else 1.8))
 	pony.rotation.x = 0.06 * sin(t * 7.0 + 1.0) if absf(speed) > 0.5 else 0.0
+
+
+## What is under way within earshot: [[where, its stop, its kind], ...].
+static func moving(ear: Vector3, reach: float) -> Array:
+	var out := []
+	for cell: Vector2i in _here._going if _here else {}:
+		var m: Dictionary = Factory.machines.get(cell, {})
+		var trip: float = m.get("trip", -1.0)
+		if trip <= 0.0 or trip == 1.0 or trip == 2.0:
+			continue
+		var kind: String = Factory.MACHINES[m.type].courier
+		var node: Node3D = _here._going[cell] if kind != "rail" else _here._going[cell].get_node("Car0")
+		if node.global_position.distance_to(ear) < reach:
+			out.append([node.global_position + Vector3(0, 0.6, 0), cell, kind])
+	return out
 
 
 func _curve(from: Vector2i, to: Vector2i) -> Curve3D:

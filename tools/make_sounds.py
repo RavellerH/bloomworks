@@ -1,0 +1,393 @@
+# Makes every sound effect in assets/sounds/*.ogg from nothing: noise, plucked tones and little bells,
+# so they are all our own. Loops are built on a circle, so their ends always meet.
+# Run: python tools/make_sounds.py [name ...]     (needs numpy, scipy and soundfile)
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import fftconvolve, sosfilt, butter
+
+OUT = Path(__file__).resolve().parents[1] / "assets" / "sounds"
+SR = 44100
+rng = np.random.default_rng(7)
+
+
+# ---- the smallest parts ----
+
+def t_of(sec):
+	return np.arange(int(sec * SR)) / SR
+
+
+def noise(sec, lo, hi, tilt=0.0):
+	"""Noise between two pitches that joins up with itself. tilt < 0 is darker."""
+	n = int(sec * SR)
+	f = np.fft.rfftfreq(n, 1 / SR)
+	shape = 1 / (1 + (lo / np.maximum(f, 1e-6)) ** 6) / (1 + (f / hi) ** 6) * np.maximum(f, 20) ** tilt
+	x = np.fft.irfft(shape * np.exp(1j * rng.uniform(0, 2 * np.pi, len(f))), n)
+	return x / np.std(x)
+
+
+def fade(x, a=0.003, d=None, r=0.01):
+	"""Attack, then falling away with time constant d, and a clean end."""
+	t = np.arange(len(x)) / SR
+	e = np.minimum(t / a, 1.0) * (np.exp(-t / d) if d else 1.0)
+	tail = max(int(r * SR), 1)
+	e[-tail:] *= np.linspace(1, 0, tail)
+	return x * e
+
+
+def tone(f, sec, d, partials=((1, 1.0),), a=0.003, bend=0.0):
+	t = t_of(sec)
+	x = np.zeros_like(t)
+	for k, (ratio, amp) in enumerate(partials):
+		g = f * ratio * (1 + bend * np.exp(-t / 0.03))
+		x += amp * np.sin(2 * np.pi * np.cumsum(g) / SR) * np.exp(-t / (d / (1 + 0.55 * k)))
+	return fade(x, a)
+
+
+CELESTA = ((1, 1.0), (2.0, 0.28), (4.02, 0.16), (6.9, 0.05))
+BELL = ((1, 1.0), (2.76, 0.45), (5.40, 0.22), (8.93, 0.08))
+WOOD = ((1, 1.0), (2.57, 0.5), (4.95, 0.22))
+
+
+def mix(sec, *parts):
+	"""Sounds laid over one another: (when, how loud, sound)."""
+	out = np.zeros(int(sec * SR))
+	for at, amp, x in parts:
+		i = int(at * SR)
+		x = x[:max(len(out) - i, 0)]
+		out[i:i + len(x)] += amp * x
+	return out
+
+
+def ring_mix(sec, parts):
+	"""The same on a circle: what runs past the end comes in at the beginning."""
+	n = int(sec * SR)
+	out = np.zeros(n)
+	for at, amp, x in parts:
+		np.add.at(out, (int(at * SR) + np.arange(len(x))) % n, amp * x)
+	return out
+
+
+def room(x, size=0.9, wet=0.25, loop=False):
+	ir = noise(size, 200, 6500, -0.4) * np.exp(-t_of(size) / (size / 4.5))
+	ir /= np.sqrt(np.sum(ir ** 2))
+	if loop:
+		pad = np.zeros(len(x))
+		pad[:min(len(ir), len(x))] = ir[:len(x)]
+		return x + wet * np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(pad), len(x))
+	return np.concatenate([x, np.zeros(len(ir))]) + wet * fftconvolve(np.concatenate([x, np.zeros(1)]), ir)
+
+
+def low(x, f):
+	return sosfilt(butter(2, f, output="sos", fs=SR), x)
+
+
+def slow(sec, cycles, lo, hi, phase=0.0):
+	"""A swell that comes round a whole number of times."""
+	t = t_of(sec) / sec
+	return lo + (hi - lo) * (0.5 + 0.5 * np.sin(2 * np.pi * (cycles * t + phase)))
+
+
+# ---- steps ----
+
+def step(kind):
+	v = rng.uniform(0.9, 1.1)
+	thump = lambda f, d: tone(f * v, 0.16, d, bend=0.5)
+	if kind == "grass":
+		return mix(0.2, (0, 0.5, thump(85, 0.03)), (0, 0.35, fade(noise(0.13, 900 * v, 5200), 0.012, 0.035)), (0.04, 0.2, fade(noise(0.11, 1800, 7000), 0.015, 0.03)))
+	if kind == "stone":
+		return mix(0.16, (0, 0.5, thump(150, 0.02)), (0, 0.5, fade(noise(0.06, 1400 * v, 4800), 0.001, 0.012)), (0.035, 0.18, fade(noise(0.06, 2200, 6000), 0.004, 0.014)))
+	if kind == "wood":
+		return mix(0.2, (0, 0.8, tone(175 * v, 0.18, 0.045, WOOD, 0.001)), (0, 0.25, fade(noise(0.04, 900, 3500), 0.001, 0.01)))
+	if kind == "snow":
+		grains = [(rng.uniform(0, 0.11), rng.uniform(0.1, 0.4), fade(noise(0.03, 1500, 6500), 0.001, 0.007)) for _ in range(16)]
+		return mix(0.22, (0, 0.4, thump(80, 0.03)), *grains)
+	if kind == "sand":
+		return mix(0.24, (0, 0.35, thump(75, 0.03)), (0, 0.4, fade(noise(0.2, 700, 3800, -0.3), 0.03, 0.05)))
+	drops = [(rng.uniform(0.02, 0.16), rng.uniform(0.05, 0.16), tone(rng.uniform(500, 1300), 0.07, 0.02, bend=-0.4)) for _ in range(6)]
+	return mix(0.32, (0, 0.5, fade(noise(0.26, 350, 3000, -0.4), 0.02, 0.07)), *drops)
+
+
+# ---- short ones ----
+
+def notes(seq, gap, d=0.5, kind=CELESTA, wet=0.35, last=1.0):
+	parts = [(i * gap, 0.6, tone(440 * 2 ** (n / 12), d * 2.6, d, kind)) for i, n in enumerate(seq)]
+	return room(mix(len(seq) * gap + d * 2.6 * last, *parts), 1.1, wet)
+
+
+def pick():
+	return mix(0.3, (0, 0.5, tone(620, 0.12, 0.035, bend=-0.45)), (0.05, 0.35, tone(930, 0.16, 0.05, CELESTA)), (0, 0.22, fade(noise(0.14, 1500, 6500), 0.01, 0.04)))
+
+
+def place():
+	return room(mix(0.5, (0, 0.8, tone(165, 0.2, 0.05, WOOD, 0.001)), (0.0, 0.3, fade(noise(0.05, 500, 3000), 0.001, 0.013)), (0.05, 0.16, tone(1568, 0.4, 0.12, CELESTA)), (0.10, 0.13, tone(2093, 0.4, 0.12, CELESTA))), 0.5, 0.15)
+
+
+def remove():
+	x = noise(0.38, 300, 4200, -0.3)
+	return room(mix(0.45, (0, 0.4, fade(low(x, 2400), 0.02, 0.1)), (0, 0.4, tone(420, 0.25, 0.08, bend=0.9)), (0.05, 0.12, tone(1046, 0.3, 0.09, CELESTA))), 0.5, 0.15)
+
+
+def brush():
+	return fade(noise(0.34, 900, 5000, -0.3) * np.sin(np.pi * t_of(0.34) / 0.34) ** 1.4, 0.03)
+
+
+def spell():
+	parts = [(i * 0.028, 0.32, tone(440 * 2 ** ((n + 12) / 12), 0.5, 0.13, CELESTA)) for i, n in enumerate([3, 8, 10, 15, 20, 22, 27])]
+	air = noise(0.5, 2500, 9000) * np.sin(np.pi * t_of(0.5) / 0.5) ** 2
+	return room(mix(0.8, (0, 0.10, fade(air)), *parts), 0.9, 0.35)
+
+
+def bolt():
+	t = t_of(0.3)
+	zip_ = np.sin(2 * np.pi * np.cumsum(1500 * np.exp(-t / 0.10) + 320) / SR)
+	return room(mix(0.4, (0, 0.4, fade(zip_, 0.004, 0.08)), (0, 0.14, fade(noise(0.2, 1500, 7000), 0.004, 0.05))), 0.6, 0.25)
+
+
+def tap():
+	return mix(0.09, (0, 0.6, tone(880, 0.08, 0.013, WOOD, 0.001)), (0, 0.15, fade(noise(0.02, 1500, 5000), 0.001, 0.005)))
+
+
+def page(back=False):
+	x = noise(0.3, 1200, 7500, -0.2) * (np.sin(np.pi * t_of(0.3) / 0.3) ** 1.2) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 24 * t_of(0.3))) * 0.4)
+	x = low(x, 5200)
+	return fade(x[::-1] if back else x, 0.01)
+
+
+def coin():
+	return room(mix(0.6, (0, 0.5, tone(1975, 0.5, 0.13, BELL, 0.001)), (0.075, 0.6, tone(2637, 0.5, 0.17, BELL, 0.001))), 0.4, 0.12)
+
+
+def door():
+	t = t_of(0.55)
+	creak = np.sign(np.sin(2 * np.pi * np.cumsum(38 + 26 * np.sin(np.pi * t / 0.55)) / SR))
+	creak = sosfilt(butter(2, [380, 1500], "band", output="sos", fs=SR), creak) * np.sin(np.pi * t / 0.55)
+	return room(mix(0.75, (0, 0.5, tone(230, 0.1, 0.02, WOOD, 0.001)), (0.04, 0.35, fade(creak)), (0.58, 0.7, tone(125, 0.16, 0.04, WOOD, 0.001))), 0.5, 0.15)
+
+
+def ding():
+	return room(tone(1180, 2.2, 0.55, BELL, 0.001) * 0.6, 1.4, 0.25)
+
+
+def whoosh():
+	return fade(noise(0.4, 300, 2200, -0.5) * np.sin(np.pi * t_of(0.4) / 0.4) ** 2)
+
+
+def land():
+	return mix(0.25, (0, 0.8, tone(70, 0.2, 0.05, bend=0.6)), (0, 0.3, fade(noise(0.12, 500, 3500), 0.004, 0.03)))
+
+
+def blip(vowel):
+	t = t_of(0.085)
+	saw = sum(np.sin(2 * np.pi * 240 * k * t) / k for k in range(1, 14))
+	out = np.zeros_like(t)
+	for f, amp in {"a": ((760, 1), (1250, 0.5)), "o": ((480, 1), (900, 0.4)), "e": ((420, 0.9), (1900, 0.35))}[vowel]:
+		out += amp * sosfilt(butter(2, [f * 0.8, f * 1.25], "band", output="sos", fs=SR), saw)
+	return fade(out, 0.012, None, 0.03)
+
+
+# ---- loops: machines ----
+
+def bubble():
+	sec = 6.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.15, 0.6), tone(rng.uniform(170, 520), 0.12, rng.uniform(0.018, 0.045), bend=-rng.uniform(0.25, 0.5), a=0.006)) for _ in range(80)]
+	return ring_mix(sec, parts) + 0.05 * noise(sec, 120, 700, -0.5)
+
+
+def fire():
+	sec = 7.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.1, 0.9) ** 2, fade(noise(0.03, rng.uniform(900, 2500), 7000), 0.0005, rng.uniform(0.002, 0.008))) for _ in range(90)]
+	return ring_mix(sec, parts) * 0.6 + 0.16 * noise(sec, 60, 420, -0.6) * slow(sec, 3, 0.7, 1.0)
+
+
+def loom():
+	sec = 4.8
+	parts = []
+	for i in range(8):
+		parts += [(i * 0.6, 0.5, tone(190 + 14 * (i % 2), 0.18, 0.035, WOOD, 0.001)), (i * 0.6 + 0.27, 0.32, tone(300, 0.14, 0.025, WOOD, 0.001)), (i * 0.6 + 0.05, 0.10, fade(noise(0.2, 900, 3800), 0.04, 0.06))]
+	return ring_mix(sec, parts)
+
+
+def saw():
+	sec = 4.0
+	parts = [(i * 0.5, 0.35 if i % 2 else 0.5, fade(low(noise(0.36, 700, 5200, -0.2), 3600) * np.sin(np.pi * t_of(0.36) / 0.36), 0.03)) for i in range(8)]
+	return ring_mix(sec, parts)
+
+
+def chip():
+	sec = 4.5
+	parts = []
+	for i in range(6):
+		parts += [(i * 0.75, 0.4, tone(2100 * rng.uniform(0.94, 1.08), 0.3, 0.05, BELL, 0.001)), (i * 0.75, 0.3, fade(noise(0.05, 1800, 7000), 0.001, 0.01))]
+	return room(ring_mix(sec, parts), 0.5, 0.12, True)
+
+
+def drip():
+	sec = 6.0
+	parts = [(at, 0.4, tone(f, 0.25, 0.05, bend=-0.35, a=0.004)) for at, f in ((0.2, 720), (1.1, 930), (1.9, 640), (3.1, 830), (3.9, 1040), (5.0, 700))]
+	return room(ring_mix(sec, parts), 0.8, 0.4, True) + 0.03 * noise(sec, 200, 1200, -0.4)
+
+
+def hum():
+	sec = 8.0
+	t = t_of(sec)
+	x = np.zeros_like(t)
+	for f, amp, c in ((110, 0.5, 2), (165, 0.32, 3), (220, 0.28, 5), (330, 0.14, 4), (440.0, 0.07, 7)):
+		f = round(f * sec) / sec
+		x += amp * np.sin(2 * np.pi * f * t) * slow(sec, c, 0.55, 1.0, c * 0.13)
+	return x
+
+
+def trickle():
+	sec = 6.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.04, 0.2), tone(rng.uniform(600, 1900), 0.07, rng.uniform(0.01, 0.025), bend=-0.3, a=0.004)) for _ in range(170)]
+	return ring_mix(sec, parts) + 0.09 * noise(sec, 700, 3600, -0.4)
+
+
+def rustle():
+	sec = 5.0
+	parts = [(i * 1.25 + rng.uniform(0, 0.3), 0.25, fade(noise(0.4, 1500, 6000, -0.2) * np.sin(np.pi * t_of(0.4) / 0.4) ** 2)) for i in range(4)] + [(i * 1.25 + 0.7, 0.3, tone(760, 0.1, 0.03, bend=-0.4)) for i in range(4)]
+	return ring_mix(sec, parts)
+
+
+# ---- loops: getting about ----
+
+def flight():
+	sec = 7.0
+	return 0.5 * noise(sec, 180, 1300, -0.7) * slow(sec, 3, 0.7, 1.0) + 0.12 * noise(sec, 1500, 5000, -0.3) * slow(sec, 5, 0.4, 1.0, 0.3)
+
+
+def carriage():
+	sec = 2.4
+	parts = []
+	for i in range(4):
+		for off, amp in ((0.0, 0.5), (0.16, 0.36)):
+			parts.append((i * 0.6 + off, amp, mix(0.12, (0, 0.8, tone(330, 0.1, 0.018, WOOD, 0.001)), (0, 0.2, fade(noise(0.04, 900, 3000), 0.001, 0.01)))))
+	parts += [(i * 0.6 + 0.35, 0.1, tone(2350 + 90 * i, 0.3, 0.07, BELL, 0.001)) for i in range(4)]
+	return ring_mix(sec, parts) + 0.12 * noise(sec, 90, 600, -0.5) * slow(sec, 8, 0.6, 1.0)
+
+
+def train():
+	sec = 2.0
+	parts = []
+	for i in range(4):
+		parts += [(i * 0.5, 0.35, fade(noise(0.22, 250, 2200, -0.5), 0.012, 0.06)), (i * 0.5 + 0.08, 0.4, tone(140, 0.12, 0.025, WOOD, 0.001)), (i * 0.5 + 0.20, 0.3, tone(155, 0.12, 0.022, WOOD, 0.001))]
+	return ring_mix(sec, parts) + 0.12 * noise(sec, 80, 500, -0.4)
+
+
+def paddle():
+	sec = 4.0
+	parts = [(i * 1.0, 0.4, fade(noise(0.7, 280, 2200, -0.5) * np.sin(np.pi * t_of(0.7) / 0.7) ** 1.5)) for i in range(4)]
+	return ring_mix(sec, parts) + 0.3 * trickle()[:int(sec * SR)] * slow(sec, 1, 0.8, 0.8)
+
+
+# ---- loops: what is in the air ----
+
+def birds():
+	sec = 26.0
+	parts = [(0, 0, np.zeros(1))]
+	for _ in range(15):   # each bird says its own thing twice or thrice
+		at, base, amp = rng.uniform(0, sec), rng.uniform(2100, 4300), rng.uniform(0.05, 0.22)
+		song = [(rng.uniform(-0.25, 0.3), rng.uniform(0.05, 0.13), rng.uniform(-0.25, 0.25)) for _ in range(rng.integers(2, 6))]
+		for rep in range(rng.integers(1, 4)):
+			when = at + rep * 0.9
+			for lift, long, slide in song:
+				t = t_of(long)
+				f = base * (1 + lift) * (1 + slide * t / long + 0.02 * np.sin(2 * np.pi * 32 * t))
+				parts.append((when, amp, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / long) ** 1.5))
+				when += long + rng.uniform(0.02, 0.07)
+	return room(ring_mix(sec, parts), 1.6, 0.5, True) + 0.012 * noise(sec, 200, 2500, -0.6)
+
+
+def crickets():
+	sec = 20.0
+	t = t_of(sec)
+	x = np.zeros_like(t)
+	for f, rate, amp, c in ((4150, 2.4, 0.10, 2), (4620, 1.9, 0.07, 3), (3780, 2.9, 0.05, 5)):
+		rate = round(rate * sec) / sec
+		burst = (np.sin(2 * np.pi * rate * t) > 0.25) * (0.5 + 0.5 * np.sin(2 * np.pi * round(34 * sec) / sec * t)) ** 2
+		x += amp * np.sin(2 * np.pi * round(f * sec) / sec * t) * low(burst, 300) * slow(sec, c, 0.35, 1.0, c * 0.2)
+	owl = [(at, 0.10, np.sin(2 * np.pi * np.cumsum(np.full(int(0.42 * SR), 355.0)) / SR) * np.sin(np.pi * t_of(0.42) / 0.42) ** 1.3) for at in (6.0, 6.55, 7.4)]
+	return room(x + ring_mix(sec, owl), 1.4, 0.3, True) + 0.01 * noise(sec, 150, 1200, -0.7)
+
+
+def wind():
+	sec = 22.0
+	x = noise(sec, 120, 700, -0.6) * slow(sec, 2, 0.35, 1.0) + 0.5 * noise(sec, 420, 900, 0.0) * slow(sec, 3, 0.05, 0.6, 0.4) + 0.15 * noise(sec, 1200, 4000, -0.4) * slow(sec, 5, 0.1, 0.8, 0.2)
+	return x * 0.4
+
+
+def rain():
+	sec = 14.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.03, 0.16), fade(noise(0.02, 1800, 8000), 0.0005, 0.003)) for _ in range(900)]
+	parts += [(rng.uniform(0, sec), rng.uniform(0.03, 0.1), tone(rng.uniform(900, 2200), 0.05, 0.01, bend=-0.3)) for _ in range(130)]
+	return ring_mix(sec, parts) + 0.13 * noise(sec, 900, 7000, -0.3) * slow(sec, 2, 0.8, 1.0)
+
+
+def sea():
+	sec = 24.0
+	x = np.zeros(int(sec * SR))
+	for k in range(3):
+		swell = np.maximum(np.sin(np.pi * ((t_of(sec) / sec * 3 + k / 3) % 1.0)), 0) ** 3
+		x += noise(sec, 150, 2600, -0.5) * swell * (0.5 if k % 2 else 0.7)
+	return 0.35 * x + 0.05 * noise(sec, 100, 600, -0.5)
+
+
+def frogs():
+	sec = 21.0
+	parts = []
+	for who in range(7):
+		f, gap, amp, at = rng.uniform(95, 210), rng.uniform(1.6, 3.1), rng.uniform(0.08, 0.28), rng.uniform(0, 3)
+		while at < sec - 0.6:
+			if rng.random() < 0.72:
+				t = t_of(0.32)
+				croak = sum(np.sin(2 * np.pi * f * k * t) / k ** 0.7 for k in range(2, 11)) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 27 * t))) * np.sin(np.pi * t / 0.32)
+				parts.append((at, amp, low(croak, 1500) * 0.5))
+			at += gap
+	return room(ring_mix(sec, parts), 1.3, 0.35, True) + 0.012 * noise(sec, 200, 1500, -0.5)
+
+
+def grove():
+	sec = 24.0
+	scale = [0, 3, 5, 7, 10, 12, 15, 17, 19]
+	parts = [(rng.uniform(0, sec), rng.uniform(0.04, 0.13), tone(523.25 * 2 ** (scale[rng.integers(len(scale))] / 12), 2.4, 0.7, CELESTA, 0.02)) for _ in range(24)]
+	t = t_of(sec)
+	pad = sum(a * np.sin(2 * np.pi * round(f * sec) / sec * t) * slow(sec, c, 0.2, 1.0, c * 0.17) for f, a, c in ((196, 0.10, 2), (293.66, 0.08, 3), (392, 0.05, 4)))
+	return room(ring_mix(sec, parts), 2.0, 0.6, True) + pad * 0.6
+
+
+def crater():
+	sec = 18.0
+	pops = [(rng.uniform(0, sec), rng.uniform(0.1, 0.4), tone(rng.uniform(55, 110), 0.4, 0.09, bend=-0.3, a=0.02)) for _ in range(22)]
+	return 0.32 * noise(sec, 35, 170, -0.4) * slow(sec, 2, 0.6, 1.0) + ring_mix(sec, pops) * 0.6 + 0.02 * noise(sec, 700, 3000, -0.4)
+
+
+SHORT = {f"step_{k}_{i}": (lambda k=k: step(k), 0.42) for k in ("grass", "stone", "wood", "snow", "sand", "water") for i in range(3)}
+SHORT |= {
+	"pick": (pick, 0.55), "place": (place, 0.7), "remove": (remove, 0.55), "brush": (brush, 0.35), "spell": (spell, 0.5), "bolt": (bolt, 0.45),
+	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
+	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
+	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
+	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
+}
+LOOPS = {"bubble": (bubble, 0.5), "fire": (fire, 0.5), "loom": (loom, 0.45), "saw": (saw, 0.4), "chip": (chip, 0.35), "drip": (drip, 0.4), "hum": (hum, 0.4), "trickle": (trickle, 0.4), "rustle": (rustle, 0.35),
+	"flight": (flight, 0.5), "carriage": (carriage, 0.5), "train": (train, 0.5), "paddle": (paddle, 0.45),
+	"air_birds": (birds, 0.4), "air_crickets": (crickets, 0.35), "air_wind": (wind, 0.5), "air_rain": (rain, 0.5), "air_sea": (sea, 0.5), "air_frogs": (frogs, 0.4), "air_grove": (grove, 0.4), "air_crater": (crater, 0.5)}
+
+if __name__ == "__main__":
+	OUT.mkdir(parents=True, exist_ok=True)
+	only = sys.argv[1:]
+	for name, (make, peak) in (SHORT | LOOPS).items():
+		if only and name not in only:
+			continue
+		rng = np.random.default_rng(abs(sum(ord(c) * 31 ** i for i, c in enumerate(name))) % 2 ** 32)
+		x = make()
+		x = x - np.mean(x)
+		x = x / np.max(np.abs(x)) * peak
+		with sf.SoundFile(OUT / f"{name}.ogg", "w", SR, 1, format="OGG", subtype="VORBIS") as f:
+			for i in range(0, len(x), 8192):   # libsndfile falls over on one long piece
+				f.write(x[i:i + 8192].astype(np.float32))
+		seam = abs(x[0] - x[-1]) if name in LOOPS else abs(x[-1])
+		print(f"{name:14} {len(x) / SR:5.2f}s  rms {20 * np.log10(np.sqrt(np.mean(x ** 2))):6.1f} dB  seam {seam:.4f}")

@@ -32,6 +32,7 @@ Secrets="*res://scripts/world/secrets.gd"
 Weather="*res://scripts/world/weather.gd"
 Shops="*res://scripts/town/shops.gd"
 Finds="*res://scripts/world/finds.gd"
+Sound="*res://scripts/core/sound.gd"
 
 [display]
 
