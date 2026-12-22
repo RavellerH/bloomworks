@@ -38,12 +38,7 @@ func _ready() -> void:
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_caption)
 	_panel = PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1.0, 0.97, 0.99, 0.96)
-	style.border_color = Color("c9b6ff")
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(14)
-	style.set_content_margin_all(16)
+	var style := UiKit.panel(16.0, 18)
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.anchor_left = 0.5
 	_panel.anchor_right = 0.5
@@ -60,6 +55,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	box.add_child(top)
 	_name = _label(22, INK)
+	_name.add_theme_font_override("font", UiKit.heading_font())
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_name)
 	_hearts = _label(20, HEART)

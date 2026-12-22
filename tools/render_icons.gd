@@ -1,0 +1,98 @@
+extends SceneTree
+## Renders an icon for every machine, item, building piece and furnishing from its own model into
+## assets/ui/icons/<id>.png, for the hotbar, catalog and recipes. Needs a window (not --headless).
+## Run: godot --path . -s res://tools/render_icons.gd   then re-import. Pass ids after -- for a few.
+
+const OUT := "res://assets/ui/icons/"
+const SIZE := 160
+
+
+func _init() -> void:
+	await process_frame
+	var view := SubViewport.new()
+	view.size = Vector2i(SIZE, SIZE)
+	view.own_world_3d = true
+	view.transparent_bg = true
+	view.msaa_3d = Viewport.MSAA_8X
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_CLEAR_COLOR
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("e6dcf5")
+	env.environment.ambient_light_energy = 0.62
+	view.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, 38, 0)
+	sun.light_color = Color("fff0dc")
+	sun.light_energy = 1.05
+	view.add_child(sun)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.far = 200.0
+	view.add_child(cam)
+	cam.make_current()
+	var only := OS.get_cmdline_user_args()
+	var factory: Node = root.get_node("Factory")
+	var structures: Node = root.get_node("Structures")
+	var decor: Node = root.get_node("Decor")
+	var factory_view: Script = load("res://scripts/factory/factory_view.gd")
+	var structure_view: Script = load("res://scripts/build/structure_view.gd")
+	var decor_view: Script = load("res://scripts/build/decor_view.gd")
+	var cargo: Script = load("res://scripts/factory/cargo_mesh.gd")
+	var jobs: Array = []
+	for id in factory.MACHINES:
+		jobs.append([id, func() -> Node3D: return factory_view.build_machine_mesh(id)])
+	for id in structures.PIECES:
+		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
+	for id in decor.ITEMS:
+		jobs.append(["decor_" + id, func() -> Node3D: return decor_view.build_item(id)])
+	for id in factory.ITEMS:
+		jobs.append(["item_" + id, func() -> Node3D: return _cargo(cargo, id, factory.ITEMS[id].color)])
+	for job: Array in jobs:
+		if not only.is_empty() and not job[0] in only:
+			continue
+		var model: Node3D = job[1].call()
+		view.add_child(model)
+		await process_frame
+		var box := AABB()
+		var first := true
+		for mi in model.find_children("*", "VisualInstance3D", true, false) + ([model] if model is VisualInstance3D else []):
+			if mi is Light3D or mi is GPUParticles3D or not mi.is_visible_in_tree():
+				continue
+			var b: AABB = mi.global_transform * mi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		var mid := box.get_center()
+		var reach := box.size.length() * 0.5
+		var from := Vector3(0.75, 0.62, 1.0).normalized()
+		cam.look_at_from_position(mid + from * (reach + 20.0), mid)
+		var half := 0.0
+		for k in 8:
+			var c := cam.global_transform.affine_inverse() * box.get_endpoint(k)
+			half = maxf(half, maxf(absf(c.x), absf(c.y)))
+		cam.size = maxf(half * 2.0 * 1.06, 0.05)
+		for f in 3:
+			await process_frame
+		var img := view.get_texture().get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var used := img.get_used_rect()
+		if used.size.x > 4 and used.size.y > 4:
+			var side := maxi(used.size.x, used.size.y)
+			var crop := Image.create(side, side, false, Image.FORMAT_RGBA8)
+			crop.blit_rect(img, used, Vector2i((side - used.size.x) / 2, (side - used.size.y) / 2))
+			crop.resize(112, 112, Image.INTERPOLATE_LANCZOS)
+			crop.save_png(OUT + job[0] + ".png")
+		else:
+			print("EMPTY ", job[0])
+		model.queue_free()
+		await process_frame
+	print("icons: ", jobs.size())
+	quit()
+
+
+func _cargo(cargo: Script, id: String, color: Color) -> Node3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = cargo.for_item(id, color)
+	return mi

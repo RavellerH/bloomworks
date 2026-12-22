@@ -193,9 +193,13 @@ func _check_navigation(game: Node3D) -> void:
 	var world = game.get_node("WorldMap")
 	var catalog = game.get_node("BuildMenu")
 	mini._unhandled_input(_pressed("toggle_minimap"))
-	_check(mini.visible, "M opens the minimap")
-	mini._unhandled_input(_pressed("toggle_minimap"))
 	_check(not mini.visible, "M closes the minimap")
+	mini._unhandled_input(_pressed("toggle_minimap"))
+	_check(mini.visible, "M opens the minimap")
+	for id in Factory.MACHINES.keys() + Structures.PIECES.keys() + Decor.ITEMS.keys():
+		_check(UiKit.tool_icon(id) != null, "icon for %s" % id)
+	for id in Factory.ITEMS:
+		_check(UiKit.item_icon(id) != null, "icon for item %s" % id)
 	world._unhandled_input(_pressed("toggle_world_map"))
 	_check(world._panel.visible and world._chart.texture != null and game.build.menu_open, "N shows the island chart")
 	world._unhandled_input(_pressed("toggle_world_map"))

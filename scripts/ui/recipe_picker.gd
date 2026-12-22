@@ -4,6 +4,7 @@ extends AcceptDialog
 var _cell: Vector2i
 var _choices := OptionButton.new()
 var _details := Label.new()
+var _picture := HBoxContainer.new()
 var _recipe_ids: Array[String] = []
 ## Smart Splitter mode: one filter list per branch instead of the recipe list.
 var _recipe_box := VBoxContainer.new()
@@ -25,10 +26,15 @@ func _ready() -> void:
 	_choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_recipe_box.add_child(_choices)
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_details.custom_minimum_size.x = 490
+	_picture.custom_minimum_size.y = 60
+	_recipe_box.add_child(_picture)
 	_recipe_box.add_child(_details)
 	var note := Label.new()
 	note.text = "Changing recipes returns buffered ingredients to your bag. The current batch will finish."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 490
+	note.add_theme_color_override("font_color", UiKit.INK_SOFT)
 	_recipe_box.add_child(note)
 	_filter_box.add_theme_constant_override("separation", 10)
 	fields.add_child(_filter_box)
@@ -105,10 +111,16 @@ func open_for(cell: Vector2i) -> void:
 
 func _show_details(index: int) -> void:
 	var id := _recipe_ids[index]
+	_picture.visible = id != ""
+	for c in _picture.get_children():
+		c.queue_free()
+	if id != "":
+		_picture.add_child(UiKit.recipe_row(Factory.RECIPES[id], 56.0))
 	if id == "":
 		_details.text = "Use any recipe that matches the ingredients delivered to this machine."
 	else:
 		_details.text = "%s  ·  %.1f s" % [FactoryView.recipe_summary(id), float(Factory.RECIPES[id].time)]
+	reset_size()
 
 
 func _apply() -> void:

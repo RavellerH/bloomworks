@@ -26,14 +26,13 @@ const LIGHTING_PRESETS := [5.5, 12.0, 18.5, 23.0]
 
 ## Dev runs (--demo, --shot, test scripts) never autosave over the player's save.
 var _autosave_on := OS.get_cmdline_user_args().is_empty() and DisplayServer.get_name() != "headless"
-var _hint: Label
 var _autosave_left := AUTOSAVE_SECONDS
 ## The slot F5, F9 and autosave use. Set by the title menu; nothing saves until play starts.
 var current_slot := "slot_1"
 var playing := false
 var player: CharacterBody3D
 var build: Node3D
-var hud: Label
+var _hud: Hud
 var _outfit_name := ""
 
 
@@ -44,6 +43,7 @@ var _scene: Cutscene
 
 
 func _ready() -> void:
+	UiKit.install(get_tree())
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	if FileAccess.file_exists(OLD_SAVE_PATH) and not FileAccess.file_exists(slot_path("slot_1")):
 		DirAccess.rename_absolute(OLD_SAVE_PATH, slot_path("slot_1"))
@@ -576,29 +576,21 @@ func _play_scene(id: String) -> void:
 
 
 func _make_hud() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var cross := Label.new()
-	cross.text = "+"
-	cross.set_anchors_preset(Control.PRESET_CENTER)
-	cross.add_theme_font_size_override("font_size", 28)
-	layer.add_child(cross)
-	_hint = Label.new()
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_hint.position.y += 34
-	_hint.add_theme_font_size_override("font_size", 18)
-	_hint.add_theme_color_override("font_color", Color("5a3d5c"))
-	_hint.add_theme_color_override("font_outline_color", Color.WHITE)
-	_hint.add_theme_constant_override("outline_size", 6)
-	layer.add_child(_hint)
-	hud = Label.new()
-	hud.position = Vector2(16, 12)
-	hud.add_theme_color_override("font_color", Color("5a3d5c"))
-	hud.add_theme_color_override("font_outline_color", Color.WHITE)
-	hud.add_theme_constant_override("outline_size", 6)
-	layer.add_child(hud)
+	_hud = Hud.new()
+	_hud.name = "Hud"
+	_hud.player = player
+	_hud.build = build
+	_hud.debug_text = _readout
+	add_child(_hud)
+
+
+## The developers' numbers (F3).
+func _readout() -> String:
+	var p := player.global_position
+	return "%d fps   %s\nat %.1f  %.1f  %.1f   cell %s\ntool %s   facing %s\noutfit %s   %s" % [
+		Engine.get_frames_per_second(), Town.clock_text(), p.x, p.y, p.z, Factory.world_to_cell(p),
+		build.tool if build.tool != "" else "-", ["N", "E", "S", "W"][build.dir], _outfit_name,
+		"first person" if player.first_person else "third person"]
 
 
 func _notification(what: int) -> void:
@@ -611,27 +603,3 @@ func _process(delta: float) -> void:
 		_autosave_left -= delta
 		if _autosave_left <= 0.0:
 			save_game("Autosaved")
-	_hint.text = build.hint
-	var t: String = build.tool
-	var tool_name: String = build.name_of(t) if t != "" else "(none)"
-	if build.is_piece(t):
-		tool_name += " (%s)" % Structures.MATERIALS[build.material].name
-	elif t == build.PAINT:
-		tool_name += " (%s)" % build.paint_name()
-	var stored := ""
-	for id in Factory.totals:
-		if Factory.totals[id] > 0:
-			stored += "\n  %s: %d" % [Factory.ITEMS[id].name, Factory.totals[id]]
-	var looking := ""
-	if build.aimed_object.begins_with("cell|") and Factory.machines.has(build.aimed_cell):
-		var c: Vector2i = build.aimed_cell
-		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
-	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s   Mode: %s\nBag:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nP paint · V view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load · F10 graphics" % [
-		_story_objective(),
-		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
-		"First person" if player.first_person else "Third person",
-		"Creative (F8)" if Factory.creative else "Survival (F8)",
-		stored if stored != "" else " (empty)",
-		looking,
-		build.message,
-	]

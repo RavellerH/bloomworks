@@ -1,111 +1,162 @@
 extends CanvasLayer
-## Minimap (toggle with M). Top-down orthographic view around the player, north-up,
-## with blips for townsfolk, quest markers and the town. Wheel zooms.
+## Round minimap (M): the painted island chart under a gold ring, north up, with the town's walls
+## and roofs drawn in, townsfolk, story and machines as marks. The wheel zooms it with Ctrl held.
 
-const OVERLAY := preload("res://scripts/ui/minimap_overlay.gd")
-const SIZE := Vector2i(220, 220)
-const MARGIN := Vector2(16, 16)
-const HEIGHT := 90.0
-const ORTHO_SIZE := 90.0
-const ORTHO_MIN := 36.0
-const ORTHO_MAX := 220.0
+const RADIUS := 86.0
+const RANGE_MIN := 30.0
+const RANGE_MAX := 260.0
+const CHART := 640           # chart pixels per side, painted a few rows a frame
+const ROWS := 5
+const CROP := """shader_type canvas_item;
+uniform sampler2D chart : filter_linear, repeat_disable;
+uniform vec2 centre = vec2(0.5);
+uniform float span = 0.1;
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float edge = fwidth(length(p));
+	COLOR = vec4(texture(chart, centre + p * span * 0.5).rgb, 1.0 - smoothstep(1.0 - edge * 2.0, 1.0, length(p)));
+}
+"""
 
 var player: Node3D
-
-var _panel: PanelContainer
-var _subviewport: SubViewport
-var _cam: Camera3D
-var _pivot: Node3D
-var _overlay: Control
-var _ortho := ORTHO_SIZE
+var _face: Control
+var _range := 78.0
+var _image: Image
+var _texture: ImageTexture
+var _row := 0
+var _crop: ShaderMaterial
 
 
 func _ready() -> void:
 	layer = 2
-	_panel = PanelContainer.new()
-	_panel.anchor_left = 1.0
-	_panel.anchor_right = 1.0
-	_panel.anchor_top = 0.0
-	_panel.anchor_bottom = 0.0
-	_panel.offset_left = -(SIZE.x + MARGIN.x)
-	_panel.offset_right = -MARGIN.x
-	_panel.offset_top = MARGIN.y
-	_panel.offset_bottom = MARGIN.y + SIZE.y
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.07, 0.12, 0.55)
-	style.border_color = Color(0.92, 0.86, 1.0, 0.9)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(4)
-	_panel.add_theme_stylebox_override("panel", style)
-	add_child(_panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	_panel.add_child(vb)
-
-	var title := Label.new()
-	title.text = "Minimap (M)"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", Color("f3ecff"))
-	title.add_theme_font_size_override("font_size", 14)
-	vb.add_child(title)
-
-	_subviewport = SubViewport.new()
-	_subviewport.size = SIZE
-	_subviewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_subviewport.world_3d = get_viewport().world_3d
-	_subviewport.transparent_bg = false
-	vb.add_child(_subviewport)
-
-	var frame := Control.new()
-	frame.custom_minimum_size = Vector2(SIZE.x - 8, SIZE.y - 28)
-	vb.add_child(frame)
-	var tex := TextureRect.new()
-	tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tex.texture = _subviewport.get_texture()
-	tex.stretch_mode = TextureRect.STRETCH_SCALE
-	frame.add_child(tex)
-	_overlay = OVERLAY.new()
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(_overlay)
-
-	_pivot = Node3D.new()
-	_subviewport.add_child(_pivot)
-	_cam = Camera3D.new()
-	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = _ortho
-	_cam.near = 0.1
-	_cam.far = 250.0
-	_cam.position = Vector3(0, HEIGHT, 0)
-	_cam.rotation_degrees = Vector3(-90, 0, 0)
-	_cam.current = true
-	_pivot.add_child(_cam)
-
-	visible = "--show-minimap" in OS.get_cmdline_user_args()
-	_subviewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if visible else SubViewport.UPDATE_DISABLED
+	_image = Image.create_empty(CHART, CHART, false, Image.FORMAT_RGB8)
+	_image.fill(Color("5f93a8"))
+	_texture = ImageTexture.create_from_image(_image)
+	var shader := Shader.new()
+	shader.code = CROP
+	_crop = ShaderMaterial.new()
+	_crop.shader = shader
+	_crop.set_shader_parameter("chart", _texture)
+	var disc := ColorRect.new()
+	disc.material = _crop
+	disc.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	disc.offset_left = -RADIUS * 2.0 - 22.0
+	disc.offset_right = -22.0
+	disc.offset_top = 20.0
+	disc.offset_bottom = 20.0 + RADIUS * 2.0
+	add_child(disc)
+	_face = Control.new()
+	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_face.draw.connect(_draw_face)
+	disc.add_child(_face)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_minimap"):
 		visible = not visible
-		_subviewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if visible else SubViewport.UPDATE_DISABLED
 		get_viewport().set_input_as_handled()
-	elif visible and event is InputEventMouseButton and event.pressed:
+	elif visible and event is InputEventMouseButton and event.pressed and event.ctrl_pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_ortho = clampf(_ortho * 0.85, ORTHO_MIN, ORTHO_MAX)
-			_cam.size = _ortho
+			_range = clampf(_range * 0.85, RANGE_MIN, RANGE_MAX)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_ortho = clampf(_ortho / 0.85, ORTHO_MIN, ORTHO_MAX)
-			_cam.size = _ortho
+			_range = clampf(_range / 0.85, RANGE_MIN, RANGE_MAX)
 
 
 func _process(_delta: float) -> void:
+	if _row < CHART:
+		for y in range(_row, mini(_row + ROWS, CHART)):
+			for x in CHART:
+				var at := (Vector2(x + 0.5, y + 0.5) / CHART - Vector2(0.5, 0.5)) * Island.SIZE
+				_image.set_pixel(x, y, _paint(at))
+		_row += ROWS
+		if _row % 40 == 0 or _row >= CHART:
+			_texture.update(_image)
 	if not visible or player == null:
 		return
-	_pivot.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
-	_overlay.ortho = _ortho
-	_overlay.player = player
-	_overlay.npcs = get_tree().get_nodes_in_group("npc")
-	_overlay.queue_redraw()
+	var here := Vector2(player.global_position.x, player.global_position.z)
+	_crop.set_shader_parameter("centre", here / Island.SIZE + Vector2(0.5, 0.5))
+	_crop.set_shader_parameter("span", _range * 2.0 / Island.SIZE)
+	_face.queue_redraw()
+
+
+## Soft map colours: grass by height, biome washes, sand at the waterline.
+static func _paint(at: Vector2) -> Color:
+	var h := Island.height(at.x, at.y)
+	if h < Island.SEA_LEVEL:
+		return Color("6fa8bd").lerp(Color("4f86a3"), clampf((Island.SEA_LEVEL - h) / 7.0, 0.0, 1.0))
+	if h < Island.SEA_LEVEL + 1.0:
+		return Color("ecdcae")
+	var c := Color("b9d68c").lerp(Color("cdbb9a"), smoothstep(6.0, 60.0, h))
+	var biome := Biomes.dominant(at.x, at.y)
+	if biome != "":
+		c = c.lerp(Biomes.LIST[biome].map, 0.6)
+	return c.darkened(0.12) if fposmod(h, 9.0) < 0.6 and h > 6.0 else c
+
+
+func _draw_face() -> void:
+	var c := Vector2(RADIUS, RADIUS)
+	var k := RADIUS / _range
+	var here := Vector2(player.global_position.x, player.global_position.z)
+	var spot := func(p: Vector2) -> Vector2: return c + (p - here) * k
+	if here.distance_to(Vector2(0, -120)) < _range + 70.0:
+		_draw_town(spot, k)
+	for cell: Vector2i in Factory.machines:
+		var w := Factory.cell_to_world(cell)
+		var p: Vector2 = spot.call(Vector2(w.x, w.z))
+		if p.distance_to(c) < RADIUS - 5.0:
+			_face.draw_rect(Rect2(p - Vector2.ONE * k, Vector2.ONE * maxf(k * 2.0, 2.0)), Color("a98be0"))
+	for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+		if not npc.is_visible_in_tree():
+			continue
+		var p: Vector2 = spot.call(Vector2(npc.global_position.x, npc.global_position.z))
+		var mark: String = Quests.npc_marker(npc.id)
+		if p.distance_to(c) < RADIUS - 7.0:
+			_face.draw_circle(p, 4.6 if mark != "" else 3.4, UiKit.CREAM, true, -1.0, true)
+			_face.draw_circle(p, 3.4 if mark != "" else 2.3, Color("e0668f") if mark == "!" else (UiKit.GOLD if mark == "?" else Color("8a7288")), true, -1.0, true)
+	var goal := Chapter.target()
+	if goal != Vector3.INF and not Chapter.current().is_empty():
+		var p: Vector2 = spot.call(Vector2(goal.x, goal.z))
+		if p.distance_to(c) > RADIUS - 9.0:
+			p = c + (p - c).normalized() * (RADIUS - 9.0)
+		_star(p, 8.0, UiKit.CREAM)
+		_star(p, 6.0, Color("e0668f"))
+	var f: Vector3 = player.map_forward()
+	var d := Vector2(f.x, f.z).normalized()
+	var r := d.orthogonal()
+	_face.draw_colored_polygon(PackedVector2Array([c + d * 10.0, c - d * 7.0 + r * 7.5, c - d * 3.0, c - d * 7.0 - r * 7.5]), UiKit.CREAM)
+	_face.draw_colored_polygon(PackedVector2Array([c + d * 7.5, c - d * 5.0 + r * 5.2, c - d * 2.0, c - d * 5.0 - r * 5.2]), Color("7a56c8"))
+	_face.draw_arc(c, RADIUS, 0.0, TAU, 96, Color(UiKit.LILAC, 0.9), 9.0, true)
+	_face.draw_arc(c, RADIUS - 1.0, 0.0, TAU, 96, UiKit.CREAM, 5.0, true)
+	_face.draw_arc(c, RADIUS - 3.5, 0.0, TAU, 96, UiKit.GOLD, 1.6, true)
+	_face.draw_arc(c, RADIUS + 2.0, 0.0, TAU, 96, UiKit.GOLD, 1.6, true)
+	_face.draw_circle(c + Vector2(0, -RADIUS), 11.0, UiKit.CREAM, true, -1.0, true)
+	_face.draw_arc(c + Vector2(0, -RADIUS), 11.0, 0.0, TAU, 32, UiKit.GOLD, 1.6, true)
+	_face.draw_string(UiKit.heading_font(), c + Vector2(-6, -RADIUS + 5.5), "N", HORIZONTAL_ALIGNMENT_CENTER, 12, 15, UiKit.INK)
+
+
+func _draw_town(spot: Callable, k: float) -> void:
+	var c := Vector2(RADIUS, RADIUS)
+	var inside := func(p: Vector2) -> bool: return p.distance_to(c) < RADIUS - 4.0
+	var plaza: Vector2 = spot.call(Vector2(Town.PLAZA.x, Town.PLAZA.z))
+	if plaza.distance_to(c) < RADIUS - 15.0 * k:
+		_face.draw_circle(plaza, 15.0 * k, Color("e6cfa2"), true, -1.0, true)
+		_face.draw_circle(plaza, 3.6 * k, Color("7fb8f0"), true, -1.0, true)
+	for i in TownWalls.PATH.size() - 1:
+		var a: Vector2 = spot.call(TownWalls.PATH[i])
+		var b: Vector2 = spot.call(TownWalls.PATH[i + 1])
+		if inside.call(a) and inside.call(b):
+			_face.draw_line(a, b, Color("a8835a"), maxf(2.2 * k, 2.0), true)
+	for id in Town.BUILDINGS:
+		var b: Dictionary = Town.BUILDINGS[id]
+		var from: Vector2 = spot.call(Vector2(b.tile) * Town.TILE)
+		var size: Vector2 = Vector2(b.size) * Town.TILE * k
+		if inside.call(from) and inside.call(from + size) and inside.call(from + Vector2(size.x, 0)) and inside.call(from + Vector2(0, size.y)):
+			_face.draw_rect(Rect2(from, size), {"timber": Color("d0694c"), "stone": Color("7f9cc4"), "brick": Color("a85a66")}[b.material])
+			_face.draw_rect(Rect2(from, size), Color(UiKit.INK, 0.35), false, 1.0)
+
+
+func _star(at: Vector2, size: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.UP.rotated(TAU * i / 10.0) * (size if i % 2 == 0 else size * 0.45))
+	_face.draw_colored_polygon(points, color)

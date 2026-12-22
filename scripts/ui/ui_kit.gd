@@ -1,0 +1,246 @@
+class_name UiKit
+## The game's look for every screen: cream parchment, thin gold lines, a lilac rim, plum ink. The
+## theme goes on the root window, so plain Buttons, fields and dialogs already match.
+
+const INK := Color("5a3d5c")
+const INK_SOFT := Color("8a7288")
+const CREAM := Color("fff8ec")
+const TILE := Color("fbeedb")
+const GOLD := Color("d4a94e")
+const GOLD_DEEP := Color("9a6f1c")
+const LILAC := Color("c9b6ff")
+const LILAC_SOFT := Color("e9e0ff")
+const HONEY := Color("ffe3a0")
+const OK := Color("3f7a4a")
+const SHORT := Color("b0475e")
+
+const ICONS := "res://assets/ui/icons/"
+
+static var _theme: Theme
+static var _heading: Font
+static var _body: Font
+static var _icons: Dictionary = {}
+
+
+static func heading_font() -> Font:
+	if _heading == null:
+		_heading = load("res://assets/ui/fonts/MarcellusSC-Regular.ttf")
+	return _heading
+
+
+static func body_font() -> Font:
+	if _body == null:
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/ui/fonts/Nunito.ttf")
+		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+		_body = f
+	return _body
+
+
+static func box(fill: Color, line: Color, radius := 12, width := 2, pad := 10.0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = line
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(radius)
+	s.set_content_margin_all(pad)
+	s.anti_aliasing_size = 0.8
+	return s
+
+
+## A parchment panel: cream, gold line, a soft lilac rim outside it.
+static func panel(pad := 14.0, radius := 16) -> StyleBoxFlat:
+	var s := box(CREAM, GOLD, radius, 2, pad)
+	s.shadow_color = Color(LILAC, 0.75)
+	s.shadow_size = 4
+	return s
+
+
+## Dresses every screen, now and later. A theme doesn't pass through a CanvasLayer, so the topmost
+## Control under each one gets it as it enters the tree.
+static func install(tree: SceneTree) -> void:
+	tree.root.theme = theme()
+	var dress := func(node: Node) -> void:
+		if node is Control and node.theme == null and not (node.get_parent() is Control or node.get_parent() is Window):
+			node.theme = theme()
+		elif node is Window and node.theme == null:
+			node.theme = theme()
+	tree.node_added.connect(dress)
+
+
+static func theme() -> Theme:
+	if _theme:
+		return _theme
+	var t := Theme.new()
+	t.default_font = body_font()
+	t.default_font_size = 16
+	var normal := box(Color("fff3dc"), GOLD, 12, 2, 8.0)
+	normal.content_margin_left = 16
+	normal.content_margin_right = 16
+	var hover := normal.duplicate()
+	hover.bg_color = HONEY
+	var pressed := normal.duplicate()
+	pressed.bg_color = Color("f3cf84")
+	var disabled := normal.duplicate()
+	disabled.bg_color = Color("efe6da")
+	disabled.border_color = Color("d8cbb6")
+	for type in ["Button", "OptionButton", "MenuButton"]:
+		t.set_stylebox("normal", type, normal)
+		t.set_stylebox("hover", type, hover)
+		t.set_stylebox("pressed", type, pressed)
+		t.set_stylebox("disabled", type, disabled)
+		t.set_stylebox("focus", type, StyleBoxEmpty.new())
+		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			t.set_color(state, type, INK)
+		t.set_color("font_disabled_color", type, Color("b3a398"))
+	t.set_color("font_color", "Label", INK)
+	var field := box(Color.WHITE, LILAC, 14, 2, 8.0)
+	field.content_margin_left = 14
+	t.set_stylebox("normal", "LineEdit", field)
+	var focus := field.duplicate()
+	focus.border_color = GOLD
+	t.set_stylebox("focus", "LineEdit", focus)
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_placeholder_color", "LineEdit", INK_SOFT)
+	t.set_color("caret_color", "LineEdit", INK)
+	var groove := box(Color(LILAC, 0.25), Color.TRANSPARENT, 4, 0, 0.0)
+	groove.content_margin_left = 4
+	groove.content_margin_right = 4
+	t.set_stylebox("scroll", "VScrollBar", groove)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		t.set_stylebox(state, "VScrollBar", box(LILAC if state == "grabber" else GOLD, Color.TRANSPARENT, 4, 0, 0.0))
+	t.set_stylebox("panel", "AcceptDialog", box(CREAM, GOLD, 0, 0, 16.0))
+	var frame := panel(14.0, 16)
+	frame.expand_margin_top = 40
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]:
+		frame.set_expand_margin(side, 8)
+	t.set_stylebox("embedded_border", "Window", frame)
+	t.set_stylebox("embedded_unfocused_border", "Window", frame)
+	t.set_font("title_font", "Window", heading_font())
+	t.set_font_size("title_font_size", "Window", 20)
+	t.set_color("title_color", "Window", INK)
+	t.set_constant("title_height", "Window", 40)
+	t.set_stylebox("panel", "PopupMenu", box(CREAM, GOLD, 10, 2, 8.0))
+	t.set_stylebox("hover", "PopupMenu", box(HONEY, Color.TRANSPARENT, 6, 0, 4.0))
+	t.set_color("font_color", "PopupMenu", INK)
+	t.set_color("font_hover_color", "PopupMenu", INK)
+	t.set_color("font_separator_color", "PopupMenu", GOLD_DEEP)
+	t.set_stylebox("panel", "ItemList", box(Color.WHITE, LILAC, 10, 2, 8.0))
+	t.set_color("font_color", "ItemList", INK)
+	t.set_color("font_hovered_color", "ItemList", INK)
+	t.set_color("font_selected_color", "ItemList", INK)
+	for state in ["selected", "selected_focus"]:
+		t.set_stylebox(state, "ItemList", box(HONEY, GOLD, 6, 1, 4.0))
+	t.set_stylebox("panel", "TooltipPanel", box(CREAM, GOLD, 8, 1, 8.0))
+	t.set_color("font_color", "TooltipLabel", INK)
+	_theme = t
+	return t
+
+
+static func label(text: String, size := 16, color := INK) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func heading(text: String, size := 22, color := INK) -> Label:
+	var l := label(text, size, color)
+	l.add_theme_font_override("font", heading_font())
+	return l
+
+
+## The picture of a tool (machine, building piece or furnishing), or null.
+static func tool_icon(id: String) -> Texture2D:
+	return _icon("decor_" + id if Decor.ITEMS.has(id) else id)
+
+
+static func item_icon(id: String) -> Texture2D:
+	return _icon("item_" + id)
+
+
+static func _icon(name: String) -> Texture2D:
+	if not _icons.has(name):
+		var path := ICONS + name + ".png"
+		_icons[name] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[name]
+
+
+static func picture(texture: Texture2D, size: float) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = texture
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(size, size)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## An item in a small tile with a count in its corner. `short` paints the count rose.
+static func item_tile(id: String, count: String, size := 48.0, short := false) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.add_theme_stylebox_override("panel", box(TILE, Color(SHORT, 0.6) if short else Color("e3cfa6"), 9, 1, 3.0))
+	tile.custom_minimum_size = Vector2(size, size)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tile.tooltip_text = Factory.ITEMS[id].name
+	tile.add_child(picture(item_icon(id), size - 8.0))
+	if count != "":
+		var n := label(count, int(size * 0.27), SHORT if short else INK)
+		n.add_theme_color_override("font_outline_color", CREAM)
+		n.add_theme_constant_override("outline_size", 6)
+		n.size_flags_horizontal = Control.SIZE_SHRINK_END
+		n.size_flags_vertical = Control.SIZE_SHRINK_END
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(n)
+	return tile
+
+
+## inputs → outputs, as tiles, with the time it takes.
+static func recipe_row(recipe: Dictionary, size := 42.0) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	for id in recipe["in"]:
+		row.add_child(item_tile(id, str(int(recipe["in"][id])) if int(recipe["in"][id]) > 1 else "", size))
+	row.add_child(label("→", 20, GOLD_DEEP))
+	for id in recipe["out"]:
+		row.add_child(item_tile(id, str(int(recipe["out"][id])) if int(recipe["out"][id]) > 1 else "", size))
+	row.add_child(label("%ss" % String.num(recipe.time, 1).trim_suffix(".0"), 14, INK_SOFT))
+	return row
+
+
+## A key drawn as a little cap, for prompts.
+static func key_cap(text: String, size := 15) -> PanelContainer:
+	var cap := PanelContainer.new()
+	var s := box(Color.WHITE, INK_SOFT, 6, 1, 1.0)
+	s.border_width_bottom = 3
+	s.content_margin_left = 7
+	s.content_margin_right = 7
+	cap.add_theme_stylebox_override("panel", s)
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cap.add_child(label(text, size))
+	return cap
+
+
+## "E  Talk to Pim   ·   R  Rotate" as key caps with words.
+static func key_row(parts: Array, size := 15) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	for part: Array in parts:
+		if part[0] != "":
+			row.add_child(key_cap(part[0], size - 1))
+		var words := label(part[1], size)
+		row.add_child(words)
+	return row
+
+
+## Splits a hint such as "E  Open · Shift+E  Take all" into [[key, words], ...].
+static func parse_keys(hint: String) -> Array:
+	var out := []
+	for piece in hint.split("·"):
+		var text := piece.strip_edges()
+		if text == "":
+			continue
+		var cut := text.find("  ")
+		out.append([text.left(cut), text.substr(cut).strip_edges()] if cut > 0 else ["", text])
+	return out

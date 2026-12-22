@@ -23,18 +23,13 @@ func _ready() -> void:
 	_shade.add_child(centre)
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(800, 0)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("fff6ea")
-	bg.border_color = Color("e8b84a")
-	bg.set_border_width_all(3)
-	bg.set_corner_radius_all(16)
-	bg.set_content_margin_all(22)
+	var bg := UiKit.panel(22.0, 18)
 	card.add_theme_stylebox_override("panel", bg)
 	centre.add_child(card)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	card.add_child(box)
-	box.add_child(_label("The Lantern Caravan", 25, INK))
+	box.add_child(UiKit.heading("The Lantern Caravan", 27))
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 7)
 	box.add_child(_list)
@@ -118,16 +113,7 @@ func _row(give: Dictionary, gets: Dictionary, note: String, ready: bool, action:
 
 
 func _chip(row: HBoxContainer, id: String, text: String, color: Color) -> void:
-	var dot := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Factory.ITEMS[id].color
-	style.border_color = INK
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	dot.add_theme_stylebox_override("panel", style)
-	dot.custom_minimum_size = Vector2(16, 16)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(dot)
+	row.add_child(UiKit.picture(UiKit.item_icon(id), 34))
 	row.add_child(_label(text, 16, color))
 
 

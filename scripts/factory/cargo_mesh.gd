@@ -138,6 +138,73 @@ func _shape(id: String, color: Color) -> void:
 			_box(Vector3(0, 0.117, 0), Vector3(0.046, 0.20, 0.043), BRASS)
 			_box(Vector3(0.057, 0.049, 0), Vector3(0.145, 0.04, 0.043), BRASS)
 			_box(Vector3(0.111, 0.075, 0), Vector3(0.036, 0.052, 0.043), color)
+		"bamboo":
+			for i in 5:
+				var at := Vector3([-0.09, 0.0, 0.09, -0.045, 0.045][i], 0.05 if i < 3 else 0.128, 0)
+				_cylinder(at, 0.046, 0.044, 0.42, color.darkened(0.08 * (i % 2)), 8, Vector3(PI / 2, 0, 0))
+				for z in [-0.11, 0.09]:
+					_cylinder(at + Vector3(0, 0, z), 0.05, 0.05, 0.016, color.lightened(0.25), 8, Vector3(PI / 2, 0, 0))
+				for end in [-0.211, 0.211]:
+					_cylinder(at + Vector3(0, 0, end), 0.03, 0.03, 0.006, Color("e6dba0"), 8, Vector3(PI / 2, 0, 0))
+			_box(Vector3(0, 0.09, -0.01), Vector3(0.29, 0.185, 0.035), CUT)
+		"blossom":
+			_cylinder(Vector3(0, 0.05, 0), 0.02, 0.012, 0.34, WOOD, 6, Vector3(0, 0, 1.25))
+			for i in 4:
+				var at: Vector3 = [Vector3(-0.09, 0.09, 0.05), Vector3(0.06, 0.13, -0.03), Vector3(0.13, 0.17, 0.07), Vector3(-0.01, 0.07, -0.1)][i]
+				for k in 5:
+					var turn := k * TAU / 5.0 + i
+					_rock(at + Vector3(cos(turn) * 0.05, 0, sin(turn) * 0.05), Vector3(0.085, 0.035, 0.065), color.darkened(0.04 * (k % 2)), -turn)
+				_rock(at + Vector3(0, 0.018, 0), Vector3(0.045, 0.03, 0.045), Color("ffe08a"))
+		"bog_peat":
+			for i in 3:
+				_box(Vector3([-0.07, 0.08, 0.0][i], [0.055, 0.055, 0.155][i], 0), Vector3(0.14, 0.1, 0.3), color.lightened(0.05 * i), [0.08, -0.1, 0.5][i])
+			_rock(Vector3(0.03, 0.21, 0.05), Vector3(0.16, 0.03, 0.12), Color("7f9a4a"))
+			_rock(Vector3(-0.1, 0.11, 0.1), Vector3(0.1, 0.03, 0.1), Color("6d8a40"))
+		"elder_sap":
+			_jar(id, color)
+			_rock(Vector3(0.07, 0.31, 0.05), Vector3(0.11, 0.025, 0.06), LEAF, 0.6)
+		"ember_coal":
+			for i in 3:
+				var at: Vector3 = [Vector3(-0.08, 0.08, 0.02), Vector3(0.09, 0.07, -0.04), Vector3(0.02, 0.17, 0.02)][i]
+				_rock(at, Vector3(0.2, 0.17, 0.19), Color("3a3038").lightened(0.04 * i), i * 0.8)
+				_rock(at + Vector3(0.015, 0.012, 0.03), Vector3(0.15, 0.13, 0.16), color, i * 0.8 + 0.5)
+			_rock(Vector3(0.0, 0.025, 0.09), Vector3(0.12, 0.05, 0.1), Color("ffb45a"))
+		"frost_crystal":
+			for i in 5:
+				var a := i * TAU / 5.0
+				_crystal(Vector3(cos(a) * 0.07, 0.02, sin(a) * 0.06), 0.045 + 0.012 * (i % 2), 0.2 + 0.06 * (i % 3), color.darkened(0.06 * (i % 3)), -cos(a) * 0.55)
+			_crystal(Vector3(0, 0.03, 0), 0.062, 0.38, color.lightened(0.3), 0.04)
+			_rock(Vector3(0, 0.02, 0), Vector3(0.3, 0.06, 0.26), Color("f4f8ff"))
+		"moonbloom":
+			_cylinder(Vector3(0, 0.1, 0), 0.016, 0.014, 0.2, LEAF, 6)
+			for side in [-1.0, 1.0]:
+				_rock(Vector3(side * 0.09, 0.07, 0), Vector3(0.18, 0.03, 0.08), LEAF, side * 0.4)
+			for i in 8:
+				var a := i * TAU / 8.0
+				var low := i % 2 == 0
+				_rock(Vector3(cos(a) * (0.1 if low else 0.06), 0.21 if low else 0.255, sin(a) * (0.1 if low else 0.06)), Vector3(0.15, 0.05, 0.075), color if low else color.lightened(0.25), -a)
+			_rock(Vector3(0, 0.285, 0), Vector3(0.08, 0.08, 0.08), Color("f4ecff"))
+		"sea_salt":
+			_cylinder(Vector3(0, 0.05, 0), 0.13, 0.17, 0.1, Color("7fb3b0"), 10)
+			_ring(Vector3(0, 0.1, 0), 0.165, 0.014, BRASS)
+			_cylinder(Vector3(0, 0.165, 0), 0.155, 0.03, 0.14, color, 10)
+			for i in 4:
+				var a := i * TAU / 4.0 + 0.4
+				_box(Vector3(cos(a) * 0.09, 0.15, sin(a) * 0.09), Vector3.ONE * 0.045, Color("dfe8ff"), a)
+		"star_ore":
+			_rock(Vector3(0, 0.12, 0), Vector3(0.33, 0.25, 0.3), Color("4a4668"), 0.3)
+			for i in 6:
+				var a := i * TAU / 6.0
+				_crystal(Vector3(cos(a) * 0.1, 0.12 + 0.05 * (i % 2), sin(a) * 0.09), 0.028, 0.11, color.lightened(0.15 * (i % 2)), -cos(a) * 0.9)
+			_box(Vector3(0, 0.245, 0), Vector3(0.09, 0.03, 0.03), Color("ffe9a0"), 0.4)
+			_box(Vector3(0, 0.245, 0), Vector3(0.09, 0.03, 0.03), Color("ffe9a0"), 0.4 + PI / 2)
+		"sunstone":
+			_cylinder(Vector3(0, 0.07, 0), 0.11, 0.17, 0.12, color.darkened(0.12), 8)
+			_cylinder(Vector3(0, 0.17, 0), 0.17, 0.1, 0.08, color.lightened(0.2), 8)
+			_cylinder(Vector3(0, 0.213, 0), 0.095, 0.095, 0.008, Color("fff2c1"), 8)
+			for i in 6:
+				var a := i * TAU / 6.0
+				_box(Vector3(cos(a) * 0.19, 0.025, sin(a) * 0.19), Vector3(0.05, 0.05, 0.05), Color("ff9a3c"), a)
 		_:
 			push_warning("No bespoke belt model for " + id)
 			_box(Vector3(0, 0.115, 0), Vector3(0.28, 0.23, 0.29), color)
@@ -182,7 +249,7 @@ func _crystal(p: Vector3, r: float, h: float, color: Color, tilt: float) -> void
 	var rot := Vector3(0, 0.23, tilt)
 	var axis := Basis.from_euler(rot) * Vector3.UP
 	_cylinder(p + axis * h * 0.34, r, r * 0.83, h * 0.68, color, 6, rot)
-	_cylinder(p + axis * h * 0.84, 0.0, r, h * 0.32, color.lightened(0.21), 6, rot)
+	_cylinder(p + axis * h * 0.84, r * 0.83, 0.0, h * 0.32, color.lightened(0.21), 6, rot)
 
 
 func _rock(p: Vector3, size: Vector3, color: Color, yaw := 0.0) -> void:

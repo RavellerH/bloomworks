@@ -24,24 +24,18 @@ func _ready() -> void:
 	_panel.add_theme_stylebox_override("panel", bg)
 	add_child(_panel)
 
+	var centre := CenterContainer.new()
+	_panel.add_child(centre)
 	var card := PanelContainer.new()
-	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	card.custom_minimum_size = Vector2(760, 560)
-	var card_bg := StyleBoxFlat.new()
-	card_bg.bg_color = Color(1.0, 0.96, 0.98, 0.98)
-	card_bg.border_color = Color("c9b6ff")
-	card_bg.set_border_width_all(3)
-	card_bg.set_corner_radius_all(16)
-	card_bg.set_content_margin_all(24)
-	card.add_theme_stylebox_override("panel", card_bg)
-	_panel.add_child(card)
+	card.custom_minimum_size = Vector2(780, 640)
+	card.add_theme_stylebox_override("panel", UiKit.panel(24.0, 20))
+	centre.add_child(card)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	card.add_child(box)
 
-	var title := _label("Moonwell Request Board   ·   J to close", 26, INK)
-	box.add_child(title)
+	box.add_child(UiKit.heading("Journal and requests", 27))
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -87,7 +81,7 @@ func _fill() -> void:
 
 	var pages := Chapter.pages()
 	if not pages.is_empty():
-		_list.add_child(_label("Moira's journal  (%d of 5 pages found)" % (pages.size() - 1), 21, INK))
+		_list.add_child(UiKit.heading("Moira's journal  (%d of 5 pages found)" % (pages.size() - 1), 20, UiKit.GOLD_DEEP))
 		for page: Array in pages:
 			var read := Button.new()
 			read.text = page[0]
@@ -98,14 +92,14 @@ func _fill() -> void:
 				page_requested.emit(page))
 			_list.add_child(read)
 	var active := Quests.active()
-	_list.add_child(_label("Active", 21, INK))
+	_list.add_child(UiKit.heading("Active", 20, UiKit.GOLD_DEEP))
 	if active.is_empty():
 		_list.add_child(_label("  (nothing yet — accept a request below)", 17, SHORT_COLOR))
 	for id in active:
 		_list.add_child(_quest_row(id, true))
 
 	var offers := Quests.board_offers()
-	_list.add_child(_label("Requests", 21, INK))
+	_list.add_child(UiKit.heading("Requests", 20, UiKit.GOLD_DEEP))
 	if offers.is_empty():
 		_list.add_child(_label("  (the board is empty for now)", 17, INK))
 	for id in offers:
@@ -116,7 +110,7 @@ func _fill() -> void:
 		if Quests.is_completed(id):
 			done.append(id)
 	if not done.is_empty():
-		_list.add_child(_label("Completed", 21, INK))
+		_list.add_child(UiKit.heading("Completed", 20, UiKit.GOLD_DEEP))
 		for id in done:
 			_list.add_child(_label("  %s — %s" % [Quests.quest(id).title, Quests.npc_name(Quests.quest(id).giver)], 16, OK_COLOR))
 
@@ -125,7 +119,7 @@ func _quest_row(id: String, active: bool) -> PanelContainer:
 	var q: Dictionary = Quests.quest(id)
 	var row := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("f6f0ff")
+	style.bg_color = UiKit.TILE
 	style.set_corner_radius_all(10)
 	style.set_content_margin_all(10)
 	row.add_theme_stylebox_override("panel", style)
@@ -138,6 +132,7 @@ func _quest_row(id: String, active: bool) -> PanelContainer:
 	box.add_child(head)
 	var title := _label("%s   ·   %s" % [q.title, Quests.npc_name(q.giver)], 18, INK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_override("font", UiKit.heading_font())
 	head.add_child(title)
 	var tag := "repeatable" if Quests.is_repeatable(id) else str(q.type).replace("_", " ")
 	var kind := _label(tag, 14, GOLD)

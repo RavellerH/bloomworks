@@ -144,11 +144,7 @@ func _rows(list: VBoxContainer, items: Dictionary, verb: String, move: Callable)
 		list.add_child(empty)
 	for id: String in ids:
 		var row := HBoxContainer.new()
-		var swatch := ColorRect.new()
-		swatch.color = Factory.ITEMS[id].color
-		swatch.custom_minimum_size = Vector2(14, 14)
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(swatch)
+		row.add_child(UiKit.picture(UiKit.item_icon(id), 32.0))
 		var name := Label.new()
 		name.text = "%s ×%d" % [Factory.ITEMS[id].name, int(items[id])]
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL

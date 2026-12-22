@@ -152,16 +152,20 @@ func target() -> Vector3:
 	return Town.door("guild")[0] if step.get("done", "") == "fountain_fixed" else Vector3.INF
 
 
-func objective(from: Vector3) -> String:
+## What the current step asks for, or "".
+func goal() -> String:
 	var step := current()
-	if step.is_empty():
+	if step.get("done", "") == "fountain_fixed" and Quests.is_active("vesper_fountain"):
+		return "Bring %s to Vesper for the fountain" % Quests.progress_text("vesper_fountain")
+	return step.get("goal", "")
+
+
+func objective(from: Vector3) -> String:
+	if current().is_empty():
 		return ""
-	var text: String = step.goal
-	if step.done == "fountain_fixed" and Quests.is_active("vesper_fountain"):
-		text = "Bring %s to Vesper for the fountain" % Quests.progress_text("vesper_fountain")
 	var to := target() - from
 	var way: String = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][posmod(roundi(atan2(to.z, to.x) / (PI / 4.0)), 8)]
-	return "Chapter One: %s (%d m %s)" % [text, int(Vector2(to.x, to.z).length()), way]
+	return "Chapter One: %s (%d m %s)" % [goal(), int(Vector2(to.x, to.z).length()), way]
 
 
 func pages() -> Array:

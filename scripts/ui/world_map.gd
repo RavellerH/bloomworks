@@ -33,6 +33,8 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "Bloomworks  ·  Island Map"
 	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_override("font", UiKit.heading_font())
+	title.add_theme_color_override("font_color", UiKit.CREAM)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	var close := Button.new()

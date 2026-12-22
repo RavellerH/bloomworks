@@ -598,11 +598,24 @@ func _aim_hint() -> String:
 		return "%s   ·   E  Pick up to move   ·   RMB  Remove" % name_of(it.get("type", "chair"))
 	if aimed_object.begins_with("piece|"):
 		var key := aimed_object.trim_prefix("piece|")
+		if key == "town":
+			return ""
 		if String(Structures.pieces.get(key, {}).get("type", "")).begins_with("wall_door"):
 			return "E  Open / close   ·   RMB  Dismantle"
 		return "RMB  Dismantle"
 	if Factory.machines.has(aimed_cell):
-		return "RMB  Dismantle %s" % Factory.MACHINES[Factory.machines[aimed_cell].type].name
+		var type: String = Factory.machines[aimed_cell].type
+		var def: Dictionary = Factory.MACHINES[type]
+		var use := ""
+		if def.has("teleport"):
+			use = "E  Travel   ·   "
+		elif def.has("capacity"):
+			use = "E  Open   ·   Shift+E  Take all   ·   "
+		elif def.has("sorts"):
+			use = "E  Set filters   ·   "
+		elif not Factory.recipes_for(type).is_empty():
+			use = "E  Choose recipe   ·   "
+		return use + "RMB  Dismantle"
 	if Factory.source_nodes.has(aimed_cell):
 		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH
 		var item: String = Factory.ITEMS[Factory.source_nodes[aimed_cell]].name
