@@ -12,7 +12,7 @@ const SEPIA := Color("6b4a3e")
 const ROSE := Color("e0668f")
 const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")]]
 ## What is drawn under each of Moira's pages.
-const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "dragon"}
+const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "dragon", "letter_found": "egg"}
 
 var player: Node
 var build: Node
@@ -181,8 +181,8 @@ func _fill_story() -> void:
 			else:
 				_step(Chapter.goal(), false)
 				break
-	if Chapter.current().is_empty() and StoryState.has_flag("chapter_7"):
-		_step("On the smallest of the sky islands, someone is tapping from the inside", false)
+	if Chapter.current().is_empty() and StoryState.has_flag("chapter_8"):
+		_step("The story is told. The workshop is yours", true)
 	_spring(_left)
 	if not StoryState.has_flag("journal_found"):
 		_title(_right, "An empty page")
@@ -194,6 +194,7 @@ func _fill_story() -> void:
 	_left.add_child(row)
 	for i in 6:
 		row.add_child(_leaf("journal_found" if i == 0 else "page_%d" % i, "M" if i == 0 else str(i)))
+	row.add_child(_leaf("letter_found", "♥"))
 	var found := range(1, 6).filter(func(i): return StoryState.has_flag("page_%d" % i)).size()
 	var count := UiKit.label("%d of 5 pages found" % found, 14, UiKit.INK_SOFT)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -318,6 +319,20 @@ func _draw_sketch(on: Control, kind: String) -> void:
 		for i in 9:
 			on.draw_arc(c + Vector2(48 + (i % 3) * 14, -22 + (i / 3) * 10) * k, 3.2 * k, 0.0, TAU, 12, ink, 1.4, true)
 		line.call([Vector2(-150, 2), Vector2(-120, -3), Vector2(-90, 3), Vector2(-60, -2), Vector2(-24, 2)], 1.4)
+	elif kind == "egg":
+		var shell := []
+		for i in 33:
+			var a := TAU * i / 32.0
+			shell.append(Vector2(sin(a) * (27.0 - 5.0 * cos(a)), -46.0 - cos(a) * 36.0))
+		line.call(shell, 2.4)
+		for spot: Array in [[-10, -62, 4], [9, -52, 5], [-6, -36, 5], [11, -30, 3], [2, -70, 3]]:
+			on.draw_arc(c + Vector2(spot[0], spot[1]) * k, spot[2] * k, 0.0, TAU, 14, ink, 1.4, true)
+		for i in 9:
+			line.call([Vector2(-52 + i * 5, -14 + i), Vector2(-20 + i * 7, -2 - i % 3), Vector2(18 + i * 4, -12 + i % 4)], 1.2)
+		line.call([Vector2(74, 0), Vector2(96, -46), Vector2(118, 0), Vector2(74, 0)], 2.0)
+		line.call([Vector2(96, -46), Vector2(92, 0)], 1.2)
+		for s: float in [-1.0, 0.0, 1.0]:
+			line.call([Vector2(s * 16 - 4, -92), Vector2(s * 22 - 6, -104)], 1.6)
 	elif kind == "dragon":
 		line.call([Vector2(-150, -4), Vector2(-120, -22), Vector2(-88, -46), Vector2(-44, -64), Vector2(2, -66), Vector2(44, -52), Vector2(74, -40)], 2.4)
 		for i in 9:

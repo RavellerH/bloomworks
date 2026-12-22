@@ -12,7 +12,7 @@ const EVERY := 10
 const HANGS := 8.0           # the lanterns go up in the morning
 const OPENS := 17.0
 const CLOSES := 23.5
-const LINERS := 16           # places in the ring around the fountain
+const LINERS := 17           # places in the ring around the fountain
 
 ## Glowing Lanterns hung on the witch's behalf, and what the town gives in return at each count.
 const HANG_GIFTS := {2: {"moon_dye": 2}, 5: {"star_ore": 4}, 10: {"moon_silk": 3}}
@@ -43,6 +43,7 @@ const SAYS := {
 	"zahra": "We time the whole road for this. Nine years. Tell nobody that the caravan has a favourite.",
 	"kito": "I tried to draw it once, from the hill. It came out as one dot. I kept the dot.",
 	"lumi": "They're clapping on the wrong beat! All of them! Together! It's the best sound in the world!",
+	"moira": "I could see these from up there, you know. A little smudge of gold. I used to say good evening to it.",
 }
 ## What someone says after a dance.
 const DANCED := {

@@ -619,6 +619,17 @@ def isolde(b):
 	elder(b, "b98a80", "f0eef6")
 
 
+def moira(b):
+	grid = robe(b, "5b3468", "f0c9d8", 0.0, 0.14, 0.07)
+	stars(b, grid)
+	belt(b, "3a2348", GOLD, height=0.035)
+	cape(b, "2f5f66", "f0c9d8", 0.34)
+	pouch(b, "7a5236", 1)
+	pouch(b, "7a5236", -1)
+	chain(b, GOLD, "ffd98a")
+	elder(b, "b98a80", "f0dde6")
+
+
 def barnaby(b):
 	apron(b, "8a5a3c", "5f3d28", b.bone("J_Bip_L_LowerLeg").z + 0.02)
 	whiskers(b, "6b3f26")
@@ -758,6 +769,7 @@ def folk_coat(b):
 # base body, hair donor, hair colour, iris, cloth paints [(material fragment, colour, part)], garments
 PEOPLE = {
 	"Isolde": ("HairSample_Female", "Sendagaya_Shino", "e6e4ee", "7f8fb0", [("Tops", "3a5796", None), ("Shoes", "3a3350", None)], isolde),
+	"Moira": ("HairSample_Female", "Sendagaya_Shibu", "ecd6e0", "b06fc8", [("Tops", "5b3468", None), ("Shoes", "4a3426", None)], moira),
 	"Barnaby": ("Sakurada_Fumiriya", "HairSample_Male", "7a4a2c", "6b8f4e", [("Tops", "a8502f", "dark"), ("AccessoryNeck", "5f7a3a", None), ("Bottoms", "5a4636", None), ("Shoes", "4a3426", None)], barnaby),
 	"Sorrel": ("HairSample_Female", "Vivi", "c8623a", "5fae6a", [("Tops", "6f9a63", None), ("Shoes", "7a5236", None)], sorrel),
 	"Fennick": ("HairSample_Male", "Sakurada_Fumiriya", "d9763a", "3f9fa8", [("Tops", "d9a441", None), ("Bottoms", "5c4a3c", None), ("Shoes", "4a3426", None)], fennick),
@@ -781,6 +793,7 @@ PEOPLE = {
 # skin multiplier (linear) and resting expression baked into the face
 LOOKS = {
 	"Isolde": ((0.94, 0.88, 0.85), {"EYE_Sorrow": 0.35, "MTH_Fun": 0.4}),
+	"Moira": ((0.94, 0.88, 0.85), {"EYE_Sorrow": 0.35, "MTH_Fun": 0.4}),
 	"Barnaby": ((0.86, 0.68, 0.55), {"MTH_Fun": 0.5}),
 	"Sorrel": ((0.62, 0.40, 0.28), {"MTH_Fun": 0.6, "EYE_Joy": 0.12}),
 	"Fennick": ((0.90, 0.74, 0.62), {"MTH_Fun": 0.8, "BRW_Fun": 0.5}),

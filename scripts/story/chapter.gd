@@ -1,10 +1,11 @@
 extends Node
 ## The main mystery as data, chapter by chapter. Each step is finished by talking to someone or by
 ## using a story object, and sets a StoryState flag. Pure state; the props are in story_props.gd and
-## forge_props.gd, root_props.gd, beacon_props.gd, shrine_props.gd and gate_props.gd, the scenes in main.gd, the pages on the journal screen (J).
+## forge_props.gd, root_props.gd, beacon_props.gd, shrine_props.gd, gate_props.gd and nest_props.gd, the scenes in main.gd, the pages on the journal screen (J).
 
 signal changed
 signal rang(vent: int, right: bool)   # a forge bell was answered
+signal knocked                        # the witch knocked on the egg
 signal raised(done: String)           # a step was finished by building something
 
 const CHAPTERS := [
@@ -15,6 +16,7 @@ const CHAPTERS := [
 	{"title": "Chapter Five", "name": "Share Evenly"},
 	{"title": "Chapter Six", "name": "What Isolde Said"},
 	{"title": "Chapter Seven", "name": "The Other Way Round"},
+	{"title": "Chapter Eight", "name": "Good Evening"},
 ]
 ## Steps in order. done: flag it sets. npc + lines, or object: how it is finished; or build:
 ## a machine to put up within `near` metres of a PEAK_SITES place (`site`), or pour: potions to give there. need: what a step
@@ -226,6 +228,32 @@ const STEPS := [
 			"Three hundred years we took, dear, and never once did anyone think to send something up. It isn't that we were wicked. It simply never came up at a meeting.",
 			"I've kept the lantern. The same one. It has been under my bed. I should like to hold it again, if you'll have me. I should like to be there when it goes the right way.",
 		]},
+	{"chapter": 7, "done": "letter_found", "object": "letter", "goal": "Fly up to the smallest sky island, past the Ember Crater. Someone up there is tapping"},
+	{"chapter": 7, "done": "nest_asked", "npc": "odile", "goal": "The letter says the egg is always cold. Odile has been making blankets",
+		"lines": [
+			"An egg. Hers. And your grandmother has been keeping it warm with one shawl, for eleven years. One. Shawl.",
+			"I was going to do four hundred ells for the mother and she went and grew her own coat. Well! I have the pattern. I'll simply make it smaller. Very much smaller.",
+			"Four Cloud Cloth for the inside, so it's soft. One Moon Silk for the edge, so it knows somebody took trouble.",
+		]},
+	{"chapter": 7, "done": "nest_made", "npc": "odile", "goal": "Bring Odile what she needs for a very small blanket", "need": {"cloud_cloth": 4, "moon_silk": 1},
+		"lines": [
+			"Done. I did the hem twice. Nobody will ever see the hem. That's what makes it a good hem.",
+			"Put something warm underneath. Not a fire, darling, it's a baby. A few pieces of Ember Coal, tucked round the outside, the way you'd warm a bed.",
+			"And tell me what colour she is. I'll need to know what goes with her.",
+		]},
+	{"chapter": 7, "done": "nest_laid", "object": "nest", "goal": "Take the blanket up to the egg, with Ember Coal to tuck round it", "need": {"ember_coal": 6}},
+	{"chapter": 7, "done": "egg_answered", "object": "egg", "goal": "It is knocking. Be polite: knock back as many times as it does"},
+	{"chapter": 7, "done": "chapter_8", "npc": "moira", "goal": "Somebody has just put down a bucket behind you. Turn round",
+		"lines": [
+			"Don't get up. No. Do get up. Let me look at you.",
+			"You've got taller. You've got soot on your nose. And you've turned my Gate round. I saw it from here. I sat down on this bucket and cried like a kettle.",
+			"I ought to have told you. I ought to have told everybody. I thought a secret was a thing you could carry for people. It only gets heavier, and nobody knows to help you with the other end.",
+		],
+		"choices": [
+			["You could have written.", "I did. Five pages. And then I cut every one of them out. ...Yes. I could have written. I'm sorry, my love. Come here. Look, it's moving."],
+			["I kept the workshop going.", "I know you did. I could hear it, on still nights. I used to go to sleep to it. Oh! Oh, quick, give me your hand. It's moving."],
+			["(Hug her)", "Oh. You great soft thing. Mind my glasses. ...No. Never mind the glasses. ...Do you feel that? That isn't me. It's moving."],
+		]},
 ]
 
 ## Pages in Moira's journal: flag -> [title, text].
@@ -236,6 +264,7 @@ const PAGES := {
 	"page_3": ["Third page", "The old stones that travellers use were never made for travelling. The elder books call them speakers, and that is exactly what they were.\n\nWhoever raised this island set one wherever the ground was listening. When the last of them fell silent, the one below had nobody left to talk to.\n\nI sat under the Elder Tree for nine nights. On the ninth I said good evening, out loud, like an old fool. Every leaf on it turned round.\n\nIt is not angry with us. I think it is lonely. Set a stone here if you can. I never had one to spare."],
 	"page_4": ["Fourth page", "There was a star over Moonwell that was never a star. It was the lamp of the Moon Gate, hung high, so that whoever was pouring could see what they were doing.\n\nWhen we put the Gate to sleep, I had to put out its lamp. A boy in the town had named it after his mother. I knew that, and I did it anyway.\n\nA light is no trouble to the one below, if you feed it yourself. So I came here and kept this one burning with my own hands until I left. I wanted there to be one honest light on this island.\n\nIf you have any to spare, put a light back in his sky."],
 	"page_5": ["Last page", "You will have guessed by now. I only want it to have been said.\n\nThe bones on the east ridge are not bones. She is a dragon, and she is not dead. When the old people lifted this island out of the flood, it was with her breath they lifted it, and it rests on her back still.\n\nWe thanked her by building a tap.\n\nThree hundred years of lamps and ovens and pretty fountains, and all of it was hers. She has grown so tired that you can see through her.\n\nI have gone to look after the one thing she asked me to. Don't look for me yet. Look after her.\n\nShare evenly. — Your grandmother, who loves you."],
+	"letter_found": ["A letter under a teacup", "My dear,\n\nIf you have climbed all this way then she is awake, and you know everything, and I needn't have been so mysterious about it.\n\nThis is the thing she asked me to look after. She laid it the year they built the Gate, and it has been waiting ever since for the world to be warm enough. It won't hatch for somebody who only takes. I did try to explain that I was only sitting.\n\nIt knocks, now and then. I knock back. We have become great friends. But it is always cold, and I have the one shawl.\n\nI have gone down for water. I'm slow on the rocks these days. Do make yourself some tea.\n\nAnd if it knocks, be polite.\n\n— M."],
 }
 
 ## What townsfolk say once, after a thing has happened: flag -> {npc: line}.
@@ -365,6 +394,29 @@ const NEWS := {
 		"kito": "I had to draw a whole dragon. I ran out of page. I've glued on another page.",
 		"lumi": "There isn't a last verse any more. It just goes round. I should have known it would go round.",
 	},
+	"letter_found": {
+		"barnaby": "She's been up THERE? I've waved at that island! I wave at everything!",
+		"isolde": "Eleven years, and I could have seen her tent with the good telescope. I never asked to borrow it. I think I knew what I'd be looking for.",
+		"sorrel": "Eleven years on cold rock. With HER knees. Oh, I shall have words. I shall have ointment, and words.",
+	},
+	"chapter_8": {
+		"barnaby": "I took her up a tray. She'd made the bed. I'd made the bed. We'd both made the bed. Best morning of my life.",
+		"isolde": "She was late. I said so. She said she knew. I had a whole speech, dear, and I find I don't want it.",
+		"pim": "She likes buns! Both of them do! The big one had four dozen and the little one fell asleep in the tray!",
+		"thessaly": "She brought the book back. Eleven years overdue. I'd worked out the fine. I ate the piece of paper.",
+		"orin": "Moira apologised about the star. I said there was a better one now. She said, 'I know. I steered by it.' I had to go outside.",
+		"fennick": "She looked at my drawing! She said the arrows were VERY GOOD ARROWS!",
+		"vesper": "New entry. 'Balance: settled.' I've put the pen down. I don't quite know what one does next. Lunch, I believe.",
+		"sorrel": "I've seen her knees. I was right about the knees. I've never been so happy to be right about anything.",
+		"juniper": "The little one landed in the tulips. All of them. I didn't even mind. I've planted more tulips, for her to land in.",
+		"nettie": "That box marked M! It was HERS! It had her spare glasses in it! And a sandwich! We don't talk about the sandwich!",
+		"odile": "I'm making the small one a scarf. She'll have outgrown it by Thursday. I'm making seven.",
+		"marlow": "She remembered my name. She said, 'Marlow Finch, you still owe me for a kettle.' I've never paid a debt so fast.",
+		"wren": "She wore a hat of mine to supper and the baby ate it! It's the greatest review I've ever had!",
+		"zahra": "She rode with us a season and never said where she was going. I asked her today. She said, 'Up.'",
+		"kito": "New map. No dragons on it that say 'was'. Two that say 'is'. I'm retiring that font.",
+		"lumi": "She taught me the first verse! Nobody had the FIRST one! It's only two words! It's just 'good evening'!",
+	},
 }
 
 ## The spring stones: colours each one steps through, and the answer (dawn, noon, night).
@@ -392,6 +444,8 @@ const ROOT_OUT := 7
 ## two rings every wheel drags.
 const RINGS_AT_FIRST := [3, 5, 4]
 const WHEELS := [[0, 1], [1, 2], [2, 0]]
+## How many times the egg knocks, each time it is answered.
+const KNOCKS := [2, 3, 1, 4]
 
 var stones: Array[int] = [0, 0, 0]
 var answered: Array[int] = []   # bells rung right so far
@@ -399,6 +453,8 @@ var roots: Array[int] = []      # quarter turns of each stone
 var lamps: Array[bool] = []     # which tide lamps burn
 var cups: Array[int] = []       # measures of water in each cup
 var rings: Array[int] = []      # eighths of a turn past the top for each moon
+var knock_round := 0            # how many of the egg's knocks have been answered
+var knocks := 0                 # the witch's own, so far, this time
 var poured := 0                 # potions given back at the Gate
 var lifted := -1                # the cup in the witch's hands
 var _told: Dictionary = {}   # "flag|npc" -> true
@@ -441,6 +497,19 @@ func _on_given(cell: Vector2i, count: int) -> void:
 	if poured >= step.pour:
 		_finish(step)
 		raised.emit(step.done)
+
+
+## The witch has stopped knocking: was it as many as the egg did?
+func answer() -> bool:
+	var right: bool = knocks == KNOCKS[knock_round]
+	knocks = 0
+	if right:
+		knock_round += 1
+		if knock_round == KNOCKS.size():
+			knock_round = 0
+			_finish(current())
+			raised.emit("egg_answered")
+	return right
 
 
 ## The stones the light reaches, following the roots from where it comes in.
@@ -544,7 +613,9 @@ func hint(object: String) -> String:
 		return "E  Feed the lamp" if _paid(current()) else "It wants 3 Glowing Lanterns and 4 Star Ore"
 	if kind == "keyhole":
 		return "E  Turn the key" if _paid(current()) else "It wants a Moon Gate Key"
-	return {"wheel": "E  Turn the wheel", "trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
+	if kind == "nest":
+		return "E  Tuck the egg in" if _paid(current()) else "It wants 6 Ember Coal to keep it warm. You have %d" % Factory.totals.get("ember_coal", 0)
+	return {"letter": "E  Read the letter", "egg": "E  Knock", "wheel": "E  Turn the wheel", "trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
 		"root": "E  Turn the stone", "page3": "E  Take the page", "lamp": "E  Touch the lamp", "page4": "E  Take the page",
 		"page5": "E  Take the page", "heart": "E  Put your hand on it"}[kind]
 
@@ -596,6 +667,10 @@ func use(object: String) -> bool:
 		if cups != CUPS_SHARED:
 			changed.emit()
 			return false
+	elif object == "egg":
+		knocks += 1
+		knocked.emit()
+		return false
 	elif object.begins_with("wheel"):
 		for ring: int in WHEELS[object.get_slice(":", 1).to_int()]:
 			rings[ring] = (rings[ring] + 1) % 8
@@ -634,6 +709,9 @@ func target() -> Vector3:
 		"cup", "page5":
 			var s: Array = Island.PEAK_SITES.bamboo
 			return Vector3(s[0].x, s[2], s[0].y)
+		"letter", "nest", "egg":
+			var isle: Dictionary = SkyIslands.LIST.sky_west
+			return Vector3(isle.center.x - 3.0, isle.y, isle.center.y)
 		"wheel", "keyhole":
 			var s: Array = Island.PEAK_SITES.gate
 			return Vector3(s[0].x, s[2], s[0].y)
@@ -678,7 +756,7 @@ func pages() -> Array:
 
 
 func to_save() -> Dictionary:
-	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "lamps": lamps.duplicate(), "cups": cups.duplicate(), "rings": rings.duplicate(), "poured": poured, "told": _told.keys()}
+	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "lamps": lamps.duplicate(), "cups": cups.duplicate(), "rings": rings.duplicate(), "poured": poured, "knock_round": knock_round, "told": _told.keys()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -696,6 +774,8 @@ func from_save(data: Dictionary) -> void:
 	for i in mini(burning.size(), 9):
 		lamps[i] = bool(burning[i])
 	poured = int(data.get("poured", 0))
+	knock_round = clampi(int(data.get("knock_round", 0)), 0, KNOCKS.size() - 1)
+	knocks = 0
 	rings.assign(RINGS_AT_FIRST)
 	var moons: Array = data.get("rings", [])
 	for i in mini(moons.size(), 3):

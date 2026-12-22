@@ -52,6 +52,8 @@ const TASTES := {
 		"say": ["I know exactly which mountain this colour is.", "Handy. Mapmakers live on handy.", "Thanks. I'll mark where I got it.", "Not over the maps, not over the maps-"]},
 	"lumi": {"loved": ["aether_foam", "sweet_elixir"], "liked": ["honey", "blossom", "bamboo"], "unwanted": ["stone"],
 		"say": ["It hums! You can't hear it? It's in the key of Tuesday.", "Biscuit approves. So does Also Biscuit.", "Aw. Thank you!", "It doesn't make any sound at all. I checked."]},
+	"moira": {"loved": ["moon_potion", "glowing_lantern"], "liked": ["honey", "glowcap", "moonpetal", "sweet_elixir", "moon_dew"], "unwanted": ["petal_residue"],
+		"say": ["You made this? By yourself? ...No, there's nothing in my eye. There's something in both of them.", "Your grandfather used to bring me these. He never knew what they were either.", "Thank you, my love. Come here. There. That's all I wanted.", "I'll keep it. I kept worse things on that island."]},
 }
 
 ## Heart talks: at this many hearts, what they tell the witch.

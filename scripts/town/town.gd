@@ -57,6 +57,7 @@ const FLOWER_BEDS: Array[Vector3] = [Vector3(-40, 0, -113), Vector3(-44, 0, -119
 ## Named standing places: [position, facing, tier].
 const SPOTS := {
 	"overlook": [Vector3(-5.6, 6, -146.5), Vector3(0, 0, 1), 2],
+	"citadel_b": [Vector3(7.7, 6, -153.8), Vector3(-0.3, 0, 1), 2],
 	"citadel": [Vector3(6.2, 6, -154), Vector3(0, 0, 1), 2],
 	"stargazing": [Vector3(-19, 6, -157), Vector3(-1, 0, 0.3), 2],
 	"terrace": [Vector3(8.5, 3, -111), Vector3(0, 0, 1), 1],
@@ -172,6 +173,12 @@ const NPCS := {
 		"likes": "sweet_elixir",
 		"lines": ["This snail is Biscuit. That one is Also Biscuit. It saves time.", "I only know half of the old mountain song. Each town knows one verse and swears it's the whole thing.", "'Sleep, long breath beneath the stone, we lit our lamps from you alone.' Pretty, isn't it? Bit sad.", "Come back after dark. The lanterns do the harmony.", "I tried to teach the snails rhythm. They taught me patience."],
 	},
+	"moira": {
+		"name": "Moira", "role": "Your grandmother", "home": "inn", "later": true, "body": "Moira",
+		"schedule": [[0, "inside:inn", "idle"], [7, "spot:citadel_b", "talk"], [10, "seat:2", "sit"], [14, "plaza:0", "talk"], [17, "spot:citadel_b", "idle"], [21, "inside:inn", "idle"]],
+		"likes": "moon_potion",
+		"lines": ["I walked past the workshop this morning. I didn't go in. I only listened. It's a lovely noise.", "Barnaby kept my room. He'd even wound the clock. I had to go and stand in the corridor for a bit.", "You put things back where they came from. I only ever worked out how to stop taking them. That's the harder half, and you did it with ribbons.", "Isolde and I have eleven years of gossip to get through. We're up to the first spring.", "I'm not coming back to run it, dear. It's yours. I should only move all the spoons."],
+	},
 }
 
 var minutes := START_HOUR * 60.0  # game minutes since day 1, 00:00
@@ -207,6 +214,8 @@ func clock_text() -> String:
 
 ## Where an NPC should be right now: [place, activity].
 func scheduled(id: String) -> Array:
+	if id == "moira" and not StoryState.has_flag("chapter_8"):
+		return ["isle:0", "idle"]
 	if Festival.is_open():
 		return Festival.spot(id)
 	var now := _timetable(id)
@@ -249,9 +258,11 @@ func place_name(p: String) -> String:
 			return "at home, with you"
 		"fest":
 			return "at the Lantern Festival"
+		"isle":
+			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
-	return {"overlook": "on the citadel overlook", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
+	return {"overlook": "on the citadel overlook", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
 		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
 
 
@@ -359,6 +370,9 @@ func place(p: String) -> Array:
 			return [PLAZA + offset, -offset.normalized()]
 		"spot":
 			return [SPOTS[arg][0], SPOTS[arg][1]]
+		"isle":   # by the egg, on the smallest sky island
+			var c: Vector2 = SkyIslands.LIST.sky_west.center + Vector2(-0.9, -2.2)
+			return [Vector3(c.x, SkyIslands.top(c.x, c.y), c.y), Vector3(0.6, 0, 1)]
 		"garden":
 			var bed: Vector3 = FLOWER_BEDS[arg.to_int()]
 			bed.y = TIER_Y[0]
@@ -457,6 +471,8 @@ func warmth(id: String) -> float:
 ## Talking: a greeting, then the NPC's own lines in turn. Friendship grows once per day.
 func talk(id: String, outfit_name: String) -> String:
 	var npc: Dictionary = NPCS[id]
+	if npc.has("later") and _talk_count.get(id, 0) == 0:
+		_talk_count[id] = 1   # no need to introduce her
 	if _last_talk_day.get(id, 0) != day():
 		_last_talk_day[id] = day()
 		warm(id, 1)

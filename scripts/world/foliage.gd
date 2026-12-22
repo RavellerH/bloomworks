@@ -146,6 +146,11 @@ func _process(_delta: float) -> void:
 		w[0].material_override = w[1] if near.distance_squared_to(eye) < w[3] else w[2]
 
 
+## Moira's camp keeps the west side of the smallest one clear.
+func _camp(id: String, p: Vector2) -> bool:
+	return id == "sky_west" and p.distance_to(SkyIslands.LIST[id].center + Vector2(-3.4, 0.0)) < 5.6
+
+
 ## Meadows on the floating islands: grass, wildflowers, a few bushes and one or two trees each.
 func _sky_flora(materials: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -159,7 +164,7 @@ func _sky_flora(materials: Dictionary) -> void:
 		for i in int(r * r * 1.6):
 			var p := c + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * r * 0.92
 			var y := SkyIslands.top(p.x, p.y)
-			if is_nan(y) or p.distance_to(patch) < 4.0:
+			if is_nan(y) or p.distance_to(patch) < 4.0 or _camp(id, p):
 				continue
 			out.grass.append([_xform(rng, p, y, rng.randf_range(0.75, 1.3)), Color(rng.randf_range(0.9, 1.1), 1.0, rng.randf_range(0.8, 1.0))])
 		for i in int(r * 0.8):
@@ -168,18 +173,18 @@ func _sky_flora(materials: Dictionary) -> void:
 			for j in rng.randi_range(3, 7):
 				var p := at + Vector2.from_angle(rng.randf() * TAU) * rng.randf() * 1.8
 				var y := SkyIslands.top(p.x, p.y)
-				if not is_nan(y) and p.distance_to(patch) > 4.0:
+				if not is_nan(y) and p.distance_to(patch) > 4.0 and not _camp(id, p):
 					out.flower.append([_xform(rng, p, y, rng.randf_range(0.8, 1.2)), color])
 		for i in int(r * 0.4):
 			var p := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.55, 0.85) * r
 			var y := SkyIslands.top(p.x, p.y)
-			if not is_nan(y):
+			if not is_nan(y) and not _camp(id, p):
 				out.bush.append([_xform(rng, p, y - 0.1, rng.randf_range(0.8, 1.3)), Color(0.9, 1, 0.9)])
 		var tree := "glowtree" if isle.resource == "aether_mote" else "sakura"
 		for i in 1 + int(r / 9.0):
 			var p := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.45, 0.7) * r
 			var y := SkyIslands.top(p.x, p.y)
-			if is_nan(y) or p.distance_to(patch) < 6.0:
+			if is_nan(y) or p.distance_to(patch) < 6.0 or _camp(id, p):
 				continue
 			var tint: Color = Color("8a5ae0") if tree == "glowtree" else Color("f396bf")
 			out[tree].append([_xform(rng, p, y - 0.1, rng.randf_range(0.9, 1.2)), tint])

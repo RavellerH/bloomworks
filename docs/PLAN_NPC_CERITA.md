@@ -96,7 +96,9 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
    ✅ Bab 6 "What Isolde Said": pengakuan Isolde di Festival Lentera, dengan pilihan jawaban pemain.
    ✅ Bab 7 "The Other Way Round": Moon Gate di bukit timur padang (`gate_props.gd`), teka-teki tiga cincin,
    Moon Gate Key, mesin baru Giving Bowl (60 ramuan lewat pita), lalu tubuh naga utuh lagi (`dragon_body.gd`).
-   ⬜ Bab 8 telur di pulau langit terkecil dan surat Moira.
+   ✅ Bab 8 "Good Evening": kemah Moira dan telur di pulau langit terkecil (`nest_props.gd`), surat, selimut Odile,
+   teka-teki balas ketukan, lalu Moira pulang dan tinggal di kota, bayi naga terbang di atas pulau tiap siang (`hatchling.gd`).
+   Cerita utama tamat.
 7. ✅ Hadiah (16 warga) dan adegan hati 2/5/8 untuk 6 calon pasangan. ✅ Festival Lentera
    (`festival.gd`, `festival_view.gd`): tiap 10 hari mulai hari 7. ⬜ Adegan hati 10 warga lain, 3 festival lain.
 8. ✅ Romansa: Pita Bulan, 4 tempat kencan, Lentera Janji, pernikahan, pasangan tinggal di rumah pemain

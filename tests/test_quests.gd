@@ -219,7 +219,26 @@ func _ready() -> void:
 	Factory.remove(by_gate)
 	Factory.remove(Vector2i(3, 30))
 	Chapter.finish_talk("isolde")
-	_check(StoryState.has_flag("chapter_7") and Chapter.current().is_empty(), "chapter seven ends")
+	_check(StoryState.has_flag("chapter_7") and Chapter.chapter() == 7, "chapter seven ends, eight begins")
+	_check(Town.scheduled("moira")[0] == "isle:0", "Moira is still away")
+	_check(Chapter.use("letter") and Chapter.PAGES.has("letter_found"), "the letter is read, and kept")
+	Chapter.finish_talk("odile")
+	_check(Chapter.lines_for("odile").is_empty(), "Odile needs cloth first")
+	Factory.add_items("cloud_cloth", 4)
+	Factory.add_items("moon_silk", 1)
+	Chapter.finish_talk("odile")
+	_check(not Chapter.use("nest"), "the nest wants coal")
+	Factory.add_items("ember_coal", 6)
+	_check(Chapter.use("nest"), "the egg is tucked in")
+	Chapter.use("egg")
+	_check(not Chapter.answer() and Chapter.knock_round == 0, "one knock isn't two")
+	for count: int in Chapter.KNOCKS:
+		for i in count:
+			Chapter.use("egg")
+		_check(Chapter.answer(), "%d knocks answered" % count)
+	_check(StoryState.has_flag("egg_answered") and Chapter.lines_for("moira").size() == 3, "Moira is home")
+	Chapter.finish_talk("moira")
+	_check(StoryState.has_flag("chapter_8") and Chapter.current().is_empty() and Town.scheduled("moira")[0] != "isle:0", "the story ends, and Moira lives in town")
 	Town.minutes = 6.0 * 1440.0 + 12.0 * 60.0
 	await get_tree().process_frame
 	await get_tree().process_frame

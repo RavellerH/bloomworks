@@ -43,6 +43,7 @@ var _forge: ForgeProps
 var _roots: RootProps
 var _beacon: BeaconProps
 var _gate: GateProps
+var _nest: NestProps
 var _scene: Cutscene
 
 
@@ -179,6 +180,9 @@ func _ready() -> void:
 	add_child(ShrineProps.new())
 	_gate = GateProps.new()
 	add_child(_gate)
+	_nest = NestProps.new()
+	add_child(_nest)
+	_nest.said.connect(func(text: String): build.say(text))
 	var festival := FestivalView.new()
 	festival.name = "FestivalView"
 	festival.player = player
@@ -227,7 +231,8 @@ func _ready() -> void:
 		else:
 			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow", "lamps_lit": "Nine lamps burn. The keeper's door swings open",
 				"water_shared": "Four and four. Something settles on the altar",
-				"gate_open": "The key turns by itself. Behind the lock, something stops pulling"}[done]))
+				"gate_open": "The key turns by itself. Behind the lock, something stops pulling",
+				"nest_laid": "The egg settles, sighs, and knocks"}[done]))
 	var gifts := GiftPanel.new()
 	gifts.name = "GiftPanel"
 	add_child(gifts)
@@ -250,7 +255,8 @@ func _ready() -> void:
 		if done.begins_with("chapter_"):
 			_play_scene(done)
 		else:
-			build.say({"bowl_set": "The bowl begins to hum. It wants to be given something", "poured_back": "The rings are full to the brim. The Gate is waiting"}[done]))
+			build.say({"bowl_set": "The bowl begins to hum. It wants to be given something", "poured_back": "The rings are full to the brim. The Gate is waiting",
+				"egg_answered": "Behind you, somebody puts down a bucket"}[done]))
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()
 	caravan_panel.name = "CaravanPanel"
@@ -802,7 +808,7 @@ func _play_scene(id: String) -> void:
 		var stand := g + Vector3(-1.5, 0.05, 3.0)
 		mayor.pose(stand, Vector3(0.1, 0, -1))
 		player.global_position = g + Vector3(1.0, 0.1, 3.4)
-		player._model.rotation.y = PI
+		player._model.rotation.y = 0.0
 		var lamp := GateProps.lantern()
 		var bones: Skeleton3D = mayor.find_children("*", "Skeleton3D", true, false)[0]
 		add_child(lamp)
@@ -837,6 +843,67 @@ func _play_scene(id: String) -> void:
 				"text": "Chapter Seven  ·  The Other Way Round", "at": 0.0, "act": func():
 					mayor.unpose()
 					_gate.flow(true, 0.0)},
+		])
+	elif id == "chapter_8":
+		var e := _nest.at(NestProps.EGG)
+		var baby := e + Vector3(0, 0.45, 0)
+		var head := Frostpeak.dragon_head
+		var face := head.origin
+		var ahead := head.basis.z.normalized()
+		var aside := head.basis.x.normalized()
+		var gran: Node3D = _nest.moira
+		var folk := {}
+		for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+			folk[npc.id] = npc
+		var over: Vector3 = Town.SPOTS.citadel[0]
+		Town.minutes = (Town.day() - 1) * 1440.0 + 18.1 * 60.0
+		_nest.hatchling.visible = false
+		_nest.hatchling.held = true
+		_nest._half.visible = true
+		_nest._heart.visible = true
+		gran.pose(_nest.at(NestProps.EGG + Vector3(1.5, 0.03, 0.9)), Vector3(-1.5, 0, -0.9))
+		player.global_position = _nest.at(NestProps.EGG + Vector3(0.3, 0.05, 1.75))
+		player._model.rotation.y = atan2(-0.3, -1.75) + PI
+		_scene.play([
+			{"from": e + Vector3(5.0, 2.4, 3.8), "to": e + Vector3(4.0, 2.0, 3.0), "look": e + Vector3(0.5, 0.9, 0.5), "time": 5.5, "fov": 46.0,
+				"text": "It knocked once. They knocked once back."},
+			{"from": e + Vector3(1.9, 1.3, 2.7), "to": e + Vector3(1.5, 1.2, 2.2), "look": e + Vector3(0, 0.85, 0), "time": 5.0, "fov": 40.0,
+				"text": "And then it did not knock.", "at": 1.0, "act": _nest.crack},
+			{"from": baby + Vector3(1.5, 0.75, 1.9), "to": baby + Vector3(1.1, 0.65, 1.45), "look": baby + Vector3(0, 0.42, 0.1), "time": 6.5, "fov": 42.0,
+				"text": "She was about the size of a kettle, and very surprised.", "at": 0.3, "act": _nest.hatch},
+			{"from": gran.global_position + Vector3(-1.5, 1.45, -0.9), "to": gran.global_position + Vector3(-1.2, 1.42, -0.7), "look": gran.global_position + Vector3(0, 1.36, 0), "time": 5.5, "fov": 36.0,
+				"text": "“Good evening,” said Moira.", "at": 0.6, "act": func(): gran.speaking = true},
+			{"from": face + ahead * 9.0 + aside * 6.0 + Vector3(0, 1.2, 0), "to": face + ahead * 8.0 + aside * 5.4 + Vector3(0, 1.0, 0), "look": face + ahead * 0.8 + Vector3(0, 0.6, 0), "time": 5.5, "fov": 44.0,
+				"text": "And on the east ridge, someone who had not said a word in three hundred years said one.", "at": 0.0, "act": func(): gran.speaking = false},
+			{"from": e + Vector3(-7.5, 3.0, -1.5), "to": e + Vector3(-9.0, 4.0, -2.0), "look": e + Vector3(2, 2.0, 0.5), "look_to": e + Vector3(60, 11, 15), "time": 6.5, "fov": 52.0,
+				"text": "Nobody knew what it meant. Everybody knew what it meant.", "at": 0.0, "act": func():
+					_nest.fly_home(17.0)
+					gran.pose(gran.global_position, Vector3(1, 0, 0.15))
+					player._model.rotation.y = atan2(-1.0, -0.15)},
+			{"from": face + ahead * 9.4 + aside * 9.0 + Vector3(0, 1.3, 0), "to": face + ahead * 8.6 + aside * 7.2 + Vector3(0, 0.8, 0), "look": face + ahead * 4.6 + Vector3(0, 0.0, 0), "time": 7.5, "fov": 44.0,
+				"text": "She had been waiting such a long time to be introduced.", "at": 0.0, "act": _nest.at_home},
+			{"from": over + Vector3(0.75, 1.7, 4.0), "to": over + Vector3(0.7, 1.7, 3.3), "look": over + Vector3(0.7, 1.35, 0), "time": 5.0, "fov": 40.0,
+				"text": "“You're late,” said the mayor of Moonwell.", "at": 0.0, "act": func():
+					Town.minutes = Town.day() * 1440.0 + 7.6 * 60.0
+					gran.pose(Town.SPOTS.citadel_b[0] + Vector3(0, 0.05, 0), Vector3(-1, 0, 0.35))
+					folk.isolde.pose(over + Vector3(0, 0.05, 0), Vector3(1, 0, 0.35))
+					folk.isolde.speaking = true},
+			{"from": over + Vector3(0.7, 1.7, 3.3), "to": over + Vector3(0.7, 1.68, 2.9), "look": over + Vector3(0.7, 1.35, 0), "time": 5.5, "fov": 38.0,
+				"text": "“I know,” said Moira. And that was all that either of them ever said about it.", "at": 0.0, "act": func():
+					folk.isolde.speaking = false
+					gran.speaking = true},
+			{"from": Vector3(-9, 5, 20), "to": Vector3(-12, 9, 27), "look": Vector3(0, 2, -4), "look_to": Vector3(0, 6, -60), "time": 7.0, "fov": 56.0,
+				"text": "There was a great deal to be getting on with. There generally is.", "at": 0.0, "act": func():
+					player.global_position = Vector3(-1, 0.1, 7)
+					player.velocity = Vector3.ZERO
+					player._model.rotation.y = 0.0
+					folk.isolde.unpose()
+					gran.unpose()
+					_nest.settle()},
+			{"from": Vector3(-12, 26, 60), "to": Vector3(-12, 44, 84), "look": Vector3(0, 6, -60), "look_to": Vector3(0, 16, -120), "time": 8.0, "fov": 56.0,
+				"text": "Chapter Eight  ·  Good Evening"},
+			{"from": Vector3(-12, 44, 84), "to": Vector3(-12, 52, 96), "look": Vector3(0, 16, -120), "look_to": Vector3(0, 24, -120), "time": 6.0, "fov": 56.0,
+				"text": "The story is told. The workshop is yours."},
 		])
 
 

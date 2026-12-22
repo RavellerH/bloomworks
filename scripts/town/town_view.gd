@@ -60,7 +60,7 @@ func _ready() -> void:
 	_merge_static()
 	add_child(CaravanView.new())
 	for id in Town.NPCS:
-		if Town.NPCS[id].get("caravan", false):
+		if Town.NPCS[id].get("caravan", false) or Town.NPCS[id].has("later"):
 			continue
 		var npc := NPC.new()
 		npc.id = id
