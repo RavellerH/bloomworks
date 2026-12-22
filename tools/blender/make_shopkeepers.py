@@ -408,6 +408,7 @@ def apron(b, colour, trim, bottom, bib=True):
 				r = min(b.radius(a, z, 0.015) + 0.01, 0.15 - 0.07 * t)
 				pts.append((math.sin(a) * r, -math.cos(a) * r, z))
 			b.tube("Strap", trim, pts, 0.008, "J_Bip_C_UpperChest")
+	go_with(b, ("Apron", "ApronHem"))
 	belt(b, trim, trim, waist, 0.035, 0.03)
 
 
@@ -724,6 +725,7 @@ def undress(b, shoes=False):
 	used = {v for p in mesh.polygons for v in p.vertices}
 	b.verts = np.array([P[v] for v in sorted(used)])
 	b.garments = []
+	b.worn = []
 	b.lining = None
 	b.booted = shoes
 
@@ -834,6 +836,7 @@ def wear(b, *pieces):
 		if name == "bodice":
 			b.lining = BVHTree.FromPolygons(verts, [tuple(p.vertices) for p in mesh.polygons])
 		b.garments.append((verts, [tuple(p.vertices) for p in mesh.polygons]))
+		b.worn.append(name)
 		b.verts = np.vstack([b.verts, np.array(verts)])
 
 
@@ -856,6 +859,101 @@ def stockings(b, colour, top=0.0, stripe=None):
 			p.material_index = n + (1 if stripe and int(z / 0.055) % 2 else 0)
 
 
+def beneath(cloth, q, reach):
+	"""Whether cloth lies flat against q on either side of it, and not merely ends nearby."""
+	at, normal, _, d = cloth.find_nearest(q, reach)
+	return at is not None and (d < 0.002 or abs((q - at).normalized().dot(normal)) > 0.92)
+
+
+def tuck_lining(b):
+	"""The bodice goes too wherever something is worn over it."""
+	bell = next((o for o in b.gear if o.name.split(".")[0] == "top_bell"), None)
+	if bell:   # a dress with a capelet of its own: what that hides goes, or draws in well under it
+		tree = BVHTree.FromPolygons([v.co.copy() for v in bell.data.vertices], [tuple(p.vertices) for p in bell.data.polygons])
+		for o in b.gear:
+			if o.name.split(".")[0] not in ("top_bell", "bodice"):
+				continue
+			bm = bmesh.new()
+			bm.from_mesh(o.data)
+			hidden = set()
+			for v in bm.verts:
+				out = Vector((v.co.x, v.co.y, 0)).normalized()
+				at = tree.ray_cast(v.co + out * 0.012, out, 0.14)[0]
+				if abs(v.co.x) < abs(b.bone("J_Bip_L_UpperArm").x) and v.co.z < b.bone("J_Bip_L_UpperArm").z - 0.03 and at is not None:
+					hidden.add(v.index)
+			edge = {e.other_vert(v).index for v in bm.verts if v.index in hidden for e in v.link_edges} - hidden
+			for v in bm.verts:
+				if v.index in hidden or (v.index in edge and v.co.z < b.bone("J_Bip_C_UpperChest").z + 0.02):
+					v.co -= Vector((v.co.x, v.co.y, 0)).normalized() * (0.045 if v.index in hidden else 0.022)
+			bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.index in hidden for v in f.verts)], context="FACES")
+			bm.to_mesh(o.data)
+			bm.free()
+	lining = next((o for o in b.gear if o.name.split(".")[0] == "bodice"), None)
+	if lining is None:
+		return
+	every, faces = [], []
+	for (verts, polys), name in zip(b.garments, b.worn):
+		if name != "bodice":
+			k = len(every)
+			every += verts
+			faces += [tuple(k + i for i in f) for f in polys]
+	if not faces:
+		return
+	cloth = BVHTree.FromPolygons(every, faces)
+	bm = bmesh.new()
+	bm.from_mesh(lining.data)
+	rim = {v.index for v in bm.verts if not beneath(cloth, v.co, 0.035)}
+	rim |= {e.other_vert(v).index for v in bm.verts if v.index in rim for e in v.link_edges}
+	bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.index not in rim for v in f.verts)], context="FACES")
+	bm.to_mesh(lining.data)
+	bm.free()
+
+
+def go_with(b, names, gap=0.014):
+	"""Lays what is worn over a skirt on top of it and has it move just as the skirt does."""
+	skirt = next((o for o in b.gear if o.name.startswith("skirt")), None)
+	if skirt is None:   # over breeches: each half goes with its own thigh
+		hips, knee = b.bone("J_Bip_C_Hips").z, b.bone("J_Bip_L_LowerLeg").z
+		left = math.copysign(1, b.bone("J_Bip_L_UpperLeg").x)
+		for o in b.gear:
+			if o.name.split(".")[0] not in names:
+				continue
+			o.vertex_groups.clear()
+			for v in o.data.vertices:
+				leg = min(max((hips + 0.02 - v.co.z) / (hips - knee) * 2.4, 0), 1)
+				side = min(max(0.5 + v.co.x * left / 0.16, 0), 1)
+				v.co.y -= 0.012 * leg
+				for bone, x in (("J_Bip_C_Hips", 1 - leg), ("J_Bip_L_UpperLeg", leg * side), ("J_Bip_R_UpperLeg", leg * (1 - side))):
+					if x > 0:
+						(o.vertex_groups.get(bone) or o.vertex_groups.new(name=bone)).add([v.index], x, "REPLACE")
+		return
+	mesh = skirt.data
+	polys = [tuple(p.vertices) for p in mesh.polygons]
+	tree = BVHTree.FromPolygons([v.co.copy() for v in mesh.vertices], polys)
+	called = {g.index: g.name for g in skirt.vertex_groups}
+	for o in b.gear:
+		if o.name.split(".")[0] not in names:
+			continue
+		o.vertex_groups.clear()
+		for v in o.data.vertices:
+			at, normal, face, _ = tree.find_nearest(v.co)
+			out = Vector((at.x, at.y, 0)).normalized()
+			if normal.dot(out) < 0:
+				normal = -normal
+			lift = (v.co - at).dot(normal)
+			if lift < gap:
+				v.co += normal * (gap - lift)
+			pull = {}
+			for i in polys[face]:
+				near = 1 / ((mesh.vertices[i].co - at).length + 1e-4)
+				for g in mesh.vertices[i].groups:
+					pull[called[g.group]] = pull.get(called[g.group], 0) + g.weight * near
+			top = sorted(pull.items(), key=lambda e: -e[1])[:4]
+			s = sum(x for _, x in top)
+			for bone, x in top:
+				(o.vertex_groups.get(bone) or o.vertex_groups.new(name=bone)).add([v.index], x / s, "REPLACE")
+
+
 def tuck(b):
 	"""Drops the skin nobody will see, so it can never show through."""
 	every, faces = [], []
@@ -872,7 +970,7 @@ def tuck(b):
 	covered = set()
 	for v in mesh.vertices:
 		q, n = world @ v.co, (turn @ v.normal).normalized()
-		if cloth.ray_cast(q - n * 0.004, n, 0.055)[0] is not None:
+		if cloth.ray_cast(q - n * 0.004, n, 0.055)[0] is not None or beneath(cloth, q, 0.03):
 			covered.add(v.index)
 	bm = bmesh.new()
 	bm.from_mesh(mesh)
@@ -880,6 +978,13 @@ def tuck(b):
 	rim = {v.index for v in bm.verts if v.index not in covered}
 	for _ in range(2):
 		rim |= {e.other_vert(v).index for v in bm.verts if v.index in rim for e in v.link_edges}
+	# Under a bodice there is no telling how the chest will bend: everything below the collar goes.
+	arm, hips = b.bone("J_Bip_L_UpperArm"), b.bone("J_Bip_C_Hips").z
+	if "bodice" in b.worn:
+		for v in bm.verts:
+			q = world @ v.co
+			if abs(q.x) < abs(arm.x) * 1.05 and hips < q.z < arm.z + 0.02 and (cloth.find_nearest(q, 0.06)[0] is not None if q.z < arm.z - 0.035 else beneath(cloth, q, 0.045)):
+				rim.discard(v.index)
 	gone = [f for f in bm.faces if all(v.index not in rim for v in f.verts) and "Shoes" not in b.body.material_slots[f.material_index].material.name]
 	if b.booted:   # her boots, their feet: the feet stay home
 		ankle = b.bone("J_Bip_L_Foot").z + 0.02
@@ -1077,7 +1182,7 @@ def folk_vest(b):
 
 
 def folk_coat(b):
-	outfit(b, "top_tunic_slim", ("efe8da", "a89a86"), "legs_wide", ("c4b8a4", "a89a86"), boots=("8a7a68", "c4b8a4"))
+	outfit(b, "top_bib", ("efe8da", "d8ccb6"), "legs_wide", ("c4b8a4", "a89a86"))
 
 
 # base body, hair donor, hair colour, iris, cloth paints [(material fragment, colour, part)], garments
@@ -1247,6 +1352,7 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	for fragment, colour, part in paints:
 		colour_materials(b.body, fragment, colour, 0.5, part)
 	dress(b)
+	tuck_lining(b)
 	tuck(b)
 	for o in b.rack:
 		bpy.data.objects.remove(o)

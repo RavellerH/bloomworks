@@ -16,9 +16,9 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
    ujungnya. Observatorium jadi kubah kaca dengan teleskop.
 4. ✅ Tangga besar lurus antar tier (seperti concept), dinding penahan tinggi bertanaman.
 5. ✅ Air mancur plaza dengan kristal bercahaya di tengah (`town_fountain.gd`), plaza batu hangat bergaris lingkar.
-6. ⬜ Sungai kecil di luar tembok barat daya: air terjun kecil, rumah kincir air, jembatan batu
+6. ✅ (`countryside.gd`) Sungai kecil di luar tembok barat daya: air terjun kecil, rumah kincir air, jembatan batu
    lengkung di jalan masuk.
-7. ⬜ Kincir angin di barat laut, ladang sayur berpagar + orang-orangan sawah dekat gerbang.
+7. ✅ Kincir angin di barat laut, ladang sayur berpagar + orang-orangan sawah dekat gerbang.
 8. ⬜ Detail: asap cerobong, cemara di luar tembok, lebih banyak kios dan bunting di plaza.
 
 9. ⬜ Suasana jalan (concept dalam kota):

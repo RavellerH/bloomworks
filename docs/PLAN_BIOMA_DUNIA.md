@@ -75,4 +75,7 @@ Hutan purba yang menelan reruntuhan sanctum tua di bawah sky island. Gaya kita s
 - ✅ Kuil puncak, biara tebing + kereta gantung, kerangka naga, air panas, tambang kristal, menara runtuh (`frostpeak.gd`).
 - ✅ Awan/kabut bergerak di lembah gunung dan bawah pulau langit (`mist.gd`), warna ikut jam.
 - ⬜ Isi cerita: tiap tempat jadi petunjuk misteri (lihat tahap 10).
-- ⬜ Kereta gantung bisa dinaiki.
+- ✅ Kereta gantung bisa dinaiki setelah Fennick memperbaikinya (`cable_car.gd`).
+
+## Cuaca
+- ✅ Cerah, berawan, hujan (salju di Frostpeak, pasir di gurun), kabut pagi, angin kelopak, pelangi; ikut jam, festival selalu cerah (`weather.gd`, `weather_view.gd`).

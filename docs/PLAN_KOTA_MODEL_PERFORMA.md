@@ -12,7 +12,7 @@ Dikerjakan satu per satu. Tiap butir: screenshot bukti, tes lulus, commit + push
 ## A. Kota kurang "flat" (vertikal, ala Sandrock + concept art)
 1. ⬜ Tier tambahan & bukit di dalam kota: rumah di lereng, teras kecil berundak, tangga batu antar teras.
 2. ⬜ Jalan layang/jembatan kayu antar balkon, dek kayu di tepi tebing (seperti concept art #3).
-3. ⬜ Sungai kecil + kincir air, jembatan batu (map concept art #1).
+3. ✅ Sungai kecil + kincir air, jembatan batu (map concept art #1).
 4. ✅ Plaza organik (tepi berkelok, teluk sakura, gundukan bunga). ⬜ Sisa: area duduk berundak — dulu: Plaza diperkecil/dipecah: air mancur bertekstur, pohon sakura, area duduk berundak.
 5. ⬜ Landmark: menara penyihir tinggi / kubah kaca observatorium di uptown.
 

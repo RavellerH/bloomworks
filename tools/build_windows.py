@@ -27,6 +27,7 @@ F  sapu terbang         Ctrl  turun           V  sudut pandang
 E  bicara / pakai       Tab  menu bangun      Q  simpan alat
 R  putar bangunan       P  cat                I  tas
 J  jurnal               N  peta dunia         H  daftar tombol
+X  salin bangunan       Z  batalkan           Y  ulangi
 F5  simpan              F9  muat              F8  Creative / Survival
 F10  kualitas gambar    C  lemari baju        Esc  menu
 

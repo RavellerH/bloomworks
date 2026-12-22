@@ -3,9 +3,6 @@ Each file's embedded VRM metadata reads licenseName "CC0", commercial use "Allow
 Source mirror: https://github.com/madjin/vrm-samples (vroid/beta)
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
-Victoria_Rubin.vrm     -> Odile Thimbleworth (tailor)
-Vivi.vrm               -> Juniper Moss (gardener)
-
 Made for Bloomworks by tools/blender/make_shopkeepers.py from the CC0 samples
 Sendagaya_Shibu, Sendagaya_Shino, Sakurada_Fumiriya, Vita, Vivi, Victoria_Rubin,
 HairSample_Female, HairSample_Male and Darkness_Shibu (same mirror, metadata also reads CC0):
@@ -25,4 +22,12 @@ Pim.vrm       -> Pim Bramblecake (baker)
 Marlow.vrm    -> Marlow Finch (merchant)
 Vesper.vrm    -> Vesper Vale (guildmaster)
 Wren.vrm      -> Wren Pepperpot (milliner)
+Odile.vrm     -> Odile Thimbleworth (tailor)
+Juniper.vrm   -> Juniper Moss (gardener)
+Bramble.vrm   -> Oma Bramble
+Garrick.vrm   -> Garrick Slate (miner)
+Rowan.vrm     -> Rowan Thorne (captain of the gate)
+Elowen.vrm    -> Elowen (keeper of the abbey)
+Pippa.vrm     -> Pippa
+Tobin.vrm     -> Tobin
 Folk_A..D.vrm -> unnamed townsfolk

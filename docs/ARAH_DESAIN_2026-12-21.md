@@ -43,7 +43,7 @@ Status: ✅ sudah ada · 🟡 sebagian · ⬜ belum
 ## 3. Conveyor (pita) yang bisa dikustom
 
 - 🟡 Saat ini pita hanya lurus per sel 2 m. Target:
-  - ⬜ **Bebas belok (spline)**: tarik dari titik A ke B, pita melengkung halus (seperti belt Satisfactory).
+  - ✅ (Soaring Ribbon, `arc_path.gd`) **Bebas belok (spline)**: tarik dari titik A ke B, pita melengkung halus (seperti belt Satisfactory).
   - ⬜ **Pita siku khusus**: sudut 90° rapi untuk pemain yang suka grid.
   - ⬜ **Pita naik/turun**:
     - ramp miring
@@ -69,7 +69,7 @@ Padanan truk, kereta, dan drone Satisfactory. Semuanya bisa diatur jalur dan oto
 
 ## 5. Pewarnaan
 
-- ⬜ **Alat cat**: pilih warna dari palet, lalu klik foundation, dinding, atap, mesin, pita, furnitur, atau kendaraan.
+- ✅ **Alat cat**: pilih warna dari palet, lalu klik foundation, dinding, atap, mesin, pita, furnitur, atau kendaraan.
 - ⬜ **Palet tersimpan** dan swatch, serta **kuas area** (warnai satu baris atau satu bangunan sekaligus).
 - ⬜ Mesin punya dua slot warna: utama + aksen.
 - ⬜ Pewarna (dye) dibuat di Dye Vat, sehingga terhubung dengan pabrik dan fashion.
@@ -130,17 +130,17 @@ Urutan pengerjaan yang diusulkan: 1 → 3 → 4 → 7 → 5. Sisanya menyusul.
 
 ## 9. Interaksi NPC yang lebih kaya (inspirasi genre: Coral Island)
 
-- ⬜ **Hadiah**: suka, biasa, tidak suka. Reaksi dan ekspresi berbeda per warga.
-- ⬜ **Heart event**: adegan pendek saat persahabatan mencapai level tertentu.
-- ⬜ **Komisi / papan permintaan** di kota.
-- ⬜ **Surat** di kotak pos (hadiah, resep, undangan).
-- ⬜ **Festival musiman** dengan mini-game.
+- ✅ **Hadiah**: suka, biasa, tidak suka. Reaksi dan ekspresi berbeda per warga.
+- ✅ **Heart event**: adegan pendek saat persahabatan mencapai level tertentu.
+- ✅ **Komisi / papan permintaan** di kota.
+- ✅ **Surat** di kotak pos (hadiah, resep, undangan).
+- ✅ **Festival musiman** dengan mini-game.
 - ⬜ Dialog berubah menurut musim, cuaca, progres pabrik, dan pakaian pemain.
-- ⬜ Opsi: menjalin hubungan (romance) dan teman yang datang ke rumah pemain.
+- ✅ Opsi: menjalin hubungan (romance) dan teman yang datang ke rumah pemain.
 
 ## 10. Kamera
 
-- ⬜ **Third person bisa zoom in/out** dengan scroll mouse, kira-kira 1,5 m sampai 10 m, halus.
+- ✅ **Third person bisa zoom in/out** dengan scroll mouse, kira-kira 1,5 m sampai 10 m, halus.
 - Bentrok input: mockup build mode memakai Scroll untuk ganti kategori.
   - Usulan: **scroll biasa = zoom**, **Shift + scroll = kategori build**.
 

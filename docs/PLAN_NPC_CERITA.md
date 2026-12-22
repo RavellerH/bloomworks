@@ -84,7 +84,7 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 2. ✅ **Karavan Lentera**: jadwal datang/pergi, gerobak, tenda, tiga tokoh, stok berganti, pesanan besar.
 3. ✅ **Dialog yang bereaksi** (setiap warga punya komentar setelah kejadian besar) dan jurnal cerita (J).
 4. ✅ **Bab 1 dan halaman pertama** di Frostpeak, bisa dimainkan utuh (`scripts/story/chapter.gd`).
-5. ⬜ Oma Bramble, Garrick, Rowan, Elowen, anak-anak.
+5. ✅ Oma Bramble, Garrick, Rowan, Elowen, anak-anak.
 6. ✅ Bab 2 "Borrowed Warmth": halaman kedua di Ember Crater (`forge_props.gd`), teka-teki urutan napas,
    dan persembahan 12 Moon Potion.
    ✅ Bab 3 "What the Roots Remember": halaman ketiga di Elder Tree Mossveil (`root_props.gd`, `elder_tree.gd`),
@@ -102,7 +102,7 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 7. ✅ Hadiah (16 warga) dan adegan hati 2/5/8 untuk 6 calon pasangan. ✅ Festival Lentera
    (`festival.gd`, `festival_view.gd`): tiap 10 hari mulai hari 7. ✅ Adegan hati semua warga (`heart_talks.gd`), surat Zahra (`letters.gd`), 3 festival lain (`festivals.gd`): bergiliran tiap 5 hari mulai hari 7. ✅ Oma Bramble, Garrick, Rowan, Elowen, Pippa, Tobin.
 8. ✅ Romansa: Pita Bulan, 4 tempat kencan, Lentera Janji, pernikahan, pasangan tinggal di rumah pemain
-   (`scripts/story/hearts.gd` data dan aturan, `talks.gd` percakapan dan adegan). ⬜ Surat dari Zahra.
+   (`scripts/story/hearts.gd` data dan aturan, `talks.gd` percakapan dan adegan). ✅ Surat dari Zahra.
 
 ## Cinematic sederhana (ide user 2026-12-22)
 Dibuat langsung di engine, bukan video, jadi baju dan rambut pemain ikut tampil.

@@ -70,9 +70,12 @@ Rule of thumb: one shared palette/gradient texture for most props, 1K textures b
 | **M** / **N** | Toggle the minimap / world map |
 | **Q** | Put tool away |
 | **R** | Rotate building |
+| **X** | Copying glass: drag over what you built, click to put copies down |
+| **Z** / **Y** | Undo / do again |
 | LMB / RMB | Place / remove |
-| **C** | Cycle outfit (fashion system placeholder) |
-| Esc | Release mouse |
+| **E** | Talk, sit, open, ride the cable car |
+| **C** | Open the wardrobe |
+| Esc | Menu |
 
 In debug builds, **F6** cycles dawn, noon, sunset, and night. **F7** freezes or resumes the clock,
 and **[** / **]** step backward or forward one hour. To start at a fixed hour, use

@@ -438,7 +438,7 @@ func _paste() -> void:
 		changed.append(["decor", ids[d[0]], {}, Edits.state_of("decor", ids[d[0]])])
 	if edits.note(changed):
 		cast.emit(aim_point, false)
-	say("Put down %d things%s" % [blueprint.size() - left, "  ·  %d had no room" % left if left > 0 else ""])
+	say("Put down %d %s%s" % [blueprint.size() - left, "thing" if blueprint.size() - left == 1 else "things", "  ·  %d had no room" % left if left > 0 else ""])
 
 
 ## The rectangle of tiles a copy will take in, drawn on the ground.
@@ -640,7 +640,7 @@ func _interact() -> void:
 			say("Take the things off it first")
 			return
 		var it: Dictionary = Decor.items[id]
-		Decor.remove(id)
+		edits.change([["decor", id]], func(): Decor.remove(id))
 		set_tool(it.type)
 		decor_yaw = it.yaw
 		_carry_paint = it.paint
