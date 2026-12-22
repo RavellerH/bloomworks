@@ -39,7 +39,7 @@ func _ready() -> void:
 		for x: float in [-1.75, 1.75]:
 			for z: float in [-1.95, 1.95]:
 				_wall(end[0] + out * Vector3(x, 2.85, z), Vector3(0.36, 5.7, 0.36))
-		var bell := _stand("cable_bell", end[0] + out * Vector3(1.95 if end[2] > 0.0 else 1.1, 0, 3.0 * end[2]) + Vector3(0, 0.0 if end[2] < 0.0 else -0.1, 0), _yaw + end[1])
+		var bell := _stand("cable_bell", end[0] + out * (Vector3(1.95, 0, 3.0) if end[2] > 0.0 else Vector3(-1.05, 0, -4.2)) + Vector3(0, 0.0 if end[2] < 0.0 else -0.1, 0), _yaw + end[1])
 		bell.add_child(_named("bell", Vector3(0.7, 1.9, 0.7), Vector3(0, 0.95, 0.2)))
 	_stand("cable_deck", HIGH + out * Vector3(0, 0, -1.48), _yaw)
 	_wall(HIGH + out * Vector3(0, -0.15, -4.7), Vector3(2.9, 0.3, 6.4))

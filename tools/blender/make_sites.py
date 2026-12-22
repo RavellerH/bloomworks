@@ -544,9 +544,56 @@ def cable_bell():
 	prism([(-0.16, 0), (-0.02, 0), (-0.02, -0.06), (0.14, 0.03), (-0.02, 0.12), (-0.02, 0.06), (-0.16, 0.06)], 0.02, CREAM, (0, -0.12, 1.17))
 
 
+# ---- umbrellas that hold themselves up -------------------------------------------------------------------
+
+def umbrella(top, trim):
+	"""Floats over a head at 0; its handle is short, to leave room for hats."""
+	n = 8
+	for k in range(n):   # a cloth panel between each pair of ribs, dipping at the hem
+		a0, a1 = k * TAU / n, (k + 1) * TAU / n
+		for r0, z0, r1, z1, col in ((0.02, 0.34, 0.26, 0.29, top), (0.26, 0.29, 0.46, 0.17, top), (0.46, 0.17, 0.56, 0.06, trim)):
+			import bmesh
+			bm = bmesh.new()
+			mid = (a0 + a1) / 2
+			dip = 0.93
+			pts = [(r0, a0, z0), (r1, a0, z1), (r1 * dip, mid, z1 + 0.012), (r1, a1, z1), (r0, a1, z0)]
+			ring = [[bm.verts.new((math.cos(a) * r, math.sin(a) * r, z + up)) for r, a, z in pts] for up in (0.0, 0.012)]
+			bm.faces.new(ring[1])
+			bm.faces.new(ring[0][::-1])
+			for i in range(len(pts)):
+				j = (i + 1) % len(pts)
+				bm.faces.new((ring[0][i], ring[0][j], ring[1][j], ring[1][i]))
+			mi.keep(bm, col, smooth=False)
+		R((math.cos(a0) * 0.46, math.sin(a0) * 0.46, 0.165), (math.cos(a0) * 0.57, math.sin(a0) * 0.57, 0.05), 0.008, GOLD, 5)
+		S(0.018, GOLD, (math.cos(a0) * 0.575, math.sin(a0) * 0.575, 0.045), seg=6)
+	R((0, 0, -0.02), (0, 0, 0.44), 0.011, WALNUT, 6)
+	S(0.028, GOLD, (0, 0, 0.45), seg=8)
+	for k in range(5):   # the crook
+		a, b = math.pi * k / 5, math.pi * (k + 1) / 5
+		R((0.045 - math.cos(a) * 0.045, 0, -0.02 - math.sin(a) * 0.05), (0.045 - math.cos(b) * 0.045, 0, -0.02 - math.sin(b) * 0.05), 0.013, WALNUT, 6)
+	for k in range(3):
+		S(0.014, "fff2c8*", (math.cos(k * 2.1) * 0.12, math.sin(k * 2.1) * 0.12, 0.14 - 0.05 * k), seg=5)
+
+
+def umbrella_rose():
+	umbrella("e58aa8", "fff4e0")
+
+
+def umbrella_teal():
+	umbrella("5fa8a0", "ffe2b0")
+
+
+def umbrella_honey():
+	umbrella("f0b85a", "fff4e0")
+
+
+def umbrella_lilac():
+	umbrella("9a86d6", "f4d0e4")
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
-	cable_cabin, cable_station, cable_deck, cable_bell)}
+	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

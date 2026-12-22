@@ -15,6 +15,7 @@ const SHOW_RANGE := 90.0
 const INDOOR_RANGE := 22.0
 const SHADOW_RANGE := 32.0
 const FAR_STEPS := 4
+const UMBRELLAS := ["rose", "teal", "honey", "lilac"]
 const HAIR_RANGE := 15.0    # past this, hair and cloth hold still
 const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling", "dance": &"ual/Dance"}
 ## Layer 3 (value 4): the build ray can aim at townsfolk; the player walks through them.
@@ -45,6 +46,7 @@ var _label: Label3D
 var _head: Node3D
 var _marker: Label3D
 var _marker_timer := 0.0
+var _umbrella: Node3D      # floats over them while it rains; nobody has to hold it
 
 
 func _ready() -> void:
@@ -228,6 +230,11 @@ func _ground_height() -> float:
 
 func _process(delta: float) -> void:
 	_animate_face(delta)
+	if _umbrella and _umbrella.visible:
+		var t := Time.get_ticks_msec() * 0.001 + get_index()
+		var tall := 1.62 if Town.NPCS[id].has("size") else 1.92
+		_umbrella.position = (_model.basis * Vector3(0.0, 0, 0.05)) + Vector3(0, tall + 0.32 + sin(t * 1.3) * 0.03, 0)
+		_umbrella.rotation = Vector3(sin(t * 0.9) * 0.06, t * 0.12, cos(t * 1.1) * 0.06)
 	_marker_timer -= delta
 	if _marker_timer > 0.0:
 		return
@@ -243,11 +250,30 @@ func _process(delta: float) -> void:
 	var shade := cam != null and cam.global_position.distance_to(global_position) < SHADOW_RANGE
 	for mi in _casters:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shelter()
 	_marker.text = Quests.npc_marker(id)
 	_marker.modulate = Color("ffcf4d") if _marker.text == "!" else Color("c9b6ff")
 	if _marker.text == "" and Hearts.talk_ready(id) > 0:
 		_marker.text = "♥"
 		_marker.modulate = Color("ff8fb3")
+
+
+func _shelter() -> void:
+	var out := _seen and Weather.amount("rain") > 0.25 and not Town.away(_place) and not (_route.is_empty() and Town.covered(_place))
+	if out and _umbrella == null:
+		var colour: String = UMBRELLAS[Town.NPCS.keys().find(id) % UMBRELLAS.size()]
+		_umbrella = ShopInteriors.furnish((load("res://assets/sites/umbrella_%s.glb" % colour) as PackedScene).instantiate(), Transform3D(), 1, true)
+		_umbrella.scale = Vector3.ONE * 0.01
+		add_child(_umbrella)
+	if _umbrella == null or out == _umbrella.get_meta("open", false):
+		return
+	_umbrella.set_meta("open", out)
+	_umbrella.visible = true
+	_marker.position.y += 0.7 if out else -0.7
+	var tween := create_tween()
+	tween.tween_property(_umbrella, "scale", Vector3.ONE * (1.15 if out else 0.01), 0.45).set_trans(Tween.TRANS_BACK if out else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if not out:
+		tween.tween_callback(_umbrella.hide)
 
 
 func _physics_process(delta: float) -> void:

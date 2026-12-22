@@ -108,18 +108,30 @@ func _apply_time() -> void:
 	_moon.visible = daylight < 0.95
 
 	var horizon := Color("2d3b60").lerp(Color("add4e7"), daylight).lerp(Color("e9a68d"), sunset * 0.67)
-	_sky_material.set_shader_parameter("zenith", Color("101e43").lerp(Color("368ac8"), daylight))
+	var gloom := Weather.amount("cloud")
+	var mist := Weather.amount("mist")
+	_sun.light_energy *= 1.0 - gloom * 0.62
+	_sun.light_color = _sun.light_color.lerp(Color("dfe6f2"), gloom * 0.7)
+	horizon = horizon.lerp(Color("28324a").lerp(Color("93a3b6"), daylight), gloom * 0.85)
+	_sky_material.set_shader_parameter("overcast", gloom)
+	_sky_material.set_shader_parameter("rainbow", Weather.rainbow())
+	var away := -_sun.basis.z
+	_sky_material.set_shader_parameter("rainbow_centre", Vector3(away.x, 0, away.z).normalized() + Vector3(0, -0.12, 0))
+	_sky_material.set_shader_parameter("zenith", Color("101e43").lerp(Color("368ac8"), daylight).lerp(Color("1b2438").lerp(Color("6c7f97"), daylight), gloom * 0.85))
 	_sky_material.set_shader_parameter("horizon", horizon)
 	_sky_material.set_shader_parameter("ground", Color("131c30").lerp(Color("788d79"), daylight))
-	_sky_material.set_shader_parameter("cloud_light", Color("475978").lerp(Color("fff1da"), daylight))
-	_sky_material.set_shader_parameter("cloud_shadow", Color("263956").lerp(Color("92b1c9"), daylight))
 	_sky_material.set_shader_parameter("daylight", daylight)
 	_sky_material.set_shader_parameter("moon_direction", _moon.basis.z.normalized())
 
 	_ambient = Color("9cb9ff").lerp(Color("c0d5f2"), daylight)
-	_ambient_energy = lerpf(0.20, 0.3, daylight)
+	_ambient_energy = lerpf(0.20, 0.3, daylight) * (1.0 + gloom * 0.35 * daylight)
+	environment.fog_density = 0.0015 + gloom * 0.0012 + mist * 0.0075
+	environment.adjustment_saturation = 1.2 - gloom * 0.12
 	_apply_indoors()
-	environment.fog_light_color = Color("536795").lerp(Color("c4d5e4"), daylight).lerp(horizon, sunset * 0.44)
+	var cloudy := 1.0 - gloom * 0.24 * daylight
+	_sky_material.set_shader_parameter("cloud_light", Color("475978").lerp(Color("fff1da") * cloudy, daylight))
+	_sky_material.set_shader_parameter("cloud_shadow", Color("263956").lerp(Color("92b1c9") * cloudy, daylight))
+	environment.fog_light_color = Color("536795").lerp(Color("c4d5e4"), daylight).lerp(Color("9fb0c2"), gloom * 0.6 * daylight).lerp(horizon, sunset * 0.44)
 	if Mist.tint:
 		Mist.tint.set_shader_parameter("light", Color("52648a").lerp(Color("fffaf2"), daylight).lerp(Color("ffd0b0"), sunset * 0.5))
 		Mist.tint.set_shader_parameter("shade", Color("2f4163").lerp(Color("b4cbe0"), daylight).lerp(horizon, sunset * 0.4))

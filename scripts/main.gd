@@ -236,6 +236,9 @@ func _ready() -> void:
 	build.cable.player = player
 	build.cable.say = build.say
 	add_child(build.cable)
+	var weather := WeatherView.new()
+	weather.player = player
+	add_child(weather)
 	secrets.said.connect(func(text: String): build.say(text))
 	secrets.page.connect(func(content: Array):
 		page_panel.open(content)

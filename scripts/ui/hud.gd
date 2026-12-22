@@ -151,6 +151,16 @@ func _draw_sky() -> void:
 		_sky.draw_circle(at + Vector2(3.4, -1.8), 5.6, Color("34407a").lerp(Color("ffb38a"), dusk * 0.8), true, -1.0, true)
 		for k in 3:
 			_sky.draw_circle(c + Vector2([-12, 9, 2][k], [-5, 6, -14][k]), 1.1, Color("fff4d0"), true, -1.0, true)
+	var cloud := Weather.amount("cloud")
+	if cloud > 0.2:
+		for puff: Array in [[Vector2(-8, 6), 6.0], [Vector2(0, 3), 8.0], [Vector2(8, 6), 6.0], [Vector2(0, 8), 6.0]]:
+			_sky.draw_circle(c + puff[0], puff[1], Color("fdfbff").lerp(Color("a9b4c8"), cloud * 0.6), true, -1.0, true)
+	if Weather.amount("rain") > 0.3:
+		for x: float in [-8.0, -1.0, 6.0]:
+			_sky.draw_line(c + Vector2(x, 13), c + Vector2(x - 2, 18), Color("5f9fe0"), 2.0, true)
+	if Weather.amount("petals") > 0.3:
+		for at_petal: Vector2 in [Vector2(-10, 8), Vector2(3, 12), Vector2(11, 3)]:
+			_sky.draw_circle(c + at_petal, 2.6, Color("ff9cc6"), true, -1.0, true)
 	_sky.draw_arc(c, 22.0, 0.0, TAU, 48, UiKit.GOLD, 2.0, true)
 
 
@@ -329,7 +339,7 @@ func _process(delta: float) -> void:
 	if _clock.text != time:
 		_clock.text = time
 		_sky.queue_redraw()
-	_day.text = "Day %d%s" % [Town.day(), "  ·  %s" % Festival.about().name if Festival.today() else ("" if Factory.creative else "  ·  Survival")]
+	_day.text = "Day %d%s" % [Town.day(), "  ·  %s" % Festival.about().name if Festival.today() else ("  ·  %s" % Weather.title() if Weather.title() != "" else ("" if Factory.creative else "  ·  Survival"))]
 	_show_quest()
 	_show_prompt()
 	_show_card()

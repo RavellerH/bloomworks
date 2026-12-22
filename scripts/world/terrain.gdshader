@@ -289,6 +289,20 @@ float get_height(const vec2 index_id, const vec2 offset) {
 }
 
 
+global uniform float wet;   // rain on the ground (weather_view.gd)
+
+float wet_hash(vec2 p) {
+	uvec2 q = uvec2(ivec2(p) + 4096) * uvec2(1597334673u, 3812015801u);
+	return float((q.x ^ q.y) * 1597334673u) / 4294967295.0;
+}
+
+float wet_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(wet_hash(i), wet_hash(i + vec2(1, 0)), f.x), mix(wet_hash(i + vec2(0, 1)), wet_hash(i + vec2(1, 1)), f.x), f.y);
+}
+
 void fragment() {
 	// Recover UVs
 	vec2 uv = UV;
@@ -498,4 +512,12 @@ void fragment() {
 	ALBEDO = total.rgb / max(total.a, 1e-8) * color_map.rgb;
 	ROUGHNESS = clamp(GROUND_ROUGHNESS - wetness, 0., 1.);
 	SPECULAR = specular;
+	if (wet > 0.0) {   // darker and shinier, with puddles where it is flat
+		vec2 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
+		float level = smoothstep(0.985, 0.998, w_normal.y);
+		float puddle = smoothstep(0.66, 0.72, wet_noise(at * 0.42) * 0.72 + wet_noise(at * 1.7 + 31.0) * 0.28) * level * smoothstep(0.35, 1.0, wet);
+		ALBEDO *= mix(1.0, 0.80, wet) * mix(1.0, 0.62, puddle);
+		ROUGHNESS = mix(ROUGHNESS, mix(0.62, 0.06, puddle), wet);
+		SPECULAR = mix(SPECULAR, mix(0.35, 0.9, puddle), wet);
+	}
 }

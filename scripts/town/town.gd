@@ -469,6 +469,11 @@ static func indoors(p: String) -> bool:
 	return p.begins_with("inside:") or p.begins_with("counter:")
 
 
+## Whether the rain can't get at somebody standing there.
+static func covered(p: String) -> bool:
+	return indoors(p) or p.begins_with("stall:") or p.begins_with("seat:")
+
+
 func _tier_of_place(p: String) -> int:
 	if p.begins_with("front:") or indoors(p):
 		return building_tier(p.get_slice(":", 1))

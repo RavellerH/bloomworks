@@ -29,6 +29,7 @@ Hearts="*res://scripts/story/hearts.gd"
 Festival="*res://scripts/town/festival.gd"
 Letters="*res://scripts/story/letters.gd"
 Secrets="*res://scripts/world/secrets.gd"
+Weather="*res://scripts/world/weather.gd"
 
 [display]
 
@@ -54,4 +55,8 @@ ground_height={
 ground_rect={
 "type": "vec4",
 "value": Vector4(-512, -512, 1024, 1024)
+}
+wet={
+"type": "float",
+"value": 0.0
 }
