@@ -344,7 +344,7 @@ func _show_quest() -> void:
 		_quest_title.text = "Today"
 		_quest_text.text = Quests.next_objective().trim_prefix("Objective: ")
 	else:
-		_quest_title.text = "Chapter One"
+		_quest_title.text = Chapter.title()
 		_quest_text.text = Chapter.goal()
 	var has_way := to != Vector3.INF and not step.is_empty()
 	_needle.get_parent().visible = has_way

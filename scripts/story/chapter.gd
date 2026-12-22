@@ -1,11 +1,17 @@
 extends Node
-## The main mystery as data: Chapter One, "The Dimming Town". Each step is finished by talking to
-## someone or by using a story object, and sets a StoryState flag. Pure state; the props are in
-## story_props.gd, the scenes in cutscene.gd, the pages on the journal screen (J).
+## The main mystery as data, chapter by chapter. Each step is finished by talking to someone or by
+## using a story object, and sets a StoryState flag. Pure state; the props are in story_props.gd and
+## forge_props.gd, the scenes in main.gd, the pages on the journal screen (J).
 
 signal changed
+signal rang(vent: int, right: bool)   # a forge bell was answered
 
-## Steps in order. done: flag it sets. npc + lines, or object: how it is finished.
+const CHAPTERS := [
+	{"title": "Chapter One", "name": "The Dimming Town"},
+	{"title": "Chapter Two", "name": "Borrowed Warmth"},
+]
+## Steps in order. done: flag it sets. npc + lines, or object: how it is finished. need: what that
+## takes from the bag. gives: what it puts there. chapter: which one it belongs to (default the first).
 const STEPS := [
 	{"done": "fountain_fixed", "goal": "Take the fountain request from the guild board and help Vesper"},
 	{"done": "met_mayor", "npc": "isolde", "goal": "The mayor saw the fountain wake. Talk to Isolde",
@@ -39,12 +45,43 @@ const STEPS := [
 			"I told the town it had failed by itself. It was kinder. I have been saying so for eleven years, and it has not once felt kind.",
 			"There are four more pages. Find them, and then come and be angry with me properly.",
 		]},
+	{"chapter": 1, "done": "page_2_traced", "npc": "thessaly", "goal": "Four pages are still missing. Show the first one to Thessaly",
+		"lines": [
+			"'They did not build doors. They built taps.' I've read that line so often it has started reading me.",
+			"Turn it over. She pressed so hard that the next page came through. Hold it to the candle... there.",
+			"'Where the ground keeps its temper, the old forge breathes. Listen first.' That's the Ember Crater. There was a forge on its lip before there was a town.",
+			"'Listen first.' I've only ever heard one other person say that. Ask Fennick whose words those are.",
+		]},
+	{"chapter": 1, "done": "horn_asked", "npc": "fennick", "goal": "Ask Fennick at the Copper Kettle Lab about 'listen first'",
+		"lines": [
+			"'Listen first, Fennick, then hammer.' That's HER! She said it right there, next to the good stool!",
+			"I went up to that forge once. Four old vents, all puffing away. I thought it was noise. So I hammered on things. Nothing happened, very loudly.",
+			"What if it wasn't noise? What if it was waiting for somebody to answer? You'd have to hear it properly. You'd need a listening horn!",
+			"Two Moon Glass, two Clay Bricks and three Planks. Bring me those and I'll try to stop before it has wheels.",
+		]},
+	{"chapter": 1, "done": "horn_made", "npc": "fennick", "goal": "Bring Fennick the parts for a listening horn", "need": {"moon_glass": 2, "clay_brick": 2, "plank": 3},
+		"lines": [
+			"Glass for the ear, brick for the heat, wood so it doesn't scream when you pick it up. And... done! No wheels! I was very strong about it.",
+			"If I'm right, the vents breathe in an order. There's a bell over each. Ring them back in the same one. Don't rush. I always rush.",
+			"And if it says anything, will you tell me? Anything at all. Even if it's only 'stop hammering'.",
+		]},
+	{"chapter": 1, "done": "forge_answered", "object": "vent", "goal": "Find the old forge on the east lip of the Ember Crater. Watch the vents breathe, then ring the bells in the same order"},
+	{"chapter": 1, "done": "page_2", "object": "page2", "goal": "The forge is open. Take what was kept in it"},
+	{"chapter": 1, "done": "page_2_read", "npc": "fennick", "goal": "You promised to tell Fennick what it said",
+		"lines": [
+			"Read it again. The bit about the cauldrons.",
+			"So there was never a firebox, because there was never a fire. It was warm because something let it be warm. And I've spent years trying to build a better match.",
+			"'Something better than two hands.' She means your workshop! You've got ribbons carrying potions about while you're asleep!",
+			"So don't take anything out this time. Put something back. Twelve Moon Potions, in the basin at the forge. I don't think anyone has ever given it anything.",
+		]},
+	{"chapter": 1, "done": "chapter_2", "object": "basin", "goal": "Pour Moon Potions into the basin at the old forge", "need": {"moon_potion": 12}, "gives": {"starmetal_ingot": 3}},
 ]
 
 ## Pages in Moira's journal: flag -> [title, text].
 const PAGES := {
 	"journal_found": ["The half journal", "If you are reading this, the fountain is singing, and you are the one I hoped for.\n\nI have cut five pages out of this book. I am sorry. They are true, and true things are dangerous in a small town that is proud of itself.\n\nThe first is where the mountain keeps its only warmth. Three stones, as the steam drifts, from the sign to the snow: dawn, then noon, then night.\n\nMend what you like. Build what you like. But listen to the ground while you do it.\n\n— M."],
 	"page_1": ["First page", "The Moon Gate is not broken. I put it to sleep with my own hands, and Isolde held the lantern.\n\nEveryone thinks it is a door. The old people who raised this island above the flood did not build doors. They built taps.\n\nFor three hundred years Moonwell has been bright, and nobody asked what was being poured out.\n\nI asked. Something answered. It was very tired."],
+	"page_2": ["Second page", "I went where the ground is angriest and put my ear to it. It is not anger. It is a fever.\n\nEvery cauldron on this island is warm because something beneath us is warm. In three hundred years nobody asked whose fire we were cooking on.\n\nSo I poured one potion back. Only one, at the old forge. The whole crater sighed, and that night nobody in Moonwell had a bad dream.\n\nOne was not enough, and I had only two hands. You, I hope, have built something better."],
 }
 
 ## What townsfolk say once, after a thing has happened: flag -> {npc: line}.
@@ -70,13 +107,34 @@ const NEWS := {
 		"vesper": "Isolde cancelled the council and spent the day on the overlook. She has never cancelled anything.",
 		"zahra": "The lanterns pulled so hard toward the mountain last night, the snails turned round by themselves.",
 	},
+	"page_2": {
+		"thessaly": "'A fever.' There are eleven words for 'volcano' in the elder books. One of them is also the word for 'forehead'.",
+		"sorrel": "You don't treat a fever by standing closer to it to warm your hands. Which is, I'm told, what we've been doing.",
+		"isolde": "She told me she'd gone up there. She said it was for the view. We neither of us laughed.",
+	},
+	"chapter_2": {
+		"fennick": "It said thank you! It did! It was more of a hum. I've written it down as 'mmm', with three m's.",
+		"pim": "Every oven in the row came up perfect this morning. All by themselves. I said good morning to mine, just in case.",
+		"sorrel": "My tinctures held their colour for two whole days. I haven't changed a thing. You have, I think.",
+		"juniper": "Put your hand on the soil. It's slower. It's not weaker, it's slower. Like when someone finally sits down.",
+		"orin": "That light on the east ridge has grown a second face. I have run out of clever explanations and am enjoying it.",
+		"barnaby": "Slept the night through, the whole inn did. First time I've had to wake people for breakfast.",
+		"nettie": "The box marked M. stopped rattling. It purred. I don't stock things that purr. I'm keeping it.",
+		"isolde": "Twelve, was it? She only ever managed the one. She cried all the way home. I should have told you that sooner.",
+		"lumi": "New verse! 'What was borrowed, pour again, and the mountain breathes like rain.' The snails nearly got it.",
+	},
 }
 
 ## The spring stones: colours each one steps through, and the answer (dawn, noon, night).
 const STONE_COLORS := [Color("8fe0e8"), Color("ff9ab8"), Color("ffd24a"), Color("8a6cff")]
 const STONE_ANSWER := [1, 2, 3]
+## The forge vents breathe in this order, a beat apart, then rest before they start over.
+const BREATHS := [2, 0, 3, 1, 2]
+const BEAT := 0.95
+const REST := 2.4
 
 var stones: Array[int] = [0, 0, 0]
+var answered: Array[int] = []   # bells rung right so far
 var _told: Dictionary = {}   # "flag|npc" -> true
 
 
@@ -97,13 +155,42 @@ func current() -> Dictionary:
 ## What someone has to say for the story right now, or [].
 func lines_for(npc: String) -> Array:
 	var step := current()
-	return step.lines if step.get("npc", "") == npc else []
+	return step.lines if step.get("npc", "") == npc and _paid(step) else []
+
+
+func _paid(step: Dictionary) -> bool:
+	return Factory.bag_missing(step.get("need", {})).is_empty()
+
+
+func _finish(step: Dictionary) -> void:
+	if step.has("need"):
+		Factory.spend(step.need)
+	for item in step.get("gives", {}):
+		Factory.add_items(item, step.gives[item])
+	StoryState.set_flag(step.done)
+
+
+## The chapter being told: the current step's, or the last one that was.
+func chapter() -> int:
+	if not current().is_empty():
+		return current().get("chapter", 0)
+	return STEPS[-1].chapter if StoryState.has_flag(STEPS[-1].done) else 0
+
+
+func title() -> String:
+	return CHAPTERS[chapter()].title
+
+
+## Which vent is breathing `t` seconds in, or -1.
+static func breath(t: float) -> int:
+	var at := fmod(t, BREATHS.size() * BEAT + REST)
+	return BREATHS[int(at / BEAT)] if at < BREATHS.size() * BEAT and fmod(at, BEAT) < BEAT * 0.6 else -1
 
 
 func finish_talk(npc: String) -> void:
 	var step := current()
-	if step.get("npc", "") == npc:
-		StoryState.set_flag(step.done)
+	if step.get("npc", "") == npc and _paid(step):
+		_finish(step)
 
 
 ## A line about recent events, said once by each person, or "".
@@ -121,12 +208,15 @@ func hint(object: String) -> String:
 	var kind := object.get_slice(":", 0)
 	if current().get("object", "") != kind:
 		return ""
-	return {"trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page"}[kind]
+	if kind == "basin":
+		var potions: int = current().need.moon_potion
+		return "E  Pour in %d Moon Potions" % potions if _paid(current()) else "It takes %d Moon Potions. You have %d" % [potions, Factory.totals.get("moon_potion", 0)]
+	return {"trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page"}[kind]
 
 
 ## Uses a story object. True when that finished a step.
 func use(object: String) -> bool:
-	if hint(object) == "":
+	if hint(object) == "" or not _paid(current()):
 		return false
 	if object.begins_with("stone"):
 		var i := object.get_slice(":", 1).to_int()
@@ -134,7 +224,18 @@ func use(object: String) -> bool:
 		if stones != STONE_ANSWER:
 			changed.emit()
 			return false
-	StoryState.set_flag(current().done)
+	elif object.begins_with("vent"):
+		var i := object.get_slice(":", 1).to_int()
+		var right: bool = BREATHS[answered.size()] == i
+		if right:
+			answered.append(i)
+		else:
+			answered.clear()
+		rang.emit(i, right)
+		if answered.size() < BREATHS.size():
+			changed.emit()
+			return false
+	_finish(current())
 	return true
 
 
@@ -149,6 +250,9 @@ func target() -> Vector3:
 		"stone", "page":
 			var s: Array = Island.PEAK_SITES.springs
 			return Vector3(s[0].x, s[2], s[0].y)
+		"vent", "page2", "basin":
+			var s: Array = Island.PEAK_SITES.forge
+			return Vector3(s[0].x, s[2], s[0].y)
 	return Town.door("guild")[0] if step.get("done", "") == "fountain_fixed" else Vector3.INF
 
 
@@ -157,6 +261,11 @@ func goal() -> String:
 	var step := current()
 	if step.get("done", "") == "fountain_fixed" and Quests.is_active("vesper_fountain"):
 		return "Bring %s to Vesper for the fountain" % Quests.progress_text("vesper_fountain")
+	if step.has("need"):
+		var parts := []
+		for item in step.need:
+			parts.append("%d/%d %s" % [mini(Factory.totals.get(item, 0), step.need[item]), step.need[item], Factory.ITEMS[item].name])
+		return "%s: %s" % [step.goal, ", ".join(parts)]
 	return step.get("goal", "")
 
 
@@ -165,7 +274,7 @@ func objective(from: Vector3) -> String:
 		return ""
 	var to := target() - from
 	var way: String = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][posmod(roundi(atan2(to.z, to.x) / (PI / 4.0)), 8)]
-	return "Chapter One: %s (%d m %s)" % [goal(), int(Vector2(to.x, to.z).length()), way]
+	return "%s: %s (%d m %s)" % [title(), goal(), int(Vector2(to.x, to.z).length()), way]
 
 
 func pages() -> Array:
@@ -177,7 +286,7 @@ func pages() -> Array:
 
 
 func to_save() -> Dictionary:
-	return {"stones": stones.duplicate(), "told": _told.keys()}
+	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "told": _told.keys()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -185,6 +294,9 @@ func from_save(data: Dictionary) -> void:
 	var kept: Array = data.get("stones", [])
 	for i in mini(kept.size(), 3):
 		stones[i] = clampi(int(kept[i]), 0, STONE_COLORS.size() - 1)
+	answered.clear()
+	for vent in data.get("answered", []):
+		answered.append(int(vent))
 	_told = {}
 	for key in data.get("told", []):
 		_told[key] = true

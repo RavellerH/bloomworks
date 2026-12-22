@@ -39,6 +39,7 @@ var _outfit_name := ""
 var _caravan_here := false
 var _town_view: TownView
 var _props: StoryProps
+var _forge: ForgeProps
 var _scene: Cutscene
 
 
@@ -163,18 +164,21 @@ func _ready() -> void:
 	add_child(_scene)
 	_props = StoryProps.new()
 	add_child(_props)
+	_forge = ForgeProps.new()
+	add_child(_forge)
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
 	build.story_requested.connect(func(object: String):
+		var done: String = Chapter.current().get("done", "")
 		if not Chapter.use(object):
 			return
-		if object == "trunk":
-			page_panel.open(Chapter.PAGES.journal_found)
-		elif object == "page":
-			page_panel.open(Chapter.PAGES.page_1)
+		if Chapter.PAGES.has(done):
+			page_panel.open(Chapter.PAGES[done])
+		elif done == "chapter_2":
+			_play_scene("chapter_2")
 		else:
-			build.say("Stone slides on stone behind you"))
+			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open"}[done]))
 	var gifts := GiftPanel.new()
 	gifts.name = "GiftPanel"
 	add_child(gifts)
@@ -339,6 +343,8 @@ func _biome_patches() -> Dictionary:
 			var a := i * 2.39996
 			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
 			var y := Island.height(p.x, p.y)
+			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0:
+				continue
 			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
 				continue
 			var bump := 0.0
@@ -560,6 +566,25 @@ func _play_scene(id: String) -> void:
 				"text": "Among bones older than the island, a new crystal opened its first face.", "at": 1.2, "act": _props.grow.bind(true, 2.4)},
 			{"from": c + Vector3(4, 5, 10), "to": c + Vector3(7, 11, 17), "look": d + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
 				"text": "Chapter One  ·  The Dimming Town"},
+		])
+	elif id == "chapter_2":
+		var f: Vector3 = _forge.global_position
+		var t := Town.PLAZA
+		var s: Array = Island.PEAK_SITES.dragon
+		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
+		_forge.calm(false, 0.0)
+		_props.widen(false, 0.0)
+		_scene.play([
+			{"from": f + Vector3(-1.6, 2.5, 5.0), "to": f + Vector3(-2.2, 2.1, 3.9), "look": f + Vector3(-3.9, 1.1, 0), "time": 5.5, "fov": 42.0,
+				"text": "Twelve potions, back where the warmth came from.", "at": 1.8, "act": _forge.calm.bind(true, 2.2)},
+			{"from": f + Vector3(9.0, 3.4, 8.0), "to": f + Vector3(13.0, 7.0, 11.0), "look": f + Vector3(-4, 2.0, 0), "time": 5.0, "fov": 48.0,
+				"text": "The whole crater let go of a breath it had been holding for three hundred years."},
+			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 10, 17), "look": t + Vector3(0, 4, -20), "time": 5.0, "fov": 52.0,
+				"text": "In Moonwell, every cauldron began to hum the same low note."},
+			{"from": c + Vector3(-4.5, 1.6, 7.0), "to": c + Vector3(-3.4, 2.4, 6.0), "look": c + Vector3(0, 1.0, 0), "time": 5.0, "fov": 44.0,
+				"text": "And on the east ridge, the crystal opened a second face.", "at": 1.0, "act": _props.widen.bind(true, 2.4)},
+			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
+				"text": "Chapter Two  ·  Borrowed Warmth"},
 		])
 
 

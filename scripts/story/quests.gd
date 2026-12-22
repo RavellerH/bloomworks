@@ -218,7 +218,7 @@ func next_objective() -> String:
 			continue
 		if is_active(id):
 			return "Objective: %s — bring %s to %s." % [q.title, progress_text(id), npc_name(q.giver)]
-	return "Chapter One is told. Four pages are still out there."
+	return "Two pages are read. Three are still out there."
 
 
 func to_save() -> Dictionary:

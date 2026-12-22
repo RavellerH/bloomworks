@@ -66,7 +66,37 @@ func _ready() -> void:
 	_check(Chapter.use("stone:2") and StoryState.has_flag("springs_solved"), "dawn, noon, night opens the slab")
 	_check(Chapter.use("page") and Chapter.pages().size() == 2, "the first page")
 	Chapter.finish_talk("isolde")
-	_check(StoryState.has_flag("chapter_1") and Chapter.current().is_empty(), "chapter one ends")
+	_check(StoryState.has_flag("chapter_1") and Chapter.current().done == "page_2_traced" and Chapter.title() == "Chapter Two", "chapter two begins")
+	# Chapter Two, start to end.
+	Chapter.finish_talk("thessaly")
+	Chapter.finish_talk("fennick")
+	_check(Chapter.current().done == "horn_made" and Chapter.lines_for("fennick").is_empty(), "the horn waits for its parts")
+	Factory.totals["moon_glass"] = 2
+	Factory.totals["clay_brick"] = 3
+	Factory.totals["plank"] = 3
+	_check(Chapter.goal().contains("2/2 Moon Glass") and Quests.npc_marker("fennick") == "!", "parts are counted")
+	Chapter.finish_talk("fennick")
+	_check(Factory.totals.clay_brick == 1 and Factory.totals.plank == 0 and Chapter.current().done == "forge_answered", "the horn is paid for")
+	for vent in [2, 0, 1]:
+		_check(not Chapter.use("vent:%d" % vent), "not yet")
+	_check(Chapter.answered.is_empty(), "a wrong bell starts over")
+	_check(not Chapter.use("vent:2") and not Chapter.use("vent:0"), "two right")
+	Chapter.from_save(JSON.parse_string(JSON.stringify(Chapter.to_save())))
+	_check(Chapter.answered == [2, 0], "bells survive a save")
+	_check(not Chapter.use("vent:3") and not Chapter.use("vent:1") and Chapter.use("vent:2"), "the forge is answered")
+	var heard := []
+	for k in 800:
+		var b: int = Chapter.breath(k * 0.01)
+		if b >= 0 and (heard.is_empty() or Chapter.breath(k * 0.01 - 0.01) != b):
+			heard.append(b)
+	_check(heard.slice(0, 5) == Chapter.BREATHS, "the vents breathe the answer")
+	_check(Chapter.use("page2") and Chapter.pages().size() == 3, "the second page")
+	Chapter.finish_talk("fennick")
+	Factory.totals["moon_potion"] = 11
+	_check(not Chapter.use("basin") and Factory.totals.moon_potion == 11, "eleven is not twelve")
+	Factory.totals["moon_potion"] = 14
+	_check(Chapter.use("basin") and Factory.totals.moon_potion == 2 and Factory.totals.starmetal_ingot >= 3, "given back, and thanked")
+	_check(StoryState.has_flag("chapter_2") and Chapter.current().is_empty() and Chapter.title() == "Chapter Two", "chapter two ends")
 	for flag in Chapter.NEWS:
 		for npc in Chapter.NEWS[flag]:
 			_check(Town.NPCS.has(npc), "news for someone real: %s" % npc)

@@ -213,7 +213,7 @@ func _draw_chart() -> void:
 			_chart.draw_circle(at, 17.0 + beat * 7.0, Color(ROSE, 0.30 - beat * 0.18), true, -1.0, true)
 			_disc(at, 12.0, ROSE)
 			UiKit.star(_chart, at, 8.0, UiKit.CREAM)
-			_touch(at, "Chapter One", Chapter.goal())
+			_touch(at, Chapter.title(), Chapter.goal())
 	_draw_player()
 	_draw_compass(Vector2(84, _chart.size.y - 88))
 	_chart.draw_rect(Rect2(Vector2.ONE, _chart.size - Vector2.ONE * 2.0), UiKit.GOLD, false, 2.0)

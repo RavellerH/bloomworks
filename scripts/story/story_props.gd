@@ -1,6 +1,6 @@
 class_name StoryProps
 extends Node3D
-## The things Chapter One is found in: Moira's room at the back of the Crescent Inn with its warm
+## The things the story is found in: Moira's room at the back of the Crescent Inn with its warm
 ## door and trunk, the three crystal stones at the Frostpeak springs with the page behind them, and
 ## the crystal that starts to grow by the old bones when the chapter ends.
 
@@ -19,6 +19,7 @@ var _crystals: Array[MeshInstance3D] = []
 var _slab: Node3D
 var _page: Node3D
 var _bloom: Node3D
+var _second: Node3D
 
 
 func _ready() -> void:
@@ -43,6 +44,7 @@ func _refresh() -> void:
 	_ease(_slab, "position:x", 1.7 if solved else 0.0, 1.6)
 	_page.visible = solved and not StoryState.has_flag("page_1")
 	grow(StoryState.has_flag("chapter_1"), 0.0)
+	widen(StoryState.has_flag("chapter_2"), 0.0)
 
 
 func _ease(node: Node3D, property: String, value: float, seconds: float) -> void:
@@ -58,6 +60,14 @@ func grow(on: bool, seconds: float) -> void:
 	else:
 		_bloom.scale = size
 	_bloom.visible = on
+
+
+## The second face of that crystal, at the end of Chapter Two.
+func widen(on: bool, seconds: float) -> void:
+	_second.visible = on
+	_second.scale = Vector3.ONE * (0.001 if on and seconds > 0.0 else 1.0)
+	if on and seconds > 0.0:
+		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_second, "scale", Vector3.ONE, seconds)
 
 
 func _process(_delta: float) -> void:
@@ -249,3 +259,24 @@ func _growth() -> void:
 		gem.rotation = Vector3(sin(a) * 0.35, a, -cos(a) * 0.35) if k > 0 else Vector3.ZERO
 		_bloom.add_child(gem)
 	_light(Color("a8d8ff"), 3.0, 14.0, Vector3(0, 2.5, 0), _bloom)
+	_second = _group(_bloom.position, self)
+	for k in 9:
+		var tall := 4.2 - k * 0.3
+		var tint: Color = [Color("ffe3a0"), Color("9fe7ff"), Color("ffc4dc")][k % 3]
+		var a := TAU * k / 9.0 + 0.3
+		var out := Vector3(cos(a), 0, sin(a))
+		var gem := _group(out * 1.2 - Vector3(0, 0.2, 0), _second)
+		gem.basis = Basis(Vector3.UP.cross(out), 0.35 + 0.12 * (k % 3))
+		for part: Array in [[0.34, 0.26, tall * 0.8, tall * 0.4], [0.0, 0.34, tall * 0.2, tall * 0.9]]:
+			var facet := MeshInstance3D.new()
+			var shape := CylinderMesh.new()
+			shape.radial_segments = 6
+			shape.rings = 0
+			shape.top_radius = part[0]
+			shape.bottom_radius = part[1]
+			shape.height = part[2]
+			facet.mesh = shape
+			facet.position.y = part[3]
+			facet.material_override = Palette.toon(tint, 1.0, true)
+			gem.add_child(facet)
+	_light(Color("ffe3b0"), 2.5, 16.0, Vector3(0, 3.5, 0), _second)

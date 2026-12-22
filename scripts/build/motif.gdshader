@@ -5,6 +5,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // on across neighbouring pieces; roofs (mode 1) follow their own slope; mode 2 uses the mesh UVs
 // (smart roofs: u along the ridge, v down the slope, both in metres).
 // Mode 0 also weathers upright faces near the ground; mode 3 is mode 0 without weathering.
+uniform float mossy = 1.0;   // 0 where nothing grows, such as the crater
 uniform sampler2D mask : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 base_color : source_color;
 uniform vec3 accent_color : source_color;
@@ -46,7 +47,7 @@ void fragment() {
 		float dirt = (1.0 - smoothstep(0.0, 1.8, above)) * step(-1.5, above) * upright;
 		float moss = (1.0 - smoothstep(0.0, 0.7, above + wobble * 2.0)) * step(-1.5, above) * upright;
 		albedo = mix(albedo, albedo * vec3(0.5, 0.46, 0.4), dirt * dirt * 0.9);
-		albedo = mix(albedo, vec3(0.3, 0.42, 0.18) * (0.75 + m.g * 0.35), moss * 0.7);
+		albedo = mix(albedo, vec3(0.3, 0.42, 0.18) * (0.75 + m.g * 0.35), moss * 0.7 * mossy);
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = 0.82;

@@ -49,8 +49,9 @@ func begin(npc: Node3D) -> void:
 	elif not Chapter.lines_for(id).is_empty():
 		camera.begin(npc)
 		_tell(npc, Chapter.lines_for(id), func():
+			var told := StoryState.has_flag("chapter_1")
 			Chapter.finish_talk(id)
-			if StoryState.has_flag("chapter_1"):
+			if StoryState.has_flag("chapter_1") and not told:
 				_after = main._play_scene.bind("chapter_1"))
 	elif Hearts.talk_ready(id) > 0:
 		var at := Hearts.talk_ready(id)
