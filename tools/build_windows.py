@@ -41,9 +41,12 @@ Sudah dicoba dari 1280x720 sampai 3840x2160, termasuk 16:10 dan ultrawide 21:9.
 SIMPANAN
 %APPDATA%\\Godot\\app_userdata\\Bloomworks\\saves
 
+Kalau game langsung menutup atau muncul "Application Error": perbarui driver kartu grafis dulu.
+Kalau masih, buka "Bloomworks (DirectX 12).bat", lalu "Bloomworks (ringan).bat".
+
 Kalau ada masalah, kirim file terbaru di folder "logs" di sebelah folder saves itu,
 bersama nama kartu grafis dan FPS-mu (tekan F3).
-Game ini belum punya musik dan suara.
+Game ini belum punya musik.
 """
 
 
@@ -64,6 +67,9 @@ code = godot("--export-release", "Windows", str(OUT / "Bloomworks.exe"))
 assert (OUT / "Bloomworks.exe").exists() and (OUT / "Bloomworks.pck").exists(), f"export failed ({code})"
 godot("-s", "res://tools/write_licences.gd", "--", str(OUT / "LICENSES.txt"))
 (OUT / "BACA DULU.txt").write_text(README, encoding="utf-8-sig")
+# Two other ways in, for graphics drivers that fall over on the first.
+for name, how in {"Bloomworks (DirectX 12)": "--rendering-driver d3d12", "Bloomworks (ringan)": "--rendering-method mobile"}.items():
+	(OUT / f"{name}.bat").write_text(f'@echo off\r\ncd /d "%~dp0"\r\nstart "" Bloomworks.exe {how}\r\n', encoding="ascii", newline="")
 pack = ROOT / "export" / f"Bloomworks-{VERSION}-windows.zip"
 with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
 	for f in sorted(OUT.iterdir()):
