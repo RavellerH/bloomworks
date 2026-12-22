@@ -86,7 +86,11 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 4. ✅ **Bab 1 dan halaman pertama** di Frostpeak, bisa dimainkan utuh (`scripts/story/chapter.gd`).
 5. ⬜ Oma Bramble, Garrick, Rowan, Elowen, anak-anak.
 6. ✅ Bab 2 "Borrowed Warmth": halaman kedua di Ember Crater (`forge_props.gd`), teka-teki urutan napas,
-   dan persembahan 12 Moon Potion. ⬜ Halaman 3 (Mossveil), 4 (Azure Coast), 5 (hutan bambu), lalu Bab 3–5.
+   dan persembahan 12 Moon Potion.
+   ✅ Bab 3 "What the Roots Remember": halaman ketiga di Elder Tree Mossveil (`root_props.gd`, `elder_tree.gd`),
+   teka-teki memutar akar, ditutup dengan membangun Waystone di sana. Tiap halaman sekarang satu bab.
+   ⬜ Bab 4 (halaman 4, Azure Coast), Bab 5 (halaman 5, hutan bambu), lalu tulang naga, pengakuan Isolde
+   dan Moon Gate (dulu Bab 3–5) menjadi Bab 6–8.
 7. ✅ Hadiah (16 warga) dan adegan hati 2/5/8 untuk 6 calon pasangan. ⬜ Adegan hati 10 warga lain, festival.
 8. ✅ Romansa: Pita Bulan, 4 tempat kencan, Lentera Janji, pernikahan, pasangan tinggal di rumah pemain
    (`scripts/story/hearts.gd` data dan aturan, `talks.gd` percakapan dan adegan). ⬜ Surat dari Zahra.

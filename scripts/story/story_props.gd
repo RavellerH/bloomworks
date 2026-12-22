@@ -20,6 +20,7 @@ var _slab: Node3D
 var _page: Node3D
 var _bloom: Node3D
 var _second: Node3D
+var _third: Node3D
 
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func _refresh() -> void:
 	_page.visible = solved and not StoryState.has_flag("page_1")
 	grow(StoryState.has_flag("chapter_1"), 0.0)
 	widen(StoryState.has_flag("chapter_2"), 0.0)
+	deepen(StoryState.has_flag("chapter_3"), 0.0)
 
 
 func _ease(node: Node3D, property: String, value: float, seconds: float) -> void:
@@ -62,12 +64,20 @@ func grow(on: bool, seconds: float) -> void:
 	_bloom.visible = on
 
 
-## The second face of that crystal, at the end of Chapter Two.
+## The second face of that crystal, at the end of Chapter Two, and the third at the end of Three.
 func widen(on: bool, seconds: float) -> void:
-	_second.visible = on
-	_second.scale = Vector3.ONE * (0.001 if on and seconds > 0.0 else 1.0)
+	_open_face(_second, on, seconds)
+
+
+func deepen(on: bool, seconds: float) -> void:
+	_open_face(_third, on, seconds)
+
+
+func _open_face(face: Node3D, on: bool, seconds: float) -> void:
+	face.visible = on
+	face.scale = Vector3.ONE * (0.001 if on and seconds > 0.0 else 1.0)
 	if on and seconds > 0.0:
-		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_second, "scale", Vector3.ONE, seconds)
+		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(face, "scale", Vector3.ONE, seconds)
 
 
 func _process(_delta: float) -> void:
@@ -259,14 +269,21 @@ func _growth() -> void:
 		gem.rotation = Vector3(sin(a) * 0.35, a, -cos(a) * 0.35) if k > 0 else Vector3.ZERO
 		_bloom.add_child(gem)
 	_light(Color("a8d8ff"), 3.0, 14.0, Vector3(0, 2.5, 0), _bloom)
-	_second = _group(_bloom.position, self)
-	for k in 9:
-		var tall := 4.2 - k * 0.3
-		var tint: Color = [Color("ffe3a0"), Color("9fe7ff"), Color("ffc4dc")][k % 3]
-		var a := TAU * k / 9.0 + 0.3
+	_second = _faces(9, 1.2, 4.2, 0.35, [Color("ffe3a0"), Color("9fe7ff"), Color("ffc4dc")])
+	_light(Color("ffe3b0"), 2.5, 16.0, Vector3(0, 3.5, 0), _second)
+	_third = _faces(14, 2.3, 3.4, 0.62, [Color("b9f2c4"), Color("ffe3a0"), Color("9fe7ff")])
+	_light(Color("c8ffd2"), 2.0, 18.0, Vector3(0, 2.5, 0), _third)
+
+
+## A ring of six-sided crystals leaning outward round the first one.
+func _faces(count: int, ring: float, height: float, lean: float, tints: Array) -> Node3D:
+	var faces := _group(_bloom.position, self)
+	for k in count:
+		var tall := height - k * 0.2
+		var a := TAU * k / count + ring
 		var out := Vector3(cos(a), 0, sin(a))
-		var gem := _group(out * 1.2 - Vector3(0, 0.2, 0), _second)
-		gem.basis = Basis(Vector3.UP.cross(out), 0.35 + 0.12 * (k % 3))
+		var gem := _group(out * ring - Vector3(0, 0.2, 0), faces)
+		gem.basis = Basis(Vector3.UP.cross(out), lean + 0.12 * (k % 3))
 		for part: Array in [[0.34, 0.26, tall * 0.8, tall * 0.4], [0.0, 0.34, tall * 0.2, tall * 0.9]]:
 			var facet := MeshInstance3D.new()
 			var shape := CylinderMesh.new()
@@ -277,6 +294,6 @@ func _growth() -> void:
 			shape.height = part[2]
 			facet.mesh = shape
 			facet.position.y = part[3]
-			facet.material_override = Palette.toon(tint, 1.0, true)
+			facet.material_override = Palette.toon(tints[k % tints.size()], 1.0, true)
 			gem.add_child(facet)
-	_light(Color("ffe3b0"), 2.5, 16.0, Vector3(0, 3.5, 0), _second)
+	return faces

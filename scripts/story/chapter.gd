@@ -1,16 +1,19 @@
 extends Node
 ## The main mystery as data, chapter by chapter. Each step is finished by talking to someone or by
 ## using a story object, and sets a StoryState flag. Pure state; the props are in story_props.gd and
-## forge_props.gd, the scenes in main.gd, the pages on the journal screen (J).
+## forge_props.gd and root_props.gd, the scenes in main.gd, the pages on the journal screen (J).
 
 signal changed
 signal rang(vent: int, right: bool)   # a forge bell was answered
+signal raised(done: String)           # a step was finished by building something
 
 const CHAPTERS := [
 	{"title": "Chapter One", "name": "The Dimming Town"},
 	{"title": "Chapter Two", "name": "Borrowed Warmth"},
+	{"title": "Chapter Three", "name": "What the Roots Remember"},
 ]
-## Steps in order. done: flag it sets. npc + lines, or object: how it is finished. need: what that
+## Steps in order. done: flag it sets. npc + lines, or object: how it is finished; or build:
+## a machine to put up within `near` metres of a PEAK_SITES place. need: what a step
 ## takes from the bag. gives: what it puts there. chapter: which one it belongs to (default the first).
 const STEPS := [
 	{"done": "fountain_fixed", "goal": "Take the fountain request from the guild board and help Vesper"},
@@ -75,6 +78,36 @@ const STEPS := [
 			"So don't take anything out this time. Put something back. Twelve Moon Potions, in the basin at the forge. I don't think anyone has ever given it anything.",
 		]},
 	{"chapter": 1, "done": "chapter_2", "object": "basin", "goal": "Pour Moon Potions into the basin at the old forge", "need": {"moon_potion": 12}, "gives": {"starmetal_ingot": 3}},
+	{"chapter": 2, "done": "root_seen", "npc": "juniper", "goal": "Something has come up in Juniper's flower beds. Go and see",
+		"lines": [
+			"Oh good, you're here. Don't step there. Or there. Look.",
+			"It came up in the night, right through the left bed. A root. But nothing I've planted has roots like that, and it's lit. From the inside.",
+			"It runs east. I followed it as far as the wall, and past the wall there's only Mossveil. It's from the Elder Tree. It must be. That's half a mile.",
+			"It's dry, though. Cracked all along here. Ask Sorrel what you put on a root that has been thirsty for a very long time.",
+		]},
+	{"chapter": 2, "done": "balm_asked", "npc": "sorrel", "goal": "Ask Sorrel at the Starlight Apothecary what helps a thirsty root",
+		"lines": [
+			"A root. Under the town. Lit from the inside. And Juniper sent you for ointment. Of course she did.",
+			"I can make a balm. I can't make one that lasts. Everything I brew goes grey by evening. It has for years.",
+			"Yours don't. I bought one of your potions off Marlow and sat up with it. Still bright at dawn. I was extremely annoyed.",
+			"Four Glowcap Salves out of your own cauldron, and four Spring Water to thin them. Bring me that and I'll do the rest.",
+		]},
+	{"chapter": 2, "done": "balm_made", "npc": "sorrel", "goal": "Bring Sorrel what she needs for the balm", "need": {"glowcap_salve": 4, "spring_water": 4},
+		"lines": [
+			"There. That will hold. Rub it on the ends, where they've dried out, and then leave it be. Most patients are cured by being left alone.",
+			"The roots before the old tree are set in turning stones. They've been knocked every which way since. Turn them so they meet, and whatever is in them can get home.",
+			"And if it has a pulse, count it. Don't tell Juniper the number if it's low.",
+		]},
+	{"chapter": 2, "done": "roots_joined", "object": "root", "goal": "Find the Elder Tree in Mossveil. Turn the stones before it until the light runs through the roots to the tree"},
+	{"chapter": 2, "done": "page_3", "object": "page3", "goal": "The hollow has opened. Take what the tree was holding"},
+	{"chapter": 2, "done": "page_3_read", "npc": "thessaly", "goal": "Thessaly will want to hear about the speaking stones",
+		"lines": [
+			"'Speakers.' I KNEW it wasn't a mistake. I owe that book an apology.",
+			"So there was one of those stones wherever the ground was listening. And they fell over, or went for doorsteps, and one by one it all went quiet.",
+			"And we thought they were for getting about! It's as if someone found a letterbox and decided it was a chair.",
+			"You can raise a Waystone. Your workshop has everything for it. Put one up beside the Elder Tree, and then, I suppose... say good evening.",
+		]},
+	{"chapter": 2, "done": "chapter_3", "build": "waystone", "near": 20.0, "goal": "Raise a Waystone in the clearing by the Elder Tree", "gives": {"moon_silk": 2}},
 ]
 
 ## Pages in Moira's journal: flag -> [title, text].
@@ -82,6 +115,7 @@ const PAGES := {
 	"journal_found": ["The half journal", "If you are reading this, the fountain is singing, and you are the one I hoped for.\n\nI have cut five pages out of this book. I am sorry. They are true, and true things are dangerous in a small town that is proud of itself.\n\nThe first is where the mountain keeps its only warmth. Three stones, as the steam drifts, from the sign to the snow: dawn, then noon, then night.\n\nMend what you like. Build what you like. But listen to the ground while you do it.\n\n— M."],
 	"page_1": ["First page", "The Moon Gate is not broken. I put it to sleep with my own hands, and Isolde held the lantern.\n\nEveryone thinks it is a door. The old people who raised this island above the flood did not build doors. They built taps.\n\nFor three hundred years Moonwell has been bright, and nobody asked what was being poured out.\n\nI asked. Something answered. It was very tired."],
 	"page_2": ["Second page", "I went where the ground is angriest and put my ear to it. It is not anger. It is a fever.\n\nEvery cauldron on this island is warm because something beneath us is warm. In three hundred years nobody asked whose fire we were cooking on.\n\nSo I poured one potion back. Only one, at the old forge. The whole crater sighed, and that night nobody in Moonwell had a bad dream.\n\nOne was not enough, and I had only two hands. You, I hope, have built something better."],
+	"page_3": ["Third page", "The old stones that travellers use were never made for travelling. The elder books call them speakers, and that is exactly what they were.\n\nWhoever raised this island set one wherever the ground was listening. When the last of them fell silent, the one below had nobody left to talk to.\n\nI sat under the Elder Tree for nine nights. On the ninth I said good evening, out loud, like an old fool. Every leaf on it turned round.\n\nIt is not angry with us. I think it is lonely. Set a stone here if you can. I never had one to spare."],
 }
 
 ## What townsfolk say once, after a thing has happened: flag -> {npc: line}.
@@ -121,7 +155,23 @@ const NEWS := {
 		"barnaby": "Slept the night through, the whole inn did. First time I've had to wake people for breakfast.",
 		"nettie": "The box marked M. stopped rattling. It purred. I don't stock things that purr. I'm keeping it.",
 		"isolde": "Twelve, was it? She only ever managed the one. She cried all the way home. I should have told you that sooner.",
+		"kito": "I've moved the crater on my map from 'avoid' to 'visit, politely'.",
 		"lumi": "New verse! 'What was borrowed, pour again, and the mountain breathes like rain.' The snails nearly got it.",
+	},
+	"page_3": {
+		"juniper": "Nine nights! She told me she'd been away looking at orchids. I thought she smelled of moss.",
+		"marlow": "I've sold three doorsteps in my time with writing on them. I'd like very much to have not done that.",
+		"orin": "'Every leaf turned round.' I have spent my life hoping for one star to do that.",
+	},
+	"chapter_3": {
+		"juniper": "The root's gone back down by itself. It left a flower. I've told all the others to be nice to it.",
+		"thessaly": "I said good evening to our Waystone last night. Out loud. In the street. I regret nothing.",
+		"sorrel": "Sixty-one, resting. Before you came I'd have guessed nine. Never mind sixty-one what.",
+		"isolde": "There was a stone in the plaza when I was a girl. My father had it taken up. It was in the way of the market. ...I had forgotten that until this morning.",
+		"vesper": "I've opened a new page in the ledger. 'Town, conversations with.' I'm not sure which column it goes in.",
+		"barnaby": "Every candle in the Crescent leaned the same way at supper. East. Then they straightened up, like they'd been caught listening.",
+		"fennick": "So a Waystone's half of a conversation! And the going-about is just... the echo! I need to sit down. On the good stool.",
+		"zahra": "The lanterns have stopped pulling. Now they nod. Nine years, and I've never seen them nod.",
 	},
 }
 
@@ -132,14 +182,60 @@ const STONE_ANSWER := [1, 2, 3]
 const BREATHS := [2, 0, 3, 1, 2]
 const BEAT := 0.95
 const REST := 2.4
+## The turning stones before the Elder Tree, four to a row: which edges each one's root leaves by
+## (1 north, 2 east, 4 south, 8 west) before it is turned. The light comes in from the west at the
+## start of the middle row and has to leave east at its end.
+const ROOTS := [3, 5, 3, 5, 3, 5, 5, 3, 5, 3, 3, 3]
+const ROOTS_AT_FIRST := [3, 0, 0, 1, 1, 1, 1, 3, 1, 2, 2, 1]
+const ROOT_IN := 4
+const ROOT_OUT := 7
 
 var stones: Array[int] = [0, 0, 0]
 var answered: Array[int] = []   # bells rung right so far
+var roots: Array[int] = []      # quarter turns of each stone
 var _told: Dictionary = {}   # "flag|npc" -> true
 
 
 func _ready() -> void:
+	roots.assign(ROOTS_AT_FIRST)
 	StoryState.changed.connect(changed.emit)
+	Factory.machine_added.connect(func(_cell): _look_for_build.call_deferred())
+	StoryState.changed.connect(func(): _look_for_build.call_deferred())
+
+
+## Finishes a step that waits for something to be built, once it stands in the right place.
+func _look_for_build() -> void:
+	var step := current()
+	if not step.has("build"):
+		return
+	var to := target()
+	for cell: Vector2i in Factory.machines:
+		var at := Factory.cell_to_world(cell)
+		if Factory.machines[cell].type == step.build and Vector2(at.x - to.x, at.z - to.z).length() < step.near:
+			_finish(step)
+			raised.emit(step.done)
+			return
+
+
+## The stones the light reaches, following the roots from where it comes in.
+func root_flow() -> Array[int]:
+	var lit: Array[int] = []
+	var next := [ROOT_IN] if _root_edges(ROOT_IN) & 8 else []
+	while not next.is_empty():
+		var i: int = next.pop_back()
+		if i in lit:
+			continue
+		lit.append(i)
+		for way: Array in [[1, 4, 0, -1], [2, 8, 1, 0], [4, 1, 0, 1], [8, 2, -1, 0]]:
+			var x: int = i % 4 + way[2]
+			var y: int = i / 4 + way[3]
+			if _root_edges(i) & way[0] and x >= 0 and x < 4 and y >= 0 and y < 3 and _root_edges(y * 4 + x) & way[1]:
+				next.append(y * 4 + x)
+	return lit
+
+
+func _root_edges(i: int) -> int:
+	return ((ROOTS[i] << roots[i]) | (ROOTS[i] >> (4 - roots[i]))) & 15
 
 
 ## The step the story is waiting on, or {} before it starts and after it ends.
@@ -211,7 +307,8 @@ func hint(object: String) -> String:
 	if kind == "basin":
 		var potions: int = current().need.moon_potion
 		return "E  Pour in %d Moon Potions" % potions if _paid(current()) else "It takes %d Moon Potions. You have %d" % [potions, Factory.totals.get("moon_potion", 0)]
-	return {"trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page"}[kind]
+	return {"trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
+		"root": "E  Turn the stone", "page3": "E  Take the page"}[kind]
 
 
 ## Uses a story object. True when that finished a step.
@@ -235,6 +332,12 @@ func use(object: String) -> bool:
 		if answered.size() < BREATHS.size():
 			changed.emit()
 			return false
+	elif object.begins_with("root"):
+		var i := object.get_slice(":", 1).to_int()
+		roots[i] = (roots[i] + 1) % 4
+		if not ROOT_OUT in root_flow() or not _root_edges(ROOT_OUT) & 2:
+			changed.emit()
+			return false
 	_finish(current())
 	return true
 
@@ -242,6 +345,9 @@ func use(object: String) -> bool:
 ## Where the story points: a world position, or INF when it isn't a place.
 func target() -> Vector3:
 	var step := current()
+	if step.has("build"):
+		var s: Array = Island.PEAK_SITES.elder
+		return Vector3(s[0].x, s[2], s[0].y)
 	if step.has("npc"):
 		return Town.place(Town.scheduled(step.npc)[0])[0]
 	match step.get("object", ""):
@@ -252,6 +358,9 @@ func target() -> Vector3:
 			return Vector3(s[0].x, s[2], s[0].y)
 		"vent", "page2", "basin":
 			var s: Array = Island.PEAK_SITES.forge
+			return Vector3(s[0].x, s[2], s[0].y)
+		"root", "page3":
+			var s: Array = Island.PEAK_SITES.elder
 			return Vector3(s[0].x, s[2], s[0].y)
 	return Town.door("guild")[0] if step.get("done", "") == "fountain_fixed" else Vector3.INF
 
@@ -286,7 +395,7 @@ func pages() -> Array:
 
 
 func to_save() -> Dictionary:
-	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "told": _told.keys()}
+	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "told": _told.keys()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -294,6 +403,10 @@ func from_save(data: Dictionary) -> void:
 	var kept: Array = data.get("stones", [])
 	for i in mini(kept.size(), 3):
 		stones[i] = clampi(int(kept[i]), 0, STONE_COLORS.size() - 1)
+	roots.assign(ROOTS_AT_FIRST)
+	var turned: Array = data.get("roots", [])
+	for i in mini(turned.size(), roots.size()):
+		roots[i] = posmod(int(turned[i]), 4)
 	answered.clear()
 	for vent in data.get("answered", []):
 		answered.append(int(vent))

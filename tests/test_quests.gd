@@ -96,7 +96,30 @@ func _ready() -> void:
 	_check(not Chapter.use("basin") and Factory.totals.moon_potion == 11, "eleven is not twelve")
 	Factory.totals["moon_potion"] = 14
 	_check(Chapter.use("basin") and Factory.totals.moon_potion == 2 and Factory.totals.starmetal_ingot >= 3, "given back, and thanked")
-	_check(StoryState.has_flag("chapter_2") and Chapter.current().is_empty() and Chapter.title() == "Chapter Two", "chapter two ends")
+	_check(StoryState.has_flag("chapter_2") and Chapter.title() == "Chapter Three", "chapter three begins")
+	# Chapter Three, start to end.
+	Chapter.finish_talk("juniper")
+	Chapter.finish_talk("sorrel")
+	Factory.totals["glowcap_salve"] = 4
+	Factory.totals["spring_water"] = 4
+	Chapter.finish_talk("sorrel")
+	_check(Chapter.current().done == "roots_joined" and Chapter.root_flow().is_empty(), "the roots start dry")
+	var turns := {0: 2, 1: 1, 2: 2, 4: 2, 6: 1, 7: 2, 10: 2, 11: 1}
+	for stone in turns:
+		for k in turns[stone]:
+			_check(not Chapter.use("root:%d" % stone), "still apart")
+	_check(Chapter.root_flow().size() == 7, "the light is one stone short")
+	Chapter.from_save(JSON.parse_string(JSON.stringify(Chapter.to_save())))
+	_check(Chapter.root_flow().size() == 7 and Chapter.use("root:11"), "the last turn joins them, after a save too")
+	_check(Chapter.use("page3") and Chapter.pages().size() == 4, "the third page")
+	Chapter.finish_talk("thessaly")
+	_check(Chapter.current().build == "waystone", "now a Waystone")
+	Factory.place("waystone", Vector2i(0, 0), 0)
+	await get_tree().process_frame
+	_check(not StoryState.has_flag("chapter_3"), "not just anywhere")
+	Factory.place("waystone", Factory.world_to_cell(Chapter.target() + Vector3(6, 0, 10)), 0)
+	await get_tree().process_frame
+	_check(StoryState.has_flag("chapter_3") and Chapter.current().is_empty() and Factory.totals.moon_silk >= 2, "chapter three ends")
 	for flag in Chapter.NEWS:
 		for npc in Chapter.NEWS[flag]:
 			_check(Town.NPCS.has(npc), "news for someone real: %s" % npc)

@@ -40,6 +40,7 @@ var _caravan_here := false
 var _town_view: TownView
 var _props: StoryProps
 var _forge: ForgeProps
+var _roots: RootProps
 var _scene: Cutscene
 
 
@@ -166,6 +167,9 @@ func _ready() -> void:
 	add_child(_props)
 	_forge = ForgeProps.new()
 	add_child(_forge)
+	_roots = RootProps.new()
+	_roots.tree = Landmarks.elder
+	add_child(_roots)
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
@@ -178,7 +182,7 @@ func _ready() -> void:
 		elif done == "chapter_2":
 			_play_scene("chapter_2")
 		else:
-			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open"}[done]))
+			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow"}[done]))
 	var gifts := GiftPanel.new()
 	gifts.name = "GiftPanel"
 	add_child(gifts)
@@ -194,6 +198,11 @@ func _ready() -> void:
 	talks.outfit = func() -> String: return _outfit_name
 	add_child(talks)
 	build.talk_requested.connect(talks.begin)
+	Chapter.raised.connect(func(done: String):
+		if talk_camera.active():
+			await talk_camera.ended
+		await get_tree().create_timer(1.2).timeout
+		_play_scene(done))
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()
 	caravan_panel.name = "CaravanPanel"
@@ -343,7 +352,7 @@ func _biome_patches() -> Dictionary:
 			var a := i * 2.39996
 			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
 			var y := Island.height(p.x, p.y)
-			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0:
+			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0:
 				continue
 			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
 				continue
@@ -585,6 +594,26 @@ func _play_scene(id: String) -> void:
 				"text": "And on the east ridge, the crystal opened a second face.", "at": 1.0, "act": _props.widen.bind(true, 2.4)},
 			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
 				"text": "Chapter Two  ·  Borrowed Warmth"},
+		])
+	elif id == "chapter_3":
+		var r: Vector3 = _roots.global_position
+		var tree := Landmarks.elder
+		var t := Town.PLAZA
+		var s: Array = Island.PEAK_SITES.dragon
+		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
+		tree.bloom(false, 0.0)
+		_props.deepen(false, 0.0)
+		_scene.play([
+			{"from": r + Vector3(-13.0, 2.4, 6.0), "to": r + Vector3(-11.0, 2.0, 4.5), "look": r + Vector3(4, 5.0, 0), "time": 5.0, "fov": 56.0,
+				"text": "The stone hummed once, and then it waited, the way you wait for someone to look up."},
+			{"from": r + Vector3(-34, 26, 26), "to": r + Vector3(-40, 32, 30), "look": r + Vector3(7, 26, 0), "time": 7.0, "fov": 56.0,
+				"text": "Every leaf on the Elder Tree turned round.", "at": 1.6, "act": tree.bloom.bind(true, 3.6)},
+			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 4.5, "fov": 52.0,
+				"text": "In Moonwell, people stopped in the street and could not have said why."},
+			{"from": c + Vector3(-5.5, 2.0, 8.0), "to": c + Vector3(-4.2, 2.8, 7.0), "look": c + Vector3(0, 1.4, 0), "time": 5.0, "fov": 46.0,
+				"text": "For the first time in eleven years, something under the island said good evening back.", "at": 1.0, "act": _props.deepen.bind(true, 2.4)},
+			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
+				"text": "Chapter Three  ·  What the Roots Remember"},
 		])
 
 

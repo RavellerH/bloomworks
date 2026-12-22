@@ -9,6 +9,7 @@ uniform sampler2D cluster : filter_linear_mipmap, repeat_disable;
 uniform float sway = 0.004;
 uniform bool tint_leaves = true;
 uniform float glow = 0.0;
+uniform float lit = 0.0;    // light of the crown's own colour, for a tree in magic bloom
 
 varying vec3 tint;
 varying vec3 crown_normal;
@@ -43,5 +44,5 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.15;
 	BACKLIGHT = ALBEDO * 0.25 * UV2.x;
-	EMISSION = tint * glow * petal * pow(light * COLOR.r, 3.0);
+	EMISSION = tint * glow * petal * pow(light * COLOR.r, 3.0) + COLOR.rgb * light * lit;
 }

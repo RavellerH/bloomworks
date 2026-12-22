@@ -8,13 +8,16 @@ const CRATER := Vector2(-255, -265)
 
 
 static var lighthouse_at := Vector3.ZERO
+static var elder: ElderTree
 var _beam: Node3D
 var _beam_light: SpotLight3D
 
 
 func _ready() -> void:
 	_smoke(Vector3(CRATER.x, Island.height(CRATER.x, CRATER.y) + 4.0, CRATER.y))
-	_elder_tree(_at(Vector2(305, -50)))
+	elder = ElderTree.new()
+	elder.position = _at(Island.PEAK_SITES.elder[0] + Vector2(7, 0))
+	add_child(elder)
 	lighthouse_at = _shore(Vector2(-270, 205), Vector2(-1, 0.6))
 	_lighthouse(lighthouse_at)
 	_shrine_gate(_at(Vector2(235, 245)), 0.7)
@@ -54,46 +57,6 @@ func _part(mi: MeshInstance3D, solid := true) -> MeshInstance3D:
 	if solid:
 		mi.create_convex_collision()
 	return mi
-
-
-func _ball(radius: float, color: Color, p: Vector3, squash := Vector3.ONE) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = radius
-	sm.height = radius * 2.0
-	sm.radial_segments = 12
-	sm.rings = 7
-	mi.mesh = sm
-	mi.material_override = Palette.toon(color)
-	mi.position = p
-	mi.scale = squash
-	add_child(mi)
-	return mi
-
-
-## A tree you can see from town: a fat buttressed trunk, five limbs and a cloud of canopy.
-func _elder_tree(p: Vector3) -> void:
-	var bark := Color("6b4a3a")
-	var trunk := _part(Palette.cyl(3.2, 5.5, 34.0, bark, p + Vector3(0, 15.0, 0)))
-	trunk.rotation.y = 0.4
-	for i in 6:
-		var a := i * TAU / 6.0 + 0.3
-		var root := _part(Palette.cyl(0.6, 1.6, 9.0, bark.darkened(0.1), p + Vector3(cos(a) * 5.0, 1.5, sin(a) * 5.0)), false)
-		root.rotation = Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9)
-	for i in 5:
-		var a := i * TAU / 5.0
-		var limb := _part(Palette.cyl(0.8, 1.6, 16.0, bark, p + Vector3(cos(a) * 6.0, 33.0, sin(a) * 6.0)), false)
-		limb.rotation = Vector3(sin(a) * 0.95, 0, -cos(a) * 0.95)
-	var greens := [Color("3f7a3a"), Color("4f8f42"), Color("5f9e48"), Color("467f3c")]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	for i in 16:
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(2.0, 16.0)
-		_ball(rng.randf_range(7.0, 11.0), greens[i % 4], p + Vector3(cos(a) * d, rng.randf_range(36.0, 48.0), sin(a) * d), Vector3(1, 0.7, 1))
-	for i in 24:
-		var a := rng.randf() * TAU
-		_ball(0.35, Color("ffe08a"), p + Vector3(cos(a) * rng.randf_range(8, 18), rng.randf_range(28, 40), sin(a) * rng.randf_range(8, 18))).material_override = Palette.toon(Color("ffe08a"), 1.0, true)
 
 
 ## Red-and-white striped tower with a gallery, a glowing lamp room and a sweeping beam at night.

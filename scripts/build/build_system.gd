@@ -236,6 +236,9 @@ static func needs_flat(id: String) -> bool:
 
 static func is_flat(p: Vector3) -> bool:
 	var h := Island.height(p.x, p.z)
+	var clearing: Array = Island.PEAK_SITES.elder
+	if Vector2(p.x, p.z).distance_to(clearing[0]) < clearing[1]:
+		return true
 	var surface := Island.surface_height(p.x, p.z)
 	if not is_inf(surface):
 		return absf(h - surface) < 0.35 and absf(Island.height(p.x + 0.8, p.z) - h) < 0.35 and absf(Island.height(p.x, p.z + 0.8) - h) < 0.35
