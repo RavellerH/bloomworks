@@ -35,10 +35,11 @@ di bawah, gerbang di selatan (z −66), observatorium + menara di Uptown.
 
 ## Tata letak dinamis (izin user 2026-12-22: bebas ubah tata letak kota)
 Sekarang tier, tembok dan jalan masih kotak dan lurus mengikuti grid. Konsep: kota bundar di bukit.
-1. ⬜ Teras jadi cincin melengkung naik ke citadel (bukan persegi), dinding penahan melengkung,
+1. ✅ Teras jadi cincin melengkung naik ke citadel (bukan persegi), dinding penahan melengkung,
    tangga di beberapa sudut. Bake ulang terrain.
-2. ⬜ Tembok jadi oval mengikuti cincin terluar, menara berjarak rata, gerbang tetap di selatan.
-3. ⬜ Plaza bundar di cincin bawah, kios melingkar.
-4. ⬜ Bangunan disusun ulang di sepanjang jalan melengkung: posisi selang-seling, arah hadap
+2. ✅ Tembok jadi oval mengikuti cincin terluar, menara berjarak rata, gerbang tetap di selatan.
+3. ✅ Plaza bundar di cincin bawah, kios melingkar.
+4. ✅ Bangunan disusun ulang di sepanjang jalan melengkung: posisi selang-seling, arah hadap
    bervariasi (kelipatan 90° karena grid 4 m), tinggi bervariasi, jembatan/balkon antar rumah.
-5. ⬜ Tempat NPC, jadwal dan tes kota menyesuaikan.
+   (Jembatan antar rumah belum; balkon dari porch.)
+5. ✅ Tempat NPC, jadwal dan tes kota menyesuaikan.

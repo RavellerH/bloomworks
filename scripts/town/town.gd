@@ -12,7 +12,7 @@ signal friendship_changed(id: String)
 
 const SECONDS_PER_HOUR := 50.0  # a 20-minute day
 const START_HOUR := 9.0
-const PLAZA := Vector3(0, 0, -90)
+const PLAZA := Vector3(0, 0, -88)
 const PLAZA_SIZE := 30.0
 const FOUNTAIN_RADIUS := 2.8
 ## Sakura trees standing in grassy bays bitten out of the plaza edge (relative to PLAZA).
@@ -25,35 +25,37 @@ const TIER_Y := [0.0, 3.0, 6.0]
 ## tier selects the authored plateau elevation (see TIER_Y / Island town plateaus).
 ## Optional: roof (piece type, default roof_auto), chimney, porch (a balcony over the door on posts).
 const BUILDINGS := {
-	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -43), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 2, "tier": 2, "roof": "roof_hip", "porch": true},
-	"cafe": {"name": "Moonbean Cafe", "tile": Vector2i(-5, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 2, "tier": 1, "chimney": true, "porch": true},
-	"tailor": {"name": "Thimble & Thread", "tile": Vector2i(3, -35), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 2, "tier": 1, "roof": "roof_hip"},
-	"hats": {"name": "Pepperpot Hats", "tile": Vector2i(-6, -29), "size": Vector2i(2, 2), "door": "N", "material": "brick", "storeys": 1, "tier": 1, "chimney": true},
-	"house1": {"name": "", "tile": Vector2i(4, -29), "size": Vector2i(2, 2), "door": "N", "material": "timber", "storeys": 2, "tier": 1, "chimney": true},
-	"house2": {"name": "", "tile": Vector2i(-10, -26), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 1, "tier": 0, "chimney": true},
-	"house3": {"name": "", "tile": Vector2i(-10, -22), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 0},
-	"house4": {"name": "", "tile": Vector2i(8, -26), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 1, "tier": 0, "roof": "roof_hip", "chimney": true},
-	"house5": {"name": "", "tile": Vector2i(8, -22), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 2, "tier": 0},
-	"house6": {"name": "", "tile": Vector2i(-8, -42), "size": Vector2i(2, 2), "door": "E", "material": "brick", "storeys": 1, "tier": 2, "chimney": true},
-	"bakery": {"name": "Bramble Bakery", "tile": Vector2i(5, -25), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 2, "tier": 0, "chimney": true, "porch": true},
-	"apothecary": {"name": "Starlight Apothecary", "tile": Vector2i(5, -21), "size": Vector2i(2, 2), "door": "W", "material": "brick", "storeys": 2, "tier": 0, "roof": "roof_hip"},
-	"inn": {"name": "Crescent Inn", "tile": Vector2i(-6, -18), "size": Vector2i(3, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 0, "chimney": true, "porch": true},
-	"store": {"name": "Odds & Ends", "tile": Vector2i(3, -18), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 1, "tier": 0, "roof": "roof_hip", "porch": true},
-	"gate_w": {"name": "", "tile": Vector2i(-2, -15), "size": Vector2i(1, 1), "door": "E", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
-	"gate_e": {"name": "", "tile": Vector2i(1, -15), "size": Vector2i(1, 1), "door": "W", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
-	"books": {"name": "Quill & Candle", "tile": Vector2i(-5, -32), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 1, "roof": "roof_auto"},
-	"lab": {"name": "Copper Kettle Lab", "tile": Vector2i(3, -32), "size": Vector2i(2, 2), "door": "W", "material": "brick", "storeys": 2, "tier": 1, "chimney": true},
-	"observatory": {"name": "", "tile": Vector2i(-3, -41), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_flat"},
-	"tower_e": {"name": "", "tile": Vector2i(2, -41), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
+	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -41), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 2, "tier": 2, "roof": "roof_hip", "porch": true},
+	"cafe": {"name": "Moonbean Cafe", "tile": Vector2i(-5, -30), "size": Vector2i(2, 2), "door": "N", "material": "timber", "storeys": 2, "tier": 1, "chimney": true, "porch": true},
+	"tailor": {"name": "Thimble & Thread", "tile": Vector2i(2, -34), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 3, "tier": 1, "roof": "roof_hip"},
+	"hats": {"name": "Pepperpot Hats", "tile": Vector2i(3, -30), "size": Vector2i(2, 2), "door": "N", "material": "brick", "storeys": 1, "tier": 1, "chimney": true},
+	"house1": {"name": "", "tile": Vector2i(7, -38), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 2, "tier": 1, "chimney": true},
+	"house2": {"name": "", "tile": Vector2i(-10, -27), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 1, "tier": 0, "chimney": true},
+	"house3": {"name": "", "tile": Vector2i(-9, -37), "size": Vector2i(2, 2), "door": "E", "material": "timber", "storeys": 1, "tier": 1},
+	"house4": {"name": "", "tile": Vector2i(4, -20), "size": Vector2i(2, 2), "door": "W", "material": "stone", "storeys": 2, "tier": 0, "roof": "roof_hip", "chimney": true},
+	"house5": {"name": "", "tile": Vector2i(5, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 2, "tier": 1, "porch": true},
+	"house6": {"name": "", "tile": Vector2i(2, -38), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 2, "tier": 2, "chimney": true},
+	"bakery": {"name": "Bramble Bakery", "tile": Vector2i(5, -26), "size": Vector2i(2, 2), "door": "W", "material": "timber", "storeys": 2, "tier": 0, "chimney": true, "porch": true},
+	"apothecary": {"name": "Starlight Apothecary", "tile": Vector2i(6, -22), "size": Vector2i(2, 2), "door": "W", "material": "brick", "storeys": 3, "tier": 0, "roof": "roof_hip"},
+	"inn": {"name": "Crescent Inn", "tile": Vector2i(-8, -25), "size": Vector2i(3, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 0, "chimney": true, "porch": true},
+	"store": {"name": "Odds & Ends", "tile": Vector2i(-6, -20), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 1, "tier": 0, "roof": "roof_hip", "porch": true},
+	"gate_w": {"name": "", "tile": Vector2i(-2, -16), "size": Vector2i(1, 1), "door": "E", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
+	"gate_e": {"name": "", "tile": Vector2i(1, -16), "size": Vector2i(1, 1), "door": "W", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
+	"books": {"name": "Quill & Candle", "tile": Vector2i(-9, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 3, "tier": 1, "roof": "roof_auto"},
+	"lab": {"name": "Copper Kettle Lab", "tile": Vector2i(-4, -34), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 2, "tier": 1, "chimney": true},
+	"observatory": {"name": "", "tile": Vector2i(-4, -40), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_flat"},
+	"tower_e": {"name": "", "tile": Vector2i(3, -40), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
 }
 
-const STALLS: Array[Vector3] = [Vector3(-8, 0, -96), Vector3(8, 0, -96), Vector3(-8, 0, -84), Vector3(8, 0, -84)]
-const CAFE_TABLES: Array[Vector3] = [Vector3(-16, 0, -103), Vector3(-10.5, 0, -104)]
-const FLOWER_BEDS: Array[Vector3] = [Vector3(-28, 0, -100), Vector3(-28, 0, -92)]
-## Ramp centers used as route waypoints when NPCs move between tiers.
-const RAMP_0_1 := Vector3(0, 1.5, -113)
-const RAMP_1_2 := Vector3(0, 4.5, -147)
-const GATE := Vector3(0, 0, -66)
+## A ring of stalls round the fountain, as angles on the plaza (degrees; 90 = south toward the gate).
+const STALL_ANGLES := [-28.0, 35.0, 65.0, 115.0, 145.0, 232.0]
+const STALL_RING := 11.5
+var STALLS: Array[Vector3] = _stalls()
+const CAFE_TABLES: Array[Vector3] = [Vector3(-7.5, 3, -123), Vector3(-12.0, 3, -122.6)]
+const FLOWER_BEDS: Array[Vector3] = [Vector3(-40, 0, -113), Vector3(-44, 0, -119)]
+## The grand stairs (Island.STAIRS) NPCs climb between tiers.
+const GRAND_STAIRS := [0, 3]
+const GATE := Vector3(0, 0, -68)
 
 ## body: a CC0 VRoid sample (assets/characters/npcs/LICENSE.txt). outfit (optional) recolours its
 ## tops, bottoms and shoes. schedule: [from hour, place, activity]; activity is idle, talk, sit or kneel.
@@ -139,6 +141,13 @@ func scheduled(id: String) -> Array:
 	return [current[1], current[2]]
 
 
+static func _stalls() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for a: float in STALL_ANGLES:
+		out.append(PLAZA + Vector3(cos(deg_to_rad(a)), 0, sin(deg_to_rad(a))) * STALL_RING)
+	return out
+
+
 func building_tier(building: String) -> int:
 	return int(BUILDINGS[building].get("tier", 0))
 
@@ -147,10 +156,10 @@ func building_y(building: String) -> float:
 	return TIER_Y[building_tier(building)]
 
 
-## Plaza edge distance from its centre at angle `a` (x = cos, z = sin): a soft blob that reaches the
+## Plaza edge distance from its centre at angle `a` (x = cos, z = sin): a near-round disc that reaches the
 ## meadow lane and the ramp, stays clear of the retaining wall, with bays for the sakura trees.
 static func plaza_radius(a: float) -> float:
-	var r := 15.5 + 1.6 * sin(2.0 * a + 0.6) + 1.0 * sin(3.0 * a + 2.1) + 0.5 * sin(7.0 * a + 1.3)
+	var r := 15.5 + 0.6 * sin(2.0 * a + 0.6) + 0.4 * sin(3.0 * a + 2.1) + 0.3 * sin(7.0 * a + 1.3)
 	if absf(angle_difference(a, PI / 2.0)) < 0.3:
 		r = maxf(r, 15.6)
 	if absf(angle_difference(a, -PI / 2.0)) < 0.3:
@@ -256,19 +265,19 @@ func _append_ramp_path(out: Array[Vector3], from_tier: int, to_tier: int) -> voi
 	var t := from_tier
 	while t != to_tier:
 		var next := t + step
-		var ramp := RAMP_0_1 if mini(t, next) == 0 else RAMP_1_2
-		var lower := ramp + Vector3(0, -1.5, 3.5)
-		var upper := ramp + Vector3(0, 1.5, -3.5)
+		var flight := Island.stair(GRAND_STAIRS[mini(t, next)])
+		var lower: Vector3 = flight[0]
+		var upper: Vector3 = flight[1]
 		var a := lower if step > 0 else upper
 		var b := upper if step > 0 else lower
-		# Walk the ramp in small steps so the ground follow never has to guess.
-		for i in 5:
-			out.append(_with_surface(a.lerp(b, float(i) / 4.0)))
+		# Walk the stairs in small steps so the ground follow never has to guess.
+		for i in 7:
+			out.append(_with_surface(a.lerp(b, float(i) / 6.0)))
 		t = next
 
 
 ## The waypoints between two places: out through the door when leaving a building, in through it
-## when entering one, and through the authored ramp when changing tiers.
+## when entering one, and up or down the grand stairs when changing tiers.
 func route(from: String, to: String) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var from_tier := _tier_of_place(from)

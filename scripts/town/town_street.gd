@@ -20,15 +20,13 @@ func _ready() -> void:
 	for id in ICONS:
 		if Town.BUILDINGS.has(id):
 			_shop_sign(id)
-	for p in [Vector3(-5.2, 3, -120), Vector3(5.2, 3, -120), Vector3(-5.2, 3, -134), Vector3(5.2, 3, -134),
-			Vector3(-5.2, 6, -158), Vector3(5.2, 6, -158), Vector3(-22, 0, -101), Vector3(22, 0, -101)]:
+	for p in [Vector3(-5.6, 3, -117), Vector3(5.6, 3, -117), Vector3(-5.6, 3, -131.5), Vector3(5.6, 3, -131.5),
+			Vector3(-6, 0, -73), Vector3(6, 0, -73), Vector3(-30, 3, -127), Vector3(29, 3, -130)]:
 		_banner_pole(p)
-	for x in [-20.0, -14.0, 14.0, 20.0]:
-		_wall_banner(Vector3(x, 2.6, -106.8))
-	for x in [-24.0, -16.0, 14.0]:
-		_wall_banner(Vector3(x, 5.6, -145.8))
-	_drape(-26.0, 26.0, -106.83, 3.0, -1.0, [Vector2(-4.6, 4.6), Vector2(-11.0, -7.0)])
-	_drape(-36.0, 18.0, -145.83, 6.0, 1.5, [Vector2(-4.6, 4.6), Vector2(7.0, 11.0)])
+	for at in [[1, 60.0], [1, 72.0], [1, 108.0], [1, 120.0], [1, 172.0], [1, 8.0], [2, 57.0], [2, 128.0], [2, 157.0]]:
+		_wall_banner(at[0], deg_to_rad(at[1]))
+	for tier in [1, 2]:
+		_drape(tier)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	for id in Town.BUILDINGS:
@@ -185,10 +183,13 @@ func _banner_pole(p: Vector3) -> void:
 	add_child(banner)
 
 
-func _wall_banner(p: Vector3) -> void:
+func _wall_banner(tier: int, angle: float) -> void:
+	var p := Island.tier_point(tier, angle)
+	var n := Island.tier_normal(tier, angle)
 	var banner := TownWalls.make_banner()
 	banner.scale = Vector3.ONE * 0.8
-	banner.position = p
+	banner.position = Vector3(p.x + n.x * 0.2, Island.TOWN_TIERS[tier][2] - 0.4, p.y + n.y * 0.2)
+	banner.rotation.y = atan2(n.x, n.y)
 	add_child(banner)
 
 
@@ -205,27 +206,27 @@ func _ball(r: float, color: Color, at: Vector3) -> MeshInstance3D:
 	return mi
 
 
-## Ivy curtains hanging from the top of a terrace wall's south face (z), skipping the gaps.
-func _drape(x0: float, x1: float, z: float, top: float, bottom: float, gaps: Array) -> void:
+## Ivy curtains hanging from the top of a tier's retaining wall, skipping the stair gaps.
+func _drape(tier: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = int(z * 13.0)
-	var x := x0 + 0.6
-	while x < x1 - 0.6:
-		var blocked := false
-		for g: Vector2 in gaps:
-			if x > g.x and x < g.y:
-				blocked = true
-		if not blocked and rng.randf() < 0.75:
-			var length := rng.randf_range(0.6, (top - bottom) * 0.8)
-			var width := rng.randf_range(0.5, 1.4)
-			var blooms := rng.randf() < 0.35
-			var y := top + 0.15
-			while y > top - length:
-				var spread := width * (1.0 - (top - y) / length * 0.6)
-				for k in 5:
-					_leaf(Vector3(x + rng.randf_range(-spread, spread) * 0.5, y + rng.randf_range(-0.08, 0.08), z + rng.randf_range(0.0, 0.05)), Vector3(0, 0, 1), rng, blooms)
-				y -= 0.08
-		x += rng.randf_range(0.7, 1.6)
+	rng.seed = 13 * tier
+	var top: float = Island.TOWN_TIERS[tier][2]
+	for spot: Array in TownView.rim(tier, 1.1, 0.8):
+		if spot[2] or rng.randf() > 0.75:
+			continue
+		var n: Vector2 = spot[1]
+		var facing := Vector3(n.x, 0, n.y)
+		var along := Vector3(-n.y, 0, n.x)
+		var base := Vector3(spot[0].x, 0, spot[0].y) + facing * 0.17
+		var length := rng.randf_range(0.6, 3.6)
+		var width := rng.randf_range(0.5, 1.4)
+		var blooms := rng.randf() < 0.35
+		var y := top + 0.15
+		while y > top - length:
+			var spread := width * (1.0 - (top - y) / length * 0.6)
+			for k in 5:
+				_leaf(base + along * rng.randf_range(-spread, spread) * 0.5 + facing * rng.randf_range(0.0, 0.05) + Vector3(0, y + rng.randf_range(-0.08, 0.08), 0), facing, rng, blooms)
+			y -= 0.08
 
 
 ## Ivy climbing one front corner of a building, from the ground up a storey or two.

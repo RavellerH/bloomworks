@@ -14,25 +14,68 @@ const BLEND := 30.0         # meters from natural terrain into flat zones
 const FLAT_DISCS := [
 	[Vector2(0, 0), 44.0, 0.0],      # meadow / starter factory
 ]
-## Moonwell Town's tiers: [rect (x, z, width, depth), y]. Where two touch, the step between them
-## is a retaining wall (TownView); elsewhere they ease into the hills.
+## Moonwell Town's tiers: [centre, radii, y], ellipses stacked toward the citadel in the north.
+## A higher tier wins inside it; its rim is a curved retaining wall (TownView).
 const TOWN_TIERS := [
-	[Rect2(-46, -107, 92, 61), 0.0],   # Tier 0: lower town, plaza and gate
-	[Rect2(-26, -146, 52, 39), 3.0],   # Tier 1: Main Street
-	[Rect2(-36, -178, 54, 32), 6.0],   # Tier 2: Uptown
+	[Vector2(0, -120), Vector2(54, 62), 0.0],   # Tier 0: the lower ring, plaza and gate
+	[Vector2(0, -140), Vector2(40, 34), 3.0],   # Tier 1: Main Street ring
+	[Vector2(0, -154), Vector2(26, 17), 6.0],   # Tier 2: Uptown and the citadel
+]
+## Stairs up a tier's rim: [tier climbed to, angle on its ellipse (deg, 90 = south), width, grand].
+const STAIRS := [
+	[1, 90.0, 7.0, true], [1, 26.0, 3.2, false], [1, 148.0, 3.2, false],
+	[2, 90.0, 7.0, true], [2, 146.0, 3.2, false],
 ]
 ## Flat/sloped capsules: [a, b, radius, y_a, y_b]. Inside one, it wins over the tiers.
-const LANES := [
-	[Vector2(0, -34), Vector2(0, -66), 9.0, 0.0, 0.0],      # meadow -> town gate
-	[Vector2(0, -104), Vector2(0, -116), 3.6, 0.0, 3.0],    # ramp Tier 0 -> Tier 1
-	[Vector2(-9, -105), Vector2(-9, -111), 1.5, 0.0, 3.0],  # stairs Tier 0 -> Tier 1
-	[Vector2(0, -142), Vector2(0, -154), 3.6, 3.0, 6.0],    # ramp Tier 1 -> Tier 2
-	[Vector2(9, -143), Vector2(9, -149), 1.5, 3.0, 6.0],    # stairs Tier 1 -> Tier 2
-]
+static var LANES: Array = _lanes()
 const LAKE := [Vector2(-110, 25), 70.0, 8.0]  # Starfall Lake: centre, radius, depth (see Biomes)
 
 ## Once the baked terrain is loaded (WorldTerrain), heights come from it, sculpting included.
 static var data: Terrain3DData
+
+
+static func tier_point(tier: int, angle: float) -> Vector2:
+	var r: Vector2 = TOWN_TIERS[tier][1]
+	var c: Vector2 = TOWN_TIERS[tier][0]
+	return c + Vector2(r.x * cos(angle), r.y * sin(angle))
+
+
+static func tier_normal(tier: int, angle: float) -> Vector2:
+	var r: Vector2 = TOWN_TIERS[tier][1]
+	return Vector2(cos(angle) / r.x, sin(angle) / r.y).normalized()
+
+
+## Signed distance (approximate) from (x, z) to a tier's rim; negative inside.
+static func tier_distance(tier: int, x: float, z: float) -> float:
+	var r: Vector2 = TOWN_TIERS[tier][1]
+	var c: Vector2 = TOWN_TIERS[tier][0]
+	var q := Vector2(x, z) - c
+	var k0 := (q / r).length()
+	var k1 := (q / (r * r)).length()
+	return k0 * (k0 - 1.0) / maxf(k1, 0.0001)
+
+
+## A flight of stairs: [foot (lower tier), head (upper tier), width, grand].
+static func stair(i: int) -> Array:
+	var s: Array = STAIRS[i]
+	var a := deg_to_rad(s[1])
+	var p := tier_point(s[0], a)
+	var n := tier_normal(s[0], a)
+	var grand: bool = s[3]
+	var lo := p + n * (3.0 if grand else 2.5)
+	var hi := p - n * (9.0 if grand else 4.5)
+	var y: float = TOWN_TIERS[s[0]][2]
+	return [Vector3(lo.x, y - 3.0, lo.y), Vector3(hi.x, y, hi.y), s[2], grand]
+
+
+static func _lanes() -> Array:
+	var out: Array = [[Vector2(0, -34), Vector2(0, -66), 9.0, 0.0, 0.0]]  # meadow -> town gate
+	for i in STAIRS.size():
+		var s := stair(i)
+		var lo: Vector3 = s[0]
+		var hi: Vector3 = s[1]
+		out.append([Vector2(lo.x, lo.z), Vector2(hi.x, hi.z), s[2] / 2.0 + (0.1 if s[3] else 0.0), lo.y, hi.y])
+	return out
 
 
 static func _disc_info(x: float, z: float) -> Array:
@@ -44,13 +87,13 @@ static func _disc_info(x: float, z: float) -> Array:
 		if d < best_d:
 			best_d = d
 			best_y = disc[2]
-	for tier in TOWN_TIERS:
-		var r: Rect2 = tier[0]
-		var q := (p - r.get_center()).abs() - r.size / 2.0
-		var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0)
+	for i in range(TOWN_TIERS.size() - 1, -1, -1):
+		var d := tier_distance(i, x, z)
+		if d <= 0.0:
+			return [0.0, TOWN_TIERS[i][2]]
 		if d < best_d - 0.001:
 			best_d = d
-			best_y = tier[1]
+			best_y = TOWN_TIERS[i][2]
 	return [maxf(best_d, 0.0), best_y]
 
 

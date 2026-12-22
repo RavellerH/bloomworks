@@ -1,24 +1,38 @@
 class_name TownWalls
 extends Node3D
-## Moonwell's curtain wall: warm sandstone with merlons, stepping up the hill around all three
-## tiers, round towers with blue cone roofs at the corners, blue star banners, and an arched gate
-## with open oak doors between the two gate towers. The wall is one merged mesh.
+## Moonwell's curtain wall: an oval of warm sandstone with merlons around the lower ring, round
+## towers with blue cone roofs spaced evenly along it, blue star banners, and an arched gate with
+## open oak doors between the two gate towers in the south. The wall is one merged mesh.
 
-## Closed loop, clockwise from the west gate tower; the gap between the last and first point is the gate.
-const PATH: Array[Vector2] = [
-	Vector2(-8, -58), Vector2(-48, -58), Vector2(-48, -109), Vector2(-28, -109), Vector2(-28, -144),
-	Vector2(-38, -144), Vector2(-38, -180), Vector2(20, -180), Vector2(20, -148), Vector2(28, -148),
-	Vector2(28, -109), Vector2(48, -109), Vector2(48, -58), Vector2(8, -58),
-]
+const CENTRE := Vector2(0, -120)
+const RADII := Vector2(51, 58)
+const GATE_HALF := 8.0
+## Towers, as angles from the gate (degrees, both ways round).
+const TOWERS := [38.0, 80.0, 122.0, 164.0]
 const HEIGHT := 5.5
 const THICK := 1.6
 const STEP := 3.0
-const GATE_Z := -58.0
+const GATE_Z := -62.0
+## Open loop from the west gate tower round the north to the east one.
+static var PATH: Array[Vector2] = _path()
 const SAND := Color("d9b48f")
 const TRIM := Color("c9a27a")
 const ROOF := Color("4f6aa8")
 const BANNER := Color("34479a")
 const GOLD := Color("f0c24a")
+
+
+static func _oval(angle: float) -> Vector2:
+	return CENTRE + Vector2(RADII.x * cos(angle), RADII.y * sin(angle))
+
+
+static func _path() -> Array[Vector2]:
+	var gap := asin(GATE_HALF / RADII.x)
+	var out: Array[Vector2] = []
+	var count := 72
+	for i in count + 1:
+		out.append(_oval(PI / 2.0 + gap + (TAU - 2.0 * gap) * i / count))
+	return out
 
 
 ## Distance from (x, z) to the wall's centre line.
@@ -36,9 +50,10 @@ func _ready() -> void:
 	var trim := SurfaceTool.new()
 	trim.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in PATH.size() - 1:
-		_wall(st, trim, PATH[i], PATH[i + 1])
-	for i in range(1, PATH.size() - 1):
-		_tower(PATH[i], 2.6)
+		_wall(st, trim, PATH[i], PATH[i + 1], i % 6 == 3)
+	for a: float in TOWERS:
+		for side: float in [-1.0, 1.0]:
+			_tower(_oval(PI / 2.0 + side * deg_to_rad(a)), 2.6)
 	_gate(st, trim)
 	var wall := MeshInstance3D.new()
 	wall.mesh = st.commit()
@@ -62,7 +77,7 @@ func _inside(p: Vector2, inward: Vector2) -> float:
 	return Island.height(q.x, q.y)
 
 
-func _wall(st: SurfaceTool, trim: SurfaceTool, a: Vector2, b: Vector2) -> void:
+func _wall(st: SurfaceTool, trim: SurfaceTool, a: Vector2, b: Vector2, banner: bool) -> void:
 	var along := (b - a).normalized()
 	var inward := Vector2(-along.y, along.x)
 	var length := a.distance_to(b)
@@ -82,7 +97,7 @@ func _wall(st: SurfaceTool, trim: SurfaceTool, a: Vector2, b: Vector2) -> void:
 			var mc := c + along * (m - 0.5) * piece * 0.5
 			_box(st, Vector3(mc.x, top + 0.55, mc.y) + out * (THICK * 0.5 - 0.3), Vector3(piece * 0.3, 0.95, 0.55), basis)
 			_box(trim, Vector3(mc.x, top + 1.06, mc.y) + out * (THICK * 0.5 - 0.3), Vector3(piece * 0.3 + 0.08, 0.08, 0.63), basis)
-		if k % 5 == 2 and length > 12.0:
+		if banner and k == 0:
 			_banner(Vector3(c.x, top - 0.6, c.y) + out * (THICK * 0.5 + 0.04), atan2(out.x, out.z))
 
 
@@ -109,7 +124,7 @@ func _tower(p: Vector2, r: float) -> void:
 	add_child(Palette.cyl(0.04, 0.04, 1.0, Color("5a4a5c"), Vector3(p.x, top + 4.2, p.y)))
 	var flag := Palette.box(Vector3(0.7, 0.4, 0.03), BANNER, Vector3(p.x + 0.38, top + 4.45, p.y))
 	add_child(flag)
-	var out := (p - Vector2(0, -118)).normalized()
+	var out := (p - CENTRE).normalized()
 	var window := Palette.box(Vector3(0.45, 0.9, 0.1), Color("ffe08a"), Vector3(p.x + out.x * (r + 0.18), top - 1.6, p.y + out.y * (r + 0.18)), true)
 	window.rotation.y = atan2(out.x, out.y)
 	add_child(window)
@@ -188,7 +203,7 @@ func _gate(st: SurfaceTool, trim: SurfaceTool) -> void:
 		add_child(light)
 
 
-func _box(st: SurfaceTool, centre: Vector3, size: Vector3, basis: Basis) -> void:
+static func _box(st: SurfaceTool, centre: Vector3, size: Vector3, basis: Basis) -> void:
 	var h := size / 2.0
 	var faces := [
 		[Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)],

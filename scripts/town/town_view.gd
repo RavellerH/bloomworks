@@ -492,39 +492,68 @@ func _sakura(p: Vector3, index: int, size := 1.0) -> void:
 	tree.add_child(body)
 
 
-## The tiers are real ground now (Island.TOWN_TIERS); their front steps get sandstone retaining
-## walls with a capstone, broken where the ramps and stairs climb through.
+## The tiers are real ground now (Island.TOWN_TIERS); each upper tier's rim is a curved sandstone
+## retaining wall with a capstone and pilasters, broken where stairs climb through.
 func _build_terraces() -> void:
-	_retaining(-26.0, 26.0, -107.0, 3.0, -1.0, [Vector2(-3.8, 3.8), Vector2(-10.6, -7.4)])
-	_retaining(-36.0, 18.0, -146.0, 6.0, 1.5, [Vector2(-3.8, 3.8), Vector2(7.4, 10.6)])
+	for tier in [1, 2]:
+		_retaining(tier)
 
 
-func _retaining(x0: float, x1: float, z: float, top: float, bottom: float, gaps: Array) -> void:
-	var cuts: Array[float] = [x0]
-	for g: Vector2 in gaps:
-		cuts.append(g.x)
-		cuts.append(g.y)
-	cuts.append(x1)
-	cuts.sort()
-	var sand := Color("d9b48f")
-	for i in range(0, cuts.size(), 2):
-		var a := cuts[i]
-		var b := cuts[i + 1]
-		var mid := Vector3((a + b) / 2.0, (top + bottom) / 2.0, z - 0.3)
-		var wall := _skin(Palette.box(Vector3(b - a, top - bottom, 0.9), sand, mid), "brick", sand, "f4e6dc")
-		add_child(wall)
-		var body := StaticBody3D.new()
-		body.set_meta("piece_key", "town")
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(b - a, top - bottom, 0.9)
-		shape.shape = box
-		body.position = mid
-		body.add_child(shape)
-		add_child(body)
-		add_child(Palette.box(Vector3(b - a + 0.1, 0.18, 1.1), Color("c9a27a"), Vector3(mid.x, top + 0.06, z - 0.3)))
-		for x in range(ceili(a + 1.0), floori(b), 4):
-			add_child(Palette.box(Vector3(0.5, top - bottom - 0.2, 0.25), Color("c9a27a"), Vector3(x, mid.y - 0.1, z + 0.2)))
+## Points round a tier's rim about `step` metres apart: [point, outward normal], skipping stair gaps.
+static func rim(tier: int, step: float, margin: float) -> Array:
+	var r: Vector2 = Island.TOWN_TIERS[tier][1]
+	var count := int(TAU * sqrt((r.x * r.x + r.y * r.y) / 2.0) / step)
+	var out: Array = []
+	for i in count:
+		var a := TAU * (i + 0.5) / count
+		var p := Island.tier_point(tier, a)
+		var open := false
+		for k in Island.STAIRS.size():
+			var s: Array = Island.STAIRS[k]
+			if s[0] == tier and p.distance_to(Island.tier_point(tier, deg_to_rad(s[1]))) < s[2] / 2.0 + margin:
+				open = true
+		out.append([p, Island.tier_normal(tier, a), open, a])
+	return out
+
+
+func _retaining(tier: int) -> void:
+	var top: float = Island.TOWN_TIERS[tier][2]
+	var bottom := top - 4.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var trim := SurfaceTool.new()
+	trim.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points := rim(tier, 0.8, 0.0)
+	for i in points.size():
+		var here: Array = points[i]
+		var next: Array = points[(i + 1) % points.size()]
+		if here[2] or next[2]:
+			continue
+		var a: Vector2 = here[0] - here[1] * 0.3
+		var b: Vector2 = next[0] - next[1] * 0.3
+		var along := Vector3(b.x - a.x, 0, b.y - a.y)
+		var length := along.length()
+		var basis := Basis(along / length, Vector3.UP, (along / length).cross(Vector3.UP))
+		var mid := Vector3((a.x + b.x) / 2.0, (top + bottom) / 2.0, (a.y + b.y) / 2.0)
+		TownWalls._box(st, mid, Vector3(length + 0.08, top - bottom, 0.9), basis)
+		TownWalls._box(trim, Vector3(mid.x, top + 0.06, mid.z), Vector3(length + 0.14, 0.18, 1.1), basis)
+		if i % 5 == 0:
+			var out := Vector3(here[1].x, 0, here[1].y)
+			TownWalls._box(trim, mid + out * 0.5 - Vector3(0, 0.1, 0), Vector3(0.5, top - bottom - 0.2, 0.25), basis)
+	var wall := MeshInstance3D.new()
+	wall.mesh = st.commit()
+	wall.material_override = Motifs.material("brick", Color("d9b48f"), Color("f4e6dc"))
+	add_child(wall)
+	var caps := MeshInstance3D.new()
+	caps.mesh = trim.commit()
+	caps.material_override = Palette.toon(Color("c9a27a"))
+	add_child(caps)
+	var body := StaticBody3D.new()
+	body.set_meta("piece_key", "town")
+	var shape := CollisionShape3D.new()
+	shape.shape = wall.mesh.create_trimesh_shape()
+	body.add_child(shape)
+	add_child(body)
 
 
 func _skin(mi: MeshInstance3D, motif: String, base: Color, accent: String) -> MeshInstance3D:
@@ -535,19 +564,6 @@ func _skin(mi: MeshInstance3D, motif: String, base: Color, accent: String) -> Me
 func _build_ramps() -> void:
 	# The main route climbs by TownCitadel's grand stairs.
 	add_child(TownCitadel.new())
-	# Side stairs, following the stair lanes cut into the ground.
-	_steps(Vector3(-9, 0, -105), Vector3(-9, 3, -111), 8, 2.4)
-	_steps(Vector3(9, 3, -143), Vector3(9, 6, -149), 8, 2.4)
-
-
-func _steps(a: Vector3, b: Vector3, count: int, width: float) -> void:
-	var sand := Color("d2b896")
-	for i in count:
-		var t := (i + 0.5) / count
-		var top := lerpf(a.y, b.y, (i + 1.0) / count)
-		var p := a.lerp(b, t)
-		var h := top - a.y + 0.3
-		add_child(_skin(Palette.box(Vector3(width, h, (b - a).length() / count + 0.02), sand, Vector3(p.x, top - h / 2.0, p.z)), "brick", sand, "f4e6dc"))
 
 
 func _build_stall(pos: Vector3, awning: Color) -> void:
@@ -658,27 +674,34 @@ func _build_flower_bed(pos: Vector3) -> void:
 
 func _build_pond_and_bridge() -> void:
 	# Two little pools with a boardwalk between them, linking the plaza to the garden terrace.
-	for p in [Vector3(-22, 0, -90), Vector3(-22, 0, -82)]:
+	for p in [Vector3(36, 0, -116), Vector3(36, 0, -108)]:
 		add_child(Palette.cyl(2.6, 2.8, 0.25, Color("b8a9d6"), p + Vector3(0, 0.12, 0)))
 		add_child(Palette.cyl(2.4, 2.4, 0.05, Color("8fd3ff"), p + Vector3(0, 0.28, 0), true))
 		for i in 6:
 			var a := TAU * i / 6.0
 			add_child(_sphere(0.3, Color("cfcade"), p + Vector3(cos(a) * 2.7, 0.16, sin(a) * 2.7)))
 	for i in 11:
-		var x := -17.0 - i * 1.0
-		add_child(Palette.box(Vector3(0.9, 0.12, 2.2), Color("c98b5a") if i % 2 == 0 else Color("b97b4c"), Vector3(x, 0.06, -86.0)))
+		var x := 41.0 - i * 1.0
+		add_child(Palette.box(Vector3(0.9, 0.12, 2.2), Color("c98b5a") if i % 2 == 0 else Color("b97b4c"), Vector3(x, 0.06, -112.0)))
 	for side in [-1.0, 1.0]:
-		add_child(Palette.box(Vector3(11.0, 0.08, 0.08), Color("8a5a3c"), Vector3(-22.0, 1.0, -86.0 + side * 1.05)))
+		add_child(Palette.box(Vector3(11.0, 0.08, 0.08), Color("8a5a3c"), Vector3(36.0, 1.0, -112.0 + side * 1.05)))
 		for i in 6:
-			add_child(Palette.cyl(0.05, 0.06, 1.0, Color("8a5a3c"), Vector3(-17.0 - i * 2.0, 0.5, -86.0 + side * 1.05)))
+			add_child(Palette.cyl(0.05, 0.06, 1.0, Color("8a5a3c"), Vector3(41.0 - i * 2.0, 0.5, -112.0 + side * 1.05)))
 
 
-## Low fences along the tier edges, with gaps where the ramps and side stairs come up.
+## Low fences along the tier rims, with gaps where the stairs come up.
 func _build_railings() -> void:
-	for span in [[-26.0, -10.6], [-7.4, -3.8], [3.8, 26.0]]:
-		_railing(Vector3(span[0], 3.0, -107.6), Vector3(span[1], 3.0, -107.6))
-	for span in [[-36.0, -3.8], [3.8, 7.4], [10.6, 18.0]]:
-		_railing(Vector3(span[0], 6.0, -146.6), Vector3(span[1], 6.0, -146.6))
+	for tier in [1, 2]:
+		var y: float = Island.TOWN_TIERS[tier][2]
+		var points := rim(tier, 2.0, 0.9)
+		for i in points.size():
+			var here: Array = points[i]
+			var next: Array = points[(i + 1) % points.size()]
+			if here[2] or next[2]:
+				continue
+			var a: Vector2 = here[0] - here[1] * 0.6
+			var b: Vector2 = next[0] - next[1] * 0.6
+			_railing(Vector3(a.x, y, a.y), Vector3(b.x, y, b.y))
 
 
 func _railing(from: Vector3, to: Vector3, height := 1.05) -> void:
@@ -701,21 +724,19 @@ func _build_street_furniture() -> void:
 	# Lamps: lane, plaza corners, main street, uptown.
 	var lamps := [
 		Vector3(-3.6, 0, -42), Vector3(3.6, 0, -42), Vector3(-3.6, 0, -56), Vector3(3.6, 0, -56),
-		Vector3(-3.6, 0, -70), Vector3(3.6, 0, -70),
-		Vector3(-12, 0, -100), Vector3(12, 0, -100), Vector3(-12, 0, -80), Vector3(12, 0, -80),
-		Vector3(-11, 3, -114), Vector3(11, 3, -114), Vector3(-11, 3, -126), Vector3(11, 3, -126),
-		Vector3(-11, 3, -138), Vector3(11, 3, -138),
-		Vector3(-8, 6, -152), Vector3(8, 6, -152), Vector3(-8, 6, -166), Vector3(8, 6, -166),
+		Vector3(-3.6, 0, -68), Vector3(3.6, 0, -68),
+		Vector3(-6, 3, -118), Vector3(6, 3, -118), Vector3(-22, 3, -125), Vector3(22, 3, -126),
+		Vector3(-25, 3, -143), Vector3(26, 3, -138), Vector3(-8, 3, -134), Vector3(19, 3, -128),
+		Vector3(-7, 6, -147), Vector3(7, 6, -142), Vector3(-19, 6, -151), Vector3(19, 6, -152),
+		Vector3(-30, 0, -108), Vector3(30, 0, -106), Vector3(-44, 0, -134), Vector3(44, 0, -130),
 	]
 	for p in lamps:
 		_lamp(p)
-	# Benches around the plaza and along main street.
-	for p in [Vector3(-8, 0, -84), Vector3(8, 0, -84), Vector3(-8, 0, -96), Vector3(8, 0, -96)]:
-		_bench(p, (Town.PLAZA - p).normalized())
-	for p in [Vector3(-9, 3, -118), Vector3(9, 3, -132)]:
+	# Benches along Main Street, looking out over the plaza.
+	for p in [Vector3(-7, 3, -110.5), Vector3(7, 3, -110.5)]:
 		_bench(p, Vector3(0, 0, 1))
-	# Planters near the market and the plaza entrance.
-	for p in [Vector3(-12, 0, -92), Vector3(12, 0, -92), Vector3(-5, 0, -78), Vector3(5, 0, -78)]:
+	# Planters at the plaza entrance and the stair heads.
+	for p in [Vector3(-5, 0, -75), Vector3(5, 0, -75), Vector3(-5.5, 3, -114), Vector3(5.5, 3, -114)]:
 		_planter(p)
 	# Banners on the main street buildings.
 	for id in ["cafe", "tailor", "hats"]:
@@ -914,14 +935,19 @@ func _build_crowd() -> void:
 		to_plaza.y = 0
 		var front := p + to_plaza.normalized() * 1.3
 		tiers[0].append([front, -to_plaza.normalized(), "idle"])
-	for z in [-64.0, -52.0]:
+	for z in [-68.0, -54.0]:
 		tiers[0].append([Vector3(1.2, 0, z), Vector3(0, 0, -1), "idle"])
-	for x in range(-8, 9, 4):
-		for z in [-120.0, -129.0, -136.0]:
-			tiers[1].append([Vector3(x + 0.5 * (int(z) % 3), 3, z), Vector3(1 if x < 0 else -1, 0, 0.3), "talk" if (x + int(z)) % 3 == 0 else "idle"])
-		tiers[2].append([Vector3(x * 1.2, 6, -152.0 - absf(x) * 0.5), Vector3(0, 0, -1), "idle"])
-	tiers[1].append([Vector3(-9, 3, -117.88), Vector3(0, 0, 1), "sit"])
-	tiers[1].append([Vector3(9, 3, -131.88), Vector3(0, 0, 1), "sit"])
+	for p: Vector3 in [Vector3(-40, 0, -122), Vector3(34, 0, -104), Vector3(-34, 0, -88), Vector3(32, 0, -94)]:
+		tiers[0].append([p, Vector3(0, 0, 1), "idle"])
+	for x in range(-16, 17, 8):
+		for z in [-121.5, -125.5]:
+			tiers[1].append([Vector3(x + 1.5 * (int(z) % 2), 3, z), Vector3(1 if x < 0 else -1, 0, 0.3), "talk" if (x + int(z)) % 3 == 0 else "idle"])
+	for p: Vector3 in [Vector3(-26, 3, -130), Vector3(26, 3, -132), Vector3(-30, 3, -150), Vector3(30, 3, -142)]:
+		tiers[1].append([p, Vector3(0, 0, 1), "idle"])
+	for p: Vector3 in [Vector3(-4, 6, -148), Vector3(4, 6, -148.5), Vector3(-10, 6, -150), Vector3(-18, 6, -155), Vector3(18, 6, -156), Vector3(9, 6, -156)]:
+		tiers[2].append([p, Vector3(0, 0, 1), "idle"])
+	tiers[1].append([Vector3(-7, 3, -110.38), Vector3(0, 0, 1), "sit"])
+	tiers[1].append([Vector3(7, 3, -110.38), Vector3(0, 0, 1), "sit"])
 	for id in Town.BUILDINGS:
 		var b: Dictionary = Town.BUILDINGS[id]
 		if b.name == "" and b.size != Vector2i(2, 2):
@@ -948,13 +974,14 @@ func _build_plaza_strings() -> void:
 		c.append(p + Vector3(0, 2.9, 0))
 	for i in 4:
 		_string(c[i], c[(i + 1) % 4], 0.9, i % 2 == 1)
-	# Lights over Main Street.
-	for z in [-114.0, -126.0, -138.0]:
-		_string(Vector3(-11, 6.2, z), Vector3(11, 6.2, z), 0.7, z == -126.0)
+	# Lights over Main Street, from eave to eave.
+	_string(Vector3(-12, 8.6, -121), Vector3(-8, 8.6, -128), 0.6, true)
+	_string(Vector3(12, 7.4, -121), Vector3(8, 8.6, -128), 0.6, false)
+	_string(Vector3(-12, 8.6, -119), Vector3(12, 7.4, -119), 1.0, true)
 
 
 func _build_market_clutter() -> void:
-	var kinds := ["barrel", "crate", "sack", "crate", "barrel", "sack"]
+	var kinds := ["barrel", "crate", "sack", "crate", "barrel", "sack", "crate"]
 	for i in Town.STALLS.size():
 		var p: Vector3 = Town.STALLS[i]
 		var to_plaza := (Town.PLAZA - p)
@@ -964,9 +991,9 @@ func _build_market_clutter() -> void:
 		_prop(kinds[i], p + basis * Vector3(1.45, 0, 0.3), yaw + 0.3)
 		_prop(kinds[i + 1], p + basis * Vector3(-1.45, 0, 0.5), yaw - 0.4)
 		_prop("crate", p + basis * Vector3(1.35, 0.66, 0.35), yaw + 0.1, false)
-	_prop("market_cart", Town.PLAZA + Vector3(-10.5, 0, 10.5), PI * 0.25)
-	_prop("market_cart", Town.PLAZA + Vector3(10.5, 0, -10.5), PI * 1.15)
-	for p in [Vector3(-3.2, 0, -76.2), Vector3(3.2, 0, -76.2)]:
+	_prop("market_cart", Town.PLAZA + Vector3(13, 0, -1), PI * 0.55)
+	_prop("market_cart", Town.PLAZA + Vector3(-12, 0, -6), PI * 1.3)
+	for p in [Vector3(-3.2, 0, -74.2), Vector3(3.2, 0, -74.2)]:
 		_prop("barrel", p, 0.5)
 		_prop("plant", p + Vector3(0, 0.77, 0), 0.0, false)
 
@@ -1079,7 +1106,7 @@ func _build_trees() -> void:
 		var p := Town.PLAZA + Vector3(cos(a) * r, 0, sin(a) * r)
 		if absf(p.x) < 5.0 and p.z > Town.PLAZA.z - 8.0:
 			continue  # keep the main lane clear
-		if TownWalls.distance(p.x, p.z) < 6.0:
+		if Island.tier_distance(0, p.x, p.z) < 4.0:
 			continue
 		p.y = Island.height(p.x, p.z)
 		if p.y < Island.SEA_LEVEL + 0.5:

@@ -35,7 +35,16 @@ func _init() -> void:
 	# Doors sit on the building edge; the front is outside, the route goes through the door.
 	var front: Vector3 = town.place("front:cafe")[0]
 	var inside: Vector3 = town.place("inside:cafe")[0]
-	_check(front.z > inside.z, "café front is south of its middle")
+	var out: Vector3 = town.door("cafe")[1]
+	_check((front - inside).dot(out) > 3.0, "café front is outside its door")
+	for id in town.BUILDINGS:
+		var tier: int = town.building_tier(id)
+		var c: Vector3 = town.center(id)
+		_check(Island.tier_distance(tier, c.x, c.z) < 0.0, "%s stands on its tier" % id)
+		if tier < 2:
+			_check(Island.tier_distance(tier + 1, c.x, c.z) > 4.0, "%s clear of the tier above" % id)
+	var climb: Array[Vector3] = town.route("front:store", "front:guild")
+	_check(climb.size() >= 15 and absf(climb[-1].y - 6.0) < 0.3, "route climbs both grand stairs to the guild")
 	var route: Array[Vector3] = town.route("inside:house1", "front:cafe")
 	_check(route.size() == 3 and route[-1].is_equal_approx(front), "route leaves home through the door")
 

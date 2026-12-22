@@ -15,11 +15,16 @@ var _crystal: Node3D
 
 
 func _ready() -> void:
-	_stairs(Vector3(0, 0.0, -103.5), Vector3(0, 3.0, -116.5), 7.0, 18)
-	_stairs(Vector3(0, 3.0, -141.5), Vector3(0, 6.0, -154.5), 7.0, 18)
-	_bridge(-143.6, 6.2, 6.4)
-	_citadel(Vector3(0, 6.0, -175.0))
-	_dome(Vector3(-10.0, 6.0 + 9.0 + 0.24, -162.0))
+	for i in Island.STAIRS.size():
+		var s := Island.stair(i)
+		var lo: Vector3 = s[0]
+		var hi: Vector3 = s[1]
+		var dir := Vector3(hi.x - lo.x, 0, hi.z - lo.z).normalized()
+		_stairs(lo - dir * 0.5, hi + dir * 0.5, s[2], 18 if s[3] else 10)
+	var upper: Vector3 = Island.stair(3)[0]
+	_bridge(upper.z - 1.6, 6.2, 6.4)
+	_citadel(Vector3(0, 6.0, -166.0))
+	_dome(Town.center("observatory") + Vector3(0, 9.24, 0))
 
 
 func _process(_delta: float) -> void:
@@ -205,7 +210,7 @@ func _citadel(base: Vector3) -> void:
 	_crystal.add_child(light)
 	add_child(Palette.cyl(0.05, 0.05, 1.6, Color("f0c24a"), Vector3(base.x, top + 10.6, base.z)))
 	for side: float in [-1.0, 1.0]:
-		var at := Vector3(side * 5.2, base.y, -159.2)
+		var at := Vector3(side * 5.2, base.y, base.z + 14.8)
 		add_child(_skin(Palette.cyl(0.9, 1.0, 11.0, CREAM, at + Vector3(0, 5.5, 0)), "brick", CREAM))
 		add_child(Palette.cyl(1.1, 1.1, 0.25, Color("cbbfd9"), at + Vector3(0, 11.1, 0)))
 		add_child(Palette.cyl(0.0, 1.25, 3.4, ROOF, at + Vector3(0, 12.9, 0)))
