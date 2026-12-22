@@ -46,6 +46,31 @@ func _ready() -> void:
 	_check(StoryState.has_flag("fountain_fixed"), "fountain flag set")
 	_check(not Quests.is_active("vesper_fountain"), "town project not repeatable")
 
+	# Chapter One, start to end.
+	_check(Chapter.current().done == "met_mayor" and Quests.npc_marker("isolde") == "!", "the mayor is next")
+	_check(Chapter.lines_for("barnaby").is_empty() and not Chapter.use("trunk"), "steps can't be skipped")
+	_check(Chapter.news("pim") != "" and Chapter.news("pim") == "", "news is told once")
+	for npc in ["isolde", "barnaby"]:
+		_check(Chapter.lines_for(npc).size() >= 3, "%s has a scene" % npc)
+		Chapter.finish_talk(npc)
+	_check(Chapter.hint("trunk") != "" and Chapter.use("trunk") and Chapter.pages().size() == 1, "the trunk gives the journal")
+	Chapter.finish_talk("thessaly")
+	_check(Chapter.objective(Vector3.ZERO).contains("north)"), "the objective points to the springs")
+	_check(not Chapter.use("stone:0") and not Chapter.use("stone:1") and not Chapter.use("stone:1"), "stones turn")
+	_check(not Chapter.use("stone:2") and not Chapter.use("stone:2"), "still turning")
+	var kept = JSON.parse_string(JSON.stringify(Chapter.to_save()))
+	Chapter.from_save({})
+	_check(Chapter.stones == [0, 0, 0], "chapter clears")
+	Chapter.from_save(kept)
+	_check(Chapter.stones == [1, 2, 2] and Chapter.news("pim") == "", "chapter survives a save")
+	_check(Chapter.use("stone:2") and StoryState.has_flag("springs_solved"), "dawn, noon, night opens the slab")
+	_check(Chapter.use("page") and Chapter.pages().size() == 2, "the first page")
+	Chapter.finish_talk("isolde")
+	_check(StoryState.has_flag("chapter_1") and Chapter.current().is_empty(), "chapter one ends")
+	for flag in Chapter.NEWS:
+		for npc in Chapter.NEWS[flag]:
+			_check(Town.NPCS.has(npc), "news for someone real: %s" % npc)
+
 	# Save round-trip.
 	var saved = JSON.parse_string(JSON.stringify(Quests.to_save()))
 	var fresh = load("res://scripts/story/quests.gd").new()

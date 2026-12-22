@@ -18,6 +18,7 @@ Town="*res://scripts/town/town.gd"
 Caravan="*res://scripts/town/caravan.gd"
 StoryState="*res://scripts/story/story_state.gd"
 Quests="*res://scripts/story/quests.gd"
+Chapter="*res://scripts/story/chapter.gd"
 
 [display]
 

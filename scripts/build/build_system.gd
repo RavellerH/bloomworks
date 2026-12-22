@@ -8,6 +8,7 @@ extends Node3D
 signal tool_changed(tool: String)
 signal talk_requested(npc: Node3D)
 signal caravan_requested
+signal story_requested(object: String)
 signal board_requested
 signal recipe_requested(cell: Vector2i)
 signal storage_requested(cell: Vector2i)
@@ -403,6 +404,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 2.0:
 			board_requested.emit()
 		return
+	if aimed_object.begins_with("story|"):
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0:
+			story_requested.emit(aimed_object.trim_prefix("story|"))
+		return
 	if aimed_object == "caravan|":
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0:
 			caravan_requested.emit()
@@ -477,6 +482,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_npc = hit.collider
 	elif hit.collider.has_meta("board"):
 		aimed_object = "board|"
+	elif hit.collider.has_meta("story"):
+		aimed_object = "story|" + hit.collider.get_meta("story")
 	elif hit.collider.has_meta("caravan"):
 		aimed_object = "caravan|"
 	elif hit.collider.has_meta("decor_id"):
@@ -579,6 +586,8 @@ func _aim_hint() -> String:
 		return "E  Talk to %s" % Town.NPCS[aimed_object.trim_prefix("npc|")].name
 	if aimed_object == "board|":
 		return "E  Read the request board"
+	if aimed_object.begins_with("story|"):
+		return Chapter.hint(aimed_object.trim_prefix("story|"))
 	if aimed_object == "caravan|":
 		return "E  Trade with the Lantern Caravan"
 	if aimed_object.begins_with("decor|"):

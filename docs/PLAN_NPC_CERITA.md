@@ -82,8 +82,8 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 1. ✅ **Mayor + 6 pemilik toko** (Barnaby, Sorrel, Fennick, Thessaly, Orin, Nettie): data, jadwal, dialog.
    Mereka menggantikan sebagian warga tanpa nama supaya FPS tetap.
 2. ✅ **Karavan Lentera**: jadwal datang/pergi, gerobak, tenda, tiga tokoh, stok berganti, pesanan besar.
-3. ⬜ **Dialog yang bereaksi** dan jurnal cerita.
-4. ⬜ **Bab 1 dan halaman pertama** di Frostpeak, sampai bisa dimainkan utuh.
+3. ✅ **Dialog yang bereaksi** (setiap warga punya komentar setelah kejadian besar) dan jurnal cerita (J).
+4. ✅ **Bab 1 dan halaman pertama** di Frostpeak, bisa dimainkan utuh (`scripts/story/chapter.gd`).
 5. ⬜ Oma Bramble, Garrick, Rowan, Elowen, anak-anak.
 6. ⬜ Bab 2–5, satu bioma per sesi.
 7. ⬜ Adegan hati, hadiah dan festival.
@@ -96,7 +96,7 @@ Dibuat langsung di engine, bukan video, jadi baju dan rambut pemain ikut tampil.
 - **Saat quest penting:** daftar shot sebagai data (`posisi, arah, durasi, teks, animasi`), misalnya
   fountain menyala atau Moon Gate terbuka.
 - Selalu bisa dilewati, dan pabrik tetap berjalan di belakangnya.
-- ✅ A. Kamera bicara. ⬜ B. Pemutar shot + adegan fountain. ⬜ C. Adegan hati dan bab cerita.
+- ✅ A. Kamera bicara. ✅ B. Pemutar shot + adegan fountain dan akhir Bab 1 (`cutscene.gd`). ⬜ C. Adegan hati dan bab cerita.
 
 ## Membuat karakter dan fashion sendiri
 - `tools/blender/make_shopkeepers.py`: bahan CC0 + tukar rambut + warna baru + baju buatan sendiri

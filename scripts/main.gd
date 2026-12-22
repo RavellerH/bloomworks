@@ -9,6 +9,7 @@ const SPLASH := preload("res://scripts/ui/splash_intro.gd")
 const DAY_NIGHT := preload("res://scripts/world/day_night.gd")
 const MINIMAP_UI := preload("res://scripts/ui/minimap_ui.gd")
 const WORLD_MAP := preload("res://scripts/ui/world_map.gd")
+const PAGE_PANEL := preload("res://scripts/ui/page_panel.gd")
 const CARAVAN_PANEL := preload("res://scripts/ui/caravan_panel.gd")
 const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
 const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
@@ -37,6 +38,9 @@ var _outfit_name := ""
 
 
 var _caravan_here := false
+var _town_view: TownView
+var _props: StoryProps
+var _scene: Cutscene
 
 
 func _ready() -> void:
@@ -85,7 +89,8 @@ func _ready() -> void:
 	add_child(world_map)
 	_outfit_name = player.OUTFITS[player.outfit_index].name
 
-	add_child(TownView.new())
+	_town_view = TownView.new()
+	add_child(_town_view)
 	add_child(Foliage.new())
 	add_child(Landmarks.new())
 	add_child(Mist.new())
@@ -147,17 +152,57 @@ func _ready() -> void:
 	talk_camera.player = player
 	talk_camera.dialogue = dialogue
 	add_child(talk_camera)
-	talk_camera.next_line.connect(func(npc: Node3D): dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
-	build.talk_requested.connect(func(npc: Node3D):
-		if talk_camera.active():
+	_scene = Cutscene.new()
+	_scene.player = player
+	_scene.dialogue = dialogue
+	add_child(_scene)
+	_props = StoryProps.new()
+	add_child(_props)
+	var page_panel := PAGE_PANEL.new()
+	page_panel.player = player
+	add_child(page_panel)
+	quest_ui.page_requested.connect(page_panel.open)
+	var story: Array = []
+	var after := [""]   # the scene to play when the talk ends
+	var speak := func(npc: Node3D) -> void:
+		var i := talk_camera.line()
+		if not story.is_empty():
+			dialogue.say(npc.id, story[i])
+			if i == story.size() - 1:
+				Chapter.finish_talk(npc.id)
+				if StoryState.has_flag("chapter_1"):
+					after[0] = "chapter_1"
 			return
-		talk_camera.begin(npc)
+		var news := Chapter.news(npc.id) if Town.friendship.get(npc.id, 0) > 0 else ""
+		dialogue.say(npc.id, news if news != "" else Town.talk(npc.id, _outfit_name))
+	talk_camera.next_line.connect(speak)
+	talk_camera.ended.connect(func():
+		var id: String = after[0]
+		after[0] = ""
+		if id != "":
+			_play_scene(id))
+	build.story_requested.connect(func(object: String):
+		if not Chapter.use(object):
+			return
+		if object == "trunk":
+			page_panel.open(Chapter.PAGES.journal_found)
+		elif object == "page":
+			page_panel.open(Chapter.PAGES.page_1)
+		else:
+			build.say("Stone slides on stone behind you"))
+	build.talk_requested.connect(func(npc: Node3D):
+		if talk_camera.active() or _scene.playing():
+			return
 		var quest_id: String = Quests.deliverable_for(npc.id)
+		story.assign(Chapter.lines_for(npc.id) if quest_id == "" else [])
+		talk_camera.begin(npc, story.size() if not story.is_empty() else TalkCamera.CHAT)
 		if quest_id != "":
 			Quests.deliver(quest_id)
 			dialogue.say(npc.id, Quests.delivery_line(quest_id))
+			if quest_id == "vesper_fountain":
+				after[0] = "fountain"
 		else:
-			dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
+			speak.call(npc))
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()
 	caravan_panel.name = "CaravanPanel"
@@ -395,6 +440,7 @@ func save_game(note := "Saved") -> void:
 		"story": StoryState.to_save(),
 		"quests": Quests.to_save(),
 		"caravan": Caravan.to_save(),
+		"chapter": Chapter.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
@@ -475,6 +521,8 @@ func load_game(slot := "") -> void:
 	StoryState.from_save(data.get("story", {}))
 	Quests.from_save(data.get("quests", {}))
 	Caravan.from_save(data.get("caravan", {}))
+	Chapter.from_save(data.get("chapter", {}))
+	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
@@ -496,7 +544,35 @@ func _update_story_flags() -> void:
 
 
 func _story_objective() -> String:
-	return Quests.next_objective()
+	var chapter := Chapter.objective(player.global_position)
+	return chapter if chapter != "" else Quests.next_objective()
+
+
+## Short scenes in the live world. The fountain's water and the crystal wait for their shot.
+func _play_scene(id: String) -> void:
+	if id == "fountain":
+		var f := Town.PLAZA
+		_scene.play([
+			{"from": f + Vector3(7.5, 1.5, 7.0), "to": f + Vector3(5.6, 1.7, 5.6), "look": f + Vector3(0, 1.4, 0), "time": 4.0, "fov": 40.0,
+				"text": "Dry stone, eleven years.", "at": 2.2, "act": _town_view.set_fountain.bind(true, 2.6)},
+			{"from": f + Vector3(2.6, 2.5, 2.4), "to": f + Vector3(1.7, 3.0, 1.9), "look": f + Vector3(0, 2.4, 0), "time": 4.0, "fov": 38.0,
+				"text": "Then a breath, and the water remembers the way."},
+			{"from": f + Vector3(9, 5, 17), "to": f + Vector3(5, 12, 24), "look": f + Vector3(0, 3, -6), "look_to": f + Vector3(0, 12, -60), "time": 5.5, "fov": 50.0,
+				"text": "And somewhere under the mountain, something breathes back."},
+		])
+	elif id == "chapter_1":
+		var s: Array = Island.PEAK_SITES.dragon
+		var d := Vector3(s[0].x, s[2], s[0].y)
+		var c := d + Vector3(2.0, 1.2, 8.5)
+		_props.grow(false, 0.0)
+		_scene.play([
+			{"from": d + Vector3(-34, 16, 30), "to": d + Vector3(-22, 10, 24), "look": d + Vector3(0, 2, 0), "time": 4.5, "fov": 48.0,
+				"text": "On the east ridge of Frostpeak, no one was looking."},
+			{"from": c + Vector3(-4.5, 1.2, 6.0), "to": c + Vector3(-3.2, 1.6, 4.6), "look": c + Vector3(0, 0.4, 0), "time": 4.5, "fov": 40.0,
+				"text": "Among bones older than the island, a new crystal opened its first face.", "at": 1.2, "act": _props.grow.bind(true, 2.4)},
+			{"from": c + Vector3(4, 5, 10), "to": c + Vector3(7, 11, 17), "look": d + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
+				"text": "Chapter One  ·  The Dimming Town"},
+		])
 
 
 func _make_hud() -> void:

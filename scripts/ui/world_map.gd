@@ -121,6 +121,13 @@ func _chart_point(world: Vector2) -> Vector2:
 
 func _draw_markers() -> void:
 	var font := ThemeDB.fallback_font
+	var goal := Chapter.target()
+	if goal != Vector3.INF:
+		var star := _chart_point(Vector2(goal.x, goal.z))
+		_chart.draw_circle(star, 9.0, INK)
+		_chart.draw_circle(star, 7.0, Color("ff9ab8"))
+		_chart.draw_string_outline(font, star + Vector2(12, 5), "Story", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, INK)
+		_chart.draw_string(font, star + Vector2(12, 5), "Story", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffd9e6"))
 	for id in Caravan.maps:
 		var secret := _chart_point(Island.PEAK_SITES[id][0])
 		_chart.draw_circle(secret, 7.0, INK)

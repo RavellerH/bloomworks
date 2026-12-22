@@ -2,6 +2,8 @@ extends CanvasLayer
 ## Quest board and journal (J, or interact with the guild request board).
 ## Lists active contracts with live bag progress and lets you accept board requests.
 
+signal page_requested(page: Array)
+
 const INK := Color("5a3d5c")
 const OK_COLOR := Color("3f7a4a")
 const SHORT_COLOR := Color("b0475e")
@@ -83,6 +85,18 @@ func _fill() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 
+	var pages := Chapter.pages()
+	if not pages.is_empty():
+		_list.add_child(_label("Moira's journal  (%d of 5 pages found)" % (pages.size() - 1), 21, INK))
+		for page: Array in pages:
+			var read := Button.new()
+			read.text = page[0]
+			read.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			read.add_theme_font_size_override("font_size", 16)
+			read.pressed.connect(func():
+				close()
+				page_requested.emit(page))
+			_list.add_child(read)
 	var active := Quests.active()
 	_list.add_child(_label("Active", 21, INK))
 	if active.is_empty():
@@ -126,7 +140,9 @@ func _quest_row(id: String, active: bool) -> PanelContainer:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var tag := "repeatable" if Quests.is_repeatable(id) else str(q.type).replace("_", " ")
-	head.add_child(_label(tag, 14, GOLD))
+	var kind := _label(tag, 14, GOLD)
+	kind.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(kind)
 
 	box.add_child(_label(q.summary, 15, INK))
 	var need := Quests.progress_text(id)

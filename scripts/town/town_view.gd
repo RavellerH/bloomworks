@@ -22,6 +22,8 @@ const TREE_SEED := 11
 const MERGE_CELL := 16.0
 
 var _rocks: Array[ArrayMesh] = []
+var _fountain_water: Array[GeometryInstance3D] = []
+var _fountain_moon: Node3D
 var _poles: Array[Vector3] = []
 ## Paints per building material: wall, wainscot, floor, roof.
 const STYLE := {
@@ -217,7 +219,13 @@ func _build_plaza() -> void:
 	add_child(lane)
 
 	var f := Town.PLAZA
+	var before := get_child_count()
 	_build_fountain(f)
+	for i in range(before, get_child_count()):
+		var part := get_child(i)
+		if part is GPUParticles3D or part is MeshInstance3D and part.material_override is ShaderMaterial and part.material_override.shader == WATER:
+			_fountain_water.append(part)
+	set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	for i in Town.PLAZA_TREES.size():
 		_sakura(f + Town.PLAZA_TREES[i], i)
 	for a in [0.0, PI]:
@@ -406,7 +414,19 @@ func _build_fountain(f: Vector3) -> void:
 	_water(0.9, f + Vector3(0, 2.13, 0))
 	_water(1.02, f + Vector3(0, 1.33, 0), true, 1.62, 1.38)
 	_rock(3, Vector3(0.45, 0.4, 0.45), f + Vector3(0, 2.22, 0), 0.7)
-	add_child(_sphere(0.22, Color("c9b6ff"), f + Vector3(0, 2.62, 0), true))
+	_fountain_moon = Node3D.new()
+	_fountain_moon.position = f + Vector3(0, 2.62, 0)
+	_fountain_moon.set_meta("y", _fountain_moon.position.y)
+	add_child(_fountain_moon)
+	var orb := _sphere(0.22, Color("c9b6ff"), Vector3.ZERO)
+	orb.name = "Orb"
+	_fountain_moon.add_child(orb)
+	var glow := OmniLight3D.new()
+	glow.name = "Light"
+	glow.light_color = Color("c9b6ff")
+	glow.light_energy = 0.7
+	glow.omni_range = 9.0
+	_fountain_moon.add_child(glow)
 	_spray(f + Vector3(0, 0.53, 0), 56, 1.4, 1.4, 30.0)
 	_spray(f + Vector3(0, 2.4, 0), 24, 0.0, 2.2, 10.0)
 	var body := StaticBody3D.new()
@@ -418,6 +438,32 @@ func _build_fountain(f: Vector3) -> void:
 	body.position = f + Vector3(0, 0.5, 0)
 	body.add_child(shape)
 	add_child(body)
+
+
+## The fountain stands dry and its moon dark until the town project wakes it; over some seconds the
+## basins fill, the curtain falls and the moon lights up.
+func set_fountain(on: bool, seconds: float) -> void:
+	for i in _fountain_water.size():
+		var part := _fountain_water[i]
+		part.visible = on
+		if part is GPUParticles3D:
+			part.emitting = on
+		elif on and seconds > 0.0:
+			var to := part.position.y
+			part.position.y = to - 0.35
+			part.transparency = 1.0
+			var tween := create_tween().set_parallel()
+			tween.tween_property(part, "position:y", to, seconds)
+			tween.tween_property(part, "transparency", 0.0, seconds * 0.6)
+	var glow: OmniLight3D = _fountain_moon.get_node("Light")
+	glow.visible = on
+	var orb: MeshInstance3D = _fountain_moon.get_node("Orb")
+	orb.material_override = Palette.toon(Color("c9b6ff") if on else Color("8a84a0"), 1.0, on)
+	if on and seconds > 0.0:
+		glow.light_energy = 0.0
+		var flare := create_tween()
+		flare.tween_property(glow, "light_energy", 1.8, seconds)
+		flare.tween_property(glow, "light_energy", 0.7, seconds)
 
 
 ## A low grassy flower mound inside the plaza, edged with stones, curving round the fountain.

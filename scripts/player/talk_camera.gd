@@ -7,7 +7,7 @@ extends Camera3D
 signal next_line(npc: Node3D)
 signal ended
 
-const LINES := 3        # lines in one chat before they part
+const CHAT := 3         # lines in one idle chat before they part
 const GLIDE := 3.6
 const RETURN_TIME := 0.45
 ## Angles, in turn: [metres back from the face, metres to the side, height over the face, fov, frame].
@@ -18,6 +18,7 @@ var player: CharacterBody3D
 var dialogue: CanvasLayer
 var npc: Node3D
 var _line := 0
+var _lines := CHAT
 var _side := 1.0
 var _returning := 0.0
 var _from := Transform3D()
@@ -39,8 +40,30 @@ func active() -> bool:
 	return npc != null
 
 
-func begin(who: Node3D) -> void:
+## Which line of the conversation is showing, from 0.
+func line() -> int:
+	return _line
+
+
+## Hides every CanvasLayer beside `keep`, returning the ones it hid.
+static func hide_layers(parent: Node, keep: CanvasLayer) -> Array[CanvasLayer]:
+	var out: Array[CanvasLayer] = []
+	for layer in parent.get_children():
+		if layer is CanvasLayer and layer != keep and layer.visible:
+			layer.visible = false
+			out.append(layer)
+	return out
+
+
+static func show_layers(layers: Array[CanvasLayer]) -> void:
+	for layer in layers:
+		if is_instance_valid(layer):
+			layer.visible = true
+
+
+func begin(who: Node3D, lines := CHAT) -> void:
 	npc = who
+	_lines = lines
 	_line = 0
 	_returning = 0.0
 	global_transform = player.camera.global_transform
@@ -52,11 +75,7 @@ func begin(who: Node3D) -> void:
 		player._set_fp_head_hidden(false)
 		_player_head_hidden = true
 	npc.start_talk(player.global_position)
-	_hidden.clear()
-	for layer in get_parent().get_children():
-		if layer is CanvasLayer and layer != dialogue and layer.visible:
-			layer.visible = false
-			_hidden.append(layer)
+	_hidden = hide_layers(get_parent(), dialogue)
 	_side = 1.0
 	var space := get_world_3d().direct_space_state
 	for s: float in [1.0, -1.0]:
@@ -81,9 +100,7 @@ func finish() -> void:
 	if _player_head_hidden:
 		player._set_fp_head_hidden(true)
 		_player_head_hidden = false
-	for layer in _hidden:
-		if is_instance_valid(layer):
-			layer.visible = true
+	show_layers(_hidden)
 	player.controls_locked = false
 	ended.emit()
 
@@ -98,7 +115,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or event.is_action_pressed("place") or event.is_action_pressed("jump"):
 		if dialogue.typing():
 			dialogue.reveal()
-		elif _line + 1 < LINES:
+		elif _line + 1 < _lines:
 			_line += 1
 			next_line.emit(npc)
 		else:
@@ -132,7 +149,8 @@ func _process(delta: float) -> void:
 		global_transform = _from.interpolate_with(player.camera.global_transform, t)
 		fov = lerpf(fov, player.camera.fov, t)
 		if _returning <= 0.0:
-			player.camera.make_current()
+			if current:
+				player.camera.make_current()
 			set_process(false)
 		return
 	player.face(npc.global_position, delta)

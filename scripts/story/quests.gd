@@ -163,7 +163,7 @@ func deliverable_for(npc: String) -> String:
 
 ## Quest markers above heads: "!" = can hand in, "?" = open board request for them.
 func npc_marker(npc: String) -> String:
-	if deliverable_for(npc) != "":
+	if deliverable_for(npc) != "" or not Chapter.lines_for(npc).is_empty():
 		return "!"
 	for id in QUESTS:
 		var q: Dictionary = QUESTS[id]
@@ -216,9 +216,7 @@ func next_objective() -> String:
 			continue
 		if is_active(id):
 			return "Objective: %s — bring %s to %s." % [q.title, progress_text(id), npc_name(q.giver)]
-	if not StoryState.has_flag("moon_gate_found"):
-		return "Objective: Find the Sleeping Moon Gate."
-	return "Objective: Follow the sky route (next slice)."
+	return "Chapter One is told. Four pages are still out there."
 
 
 func to_save() -> Dictionary:

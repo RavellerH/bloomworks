@@ -13,8 +13,10 @@ var _hearts: Label
 var _text: Label
 var _hint: Label
 var _bars: Array[ColorRect] = []
+var _caption: Label
 var _open := 0.0
 var _shown := 0.0
+var _scene := false
 
 
 func _ready() -> void:
@@ -27,6 +29,14 @@ func _ready() -> void:
 		bar.anchor_bottom = bar.anchor_top
 		add_child(bar)
 		_bars.append(bar)
+	_caption = _label(24, Color("fff4e0"))
+	_caption.add_theme_color_override("font_outline_color", Color("1c1428"))
+	_caption.add_theme_constant_override("outline_size", 10)
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_caption.offset_top = -150
+	_caption.offset_bottom = -100
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_caption)
 	_panel = PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(1.0, 0.97, 0.99, 0.96)
@@ -82,6 +92,15 @@ func say(id: String, text: String) -> void:
 	_text.visible_characters = 0
 
 
+## A narrated line between the bars, for scenes; "" ends it.
+func caption(text: String) -> void:
+	_scene = text != ""
+	_caption.text = text
+	_caption.modulate.a = 0.0
+	if _scene:
+		create_tween().tween_property(_caption, "modulate:a", 1.0, 0.6)
+
+
 func typing() -> bool:
 	return _panel.visible and _text.visible_characters >= 0 and _text.visible_characters < _text.get_total_character_count()
 
@@ -95,7 +114,7 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
-	_open = move_toward(_open, 1.0 if _panel.visible else 0.0, delta * 3.0)
+	_open = move_toward(_open, 1.0 if _panel.visible or _scene else 0.0, delta * 3.0)
 	var height := get_viewport().get_visible_rect().size.y * BAR * smoothstep(0.0, 1.0, _open)
 	_bars[0].offset_bottom = height
 	_bars[1].offset_top = -height

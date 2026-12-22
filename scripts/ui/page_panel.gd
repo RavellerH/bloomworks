@@ -1,0 +1,80 @@
+extends CanvasLayer
+## A page of Moira's journal held up to read. E, Esc or a click puts it away.
+
+signal closed
+
+const INK := Color("4a3344")
+
+var player: CharacterBody3D
+var _shade: ColorRect
+var _title: Label
+var _text: Label
+
+
+func _ready() -> void:
+	layer = 4
+	_shade = ColorRect.new()
+	_shade.color = Color(0.08, 0.05, 0.12, 0.6)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shade.visible = false
+	add_child(_shade)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.add_child(centre)
+	var paper := PanelContainer.new()
+	paper.custom_minimum_size = Vector2(620, 0)
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("f7e8c6")
+	style.border_color = Color("c9a56a")
+	style.border_width_bottom = 5
+	style.border_width_right = 3
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(38)
+	style.shadow_color = Color(0, 0, 0, 0.35)
+	style.shadow_size = 14
+	paper.add_theme_stylebox_override("panel", style)
+	centre.add_child(paper)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	paper.add_child(box)
+	_title = _label(27, INK)
+	box.add_child(_title)
+	_text = _label(19, INK)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.add_theme_constant_override("line_spacing", 6)
+	box.add_child(_text)
+	var hint := _label(14, Color(INK, 0.6))
+	hint.text = "E  put it away   ·   J  your journal"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	box.add_child(hint)
+
+
+func open(page: Array) -> void:
+	_title.text = page[0]
+	_text.text = page[1]
+	_shade.visible = true
+	player.controls_locked = true
+
+
+func _input(event: InputEvent) -> void:
+	if not _shade.visible or event is InputEventMouseMotion:
+		return
+	if event is InputEventKey or event is InputEventMouseButton:
+		get_viewport().set_input_as_handled()
+	if event.is_echo():
+		return
+	for action in ["interact", "place", "ui_cancel", "release_mouse"]:
+		if event.is_action_pressed(action):
+			_shade.visible = false
+			player.controls_locked = false
+			closed.emit()
+			return
+
+
+func _label(size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
