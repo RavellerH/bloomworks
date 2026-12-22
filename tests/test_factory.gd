@@ -384,6 +384,29 @@ func _init() -> void:
 	configured.free()
 	restored.free()
 
+	# A Soaring Ribbon: in at one end, out at the other, in order, and back in the bag when it comes down.
+	var arc = _new_sim()
+	var start := {"cell": Vector2i(0, 0), "dir": 1, "h": 0.0, "ground": true}
+	var stop := {"cell": Vector2i(8, 5), "dir": 2, "h": 0.0, "ground": true}
+	_check(not arc.place_arc(start, {"cell": Vector2i(0, 1), "dir": 1, "h": 0.0, "ground": true}, 0.0) and arc.machines.is_empty(), "too short an arc leaves nothing behind")
+	_check(arc.place_arc(start, stop, 2.0) and arc.machines.size() == 2, "an arc fills two cells")
+	arc.place("chest", Vector2i(8, 6), 0)
+	_check(arc.accept(Vector2i(0, 0), "moonpetal", Vector2i(-1, 0)) and not arc.accept(Vector2i(0, 0), "wood", Vector2i(-1, 0)), "things keep their distance on it")
+	for i in 30:
+		arc.step(0.05)
+	_check(arc.accept(Vector2i(0, 0), "wood", Vector2i(-1, 0)), "the next can follow")
+	var arc_saved = _new_sim()
+	arc_saved.from_save(JSON.parse_string(JSON.stringify(arc.to_save())))
+	_check(arc_saved.machines[Vector2i(0, 0)].load.size() == 2 and arc_saved.machines[Vector2i(0, 0)].to == [8, 5], "an arc and its load survive a save")
+	for i in 600:
+		arc.step(0.05)
+		arc_saved.step(0.05)
+	_check(arc.stored("moonpetal") == 1 and arc.stored("wood") == 1 and arc_saved.stored("wood") == 1, "everything arrives")
+	arc.accept(Vector2i(0, 0), "honey", Vector2i(-1, 0))
+	_check(arc.dismantle(Vector2i(8, 5)) and arc.machines.size() == 1 and int(arc.totals.get("honey", 0)) == 1, "taking down either end takes down both")
+	arc.free()
+	arc_saved.free()
+
 	var json := JSON.stringify(sim.to_save())
 	var before: int = sim.machines.size()
 	var loaded = _new_sim()

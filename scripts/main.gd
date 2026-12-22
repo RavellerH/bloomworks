@@ -624,6 +624,7 @@ func load_game(slot := "") -> void:
 	if int(data.get("version", 0)) > SAVE_VERSION:
 		build.say("This save is from a newer version of Bloomworks")
 		return
+	build.edits.forget()
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
 	Decor.from_save(data.get("decor", {}))

@@ -7,7 +7,7 @@ extends CanvasLayer
 const HELP := [
 	["W A S D", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["F", "Broom  (Space / Ctrl up, down)"],
 	["Tab", "Build catalog"], ["1–9", "Hotbar"], ["R", "Rotate"], ["Q", "Put the tool away"],
-	["LMB", "Place, or cast"], ["RMB", "Take down"], ["E", "Use, talk, gather"], ["P", "Paint brush  (T colours)"],
+	["LMB", "Place, or cast"], ["RMB", "Take down"], ["E", "Use, talk, gather"], ["P", "Paint brush  (T colours)"], ["X", "Copy a piece of the factory"], ["Z  Y", "Undo, redo"],
 	["I", "Bag"], ["J", "Journal and requests"], ["N", "World map"], ["M", "Minimap"],
 	["V", "First or third person"], ["C", "Wardrobe"], ["F5  F9", "Save, load"], ["F8", "Creative or Survival"],
 	["F10", "Picture quality"], ["Esc", "Menu, settings"],

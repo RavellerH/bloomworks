@@ -56,6 +56,15 @@ var _ghost_ok: Material
 var _ghost_bad: Material
 ## Furniture placement: where the ghost sits, its turn, and a fine grid drawn round the cursor.
 var decor_yaw := 0.0
+var edits := Edits.new()
+var blueprint: Blueprint
+var _turn := 0                   # quarter turns of the copy
+var _copy_from := Vector2i.MAX   # the tile a copy was begun on
+var _frame: MeshInstance3D       # what the copy will take in
+var _arc_from := {}              # the first end of the Soaring Ribbon being placed
+var _arch := 1
+var _band: Node3D
+var _band_of := []
 var _decor := {}
 var _carry_paint := ""
 var _grid: MeshInstance3D
@@ -93,6 +102,10 @@ static func is_decor(id: String) -> bool:
 
 ## The paint brush: not a building, a tool that colours pieces and machines.
 const PAINT := "paint"
+## Drag over what is built to copy it; then put the copy down as often as you like.
+const COPY := "copy"
+const PASTE := "paste"
+const ARCHES := [0.0, 2.5, 5.0, 9.0]   # how high a Soaring Ribbon can go over things
 ## Design-study palette: lilac, pink, mint, cream, gold, plus deeper and softer partners.
 const PAINTS := [
 	["Lilac", "b8a3e3"], ["Pink", "f4b6cf"], ["Mint", "b9e4d0"], ["Cream", "fff4e0"],
@@ -143,12 +156,14 @@ func paint_name() -> String:
 
 
 static func is_tool(id: String) -> bool:
-	return id == PAINT or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
+	return id in [PAINT, COPY, PASTE] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
 
 
 func name_of(id: String) -> String:
 	if id == PAINT:
 		return "Paint Brush"
+	if id in [COPY, PASTE]:
+		return "Copying Glass"
 	if is_decor(id):
 		return Decor.ITEMS[id].name
 	return Structures.PIECES[id].name if is_piece(id) else Factory.MACHINES[id].name
@@ -156,8 +171,10 @@ func name_of(id: String) -> String:
 
 func cost_of(id: String) -> Dictionary:
 	# Build/customization is free; only factory/craft machines require resources.
-	if is_piece(id) or is_decor(id) or id == PAINT:
+	if is_piece(id) or is_decor(id) or id in [PAINT, COPY]:
 		return {}
+	if id == PASTE:
+		return blueprint.cost()
 	return Factory.MACHINES[id].cost
 
 
@@ -168,6 +185,11 @@ func requires_cost(id: String) -> bool:
 func set_tool(t: String) -> void:
 	tool = t
 	_drag_from = ""
+	_copy_from = Vector2i.MAX
+	_arc_from = {}
+	_drop_band()
+	if _frame:
+		_frame.visible = false
 	_remake_ghost()
 	tool_changed.emit(t)
 
@@ -176,9 +198,11 @@ func _remake_ghost() -> void:
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
-	if tool == "" or tool == PAINT:
+	if tool in ["", PAINT, COPY]:
 		return
-	if is_decor(tool):
+	if tool == PASTE:
+		_ghost = blueprint.ghost()
+	elif is_decor(tool):
 		_ghost = DecorView.build_item(tool)
 	else:
 		_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(tool)
@@ -197,7 +221,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
 			set_tool(hotbar[i])
 	if event.is_action_pressed("tool_none"):
-		set_tool("")
+		if not _arc_from.is_empty():   # let go of the ribbon's first end before the tool itself
+			set_tool(tool)
+		else:
+			set_tool("")
+	elif event.is_action_pressed("copy_tool"):
+		set_tool("" if tool == COPY else COPY)
+	elif event.is_action_pressed("undo"):
+		say(edits.undo())
+	elif event.is_action_pressed("redo"):
+		say(edits.redo())
+	elif event.is_action_pressed("rotate_build") and tool == PASTE:
+		_turn = (_turn + 1) % 4
+	elif event.is_action_pressed("cycle_material") and tool == "ribbon_arc":
+		_arch = (_arch + 1) % ARCHES.size()
+		say("The ribbon goes %s" % ["straight across", "over a fence", "over a machine", "over a house"][_arch])
+	elif event.is_action_released("place") and _copy_from != Vector2i.MAX:
+		_take_copy()
 	elif event.is_action_pressed("rotate_build") and is_decor(tool):
 		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 90.0), TAU)
 	elif event.is_action_pressed("rotate_build"):
@@ -218,13 +258,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim else _drag_from))
 		_drag_from = ""
 	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and has_aim:
-		if tool == PAINT and (event.is_action_pressed("place") or event.is_action_pressed("remove")):
+		if tool == COPY and event.is_action_pressed("place"):
+			_copy_from = Blueprint.tile_of(aim_point)
+		elif tool == PASTE and event.is_action_pressed("place"):
+			_paste()
+		elif tool == PAINT and (event.is_action_pressed("place") or event.is_action_pressed("remove")):
 			_paint_aimed("" if event.is_action_pressed("remove") else paint_value())
 		elif event.is_action_pressed("place") and is_decor(tool):
 			_place_decor()
 		elif event.is_action_pressed("place") and tool != "":
 			if is_piece(tool):
 				_drag_from = aimed_slot
+			elif tool == "ribbon_arc":
+				_place_arc_end()
 			else:
 				_try_build_machine()
 		elif event.is_action_pressed("remove"):
@@ -252,18 +298,19 @@ static func is_flat(p: Vector3) -> bool:
 
 ## What a machine in `cell` would stand on: a foundation, floor or flat roof near the aimed
 ## height, else flat ground. {"h", "ground"}, or {} when there's nothing to stand on.
-func _support(cell: Vector2i) -> Dictionary:
+func _support(cell: Vector2i, near := NAN) -> Dictionary:
+	var y := aim_point.y if is_nan(near) else near
 	var c := Factory.cell_to_world(cell)
 	var tx := floori(c.x / Structures.TILE)
 	var tz := floori(c.z / Structures.TILE)
-	var level := roundi(aim_point.y / Structures.STOREY)
+	var level := roundi(y / Structures.STOREY)
 	for l in [level, level - 1, level + 1]:
 		var piece: Dictionary = Structures.pieces.get("tile|%d|%d|%d" % [tx, l, tz], {})
 		var top: float = float(l) * Structures.STOREY + float(DECK_TOP.get(piece.get("type", ""), NAN))
-		if not is_nan(top) and absf(top - aim_point.y) < 0.8:
+		if not is_nan(top) and absf(top - y) < 0.8:
 			return {"h": top, "ground": false}
 	var sky := SkyIslands.top(c.x, c.z)
-	if not is_nan(sky) and absf(sky - aim_point.y) < 3.0:
+	if not is_nan(sky) and absf(sky - y) < 3.0:
 		return {"h": sky, "ground": true}
 	if is_flat(c) or Factory.source_nodes.has(cell):
 		return {"h": Island.height(c.x, c.z), "ground": true}
@@ -279,12 +326,139 @@ func _try_build_machine() -> void:
 		return
 	if _say_missing(cost_of(tool)):
 		return
-	if Factory.build(tool, aimed_cell, dir, support.h, support.ground):
+	if edits.change([["machine", aimed_cell]], func(): Factory.build(tool, aimed_cell, dir, support.h, support.ground)):
 		cast.emit(aim_point, false)
+
+
+# ---- Soaring Ribbons: one end, then the other ----
+
+func _arc_end() -> Dictionary:
+	var support := _support(aimed_cell)
+	return {} if support.is_empty() else {"cell": aimed_cell, "dir": dir, "h": support.h, "ground": support.ground}
+
+
+func _place_arc_end() -> void:
+	var end := _arc_end()
+	if end.is_empty() or _placement_problem() != "":
+		return
+	if _arc_from.is_empty():
+		_arc_from = end
+		return
+	var from := _arc_from
+	if edits.change([["machine", from.cell], ["machine", end.cell]], func():
+			if Factory.place_arc(from, end, ARCHES[_arch]):
+				Factory.pay(Factory.MACHINES.ribbon_arc.cost)):
+		cast.emit(aim_point, false)
+	_arc_from = {}
+	_drop_band()
+
+
+func _drop_band() -> void:
+	if _band:
+		_band.queue_free()
+		_band = null
+	_band_of = []
+
+
+## Shows the way the ribbon would go from its first end to the crosshair.
+func _show_band() -> void:
+	var end := _arc_end()
+	if end.is_empty() or end.cell == _arc_from.cell:
+		_drop_band()
+		return
+	var now := [_arc_from.cell, end.cell, dir, end.h, _arch]
+	if now != _band_of:
+		_drop_band()
+		_band_of = now
+		_band = FactoryView.arc_band(Factory.arc_points(_arc_from.cell, _arc_from.dir, _arc_from.h, end.cell, end.dir, end.h, ARCHES[_arch]))
+		add_child(_band)
+	for mi: MeshInstance3D in _band.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = _ghost_ok if _placement_problem() == "" else _ghost_bad
+
+
+# ---- Copying ----
+
+func _take_copy() -> void:
+	var copy := Blueprint.copied(_copy_from, Blueprint.tile_of(aim_point) if has_aim else _copy_from)
+	_copy_from = Vector2i.MAX
+	_frame.visible = false
+	if copy.size() == 0:
+		say("There's nothing of yours there to copy")
+		return
+	blueprint = copy
+	_turn = 0
+	set_tool(PASTE)
+	say("Copied %d things. Put them down where you like" % copy.size())
+
+
+func _paste_up() -> int:
+	return roundi(aim_point.y / Structures.STOREY) - blueprint.level
+
+
+func _paste() -> void:
+	if _say_missing(blueprint.cost()):
+		return
+	var to := Blueprint.tile_of(aim_point)
+	var plan := blueprint.laid(to, _turn, _paste_up())
+	var changed := []
+	var links := []
+	var left := 0
+	for p: Array in plan.pieces:
+		if Structures.can_place(p[1].type, p[0]) and (not needs_flat(p[1].type) or is_flat(Structures.piece_transform(p[0], 0).origin)):
+			Structures.restore(p[0], p[1])
+			changed.append(["piece", p[0], {}, Edits.state_of("piece", p[0])])
+		else:
+			left += 1
+	for m: Array in plan.machines:
+		if m[1].type == "ribbon_arc_end":
+			continue
+		var here := _support(m[0], m[1].h)
+		if here.is_empty() or absf(here.h - m[1].h) > 1.0:
+			left += 1
+			continue
+		m[1].h = here.h
+		if m[1].has("to"):
+			var there := _support(Vector2i(m[1].to[0], m[1].to[1]), m[1].to_h)
+			m[1].to_h = there.get("h", m[1].to_h)
+		if Edits.put_machine(m[0], m[1]):
+			links.append(m)
+			for cell: Vector2i in Factory.cells_of(m[0]):
+				changed.append(["machine", cell, {}, {}])
+		else:
+			left += 1
+	for m: Array in links:
+		Edits.set_link(m[0], m[1])
+	for e: Array in changed:
+		if e[0] == "machine":
+			e[3] = Edits.state_of("machine", e[1])
+	var ids := {}
+	for d: Array in plan.decor:
+		ids[d[0]] = Decor.place(d[1].type, d[1].pos, d[1].yaw, ids.get(d[1].parent, -1), d[1].paint)
+		changed.append(["decor", ids[d[0]], {}, Edits.state_of("decor", ids[d[0]])])
+	if edits.note(changed):
+		cast.emit(aim_point, false)
+	say("Put down %d things%s" % [blueprint.size() - left, "  ·  %d had no room" % left if left > 0 else ""])
+
+
+## The rectangle of tiles a copy will take in, drawn on the ground.
+func _show_frame() -> void:
+	if _frame == null:
+		_frame = Palette.box(Vector3.ONE, Color.WHITE)
+		_frame.material_override = _ghost_ok
+		_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_frame)
+	_frame.visible = has_aim
+	var a := Blueprint.tile_of(aim_point)
+	var b := a if _copy_from == Vector2i.MAX else _copy_from
+	var lo := Vector2(mini(a.x, b.x), mini(a.y, b.y)) * Structures.TILE
+	var hi := Vector2(maxi(a.x, b.x) + 1, maxi(a.y, b.y) + 1) * Structures.TILE
+	_frame.position = Vector3((lo.x + hi.x) / 2.0, aim_point.y + 0.15, (lo.y + hi.y) / 2.0)
+	_frame.scale = Vector3(hi.x - lo.x, 0.3, hi.y - lo.y)
 
 
 func _build_pieces(keys: Array[String]) -> void:
 	var built := 0
+	var placed := []
 	for key in keys:
 		if not Structures.can_place(tool, key):
 			continue
@@ -294,6 +468,8 @@ func _build_pieces(keys: Array[String]) -> void:
 		# Build/customization is free by design.
 		if Structures.place(tool, material, key, dir):
 			built += 1
+			placed.append(["piece", key, {}, Edits.state_of("piece", key)])
+	edits.note(placed)
 	if built > 0:
 		cast.emit(aim_point, false)
 	if built > 1:
@@ -315,7 +491,8 @@ func _say_missing(cost: Dictionary) -> bool:
 func _place_decor() -> void:
 	if _decor.is_empty() or _decor.problem != "":
 		return
-	Decor.place(tool, _decor.pos, _decor.yaw, _decor.parent, _carry_paint)
+	var id := Decor.place(tool, _decor.pos, _decor.yaw, _decor.parent, _carry_paint)
+	edits.note([["decor", id, {}, Edits.state_of("decor", id)]])
 	_carry_paint = ""
 	cast.emit(aim_point, false)
 
@@ -361,11 +538,13 @@ func _decor_spot(hit: Dictionary) -> Dictionary:
 func _paint_aimed(color: String) -> void:
 	var done := false
 	if aimed_object.begins_with("decor|"):
-		done = Decor.paint(aimed_object.trim_prefix("decor|").to_int(), color)
+		var id := aimed_object.trim_prefix("decor|").to_int()
+		done = edits.change([["decor", id]], func(): Decor.paint(id, color))
 	elif aimed_object.begins_with("piece|"):
-		done = Structures.paint(aimed_object.trim_prefix("piece|"), color, aimed_back, paint_low)
+		var key := aimed_object.trim_prefix("piece|")
+		done = edits.change([["piece", key]], func(): Structures.paint(key, color, aimed_back, paint_low))
 	elif Factory.machines.has(aimed_cell):
-		done = Factory.paint(aimed_cell, color)
+		done = edits.change([["machine", aimed_cell]], func(): Factory.paint(aimed_cell, color))
 	if done:
 		cast.emit(aim_point, false)
 		if color != "":
@@ -377,16 +556,21 @@ func _paint_aimed(color: String) -> void:
 func _dismantle_aimed() -> void:
 	var done: bool
 	if aimed_object.begins_with("decor|"):
-		done = Decor.remove(aimed_object.trim_prefix("decor|").to_int())
+		var id := aimed_object.trim_prefix("decor|").to_int()
+		var with := [["decor", id]]
+		for k in with:   # and everything stacked on it
+			for child in Decor.children_of(k[1]):
+				with.append(["decor", child])
+		done = edits.change(with, func(): Decor.remove(id))
 	elif aimed_object.begins_with("piece|"):
 		# Build pieces are free; no refund.
 		var key := aimed_object.trim_prefix("piece|")
 		if _carries_machine(key):
 			say("Move the machines off it first")
 			return
-		done = Structures.remove(key)
+		done = edits.change([["piece", key]], func(): Structures.remove(key))
 	else:
-		done = Factory.dismantle(aimed_cell)
+		done = edits.change(Factory.cells_of(aimed_cell).map(func(c: Vector2i): return ["machine", c]), func(): Factory.dismantle(aimed_cell))
 	if done:
 		cast.emit(aim_point, false)
 
@@ -562,16 +746,34 @@ func _process(delta: float) -> void:
 		var n: Vector3 = _decor.normal
 		_grid.basis = Basis(Vector3.UP, _decor.yaw) * Basis(Vector3.RIGHT, PI / 2) if Decor.ITEMS[tool].mount == "wall" else Basis.IDENTITY
 		_grid.position = _decor.pos + n * 0.012
+	if tool == COPY:
+		_show_frame()
+		hint = "LMB  Hold and drag over what to copy   ·   Q  Put it away"
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim
+	if tool == PASTE and has_aim:
+		var to := Blueprint.tile_of(aim_point)
+		_ghost.position = Vector3((to.x + 0.5) * Structures.TILE, (_paste_up() + blueprint.level) * Structures.STOREY + 0.02, (to.y + 0.5) * Structures.TILE)
+		_ghost.rotation.y = -_turn * PI / 2.0
+		var short := not Factory.missing(blueprint.cost()).is_empty()
+		for mi: MeshInstance3D in _ghost.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = _ghost_bad if short else _ghost_ok
+		hint = "LMB  Put the copy down   ·   R  Turn it   ·   X  Copy something else   ·   Q  Put it away"
+		return
 	if not has_aim:
 		hint = ""
 		return
 	var problem := _placement_problem()
-	hint = "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else ""] if problem == "" else problem
+	if tool == "ribbon_arc":
+		if not _arc_from.is_empty():
+			_show_band()
+		if problem == "":
+			hint = "LMB  Choose where it %s   ·   R  Turn   ·   T  Height" % ("starts" if _arc_from.is_empty() else "ends")
+			problem = " "
+	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else ""] if problem == "" else problem
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = _ghost_ok if problem == "" else _ghost_bad
+		(mi as MeshInstance3D).material_override = _ghost_ok if problem in ["", " "] else _ghost_bad
 
 
 ## Terrain3D's heightmap collision misses some rays, so fall back to marching the ray over the
@@ -613,6 +815,13 @@ func _placement_problem() -> String:
 		return "Resource patches are for gatherers"
 	if not flat:
 		return "Needs flat ground or a foundation"
+	if tool == "ribbon_arc" and not _arc_from.is_empty():
+		var end := _arc_end()
+		var long := ArcPath.length(Factory.arc_points(_arc_from.cell, _arc_from.dir, _arc_from.h, end.cell, end.dir, end.h, ARCHES[_arch])) if end.cell != _arc_from.cell else 0.0
+		if long < ArcPath.SHORTEST:
+			return "Too close to where it starts"
+		if long > ArcPath.LONGEST:
+			return "Too far: a Soaring Ribbon reaches %d m" % int(ArcPath.LONGEST)
 	var missing := Factory.missing(cost_of(tool))
 	if not missing.is_empty():
 		var parts := []

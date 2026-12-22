@@ -118,6 +118,12 @@ func place(type: String, material: String, key: String, dir: int) -> bool:
 	return true
 
 
+## Puts a piece back exactly as it was.
+func restore(key: String, piece: Dictionary) -> void:
+	pieces[key] = piece.duplicate()
+	piece_added.emit(key)
+
+
 func remove(key: String) -> bool:
 	if not pieces.erase(key):
 		return false

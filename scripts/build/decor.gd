@@ -83,6 +83,13 @@ func remove(id: int) -> bool:
 	return true
 
 
+## Puts an item back exactly as it was, under its old id.
+func restore(id: int, item: Dictionary) -> void:
+	items[id] = item.duplicate()
+	_next_id = maxi(_next_id, id + 1)
+	item_added.emit(id)
+
+
 func children_of(id: int) -> Array[int]:
 	var out: Array[int] = []
 	for other in items:

@@ -35,6 +35,7 @@ static var _badge_mesh: QuadMesh
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _labels: Dictionary = {}         # Vector2i -> its status badge
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
+var _arcs: Dictionary = {}           # Soaring Ribbon cell -> its Curve3D
 var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
 
 
@@ -66,6 +67,12 @@ static func build_machine_mesh(type: String) -> Node3D:
 				if src:
 					mi.set_surface_override_material(i, _machine_material(type, mi.name, src))
 		return root
+	if type in ["ribbon_arc", "ribbon_arc_end"]:
+		var post := _variant_of("ribbon", "ribbon_arc")
+		for s: float in [-0.62, 0.62]:
+			post.add_child(_cyl(0.05, 0.08, 0.95, Color("8a5a3c"), Vector3(s, 0.47, 0)))
+			post.add_child(_sphere(0.10, Color("c9a8ff"), Vector3(s, 1.02, 0), true))
+		return post
 	if type in ["ribbon_mk2", "ribbon_mk3", "ribbon_mk4", "ribbon_mk5", "ribbon_mk6"]:
 		return _variant_of("ribbon", type)
 	if type in ["gatherer_mk2", "gatherer_mk3"]:
@@ -547,6 +554,8 @@ func _on_added(cell: Vector2i) -> void:
 		badge.position.y = float(def.get("label_y", height + 0.3)) + 0.2
 		node.add_child(badge)
 		_labels[cell] = badge
+	if m.has("to"):
+		_arcs[cell] = _hang_arc(node, cell, m)
 	add_child(node)
 	_machine_nodes[cell] = node
 	if m.get("paint", "") != "":
@@ -669,7 +678,70 @@ func _show_badges(t: float) -> void:
 		badge.set_instance_shader_parameter("tint", state[2].lerp(Color("ffe3a0"), 0.5 + 0.5 * sin(t * 4.0)) if state[2] == BLOCKED else state[2])
 
 
+## The band of a Soaring Ribbon, with the crystals that hold it up; the ray can find it all along.
+func _hang_arc(node: Node3D, cell: Vector2i, m: Dictionary) -> Curve3D:
+	var path := Factory.arc_points(cell, m.dir, m.h, Vector2i(m.to[0], m.to[1]), m.to_dir, m.to_h, m.arch)
+	var band := arc_band(path)
+	band.name = "Band"
+	band.top_level = true
+	node.add_child(band)
+	var body := StaticBody3D.new()
+	body.set_meta("cell", cell)
+	body.collision_layer = 2
+	body.top_level = true
+	node.add_child(body)
+	for i in range(1, path.size() - 2, 2):
+		var a := path[i]
+		var b := path[mini(i + 2, path.size() - 1)]
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		shape.shape.size = Vector3(1.0, 0.3, a.distance_to(b))
+		shape.transform = Transform3D(Basis.looking_at(b - a), (a + b) / 2.0)
+		body.add_child(shape)
+	var curve := Curve3D.new()
+	for p in path:
+		curve.add_point(p)
+	return curve
+
+
+## A ribbon along `path`: the band, its two trims, and a glowing crystal under it every few metres.
+static func arc_band(path: PackedVector3Array) -> Node3D:
+	var root := Node3D.new()
+	for part: Array in [[-0.40, 0.40, 0.035, Color("b6a4d4").lerp(Color("d9c6ff"), 0.5)], [-0.47, -0.38, 0.075, Color("bf759c")], [0.38, 0.47, 0.075, Color("bf759c")]]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in path.size():
+			var ahead := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+			var side := ahead.cross(Vector3.UP).normalized()
+			var up := side.cross(ahead)
+			for corner: Array in [[part[0], part[2]], [part[1], part[2]], [part[1], -0.035], [part[0], -0.035]]:
+				st.set_normal((up if corner[1] > 0.0 else -up))
+				st.add_vertex(path[i] + side * corner[0] + up * corner[1])
+		for i in path.size() - 1:
+			for k in 4:
+				var a := i * 4 + k
+				var b := i * 4 + (k + 1) % 4
+				for v: int in [a, a + 4, b, b, a + 4, b + 4]:
+					st.add_index(v)
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = Palette.toon(part[3]).duplicate()
+		mi.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+		root.add_child(mi)
+	var gone := 0.0
+	for i in range(1, path.size() - 1):
+		gone += path[i].distance_to(path[i - 1])
+		if gone > 3.4:
+			gone = 0.0
+			for s: float in [-1.0, 1.0]:
+				var gem := _cyl(0.0, 0.10, 0.17, Color("7ccebf"), path[i] + Vector3(0, -0.28 + s * 0.085, 0), true)
+				gem.rotation.x = 0.0 if s > 0.0 else PI
+				root.add_child(gem)
+	return root
+
+
 func _on_removed(cell: Vector2i) -> void:
+	_arcs.erase(cell)
 	_labels.erase(cell)
 	if _machine_nodes.has(cell):
 		_machine_nodes[cell].queue_free()
@@ -743,6 +815,14 @@ func _process(delta: float) -> void:
 		if not per_type.has(m.item):
 			per_type[m.item] = []
 		per_type[m.item].append(Transform3D(Basis(Vector3.UP, dir_to_yaw(m.dir)), p))
+	for cell in _arcs:
+		var curve: Curve3D = _arcs[cell]
+		for load: Array in Factory.machines.get(cell, {}).get("load", []):
+			var at := curve.sample_baked(load[1])
+			var on := curve.sample_baked(float(load[1]) + 0.3)
+			if not per_type.has(load[0]):
+				per_type[load[0]] = []
+			per_type[load[0]].append(Transform3D(Basis(Vector3.UP, atan2(at.x - on.x, at.z - on.z) if on.distance_to(at) > 0.01 else 0.0), at + Vector3(0, 0.12, 0)))
 	for id in _item_mm:
 		var mm: MultiMesh = _item_mm[id].multimesh
 		var list: Array = per_type.get(id, [])

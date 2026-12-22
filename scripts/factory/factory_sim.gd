@@ -161,6 +161,8 @@ const MACHINES := {
 	"ribbon_mk4": {"name": "Zephyr Ribbon Mk4", "category": "logistics", "cost": {"moon_glass": 2, "plank": 2, "moon_dew": 1}, "speed": 5.5, "color": Color("d5fff0"), "collider": 0.5},
 	"ribbon_mk5": {"name": "Gale Ribbon Mk5", "category": "logistics", "cost": {"moon_glass": 2, "cloud_cloth": 1, "starmetal_ingot": 1}, "speed": 7.0, "color": Color("e6e0ff"), "collider": 0.5},
 	"ribbon_mk6": {"name": "Tempest Ribbon Mk6", "category": "logistics", "cost": {"aether_dust": 1, "plank": 2, "moon_glass": 2}, "speed": 9.0, "color": Color("ffe8f4"), "collider": 0.5},
+	"ribbon_arc": {"name": "Soaring Ribbon", "category": "logistics", "cost": {"moonpetal": 8, "wood": 4}, "span": 3.0, "color": Color("d9c6ff"), "collider": 0.5},
+	"ribbon_arc_end": {"name": "Soaring Ribbon", "category": "none", "cost": {}, "speed": 1.5, "color": Color("d9c6ff"), "collider": 0.5},
 	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
 	"ribbon_sorter": {"name": "Smart Splitter", "category": "logistics", "cost": {"moonpetal": 6, "wood": 4, "quartz": 2}, "speed": 1.5, "sorts": true, "color": Color("c9b6ff"), "collider": 0.55, "label_y": 1.1},
 	"waystone": {"name": "Waystone", "category": "logistics", "cost": {"stone": 12, "aether_mote": 2}, "teleport": true, "color": Color("9fe7ff"), "collider": 2.6, "label_y": 3.0},
@@ -201,6 +203,7 @@ const FILTER_OVERFLOW := "overflow"
 const UNLOAD_TIME := 0.5
 ## Broom couriers: items per flight, flying speed (m/s) and the shortest flight (s).
 const BROOM_LOAD := 20
+const ARC_GAP := 0.85   # metres between things on a Soaring Ribbon
 const BROOM_SPEED := 14.0
 const BROOM_MIN_TIME := 3.0
 
@@ -212,6 +215,7 @@ var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal 
 var totals: Dictionary = {}     # item id -> count in the witch's bag (hand-gathered, taken from chests)
 ## Creative (the default): building is free and dismantling refunds nothing.
 var creative := true
+var _arc: Dictionary = {}         # the far end of the Soaring Ribbon being placed
 var _automatic: Dictionary = {}   # machine type -> the recipes it may pick by itself
 var _machine_recipes: Dictionary = {}  # machine type -> Array[String] of recipe ids
 
@@ -291,6 +295,8 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		"route": 0,                    # splitter's next forward/left/right branch
 		"side": {},                    # by-products waiting to leave through the left side
 	}
+	if MACHINES[type].has("span"):
+		machines[cell].merge(_arc)
 	if MACHINES[type].has("sorts"):
 		machines[cell]["filters"] = [FILTER_ANY, FILTER_ANY, FILTER_ANY]
 	if MACHINES[type].has("capacity"):
@@ -304,6 +310,35 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		machines[cell]["out_filter"] = FILTER_NONE
 	machine_added.emit(cell)
 	return true
+
+
+## A Soaring Ribbon from one cell to another: {"cell", "dir", "h", "ground"} for each end, and how high
+## it arches. It fills both cells and carries what comes in at the first out of the second.
+func place_arc(from: Dictionary, to: Dictionary, arch: float) -> bool:
+	if from.cell == to.cell or not can_place("ribbon_arc", from.cell, from.ground) or not can_place("ribbon_arc_end", to.cell, to.ground):
+		return false
+	var long := ArcPath.length(arc_points(from.cell, from.dir, from.h, to.cell, to.dir, to.h, arch))
+	if long > ArcPath.LONGEST or long < ArcPath.SHORTEST:
+		return false
+	place("ribbon_arc_end", to.cell, to.dir, to.h, to.ground)
+	machines[to.cell]["from"] = [from.cell.x, from.cell.y]
+	_arc = {"to": [to.cell.x, to.cell.y], "to_dir": to.dir % 4, "to_h": to.h, "arch": arch, "length": long, "load": []}
+	place("ribbon_arc", from.cell, from.dir, from.h, from.ground)
+	return true
+
+
+static func arc_points(a: Vector2i, a_dir: int, a_h: float, b: Vector2i, b_dir: int, b_h: float, arch: float) -> PackedVector3Array:
+	return ArcPath.points(Vector3((a.x + 0.5) * CELL, a_h, (a.y + 0.5) * CELL), DIRS[a_dir % 4], Vector3((b.x + 0.5) * CELL, b_h, (b.y + 0.5) * CELL), DIRS[b_dir % 4], arch)
+
+
+## The cells a machine fills: both ends of a Soaring Ribbon, else just its own.
+func cells_of(cell: Vector2i) -> Array:
+	var m: Dictionary = machines.get(cell, {})
+	if m.has("to"):
+		return [cell, Vector2i(m.to[0], m.to[1])]
+	if m.has("from"):
+		return [Vector2i(m.from[0], m.from[1]), cell]
+	return [cell]
 
 
 ## Sets a Smart Splitter branch (0 forward, 1 left, 2 right) to an item id or a FILTER_*.
@@ -547,12 +582,21 @@ func build(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 func dismantle(cell: Vector2i) -> bool:
 	if not machines.has(cell):
 		return false
+	if machines[cell].has("from") and machines.has(cells_of(cell)[0]):
+		return dismantle(cells_of(cell)[0])   # both ends go together
 	var m: Dictionary = machines[cell]
+	if m.has("to") and machines.has(cells_of(cell)[1]):
+		var end: Vector2i = cells_of(cell)[1]
+		if machines[end].item != "":
+			refund({machines[end].item: 1})
+		remove(end)
 	var back: Dictionary = {} if creative else MACHINES[m.type].cost.duplicate()
 	for id in m.get("contents", {}):
 		back[id] = back.get(id, 0) + int(m.contents[id])
 	for id in m.get("cargo", {}):
 		back[id] = back.get(id, 0) + int(m.cargo[id])
+	for load: Array in m.get("load", []):
+		back[load[0]] = back.get(load[0], 0) + 1
 	for id in m.get("in_items", {}):
 		back[id] = back.get(id, 0) + int(m.in_items[id])
 	var item_held: String = m.get("item", "")
@@ -667,6 +711,17 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 	if MACHINES[m.type].has("sorts"):
 		var filters: Array = m.get("filters", [])
 		m["filters"] = [str(filters[0]), str(filters[1]), str(filters[2])] if filters.size() == 3 else [FILTER_ANY, FILTER_ANY, FILTER_ANY]
+	if m.has("to"):
+		m["to"] = [int(m.to[0]), int(m.to[1])]
+		m["to_dir"] = int(m.to_dir)
+		var load := []
+		for l: Array in m.load:
+			load.append([str(l[0]), float(l[1])])
+		m["load"] = load
+		for key in ["to_h", "arch", "length"]:
+			m[key] = float(m[key])
+	if m.has("from"):
+		m["from"] = [int(m.from[0]), int(m.from[1])]
 	var selection: String = str(m.get("selected_recipe", ""))
 	m["selected_recipe"] = selection if selection in recipes_for(m.type) else ""
 	if not m.has("output"):
@@ -707,6 +762,8 @@ func step(delta: float) -> void:
 					if sent:
 						m.item = ""
 						m.progress = 0.0
+		elif def.has("span"):
+			_carry(m, float(def.span) * delta)
 		elif def.has("gathers"):
 			if m.output == "":
 				m.timer = float(m.timer) + delta
@@ -721,6 +778,19 @@ func step(delta: float) -> void:
 			_unload(cell, m, delta)
 			if def.has("courier"):
 				_fly(cell, m, delta)
+
+
+## Moves what is on a Soaring Ribbon along, one behind the other, and sets the first down at the far end.
+func _carry(m: Dictionary, by: float) -> void:
+	var ahead := INF
+	for load: Array in m.load:
+		load[1] = minf(float(load[1]) + by, minf(ahead - ARC_GAP, float(m.length)))
+		ahead = load[1]
+	if not m.load.is_empty() and m.load[0][1] >= m.length:
+		var end: Dictionary = machines.get(Vector2i(m.to[0], m.to[1]), {})
+		if end.get("type", "") == "ribbon_arc_end" and end.item == "":
+			end.item = m.load.pop_front()[0]
+			end.progress = 0.0
 
 
 func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
@@ -895,6 +965,10 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 		if m.item == "" and from != cell + DIRS[m.dir]:
 			m.item = item
 			m.progress = 0.0
+			return true
+	elif def.has("span"):
+		if from != cell + DIRS[m.dir] and (m.load.is_empty() or float(m.load[-1][1]) >= ARC_GAP):
+			m.load.append([item, 0.0])
 			return true
 	elif def.has("speed"):
 		# Belts (Mk1-Mk6) don't accept items from the cell they feed into (no head-on belts).

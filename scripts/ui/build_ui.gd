@@ -385,7 +385,7 @@ func _fill_menu() -> void:
 			Factory.MACHINES.keys().filter(func(id): return Factory.MACHINES[id].category == category)])
 	groups.append(["structures", "Build  ·  %s" % Structures.MATERIALS[build.material].name, Structures.PIECES.keys()])
 	groups.append(["furniture", "Decor", Decor.ITEMS.keys()])
-	groups.append(["tools", "Paint", [build.PAINT]])
+	groups.append(["tools", "Paint and copy", [build.PAINT, build.COPY]])
 	for group: Array in groups:
 		if not searching and _tab != "all" and _tab != group[0]:
 			continue
@@ -498,6 +498,8 @@ func _show_details(id: String) -> void:
 func _about(id: String) -> String:
 	if id == build.PAINT:
 		return "Colours pieces and machines. RMB clears, T picks the colour."
+	if id == build.COPY:
+		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if build.is_piece(id):
 		return "Snaps to the house grid. Hold to drag a row, T changes its material."
 	if build.is_decor(id):
@@ -510,6 +512,8 @@ func _about(id: String) -> String:
 	if m.has("gathers"):
 		var what: Array = m.gathers
 		return "Gathers %s every %s s. Place it on a patch." % ["whatever the patch grows" if what.is_empty() else ", ".join(what.map(func(i): return Factory.ITEMS[i].name)), m.interval]
+	if m.has("span"):
+		return "Soars from one place to another, over whatever is between. Click where it starts, then where it ends. T sets the height."
 	if m.has("speed"):
 		return "Carries things along, one after another."
 	if m.has("capacity"):

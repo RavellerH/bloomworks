@@ -43,7 +43,8 @@ func _init() -> void:
 	var cargo: Script = load("res://scripts/factory/cargo_mesh.gd")
 	var jobs: Array = []
 	for id in factory.MACHINES:
-		jobs.append([id, func() -> Node3D: return factory_view.build_machine_mesh(id)])
+		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else factory_view.build_machine_mesh(id)])
+	jobs.append(["copy", _glass])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
 	for id in decor.ITEMS:
@@ -96,3 +97,40 @@ func _cargo(cargo: Script, id: String, color: Color) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = cargo.for_item(id, color)
 	return mi
+
+
+## A Soaring Ribbon going up over nothing in particular.
+func _soaring(factory_view: Script) -> Node3D:
+	var all := Node3D.new()
+	all.add_child(factory_view.arc_band(load("res://scripts/factory/arc_path.gd").points(Vector3(-2.6, 0, 1.2), Vector2i(1, 0), Vector3(2.8, 0, -1.4), Vector2i(1, 0), 2.2)))
+	for at: Vector3 in [Vector3(-2.6, 0, 1.2), Vector3(2.8, 0, -1.4)]:
+		var post: Node3D = factory_view.build_machine_mesh("ribbon_arc")
+		post.position = at
+		post.rotation.y = -PI / 2.0
+		all.add_child(post)
+	return all
+
+
+## The Copying Glass: a lens over a little house, and the same house again.
+func _glass() -> Node3D:
+	var palette: Script = load("res://scripts/core/palette.gd")
+	var all := Node3D.new()
+	for x: float in [-0.75, 0.55]:
+		var tint := Color("f4d9b0") if x < 0.0 else Color("b8e6ff")
+		all.add_child(palette.box(Vector3(0.8, 0.6, 0.7), tint, Vector3(x, 0.3, x * 0.4)))
+		var roof: MeshInstance3D = palette.cyl(0.0, 0.68, 0.5, Color("c0654a") if x < 0.0 else Color("7fb6e0"), Vector3(x, 0.85, x * 0.4))
+		(roof.mesh as CylinderMesh).radial_segments = 4
+		roof.rotation.y = PI / 4.0
+		all.add_child(roof)
+	var ring := MeshInstance3D.new()
+	ring.mesh = TorusMesh.new()
+	ring.mesh.inner_radius = 0.62
+	ring.mesh.outer_radius = 0.78
+	ring.material_override = palette.toon(Color("e8bd62"))
+	ring.position = Vector3(-0.2, 1.0, 1.0)
+	ring.rotation = Vector3(1.1, 0, 0.2)
+	all.add_child(ring)
+	var stick: MeshInstance3D = palette.cyl(0.08, 0.10, 0.95, Color("8a5a3c"), Vector3(0.62, 0.55, 1.62))
+	stick.rotation = Vector3(0.75, 0, 0.75)
+	all.add_child(stick)
+	return all
