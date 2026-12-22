@@ -232,7 +232,7 @@ func _swell(p: AudioStreamPlayer, goal: float, delta: float) -> void:
 # ---- Steps ----
 
 func _walk(delta: float) -> void:
-	if player.flying or player.resting != "":
+	if player.flying or player.swimming or player.resting != "":
 		_aloft = false
 		_fell = 0.0
 		return

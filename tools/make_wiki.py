@@ -23,7 +23,7 @@ DATA = HERE / "export" / "wiki_data.json"
 GODOT = os.path.expandvars(r"%LOCALAPPDATA%\Programs\Godot\bin\godot.cmd")
 REPO = "https://github.com/RavellerH/bloomworks"
 SITE = "https://ravellerh.github.io/bloomworks/"
-NOT_OUT_YET = "0.9.1"    # the last release without the Gloomlings
+NOT_OUT_YET = "0.9.1"    # the last release without the Gloomlings and swimming
 esc = html.escape
 
 DATA.parent.mkdir(exist_ok=True)
@@ -250,6 +250,7 @@ class Tongue:
 <ul><li>{t("<b>Tidur:</b> pasang <b>Cozy Bed</b> di rumahmu, atau sewa kamar di", "<b>Sleeping:</b> put down a <b>Cozy Bed</b> at home, or take a room at the")} {self.shop("inn")} {t("seharga 12 koin.", "for 12 coins.")}</li>
 <li>{t(f"<b>Uang:</b> kamu mulai dengan {D['Shops']['START_COINS']} koin. Jual hasil pabrikmu di", f"<b>Money:</b> you begin with {D['Shops']['START_COINS']} coins. Sell what you make at the")} <a href="shops.html">{t("toko-toko", "shops")}</a>.</li>
 <li>{t("<b>Lebih cepat:</b> tiap", "<b>Quicker machines:</b> each")} {self.item("starshard")}{t("di dalam mesin menambah kecepatan 50%, paling banyak tiga.", "in a machine makes it 50% quicker, up to three.")} {self.item("golden_sprout")}{t("menggandakan hasilnya.", "doubles what it makes.")}</li>
+<li>{t("<b>Berenang:</b> masuk saja ke danau, sungai, atau laut. <kbd>Shift</kbd> lebih cepat, <kbd>Space</kbd> melompat ke tepi, <kbd>F</kbd> memanggil sapu.", "<b>Swimming:</b> just walk into a lake, a river or the sea. <kbd>Shift</kbd> goes faster, <kbd>Space</kbd> hops out onto a bank and <kbd>F</kbd> calls your broom.")}{t(" (versi berikutnya)", " (next version)") if SOON else ""}</li>
 <li>{t("<b>Salah pasang?</b> <kbd>Z</kbd> membatalkan, klik kanan membongkar.", "<b>Put it in the wrong place?</b> <kbd>Z</kbd> undoes it, right click takes it down.")}</li></ul>"""
 
 	def all_items(self):

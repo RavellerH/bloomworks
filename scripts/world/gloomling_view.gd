@@ -208,7 +208,7 @@ func _home_spot(id: String) -> Vector3:
 
 
 func _ground(p: Vector3) -> Vector3:
-	return Vector3(p.x, maxf(Island.height(p.x, p.z), SkyIslands.ground(p.x, p.z) if p.y > 40.0 else -INF), p.z)
+	return Vector3(p.x, maxf(maxf(Island.height(p.x, p.z), Island.SEA_LEVEL - 0.16), SkyIslands.ground(p.x, p.z) if p.y > 40.0 else -INF), p.z)
 
 
 # ---- What she can do ----

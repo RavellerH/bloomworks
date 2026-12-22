@@ -18,6 +18,12 @@ const WALK := 5.0
 const SPRINT := 9.0
 const TIPTOE := 2.1
 const JUMP := 5.5
+const SWIM := 3.3
+const SWIM_FAST := 5.2
+const LEAP := 6.4            # out of the water and onto a bank
+const AFLOAT := 1.12         # how deep her feet hang when she treads water, and when she swims along
+const ALONG := 0.98
+const OUT_AT_SEA := 465.0    # from here a current brings her back
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
 const TP_DISTANCE := 7.0
@@ -41,6 +47,7 @@ const WAND_STAYS := 2.2     # seconds the wand stays out after its last use
 var performing := &""
 var first_person := false
 var flying := false
+var swimming := false
 var wardrobe: Wardrobe
 var controls_locked := false
 ## Sitting on a chair or lying in bed ("sit" / "sleep"); she stays put until she moves.
@@ -75,6 +82,8 @@ var _trail: GPUParticles3D
 var _head_surfaces: Array = []  # [mesh, surface, original material override]
 var _rider_pose: SkeletonModifier3D
 var _flight_wind: GPUParticles3D
+var _wake: Wake
+var _stroke := 0.0
 
 
 func _ready() -> void:
@@ -89,6 +98,8 @@ func _ready() -> void:
 	_model = Node3D.new()
 	add_child(_model)
 	_build_body()
+	_wake = Wake.new()
+	add_child(_wake)
 
 	_yaw = Node3D.new()
 	_yaw.position.y = FOOT_CAMERA_HEIGHT
@@ -292,6 +303,8 @@ func set_flying(on: bool) -> void:
 ## Settle onto furniture at `at` (its floor point) facing `yaw`, hips at `hips` (world).
 func rest(kind: String, at: Vector3, yaw: float, hips: Vector3) -> void:
 	set_flying(false)
+	swimming = false
+	_anim.speed_scale = 1.0
 	resting = kind
 	velocity = Vector3.ZERO
 	global_position = at
@@ -358,6 +371,10 @@ func _update_rider(delta: float) -> void:
 	if not first_person:
 		_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
 	var camera_height := (FLIGHT_CAMERA_HEIGHT if flying else FOOT_CAMERA_HEIGHT) + (0.0 if first_person else TP_LIFT)
+	if swimming:   # above the water, whichever way she looks
+		camera_height = Island.SEA_LEVEL - global_position.y + (0.34 if first_person else 0.95)
+		if not first_person:
+			_pitch.rotation.x = minf(_pitch.rotation.x, lerpf(_pitch.rotation.x, asin(clampf(0.6 / _zoom, 0.0, 1.0)), 1.0 - exp(-10.0 * delta)))
 	_yaw.position.y = lerpf(_yaw.position.y, camera_height, 1.0 - exp(-9.0 * delta))
 
 
@@ -374,7 +391,10 @@ func cast(point: Vector3, how: String, glow := Color.TRANSPARENT) -> void:
 
 ## The wand comes to hand for a spell or a building tool, and goes when neither has been wanted a while.
 func _hold_wand(delta: float) -> void:
-	_wand_for = WAND_STAYS if (armed or (_spell.busy() and not _spell.bare())) and resting == "" else _wand_for - delta
+	if swimming and not _spell.busy():
+		_wand_for = 0.0
+	else:
+		_wand_for = WAND_STAYS if (armed or (_spell.busy() and not _spell.bare())) and resting == "" else _wand_for - delta
 	var out := _wand_for > 0.0 and not (_spell.busy() and _spell.bare())
 	_spell.wand_out = out
 	_spell.close_up = first_person
@@ -427,8 +447,14 @@ func _physics_process(delta: float) -> void:
 			vy = -BROOM_LIFT
 		velocity = velocity.lerp(Vector3(dir.x * speed, vy, dir.z * speed), 1.0 - exp(-4.0 * delta))
 		move_and_slide()
-		if is_on_floor() and Input.is_action_pressed("fly_down"):
+		var skim := Island.SEA_LEVEL + 0.25
+		if global_position.y < skim:
+			global_position.y = skim
+			velocity.y = maxf(velocity.y, 0.0)
+		if (is_on_floor() or global_position.y <= skim) and Input.is_action_pressed("fly_down"):
 			set_flying(false)  # touch down
+	elif swimming:
+		_swim(dir, delta)
 	else:
 		if not is_on_floor():
 			velocity.y -= GRAVITY * delta
@@ -439,6 +465,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = lerpf(velocity.z, dir.z * speed, 10.0 * delta)
 		move_and_slide()
 
+	_mind_water(delta)
+
 	_body.rotation.y = lerp_angle(_body.rotation.y, PI + (SIDE_SADDLE if flying else 0.0), 8.0 * delta)
 
 	# Face where we walk (third person) or where we look (first person).
@@ -448,7 +476,7 @@ func _physics_process(delta: float) -> void:
 		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-velocity.x, -velocity.z), 1.0 - exp(-9.0 * delta))
 	elif not flying and dir.length() > 0.1:
 		var target := atan2(-dir.x, -dir.z)
-		_model.rotation.y = lerp_angle(_model.rotation.y, target, 12.0 * delta)
+		_model.rotation.y = lerp_angle(_model.rotation.y, target, (4.5 if swimming else 12.0) * delta)
 
 	_cast_left = maxf(_cast_left - delta, 0.0)
 	if _cast_left > 0.0 and not flying and not first_person and dir.length() < 0.1:
@@ -458,6 +486,8 @@ func _physics_process(delta: float) -> void:
 	var ground_speed := Vector2(velocity.x, velocity.z).length()
 	if flying:
 		clip = &"ual/Sitting_Idle"
+	elif swimming:
+		clip = &"ual/Swim_Fwd" if ground_speed > 0.9 else &"ual/Swim_Idle"
 	elif not is_on_floor():
 		clip = &"ual/Jump"
 	elif ground_speed > (WALK + SPRINT) * 0.5:
@@ -467,7 +497,8 @@ func _physics_process(delta: float) -> void:
 	elif ground_speed > 0.5:
 		clip = &"ual/Crouch_Fwd" if Input.is_action_pressed("fly_down") else &"ual/Walk"
 	if _anim.current_animation != clip:
-		_anim.play(clip, BLEND)
+		_anim.play(clip, 0.45 if swimming else BLEND)
+	_anim.speed_scale = clampf(ground_speed / SWIM, 0.7, 1.35) if clip == &"ual/Swim_Fwd" else 1.0
 	var tilt := clampf(velocity.y / BROOM_LIFT, -1.0, 1.0) * 0.16 if flying else 0.0
 	var bank := -input.x * 0.21 if flying else 0.0
 	_model.rotation.x = lerpf(_model.rotation.x, tilt, 1.0 - exp(-8.0 * delta))
@@ -481,3 +512,47 @@ func _physics_process(delta: float) -> void:
 	if global_position.y < -30.0:
 		global_position = Vector3(0, 5, 0)
 		velocity = Vector3.ZERO
+
+
+## Afloat: she bobs at the surface, glides on a little when she stops, and Space takes her out.
+func _swim(dir: Vector3, delta: float) -> void:
+	var speed := SWIM_FAST if Input.is_action_pressed("sprint") else SWIM
+	var going := dir * speed
+	var out := Vector2(global_position.x, global_position.z)
+	if out.length() > OUT_AT_SEA:
+		var home := -out.normalized() * (out.length() - OUT_AT_SEA) * 0.6
+		going += Vector3(home.x, 0, home.y)
+	var pace := Vector2(velocity.x, velocity.z).length()
+	velocity.x = lerpf(velocity.x, going.x, 1.0 - exp(-2.8 * delta))
+	velocity.z = lerpf(velocity.z, going.z, 1.0 - exp(-2.8 * delta))
+	var depth := lerpf(AFLOAT, ALONG, smoothstep(0.4, 2.0, pace)) + 0.035 * sin(Time.get_ticks_msec() * 0.0021)
+	velocity.y = lerpf(velocity.y, (Island.SEA_LEVEL - depth - global_position.y) * 5.0, 1.0 - exp(-7.0 * delta))
+	if not controls_locked and Input.is_action_just_pressed("jump"):
+		velocity.y = LEAP
+		velocity += dir * 1.5
+		swimming = false
+		_wake.splash(global_position, 0.55)
+		Sound.at("splash", global_position, -7.0, 0.1)
+	move_and_slide()
+	_stroke += delta * pace
+	if pace > 0.9 and _stroke > 2.6:
+		_stroke = 0.0
+		_wake.splash(global_position - _model.global_basis.z * 0.9, 0.12)
+		Sound.at("swim_%d" % (randi() % 3), global_position, -9.0 if speed == SWIM else -6.0, 0.08)
+
+
+## Whether the water carries her yet, and what it does as she goes in, through and out of it.
+func _mind_water(delta: float) -> void:
+	var y := global_position.y
+	if flying:
+		swimming = false
+	elif swimming:
+		swimming = not (is_on_floor() and y > Island.SEA_LEVEL - 0.92)
+	elif y < Island.SEA_LEVEL - AFLOAT and velocity.y <= 0.5:
+		swimming = true
+		var hard := clampf(-velocity.y / 9.0, 0.0, 1.0)
+		if hard > 0.2:
+			_wake.splash(global_position, hard)
+			Sound.at("splash", global_position, lerpf(-12.0, -1.0, hard), 0.08)
+	_rider_pose.swimming = swimming
+	_wake.follow(global_position, Vector2(velocity.x, velocity.z).length(), swimming, not flying and is_on_floor() and y < Island.SEA_LEVEL - 0.05, delta)

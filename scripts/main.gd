@@ -1060,6 +1060,10 @@ func _process(delta: float) -> void:
 		if not Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed"):
 			build.say("It's getting late. There's a Cozy Bed under Decor (Tab), or a room at the Crescent Inn")
 			build._message_timer = 8.0
+	if playing and player.swimming and not StoryState.has_flag("knows_swim"):
+		StoryState.set_flag("knows_swim")
+		build.say("The water's lovely. Space hops out onto a bank, F calls your broom")
+		build._message_timer = 7.0
 	if _autosave_on and playing:
 		_autosave_left -= delta
 		if _autosave_left <= 0.0:

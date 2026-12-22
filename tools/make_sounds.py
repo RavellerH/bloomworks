@@ -291,6 +291,18 @@ def train():
 	return ring_mix(sec, parts) + 0.12 * noise(sec, 80, 500, -0.4)
 
 
+def splash():
+	drops = [(rng.uniform(0.12, 0.75), rng.uniform(0.04, 0.14), tone(rng.uniform(450, 1500), 0.08, 0.022, bend=-0.4)) for _ in range(22)]
+	return mix(1.1, (0, 0.8, tone(95, 0.3, 0.07, bend=0.9)), (0.01, 0.55, fade(noise(0.9, 350, 5200, -0.35), 0.012, 0.16)), (0.05, 0.3, fade(noise(0.9, 1500, 8000, -0.2), 0.05, 0.22)), *drops)
+
+
+def swim():
+	v = rng.uniform(0.9, 1.12)
+	push = fade(noise(0.7, 260 * v, 2100 * v, -0.55) * np.sin(np.pi * t_of(0.7) / 0.7) ** 1.6)
+	drops = [(rng.uniform(0.3, 0.75), rng.uniform(0.03, 0.09), tone(rng.uniform(500, 1200), 0.07, 0.02, bend=-0.4)) for _ in range(7)]
+	return mix(0.95, (0, 0.5, push), *drops)
+
+
 def paddle():
 	sec = 4.0
 	parts = [(i * 1.0, 0.4, fade(noise(0.7, 280, 2200, -0.5) * np.sin(np.pi * t_of(0.7) / 0.7) ** 1.5)) for i in range(4)]
@@ -383,6 +395,7 @@ SHORT |= {
 	"pick": (pick, 0.55), "place": (place, 0.7), "remove": (remove, 0.55), "brush": (brush, 0.35), "spell": (spell, 0.5), "bolt": (bolt, 0.45),
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
+	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
 	"squeak": (squeak, 0.45), "groan": (groan, 0.6),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
