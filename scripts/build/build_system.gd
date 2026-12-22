@@ -19,8 +19,8 @@ signal travel_requested(cell: Vector2i)
 ## E on a chair or bed: sit down or sleep.
 signal use_requested(id: int)
 ## The witch casts a spell at `point`: building, dismantling and gathering are crafted by magic;
-## `attack` is a bare-handed cast with no tool out.
-signal cast(point: Vector3, attack: bool)
+## `how` is the gesture for it (SpellPose.GESTURES); a clear glow leaves the colour to the spell.
+signal cast(point: Vector3, how: String, glow: Color)
 signal gathered(id: String)
 
 const REACH := 35.0
@@ -187,6 +187,8 @@ func requires_cost(id: String) -> bool:
 
 func set_tool(t: String) -> void:
 	tool = t
+	if player:
+		player.set("armed", t != "")
 	_drag_from = ""
 	_copy_from = Vector2i.MAX
 	_arc_from = {}
@@ -212,6 +214,10 @@ func _remake_ghost() -> void:
 	add_child(_ghost)
 
 
+func _cast(how: String, glow := Color.TRANSPARENT) -> void:
+	cast.emit(aim_point, how, glow)
+
+
 func say(text: String) -> void:
 	message = text
 	_message_timer = MESSAGE_TIME
@@ -232,8 +238,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_tool("" if tool == COPY else COPY)
 	elif event.is_action_pressed("undo"):
 		say(edits.undo())
+		_cast("trace")
 	elif event.is_action_pressed("redo"):
 		say(edits.redo())
+		_cast("trace")
 	elif event.is_action_pressed("rotate_build") and tool == PASTE:
 		_turn = (_turn + 1) % 4
 	elif event.is_action_pressed("cycle_material") and tool == "ribbon_arc":
@@ -256,7 +264,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_remake_ghost()
 		tool_changed.emit(tool)
 	elif event.is_action_pressed("place") and tool == "" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		cast.emit(aim_point, true)
+		_cast("attack")
 	elif event.is_action_released("place") and _drag_from != "":
 		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim else _drag_from))
 		_drag_from = ""
@@ -332,7 +340,7 @@ func _try_build_machine() -> void:
 	if _say_missing(cost_of(tool)):
 		return
 	if edits.change([["machine", aimed_cell]], func(): Factory.build(tool, aimed_cell, dir, support.h, support.ground)):
-		cast.emit(aim_point, false)
+		_cast("place")
 
 
 # ---- Soaring Ribbons: one end, then the other ----
@@ -353,7 +361,7 @@ func _place_arc_end() -> void:
 	if edits.change([["machine", from.cell], ["machine", end.cell]], func():
 			if Factory.place_arc(from, end, ARCHES[_arch]):
 				Factory.pay(Factory.MACHINES.ribbon_arc.cost)):
-		cast.emit(aim_point, false)
+		_cast("place")
 	_arc_from = {}
 	_drop_band()
 
@@ -421,6 +429,7 @@ func _take_copy() -> void:
 	blueprint = copy
 	_turn = 0
 	set_tool(PASTE)
+	_cast("trace")
 	say("Copied %d things. Put them down where you like" % copy.size())
 
 
@@ -469,7 +478,7 @@ func _paste() -> void:
 		ids[d[0]] = Decor.place(d[1].type, d[1].pos, d[1].yaw, ids.get(d[1].parent, -1), d[1].paint)
 		changed.append(["decor", ids[d[0]], {}, Edits.state_of("decor", ids[d[0]])])
 	if edits.note(changed):
-		cast.emit(aim_point, false)
+		_cast("place")
 	say("Put down %d %s%s" % [blueprint.size() - left, "thing" if blueprint.size() - left == 1 else "things", "  ·  %d had no room" % left if left > 0 else ""])
 
 
@@ -504,7 +513,7 @@ func _build_pieces(keys: Array[String]) -> void:
 			placed.append(["piece", key, {}, Edits.state_of("piece", key)])
 	edits.note(placed)
 	if built > 0:
-		cast.emit(aim_point, false)
+		_cast("place")
 	if built > 1:
 		say("Built %d %s" % [built, name_of(tool)])
 
@@ -527,7 +536,7 @@ func _place_decor() -> void:
 	var id := Decor.place(tool, _decor.pos, _decor.yaw, _decor.parent, _carry_paint)
 	edits.note([["decor", id, {}, Edits.state_of("decor", id)]])
 	_carry_paint = ""
-	cast.emit(aim_point, false)
+	_cast("place")
 
 
 ## Where a furniture item would go for this ray hit: snapped to the fine grid, turned to face out
@@ -579,7 +588,7 @@ func _paint_aimed(color: String) -> void:
 	elif Factory.machines.has(aimed_cell):
 		done = edits.change([["machine", aimed_cell]], func(): Factory.paint(aimed_cell, color))
 	if done:
-		cast.emit(aim_point, false)
+		_cast("paint", Color(color.get_slice(":", 0)) if color != "" else Color("cfeaff"))
 		if color != "":
 			recent_paints.erase(color)
 			recent_paints.push_front(color)
@@ -605,7 +614,7 @@ func _dismantle_aimed() -> void:
 	else:
 		done = edits.change(Factory.cells_of(aimed_cell).map(func(c: Vector2i): return ["machine", c]), func(): Factory.dismantle(aimed_cell))
 	if done:
-		cast.emit(aim_point, false)
+		_cast("remove")
 
 
 func _carries_machine(key: String) -> bool:
@@ -663,7 +672,7 @@ func _interact() -> void:
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Finds.take(id):
 			var item: String = Finds.item_of(id)
 			say("A %s! That makes %d of %d. Press E on a machine to put it in" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item)])
-			cast.emit(aim_point, false)
+			_cast("gather")
 		return
 	if aimed_object.begins_with("shop|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
@@ -688,7 +697,7 @@ func _interact() -> void:
 		decor_yaw = it.yaw
 		_carry_paint = it.paint
 		say("Moving %s: place it anywhere" % name_of(it.type))
-		cast.emit(aim_point, false)
+		_cast("gather")
 		return
 	if aimed_object.begins_with("piece|"):
 		Structures.toggle_door(aimed_object.trim_prefix("piece|"))
@@ -711,7 +720,7 @@ func _interact() -> void:
 				say("You have no potions with you")
 			else:
 				say("You pour in %d %s" % [Factory.give(aimed_cell, potion, 10), Factory.ITEMS[potion].name])
-				cast.emit(aim_point, false)
+				_cast("offer")
 		elif Factory.MACHINES[type].has("capacity") and Input.is_key_pressed(KEY_SHIFT):
 			var n := 0
 			for id in Factory.machines[aimed_cell].contents.keys():
@@ -728,7 +737,7 @@ func _interact() -> void:
 	if id != "":
 		say("+1 %s" % Factory.ITEMS[id].name)
 		gathered.emit(id)
-		cast.emit(aim_point, false)
+		_cast("gather")
 
 
 func _physics_process(_delta: float) -> void:

@@ -33,11 +33,8 @@ const FLIGHT_CAMERA_HEIGHT := 1.17
 const BROOM_SPEED := 14.0
 const BROOM_BOOST := 24.0
 const BROOM_LIFT := 7.0
-const CAST_SPEED := 1.4
-const CAST_RELEASE := 0.15  # seconds into the cast when the spark leaves her hand
-const BOLT_SPEED := 30.0
-const CRAFT_GLOW := Color("7dffb2")
-const ATTACK_GLOW := Color("ff6bd5")
+const WAND := preload("res://assets/characters/wand.glb")
+const WAND_STAYS := 2.2     # seconds the wand stays out after its last use
 
 ## A clip to stand in instead of idling, for scenes; "" for none.
 var performing := &""
@@ -63,7 +60,16 @@ var _hips := -1
 var _anim: AnimationPlayer
 var _hand: Node3D
 var _zoom := TP_DISTANCE
+var armed := false              # a building tool is out, so the wand is too
 var _cast_left := 0.0
+var _cast_how := ""
+var _cast_at := Vector3.ZERO
+var _cast_glow := Color.WHITE
+var _spell: SpellPose
+var _light: SpellLight
+var _wand: Node3D
+var _wand_for := 0.0
+var _trail: GPUParticles3D
 var _head_surfaces: Array = []  # [mesh, surface, original material override]
 var _head_mask: ShaderMaterial
 var _rider_pose: SkeletonModifier3D
@@ -133,6 +139,21 @@ func _build_body() -> void:
 	_hand = BoneAttachment3D.new()
 	_hand.bone_name = "RightHand"
 	_skeleton.add_child(_hand)
+	_spell = SpellPose.new()
+	_skeleton.add_child(_spell)
+	_skeleton.move_child(_hand, -1)
+	_light = SpellLight.new()
+	_light.top_level = true
+	add_child(_light)
+	_wand = Node3D.new()
+	_wand.basis = Basis(Quaternion(Vector3.UP, SpellPose.wand_axis(_skeleton)))
+	_wand.position = SpellPose.finger_axis(_skeleton) * 0.065 + _skeleton.get_bone_global_rest(_skeleton.find_bone("RightHand")).basis.orthonormalized().inverse() * Vector3(0, -0.028, 0)
+	_wand.add_child(WAND.instantiate())
+	_hand.add_child(_wand)
+	_trail = SpellLight.trail()
+	_trail.position.y = 0.27
+	_wand.add_child(_trail)
+	_spell.released.connect(func(): _light.send(_cast_how, _trail if _wand.visible and not _spell.bare() else _hand, _cast_at, _cast_glow))
 
 	_head_mask = ShaderMaterial.new()
 	var hide_shader := Shader.new()
@@ -336,46 +357,26 @@ func _update_rider(delta: float) -> void:
 	_yaw.position.y = lerpf(_yaw.position.y, camera_height, 1.0 - exp(-9.0 * delta))
 
 
-## Spell cast toward `point`: a mint spark for crafting (build, dismantle, gather), a pink bolt
-## for an attack. On the broom she only flicks the spark; on foot she plays the full cast.
-func cast(point: Vector3, attack: bool) -> void:
-	var delay := 0.0
-	if not flying:
-		var to := point - global_position
-		_model.rotation.y = atan2(-to.x, -to.z)
-		_anim.play(&"ual/Spell_Simple_Shoot", 0.1, CAST_SPEED)
-		_cast_left = _anim.get_animation(&"ual/Spell_Simple_Shoot").length / CAST_SPEED
-		delay = CAST_RELEASE
-	_spark(point, ATTACK_GLOW if attack else CRAFT_GLOW, 0.14 if attack else 0.09, delay)
+## Casts toward `point`: `how` is one of SpellPose.GESTURES. She turns to it when she stands still, and
+## reaches round to it when she is on her way somewhere.
+func cast(point: Vector3, how: String, glow := Color.TRANSPARENT) -> void:
+	_cast_how = how
+	_cast_at = point
+	_cast_glow = glow if glow.a > 0.0 else SpellLight.GLOWS[how]
+	_cast_left = SpellPose.length(how)
+	_spell.begin(how, point)
+	_trail.material_override = SpellLight.paint(_cast_glow)
 
 
-func _spark(point: Vector3, glow: Color, radius: float, delay: float) -> void:
-	var spark := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = radius
-	ball.height = radius * 2.0
-	spark.mesh = ball
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = glow
-	spark.material_override = mat
-	var light := OmniLight3D.new()
-	light.light_color = glow
-	light.omni_range = 3.0
-	spark.add_child(light)
-	spark.visible = false
-	get_parent().add_child(spark)
-	var tw := spark.create_tween()
-	tw.tween_interval(delay)
-	tw.tween_callback(func():
-		spark.global_position = _hand.global_position
-		spark.visible = true)
-	tw.tween_property(spark, "global_position", point, maxf(point.distance_to(_hand.global_position) / BOLT_SPEED, 0.05))
-	tw.tween_property(spark, "scale", Vector3.ONE * 4.0, 0.25)
-	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.25)
-	tw.parallel().tween_property(light, "light_energy", 0.0, 0.25)
-	tw.tween_callback(spark.queue_free)
+## The wand comes to hand for a spell or a building tool, and goes when neither has been wanted a while.
+func _hold_wand(delta: float) -> void:
+	_wand_for = WAND_STAYS if (armed or (_spell.busy() and not _spell.bare())) and resting == "" else _wand_for - delta
+	var out := _wand_for > 0.0 and not (_spell.busy() and _spell.bare())
+	_spell.wand_out = out
+	_spell.close_up = first_person
+	_wand.scale = Vector3.ONE * move_toward(_wand.scale.x, 1.0 if out else 0.001, delta * 8.0)
+	_wand.visible = _wand.scale.x > 0.01
+	_trail.emitting = _spell.busy() and _wand.visible
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -401,6 +402,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_hold_wand(delta)
 	var input := Vector2.ZERO if controls_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if resting != "":
 		if _held == null and not controls_locked and (input.length() > 0.1 or Input.is_action_just_pressed("jump")):
@@ -429,8 +431,6 @@ func _physics_process(delta: float) -> void:
 		elif not controls_locked and Input.is_action_just_pressed("jump"):
 			velocity.y = JUMP
 		var speed := (SPRINT if Input.is_action_pressed("sprint") else WALK) * (Shops.LIGHT_FEET if Shops.light_footed() else 1.0)
-		if _cast_left > 0.0:
-			speed = 0.0  # rooted for the moment of the cast
 		velocity.x = lerpf(velocity.x, dir.x * speed, 10.0 * delta)
 		velocity.z = lerpf(velocity.z, dir.z * speed, 10.0 * delta)
 		move_and_slide()
@@ -442,16 +442,17 @@ func _physics_process(delta: float) -> void:
 		_model.rotation.y = _yaw.rotation.y
 	elif flying and Vector2(velocity.x, velocity.z).length() > 0.45:
 		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-velocity.x, -velocity.z), 1.0 - exp(-9.0 * delta))
-	elif not flying and dir.length() > 0.1 and _cast_left <= 0.0:
+	elif not flying and dir.length() > 0.1:
 		var target := atan2(-dir.x, -dir.z)
 		_model.rotation.y = lerp_angle(_model.rotation.y, target, 12.0 * delta)
 
 	_cast_left = maxf(_cast_left - delta, 0.0)
+	if _cast_left > 0.0 and not flying and not first_person and dir.length() < 0.1:
+		var toward := _cast_at - global_position
+		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-toward.x, -toward.z), 1.0 - exp(-14.0 * delta))
 	var clip := &"ual/Idle" if performing == &"" else performing
 	var ground_speed := Vector2(velocity.x, velocity.z).length()
-	if _cast_left > 0.0 and not flying:
-		clip = &"ual/Spell_Simple_Shoot"
-	elif flying:
+	if flying:
 		clip = &"ual/Sitting_Idle"
 	elif not is_on_floor():
 		clip = &"ual/Jump"

@@ -794,12 +794,30 @@ def crescent():
 			part("Gem", lathe([(0, 0), (0.016, 0.02), (0.012, 0.05), (0, 0.075 - 0.012 * k)], 6), night, loc=(0.138 * math.cos(a), 0.138 * math.sin(a), 0.008), smooth=False)
 
 
+def wand():
+	"""The witch's own: held at the origin, its star 27 cm up."""
+	bark, gold, vine = material("WandWood", "7a4e36"), material("WandGold", "e8bd62", roughness=0.35), material("WandVine", "b8a3e3")
+	pts = [Vector((0.004 * math.sin(k * 1.1), 0.004 * math.cos(k * 1.4), -0.075 + 0.030 * k)) for k in range(12)]
+	for k, (a, b) in enumerate(zip(pts, pts[1:])):
+		r = 0.0125 - 0.00065 * k
+		rod("Wood", a, b, r, bark, r - 0.00065, seg=9)
+		part("Knot", sphere(r - 0.0005, 8), bark, loc=b)
+	part("Pommel", sphere(0.017, 12), gold, loc=pts[0])
+	for z in (-0.045, 0.048):
+		part("Band", torus(0.0125, 0.0035, 18, 6), gold, loc=(0, 0, z))
+	spiral = [Vector((math.cos(t * 9.5) * (0.0125 - 0.004 * t), math.sin(t * 9.5) * (0.0125 - 0.004 * t), 0.06 + 0.17 * t)) for t in [i / 26 for i in range(27)]]
+	for a, b in zip(spiral, spiral[1:]):
+		rod("Vine", a, b, 0.0028, vine, seg=5)
+	moonlet(gold, (0, 0, 0.292), 0.026, w=0.17, start=-215, sweep=250, seg=16)
+	starlet(material("WandStar", "fff0a8", emit=1.2), (0, 0, 0.292), 0.021, depth=0.5)
+
+
 GOODS = [tea_set, parasol, cake_stand, bread_oven, dress_form, folding_screen, hat_stand, bed_moonpetal, bed_sunflower, bed_lavender, bed_toadstool,
 	wood_stove, bunting, grandfather_clock, gramophone, snow_globe, writing_desk, globe, orrery, bubble_lamp, guild_banner, guild_lamp, star_tree, moon_arch, star_fountain, gold_cauldron, comet_lamp, moon_swing]
 
 if __name__ == "__main__":
 	only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-	for make in GOODS + [tricorn, acorn, nightcap, frog, halo, crescent]:
+	for make in GOODS + [tricorn, acorn, nightcap, frog, halo, crescent, wand]:
 		if only and make.__name__ not in only:
 			continue
 		reset()
@@ -809,5 +827,5 @@ if __name__ == "__main__":
 		if make in GOODS:
 			export(make.__name__)
 		else:
-			bpy.ops.export_scene.gltf(filepath=str(HATS / f"{make.__name__}.glb"), export_format="GLB", export_apply=True, export_yup=True)
+			bpy.ops.export_scene.gltf(filepath=str((HATS.parent if make is wand else HATS) / f"{make.__name__}.glb"), export_format="GLB", export_apply=True, export_yup=True)
 			print("WROTE", make.__name__)

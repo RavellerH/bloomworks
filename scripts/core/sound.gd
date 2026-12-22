@@ -139,7 +139,9 @@ func attend(world: Node) -> void:
 	_fountain.stream = stream("trickle", true)
 	_fountain.volume_db = 3.0
 	var build: Node = world.build
-	build.cast.connect(func(point: Vector3, attack: bool): at("bolt" if attack else "spell", player.global_position + Vector3(0, 1.2, 0), -8.0 if attack else -10.0))
+	build.cast.connect(func(_point: Vector3, how: String, _glow: Color):
+		if how != "paint":
+			at("bolt" if how == "attack" else "whoosh" if how == "gather" else "spell", player.global_position + Vector3(0, 1.2, 0), {"attack": -8.0, "gather": -16.0}.get(how, -10.0)))
 	build.gathered.connect(func(_id: String): at("pick", player.global_position + Vector3(0, 1, 0), -4.0))
 	Factory.machine_added.connect(func(c: Vector2i): _built("place", Factory.cell_to_world(c) + Vector3(0, Factory.height_of(c), 0)))
 	Factory.machine_removed.connect(func(c: Vector2i): _built("remove", Factory.cell_to_world(c)))
