@@ -11,6 +11,13 @@ func _check(ok: bool, what: String) -> void:
 		_failures.append(what)
 
 
+func purse_check(s: Node, factory: Node) -> void:
+	var before: int = s.coins
+	_check(not s.buy(s.WELL, 0), "four wishes for a tree of stars")
+	s.wishes = 6
+	_check(s.buy(s.WELL, 0) and s.wishes == 2 and s.coins == before and s.has("decor:star_tree"), "wishes pay for it, not coins")
+
+
 func _init() -> void:
 	await process_frame
 	var s: Node = root.get_node("Shops")
@@ -24,7 +31,7 @@ func _init() -> void:
 
 	for shop: String in s.LIST:
 		var about: Dictionary = s.LIST[shop]
-		_check(town.NPCS.has(about.keeper) and (shop == s.PEDLAR or (town.COUNTERS.has(shop) and rooms.DESKS.has(shop) and about.away != "")), "%s has a keeper and a counter" % shop)
+		_check(shop == s.WELL or town.NPCS.has(about.keeper) and (shop == s.PEDLAR or (town.COUNTERS.has(shop) and rooms.DESKS.has(shop) and about.away != "")), "%s has a keeper and a counter" % shop)
 		for item: String in about.buys:
 			_check(s.WORTH.has(item), "%s knows what %s is worth" % [shop, item])
 		for offer: Array in about.sells:
@@ -34,7 +41,7 @@ func _init() -> void:
 				"item":
 					real = factory.ITEMS.has(id)
 					for other: String in s.LIST:
-						if s.buys(other, id):
+						if s.buys(other, id) and other != s.WELL:
 							_check(s.price(other, id, true) * int(offer[2]) < int(offer[1]), "%s can't be bought at %s and sold at %s for more" % [id, shop, other])
 				"decor":
 					real = decor.ITEMS.has(id) and ResourceLoader.exists("res://assets/furniture/%s.glb" % id)
@@ -94,6 +101,14 @@ func _init() -> void:
 	for i in maps:
 		_check(s.buy("books", 0), "map %d" % (i + 1))
 	_check(not s.buy("books", 0) and s.maps.size() == maps, "one map for each secret, then no more")
+
+	# The well: a wish for enough thrown in, and wishes for what nobody sells.
+	factory.totals["plank"] = 100
+	_check(s.sell(s.WELL, "plank", 19) == 38 and s.wishes == 0 and s.thrown == 38, "not quite a wish")
+	factory.place("wishing_well", Vector2i(5, 5), 0)
+	_check(factory.accept(Vector2i(5, 5), "plank", Vector2i(5, 6)) and s.wishes == 1 and s.thrown == 0 and s.next_wish() > 40, "one more off a ribbon, and there it is")
+	_check(not factory.accept(Vector2i(5, 5), "moon_ribbon", Vector2i(5, 6)), "it won't take a keepsake")
+	purse_check(s, factory)
 
 	# Seeds.
 	var bed: int = decor.place("bed_lavender", Vector3.ZERO, 0.0)

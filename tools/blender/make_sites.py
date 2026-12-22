@@ -854,10 +854,45 @@ def find_golden_sprout():
 		S(0.075, LEAF if k % 2 else LEAF2, (math.cos(a) * 0.30, math.sin(a) * 0.30, 0.08), (1.7, 0.8, 0.5), 7)
 
 
+def wishing_well():
+	L([(0, 0), (0.92, 0), (0.92, 0.10), (0, 0.10)], DEEP, seg=12, smooth=False)
+	for row in range(3):   # its ring of stones
+		for k in range(11):
+			a = (k + 0.5 * (row % 2)) * TAU / 11
+			B((0.40, 0.22, 0.22), (GREY, PALE, "b6afcc")[(k + row) % 3], (math.cos(a) * 0.70, math.sin(a) * 0.70, 0.21 + row * 0.225), (0, 0, math.degrees(a) + 90), bev=0.04)
+	L([(0.60, 0), (0.86, 0), (0.86, 0.08), (0.60, 0.08)], PALE, (0, 0, 0.76), seg=22)
+	C(0.60, 0.60, 0.02, "2c2f6b", (0, 0, 0.60), seg=24)
+	C(0.52, 0.52, 0.02, "5f8fe8*", (0, 0, 0.615), seg=24)
+	for k in range(9):
+		a, r = k * 2.4, 0.08 + 0.045 * k
+		S(0.022 + 0.008 * (k % 3), "fff3c4*", (math.cos(a) * r, math.sin(a) * r, 0.64), (1, 1, 0.5), 6)
+	for sx in (-1, 1):
+		B((0.13, 0.13, 1.60), WALNUT, (sx * 0.74, 0, 1.55), bev=0.02)
+	R((-0.74, 0, 1.92), (0.74, 0, 1.92), 0.055, OAK, 10)
+	T(0.075, 0.025, LINEN, (0.02, 0, 1.92), (0, 90, 0), 14)
+	R((0.02, 0, 1.86), (0.02, 0, 1.34), 0.014, LINEN, 6)
+	L([(0, 0), (0.11, 0), (0.14, 0.22), (0.12, 0.22), (0.10, 0.03), (0, 0.03)], OAK, (0.02, 0, 1.06), seg=12)
+	T(0.13, 0.012, GOLD, (0.02, 0, 1.22), seg=16)
+	R((0.80, 0, 1.92), (0.96, 0, 1.92), 0.02, IRON, 6)
+	R((0.96, 0, 1.92), (0.96, 0, 1.72), 0.02, IRON, 6)
+	for sy in (-1, 1):   # a roof the colour of the night
+		B((1.92, 0.92, 0.07), "4a4f8f", (0, sy * 0.36, 2.52), (sy * -38, 0, 0), bev=0.02)
+		for k in range(3):
+			B((1.96, 0.05, 0.05), "6f76b8", (0, sy * (0.12 + 0.25 * k), 2.75 - 0.195 * k), (sy * -38, 0, 0), bev=0.01)
+	R((-1.0, 0, 2.80), (1.0, 0, 2.80), 0.05, GOLD, 8)
+	for k in range(10):
+		a, b = math.radians(60 + k * 24), math.radians(84 + k * 24)
+		w = 0.015 + 0.035 * math.sin(math.pi * (k + 0.5) / 10)
+		R((math.cos(a) * 0.17, 0, 3.04 + math.sin(a) * 0.17), (math.cos(b) * 0.17, 0, 3.04 + math.sin(b) * 0.17), w, "ffe9a8*", 8)
+	for k in range(6):
+		a = k * TAU / 6 + 0.2
+		S(0.12, MOSS if k % 2 else LEAF, (math.cos(a) * 0.90, math.sin(a) * 0.90, 0.12), (1.5, 1.0, 0.6), 8)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
-	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout)}
+	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

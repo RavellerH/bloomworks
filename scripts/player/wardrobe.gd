@@ -22,6 +22,7 @@ const SLOTS := {
 		"circlet": ["Star circlet", ["hat_circlet"]], "ears": ["Cat-ear band", ["hat_ears"]], "beret": ["Beret", ["hat:beret"]], "bonnet": ["Bonnet", ["hat:bonnet"]],
 		"flowers": ["Flower crown", ["hat:flower_crown"]], "straw": ["Straw hat", ["hat:straw_hat"]], "top": ["Top hat", ["hat:top_hat"]],
 		"tricorn": ["Captain's tricorn", ["hat:tricorn"]], "acorn": ["Acorn cap", ["hat:acorn"]], "nightcap": ["Sleepy nightcap", ["hat:nightcap"]], "frog": ["Frog hat", ["hat:frog"]],
+		"halo": ["Ring of stars", ["hat:halo"]], "crescent": ["Crescent crown", ["hat:crescent"]],
 	}],
 	"top": ["Top", {
 		"tied": ["Tied jacket", ["top_tied"]], "puff": ["Puff sleeves and corset", ["top_puff"]], "bell": ["Stargazer mantle", ["top_bell"]],
@@ -67,8 +68,9 @@ const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
 const DYES := ["ffffff", "fff0dc", "f3d9b8", "c9a27a", "8a5a3c", "4a342e", "ffd1e6", "ff9ab8", "e0567f", "a8324a", "ffb38a", "f08a3c", "ffd56b", "e8bd62",
 	"cfe6a4", "8fb96a", "4f7a4a", "2f5f56", "b9ecf0", "6fc3d8", "3f7fb0", "2b3a6b", "c9b6f2", "9a7fe0", "5b3f86", "2f2444", "b9b4c9", "2a2833"]
 
-## Boxes of colours from Thimble & Thread (Shops.DYES).
-const RARE_DYES := {"sunset": ["ffe08f", "ffb066", "ff7f5c", "e8483f", "c23a6e", "8c2f5b", "ffc2b0"], "lagoon": ["d6fff0", "8ff0d0", "3fc9b0", "1f8f9a", "1d5f8a", "6fa0ff", "b0c8ff"]}
+## Boxes of colours from Thimble & Thread and the Wishing Well (Shops.DYES).
+const RARE_DYES := {"sunset": ["ffe08f", "ffb066", "ff7f5c", "e8483f", "c23a6e", "8c2f5b", "ffc2b0"], "lagoon": ["d6fff0", "8ff0d0", "3fc9b0", "1f8f9a", "1d5f8a", "6fa0ff", "b0c8ff"],
+	"aurora": ["d9ffe6", "a4f5c8", "8fe6ff", "b7b0ff", "f0b8ff", "7a5cc9", "2f3f8f"]}
 
 ## Ready-made looks. The last three are sold by Odile ("look:18" and on in Shops.LIST). The first four are the ones the game began with, in their old order.
 const LOOKS := [

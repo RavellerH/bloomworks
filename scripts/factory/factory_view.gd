@@ -482,6 +482,8 @@ static func status_line(cell: Vector2i) -> String:
 	if def.has("brook"):
 		var brook := Factory.brook_at(cell)
 		return "%s %d/%d" % [Factory.ITEMS[brook.liquid].name, brook.amount, brook.room] if int(brook.get("amount", 0)) > 0 else "Dry"
+	if def.has("well"):
+		return "%d things thrown in" % int(m.get("thrown", 0))
 	if def.has("gives"):
 		return "%d potions given back" % int(m.get("given", 0))
 	if def.has("capacity"):

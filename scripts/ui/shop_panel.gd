@@ -51,7 +51,7 @@ func _ready() -> void:
 	_title = UiKit.heading("", 29)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
-	head.add_child(coin(30.0))
+	head.add_child(coin(30.0, func() -> bool: return _shop == Shops.WELL))
 	_purse = UiKit.heading("", 26, UiKit.GOLD_DEEP)
 	head.add_child(_purse)
 	var tabs := HBoxContainer.new()
@@ -59,7 +59,6 @@ func _ready() -> void:
 	right.add_child(tabs)
 	for k in 2:
 		var b := Button.new()
-		b.text = ["For sale", "Sell from your bag"][k]
 		b.custom_minimum_size = Vector2(190, 42)
 		b.pressed.connect(_show.bind(k == 1))
 		tabs.add_child(b)
@@ -118,10 +117,13 @@ func _make_keeper() -> Control:
 func open(shop: String) -> void:
 	_shop = shop
 	var about: Dictionary = Shops.LIST[shop]
-	var keeper: Dictionary = Town.NPCS[about.keeper]
-	var here := Shops.minding(about.keeper) == shop
+	var well := shop == Shops.WELL
+	var keeper: Dictionary = Town.NPCS.get(about.keeper, {"name": "Very deep", "role": "Older than the workshop"})
+	var here := well or Shops.minding(about.keeper) == shop
+	_tabs[0].text = "Wish for" if well else "For sale"
+	_tabs[1].text = "Throw something in" if well else "Sell from your bag"
 	_title.text = about.name
-	_face.texture = load("res://assets/ui/faces/%s.png" % about.keeper)
+	_face.texture = load("res://assets/ui/faces/%s.png" % about.keeper) if not well else UiKit.tool_icon("wishing_well")
 	_face.modulate = Color.WHITE if here else Color(1, 1, 1, 0.35)
 	_name.text = keeper.name
 	_role.text = keeper.role if here else "Not at the counter. A note says:"
@@ -131,6 +133,7 @@ func open(shop: String) -> void:
 	player.velocity = Vector3.ZERO
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_awning.queue_redraw()
+	_purse.get_parent().get_child(1).queue_redraw()
 	_show(false)
 
 
@@ -157,7 +160,7 @@ func _show(selling: bool) -> void:
 
 
 func _fill() -> void:
-	_purse.text = str(Shops.coins)
+	_purse.text = str(Shops.purse(_shop))
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
@@ -195,7 +198,7 @@ static func describe(offer: Array) -> Array:
 
 func _offer(offer: Array, i: int) -> Control:
 	var what := describe(offer)
-	var no := Shops.refusal(offer)
+	var no := Shops.refusal(offer, _shop)
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(198, 214)
 	card.add_theme_stylebox_override("panel", UiKit.box(UiKit.TILE, UiKit.GOLD if no == "Yours" else Color("e3cfa6"), 14, 2, 8.0))
@@ -225,7 +228,7 @@ func _offer(offer: Array, i: int) -> Control:
 		price.alignment = BoxContainer.ALIGNMENT_CENTER
 		price.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		price.add_child(coin(22.0))
+		price.add_child(coin(22.0, func() -> bool: return _shop == Shops.WELL))
 		price.add_child(UiKit.label(str(offer[1]), 17, UiKit.SHORT if no != "" else UiKit.INK))
 		b.add_child(price)
 	return card
@@ -242,7 +245,7 @@ func _drawn(ware: String, size: float) -> Control:
 
 func _draw_ware(c: Control, ware: String, u: float) -> void:
 	match ware:
-		"dyes:sunset", "dyes:lagoon":
+		"dyes:sunset", "dyes:lagoon", "dyes:aurora":
 			var shades: Array = Wardrobe.RARE_DYES[ware.get_slice(":", 1)]
 			c.draw_style_box(UiKit.box(Color("b98552"), Color("8a5a3c"), 10, 3, 0.0), Rect2(4 * u, 12 * u, 76 * u, 62 * u))
 			for k in shades.size():
@@ -274,10 +277,21 @@ func _draw_ware(c: Control, ware: String, u: float) -> void:
 
 
 func _fill_wanted() -> void:
-	var pedlar := _shop == Shops.PEDLAR
+	var pedlar := _shop in [Shops.PEDLAR, Shops.WELL]
 	var wanted: Array = Shops.LIST[_shop].buys if not pedlar else Factory.ITEMS.keys().filter(func(id): return Shops.buys(_shop, id) and int(Factory.totals.get(id, 0)) > 0)
 	var note := UiKit.label("The first %d of a thing fetch the full price each day. After that, half." % Shops.FRESH if not wanted.is_empty() else "Your bag is empty. Bring anything at all.", 14, UiKit.INK_SOFT)
+	if _shop == Shops.WELL:
+		note.text = "%d of %d toward the next wish" % [Shops.thrown, Shops.next_wish()] + ("" if not wanted.is_empty() else ". Your bag is empty")
 	_list.add_child(note)
+	if _shop == Shops.WELL:
+		var bar := ProgressBar.new()
+		bar.max_value = Shops.next_wish()
+		bar.value = Shops.thrown
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 14
+		bar.add_theme_stylebox_override("background", UiKit.box(UiKit.LILAC_SOFT, UiKit.LILAC, 7, 1, 0.0))
+		bar.add_theme_stylebox_override("fill", UiKit.box(UiKit.HONEY, UiKit.GOLD, 7, 1, 0.0))
+		_list.add_child(bar)
 	wanted = wanted.duplicate()
 	wanted.sort_custom(func(a, b): return int(Factory.totals.get(a, 0)) > 0 and int(Factory.totals.get(b, 0)) == 0)
 	for id: String in wanted:
@@ -300,12 +314,13 @@ func _wanted(id: String) -> Control:
 	words.add_child(UiKit.label(Factory.ITEMS[id].name, 17))
 	words.add_child(UiKit.label("%d in your bag" % have if have > 0 else "None in your bag", 14, UiKit.INK_SOFT))
 	row.add_child(words)
-	row.add_child(coin(22.0))
-	var each := UiKit.label("%d each" % Shops.price(_shop, id), 17, UiKit.GOLD_DEEP if Shops.fresh_left(_shop, id) > 0 else UiKit.INK_SOFT)
+	if _shop != Shops.WELL:
+		row.add_child(coin(22.0))
+	var each := UiKit.label(("%d each" if _shop != Shops.WELL else "worth %d") % Shops.price(_shop, id), 17, UiKit.GOLD_DEEP if Shops.fresh_left(_shop, id) > 0 else UiKit.INK_SOFT)
 	each.custom_minimum_size.x = 76
 	row.add_child(each)
 	for n: int in [1, 10]:
-		row.add_child(_sell_button(id, "Sell %d" % n, n, have))
+		row.add_child(_sell_button(id, ("Sell %d" if _shop != Shops.WELL else "Throw %d") % n, n, have))
 	row.add_child(_sell_button(id, "All", have, have))
 	return card
 
@@ -323,13 +338,17 @@ func _sell_button(id: String, text: String, n: int, have: int) -> Button:
 
 
 ## A Moonwell coin: a gold round with the moon cut into it.
-static func coin(size: float) -> Control:
+static func coin(size: float, star := Callable()) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(size, size)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	c.draw.connect(func():
 		var mid := Vector2(size, size) / 2.0
+		if star.is_valid() and star.call():   # a wish instead
+			UiKit.star(c, mid + Vector2(0, size * 0.03), size * 0.52, UiKit.GOLD_DEEP)
+			UiKit.star(c, mid + Vector2(0, size * 0.03), size * 0.40, Color("ffe58f"))
+			return
 		c.draw_circle(mid, size * 0.48, UiKit.GOLD_DEEP, true, -1.0, true)
 		c.draw_circle(mid, size * 0.42, Color("ffd56b"), true, -1.0, true)
 		c.draw_circle(mid, size * 0.27, UiKit.GOLD_DEEP, true, -1.0, true)

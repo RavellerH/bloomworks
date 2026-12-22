@@ -319,6 +319,7 @@ func _ready() -> void:
 	add_child(shop_panel)
 	talks.shop = shop_panel
 	build.shop_requested.connect(shop_panel.open)
+	Shops.wished.connect(func(): build.say("The well has a wish for you"))
 	Shops.served.connect(func(kind: String):
 		shop_panel.close()
 		if kind == "bed":

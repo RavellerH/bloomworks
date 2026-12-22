@@ -15,6 +15,7 @@ signal rails_changed
 signal road_added
 signal gate_turned(cell: Vector2i)
 signal charmed(cell: Vector2i)
+signal thrown(item: String)        # something dropped down a Wishing Well
 signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
 
 const CELL := 2.0
@@ -188,6 +189,7 @@ const MACHINES := {
 	"brook_pipe": {"name": "Brook Pipe", "category": "logistics", "cost": {"moonpetal": 1, "quartz": 1}, "brook": 5, "color": Color("bfe9ff"), "collider": 0.7},
 	"brook_burrow": {"name": "Brook Burrow", "category": "logistics", "cost": {"stone": 4, "quartz": 2}, "brook": 5, "burrow": 10, "color": Color("b9b4c9"), "collider": 0.8},
 	"brook_gate": {"name": "Sluice Gate", "category": "logistics", "cost": {"wood": 4, "quartz": 1}, "brook": 5, "gate": true, "color": Color("e8bd62"), "collider": 1.0},
+	"wishing_well": {"name": "Wishing Well", "category": "storage", "cost": {"stone": 20, "moonpetal": 10, "moon_glass": 2}, "well": true, "color": Color("8fb4ff"), "collider": 1.0, "label_y": 2.9},
 	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": "potion", "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
 	# --- processing ---
 	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
@@ -663,7 +665,7 @@ func _drinks(pipe: Vector2i, other: Vector2i) -> bool:
 		return false
 	if def.has("speed") or def.has("span"):
 		return other - DIRS[m.dir] == pipe
-	return def.get("role", "") == "processor" or def.has("capacity")
+	return def.get("role", "") == "processor" or def.has("capacity") or def.has("well")
 
 
 func _flow(brook: Dictionary, delta: float) -> void:
@@ -1166,7 +1168,7 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 	for key in ["timer", "progress", "h"]:
 		if m.has(key):
 			m[key] = float(m[key])
-	for key in ["route", "given", "fill", "shards"]:
+	for key in ["route", "given", "fill", "shards", "thrown"]:
 		if m.has(key):
 			m[key] = int(m[key])
 	return m
@@ -1426,6 +1428,10 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 		return true
 	elif def.has("gives") and ITEMS[item].kind == def.gives:
 		_pour(cell, 1)
+		return true
+	elif def.has("well") and not ITEMS[item].kind in ["key", "keepsake"]:
+		m.thrown = int(m.get("thrown", 0)) + 1
+		thrown.emit(item)
 		return true
 	elif def.has("brook") and ITEMS[item].kind == "liquid":
 		if _brooks_stale:

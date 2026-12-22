@@ -8,9 +8,11 @@ extends Node
 
 signal changed
 signal served(kind: String)
+signal wished                   # the well has granted another wish
 
 const START_COINS := 40
 const FRESH := 20            # of one thing a shop pays in full for each day; after that, half
+const WELL := "well"         # the Wishing Well: anything goes down it, and it gives wishes for it
 const PEDLAR := "stall"      # Marlow's barrow: buys anything, for a little less
 const PEDLAR_SHARE := 0.75
 const LIGHT_FEET := 1.25     # how much faster she walks after something hot
@@ -74,6 +76,12 @@ const LIST := {
 		"away": "",
 		"sells": [["item:bamboo", 26, 10], ["item:blossom", 26, 10], ["item:bog_peat", 26, 10], ["item:sea_salt", 26, 10], ["item:sunstone", 30, 8], ["item:frost_crystal", 30, 8]],
 		"buys": []},
+	"well": {"name": "The Wishing Well", "keeper": "", "cloth": "5f6fc0",
+		"says": ["You hear it land. A long way down, something says thank you.", "It isn't greedy. It's only very deep."],
+		"away": "",
+		"sells": [["decor:star_tree", 4, 1], ["decor:moon_arch", 6, 1], ["decor:star_fountain", 8, 1], ["decor:gold_cauldron", 5, 1], ["decor:comet_lamp", 4, 1], ["decor:moon_swing", 6, 1],
+			["wear:hat:halo", 5, 1], ["wear:hat:crescent", 5, 1], ["dyes:aurora", 4, 1], ["item:starshard", 6, 1], ["item:golden_sprout", 10, 1]],
+		"buys": []},
 }
 
 ## What a thing is worth in coins.
@@ -89,14 +97,43 @@ const SERVICES := {
 	"cocoa": ["Hot cocoa", "Drink it here. Light feet for six hours"],
 	"bed": ["A bed for the night", "Sleep through to six in the morning"],
 }
-const DYES := {"sunset": ["Sunset dyes", "Seven warm colours for the wardrobe"], "lagoon": ["Lagoon dyes", "Seven cool colours for the wardrobe"]}
+const DYES := {"sunset": ["Sunset dyes", "Seven warm colours for the wardrobe"], "lagoon": ["Lagoon dyes", "Seven cool colours for the wardrobe"], "aurora": ["Aurora dyes", "Seven colours from the far north sky"]}
 
 var coins := START_COINS
+var wishes := 0
+var granted := 0                # wishes the well has given, ever
+var thrown := 0                 # what has gone down it toward the next
 var owned: Dictionary = {}      # "kind:id" -> true
 var maps: Array[String] = []    # keepers' secrets marked by Thessaly's maps
 var light_until := 0.0          # Town.minutes when her feet are ordinary again
 var _sold: Dictionary = {}      # "shop|item" -> how many today
 var _sold_day := 0
+
+
+func _ready() -> void:
+	Factory.thrown.connect(func(item: String): _throw(item, 1))
+
+
+## What the next wish wants thrown in, in coins' worth. Each wants a little more than the last.
+func next_wish() -> int:
+	return mini(40 + granted * 15, 1200)
+
+
+func _throw(item: String, n: int) -> void:
+	thrown += int(WORTH.get(item, 1)) * n
+	var before := wishes
+	while thrown >= next_wish():
+		thrown -= next_wish()
+		wishes += 1
+		granted += 1
+	if wishes != before:
+		wished.emit()
+	changed.emit()
+
+
+## What there is to pay with at a counter.
+func purse(shop: String) -> int:
+	return wishes if shop == WELL else coins
 
 
 ## The shop somebody is minding right now, or "".
@@ -133,19 +170,22 @@ func next_map() -> String:
 
 
 ## Why an offer can't be bought, or "".
-func refusal(offer: Array) -> String:
+func refusal(offer: Array, shop := "") -> String:
 	if once(offer[0]) and owned.has(offer[0]):
 		return "Yours"
 	if offer[0] == "map:secret" and next_map() == "":
 		return "None left"
-	return "" if coins >= int(offer[1]) else "Too dear"
+	return "" if purse(shop) >= int(offer[1]) else "Too dear"
 
 
 func buy(shop: String, i: int) -> bool:
 	var offer: Array = LIST[shop].sells[i]
-	if refusal(offer) != "":
+	if refusal(offer, shop) != "":
 		return false
-	coins -= int(offer[1])
+	if shop == WELL:
+		wishes -= int(offer[1])
+	else:
+		coins -= int(offer[1])
 	var id: String = offer[0].get_slice(":", 1)
 	match offer[0].get_slice(":", 0):
 		"item":
@@ -167,7 +207,7 @@ func light_footed() -> bool:
 
 
 func buys(shop: String, item: String) -> bool:
-	return WORTH.has(item) and (shop == PEDLAR or item in LIST[shop].buys)
+	return WORTH.has(item) and (shop in [PEDLAR, WELL] or item in LIST[shop].buys)
 
 
 func _sold_today(shop: String, item: String) -> int:
@@ -176,7 +216,7 @@ func _sold_today(shop: String, item: String) -> int:
 
 ## How many more a shop takes at the full price today.
 func fresh_left(shop: String, item: String) -> int:
-	return maxi(FRESH - _sold_today(shop, item), 0)
+	return maxi(FRESH - _sold_today(shop, item), 0) if shop != WELL else 1 << 30
 
 
 ## What the next one brings; `full` for the price before the shop has had its fill.
@@ -197,6 +237,10 @@ func sell(shop: String, item: String, n: int) -> int:
 	if n <= 0 or not buys(shop, item):
 		return 0
 	var got := value(shop, item, n)
+	if shop == WELL:
+		Factory.spend({item: n})
+		_throw(item, n)
+		return got
 	if _sold_day != Town.day():
 		_sold = {}
 		_sold_day = Town.day()
@@ -208,11 +252,14 @@ func sell(shop: String, item: String, n: int) -> int:
 
 
 func to_save() -> Dictionary:
-	return {"coins": coins, "owned": owned.keys(), "maps": maps.duplicate(), "light_until": light_until, "sold": _sold.duplicate(), "sold_day": _sold_day}
+	return {"wishes": wishes, "granted": granted, "thrown": thrown, "coins": coins, "owned": owned.keys(), "maps": maps.duplicate(), "light_until": light_until, "sold": _sold.duplicate(), "sold_day": _sold_day}
 
 
 func from_save(data: Dictionary) -> void:
 	coins = int(data.get("coins", START_COINS))
+	wishes = int(data.get("wishes", 0))
+	granted = int(data.get("granted", 0))
+	thrown = int(data.get("thrown", 0))
 	owned = {}
 	for ware in data.get("owned", []):
 		if seller(ware) != "":

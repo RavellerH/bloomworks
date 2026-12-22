@@ -525,6 +525,8 @@ func _about(id: String) -> String:
 		return "Gathers %s every %s s. Place it on a patch." % ["whatever the patch grows" if what.is_empty() else ", ".join(what.map(func(i): return Factory.ITEMS[i].name)), m.interval]
 	if m.has("span"):
 		return "Soars from one place to another, over whatever is between. Click where it starts, then where it ends. T sets the height."
+	if m.has("well"):
+		return "Lead a ribbon of whatever you have too much of to it. Enough thrown in is a wish, and wishes buy things nobody sells."
 	if m.has("burrow"):
 		return "Takes a pipe under ribbons and machines. Put two facing each other, up to %d squares apart." % int(m.burrow)
 	if m.has("gate"):

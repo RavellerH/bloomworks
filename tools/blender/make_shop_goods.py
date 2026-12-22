@@ -618,12 +618,188 @@ def frog():
 	curve("Mouth", [(x, -math.sqrt(0.153 ** 2 - x * x), 0.045 + 3.0 * x * x) for x in [-0.07 + 0.14 * k / 12 for k in range(13)]], 0.0045, black, 6)
 
 
+# ---- what only the Wishing Well gives ----
+
+def starlet(mat, loc, r, depth=0.4, tilt=0.0, turn=0.0):
+	"""A plump five-pointed star, facing -Y."""
+	bm = bmesh.new()
+	rim = [bm.verts.new((r * (1.0 if k % 2 == 0 else 0.48) * math.sin(TAU * k / 10), 0, r * (1.0 if k % 2 == 0 else 0.48) * math.cos(TAU * k / 10))) for k in range(10)]
+	front, back = bm.verts.new((0, -r * depth, 0)), bm.verts.new((0, r * depth, 0))
+	for k in range(10):
+		bm.faces.new((front, rim[k], rim[(k + 1) % 10]))
+		bm.faces.new((back, rim[(k + 1) % 10], rim[k]))
+	return part("Star", bm, mat, loc=loc, rot=(tilt, 0, turn), smooth=False)
+
+
+def moonlet(mat, loc, r, w=0.24, start=50, sweep=260, seg=22, rot=0):
+	"""A crescent drawn in x, z."""
+	pts = []
+	for k in range(seg + 1):
+		a = math.radians(start + rot + sweep * k / seg)
+		pts.append((Vector(loc) + Vector((math.cos(a) * r, 0, math.sin(a) * r)), r * w * math.sin(math.pi * k / seg) + 0.006))
+	for (a, ra), (b, rb) in zip(pts, pts[1:]):
+		rod("Moon", a, b, ra, mat, rb, seg=10)
+
+
+def star_tree():
+	c = palette()
+	bark, shine = material("NightBark", "5a4a7a"), material("StarGlow", "ffd66e", emit=0.8)
+	part("Foot", lathe([(0, 0), (0.34, 0), (0.30, 0.10), (0.16, 0.16), (0, 0.16)], 9), c["soil"], smooth=False)
+	trunk = [(0, 0, 0.1), (0.05, 0.02, 0.55), (-0.04, 0, 1.0), (0.02, -0.02, 1.4)]
+	for k, (a, b) in enumerate(zip(trunk, trunk[1:])):
+		rod("Trunk", a, b, 0.10 - 0.022 * k, bark, 0.078 - 0.022 * k)
+		part("Knot", sphere(0.078 - 0.022 * k, 10), bark, loc=b)
+	random.seed(6)
+	for k in range(9):
+		a = TAU * k / 9 + 0.3
+		base = Vector(trunk[2]).lerp(Vector(trunk[3]), (k % 3) / 2.2)
+		reach = 0.42 + 0.22 * (k % 3) / 2
+		mid = base + Vector((math.cos(a) * reach * 0.6, math.sin(a) * reach * 0.6, 0.38))
+		tip = base + Vector((math.cos(a) * reach, math.sin(a) * reach, 0.62 + 0.3 * (k % 2)))
+		rod("Branch", base, mid, 0.032, bark, 0.022)
+		rod("Branch", mid, tip, 0.022, bark, 0.010)
+		starlet(shine, tip + Vector((0, 0, 0.08)), 0.10, turn=math.degrees(a) + 90)
+		low = mid + Vector((math.cos(a) * 0.12, math.sin(a) * 0.12, -0.25))
+		rod("Thread", mid, low, 0.004, c["gold"], seg=5)
+		starlet(shine if k % 2 else c["gold"], low - Vector((0, 0, 0.05)), 0.055, turn=math.degrees(a) + 90)
+	starlet(shine, (0.02, -0.02, 2.45), 0.16)
+	rod("Top", trunk[3], (0.02, -0.02, 2.35), 0.034, bark, 0.012)
+
+
+def moon_arch():
+	c = palette()
+	stone, shine = material("PaleStone", "c9c4d8"), material("MoonGlow", "c9d6ff", emit=0.6)
+	for s in (-1, 1):
+		part("Foot", lathe([(0, 0), (0.24, 0), (0.22, 0.12), (0.15, 0.18), (0, 0.18)], 8), stone, loc=(s * 1.08, 0, 0), smooth=False)
+		part("Post", lathe([(0, 0), (0.10, 0), (0.085, 1.5), (0, 1.5)], 12), stone, loc=(s * 1.08, 0, 0.16))
+		part("Ring", torus(0.10, 0.02, 20, 8), c["gold"], loc=(s * 1.08, 0, 1.62))
+	n = 16
+	pts = [Vector((-math.cos(math.pi * k / n) * 1.08, 0, 1.66 + math.sin(math.pi * k / n) * 1.0)) for k in range(n + 1)]
+	for k, (a, b) in enumerate(zip(pts, pts[1:])):
+		rod("Arch", a, b, 0.085, stone, seg=12)
+		part("Joint", sphere(0.085, 12), stone, loc=b)
+	moonlet(shine, (0, -0.02, 2.05), 0.33, rot=0)
+	rod("Chain", (0, 0, 2.62), (0, 0, 2.40), 0.008, c["gold"])
+	random.seed(9)
+	for k in range(26):   # moonflowers climbing it
+		t = k / 25
+		p = pts[int(t * n)] if 0.12 < t < 0.88 else Vector(((-1 if t < 0.5 else 1) * 1.08, 0, 0.3 + 1.3 * (t / 0.12 if t < 0.5 else (1 - t) / 0.12)))
+		off = Vector((random.uniform(-0.08, 0.08), random.uniform(-0.11, -0.05) * random.choice((1, -1)), random.uniform(-0.05, 0.05)))
+		part("Leaf", sphere(0.075, 8), c["leaf"] if k % 2 else c["leaf2"], loc=p + off, scale=(1.3, 0.5, 0.8), smooth=False)
+		if k % 2:
+			for q in range(5):
+				a = TAU * q / 5
+				part("Petal", bead(0.035), c["lilac"] if k % 4 == 1 else c["white"], loc=p + off * 1.5 + Vector((math.cos(a) * 0.035, 0, math.sin(a) * 0.035)))
+
+
+def star_fountain():
+	c = palette()
+	stone, water = material("PaleStone", "c9c4d8"), material("StarWater", "8fd0ff", emit=0.35)
+	shine = material("StarGlow", "ffd66e", emit=0.8)
+	part("Basin", lathe([(0, 0), (0.80, 0), (0.88, 0.10), (0.84, 0.34), (0.90, 0.42), (0.78, 0.42), (0.74, 0.30), (0, 0.28)], 10), stone, smooth=False)
+	part("Water", cyl(0.76, 0.76, 0.02, 30), water, loc=(0, 0, 0.34))
+	part("Stem", lathe([(0, 0), (0.17, 0), (0.09, 0.2), (0.12, 0.42), (0.08, 0.55), (0, 0.55)], 14), stone, loc=(0, 0, 0.3))
+	part("Dish", lathe([(0, 0), (0.12, 0), (0.42, 0.14), (0.45, 0.20), (0.38, 0.19), (0, 0.13)], 26), stone, loc=(0, 0, 0.82))
+	part("Upper", cyl(0.37, 0.37, 0.015, 24), water, loc=(0, 0, 0.99))
+	for k in range(8):
+		a = TAU * k / 8
+		pts = [Vector((math.cos(a) * r, math.sin(a) * r, z)) for r, z in ((0.42, 1.0), (0.52, 0.94), (0.58, 0.72), (0.60, 0.36))]
+		for p, q in zip(pts, pts[1:]):
+			rod("Fall", p, q, 0.016, water, seg=6)
+	rod("Rod", (0, 0, 0.95), (0, 0, 1.28), 0.02, c["gold"])
+	starlet(shine, (0, 0, 1.46), 0.20)
+	for k in range(5):
+		a = TAU * k / 5 + 0.3
+		starlet(shine if k % 2 else c["gold"], (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.38), 0.06, tilt=80, turn=k * 50)
+	for k in range(10):
+		a = TAU * (k + 0.5) / 10
+		part("Stud", sphere(0.035, 8), c["gold"], loc=(math.cos(a) * 0.85, math.sin(a) * 0.85, 0.22))
+
+
+def gold_cauldron():
+	c = palette()
+	gold, stone = material("RichGold", "f0be4a", roughness=0.25), material("PaleStone", "c9c4d8")
+	part("Plinth", lathe([(0, 0), (0.48, 0), (0.48, 0.10), (0.36, 0.16), (0.34, 0.50), (0.44, 0.56), (0.44, 0.64), (0, 0.64)], 8), stone, smooth=False)
+	slab("Plate", (0.34, 0.02, 0.14), gold, (0, -0.335, 0.34), width=0.006)
+	starlet(stone, (0, -0.35, 0.34), 0.05)
+	for k in range(3):
+		a = TAU * k / 3 + 0.5
+		part("Leg", lathe([(0, 0), (0.04, 0), (0.03, 0.12), (0, 0.13)], 10), gold, loc=(math.cos(a) * 0.2, math.sin(a) * 0.2, 0.63))
+	part("Pot", lathe([(0, 0), (0.16, 0.0), (0.31, 0.12), (0.34, 0.26), (0.28, 0.40), (0.32, 0.45), (0.27, 0.45), (0.24, 0.38), (0, 0.36)], 30), gold, loc=(0, 0, 0.72))
+	part("Rim", torus(0.30, 0.03, 34, 8), gold, loc=(0, 0, 1.17))
+	for s in (-1, 1):
+		part("Ear", torus(0.075, 0.018, 18, 8), gold, loc=(s * 0.36, 0, 1.02), rot=(90, 0, 0))
+	random.seed(2)
+	for k in range(12):
+		a, r = TAU * k / 12, 0.05 + 0.17 * (k % 3) / 2
+		starlet(gold if k % 2 else c["lilac"], (math.cos(a) * r, math.sin(a) * r, 1.14 + 0.10 * (1 - r * 4) + 0.03 * (k % 2)), 0.07, tilt=random.uniform(20, 90), turn=random.uniform(0, 360))
+
+
+def comet_lamp():
+	c = palette()
+	shine = material("StarGlow", "ffd66e", emit=0.8)
+	part("Rose", lathe([(0, 0), (0.10, 0), (0.07, -0.05), (0, -0.05)], 20), c["gold"])
+	rod("Cord", (0, 0, -0.03), (0, 0, -0.38), 0.008, c["navy"])
+	starlet(shine, (0.24, 0, -0.60), 0.22, depth=0.5)
+	tails = [("ffd1e0", 0.10, 0.0), ("bfe6ff", 0.0, 0.03), ("d9c6ff", -0.10, -0.03)]
+	for k, (col, dz, dy) in enumerate(tails):
+		mat = material("Tail%d" % k, col, emit=0.3)
+		pts = [Vector((0.16 - t * 0.76, dy, -0.60 + dz * (0.4 + t) + 0.22 * t * t)) for t in [i / 7 for i in range(8)]]
+		for i, (a, b) in enumerate(zip(pts, pts[1:])):
+			rod("Tail", a, b, 0.055 * (1 - i / 7.5), mat, 0.055 * (1 - (i + 1) / 7.5) + 0.002, seg=8)
+	rod("Yoke", (0, 0, -0.38), (0.14, 0, -0.52), 0.01, c["gold"])
+	rod("Yoke", (0, 0, -0.38), (-0.16, 0, -0.56), 0.01, c["gold"])
+	for k in range(4):
+		x = -0.42 + 0.2 * k
+		rod("Thread", (x, 0, -0.55), (x, 0, -0.74 - 0.04 * (k % 2)), 0.003, c["gold"], seg=5)
+		starlet(shine, (x, 0, -0.79 - 0.04 * (k % 2)), 0.045)
+
+
+def moon_swing():
+	c = palette()
+	shine = material("MoonCream", "ffe9b5", emit=0.35)
+	n = 26   # a big crescent lying on its back, to sit in
+	pts = []
+	for k in range(n + 1):
+		a = math.radians(150 + 245 * k / n)
+		pts.append((Vector((math.cos(a) * 0.62 + 0.0, 0, math.sin(a) * 0.62 + 0.86)), 0.02 + 0.20 * abs(math.sin(math.pi * k / n)) ** 0.8))
+	for (a, ra), (b, rb) in zip(pts, pts[1:]):
+		rod("Moon", a, b, ra, shine, rb, seg=14)
+		part("Joint", sphere(rb, 14), shine, loc=b)
+	slab("Cushion", (0.62, 0.42, 0.10), c["lilac"], (-0.05, -0.02, 0.50), width=0.04, segments=3, smooth=True)
+	for s in (-1, 1):
+		part("Foot", lathe([(0, 0), (0.18, 0), (0.10, 0.10), (0, 0.12)], 14), c["gold"], loc=(s * 0.30, 0, 0), scale=(1, 1.3, 1))
+	for x, z, r in ((0.32, 1.52, 0.10), (-0.18, 1.72, 0.07), (0.10, 1.80, 0.05)):
+		starlet(material("StarGlow", "ffd66e", emit=0.8), (x, 0, z), r)
+		rod("Wire", (x, 0, z - r * 0.8), (x * 0.75 + 0.25, 0, 1.18), 0.006, c["gold"], seg=6)
+
+
+def halo():
+	gold, shine = material("Trim", "ffd56b", roughness=0.3), material("Main", "fff0b0")
+	part("Band", torus(0.135, 0.008, 40, 8), gold, loc=(0, 0, 0.0))
+	for k in range(9):
+		a = TAU * k / 9 - math.pi / 2
+		starlet(shine if k % 2 else gold, (0.17 * math.cos(a), 0.17 * math.sin(a), 0.10 + 0.035 * (k % 2)), 0.042 if k else 0.06, turn=math.degrees(a) + 90)
+		rod("Wire", (0.135 * math.cos(a), 0.135 * math.sin(a), 0), (0.168 * math.cos(a), 0.168 * math.sin(a), 0.075 + 0.035 * (k % 2)), 0.003, gold, seg=5)
+
+
+def crescent():
+	silver, night = material("Main", "dfe6ff", roughness=0.3), material("Trim", "6f7fd0")
+	part("Band", torus(0.138, 0.012, 40, 8), silver, loc=(0, 0, 0.0))
+	moonlet(silver, (0, -0.135, 0.13), 0.095, w=0.22, start=-240, sweep=300)
+	starlet(material("Glow", "fff0b0"), (0, -0.14, 0.13), 0.035)
+	for s in (-1, 1):
+		for k in range(3):
+			a = -math.pi / 2 + s * (0.55 + 0.42 * k)
+			part("Gem", lathe([(0, 0), (0.016, 0.02), (0.012, 0.05), (0, 0.075 - 0.012 * k)], 6), night, loc=(0.138 * math.cos(a), 0.138 * math.sin(a), 0.008), smooth=False)
+
+
 GOODS = [tea_set, parasol, cake_stand, bread_oven, dress_form, folding_screen, hat_stand, bed_moonpetal, bed_sunflower, bed_lavender, bed_toadstool,
-	wood_stove, bunting, grandfather_clock, gramophone, snow_globe, writing_desk, globe, orrery, bubble_lamp, guild_banner, guild_lamp]
+	wood_stove, bunting, grandfather_clock, gramophone, snow_globe, writing_desk, globe, orrery, bubble_lamp, guild_banner, guild_lamp, star_tree, moon_arch, star_fountain, gold_cauldron, comet_lamp, moon_swing]
 
 if __name__ == "__main__":
 	only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-	for make in GOODS + [tricorn, acorn, nightcap, frog]:
+	for make in GOODS + [tricorn, acorn, nightcap, frog, halo, crescent]:
 		if only and make.__name__ not in only:
 			continue
 		reset()

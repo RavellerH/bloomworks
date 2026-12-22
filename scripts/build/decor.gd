@@ -78,6 +78,12 @@ const ITEMS := {
 	"orrery": {"name": "Brass Orrery", "mount": "floor", "size": Vector3(1.2, 1.4, 1.2), "light": [Vector3(0, 1.05, 0), Color("ffe2a0"), 3.5, 0.7]},
 	"bubble_lamp": {"name": "Bubble Lamp", "mount": "floor", "size": Vector3(0.2, 0.5, 0.2), "small": true, "light": [Vector3(0, 0.28, 0), Color("8fe8ff"), 2.8, 0.6]},
 	"guild_banner": {"name": "Guild Banner", "mount": "wall", "size": Vector3(0.8, 1.5, 0.08)},
+	"star_tree": {"name": "Star Tree", "mount": "floor", "size": Vector3(1.6, 2.6, 1.6), "light": [Vector3(0, 1.8, 0), Color("ffe6a8"), 6.0, 1.1]},
+	"moon_arch": {"name": "Moon Arch", "mount": "floor", "size": Vector3(2.6, 2.9, 0.6), "light": [Vector3(0, 2.0, 0), Color("cfdcff"), 5.0, 0.7]},
+	"star_fountain": {"name": "Star Fountain", "mount": "floor", "size": Vector3(1.8, 1.7, 1.8), "light": [Vector3(0, 0.9, 0), Color("9fd8ff"), 5.0, 0.9]},
+	"gold_cauldron": {"name": "Golden Cauldron", "mount": "floor", "size": Vector3(1.0, 1.5, 1.0)},
+	"comet_lamp": {"name": "Comet Lamp", "mount": "ceiling", "size": Vector3(1.1, 0.9, 0.5), "light": [Vector3(0.2, -0.55, 0), Color("ffe9b0"), 7.0, 1.3]},
+	"moon_swing": {"name": "Moon Seat", "mount": "floor", "size": Vector3(1.5, 1.9, 0.7), "use": "sit", "seat": Vector3(-0.05, 0.62, 0.06)},
 	"guild_lamp": {"name": "Guild Lamp", "mount": "floor", "size": Vector3(0.5, 1.9, 0.5), "light": [Vector3(0, 1.6, 0), Color("c9b6ff"), 6.0, 1.2]},
 }
 
