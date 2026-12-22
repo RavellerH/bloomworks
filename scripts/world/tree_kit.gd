@@ -4,7 +4,46 @@ class_name TreeKit
 
 const SHADER := preload("res://scripts/world/canopy.gdshader")
 
+## Leaf detail this fine (metres) is dropped once it is under a pixel: about 50 m away at 900p.
+const FAR_DETAIL := 0.06
+
 static var _pictures: Dictionary = {}   # "leaf" / "blossom" -> ImageTexture
+static var _far: SurfaceTool            # fewer, larger cards for the far level of detail
+
+
+## Starts a crown mesh; draw into it with limb() and puff(), then finish() it.
+static func begin() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+	_far = SurfaceTool.new()
+	_far.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+## The mesh with two levels of detail: every card, or the wood and cores with a third as many
+## cards, each larger.
+static func finish(st: SurfaceTool) -> ArrayMesh:
+	var arrays := st.commit_to_arrays()
+	var far := _far.commit_to_arrays()
+	var near_count: int = arrays[Mesh.ARRAY_VERTEX].size()
+	var cards: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var close := PackedInt32Array(range(near_count))
+	var distant := PackedInt32Array()
+	for i in near_count:
+		if cards[i].x < 0.5:
+			distant.append(i)
+	for i: int in far[Mesh.ARRAY_VERTEX].size():
+		distant.append(near_count + i)
+	for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		var joined = arrays[kind]
+		joined.append_array(far[kind])
+		arrays[kind] = joined
+	arrays[Mesh.ARRAY_INDEX] = close
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {FAR_DETAIL: distant})
+	return mesh
 
 
 static func material(picture: String, sway := 0.004, tint_leaves := true, glow := 0.0) -> ShaderMaterial:
@@ -88,6 +127,9 @@ static func puff(st: SurfaceTool, rng: RandomNumberGenerator, centre: Vector3, r
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			var p: Vector3 = mid + corners[k] * size
 			_vertex(st, p, _soft(p, centre, crown), _shade(low, high, out.y, 1.0), uvs[k], Vector2(1, phase))
+			if i % 3 == 0:
+				var q: Vector3 = mid + corners[k] * size * 1.6
+				_vertex(_far, q, _soft(q, centre, crown), _shade(low, high, out.y, 1.0), uvs[k], Vector2(1, phase))
 
 
 static func _soft(p: Vector3, centre: Vector3, crown: Vector3) -> Vector3:
@@ -129,8 +171,7 @@ static func limb(st: SurfaceTool, points: Array, r0: float, r1: float, low: Colo
 
 ## A spreading tree: leaning trunk with root flare, limbs reaching into each puff of the crown.
 static func tree(seed: int, bark: Color, height: float, puffs: int, spread: float, puff_size: float, low := Color(0.74, 0.7, 0.78, 0), high := Color(1.06, 1.05, 1.04, 0), cards := 15) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st := begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var thick := height * 0.075
@@ -146,4 +187,4 @@ static func tree(seed: int, bark: Color, height: float, puffs: int, spread: floa
 		var at := fork + Vector3(cos(a) * d, spread * (rng.randf_range(0.85, 1.05) if top else rng.randf_range(0.1, 0.6)), sin(a) * d)
 		limb(st, [fork - Vector3(0, height * 0.06, 0), fork.lerp(at, 0.5) - Vector3(0, spread * 0.08, 0), at], thick * 0.5, thick * 0.18, bark, bark.lightened(0.1), 5)
 		puff(st, rng, at, puff_size * rng.randf_range(0.85, 1.15) * (1.15 if top else 1.0), crown, low, high, cards, Vector3(1.0, 0.8, 1.0))
-	return st.commit()
+	return finish(st)

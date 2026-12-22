@@ -438,8 +438,7 @@ func _flower_mesh() -> ArrayMesh:
 
 
 func _bush_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st := TreeKit.begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var low := Color("3f7a3a")
@@ -448,7 +447,7 @@ func _bush_mesh() -> ArrayMesh:
 	for i in 4:
 		var a := TAU * i / 4.0 + rng.randf_range(-0.3, 0.3)
 		TreeKit.puff(st, rng, Vector3(cos(a) * 0.42, rng.randf_range(0.22, 0.34), sin(a) * 0.42), rng.randf_range(0.32, 0.42), Vector3(0, 0.1, 0), low, high, 7)
-	return st.commit()
+	return TreeKit.finish(st)
 
 
 func _rock_mesh() -> ArrayMesh:
@@ -526,8 +525,7 @@ func _pine_mesh() -> ArrayMesh:
 
 ## A tall, narrow column of dark leaves, lighter toward the sun.
 func _cypress_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st := TreeKit.begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 23
 	TreeKit.limb(st, [Vector3.ZERO, Vector3(0, 2.0, 0)], 0.26, 0.18, Color("4a3a2e"), Color("5a4a3a"))
@@ -535,17 +533,14 @@ func _cypress_mesh() -> ArrayMesh:
 		var t := i / 7.0
 		var at := Vector3(sin(i * 2.1) * 0.2 * (1.0 - t), 1.7 + i * 1.08, cos(i * 2.1) * 0.2 * (1.0 - t))
 		TreeKit.puff(st, rng, at, lerpf(1.2, 0.42, pow(t, 1.5)), at - Vector3(0, 1.0, 0), Color("1f4a26"), Color("6aa443"), 12, Vector3(1.0, 1.35, 1.0))
-	return st.commit()
+	return TreeKit.finish(st)
 
 
 ## A white, dark-flecked trunk under a crown of leaves that take the instance colour.
 func _birch_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st := TreeKit.begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	st.set_uv(Vector2.ZERO)
-	st.set_uv2(Vector2.ZERO)
 	var pts := [Vector3.ZERO, Vector3(0.15, 2.0, 0.05), Vector3(-0.1, 4.0, 0.12), Vector3(0.2, 6.2, -0.05)]
 	for k in 3:
 		_tube(st, pts[k], pts[k + 1], 0.2 - k * 0.04, 0.16 - k * 0.04, Color("ece8df"), Color("d8d2c8"), 7)
@@ -557,7 +552,7 @@ func _birch_mesh() -> ArrayMesh:
 		var a := TAU * i / 6.0 + rng.randf_range(-0.3, 0.3)
 		var d := 0.0 if i == 6 else rng.randf_range(0.8, 1.4)
 		TreeKit.puff(st, rng, Vector3(cos(a) * d, 7.2 if i == 6 else rng.randf_range(5.2, 6.7), sin(a) * d), rng.randf_range(0.8, 1.05), Vector3(0, 5.8, 0), Color(0.76, 0.74, 0.74, 0), Color(1.06, 1.05, 1.0, 0), 12, Vector3(1, 0.85, 1))
-	return st.commit()
+	return TreeKit.finish(st)
 
 
 ## A low clump of arching fern fronds.
