@@ -1,53 +1,73 @@
 extends CanvasLayer
-## Quest board and journal (J, or interact with the guild request board).
-## Lists active contracts with live bag progress and lets you accept board requests.
+## Moira's journal (J), an open book with three bookmarks: the story and her pages, the requests
+## (the guild board opens it here), and the townsfolk.
 
-signal page_requested(page: Array)
+const BOOK := Vector2(1240, 740)
+const PAGE := Vector2(524, 640)
+const LEFT := Vector2(55, 50)
+const RIGHT := Vector2(661, 50)
+const LEATHER := Color("5b3f78")
+const PAPER := Color("fbf0d9")
+const SEPIA := Color("6b4a3e")
+const ROSE := Color("e0668f")
+const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")]]
+## What is drawn under each of Moira's pages.
+const SKETCHES := {"journal_found": "mountain", "page_1": "gate"}
 
-const INK := Color("5a3d5c")
-const OK_COLOR := Color("3f7a4a")
-const SHORT_COLOR := Color("b0475e")
-const GOLD := Color("b8860b")
-
-var _panel: PanelContainer
-var _list: VBoxContainer
+var player: Node
+var build: Node
+var _panel: Control
+var _book: Control
+var _left: VBoxContainer
+var _right: VBoxContainer
+var _marks: Array[Button] = []
 var _open := false
+var _tab := 0
+var _page := "journal_found"
+var _who := ""
+var _counts := ""
 
 
 func _ready() -> void:
 	layer = 3
-	_panel = PanelContainer.new()
+	_panel = Control.new()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.10, 0.08, 0.16, 0.72)
-	_panel.add_theme_stylebox_override("panel", bg)
-	add_child(_panel)
-
-	var centre := CenterContainer.new()
-	_panel.add_child(centre)
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(780, 640)
-	card.add_theme_stylebox_override("panel", UiKit.panel(24.0, 20))
-	centre.add_child(card)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	card.add_child(box)
-
-	box.add_child(UiKit.heading("Journal and requests", 27))
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_list)
-
 	_panel.visible = false
+	add_child(_panel)
+	var shade := ColorRect.new()
+	shade.color = Color(0.2, 0.12, 0.25, 0.6)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.add_child(shade)
+	_book = Control.new()
+	_book.size = BOOK
+	_book.pivot_offset = BOOK / 2.0
+	_panel.add_child(_book)
+	for i in TABS.size():
+		_marks.append(_bookmark(i))
+	var paper := Control.new()
+	paper.size = BOOK
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.draw.connect(_draw_book.bind(paper))
+	_book.add_child(paper)
+	_left = _column(LEFT)
+	_right = _column(RIGHT)
+	var close_button := Button.new()
+	close_button.text = "Close  (J)"
+	close_button.position = Vector2(BOOK.x - 124, BOOK.y + 8)
+	close_button.pressed.connect(close)
+	_book.add_child(close_button)
 	Quests.changed.connect(func(): if _open: _fill())
-	Factory.storage_changed.connect(func(_t): if _open: _fill())
+	Chapter.changed.connect(func(): if _open: _fill())
+
+
+func _column(at: Vector2) -> VBoxContainer:
+	var c := VBoxContainer.new()
+	c.position = at
+	c.size = PAGE
+	c.add_theme_constant_override("separation", 10)
+	_book.add_child(c)
+	return c
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -55,112 +75,458 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _open:
 			close()
 		else:
-			open()
+			open(_tab)
 		get_viewport().set_input_as_handled()
 	elif _open and event.is_action_pressed("release_mouse"):
 		close()
 		get_viewport().set_input_as_handled()
 
 
-func open() -> void:
+func open(tab := 1) -> void:
+	if _open or build.menu_open or player.controls_locked:
+		return
 	_open = true
 	_panel.visible = true
+	build.menu_open = true
+	player.controls_locked = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_fill()
+	var room := _panel.get_viewport_rect().size
+	_book.position = (room - BOOK) / 2.0 + Vector2(44, 0)
+	_book.scale = Vector2.ONE * minf(1.0, minf(room.x / (BOOK.x + 200.0), room.y / (BOOK.y + 90.0)))
+	turn_to(tab)
 
 
 func close() -> void:
+	if not _open:
+		return
 	_open = false
 	_panel.visible = false
+	build.menu_open = false
+	player.controls_locked = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func turn_to(tab: int) -> void:
+	_tab = tab
+	for b in _marks:
+		b.queue_redraw()
+	_fill()
+	for side: Control in [_left, _right]:
+		side.modulate.a = 0.0
+		create_tween().tween_property(side, "modulate:a", 1.0, 0.2)
+
+
+func _process(_delta: float) -> void:
+	if _open and _tab == 1 and _bag_counts() != _counts:
+		_fill()
+
+
+func _bag_counts() -> String:
+	return "|".join(Quests.QUESTS.keys().map(func(id): return Quests.progress_text(id)))
+
+
 func _fill() -> void:
-	for c in _list.get_children():
-		c.queue_free()
-
-	var pages := Chapter.pages()
-	if not pages.is_empty():
-		_list.add_child(UiKit.heading("Moira's journal  (%d of 5 pages found)" % (pages.size() - 1), 20, UiKit.GOLD_DEEP))
-		for page: Array in pages:
-			var read := Button.new()
-			read.text = page[0]
-			read.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			read.add_theme_font_size_override("font_size", 16)
-			read.pressed.connect(func():
-				close()
-				page_requested.emit(page))
-			_list.add_child(read)
-	var active := Quests.active()
-	_list.add_child(UiKit.heading("Active", 20, UiKit.GOLD_DEEP))
-	if active.is_empty():
-		_list.add_child(_label("  (nothing yet — accept a request below)", 17, SHORT_COLOR))
-	for id in active:
-		_list.add_child(_quest_row(id, true))
-
-	var offers := Quests.board_offers()
-	_list.add_child(UiKit.heading("Requests", 20, UiKit.GOLD_DEEP))
-	if offers.is_empty():
-		_list.add_child(_label("  (the board is empty for now)", 17, INK))
-	for id in offers:
-		_list.add_child(_quest_row(id, false))
-
-	var done := []
-	for id in Quests.QUESTS:
-		if Quests.is_completed(id):
-			done.append(id)
-	if not done.is_empty():
-		_list.add_child(UiKit.heading("Completed", 20, UiKit.GOLD_DEEP))
-		for id in done:
-			_list.add_child(_label("  %s — %s" % [Quests.quest(id).title, Quests.npc_name(Quests.quest(id).giver)], 16, OK_COLOR))
+	for side in [_left, _right]:
+		for c in side.get_children():
+			side.remove_child(c)
+			c.queue_free()
+	match _tab:
+		0: _fill_story()
+		1: _fill_requests()
+		2: _fill_people()
 
 
-func _quest_row(id: String, active: bool) -> PanelContainer:
-	var q: Dictionary = Quests.quest(id)
-	var row := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = UiKit.TILE
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(10)
-	row.add_theme_stylebox_override("panel", style)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	row.add_child(box)
-
-	var head := HBoxContainer.new()
-	box.add_child(head)
-	var title := _label("%s   ·   %s" % [q.title, Quests.npc_name(q.giver)], 18, INK)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_override("font", UiKit.heading_font())
-	head.add_child(title)
-	var tag := "repeatable" if Quests.is_repeatable(id) else str(q.type).replace("_", " ")
-	var kind := _label(tag, 14, GOLD)
-	kind.autowrap_mode = TextServer.AUTOWRAP_OFF
-	head.add_child(kind)
-
-	box.add_child(_label(q.summary, 15, INK))
-	var need := Quests.progress_text(id)
-	if active:
-		if Quests.can_deliver(id):
-			box.add_child(_label("Ready: talk to %s  (%s)" % [Quests.npc_name(q.giver), need], 16, OK_COLOR))
-		else:
-			box.add_child(_label("Needed: %s" % need, 16, SHORT_COLOR))
-	else:
-		var btn := Button.new()
-		btn.text = "Accept  ·  needs %s" % need
-		btn.add_theme_font_size_override("font_size", 16)
-		btn.pressed.connect(func():
-			Quests.accept(id)
-			_fill())
-		box.add_child(btn)
-	return row
+func _title(side: VBoxContainer, text: String, note := "") -> void:
+	var t := UiKit.heading(text, 29, SEPIA)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(t)
+	if note != "":
+		var n := UiKit.label(note, 15, UiKit.INK_SOFT)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		side.add_child(n)
+	var line := Control.new()
+	line.custom_minimum_size.y = 14
+	line.draw.connect(func():
+		var c := line.size / 2.0
+		for s: float in [-1.0, 1.0]:
+			line.draw_line(c + Vector2(s * 14, 0), c + Vector2(s * 170, 0), UiKit.GOLD, 1.5, true)
+		UiKit.star(line, c, 7.0, UiKit.GOLD))
+	side.add_child(line)
 
 
-func _label(text: String, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+func _words(text: String, size := 16, color := UiKit.INK) -> Label:
+	var l := UiKit.label(text, size, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
+
+
+func _spring(side: Container) -> void:
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(gap)
+
+
+# ---- Story ----
+
+func _fill_story() -> void:
+	_title(_left, "Chapter One", "The Dimming Town")
+	if not StoryState.has_flag("pim_delivery_done"):
+		_step(Quests.next_objective().trim_prefix("Objective: "), false)
+	else:
+		for step: Dictionary in Chapter.STEPS:
+			if StoryState.has_flag(step.done):
+				_step(step.goal, true)
+			else:
+				_step(Chapter.goal(), false)
+				break
+	if StoryState.has_flag("chapter_1"):
+		_step("Four pages are still out there", false)
+	_spring(_left)
+	if not StoryState.has_flag("journal_found"):
+		_title(_right, "An empty page")
+		_right.add_child(_hand("Nothing written here yet.", 27, HORIZONTAL_ALIGNMENT_CENTER))
+		return
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	_left.add_child(row)
+	for i in 6:
+		row.add_child(_leaf("journal_found" if i == 0 else "page_%d" % i, "M" if i == 0 else str(i)))
+	var found := range(1, 6).filter(func(i): return StoryState.has_flag("page_%d" % i)).size()
+	var count := UiKit.label("%d of 5 pages found" % found, 14, UiKit.INK_SOFT)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_left.add_child(count)
+	var page: Array = Chapter.PAGES[_page]
+	_right.add_child(_hand(page[0], 36, HORIZONTAL_ALIGNMENT_CENTER))
+	_right.add_child(_hand(page[1], 23))
+	var sketch := Control.new()
+	sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sketch.draw.connect(_draw_sketch.bind(sketch, SKETCHES.get(_page, "")))
+	_right.add_child(sketch)
+
+
+func _hand(text: String, size: int, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := _words(text, size, SEPIA)
+	l.add_theme_font_override("font", UiKit.hand_font())
+	l.add_theme_constant_override("line_spacing", -3)
+	l.horizontal_alignment = align
+	return l
+
+
+func _step(text: String, done: bool) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var mark := Control.new()
+	mark.custom_minimum_size = Vector2(24, 24)
+	mark.draw.connect(func():
+		if done:
+			mark.draw_polyline(PackedVector2Array([Vector2(5, 13), Vector2(10, 18), Vector2(20, 6)]), UiKit.OK, 2.6, true)
+		else:
+			UiKit.star(mark, Vector2(12, 12), 11.0, ROSE))
+	row.add_child(mark)
+	row.add_child(_words(text, 15 if done else 17, UiKit.INK_SOFT if done else UiKit.INK))
+	_left.add_child(row)
+
+
+## One sheet in the row of Moira's pages: a torn blank until it is found.
+func _leaf(flag: String, mark: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(54, 70)
+	var found := StoryState.has_flag(flag) and Chapter.PAGES.has(flag)
+	b.disabled = not found
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.draw.connect(func():
+		var lift := Vector2(0, -4) if flag == _page else Vector2.ZERO
+		var shape := PackedVector2Array([Vector2(2, 4), Vector2(12, 2), Vector2(24, 5), Vector2(38, 2), Vector2(52, 4), Vector2(50, 36), Vector2(52, 68), Vector2(2, 68), Vector2(4, 34)])
+		for i in shape.size():
+			shape[i] += lift
+		b.draw_colored_polygon(shape, (UiKit.HONEY if flag == _page else Color("fffaf0")) if found else Color(SEPIA, 0.12))
+		shape.append(shape[0])
+		b.draw_polyline(shape, UiKit.GOLD if found else Color(SEPIA, 0.35), 1.5, true)
+		b.draw_string(UiKit.hand_font(), Vector2(2, 45) + lift, mark, HORIZONTAL_ALIGNMENT_CENTER, 50, 30, SEPIA if found else Color(SEPIA, 0.35)))
+	b.pressed.connect(func():
+		_page = flag
+		_fill())
+	return b
+
+
+func _draw_sketch(on: Control, kind: String) -> void:
+	var ink := Color(SEPIA, 0.75)
+	var c := Vector2(on.size.x / 2.0, on.size.y - 12.0)
+	var k := clampf(on.size.y / 120.0, 0.4, 1.1)
+	var line := func(points: Array, width := 1.8) -> void:
+		var out := PackedVector2Array()
+		for p: Vector2 in points:
+			out.append(c + p * k)
+		on.draw_polyline(out, ink, width, true)
+	if kind == "mountain":
+		line.call([Vector2(-150, 0), Vector2(-96, -52), Vector2(-80, -44), Vector2(-28, -102), Vector2(-8, -82), Vector2(6, -90), Vector2(52, -40), Vector2(70, -56), Vector2(140, 0)], 2.4)
+		line.call([Vector2(-50, -78), Vector2(-38, -70), Vector2(-28, -80), Vector2(-16, -68), Vector2(-4, -78)])
+		for i in 7:
+			line.call([Vector2(-20 + i * 9, -66 + i * 7), Vector2(-34 + i * 11, -44 + i * 6)], 1.1)
+		for x: float in [-104.0, -92.0, -80.0]:
+			line.call([Vector2(x, -10), Vector2(x + 5, -18), Vector2(x - 3, -27), Vector2(x + 4, -36)], 1.4)
+		for x: float in [-112.0, -92.0, -72.0]:
+			on.draw_arc(c + Vector2(x, -4) * k, 5.0 * k, 0.0, TAU, 16, ink, 1.6, true)
+	elif kind == "gate":
+		for r: float in [46.0, 36.0]:
+			on.draw_arc(c + Vector2(0, -50) * k, r * k, PI, TAU, 32, ink, 2.0, true)
+			line.call([Vector2(-r, -50), Vector2(-r, 0)], 2.0)
+			line.call([Vector2(r, -50), Vector2(r, 0)], 2.0)
+		on.draw_arc(c + Vector2(0, -44) * k, 15.0 * k, 0.7, 5.5, 24, ink, 2.0, true)
+		on.draw_arc(c + Vector2(7, -48) * k, 12.0 * k, 1.2, 5.0, 24, ink, 1.6, true)
+		for i in 5:
+			line.call([Vector2(-60 - i * 8, -4 - i * 2), Vector2(-52 - i * 8, 0)], 1.2)
+			line.call([Vector2(56 + i * 8, 0), Vector2(62 + i * 8, -5 + i)], 1.2)
+	# A moonpetal pressed between the leaves, held by a strip of paper tape.
+	on.draw_set_transform(Vector2(on.size.x - 58.0, on.size.y - 46.0), -0.35)
+	on.draw_texture_rect(UiKit.item_icon("moonpetal"), Rect2(-46, -46, 92, 92), false, Color(0.94, 0.84, 0.86, 0.85))
+	on.draw_rect(Rect2(-26, 12, 52, 13), Color(1.0, 0.93, 0.72, 0.8))
+	on.draw_set_transform(Vector2.ZERO)
+
+
+# ---- Requests ----
+
+func _fill_requests() -> void:
+	_counts = _bag_counts()
+	_title(_left, "In hand")
+	var mine := _scroll(_left)
+	var active := Quests.active()
+	if active.is_empty():
+		mine.add_child(_words("Nothing promised to anyone. Pick a request from the board.", 16, UiKit.INK_SOFT))
+	for id in active:
+		mine.add_child(_note(id, true))
+	var done := Quests.QUESTS.keys().filter(func(id): return Quests.is_completed(id))
+	if not done.is_empty():
+		mine.add_child(UiKit.heading("Finished", 18, UiKit.GOLD_DEEP))
+		for id in done:
+			mine.add_child(_words("✓  %s, for %s" % [Quests.quest(id).title, Quests.npc_name(Quests.quest(id).giver)], 15, UiKit.OK))
+	_title(_right, "The guild board")
+	var board := _scroll(_right)
+	var offers := Quests.board_offers()
+	if offers.is_empty():
+		board.add_child(_words("The board is empty for now.", 16, UiKit.INK_SOFT))
+	for id in offers:
+		board.add_child(_note(id, false))
+
+
+func _scroll(side: VBoxContainer) -> VBoxContainer:
+	var s := ScrollContainer.new()
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.add_child(s)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	s.add_child(list)
+	return list
+
+
+## A request as a pinned note: who asks, what for, and what the bag already holds of it.
+func _note(id: String, active: bool) -> PanelContainer:
+	var q: Dictionary = Quests.quest(id)
+	var ready := active and Quests.can_deliver(id)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.box(Color("fffaf0"), UiKit.OK if ready else Color("e3cfa6"), 10, 2 if ready else 1, 10.0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	row.add_child(_face(q.giver, 78.0))
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_theme_constant_override("separation", 3)
+	row.add_child(text)
+	var head := HBoxContainer.new()
+	text.add_child(head)
+	var title := UiKit.heading(q.title, 19)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(UiKit.label("repeatable" if Quests.is_repeatable(id) else String(q.type).replace("_", " "), 13, UiKit.GOLD_DEEP))
+	text.add_child(_words(q.summary, 14))
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 6)
+	text.add_child(foot)
+	for item: String in q.need:
+		var have := int(Factory.totals.get(item, 0))
+		foot.add_child(UiKit.item_tile(item, "%d/%d" % [have, q.need[item]], 48.0, have < int(q.need[item])))
+	if active:
+		var where := _words("Take it to %s, %s" % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else "Still gathering", 14, UiKit.OK if ready else UiKit.INK_SOFT)
+		where.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		foot.add_child(where)
+	else:
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(gap)
+		var accept := Button.new()
+		accept.text = "Accept"
+		accept.custom_minimum_size.x = 104
+		accept.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		accept.pressed.connect(func(): Quests.accept(id))
+		foot.add_child(accept)
+	return card
+
+
+# ---- People ----
+
+func _met(id: String) -> bool:
+	return Town.friendship.get(id, 0) > 0
+
+
+func _face(id: String, size: float) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.LILAC_SOFT, UiKit.GOLD, 12, 2, 2.0))
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(UiKit.picture(load("res://assets/ui/faces/%s.png" % id), size))
+	return frame
+
+
+func _fill_people() -> void:
+	var known := Town.NPCS.keys().filter(_met)
+	_title(_left, "Townsfolk", "%d of %d met" % [known.size(), Town.NPCS.size()])
+	if _who == "" and not known.is_empty():
+		_who = known[0]
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	_left.add_child(grid)
+	for id: String in Town.NPCS:
+		grid.add_child(_person(id))
+	if _who == "":
+		_title(_right, "No one yet")
+		_right.add_child(_words("Walk into town and say hello. People you meet are written down here.", 16, UiKit.INK_SOFT))
+		return
+	var npc: Dictionary = Town.NPCS[_who]
+	var points := int(Town.friendship.get(_who, 0))
+	_title(_right, npc.name, npc.role)
+	var top := CenterContainer.new()
+	top.add_child(_face(_who, 200.0))
+	_right.add_child(top)
+	_centred("♥".repeat(points) + "♡".repeat(Town.MAX_FRIENDSHIP - points), 25, ROSE)
+	if npc.get("caravan", false) and not Caravan.here():
+		_centred("On the road with the Lantern Caravan. Back on day %d." % Caravan.next_day(), 16, UiKit.INK)
+		return
+	_centred("Now %s" % Town.whereabouts(_who), 17, UiKit.INK)
+	var marker := Quests.npc_marker(_who)
+	if marker != "":
+		_centred("Has something to say to you" if marker == "!" else "Has a request on the guild board", 15, ROSE)
+	_right.add_child(UiKit.heading("A usual day", 18, UiKit.GOLD_DEEP))
+	var day := GridContainer.new()
+	day.columns = 2
+	day.add_theme_constant_override("h_separation", 20)
+	day.add_theme_constant_override("v_separation", 0)
+	_right.add_child(day)
+	for entry: Array in npc.schedule:
+		day.add_child(UiKit.label("%02d:00" % entry[0], 14, UiKit.GOLD_DEEP))
+		day.add_child(UiKit.label(Town.place_name(entry[1]), 14))
+
+
+func _centred(text: String, size: int, color: Color) -> void:
+	var l := _words(text, size, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_right.add_child(l)
+
+
+## A townsperson in the grid; only a shadow until the witch has met them.
+func _person(id: String) -> Button:
+	var met := _met(id)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(118, 126)
+	b.disabled = not met
+	var look := UiKit.box(UiKit.HONEY if id == _who else Color("fffaf0"), UiKit.GOLD if id == _who else Color("e3cfa6"), 12, 2, 4.0)
+	b.add_theme_stylebox_override("normal", look)
+	b.add_theme_stylebox_override("pressed", look)
+	b.add_theme_stylebox_override("disabled", UiKit.box(Color(SEPIA, 0.07), Color(SEPIA, 0.15), 12, 1, 4.0))
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	column.add_theme_constant_override("separation", -2)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(column)
+	var face := UiKit.picture(load("res://assets/ui/faces/%s.png" % id), 78.0)
+	if not met:
+		face.modulate = Color(0.0, 0.0, 0.0, 0.3)
+	column.add_child(face)
+	for line: Array in [[Town.NPCS[id].name.get_slice(" ", 0) if met else "?", 15, UiKit.INK if met else UiKit.INK_SOFT], ["♥ %d" % Town.friendship.get(id, 0) if met else " ", 13, ROSE]]:
+		var l := UiKit.label(line[0], line[1], line[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(l)
+	b.pressed.connect(func():
+		_who = id
+		_fill())
+	return b
+
+
+# ---- The book itself ----
+
+func _bookmark(i: int) -> Button:
+	var b := Button.new()
+	b.text = TABS[i][0]
+	b.position = Vector2(-112, 70 + i * 84)
+	b.size = Vector2(150, 62)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", UiKit.heading_font())
+	b.add_theme_font_size_override("font_size", 17)
+	var pad := StyleBoxEmpty.new()
+	pad.content_margin_left = 24
+	for state in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, pad)
+	var strip := Control.new()
+	strip.show_behind_parent = true
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(strip)
+	b.draw.connect(strip.queue_redraw)
+	strip.draw.connect(func():
+		var x := -14.0 if i == _tab else 0.0
+		var tint: Color = TABS[i][1] if i == _tab or b.is_hovered() else Color(TABS[i][1]).lerp(PAPER, 0.35).darkened(0.08)
+		var shape := PackedVector2Array([Vector2(x, 0), Vector2(150, 0), Vector2(150, 62), Vector2(x, 62), Vector2(x + 14, 31)])
+		strip.draw_colored_polygon(shape, tint)
+		shape.append(shape[0])
+		strip.draw_polyline(shape, UiKit.GOLD, 2.0, true)
+		strip.draw_line(Vector2(x + 12, 6), Vector2(150, 6), Color(1, 1, 1, 0.6), 1.5, true)
+		strip.draw_line(Vector2(x + 12, 56), Vector2(150, 56), Color(1, 1, 1, 0.6), 1.5, true))
+	b.pressed.connect(turn_to.bind(i))
+	_book.add_child(b)
+	return b
+
+
+func _draw_book(on: Control) -> void:
+	var cover := UiKit.box(LEATHER, LEATHER.darkened(0.3), 20, 3, 0.0)
+	cover.shadow_color = Color(0.1, 0.04, 0.15, 0.45)
+	cover.shadow_size = 22
+	on.draw_style_box(cover, Rect2(Vector2.ZERO, BOOK))
+	on.draw_style_box(UiKit.box(Color.TRANSPARENT, Color(UiKit.GOLD, 0.7), 14, 1, 0.0), Rect2(Vector2(8, 8), BOOK - Vector2(16, 16)))
+	# Gold corner plates.
+	for x: float in [0.0, 1.0]:
+		for y: float in [0.0, 1.0]:
+			var c := Vector2(x, y) * BOOK
+			var d := Vector2(1.0 - 2.0 * x, 1.0 - 2.0 * y)
+			var plate := PackedVector2Array([c - d * 5.0, c + Vector2(d.x * 66, -d.y * 5), c + Vector2(d.x * 48, d.y * 15), c + Vector2(d.x * 15, d.y * 48), c + Vector2(-d.x * 5, d.y * 66)])
+			on.draw_colored_polygon(plate, UiKit.GOLD)
+			plate.append(plate[0])
+			on.draw_polyline(plate, UiKit.GOLD_DEEP, 1.5, true)
+			on.draw_circle(c + d * 14.0, 4.0, UiKit.HONEY, true, -1.0, true)
+	var middle := BOOK.x / 2.0
+	for i in range(5, 0, -1):   # the edges of the leaves underneath
+		var out := i * 2.2
+		on.draw_style_box(UiKit.box(Color("ead9b8") if i % 2 else Color("f7ead0"), Color("cdb48a"), 8, 1, 0.0), Rect2(24 - out, 20 + out * 0.6, BOOK.x - 48 + out * 2.0, BOOK.y - 42 + out * 0.5))
+	for side: float in [-1.0, 1.0]:
+		var outer := middle + side * (middle - 24.0)
+		var top := 18.0
+		var foot := BOOK.y - 24.0
+		var tones := [[outer, PAPER.darkened(0.05)], [outer - side * 60.0, PAPER], [middle + side * 90.0, PAPER], [middle + side * 26.0, PAPER.darkened(0.09)], [middle, PAPER.darkened(0.33)]]
+		for i in tones.size() - 1:
+			var a: Array = tones[i]
+			var b: Array = tones[i + 1]
+			on.draw_polygon(PackedVector2Array([Vector2(a[0], top), Vector2(b[0], top), Vector2(b[0], foot), Vector2(a[0], foot)]), PackedColorArray([a[1], b[1], b[1], a[1]]))
+		var frame := Rect2(minf(outer, middle) + (14.0 if side < 0.0 else 24.0), top + 14.0, middle - 24.0 - 38.0, foot - top - 28.0)
+		on.draw_rect(frame, Color(UiKit.GOLD, 0.75), false, 1.4)
+		on.draw_rect(frame.grow(-5.0), Color(UiKit.GOLD, 0.35), false, 1.0)
+		for corner: Vector2 in [frame.position, Vector2(frame.end.x, frame.position.y), frame.end, Vector2(frame.position.x, frame.end.y)]:
+			on.draw_circle(corner, 9.0, PAPER, true, -1.0, true)
+			UiKit.star(on, corner, 7.0, UiKit.GOLD)
+	# A silk ribbon hanging from the spine.
+	on.draw_colored_polygon(PackedVector2Array([Vector2(middle - 9, BOOK.y - 26), Vector2(middle + 9, BOOK.y - 26), Vector2(middle + 9, BOOK.y + 34), Vector2(middle, BOOK.y + 24), Vector2(middle - 9, BOOK.y + 34)]), ROSE)

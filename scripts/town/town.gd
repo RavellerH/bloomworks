@@ -214,6 +214,33 @@ func scheduled(id: String) -> Array:
 	return [current[1], current[2]]
 
 
+## Where someone is now, in words.
+func whereabouts(id: String) -> String:
+	return place_name(scheduled(id)[0])
+
+
+## A schedule place in words.
+func place_name(p: String) -> String:
+	var arg := p.get_slice(":", 1)
+	match p.get_slice(":", 0):
+		"front", "inside":
+			if arg.begins_with("house"):
+				return "at home"
+			return {"tower_e": "in the citadel's east tower", "observatory": "at the observatory"}.get(arg, "at %s" % BUILDINGS[arg].name)
+		"stall":
+			return "at the market stalls"
+		"seat":
+			return "at a table outside Moonbean Cafe"
+		"plaza":
+			return "by the fountain"
+		"garden":
+			return "in the flower beds"
+	if arg.begins_with("camp_"):
+		return "at the caravan camp"
+	return {"overlook": "on the citadel overlook", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
+		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
+
+
 static func _stalls() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for a: float in STALL_ANGLES:

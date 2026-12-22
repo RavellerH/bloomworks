@@ -19,6 +19,7 @@ const ICONS := "res://assets/ui/icons/"
 static var _theme: Theme
 static var _heading: Font
 static var _body: Font
+static var _hand: Font
 static var _icons: Dictionary = {}
 
 
@@ -35,6 +36,16 @@ static func body_font() -> Font:
 		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
 		_body = f
 	return _body
+
+
+## Handwriting, for Moira's pages.
+static func hand_font() -> Font:
+	if _hand == null:
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/ui/fonts/Caveat.ttf")
+		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
+		_hand = f
+	return _hand
 
 
 static func box(fill: Color, line: Color, radius := 12, width := 2, pad := 10.0) -> StyleBoxFlat:

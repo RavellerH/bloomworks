@@ -98,6 +98,9 @@ func _ready() -> void:
 	var dialogue := DIALOGUE_UI.new()
 	add_child(dialogue)
 	var quest_ui := QUEST_UI.new()
+	quest_ui.name = "Journal"
+	quest_ui.player = player
+	quest_ui.build = build
 	add_child(quest_ui)
 	var picker := RECIPE_PICKER.new()
 	picker.name = "RecipePicker"
@@ -105,6 +108,8 @@ func _ready() -> void:
 	build.recipe_requested.connect(picker.open_for)
 	var chest_panel := CHEST_PANEL.new()
 	chest_panel.name = "ChestPanel"
+	chest_panel.player = player
+	chest_panel.build = build
 	add_child(chest_panel)
 	build.storage_requested.connect(chest_panel.open_for)
 	var travel := ConfirmationDialog.new()
@@ -161,7 +166,6 @@ func _ready() -> void:
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
-	quest_ui.page_requested.connect(page_panel.open)
 	var story: Array = []
 	var after := [""]   # the scene to play when the talk ends
 	var speak := func(npc: Node3D) -> void:

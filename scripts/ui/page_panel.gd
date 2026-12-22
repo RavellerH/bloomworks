@@ -39,11 +39,14 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)
 	paper.add_child(box)
-	_title = _label(27, INK)
+	_title = _label(40, INK)
+	_title.add_theme_font_override("font", UiKit.hand_font())
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title)
-	_text = _label(19, INK)
+	_text = _label(26, INK)
+	_text.add_theme_font_override("font", UiKit.hand_font())
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.add_theme_constant_override("line_spacing", 6)
+	_text.add_theme_constant_override("line_spacing", -2)
 	box.add_child(_text)
 	var hint := _label(14, Color(INK, 0.6))
 	hint.text = "E  put it away   ·   J  your journal"
