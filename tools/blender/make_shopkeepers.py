@@ -612,7 +612,7 @@ def isolde(b):
 	elder(b, "b98a80", "f0eef6")
 
 
-def bram(b):
+def barnaby(b):
 	apron(b, "8a5a3c", "5f3d28", b.bone("J_Bip_L_LowerLeg").z + 0.02)
 	whiskers(b, "6b3f26")
 
@@ -703,7 +703,7 @@ def lumi(b):
 # base body, hair donor, hair colour, iris, cloth paints [(material fragment, colour, part)], garments
 PEOPLE = {
 	"Isolde": ("HairSample_Female", "Sendagaya_Shino", "e6e4ee", "7f8fb0", [("Tops", "3a5796", None), ("Shoes", "3a3350", None)], isolde),
-	"Bram": ("Sakurada_Fumiriya", "HairSample_Male", "7a4a2c", "6b8f4e", [("Tops", "a8502f", "dark"), ("AccessoryNeck", "5f7a3a", None), ("Bottoms", "5a4636", None), ("Shoes", "4a3426", None)], bram),
+	"Barnaby": ("Sakurada_Fumiriya", "HairSample_Male", "7a4a2c", "6b8f4e", [("Tops", "a8502f", "dark"), ("AccessoryNeck", "5f7a3a", None), ("Bottoms", "5a4636", None), ("Shoes", "4a3426", None)], barnaby),
 	"Sorrel": ("HairSample_Female", "Vivi", "c8623a", "5fae6a", [("Tops", "6f9a63", None), ("Shoes", "7a5236", None)], sorrel),
 	"Fennick": ("HairSample_Male", "Sakurada_Fumiriya", "d9763a", "3f9fa8", [("Tops", "d9a441", None), ("Bottoms", "5c4a3c", None), ("Shoes", "4a3426", None)], fennick),
 	"Thessaly": ("Sendagaya_Shibu", "Sendagaya_Shino", "3f5a4a", "8a6fd0", [("Tops", "5c4280", "dark"), ("AccessoryNeck", "c9a24a", None), ("Bottoms", "4a3566", None), ("Shoes", "3a2f45", None)], thessaly),
@@ -718,7 +718,7 @@ PEOPLE = {
 # skin multiplier (linear) and resting expression baked into the face
 LOOKS = {
 	"Isolde": ((0.94, 0.88, 0.85), {"EYE_Sorrow": 0.35, "MTH_Fun": 0.4}),
-	"Bram": ((0.86, 0.68, 0.55), {"MTH_Fun": 0.5}),
+	"Barnaby": ((0.86, 0.68, 0.55), {"MTH_Fun": 0.5}),
 	"Sorrel": ((0.62, 0.40, 0.28), {"MTH_Fun": 0.6, "EYE_Joy": 0.12}),
 	"Fennick": ((0.90, 0.74, 0.62), {"MTH_Fun": 0.8, "BRW_Fun": 0.5}),
 	"Thessaly": ((1, 1, 1), {"MTH_Fun": 0.25}),

@@ -153,6 +153,8 @@ func _wagon(at: Vector3, yaw: float, paint: Color, trim: Color) -> void:
 			var wheel := _group(Vector3(x, 0.62, z), 0.0, w)
 			var rim := MeshInstance3D.new()
 			var torus := TorusMesh.new()
+			torus.rings = 32
+			torus.ring_segments = 8
 			torus.inner_radius = 0.5
 			torus.outer_radius = 0.62
 			rim.mesh = torus

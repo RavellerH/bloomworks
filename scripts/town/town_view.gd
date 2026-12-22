@@ -888,20 +888,32 @@ func _merge_static() -> void:
 				groups[key] = [mat, shadow, []]
 			groups[key][2].append([mi.mesh, s, xform])
 		mi.mesh = null
+		if mi.get_child_count() == 0 and mi.get_script() == null:
+			mi.queue_free()
 	var meshes := {}  # [cell, shadow] -> ArrayMesh
+	var plain := {}   # [cell, shadow] -> [[arrays, color]]: flat paints share one vertex-coloured surface
 	for key in groups:
 		var g: Array = groups[key]
 		var st := SurfaceTool.new()
 		for part in g[2]:
 			st.append_from(part[0], part[1], part[2])
 		var slot := [key[0], g[1]]
+		if Palette.is_plain(g[0]):
+			if not plain.has(slot):
+				plain[slot] = []
+			plain[slot].append([st.commit_to_arrays(), g[0].albedo_color])
+			continue
 		if not meshes.has(slot):
 			meshes[slot] = ArrayMesh.new()
 		st.commit(meshes[slot])
 		meshes[slot].surface_set_material(meshes[slot].get_surface_count() - 1, g[0])
+	for slot in plain:
+		if not meshes.has(slot):
+			meshes[slot] = ArrayMesh.new()
+		Palette.add_plain_surface(meshes[slot], plain[slot])
 	for slot in meshes:
 		var merged := MeshInstance3D.new()
-		merged.mesh = meshes[slot]
+		merged.mesh = Palette.with_lods(meshes[slot])
 		merged.cast_shadow = slot[1]
 		add_child(merged)
 
@@ -910,7 +922,7 @@ func _merge_static() -> void:
 func _moving(node: Node) -> bool:
 	var n := node.get_parent()
 	while n != null and n != self:
-		if n is CharacterBody3D or n.name.begins_with("Hinge"):
+		if n is CharacterBody3D or n.name.begins_with("Hinge") or n.has_meta("y"):
 			return true
 		n = n.get_parent()
 	return false
@@ -1128,8 +1140,8 @@ func _sphere(r: float, color: Color, pos: Vector3, glow := false) -> MeshInstanc
 	var sm := SphereMesh.new()
 	sm.radius = r
 	sm.height = r * 2.0
-	sm.radial_segments = 16
-	sm.rings = 8
+	sm.radial_segments = 16 if r > 0.2 else 10
+	sm.rings = 8 if r > 0.2 else 5
 	sm.material = Palette.toon(color, 1.0, glow)
 	mi.mesh = sm
 	mi.position = pos

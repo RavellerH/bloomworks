@@ -12,6 +12,10 @@ const BLEND := 0.25
 ## Mouth shapes run through while speaking (blend shape name endings).
 const MOUTH := ["MTH_A", "MTH_I", "MTH_O", "MTH_E", "MTH_U"]
 const STUCK_TIME := 3.0
+## Farther than this (or indoors and past INDOOR_RANGE) the body isn't drawn; the walk goes on.
+const SHOW_RANGE := 90.0
+const INDOOR_RANGE := 22.0
+const SHADOW_RANGE := 32.0
 const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
 ## Layer 3 (value 4): the build ray can aim at townsfolk; the player walks through them.
 const NPC_LAYER := 4
@@ -28,6 +32,7 @@ var _stuck_timer := 0.0
 var speaking := false
 var _in_talk := false
 var _face_mesh: MeshInstance3D
+var _casters: Array[MeshInstance3D] = []
 var _shapes: Dictionary = {}  # name ending -> blend shape index
 var _blink := 1.0
 var _label: Label3D
@@ -72,11 +77,12 @@ func _ready() -> void:
 	_head = body.get_node("GeneralSkeleton/Head")
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh.get_blend_shape_count() == 0:
+			_casters.append(mi)
 			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_face_mesh = mi
 		for i in mi.mesh.get_blend_shape_count():
 			_shapes[String(mi.mesh.get_blend_shape_name(i)).get_slice("Fcl_", 1)] = i
-		break
 	if data.has("hat"):
 		_wear(data.hat, body.get_node("GeneralSkeleton/Head"))
 
@@ -205,6 +211,13 @@ func _process(delta: float) -> void:
 	if _marker_timer > 0.0:
 		return
 	_marker_timer = 0.35
+	var cam := get_viewport().get_camera_3d()
+	var reach := INDOOR_RANGE if _route.is_empty() and _place.begins_with("inside:") else SHOW_RANGE
+	_model.visible = cam != null and cam.global_position.distance_to(global_position) < reach
+	_anim.active = _model.visible
+	var shade := cam != null and cam.global_position.distance_to(global_position) < SHADOW_RANGE
+	for mi in _casters:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.text = Quests.npc_marker(id)
 	_marker.modulate = Color("ffcf4d") if _marker.text == "!" else Color("c9b6ff")
 

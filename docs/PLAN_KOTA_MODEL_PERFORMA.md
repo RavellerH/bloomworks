@@ -33,3 +33,18 @@ Prinsip: simulasi `Factory` tetap jalan penuh; yang dioptimasi hanya render.
 4. ⬜ Occlusion culling (bangunan + bukit sebagai occluder).
 5. ⬜ `visibility_range` + fade halus untuk props kecil yang jauh (tidak terlihat bedanya dari dekat).
 6. ⬜ Warga jauh: animasi diperbarui lebih jarang (visual saja; jadwal & posisi tetap jalan).
+
+## Hasil 2026-12-22 (GTX 1050 Ti, 1600×900, tanpa vsync)
+| Pemandangan | Sebelum | Sesudah (Smooth) |
+|---|---|---|
+| Kemah karavan | 31 | 48 |
+| Kota dari udara | 36 | 56 |
+| Plaza | 36 | 49 |
+| Mossveil | 55 | 68 |
+| Dunia | 31 | 47 |
+
+- ✅ Bola kecil tidak lagi 4.000 segitiga; LOD otomatis untuk vegetasi dan mesh kota (`Palette.with_lods`).
+- ✅ Warna polos digabung ke satu permukaan (`Palette.add_plain_surface`), 20 ribu node kosong dibuang.
+- ✅ NPC jauh atau di dalam rumah tidak digambar; bayangannya hanya di bawah 32 m.
+- ✅ Mode grafis F10: Smooth (FSR 2), Sharp, Light.
+- ⬜ Sisa: hutan (alpha scissor ±5 ms), SSAO dan prepass (±5 ms), tanah (±6 ms), 13 NPC dengan outline.

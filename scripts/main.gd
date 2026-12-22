@@ -170,6 +170,7 @@ func _ready() -> void:
 			build.say("The Lantern Caravan is camped by the south gate!" if _caravan_here else "The Lantern Caravan rolls on. Back on day %d" % Caravan.next_day()))
 	build.use_requested.connect(_use_decor)
 	Factory.storage_changed.connect(_on_storage_changed)
+	Graphics.changed.connect(func(mode_name: String): build.say("Graphics: %s" % mode_name))
 	_update_story_flags()
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
@@ -549,7 +550,7 @@ func _process(delta: float) -> void:
 	if build.aimed_object.begins_with("cell|") and Factory.machines.has(build.aimed_cell):
 		var c: Vector2i = build.aimed_cell
 		looking = "\n%s\n  %s\n  %s" % [Factory.MACHINES[Factory.machines[c].type].name, FactoryView.status_line(c), FactoryView.recipe_line(c)]
-	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s   Mode: %s\nBag:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nP paint · V view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load" % [
+	hud.text = Town.clock_text() + "   (town: fly north)\n%s\nTool: %s   Facing: %s\nOutfit: %s   View: %s   Mode: %s\nBag:%s\n%s\n%s\n\nB quick build · Tab catalog · 1–9 hotbar · Q put away · R rotate · LMB build · RMB dismantle · E interact\nP paint · V view · C outfit · F broom (Space/Ctrl up/down) · M minimap · N world map · J quests · F5 save · F9 load · F10 graphics" % [
 		_story_objective(),
 		tool_name, ["N", "E", "S", "W"][build.dir], _outfit_name,
 		"First person" if player.first_person else "Third person",

@@ -10,6 +10,7 @@ const ICONS := {
 const WOOD := Color("8a5a3c")
 const IRON := Color("3a3440")
 const IVY := [Color("3f7a2e"), Color("4f8a32"), Color("5f9a3a"), Color("356b2a")]
+const LEAF_CELL := 16.0
 const BLOSSOM := [Color("ff9cc6"), Color("fffaf0"), Color("c9b6ff")]
 
 var _leaves: Array[Transform3D] = []
@@ -111,6 +112,8 @@ func _icon(kind: String) -> Node3D:
 		"potion":
 			var bulb := MeshInstance3D.new()
 			var sm := SphereMesh.new()
+			sm.radial_segments = 14
+			sm.rings = 7
 			sm.radius = 0.15
 			sm.height = 0.3
 			bulb.mesh = sm
@@ -261,26 +264,42 @@ func _leaf(at: Vector3, facing: Vector3, rng: RandomNumberGenerator, blooms: boo
 		_leaf_colors.append(IVY[rng.randi() % IVY.size()].lightened(rng.randf_range(0.0, 0.12)))
 
 
+## One small pointed leaf shape, in a batch per LEAF_CELL square so walls out of view cost nothing.
 func _plant_leaves() -> void:
-	var mesh := SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	mesh.radial_segments = 6
-	mesh.rings = 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim: Array[Vector3] = []
+	for i in 5:
+		rim.append(Vector3(cos(TAU * i / 5.0), sin(TAU * i / 5.0), 0))
+	for tip: Vector3 in [Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		for i in 5:
+			var a := rim[i] if tip.z > 0.0 else rim[(i + 1) % 5]
+			var b := rim[(i + 1) % 5] if tip.z > 0.0 else rim[i]
+			for v: Vector3 in [tip, b, a]:
+				st.set_normal((v + tip * 0.4).normalized())
+				st.add_vertex(v)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.8
-	mesh.material = mat
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = mesh
-	mm.instance_count = _leaves.size()
+	st.set_material(mat)
+	var mesh := st.commit()
+	var cells := {}
 	for i in _leaves.size():
-		mm.set_instance_transform(i, _leaves[i])
-		mm.set_instance_color(i, _leaf_colors[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.visibility_range_end = 160.0
-	add_child(mmi)
+		var key := Vector3i((_leaves[i].origin / LEAF_CELL).floor())
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(i)
+	for key in cells:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = cells[key].size()
+		for k in cells[key].size():
+			mm.set_instance_transform(k, _leaves[cells[key][k]])
+			mm.set_instance_color(k, _leaf_colors[cells[key][k]])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = 160.0
+		add_child(mmi)

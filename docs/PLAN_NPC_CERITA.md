@@ -15,7 +15,7 @@ tidak ada fail-state, build bebas). Semua tokoh dan cerita asli milik Bloomworks
 | Tokoh | Peran | Tempat | Fungsi di permainan | Yang ia simpan |
 |---|---|---|---|---|
 | Isolde Quillfeather (lansia) | **Mayor** | Citadel | Festival, tahap pemulihan kota, pembuka bab | Tahu Moon Gate ditidurkan, bukan rusak |
-| Bram Hollowell | Pemilik inn | Crescent Inn | Kabar harian, menampung tamu karavan | Kamar yang disewa Moira masih terkunci |
+| Barnaby Hollowell | Pemilik inn | Crescent Inn | Kabar harian, menampung tamu karavan | Kamar yang disewa Moira masih terkunci |
 | Sorrel Nightbloom | Tabib | Apothecary | Resep ramuan | Bloomflow melemah membuat ramuan ikut pudar |
 | Fennick Brasswhistle | Penemu | Copper Kettle Lab | Resep alternatif mesin | Mesin Moira digerakkan sesuatu yang bukan api |
 | Thessaly Wick | Arsiparis | Quill & Candle | Jurnal, terjemahan catatan | Halaman yang disobek dari arsip kota |
@@ -79,7 +79,7 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 - Tiap calon punya cerita sendiri yang menyentuh misteri utama, bukan hanya hadiah.
 
 ## Urutan kerja
-1. ✅ **Mayor + 6 pemilik toko** (Bram, Sorrel, Fennick, Thessaly, Orin, Nettie): data, jadwal, dialog.
+1. ✅ **Mayor + 6 pemilik toko** (Barnaby, Sorrel, Fennick, Thessaly, Orin, Nettie): data, jadwal, dialog.
    Mereka menggantikan sebagian warga tanpa nama supaya FPS tetap.
 2. ✅ **Karavan Lentera**: jadwal datang/pergi, gerobak, tenda, tiga tokoh, stok berganti, pesanan besar.
 3. ⬜ **Dialog yang bereaksi** dan jurnal cerita.

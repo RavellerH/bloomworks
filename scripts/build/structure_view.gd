@@ -146,6 +146,7 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 				_box(root, long + Vector3(0.08, -0.4, 0.08), Vector3(d.x * T / 2, 0.73, d.y * T / 2), c.trim, "")
 		"roof_cone":
 			var cone := CylinderMesh.new()
+			cone.rings = 0
 			cone.top_radius = 0.0
 			cone.bottom_radius = T * 0.66
 			cone.height = 4.6
@@ -153,11 +154,14 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			cone.rings = 1
 			_shape(root, cone, Vector3(0, 2.3, 0), c.roof, key, 1.0, surface(paint, key, c.roof))
 			var tip := CylinderMesh.new()
+			tip.rings = 0
 			tip.top_radius = 0.0
 			tip.bottom_radius = 0.08
 			tip.height = 0.9
 			_shape(root, tip, Vector3(0, 5.0, 0), Color("e8c060"), "")
 			var ball := SphereMesh.new()
+			ball.radial_segments = 16
+			ball.rings = 8
 			ball.radius = 0.13
 			ball.height = 0.26
 			_shape(root, ball, Vector3(0, 4.62, 0), Color("e8c060"), "")
@@ -382,6 +386,7 @@ static func _smoke() -> GPUParticles3D:
 
 static func _column(radius: float, height: float) -> CylinderMesh:
 	var cm := CylinderMesh.new()
+	cm.rings = 0
 	cm.top_radius = radius
 	cm.bottom_radius = radius * 1.1
 	cm.height = height
@@ -603,6 +608,7 @@ static func _arc(parent: Node3D, center: Vector2, radius: float, from: float, to
 
 static func _disc(parent: Node3D, center: Vector2, radius: float, mat: Material, thickness := 0.04) -> void:
 	var cm := CylinderMesh.new()
+	cm.rings = 0
 	cm.top_radius = radius
 	cm.bottom_radius = radius
 	cm.height = thickness
@@ -632,6 +638,8 @@ static func _flower_box(root: Node3D, w: float, trim: Color) -> void:
 		var x := -w + 0.12 + (2 * w - 0.24) * i / 6.0
 		_box(root, Vector3(0.14, 0.12, 0.14), Vector3(x, 1.04, z + 0.04 * (i % 2)), Color("8fb98a"), "")
 		var bloom := SphereMesh.new()
+		bloom.radial_segments = 8
+		bloom.rings = 4
 		bloom.radius = 0.075
 		bloom.height = 0.13
 		bloom.material = Palette.toon(blooms[i % blooms.size()])

@@ -121,8 +121,8 @@ const NPCS := {
 		"likes": "moon_potion",
 		"lines": ["Forty years I've climbed these stairs. They were shorter once, I'm certain of it.", "You have Moira's way of looking at a broken thing. As if it were only resting.", "Moonwell was brighter when I was young. We were all very proud of how bright it was.", "The Moon Gate? Old stone, dear. Old stone sleeps.", "If you hear a hum under the plaza at night, it is only the pipes. Good evening."],
 	},
-	"bram": {
-		"name": "Bram Hollowell", "role": "Innkeeper", "home": "inn", "body": "Bram",
+	"barnaby": {
+		"name": "Barnaby Hollowell", "role": "Innkeeper", "home": "inn", "body": "Barnaby",
 		"schedule": [[0, "inside:inn", "idle"], [6, "front:inn", "talk"], [11, "stall:2", "talk"], [13, "front:inn", "talk"], [17, "plaza:3", "idle"], [19, "front:inn", "talk"], [23, "inside:inn", "idle"]],
 		"likes": "sweet_elixir",
 		"lines": ["Welcome to the Crescent! Soup's hot, beds are soft, and the third stair squeaks.", "I've kept one room locked eleven years. Paid in advance. By your grandmother, as it happens.", "Travellers say there's a caravan with lanterns on the southern road. I'd better air the blankets.", "A full inn sounds like a purring cat. Lately she's been a quiet cat.", "Leave your boots by the door and your worries in them."],

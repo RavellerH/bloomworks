@@ -14,7 +14,7 @@ Made for Bloomworks by tools/blender/make_shopkeepers.py from the CC0 samples ab
 HairSample_Female, HairSample_Male and Darkness_Shibu (same mirror, metadata also reads CC0):
 hair swapped, textures repainted, clothing and accessories modelled by us.
 Isolde.vrm    -> Isolde Quillfeather (mayor)
-Bram.vrm      -> Bram Hollowell (innkeeper)
+Barnaby.vrm  -> Barnaby Hollowell (innkeeper)
 Sorrel.vrm    -> Sorrel Nightbloom (apothecary)
 Fennick.vrm   -> Fennick Brasswhistle (inventor)
 Thessaly.vrm  -> Thessaly Wick (archivist)

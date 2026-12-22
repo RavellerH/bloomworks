@@ -72,6 +72,8 @@ func _ready() -> void:
 	_meshes.cypress = _cypress_mesh()
 	_meshes.birch = _birch_mesh()
 	_meshes.fern = _fern_mesh()
+	for kind in _meshes:
+		_meshes[kind] = Palette.with_lods(_meshes[kind])
 	var materials := {}
 	for kind in KINDS:
 		var k: Array = KINDS[kind]

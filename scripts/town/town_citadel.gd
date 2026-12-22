@@ -242,9 +242,10 @@ func _dome(at: Vector3) -> void:
 	for i in 8:
 		var rib := MeshInstance3D.new()
 		var torus := TorusMesh.new()
+		torus.rings = 32
+		torus.ring_segments = 8
 		torus.inner_radius = 1.97
 		torus.outer_radius = 2.07
-		torus.rings = 24
 		rib.mesh = torus
 		rib.material_override = Palette.toon(brass)
 		rib.rotation = Vector3(PI / 2.0, 0, 0)
@@ -256,6 +257,8 @@ func _dome(at: Vector3) -> void:
 	for ring: float in [0.9, 1.6]:
 		var band := MeshInstance3D.new()
 		var t := TorusMesh.new()
+		t.rings = 32
+		t.ring_segments = 8
 		var r := sqrt(4.0 - ring * ring)
 		t.inner_radius = r - 0.04
 		t.outer_radius = r + 0.05
