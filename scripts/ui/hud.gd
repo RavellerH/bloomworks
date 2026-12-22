@@ -25,6 +25,7 @@ var _quest: PanelContainer
 var _quest_title: Label
 var _quest_text: Label
 var _quest_way: Label
+var _quest_words := ""
 var _needle: Control
 var _prompt: PanelContainer
 var _prompt_text := ""
@@ -32,6 +33,8 @@ var _card: PanelContainer
 var _card_box: VBoxContainer
 var _card_key := ""
 var _card_status: Label
+var _card_size := -1
+var _card_drawn := ""
 var _say: PanelContainer
 var _say_label: Label
 var _toasts: VBoxContainer
@@ -317,9 +320,11 @@ func _toast(id: String, count: int) -> void:
 
 func _process(delta: float) -> void:
 	var h := Town.hour()
-	_clock.text = "%02d:%02d" % [int(h), int(fmod(h * 60.0, 60.0))]
+	var time := "%02d:%02d" % [int(h), int(fmod(h * 60.0, 60.0))]
+	if _clock.text != time:
+		_clock.text = time
+		_sky.queue_redraw()
 	_day.text = "Day %d%s" % [Town.day(), "" if Factory.creative else "  ·  Survival"]
-	_sky.queue_redraw()
 	_show_quest()
 	_show_prompt()
 	_show_card()
@@ -351,10 +356,15 @@ func _show_quest() -> void:
 	if has_way:
 		var d := to - player.global_position
 		var f: Vector3 = player.map_forward()
-		_angle = Vector2(f.x, f.z).angle_to(Vector2(d.x, d.z))
+		var angle := Vector2(f.x, f.z).angle_to(Vector2(d.x, d.z))
+		if absf(angle - _angle) > 0.005:
+			_angle = angle
+			_needle.queue_redraw()
 		_quest_way.text = "%d m" % int(Vector2(d.x, d.z).length())
-		_needle.queue_redraw()
-	_quest.reset_size()
+	var words := _quest_title.text + _quest_text.text + str(has_way)
+	if words != _quest_words:
+		_quest_words = words
+		_quest.reset_size()
 
 
 func _show_prompt() -> void:
@@ -402,4 +412,8 @@ func _show_card() -> void:
 			var note := UiKit.label(how, 13, UiKit.INK_SOFT)
 			_card_box.add_child(note)
 	_card_status.text = FactoryView.status_line(cell)
-	_card.reset_size()
+	var size := _card_status.text.length()
+	if size != _card_size or key != _card_drawn:
+		_card_size = size
+		_card_drawn = key
+		_card.reset_size()

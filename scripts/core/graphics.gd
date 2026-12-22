@@ -39,4 +39,6 @@ func _apply() -> void:
 	var sharp: bool = MODES[mode] == "Sharp"
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if sharp else Viewport.SCALING_3D_MODE_FSR2
 	view.scaling_3d_scale = {"Smooth": 0.77, "Sharp": 1.0, "Light": 0.59}[MODES[mode]]
+	# Detail is picked for the size the world is really drawn at, before it is scaled up.
+	view.mesh_lod_threshold = 1.0 / view.scaling_3d_scale
 	view.msaa_3d = Viewport.MSAA_4X if sharp else Viewport.MSAA_DISABLED

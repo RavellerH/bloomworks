@@ -7,6 +7,8 @@ extends Node3D
 
 const SHADER := preload("res://scripts/world/foliage.gdshader")
 const CHUNK := 64.0
+## Each chunk is drawn in this many pieces a side, so what is off screen or far costs little.
+const PARTS := {"grass": 3, "bush": 2, "fern": 2}
 const REACH := 7  # chunks from the centre in each direction
 const SEED := 4242
 const MEADOW_CLEAR := 42.0
@@ -46,7 +48,14 @@ const FLORA := {
 const CANOPY := {"bush": "leaf", "glowtree": "leaf", "sakura": "blossom", "bigoak": "leaf", "cypress": "leaf", "birch": "leaf"}
 const GLOW := {"glowtree": 0.3}
 
+## Metres past which a kind no longer moves by a pixel: it swaps to a copy of its material without
+## wind there, which the engine doesn't have to draw a second time to track its motion.
+const CALM := {"grass": 55.0, "flower": 55.0, "fern": 50.0, "reeds": 55.0, "bush": 60.0}
+const CALM_TREES := 130.0
+
 var _meshes := {}
+var _windy: Array = []     # [node, moving material, still material, calm distance squared]
+var _next := 0
 var _chunks := {}  # Vector2i -> Array of MultiMeshInstance3D
 var _clumps := FastNoiseLite.new()
 var _blooms := FastNoiseLite.new()
@@ -78,6 +87,7 @@ func _ready() -> void:
 		if not CANOPY.has(kind):
 			_meshes[kind] = Palette.with_lods(_meshes[kind])
 	var materials := {}
+	var still := {}
 	for kind in KINDS:
 		var k: Array = KINDS[kind]
 		if CANOPY.has(kind):
@@ -90,19 +100,50 @@ func _ready() -> void:
 		mat.set_shader_parameter("flat_normals", k[5])
 		mat.set_shader_parameter("glow", GLOW.get(kind, 0.0))
 		materials[kind] = mat
+	for kind in materials:
+		var mat: ShaderMaterial = materials[kind]
+		mat.set_shader_parameter("calm", CALM.get(kind, CALM_TREES))
+		if not still.has(mat.shader):
+			var calm := Shader.new()
+			calm.code = mat.shader.code.replace("TIME", "0.0")
+			still[mat.shader] = calm
+		var copy: ShaderMaterial = mat.duplicate()
+		copy.shader = still[mat.shader]
+		mat.set_meta("still", copy)
 	for cx in range(-REACH, REACH):
 		for cz in range(-REACH, REACH):
 			var placed := _scatter(cx, cz)
 			for kind in placed:
 				if placed[kind].is_empty():
 					continue
-				_batch(kind, placed[kind], materials[kind], Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK))
-				_chunks.get_or_add(Vector2i(cx, cz), []).append(get_child(-1))
+				var cut: int = PARTS.get(kind, 1)
+				var parts := {}
+				for item: Array in placed[kind]:
+					var o: Vector3 = item[0].origin
+					var key := Vector2i(floori((o.x / CHUNK - cx) * cut), floori((o.z / CHUNK - cz) * cut)).clampi(0, cut - 1)
+					parts.get_or_add(key, []).append(item)
+				for key in parts:
+					_batch(kind, parts[key], materials[kind], Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK))
+					_chunks.get_or_add(Vector2i(cx, cz), []).append(get_child(-1))
 	_sky_flora(materials)
 	Structures.piece_added.connect(func(key: String): _clear(_footprint(key), true))
 	Structures.piece_removed.connect(_on_piece_removed)
 	for key in Structures.pieces:
 		_clear(_footprint(key), true)
+
+
+## Walks through the plants a slice at a time, handing each the moving or the still material.
+func _process(_delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _windy.is_empty():
+		return
+	var eye := cam.global_position
+	for i in ceili(_windy.size() / 20.0):
+		_next = (_next + 1) % _windy.size()
+		var w: Array = _windy[_next]
+		var box: AABB = w[4]
+		var near := eye.clamp(box.position, box.end)
+		w[0].material_override = w[1] if near.distance_squared_to(eye) < w[3] else w[2]
 
 
 ## Meadows on the floating islands: grass, wildflowers, a few bushes and one or two trees each.
@@ -385,6 +426,9 @@ func _batch(kind: String, items: Array, mat: ShaderMaterial, centre: Vector3) ->
 	mmi.visibility_range_end_margin = k[1]
 	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(mmi)
+	if k[3] > 0.0:
+		var calm: float = CALM.get(kind, CALM_TREES) + 6.0
+		_windy.append([mmi, mat, mat.get_meta("still"), calm * calm, mm.get_aabb()])
 
 
 ## One tapered, bent blade from `base` toward `dir`, coloured dark at the root and light at the tip.

@@ -11,6 +11,7 @@ const CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/S
 const WALK_SPEED := 1.3
 const GRAVITY := 14.0
 const SHOW_RANGE := 40.0
+const FAR_STEPS := 4        # out of sight they walk in steps this many ticks long
 
 ## Each spot: [position, facing, activity]. "sit" spots are bench seats.
 var spots: Array = []
@@ -26,6 +27,7 @@ var _wait := 0.0
 var _stuck := 0.0
 var _cull_timer := 0.0
 var _far := false
+var _settled := false      # standing on the ground with nowhere to go: nothing to work out
 
 
 func _ready() -> void:
@@ -98,6 +100,19 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _settled:
+		_wait -= delta
+		if _wait <= 0.0:
+			_target = _pick()
+			_sitting = -1
+			_settled = false
+		return
+	var steps := 1
+	if _far:
+		if (Engine.get_physics_frames() + seed_value) % FAR_STEPS != 0:
+			return
+		steps = FAR_STEPS
+		delta *= steps
 	var ground := _ground()
 	if global_position.y < ground - 0.02:
 		global_position.y = ground if ground - global_position.y > 1.0 else move_toward(global_position.y, ground, 8.0 * delta)
@@ -111,10 +126,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
-		_wait -= delta
-		if _wait <= 0.0:
-			_target = _pick()
-			_sitting = -1
+		_settled = velocity.y == 0.0
 		return
 	var spot: Array = spots[_target]
 	var to: Vector3 = spot[0] - global_position
@@ -128,8 +140,8 @@ func _physics_process(delta: float) -> void:
 		_target = -1
 		return
 	var dir := to.normalized()
-	velocity.x = dir.x * WALK_SPEED
-	velocity.z = dir.z * WALK_SPEED
+	velocity.x = dir.x * WALK_SPEED * steps
+	velocity.z = dir.z * WALK_SPEED * steps
 	var before := global_position
 	move_and_slide()
 	_face(dir)

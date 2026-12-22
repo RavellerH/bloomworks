@@ -7,6 +7,7 @@ uniform float sway = 0.12;
 uniform bool tint_leaves = true;
 uniform bool flat_normals = false;
 uniform float glow = 0.0;
+uniform float calm = 1000.0;   // the wind dies down towards this distance; Foliage uses a still copy past it
 
 varying vec3 tint;
 varying float petal;
@@ -16,6 +17,7 @@ void vertex() {
 	float h = max(VERTEX.y, 0.0);
 	float phase = TIME * 1.7 + root.x * 0.31 + root.z * 0.23;
 	float gust = 0.6 + 0.4 * sin(TIME * 0.45 + root.x * 0.05);
+	gust *= 1.0 - smoothstep(calm * 0.75, calm, distance(root, CAMERA_POSITION_WORLD));
 	VERTEX.x += sin(phase) * sway * gust * h * h;
 	VERTEX.z += cos(phase * 0.83) * sway * 0.6 * gust * h * h;
 	if (flat_normals) {

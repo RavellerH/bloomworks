@@ -150,18 +150,31 @@ static func collect_meshes(node: Node3D, batches: Dictionary, parent_transform :
 		collect_meshes(child, batches, transform)
 
 
+const CHUNK := 96.0
+const SHOWN_TO := 300.0
+
+
+## One batch per model and square of the island, so patches off screen or far away aren't drawn.
 static func add_batches(parent: Node3D, batches: Dictionary) -> void:
 	for mesh: Mesh in batches:
-		var transforms: Array = batches[mesh]
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = mesh
-		multimesh.instance_count = transforms.size()
-		for i in transforms.size():
-			multimesh.set_instance_transform(i, transforms[i])
-		var batch := MultiMeshInstance3D.new()
-		batch.multimesh = multimesh
-		parent.add_child(batch)
+		var squares := {}
+		for t: Transform3D in batches[mesh]:
+			squares.get_or_add(Vector2i(floori(t.origin.x / CHUNK), floori(t.origin.z / CHUNK)), []).append(t)
+		for square in squares:
+			_add_batch(parent, mesh, squares[square])
+
+
+static func _add_batch(parent: Node3D, mesh: Mesh, transforms: Array) -> void:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for i in transforms.size():
+		multimesh.set_instance_transform(i, transforms[i])
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = multimesh
+	batch.visibility_range_end = SHOWN_TO
+	parent.add_child(batch)
 
 
 static func _faceted_mesh(shape: String, color: Color) -> ArrayMesh:

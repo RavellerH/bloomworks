@@ -25,6 +25,10 @@ var _image: Image
 var _texture: ImageTexture
 var _row := 0
 var _crop: ShaderMaterial
+var _drawn_at := Vector3.INF     # where, facing and how zoomed the marks were last drawn
+var _drawn_facing := Vector3.ZERO
+var _drawn_range := 0.0
+var _stale := 0.0
 
 
 func _ready() -> void:
@@ -49,6 +53,10 @@ func _ready() -> void:
 	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_face.draw.connect(_draw_face)
 	disc.add_child(_face)
+	var rim := Control.new()
+	rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rim.draw.connect(_draw_rim.bind(rim))
+	disc.add_child(rim)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -62,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_range = clampf(_range / 0.85, RANGE_MIN, RANGE_MAX)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _row < CHART:
 		for y in range(_row, mini(_row + ROWS, CHART)):
 			for x in CHART:
@@ -76,7 +84,14 @@ func _process(_delta: float) -> void:
 	var here := Vector2(player.global_position.x, player.global_position.z)
 	_crop.set_shader_parameter("centre", here / Island.SIZE + Vector2(0.5, 0.5))
 	_crop.set_shader_parameter("span", _range * 2.0 / Island.SIZE)
-	_face.queue_redraw()
+	_stale += delta
+	var facing: Vector3 = player.map_forward()
+	if _stale > 0.2 or _drawn_range != _range or player.global_position.distance_to(_drawn_at) > 0.04 or facing.distance_to(_drawn_facing) > 0.01:
+		_stale = 0.0
+		_drawn_at = player.global_position
+		_drawn_facing = facing
+		_drawn_range = _range
+		_face.queue_redraw()
 
 
 ## Soft map colours: grass by height, biome washes, sand at the waterline.
@@ -125,13 +140,17 @@ func _draw_face() -> void:
 	var r := d.orthogonal()
 	_face.draw_colored_polygon(PackedVector2Array([c + d * 10.0, c - d * 7.0 + r * 7.5, c - d * 3.0, c - d * 7.0 - r * 7.5]), UiKit.CREAM)
 	_face.draw_colored_polygon(PackedVector2Array([c + d * 7.5, c - d * 5.0 + r * 5.2, c - d * 2.0, c - d * 5.0 - r * 5.2]), Color("7a56c8"))
-	_face.draw_arc(c, RADIUS, 0.0, TAU, 96, Color(UiKit.LILAC, 0.9), 9.0, true)
-	_face.draw_arc(c, RADIUS - 1.0, 0.0, TAU, 96, UiKit.CREAM, 5.0, true)
-	_face.draw_arc(c, RADIUS - 3.5, 0.0, TAU, 96, UiKit.GOLD, 1.6, true)
-	_face.draw_arc(c, RADIUS + 2.0, 0.0, TAU, 96, UiKit.GOLD, 1.6, true)
-	_face.draw_circle(c + Vector2(0, -RADIUS), 11.0, UiKit.CREAM, true, -1.0, true)
-	_face.draw_arc(c + Vector2(0, -RADIUS), 11.0, 0.0, TAU, 32, UiKit.GOLD, 1.6, true)
-	_face.draw_string(UiKit.heading_font(), c + Vector2(-6, -RADIUS + 5.5), "N", HORIZONTAL_ALIGNMENT_CENTER, 12, 15, UiKit.INK)
+
+
+func _draw_rim(on: Control) -> void:
+	var c := Vector2(RADIUS, RADIUS)
+	on.draw_arc(c, RADIUS, 0.0, TAU, 96, Color(UiKit.LILAC, 0.9), 9.0, true)
+	on.draw_arc(c, RADIUS - 1.0, 0.0, TAU, 96, UiKit.CREAM, 5.0, true)
+	on.draw_arc(c, RADIUS - 3.5, 0.0, TAU, 96, UiKit.GOLD, 1.6, true)
+	on.draw_arc(c, RADIUS + 2.0, 0.0, TAU, 96, UiKit.GOLD, 1.6, true)
+	on.draw_circle(c + Vector2(0, -RADIUS), 11.0, UiKit.CREAM, true, -1.0, true)
+	on.draw_arc(c + Vector2(0, -RADIUS), 11.0, 0.0, TAU, 32, UiKit.GOLD, 1.6, true)
+	on.draw_string(UiKit.heading_font(), c + Vector2(-6, -RADIUS + 5.5), "N", HORIZONTAL_ALIGNMENT_CENTER, 12, 15, UiKit.INK)
 
 
 func _draw_town(spot: Callable, k: float) -> void:

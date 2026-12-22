@@ -9,6 +9,7 @@ uniform sampler2D cluster : filter_linear_mipmap, repeat_disable;
 uniform float sway = 0.004;
 uniform bool tint_leaves = true;
 uniform float glow = 0.0;
+uniform float calm = 1000.0;   // the wind dies down towards this distance; Foliage uses a still copy past it
 uniform float lit = 0.0;    // light of the crown's own colour, for a tree in magic bloom
 
 varying vec3 tint;
@@ -19,10 +20,11 @@ void vertex() {
 	float h = max(VERTEX.y, 0.0);
 	float phase = TIME * 1.7 + root.x * 0.31 + root.z * 0.23;
 	float gust = 0.6 + 0.4 * sin(TIME * 0.45 + root.x * 0.05);
+	gust *= 1.0 - smoothstep(calm * 0.75, calm, distance(root, CAMERA_POSITION_WORLD));
 	VERTEX.x += sin(phase) * sway * gust * h * h;
 	VERTEX.z += cos(phase * 0.83) * sway * 0.6 * gust * h * h;
 	// Each card also flutters a little on its own.
-	float flutter = UV2.x * 0.035 * sin(TIME * 2.6 + VERTEX.x * 3.0 + VERTEX.z * 4.0 + UV2.y * 20.0);
+	float flutter = UV2.x * 0.035 * (1.0 - smoothstep(calm * 0.3, calm * 0.55, distance(root, CAMERA_POSITION_WORLD))) * sin(TIME * 2.6 + VERTEX.x * 3.0 + VERTEX.z * 4.0 + UV2.y * 20.0);
 	VERTEX += NORMAL * flutter;
 	tint = INSTANCE_CUSTOM.rgb;
 	crown_normal = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);

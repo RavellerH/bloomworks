@@ -29,6 +29,7 @@ const TREE_COUNT := 900
 ## Chance a tree survives in each biome ("" = open countryside).
 const TREE_CHANCE := {"": 0.45, "elder": 1.0, "grove": 0.15, "bamboo": 0.1, "marsh": 0.15, "fields": 0.15, "coast": 0.35, "lake": 0.4}
 const TREE_SEED := 21
+const GROUND_SHADER := preload("res://scripts/world/terrain.gdshader")
 const FOREST := preload("res://scripts/world/forest_meshes.gd")
 
 var terrain: Terrain3D
@@ -44,6 +45,9 @@ func _ready() -> void:
 		Island.data = terrain.data
 	else:
 		_generate()
+	if not regenerate:
+		terrain.material.shader_override = GROUND_SHADER
+		terrain.material.shader_override_enabled = true
 	var sea := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(Island.SIZE * 3.0, Island.SIZE * 3.0)

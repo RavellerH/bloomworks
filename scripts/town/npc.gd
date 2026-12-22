@@ -14,6 +14,8 @@ const STUCK_TIME := 3.0
 const SHOW_RANGE := 90.0
 const INDOOR_RANGE := 22.0
 const SHADOW_RANGE := 32.0
+const FAR_STEPS := 4
+const HAIR_RANGE := 15.0    # past this, hair and cloth hold still
 const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
 ## Layer 3 (value 4): the build ray can aim at townsfolk; the player walks through them.
 const NPC_LAYER := 4
@@ -30,6 +32,10 @@ var _stuck_timer := 0.0
 var speaking := false
 var _in_talk := false
 var _posed := false
+var _settled := false      # standing where they should be: nothing to work out until that changes
+var _look := 0.0
+var _seen := true
+var _springs: Array[Node] = []
 var _face_mesh: MeshInstance3D
 var _casters: Array[MeshInstance3D] = []
 var _shapes: Dictionary = {}  # name ending -> blend shape index
@@ -58,6 +64,7 @@ func _ready() -> void:
 	var body: Node3D = load("res://assets/characters/npcs/%s.vrm" % data.body).instantiate()
 	body.rotation.y = PI  # VRM faces +Z; our forward is -Z
 	_model.add_child(body)
+	_springs = body.find_children("*", "VRMSecondary", true, false)
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
 	_head = body.get_node("GeneralSkeleton/Head")
@@ -138,6 +145,7 @@ func stop_talk() -> void:
 ## Stands somewhere for a scene, whatever the schedule says, until unpose().
 func pose(at: Vector3, facing: Vector3) -> void:
 	_posed = true
+	_settled = false
 	speaking = false
 	_in_talk = true
 	_route.clear()
@@ -150,6 +158,7 @@ func pose(at: Vector3, facing: Vector3) -> void:
 
 func unpose() -> void:
 	_posed = false
+	_settled = false
 	stop_talk()
 	_talk_timer = 0.0
 	var now: Array = Town.scheduled(id)
@@ -224,6 +233,10 @@ func _process(delta: float) -> void:
 	var reach := INDOOR_RANGE if _route.is_empty() and _place.begins_with("inside:") else SHOW_RANGE
 	_model.visible = cam != null and cam.global_position.distance_to(global_position) < reach
 	_anim.active = _model.visible
+	_seen = _model.visible
+	var near := _seen and cam.global_position.distance_to(global_position) < HAIR_RANGE
+	for spring in _springs:
+		spring.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
 	var shade := cam != null and cam.global_position.distance_to(global_position) < SHADOW_RANGE
 	for mi in _casters:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -238,12 +251,27 @@ func _physics_process(delta: float) -> void:
 	if _posed:
 		_play(&"ual/Idle_Talking" if speaking else &"ual/Idle")
 		return
-	var now: Array = Town.scheduled(id)
-	if now[0] != _place:
-		_route = Town.route(_place, now[0])
-		_place = now[0]
-		_activity = now[1]
-		_stuck_timer = 0.0
+	_look -= delta
+	if _look <= 0.0:
+		_look = 0.25
+		var now: Array = Town.scheduled(id)
+		if now[0] != _place or now[1] != _activity:
+			if now[0] != _place:
+				_route = Town.route(_place, now[0])
+			_place = now[0]
+			_activity = now[1]
+			_stuck_timer = 0.0
+			_settled = false
+	if _in_talk or _talk_timer > 0.0:
+		_settled = false
+	elif _settled:
+		return
+	var steps := 1
+	if not _seen and not _in_talk:   # out of sight they walk in longer steps
+		if (Engine.get_physics_frames() + get_index()) % FAR_STEPS != 0:
+			return
+		steps = FAR_STEPS
+		delta *= steps
 
 	# Town is tiered now: follow authored terrain/ramps, and built floors when there are any.
 	var ground_y := _ground_height()
@@ -271,6 +299,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_face(Town.place(_place)[1])
 		_play(ACTIVITY_CLIPS[_activity])
+		_settled = velocity.y == 0.0
 		return
 
 	var to := _route[0] - global_position
@@ -283,8 +312,8 @@ func _physics_process(delta: float) -> void:
 			global_position = Vector3(spot.x, global_position.y, spot.z)
 		return
 	var dir := to.normalized()
-	velocity.x = dir.x * WALK_SPEED
-	velocity.z = dir.z * WALK_SPEED
+	velocity.x = dir.x * WALK_SPEED * steps
+	velocity.z = dir.z * WALK_SPEED * steps
 	var before := global_position
 	move_and_slide()
 	_face(dir)
