@@ -41,7 +41,8 @@ func _ready() -> void:
 	env.ssao_detail = 0.6
 	env.ssao_light_affect = 0.35
 	env.fog_enabled = true
-	env.fog_density = 0.0011
+	env.fog_density = 0.0015
+	env.fog_aerial_perspective = 0.35
 	env.fog_sky_affect = 0.12
 	env.fog_sun_scatter = 0.10
 	env.adjustment_enabled = true
@@ -118,4 +119,7 @@ func _apply_time() -> void:
 	_ambient = Color("9cb9ff").lerp(Color("c0d5f2"), daylight)
 	_ambient_energy = lerpf(0.20, 0.3, daylight)
 	_apply_indoors()
-	environment.fog_light_color = Color("536795").lerp(Color("d8cdc4"), daylight).lerp(horizon, sunset * 0.44)
+	environment.fog_light_color = Color("536795").lerp(Color("c4d5e4"), daylight).lerp(horizon, sunset * 0.44)
+	if Mist.tint:
+		Mist.tint.set_shader_parameter("light", Color("52648a").lerp(Color("fffaf2"), daylight).lerp(Color("ffd0b0"), sunset * 0.5))
+		Mist.tint.set_shader_parameter("shade", Color("2f4163").lerp(Color("b4cbe0"), daylight).lerp(horizon, sunset * 0.4))

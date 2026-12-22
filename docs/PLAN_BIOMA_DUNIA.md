@@ -69,3 +69,10 @@ Hutan purba yang menelan reruntuhan sanctum tua di bawah sky island. Gaya kita s
 3. ⬜ Gerbang taman besi + sepasang patung penyihir + manor tua.
 4. ⬜ Cahaya lokal: berkas sinar menembus kanopi, kabut tipis, nuansa lebih hijau-gelap.
 5. ⬜ Bahan khas baru (mis. Mossstone, Glimmer Fern) + hidden gems untuk tahap 10.
+
+## Frostpeak: tempat menarik dan kabut
+- ✅ Pelataran datar dipahat ke terrain (`Island.PEAK_SITES`), bisa untuk mendarat.
+- ✅ Kuil puncak, biara tebing + kereta gantung, kerangka naga, air panas, tambang kristal, menara runtuh (`frostpeak.gd`).
+- ✅ Awan/kabut bergerak di lembah gunung dan bawah pulau langit (`mist.gd`), warna ikut jam.
+- ⬜ Isi cerita: tiap tempat jadi petunjuk misteri (lihat tahap 10).
+- ⬜ Kereta gantung bisa dinaiki.

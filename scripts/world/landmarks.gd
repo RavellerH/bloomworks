@@ -1,7 +1,8 @@
 class_name Landmarks
 extends Node3D
 ## Big set pieces that mark each biome from afar: the smoking Ember Crater, the Elder Tree, the
-## Azure Coast lighthouse, the bamboo shrine gate and the old sanctum ruins in Mossveil.
+## Azure Coast lighthouse, the bamboo shrine gate and the old sanctum ruins in Mossveil; Frostpeak's
+## sights are their own node.
 
 const CRATER := Vector2(-255, -265)
 
@@ -16,6 +17,7 @@ func _ready() -> void:
 	_lighthouse(_shore(Vector2(-270, 205), Vector2(-1, 0.6)))
 	_shrine_gate(_at(Vector2(235, 245)), 0.7)
 	_ruins(_at(Vector2(270, -255)))
+	add_child(Frostpeak.new())
 
 
 func _process(_delta: float) -> void:

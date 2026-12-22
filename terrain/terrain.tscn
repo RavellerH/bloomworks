@@ -417,7 +417,7 @@ uv_scale = 0.09
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_l7s0s")])
 texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_nc45s"), SubResource("Terrain3DTextureAsset_vjpew"), SubResource("Terrain3DTextureAsset_ghnwd"), SubResource("Terrain3DTextureAsset_x41id"), SubResource("Terrain3DTextureAsset_pkf0n"), SubResource("Terrain3DTextureAsset_272pw"), SubResource("Terrain3DTextureAsset_5t07w"), SubResource("Terrain3DTextureAsset_rkn3t"), SubResource("Terrain3DTextureAsset_nq38w"), SubResource("Terrain3DTextureAsset_pqk0g"), SubResource("Terrain3DTextureAsset_iy8f2"), SubResource("Terrain3DTextureAsset_kmmbf")])
 
-[node name="Terrain3D" type="Terrain3D" unique_id=153351161]
+[node name="Terrain3D" type="Terrain3D" unique_id=1658390906]
 data_directory = "res://terrain/data"
 material = SubResource("Terrain3DMaterial_x280b")
 assets = SubResource("Terrain3DAssets_xjvdv")

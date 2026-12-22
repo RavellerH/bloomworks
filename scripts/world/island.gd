@@ -28,6 +28,16 @@ const STAIRS := [
 ]
 ## Flat/sloped capsules: [a, b, radius, y_a, y_b]. Inside one, it wins over the tiers.
 static var LANES: Array = _lanes()
+## Level ledges cut into Frostpeak for its sights: [centre, radius, y, blend].
+const PEAK_SITES := {
+	"shrine": [Vector2(-20, -380), 13.0, 122.0, 14.0],
+	"watchtower": [Vector2(40, -318), 7.0, 118.0, 12.0],
+	"hermitage": [Vector2(24, -222), 15.0, 76.0, 10.0],
+	"dragon": [Vector2(88, -338), 22.0, 70.0, 14.0],
+	"springs": [Vector2(-115, -300), 12.0, 60.0, 12.0],
+	"mine": [Vector2(50, -186), 7.0, 8.0, 5.0],
+	"station": [Vector2(80, -172), 5.0, 12.0, 12.0],
+}
 const LAKE := [Vector2(-110, 25), 70.0, 8.0]  # Starfall Lake: centre, radius, depth (see Biomes)
 
 ## Once the baked terrain is loaded (WorldTerrain), heights come from it, sculpting included.
@@ -120,7 +130,10 @@ static func _zone_info(x: float, z: float) -> Array:
 
 ## Distance from (x, z) to the nearest authored flat/sloped zone (0 inside one).
 static func flat_distance(x: float, z: float) -> float:
-	return _zone_info(x, z)[0]
+	var d: float = _zone_info(x, z)[0]
+	for site: Array in PEAK_SITES.values():
+		d = minf(d, maxf(Vector2(x, z).distance_to(site[0]) - site[1], 0.0))
+	return d
 
 
 ## Authored surface height for flat/sloped zones; INF when outside all zones.
@@ -141,4 +154,9 @@ static func height(x: float, z: float) -> float:
 	if d == 0.0:
 		return zone_y
 	# Blend natural terrain toward the authored zone height near zone edges.
-	return lerpf(zone_y, h, smoothstep(0.0, BLEND, d))
+	h = lerpf(zone_y, h, smoothstep(0.0, BLEND, d))
+	for site: Array in PEAK_SITES.values():
+		var off := Vector2(x, z).distance_to(site[0]) - float(site[1])
+		if off < site[3]:
+			h = lerpf(site[2], h, smoothstep(0.0, site[3], off))
+	return h
