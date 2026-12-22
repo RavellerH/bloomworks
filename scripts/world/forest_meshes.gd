@@ -35,4 +35,6 @@ static func plant(parent: Node3D, placements: Array[Transform3D]) -> void:
 		var stand := MultiMeshInstance3D.new()
 		stand.name = "ForestGrove"
 		stand.multimesh = batch
+		stand.set_meta("kind", "tree")
+		stand.add_to_group("tall_plants")
 		parent.add_child(stand)

@@ -28,6 +28,9 @@ var _dest := OptionButton.new()
 var _dest_cells: Array[Vector2i] = []
 var _carry_row: HBoxContainer
 var _carry := OptionButton.new()
+var _fly_label: Label
+var _go_row: HBoxContainer
+var _drive: Button
 
 
 func _ready() -> void:
@@ -134,6 +137,22 @@ func _make_orders() -> Control:
 	rows.add_child(_fly_row)
 	_carry_row = _choice("Carrying", _carry, func(i: int): Factory.set_carries(_cell, Factory.FILTER_ANY if i == 0 else _out_ids[i + 1]))
 	rows.add_child(_carry_row)
+	_fly_label = _fly_row.get_child(0)
+	_go_row = HBoxContainer.new()
+	_go_row.add_theme_constant_override("separation", 10)
+	column.add_child(_go_row)
+	_drive = Button.new()
+	_drive.pressed.connect(func():
+		close()
+		build.driver.drive(_cell))
+	_go_row.add_child(_drive)
+	var ride := Button.new()
+	ride.text = "Ride along"
+	ride.pressed.connect(func():
+		close()
+		build.driver.ride(_cell))
+	_go_row.add_child(ride)
+	_go_row.add_child(UiKit.label("Two stops that send to each other share one, and it comes back full.", 14, UiKit.INK_SOFT))
 	var foot := HBoxContainer.new()
 	column.add_child(foot)
 	var keys := UiKit.key_row([["Click", "one"], ["Right-click", "ten"], ["Shift+Click", "all of it"]], 14)
@@ -183,19 +202,24 @@ func open_for(cell: Vector2i) -> void:
 	_out.select(maxi(_out_ids.find(m.out_filter), 0))
 	_fly_row.visible = m.has("link")
 	_carry_row.visible = _fly_row.visible
+	_go_row.visible = false
 	if _fly_row.visible:
 		_carry.select(0 if m.carries == Factory.FILTER_ANY else _out_ids.find(m.carries) - 1)
+		var by: String = Factory.MACHINES[m.type].courier
+		_fly_label.text = {"broom": "Broom flies to", "carriage": "Carriage goes to", "raft": "Raft goes to", "rail": "Train goes to"}[by]
+		_drive.text = "Drive a new way" if by == "carriage" else "Steer a new way"
+		_drive.visible = by in ["carriage", "raft"]
+		_go_row.visible = by != "broom"
 		_dest.clear()
 		_dest_cells.assign([cell])
 		_dest.add_item("Nowhere (keep items here)")
-		var here := Factory.cell_to_world(cell)
 		for other: Vector2i in Factory.machines:
-			if other == cell or not Factory.machines[other].has("link"):
+			if other == cell or not Factory.machines[other].has("link") or Factory.way(cell, other).is_empty():
 				continue
 			var there := Factory.cell_to_world(other)
 			var biome := Biomes.dominant(there.x, there.z)
 			_dest_cells.append(other)
-			_dest.add_item("Post in %s · %d m · %.0f s" % [biome.capitalize() if biome != "" else "Countryside", int(here.distance_to(there)), Factory.flight_time(cell, other)])
+			_dest.add_item("%s · %d m · %.0f s" % [Biomes.LIST[biome].name if biome != "" else "Countryside", int(Factory.way(cell, other)[1]), Factory.trip_time(cell, other)])
 		_dest.select(maxi(_dest_cells.find(Factory.link_of(cell)), 0))
 	_orders.clear()
 	_refresh()

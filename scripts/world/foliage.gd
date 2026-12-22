@@ -450,6 +450,8 @@ func _plant(kind: String, buffer: PackedFloat32Array, mat: ShaderMaterial) -> vo
 	mmi.name = kind.capitalize()
 	mmi.set_meta("kind", kind)
 	mmi.multimesh = mm
+	if k[0] > 300.0 and kind != "rock" or kind == "bush":
+		mmi.add_to_group("tall_plants")
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = k[0]

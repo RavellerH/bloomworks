@@ -11,6 +11,8 @@ signal machine_added(cell: Vector2i)
 signal machine_removed(cell: Vector2i)
 signal storage_changed(totals: Dictionary)
 signal machine_painted(cell: Vector2i)
+signal rails_changed
+signal road_added
 signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
 
 const CELL := 2.0
@@ -171,7 +173,11 @@ const MACHINES := {
 	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
 	"ribbon_sorter": {"name": "Smart Splitter", "category": "logistics", "cost": {"moonpetal": 6, "wood": 4, "quartz": 2}, "speed": 1.5, "sorts": true, "color": Color("c9b6ff"), "collider": 0.55, "label_y": 1.1},
 	"waystone": {"name": "Waystone", "category": "logistics", "cost": {"stone": 12, "aether_mote": 2}, "teleport": true, "color": Color("9fe7ff"), "collider": 2.6, "label_y": 3.0},
-	"broom_post": {"name": "Broom Post", "category": "logistics", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "capacity": 60, "courier": true, "color": Color("e8c9a0"), "collider": 2.4, "label_y": 2.9},
+	"broom_post": {"name": "Broom Post", "category": "logistics", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "capacity": 60, "courier": "broom", "load": 20, "pace": 14.0, "color": Color("e8c9a0"), "collider": 2.4, "label_y": 2.9},
+	"carriage_stop": {"name": "Carriage Stop", "category": "logistics", "cost": {"wood": 16, "moonpetal": 12, "stone": 10}, "capacity": 240, "courier": "carriage", "load": 120, "pace": 10.0, "anywhere": true, "color": Color("f08a3c"), "collider": 1.5, "label_y": 3.0},
+	"raft_dock": {"name": "Lily Dock", "category": "logistics", "cost": {"wood": 14, "moonpetal": 10, "glowcap": 4}, "capacity": 240, "courier": "raft", "load": 160, "pace": 8.0, "anywhere": true, "color": Color("7fc48a"), "collider": 1.3, "label_y": 2.7},
+	"moonrail_station": {"name": "Moonrail Station", "category": "logistics", "cost": {"plank": 10, "moon_glass": 4, "starmetal_ingot": 2}, "capacity": 400, "courier": "rail", "load": 300, "pace": 22.0, "rails": 4, "anywhere": true, "color": Color("8fa4ff"), "collider": 2.68, "label_y": 6.9},
+	"moonrail_post": {"name": "Moonrail Post", "category": "logistics", "cost": {"plank": 2, "moon_glass": 1}, "rails": 2, "anywhere": true, "color": Color("b9c4ff"), "collider": 2.2},
 	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
 	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": "potion", "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
@@ -206,11 +212,12 @@ const FILTER_OVERFLOW := "overflow"
 
 ## A chest hands one item to the machine it faces this often (seconds).
 const UNLOAD_TIME := 0.5
-## Broom couriers: items per flight, flying speed (m/s) and the shortest flight (s).
-const BROOM_LOAD := 20
+## Couriers (MACHINES: courier, load, pace) take at least this long. A broom comes straight back by
+## itself; anything with wheels, a hull or rails has to go there and return.
 const ARC_GAP := 0.85   # metres between things on a Soaring Ribbon
-const BROOM_SPEED := 14.0
-const BROOM_MIN_TIME := 3.0
+const SHORTEST_TRIP := 3.0
+const RAIL_SPAN := 36.0    # metres between two Moonrail posts
+const RAIL_RIDE := 2.62    # how high over a post's foot the rails run
 
 const STARTING_ITEMS := {"moonpetal": 12, "wood": 24, "stone": 16}
 const SAVE_VERSION := 3
@@ -220,6 +227,10 @@ var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal 
 var totals: Dictionary = {}     # item id -> count in the witch's bag (hand-gathered, taken from chests)
 ## Creative (the default): building is free and dismantling refunds nothing.
 var creative := true
+## Ways driven once, for carriages and rafts to follow: {"by", "a", "b", "path", "length"}.
+var roads: Array[Dictionary] = []
+var _ways: Dictionary = {}        # [from, to] -> that way as [path, length], worked out once
+var _last_rail := Vector2i.MAX
 var _arc: Dictionary = {}         # the far end of the Soaring Ribbon being placed
 var _automatic: Dictionary = {}   # machine type -> the recipes it may pick by itself
 var _machine_recipes: Dictionary = {}  # machine type -> Array[String] of recipe ids
@@ -313,6 +324,9 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		machines[cell]["cargo"] = {}
 		machines[cell]["carries"] = FILTER_ANY
 		machines[cell]["out_filter"] = FILTER_NONE
+	if MACHINES[type].has("rails"):
+		machines[cell]["rails"] = []
+		_join_rails(cell)
 	machine_added.emit(cell)
 	return true
 
@@ -430,20 +444,20 @@ func set_out_filter(cell: Vector2i, value: String) -> bool:
 	return true
 
 
-## Sends a Broom Post's flights to another post; Vector2i(-9999, -9999) (or itself) unlinks it.
+## Sends a courier to another stop of its own kind, if there is a way there; Vector2i(-9999, -9999) (or itself) unlinks it.
 func set_link(cell: Vector2i, target: Vector2i) -> bool:
 	if not machines.has(cell) or not machines[cell].has("link"):
 		return false
 	if target == cell or not machines.has(target):
 		machines[cell].link = []
 		return true
-	if not machines[target].has("link"):
+	if not machines[target].has("link") or way(cell, target).is_empty():
 		return false
 	machines[cell].link = [target.x, target.y]
 	return true
 
 
-## What a Broom Post loads: FILTER_ANY or one item id.
+## What a courier loads: FILTER_ANY or one item id.
 func set_carries(cell: Vector2i, value: String) -> bool:
 	if not machines.has(cell) or not machines[cell].has("carries") or not (value == FILTER_ANY or ITEMS.has(value)):
 		return false
@@ -456,49 +470,251 @@ func link_of(cell: Vector2i) -> Vector2i:
 	return Vector2i(int(l[0]), int(l[1])) if l.size() == 2 else cell
 
 
-func flight_time(from: Vector2i, to: Vector2i) -> float:
-	return maxf(cell_to_world(from).distance_to(cell_to_world(to)) / BROOM_SPEED, BROOM_MIN_TIME)
+## Seconds one way from one stop to another.
+func trip_time(from: Vector2i, to: Vector2i) -> float:
+	var there := way(from, to)
+	return maxf(float(there[1]) / float(MACHINES[machines[from].type].pace), SHORTEST_TRIP) if not there.is_empty() else INF
 
 
-func _fly(cell: Vector2i, m: Dictionary, delta: float) -> void:
+## How a courier gets from one stop to another: [path, length], or [] when it can't.
+func way(from: Vector2i, to: Vector2i) -> Array:
+	var key := [from, to]
+	if not _ways.has(key):
+		_ways[key] = _find_way(from, to)
+	return _ways[key]
+
+
+func _find_way(from: Vector2i, to: Vector2i) -> Array:
+	if not machines.has(from) or not machines.has(to):
+		return []
+	var by: String = MACHINES[machines[from].type].get("courier", "")
+	if by == "" or MACHINES[machines[to].type].get("courier", "") != by:
+		return []
+	if by == "broom":
+		var ends := PackedVector3Array([cell_to_world(from), cell_to_world(to)])
+		return [ends, ends[0].distance_to(ends[1])]
+	if by == "rail":
+		return _rail_way(from, to)
+	for road in roads:
+		if road.by == by and from in [road.a, road.b] and to in [road.a, road.b]:
+			var path: PackedVector3Array = road.path.duplicate()
+			if road.a != from:
+				path.reverse()
+			return [path, road.length]
+	return []
+
+
+## Remembers a way somebody has just driven between two stops, in place of any older one.
+func add_road(a: Vector2i, b: Vector2i, path: PackedVector3Array) -> void:
+	var by: String = MACHINES[machines[a].type].courier
+	roads = roads.filter(func(r: Dictionary) -> bool: return not (r.by == by and a in [r.a, r.b] and b in [r.a, r.b]))
+	roads.append({"by": by, "a": a, "b": b, "path": path, "length": ArcPath.length(path)})
+	_ways.clear()
+	road_added.emit()
+
+
+# ---- Moonrail: posts and stations joined into lines ----
+
+func rails_of(cell: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for r: Array in machines.get(cell, {}).get("rails", []):
+		out.append(Vector2i(r[0], r[1]))
+	return out
+
+
+func rail_top(cell: Vector2i) -> Vector3:
+	return cell_to_world(cell) + Vector3(0, height_of(cell) + RAIL_RIDE, 0)
+
+
+## Which posts something set down in `cell` at height `h` would be joined to: the last one built if it
+## is near enough, else the nearest with an end free; and a station close by, when that ends a line.
+func rail_mates(type: String, cell: Vector2i, h: float) -> Array[Vector2i]:
+	var at := cell_to_world(cell) + Vector3(0, h + RAIL_RIDE, 0)
+	var near: Array[Vector2i] = []
+	for other: Vector2i in machines:
+		if other != cell and machines[other].has("rails") and machines[other].rails.size() < int(MACHINES[machines[other].type].rails) and rail_top(other).distance_to(at) <= RAIL_SPAN:
+			near.append(other)
+	if near.is_empty():
+		return []
+	near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return rail_top(a).distance_to(at) < rail_top(b).distance_to(at))
+	var out: Array[Vector2i] = [_last_rail if _last_rail in near else near[0]]
+	if type == "moonrail_post":
+		for other in near:
+			if machines[other].type == "moonrail_station" and other != out[0] and _rail_line(out[0], other).is_empty():
+				out.append(other)
+				break
+	return out
+
+
+func _join_rails(cell: Vector2i) -> void:
+	for other in rail_mates(machines[cell].type, cell, height_of(cell)):
+		_tie(cell, other)
+	_last_rail = cell
+	_ways.clear()
+
+
+func _tie(a: Vector2i, b: Vector2i) -> void:
+	if not b in rails_of(a):
+		machines[a].rails.append([b.x, b.y])
+	if not a in rails_of(b):
+		machines[b].rails.append([a.x, a.y])
+
+
+func _untie(cell: Vector2i) -> void:
+	for other in rails_of(cell):
+		if machines.has(other):
+			machines[other].rails = machines[other].rails.filter(func(r: Array) -> bool: return Vector2i(r[0], r[1]) != cell)
+	machines[cell].rails = []
+	_ways.clear()
+
+
+## Joins a post to exactly these others (those that stand), as when it is put back after an undo.
+func set_rails(cell: Vector2i, others: Array) -> void:
+	_untie(cell)
+	for r: Array in others:
+		var other := Vector2i(r[0], r[1])
+		if machines.get(other, {}).has("rails"):
+			_tie(cell, other)
+	rails_changed.emit()
+
+
+## The posts from one to another along the rails, both included; [] when they aren't on one line.
+func _rail_line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var came := {from: from}
+	var ahead: Array[Vector2i] = [from]
+	while not ahead.is_empty():
+		var at: Vector2i = ahead.pop_front()
+		if at == to:
+			var out: Array[Vector2i] = [to]
+			while out[0] != from:
+				out.push_front(came[out[0]])
+			return out
+		for next in rails_of(at):
+			if machines.has(next) and not came.has(next):
+				came[next] = at
+				ahead.append(next)
+	return []
+
+
+## The rail between two neighbours: it runs straight through any post it goes on from.
+func rail_piece(a: Vector2i, b: Vector2i) -> PackedVector3Array:
+	var from := rail_top(a)
+	var to := rail_top(b)
+	var long := from.distance_to(to)
+	var out := PackedVector3Array()
+	var lean := [(to - from).normalized() * long, (to - from).normalized() * long]
+	for i in 2:
+		var here := a if i == 0 else b
+		var on := rails_of(here).filter(func(c: Vector2i) -> bool: return c != (b if i == 0 else a))
+		if on.size() == 1 and machines.has(on[0]):
+			lean[i] = ((to - rail_top(on[0])) if i == 0 else (rail_top(on[0]) - from)).normalized() * long
+	var steps := maxi(ceili(long / 1.5), 2)
+	for i in steps + 1:
+		out.append(from.bezier_interpolate(from + lean[0] / 3.0, to - lean[1] / 3.0, to, float(i) / steps))
+	return out
+
+
+func _rail_way(from: Vector2i, to: Vector2i) -> Array:
+	var line := _rail_line(from, to)
+	if line.size() < 2:
+		return []
+	var path := PackedVector3Array()
+	for i in line.size() - 1:
+		var piece := rail_piece(line[i], line[i + 1])
+		path.append_array(piece if i == 0 else piece.slice(1))
+	return [path, ArcPath.length(path)]
+
+
+## Sends a courier on its way. Two stops that send to each other share one carriage, raft or train,
+## which then comes back with the other's goods instead of empty.
+func _travel(cell: Vector2i, m: Dictionary, delta: float) -> void:
 	var dest := link_of(cell)
-	if dest == cell or not machines.has(dest):
-		if not m.cargo.is_empty():
-			for id in m.cargo:
-				_store(cell, id, int(m.cargo[id]))
-			m.cargo = {}
+	if dest == cell or way(cell, dest).is_empty():
+		for id in m.cargo:
+			_store(cell, id, int(m.cargo[id]))
+		m.cargo = {}
 		m.trip = -1.0
 		return
+	var shared := shares(cell)
 	if m.trip < 0.0:
-		var n := mini(BROOM_LOAD, int(MACHINES[machines[dest].type].capacity) - held(dest))
-		for id in m.contents.keys():
-			if n <= 0:
-				break
-			if m.carries != FILTER_ANY and id != m.carries:
-				continue
-			var k := mini(n, int(m.contents[id]))
-			m.cargo[id] = int(m.cargo.get(id, 0)) + k
-			_store(cell, id, -k)
-			n -= k
-		if not m.cargo.is_empty():
+		if shared and dest < cell:
+			return
+		_load_up(m, cell, dest)
+		if not m.cargo.is_empty() or (shared and _has_load(dest, cell)):
 			m.trip = 0.0
 		return
-	m.trip = float(m.trip) + delta / flight_time(cell, dest)
-	if m.trip < 1.0:
-		return
+	var was: float = m.trip
+	m.trip = was + delta / trip_time(cell, dest)
+	if was <= 1.0:
+		if m.trip < 1.0:
+			return
+		_set_down(m, dest, cell)
+		if not m.cargo.is_empty():
+			m.trip = 1.0     # no room there yet
+		elif MACHINES[m.type].courier == "broom":
+			m.trip = -1.0
+		else:
+			if shared:
+				_load_up(m, dest, cell)
+			m.trip = 1.0001
+	elif m.trip >= 2.0:
+		_set_down(m, cell, dest)
+		m.trip = -1.0 if m.cargo.is_empty() else 2.0
+
+
+## Whether a stop and the one it sends to work with a single carriage, raft or train between them.
+func shares(cell: Vector2i) -> bool:
+	var dest := link_of(cell)
+	return dest != cell and machines.has(dest) and MACHINES[machines[cell].type].courier != "broom" and link_of(dest) == cell
+
+
+func _has_load(from: Vector2i, to: Vector2i) -> bool:
+	var s: Dictionary = machines[from]
+	return int(MACHINES[machines[to].type].capacity) > held(to) and s.contents.keys().any(func(id: String) -> bool: return s.carries in [FILTER_ANY, id] and _own(s, id) > 0)
+
+
+## How much of something at a stop is its own to send: what its partner brought it doesn't go back.
+func _own(s: Dictionary, id: String) -> int:
+	return int(s.contents.get(id, 0)) - mini(int(s.get("came", {}).get(id, 0)), int(s.contents.get(id, 0)))
+
+
+func _load_up(m: Dictionary, from: Vector2i, to: Vector2i) -> void:
+	var s: Dictionary = machines[from]
+	var n := mini(int(MACHINES[m.type].load), int(MACHINES[machines[to].type].capacity) - held(to))
+	for id in s.contents.keys():
+		if n <= 0:
+			break
+		if s.carries != FILTER_ANY and id != s.carries:
+			continue
+		var k := mini(n, _own(s, id) if link_of(to) == from else int(s.contents[id]))
+		if k <= 0:
+			continue
+		m.cargo[id] = int(m.cargo.get(id, 0)) + k
+		var came := int(s.get("came", {}).get(id, 0))
+		_store(from, id, -k)
+		if came > 0:
+			s.came[id] = came
+		n -= k
+
+
+func _set_down(m: Dictionary, at: Vector2i, from: Vector2i) -> void:
 	for id in m.cargo.keys():
-		var k := mini(int(m.cargo[id]), int(MACHINES[machines[dest].type].capacity) - held(dest))
+		var k := mini(int(m.cargo[id]), int(MACHINES[machines[at].type].capacity) - held(at))
 		if k > 0:
-			_store(dest, id, k)
+			_store(at, id, k)
+			if from != at and link_of(at) == from:
+				var came: Dictionary = machines[at].get_or_add("came", {})
+				came[id] = int(came.get(id, 0)) + k
 			m.cargo[id] = int(m.cargo[id]) - k
 		if int(m.cargo[id]) <= 0:
 			m.cargo.erase(id)
-	m.trip = -1.0 if m.cargo.is_empty() else 1.0
 
 
 func _store(cell: Vector2i, id: String, n: int) -> void:
 	var contents: Dictionary = machines[cell].contents
 	var left := int(contents.get(id, 0)) + n
+	if n < 0 and machines[cell].get("came", {}).has(id):   # what was brought is what leaves first
+		machines[cell].came[id] = maxi(int(machines[cell].came[id]) + n, 0)
 	if left > 0:
 		contents[id] = left
 	else:
@@ -521,8 +737,11 @@ func _unload(cell: Vector2i, m: Dictionary, delta: float) -> void:
 
 
 func remove(cell: Vector2i) -> bool:
+	if machines.get(cell, {}).has("rails"):
+		_untie(cell)
 	if not machines.erase(cell):
 		return false
+	_ways.clear()
 	machine_removed.emit(cell)
 	return true
 
@@ -650,13 +869,22 @@ func to_save() -> Dictionary:
 		m.x = cell.x
 		m.y = cell.y
 		list.append(m)
-	return {"version": SAVE_VERSION, "machines": list, "totals": totals.duplicate(), "creative": creative}
+	var ways := []
+	for road in roads:
+		if machines.has(road.a) and machines.has(road.b):
+			var flat := []
+			for p: Vector3 in road.path:
+				flat.append_array([snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)])
+			ways.append({"by": road.by, "a": [road.a.x, road.a.y], "b": [road.b.x, road.b.y], "path": flat})
+	return {"version": SAVE_VERSION, "roads": ways, "machines": list, "totals": totals.duplicate(), "creative": creative}
 
 
 ## Replaces the whole factory with a saved one. JSON turns ints into floats, so cast back.
 func from_save(data: Dictionary) -> void:
 	for cell in machines.keys():
 		remove(cell)
+	roads.clear()
+	_last_rail = Vector2i.MAX
 	totals = {}
 	creative = bool(data.get("creative", true))
 	for id in data.get("totals", {}):
@@ -669,6 +897,13 @@ func from_save(data: Dictionary) -> void:
 		m.dir = int(m.dir)
 		m = _normalize_machine(m)
 		machines[cell] = m
+	for saved: Dictionary in data.get("roads", []):
+		var path := PackedVector3Array()
+		for i in range(0, saved.path.size() - 2, 3):
+			path.append(Vector3(saved.path[i], saved.path[i + 1], saved.path[i + 2]))
+		roads.append({"by": saved.by, "a": Vector2i(saved.a[0], saved.a[1]), "b": Vector2i(saved.b[0], saved.b[1]), "path": path, "length": ArcPath.length(path)})
+	_ways.clear()
+	for cell: Vector2i in machines:
 		machine_added.emit(cell)
 	storage_changed.emit(totals)
 
@@ -711,8 +946,12 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		for id in m.get("cargo", {}):
 			cargo[id] = int(m.cargo[id])
 		m["cargo"] = cargo
+		for id in m.get("came", {}):
+			m.came[id] = int(m.came[id])
 		var carries := str(m.get("carries", FILTER_ANY))
 		m["carries"] = carries if ITEMS.has(carries) else FILTER_ANY
+	if MACHINES[m.type].has("rails"):
+		m["rails"] = m.get("rails", []).map(func(r: Array) -> Array: return [int(r[0]), int(r[1])])
 	if MACHINES[m.type].has("sorts"):
 		var filters: Array = m.get("filters", [])
 		m["filters"] = [str(filters[0]), str(filters[1]), str(filters[2])] if filters.size() == 3 else [FILTER_ANY, FILTER_ANY, FILTER_ANY]
@@ -782,7 +1021,7 @@ func step(delta: float) -> void:
 		elif def.has("capacity"):
 			_unload(cell, m, delta)
 			if def.has("courier"):
-				_fly(cell, m, delta)
+				_travel(cell, m, delta)
 
 
 ## Moves what is on a Soaring Ribbon along, one behind the other, and sets the first down at the far end.

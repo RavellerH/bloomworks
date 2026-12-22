@@ -41,6 +41,7 @@ var aimed_cell := Vector2i.ZERO
 var aimed_slot := ""     # slot the current house piece would fill
 var secrets: SecretSites
 var cable: CableCar
+var driver: Driver
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -217,7 +218,7 @@ func say(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if menu_open:
+	if menu_open or (driver and driver.busy()):
 		return
 	for i in HOTBAR_SIZE:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
@@ -300,7 +301,7 @@ static func is_flat(p: Vector3) -> bool:
 
 ## What a machine in `cell` would stand on: a foundation, floor or flat roof near the aimed
 ## height, else flat ground. {"h", "ground"}, or {} when there's nothing to stand on.
-func _support(cell: Vector2i, near := NAN) -> Dictionary:
+func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
 	var y := aim_point.y if is_nan(near) else near
 	var c := Factory.cell_to_world(cell)
 	var tx := floori(c.x / Structures.TILE)
@@ -316,6 +317,8 @@ func _support(cell: Vector2i, near := NAN) -> Dictionary:
 		return {"h": sky, "ground": true}
 	if is_flat(c) or Factory.source_nodes.has(cell):
 		return {"h": Island.height(c.x, c.z), "ground": true}
+	if Factory.MACHINES.get(type if type != "" else tool, {}).has("anywhere"):   # stops and rail posts have feet for any slope
+		return {"h": maxf(Island.height(c.x, c.z), Island.SEA_LEVEL), "ground": true}
 	return {}
 
 
@@ -353,6 +356,34 @@ func _place_arc_end() -> void:
 		cast.emit(aim_point, false)
 	_arc_from = {}
 	_drop_band()
+
+
+## The rails a post under the crosshair would be given.
+func _rails_to() -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	var support := _support(aimed_cell)
+	if support.is_empty() or Factory.machines.has(aimed_cell):
+		return out
+	var at := Factory.cell_to_world(aimed_cell) + Vector3(0, support.h + Factory.RAIL_RIDE, 0)
+	for other in Factory.rail_mates(tool, aimed_cell, support.h):
+		var path := PackedVector3Array()
+		for i in 13:
+			path.append(at.lerp(Factory.rail_top(other), i / 12.0))
+		out.append(path)
+	return out
+
+
+func _show_rails(ok: bool) -> void:
+	var ways := _rails_to()
+	if ways != _band_of or _band == null:
+		_drop_band()
+		_band_of = ways
+		_band = Node3D.new()
+		for path in ways:
+			_band.add_child(Couriers.rail_band(path))
+		add_child(_band)
+	for mi: MeshInstance3D in _band.get_children():
+		mi.material_override = _ghost_ok if ok else _ghost_bad
 
 
 func _drop_band() -> void:
@@ -414,7 +445,7 @@ func _paste() -> void:
 	for m: Array in plan.machines:
 		if m[1].type == "ribbon_arc_end":
 			continue
-		var here := _support(m[0], m[1].h)
+		var here := _support(m[0], m[1].h, m[1].type)
 		if here.is_empty() or absf(here.h - m[1].h) > 1.0:
 			left += 1
 			continue
@@ -749,6 +780,9 @@ func _process(delta: float) -> void:
 	if _message_timer == 0.0:
 		message = ""
 	hint = _aim_hint()
+	if driver and driver.busy():
+		hint = driver.hint()
+		return
 	if tool == PAINT:
 		var paintable := aimed_object.begins_with("piece|") or aimed_object.begins_with("decor|") or Factory.machines.has(aimed_cell)
 		var face := ""
@@ -766,6 +800,8 @@ func _process(delta: float) -> void:
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim
+	if _band and _arc_from.is_empty():
+		_band.visible = has_aim
 	if tool == PASTE and has_aim:
 		var to := Blueprint.tile_of(aim_point)
 		_ghost.position = Vector3((to.x + 0.5) * Structures.TILE, (_paste_up() + blueprint.level) * Structures.STOREY + 0.02, (to.y + 0.5) * Structures.TILE)
@@ -779,6 +815,11 @@ func _process(delta: float) -> void:
 		hint = ""
 		return
 	var problem := _placement_problem()
+	if Factory.MACHINES.get(tool, {}).has("rails"):
+		_show_rails(problem == "")
+		if problem == "" and _band.get_child_count() == 0 and tool == "moonrail_post":
+			hint = "LMB  Place it here   ·   Start at a station, then no more than %d m apart" % int(Factory.RAIL_SPAN)
+			problem = " "
 	if tool == "ribbon_arc":
 		if not _arc_from.is_empty():
 			_show_band()
@@ -836,6 +877,13 @@ func _placement_problem() -> String:
 			return "Too close to where it starts"
 		if long > ArcPath.LONGEST:
 			return "Too far: a Soaring Ribbon reaches %d m" % int(ArcPath.LONGEST)
+	if Factory.MACHINES.get(tool, {}).get("courier", "") == "raft" and Couriers.water_near(Factory.cell_to_world(aimed_cell)) == Vector3.INF:
+		return "Needs deep water close by"
+	if Factory.MACHINES.get(tool, {}).has("rails"):
+		for path: PackedVector3Array in _rails_to():
+			for p in path:
+				if p.y < Island.height(p.x, p.z) + 0.5:
+					return "The hill is in the way of the rails. Put one closer"
 	var missing := Factory.missing(cost_of(tool))
 	if not missing.is_empty():
 		var parts := []

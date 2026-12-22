@@ -7,7 +7,7 @@ extends RefCounted
 
 const REMEMBERS := 100
 ## What of a machine is a choice, rather than what it happens to be holding.
-const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "link", "to", "to_dir", "to_h", "arch", "from"]
+const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "link", "to", "to_dir", "to_h", "arch", "from", "rails"]
 
 var _done: Array = []
 var _undone: Array = []
@@ -20,7 +20,7 @@ static func state_of(kind: String, key: Variant) -> Dictionary:
 			var m: Dictionary = Factory.machines.get(key, {})
 			for choice: String in CHOICES:
 				if m.has(choice):
-					out[choice] = m[choice].duplicate() if m[choice] is Array else m[choice]
+					out[choice] = m[choice].duplicate(true) if m[choice] is Array else m[choice]
 			return out
 		"piece":
 			return Structures.pieces.get(key, {}).duplicate()
@@ -144,6 +144,8 @@ static func put_machine(cell: Vector2i, s: Dictionary) -> bool:
 		Factory.set_out_filter(cell, s.out_filter)
 	if s.has("carries"):
 		Factory.set_carries(cell, s.carries)
+	if s.has("rails"):
+		Factory.set_rails(cell, s.rails)
 	Factory.paint(cell, s.get("paint", ""))
 	return true
 

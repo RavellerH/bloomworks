@@ -42,6 +42,7 @@ var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
 func _ready() -> void:
 	Factory.machine_added.connect(_on_added)
 	Factory.machine_removed.connect(_on_removed)
+	Factory.rails_changed.connect(func(): _face_rails.call_deferred())
 	Factory.machine_painted.connect(func(cell: Vector2i):
 		var paint: String = Factory.machines[cell].get("paint", "")
 		_tint(_machine_nodes[cell], Color(paint.get_slice(":", 0)) if paint != "" else Color(0, 0, 0, 0)))
@@ -67,6 +68,12 @@ static func build_machine_mesh(type: String) -> Node3D:
 				if src:
 					mi.set_surface_override_material(i, _machine_material(type, mi.name, src))
 		return root
+	if ResourceLoader.exists("res://assets/sites/%s.glb" % type):   # stops, docks and rail posts
+		var stand := Couriers.piece(type)
+		for mi: MeshInstance3D in stand.find_children("*", "MeshInstance3D", true, false):
+			mi.set_surface_override_material(0, mi.material_override)
+			mi.material_override = null
+		return stand
 	if type in ["ribbon_arc", "ribbon_arc_end"]:
 		var post := _variant_of("ribbon", "ribbon_arc")
 		for s: float in [-0.62, 0.62]:
@@ -558,8 +565,22 @@ func _on_added(cell: Vector2i) -> void:
 		_arcs[cell] = _hang_arc(node, cell, m)
 	add_child(node)
 	_machine_nodes[cell] = node
+	if m.has("rails"):
+		_face_rails.call_deferred()
 	if m.get("paint", "") != "":
 		_tint(node, Color(String(m.paint).get_slice(":", 0)))
+
+
+## Turns posts and stations so that their rails go straight through them.
+func _face_rails() -> void:
+	for cell: Vector2i in _machine_nodes:
+		var on := Factory.rails_of(cell)
+		if on.is_empty():
+			continue
+		var way := Factory.rail_top(on[0]) - Factory.rail_top(cell)
+		if on.size() == 2:
+			way = Factory.rail_top(on[0]) - Factory.rail_top(on[1])
+		_machine_nodes[cell].rotation.y = atan2(way.x, way.z)
 
 
 ## Paint keeps a machine's shading and detail: every part leans most of the way to the colour.
@@ -589,7 +610,7 @@ func _fly_brooms() -> void:
 			_brooms.erase(cell)
 	for cell: Vector2i in Factory.machines:
 		var m: Dictionary = Factory.machines[cell]
-		if float(m.get("trip", -1.0)) < 0.0:
+		if float(m.get("trip", -1.0)) < 0.0 or m.type != "broom_post":
 			continue
 		var dest := Factory.link_of(cell)
 		if dest == cell:

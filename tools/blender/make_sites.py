@@ -591,9 +591,248 @@ def umbrella_lilac():
 	umbrella("9a86d6", "f4d0e4")
 
 
+# ---- what carries a factory's goods across the island (couriers.gd): vehicles look along -Y ---------------
+
+PUMP, PUMP2, VINE = "f0913e", "e07a2c", "6f9a4a"
+
+
+def pumpkin_carriage():
+	for k in range(12):   # the pumpkin, in ribs
+		a = k * TAU / 12
+		S(0.40, PUMP if k % 2 else PUMP2, (math.cos(a) * 0.42, math.sin(a) * 0.52 + 0.35, 1.22), (1.0, 1.0, 1.72), 12)
+	S(0.62, PUMP2, (0, 0.35, 1.22), (1, 1.1, 1.0), 14)
+	L([(0, 0), (0.30, 0.0), (0.16, 0.12), (0.07, 0.30), (0.10, 0.42), (0, 0.44)], VINE, (0, 0.35, 1.84), (8, 10, 0), 9)
+	for a in (0.4, 2.5, 4.6):
+		S(0.17, LEAF, (math.cos(a) * 0.30, 0.35 + math.sin(a) * 0.32, 1.90), (1.5, 1.0, 0.22), 8)
+	for sx in (-1, 1):   # round windows with a light behind
+		C(0.27, 0.27, 0.05, GOLD, (sx * 0.80, 0.35, 1.30), (0, sx * 90, 0), 20)
+		C(0.21, 0.21, 0.06, "ffd98a*", (sx * 0.81, 0.35, 1.30), (0, sx * 90, 0), 20)
+		B((0.03, 0.42, 0.035), GOLD, (sx * 0.87, 0.35, 1.30), bev=0)
+		B((0.03, 0.035, 0.42), GOLD, (sx * 0.87, 0.35, 1.30), bev=0)
+	B((1.20, 2.30, 0.12), WALNUT, (0, 0.05, 0.60), bev=0.03)
+	for sx in (-1, 1):   # curling runners along the side
+		pts = [(sx * 0.62, -1.35, 0.98), (sx * 0.62, -1.42, 0.76), (sx * 0.62, -1.15, 0.60), (sx * 0.62, 0.2, 0.52), (sx * 0.62, 1.15, 0.62), (sx * 0.62, 1.38, 0.86), (sx * 0.62, 1.26, 1.04)]
+		for p, q in zip(pts, pts[1:]):
+			R(p, q, 0.04, GOLD, 7)
+			S(0.04, GOLD, q, seg=7)
+	B((1.04, 0.46, 0.09), OAK, (0, -0.68, 0.98), bev=0.03)   # the driver's bench
+	B((0.96, 0.42, 0.08), ROSE, (0, -0.68, 1.06), bev=0.035, seg=2)
+	B((1.04, 0.09, 0.40), OAK, (0, -0.47, 1.22), bev=0.03)
+	B((0.96, 0.34, 0.32), WALNUT, (0, -0.66, 0.80), bev=0.02)
+	B((1.04, 0.34, 0.06), OAK, (0, -1.22, 0.78), (-24, 0, 0), bev=0.015)
+	for sx in (-1, 1):   # lanterns on hooks
+		R((sx * 0.60, -1.05, 0.62), (sx * 0.72, -1.15, 1.62), 0.022, IRON, 7)
+		S(0.10, "ffe2a8*", (sx * 0.72, -1.22, 1.50), (1, 1, 1.15), 10)
+		C(0.12, 0.02, 0.10, GOLD, (sx * 0.72, -1.22, 1.60), seg=8)
+	for sx in (-1, 1):
+		R((sx * 0.30, -1.10, 0.62), (sx * 0.26, -2.60, 0.86), 0.028, OAK, 7)
+	B((1.10, 0.50, 0.07), OAK, (0, 1.10, 0.74), bev=0.02)   # the rack at the back
+
+
+def carriage_wheel():
+	"""Its hub at the origin, turning round X."""
+	T(0.40, 0.05, WALNUT, rot=(0, 90, 0), seg=26)
+	T(0.44, 0.02, GOLD, rot=(0, 90, 0), seg=26)
+	for k in range(8):
+		a = k * TAU / 8
+		R((0, 0, 0), (0, math.cos(a) * 0.39, math.sin(a) * 0.39), 0.022, OAK, 6)
+	C(0.09, 0.07, 0.14, GOLD, (-0.07, 0, 0), (0, 90, 0), 12)
+
+
+def cloud_pony():
+	white, blush = "f7f3ff", "e6dcfa"
+	for x, y, z, r in ((0, 0.42, 0.95, 0.36), (0, 0.10, 0.98, 0.38), (0, -0.24, 1.00, 0.35), (0.16, 0.2, 0.84, 0.28), (-0.16, 0.2, 0.84, 0.28), (0, 0.62, 1.02, 0.26)):
+		S(r, white, (x, y, z), seg=12)
+	S(0.24, white, (0, -0.48, 1.30), (0.9, 0.9, 1.35), 12)
+	S(0.22, white, (0, -0.66, 1.62), (0.85, 1.25, 0.95), 12)
+	S(0.13, blush, (0, -0.90, 1.55), (0.95, 0.9, 0.85), 10)
+	for sx in (-1, 1):
+		S(0.035, NAVY, (sx * 0.155, -0.78, 1.68), (0.6, 1, 1.2), 8)
+		L([(0, 0), (0.06, 0.02), (0.045, 0.12), (0, 0.19)], blush, (sx * 0.11, -0.52, 1.78), (12, sx * 14, 0), 8)
+		for y in (-0.24, 0.44):   # legs that thin away into nothing
+			for k in range(4):
+				S(0.13 - 0.022 * k, white if k < 2 else blush, (sx * 0.19, y, 0.66 - k * 0.15), seg=9)
+	for k in range(6):   # the mane, and the tail
+		S(0.12, LILAC if k % 2 else "f4b6cf", (0, -0.44 + 0.05 * k, 1.84 - 0.12 * k), (0.8, 1, 1), 8)
+	for k in range(4):
+		S(0.13 - 0.015 * k, LILAC if k % 2 else "f4b6cf", (0, 0.86 + 0.09 * k, 1.05 - 0.13 * k), seg=8)
+	T(0.33, 0.035, GOLD, (0, -0.10, 0.98), (90, 0, 0), 20)
+	S(0.06, "ffe08a*", (0, -0.74, 1.36), seg=8)
+
+
+def cargo_load():
+	"""Boxes and sacks, for whatever is carrying something."""
+	B((0.44, 0.40, 0.36), OAK, (-0.24, 0, 0.18), bev=0.02)
+	B((0.46, 0.06, 0.38), WALNUT, (-0.24, 0, 0.19), bev=0.01)
+	B((0.36, 0.34, 0.28), PINE, (0.22, 0.02, 0.14), (0, 0, 12), bev=0.02)
+	S(0.17, LINEN, (0.20, 0.0, 0.40), (1.1, 1, 0.9), 10)
+	C(0.05, 0.07, 0.08, LINEN, (0.20, 0, 0.52), seg=8)
+	S(0.10, ROSE, (-0.26, 0.02, 0.44), seg=9)
+	S(0.09, HONEY, (-0.12, -0.06, 0.42), seg=9)
+
+
+def carriage_stop():
+	C(0.92, 0.84, 0.14, STONE, seg=9)
+	for sx in (-1, 1):
+		C(0.075, 0.06, 2.20, WALNUT, (sx * 0.62, 0.35, 0.10), seg=8)
+		R((sx * 0.62, 0.35, 1.75), (sx * 0.28, 0.35, 2.12), 0.04, WALNUT, 6)
+	for k in range(5):   # a little striped roof
+		B((0.32, 1.10, 0.05), PUMP if k % 2 == 0 else CREAM, (-0.64 + k * 0.32, 0.12, 2.36), (14, 0, 0), bev=0.01)
+		C(0.16, 0.16, 0.05, PUMP if k % 2 == 0 else CREAM, (-0.64 + k * 0.32, -0.42, 2.20), (90, 0, 0), 14)
+	B((1.12, 0.36, 0.08), OAK, (0, 0.32, 0.56), bev=0.02)
+	B((1.12, 0.07, 0.34), OAK, (0, 0.50, 0.86), bev=0.02)
+	for sx in (-1, 1):
+		B((0.08, 0.32, 0.42), WALNUT, (sx * 0.46, 0.32, 0.33), bev=0.01)
+	C(0.045, 0.04, 1.75, WALNUT, (0.72, -0.52, 0.10), seg=7)
+	C(0.24, 0.24, 0.05, GOLD, (0.72, -0.53, 1.92), (90, 0, 0), 20)
+	S(0.15, PUMP, (0.72, -0.60, 1.92), (1.15, 0.4, 0.9), 12)
+	C(0.02, 0.015, 0.09, VINE, (0.72, -0.60, 2.03), seg=6)
+	S(0.24, PUMP, (-0.66, -0.45, 0.33), (1.15, 1.15, 0.85), 12)
+	C(0.03, 0.02, 0.12, VINE, (-0.66, -0.45, 0.52), seg=6)
+	S(0.10, "ffe2a8*", (0, 0.20, 2.02), (1, 1, 1.2), 10)
+
+
+def lily_raft():
+	pts = [(math.cos(a) * 1.62, math.sin(a) * 1.95) for a in [math.radians(108 + k * 324 / 34) for k in range(35)]] + [(0, 0.35)]
+	prism(pts, 0.10, "6fae62", (0, 0, 0.06), (-90, 0, 0))
+	for k in range(34):   # its turned-up rim, and veins
+		a, b = math.radians(108 + k * 324 / 34), math.radians(108 + (k + 1) * 324 / 34)
+		R((math.cos(a) * 1.60, math.sin(a) * 1.93, 0.16), (math.cos(b) * 1.60, math.sin(b) * 1.93, 0.16), 0.075, "8fc873", 7)
+	for k in range(9):
+		a = math.radians(130 + k * 35)
+		R((0, 0.2, 0.12), (math.cos(a) * 1.5, math.sin(a) * 1.8, 0.14), 0.022, "a6d68a", 5)
+	B((1.05, 0.95, 0.08), OAK, (0, 0.95, 0.18), bev=0.02)
+	B((0.86, 0.34, 0.30), OAK, (0, -0.42, 0.30), bev=0.03)
+	B((0.80, 0.32, 0.08), ROSE, (0, -0.42, 0.49), bev=0.03, seg=2)
+	C(0.045, 0.035, 1.55, WALNUT, (0, -1.45, 0.12), (-8, 0, 0), 8)
+	R((0, -1.65, 1.62), (0, -1.95, 1.50), 0.022, IRON, 6)
+	S(0.14, "ffe2a8*", (0, -1.95, 1.33), (1, 1, 1.2), 12)
+	C(0.16, 0.03, 0.12, GOLD, (0, -1.95, 1.45), seg=9)
+	for k in range(9):   # a water lily at the stern
+		a = k * TAU / 9
+		S(0.17, PINK if k % 2 else "ffd9e6", (0.98 + math.cos(a) * 0.14, 1.15 + math.sin(a) * 0.14, 0.26), (0.8, 0.8, 1.0), 8)
+	S(0.09, "ffe08a*", (0.98, 1.15, 0.36), seg=8)
+
+
+def raft_dock():
+	for sx in (-1, 1):
+		for y in (-0.85, 0.85):
+			C(0.10, 0.09, 2.6, WALNUT, (sx * 0.80, y, -1.6), seg=8)
+			S(0.11, GOLD, (sx * 0.80, y, 1.02), (1, 1, 0.7), 8)
+	for k in range(7):
+		B((1.86, 0.25, 0.08), OAK if k % 2 else PINE, (0, -0.84 + k * 0.28, 0.36), bev=0.015)
+	for sx in (-1, 1):
+		R((sx * 0.80, -0.85, 0.85), (sx * 0.80, 0.85, 0.85), 0.03, LINEN, 6)
+	C(0.05, 0.045, 2.0, WALNUT, (-0.62, 0.62, 0.36), seg=7)
+	R((-0.62, 0.62, 2.26), (-0.12, 0.62, 2.26), 0.03, WALNUT, 6)
+	pts = [(math.cos(a) * 0.32, math.sin(a) * 0.32) for a in [math.radians(110 + k * 320 / 20) for k in range(21)]] + [(0, 0.04)]
+	prism(pts, 0.05, "6fae62", (-0.12, 0.62, 1.86))
+	S(0.10, PINK, (-0.12, 0.55, 1.86), (1, 0.6, 1), 9)
+	S(0.10, "ffe2a8*", (0.62, 0.62, 0.62), (1, 1, 1.2), 10)
+	B((0.56, 0.50, 0.42), OAK, (0.42, 0.10, 0.61), bev=0.02)
+	B((0.58, 0.06, 0.44), WALNUT, (0.42, 0.10, 0.62), bev=0.01)
+
+
+NIGHT, SILVER = "4a4f8f", "c9d2f2"
+
+
+def moonrail_engine():
+	B((1.02, 2.20, 0.16), NIGHT, (0, 0, 0.26), bev=0.05, seg=2)
+	L([(0, 0), (0.36, 0), (0.42, 0.10), (0.42, 1.10), (0.34, 1.26), (0, 1.30)], NIGHT, (0, 0.20, 0.74), (90, 0, 0), 20)
+	for y in (-0.10, -0.55, -0.95):
+		T(0.43, 0.03, GOLD, (0, y + 0.10, 0.74), (90, 0, 0), 24)
+	for k in range(12):   # the crescent on her nose
+		a, b = math.radians(50 + k * 260 / 12), math.radians(50 + (k + 1) * 260 / 12)
+		w = 0.03 + 0.055 * math.sin(math.pi * (k + 0.5) / 12)
+		R((math.cos(a) * 0.40, -1.20, 0.78 + math.sin(a) * 0.40), (math.cos(b) * 0.40, -1.20, 0.78 + math.sin(b) * 0.40), w, "ffe9a8*", 8)
+	S(0.13, "fff6d8*", (0.06, -1.16, 0.78), seg=12)
+	L([(0, 0), (0.09, 0), (0.07, 0.20), (0.15, 0.40), (0.12, 0.40), (0, 0.36)], GOLD, (0, -0.62, 1.12), seg=12)
+	S(0.12, GOLD, (0, -0.15, 1.18), (1, 1, 0.8), 12)
+	for sx in (-1, 1):   # the cab
+		B((0.07, 0.80, 0.52), NIGHT, (sx * 0.47, 0.64, 0.60), bev=0.03)
+		for y in (0.28, 1.00):
+			C(0.035, 0.035, 0.80, GOLD, (sx * 0.46, y, 0.84), seg=8)
+	B((1.0, 0.07, 0.52), NIGHT, (0, 1.02, 0.60), bev=0.03)
+	B((0.84, 0.36, 0.10), ROSE, (0, 0.76, 0.66), bev=0.035, seg=2)
+	B((0.84, 0.34, 0.28), WALNUT, (0, 0.76, 0.47), bev=0.02)
+	L([(0.72, 0), (0.70, 0.07), (0.45, 0.20), (0, 0.27)], NIGHT, (0, 0.64, 1.62), seg=20, scale=(0.86, 0.86, 1))
+	L([(0, 0), (0.72, 0), (0.72, 0.03), (0, 0.03)], GOLD, (0, 0.64, 1.60), seg=20, scale=(0.88, 0.88, 1))
+	S(0.07, "ffe08a*", (0, 0.64, 1.93), seg=8)
+	for sx in (-1, 1):
+		for y in (-0.72, 0.0, 0.72):
+			C(0.20, 0.20, 0.07, SILVER, (sx * 0.42 - 0.035, y, 0.20), (0, 90, 0), 16)
+			C(0.07, 0.07, 0.10, GOLD, (sx * 0.42 - 0.05, y, 0.20), (0, 90, 0), 10)
+
+
+def moonrail_car():
+	B((1.02, 1.80, 0.14), NIGHT, (0, 0, 0.27), bev=0.05, seg=2)
+	for sx in (-1, 1):
+		B((0.06, 1.72, 0.36), "6f76b8", (sx * 0.48, 0, 0.52), bev=0.025)
+		B((0.08, 1.80, 0.05), GOLD, (sx * 0.48, 0, 0.72), bev=0.015)
+		for y in (-0.55, 0.55):
+			C(0.20, 0.20, 0.07, SILVER, (sx * 0.42 - 0.035, y, 0.20), (0, 90, 0), 16)
+			C(0.07, 0.07, 0.10, GOLD, (sx * 0.42 - 0.05, y, 0.20), (0, 90, 0), 10)
+		for y in (-0.5, 0, 0.5):
+			S(0.05, "ffe9a8*", (sx * 0.52, y, 0.54), (0.5, 1, 1), 8)
+	for sy in (-1, 1):
+		B((1.0, 0.06, 0.36), "6f76b8", (0, sy * 0.86, 0.52), bev=0.025)
+		B((1.04, 0.08, 0.05), GOLD, (0, sy * 0.86, 0.72), bev=0.015)
+		R((0, sy * 0.88, 0.26), (0, sy * 1.16, 0.26), 0.035, GOLD, 7)
+
+
+def moonrail_post():
+	"""The rails go over it along Y, 2.62 up."""
+	L([(0, 0), (0.62, 0), (0.55, 0.16), (0.40, 0.22), (0, 0.22)], STONE, seg=8, smooth=False)
+	L([(0, 0), (0.20, 0), (0.13, 0.5), (0.12, 1.5), (0.20, 2.1), (0, 2.12)], NIGHT, (0, 0, 0.18), seg=10)
+	for z in (0.62, 1.66):
+		T(0.145, 0.03, GOLD, (0, 0, z), seg=18)
+	for sx in (-1, 1):
+		pts = [(sx * 0.10, 0, 1.75), (sx * 0.42, 0, 1.95), (sx * 0.60, 0, 2.25), (sx * 0.50, 0, 2.50)]
+		for p, q in zip(pts, pts[1:]):
+			R(p, q, 0.055, NIGHT, 8)
+			S(0.055, NIGHT, q, seg=8)
+		S(0.09, "cfe0ff*", (sx * 0.66, 0, 2.05), (1, 1, 1.3), 9)
+	B((1.30, 0.34, 0.12), OAK, (0, 0, 2.50), bev=0.03)
+	for k in range(5):
+		a = k * TAU / 5
+		S(0.10, MOSS, (math.cos(a) * 0.52, math.sin(a) * 0.52, 0.16), (1.4, 1.1, 0.5), 7)
+
+
+def moonrail_station():
+	"""The rails go through it along Y, 2.62 up."""
+	C(1.08, 1.0, 0.18, STONE, seg=12)
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			C(0.09, 0.075, 5.05, NIGHT, (sx * 0.98, sy * 0.78, 0.10), seg=8)
+			T(0.10, 0.025, GOLD, (sx * 0.98, sy * 0.78, 0.9), seg=14)
+			R((sx * 0.98, sy * 0.78, 4.35), (sx * 0.52, sy * 0.78, 5.0), 0.05, NIGHT, 7)
+		B((0.52, 2.30, 0.10), OAK, (sx * 1.02, 0, 2.62), bev=0.02)
+		B((0.50, 2.20, 0.12), WALNUT, (sx * 1.02, 0, 2.52), bev=0.02)
+		R((sx * 1.24, -1.10, 3.35), (sx * 1.24, 1.10, 3.35), 0.03, GOLD, 7)
+		for y in (-1.10, -0.37, 0.37, 1.10):
+			R((sx * 1.24, y, 2.64), (sx * 1.24, y, 3.35), 0.022, GOLD, 6)
+		S(0.13, "cfe0ff*", (sx * 0.98, -0.92, 4.10), (1, 1, 1.3), 10)
+		C(0.14, 0.03, 0.10, GOLD, (sx * 0.98, -0.92, 4.23), seg=9)
+	L([(1.55, 0), (1.58, 0.06), (1.10, 0.42), (0.55, 0.72), (0, 0.84)], NIGHT, (0, 0, 5.08), seg=8, smooth=False)
+	L([(0, 0), (1.55, 0), (1.55, 0.05), (0, 0.05)], GOLD, (0, 0, 5.05), seg=8, smooth=False)
+	C(0.03, 0.02, 0.45, GOLD, (0, 0, 5.88), seg=7)
+	for k in range(10):   # a moon on the roof
+		a, b = math.radians(60 + k * 24), math.radians(84 + k * 24)
+		w = 0.025 + 0.05 * math.sin(math.pi * (k + 0.5) / 10)
+		R((math.cos(a) * 0.26, 0, 6.52 + math.sin(a) * 0.26), (math.cos(b) * 0.26, 0, 6.52 + math.sin(b) * 0.26), w, "ffe9a8*", 8)
+	C(0.06, 0.05, 2.4, WALNUT, (0.60, 0.72, 0.15), seg=7)   # the ladder up
+	C(0.06, 0.05, 2.4, WALNUT, (1.0, 0.72, 0.15), seg=7)
+	for k in range(8):
+		R((0.60, 0.72, 0.42 + k * 0.28), (1.0, 0.72, 0.42 + k * 0.28), 0.022, OAK, 6)
+	B((0.60, 0.54, 0.46), OAK, (-0.45, 0.30, 0.41), bev=0.02)
+	B((0.62, 0.07, 0.48), WALNUT, (-0.45, 0.30, 0.42), bev=0.01)
+	B((0.46, 0.42, 0.34), PINE, (0.15, -0.42, 0.35), (0, 0, 18), bev=0.02)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
-	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac)}
+	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
+	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -608,7 +847,7 @@ def build(name):
 	else:
 		put(SITES[name], solid=False)
 	parts = mi.join(8)
-	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel"):
+	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel"):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

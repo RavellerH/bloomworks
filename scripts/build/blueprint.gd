@@ -123,6 +123,10 @@ func laid(to: Vector2i, k: int, up: int) -> Dictionary:
 			if machines.any(func(o: Array): return o[0] == far):
 				far = _cell(far, to, k)
 				state.link = [far.x, far.y]
+		if state.has("rails"):   # rails only between what was copied
+			state.rails = state.rails.filter(func(r: Array): return machines.any(func(o: Array): return o[0] == Vector2i(r[0], r[1]))).map(func(r: Array):
+				var c := _cell(Vector2i(r[0], r[1]), to, k)
+				return [c.x, c.y])
 		out.machines.append([_cell(m[0], to, k), state])
 	var lifts := {}
 	for d: Array in decor:

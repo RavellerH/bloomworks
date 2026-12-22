@@ -63,6 +63,7 @@ func _ready() -> void:
 	_make_ore_patches()
 
 	add_child(FactoryView.new())
+	add_child(Couriers.new())
 	add_child(StructureView.new())
 	add_child(DecorView.new())
 
@@ -232,6 +233,10 @@ func _ready() -> void:
 	secrets.player = player
 	add_child(secrets)
 	build.secrets = secrets
+	build.driver = Driver.new()
+	build.driver.player = player
+	build.driver.say = build.say
+	add_child(build.driver)
 	build.cable = CableCar.new()
 	build.cable.player = player
 	build.cable.say = build.say
