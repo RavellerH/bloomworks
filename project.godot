@@ -28,6 +28,7 @@ Chapter="*res://scripts/story/chapter.gd"
 Hearts="*res://scripts/story/hearts.gd"
 Festival="*res://scripts/town/festival.gd"
 Letters="*res://scripts/story/letters.gd"
+Secrets="*res://scripts/world/secrets.gd"
 
 [display]
 

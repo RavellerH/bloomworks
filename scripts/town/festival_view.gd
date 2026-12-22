@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 
 ## Wishes let go one after another, more of them as the night goes on.
 func _drift(t: float) -> void:
-	var share := clampf((Town.hour() - Festival.OPENS - 0.6) / 2.2, 0.0, 1.0)
+	var share := clampf((Town.hour() - Festivals.ALL.lantern.opens - 0.6) / 2.2, 0.0, 1.0)
 	var up := int(SKY * share) + mini(Festival.hung * 4, 30)
 	for i in SKY:
 		var phase := fposmod(t / 44.0 + i * 0.618034, 1.0)

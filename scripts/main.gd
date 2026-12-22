@@ -226,6 +226,21 @@ func _ready() -> void:
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
+	var secrets := SecretSites.new()
+	secrets.name = "SecretSites"
+	secrets.player = player
+	add_child(secrets)
+	build.secrets = secrets
+	secrets.said.connect(func(text: String): build.say(text))
+	secrets.page.connect(func(content: Array):
+		page_panel.open(content)
+		var parts := []
+		for item in content[2]:
+			parts.append("%d %s" % [content[2][item], Factory.ITEMS[item].name])
+		if not parts.is_empty():
+			build.say("Behind the tablet: %s  ·  Keepers' secrets %d of %d" % [" and ".join(parts), Secrets.taken.size(), Secrets.ALL.size()])
+			if Secrets.all_found():
+				page_panel.closed.connect(page_panel.open.bind(Secrets.LAST_NOTE), CONNECT_ONE_SHOT | CONNECT_DEFERRED))
 	add_child(LetterBox.new())
 	Letters.changed.connect(func():
 		if Letters.waiting >= 0 and playing:
@@ -431,7 +446,7 @@ func _biome_patches() -> Dictionary:
 			var a := i * 2.39996
 			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
 			var y := Island.height(p.x, p.y)
-			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0 or p.distance_to(Island.PEAK_SITES.bamboo[0]) < 15.4:
+			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0 or p.distance_to(Island.PEAK_SITES.bamboo[0]) < 15.4 or Secrets.ALL.values().any(func(s: Dictionary): return p.distance_to(s.at) < s.radius + 6.0):
 				continue
 			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
 				continue
@@ -542,6 +557,7 @@ func save_game(note := "Saved") -> bool:
 		"hearts": Hearts.to_save(),
 		"festival": Festival.to_save(),
 		"letters": Letters.to_save(),
+		"secrets": Secrets.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look},
 		"hotbar": build.hotbar,
 	}
@@ -618,6 +634,7 @@ func load_game(slot := "") -> void:
 	Hearts.from_save(data.get("hearts", {}))
 	Festival.from_save(data.get("festival", {}))
 	Letters.from_save(data.get("letters", {}))
+	Secrets.from_save(data.get("secrets", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])

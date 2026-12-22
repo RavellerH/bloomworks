@@ -60,7 +60,7 @@ Akses: terbang sapu (sudah ada), nanti lift ribbon/jembatan awan buatan pemain.
 7. ✅ 9 bahan bioma (Frost Crystal, Ember Coal, Sunstone, Moonbloom, Bamboo, Sakura Blossom, Bog Peat, Sea Salt, Elder Sap), satu patch per bioma + 9 resep alternatif. Broom Post untuk mengangkutnya.
 8. ✅ Landmark: asap Ember Crater, Elder Tree raksasa, mercusuar Azure Coast (sinar berputar malam), gerbang kuil bambu, reruntuhan Skyreach.
 9. ✅ Waystone (logistik): E → pilih waystone lain → pemain teleport. Barang tetap lewat Broom Post.
-10. ⬜ Puzzle / hidden gems di setiap bioma yang membuka potongan cerita misteri (ide user 2026-12-22).
+10. ✅ Puzzle / hidden gems di setiap bioma (`secrets.gd`, `secret_sites.gd`; lima bioma terakhir 2026-12-23) yang membuka potongan cerita misteri (ide user 2026-12-22).
 
 ## Mossveil Sanctum (gabungan Elderwood + Skyreach, timur laut) — ide user 2026-12-22
 Hutan purba yang menelan reruntuhan sanctum tua di bawah sky island. Gaya kita sendiri (kartun Bloomworks).

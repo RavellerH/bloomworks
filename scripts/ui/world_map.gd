@@ -207,6 +207,11 @@ func _draw_chart() -> void:
 			_disc(at, 9.0, UiKit.GOLD)
 			UiKit.star(_chart, at, 6.0, UiKit.CREAM)
 			_touch(at, Caravan.MAPS[id], "From Kito's map")
+		for id: String in Secrets.solved:
+			var found := _screen(_ground(Secrets.ALL[id].at))
+			_disc(found, 9.0, Color("7fc8b8"))
+			UiKit.star(_chart, found, 6.0, UiKit.CREAM)
+			_touch(found, Secrets.ALL[id].name, "A keeper's secret")
 		var goal := Chapter.target()
 		if goal != Vector3.INF:
 			var at := _screen(_uv(goal))

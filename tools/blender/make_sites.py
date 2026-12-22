@@ -1,0 +1,408 @@
+# Builds what stands out in the world: the five keepers' secrets (secret_sites.gd), the smithy at the
+# old mine, and the mills, bridges and crops round Moonwell (countryside.gd) into assets/sites/<name>.glb.
+# Made like the shops (make_interiors.py): Paint, Glass and Glow meshes with their colours, shadows
+# baked in, empties for what is solid. Fronts face Godot +Z, here -Y.
+# Run: blender -b --python tools/blender/make_sites.py [-- name ...]
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import make_interiors as mi  # noqa: E402
+from make_interiors import (B, C, CLAY, COPPER, CREAM, FIRE, GOLD, HONEY, IRON, L, LEAF, LEAF2, LILAC, LINEN,  # noqa: E402
+	MOSS, NAVY, OAK, PINE, PINK, R, RED, ROSE, S, STONE, T, TAU, TEAL, WALNUT, WARM, light, prism, put)
+
+OUT = mi.ROOT / "assets" / "sites"
+OUT.mkdir(parents=True, exist_ok=True)
+PALE, GREY, DEEP = "c9c4d8", "a9a2c0", "8a84a4"
+rng = random.Random(5)
+
+
+def rock(x, y, r, h, col=GREY):
+	L([(0, 0), (r, 0), (r * 1.05, h * 0.35), (r * 0.82, h * 0.8), (r * 0.4, h), (0, h)], col, (x, y, 0), (rng.uniform(-6, 6), rng.uniform(-6, 6), rng.uniform(0, 90)), 7, (1, rng.uniform(0.75, 1), 1), smooth=False)
+
+
+# ---- what every secret ends in: a stone egg with an ear carved on it, that opens ------------------------
+
+def cache():
+	C(1.05, 0.95, 0.18, DEEP, seg=20)
+	C(0.80, 0.74, 0.14, GREY, (0, 0, 0.18), seg=20)
+	for k in range(9):   # the back of the shell
+		a = math.pi * (0.08 + 0.84 * k / 8)
+		S(0.24, PALE if k % 2 else GREY, (math.cos(a) * 0.52, math.sin(a) * 0.52, 0.80), (1, 1, 2.5), 10)
+	S(0.66, PALE, (0, 0.14, 1.46), (1, 0.9, 0.55), 18)
+	C(0.40, 0.36, 0.30, DEEP, (0, 0, 0.32), seg=16)
+	for k in range(7):
+		a = k * TAU / 7
+		S(0.10, MOSS, (math.cos(a) * 0.93, math.sin(a) * 0.93, 0.17), (1.6, 1.2, 0.5), 8)
+	S(0.09, LEAF, (0.30, -0.05, 1.77), (1.8, 1.2, 0.5), 8)
+	S(0.10, LEAF2, (-0.22, 0.16, 1.80), (1.6, 1.3, 0.45), 8)
+
+
+def cache_door():
+	"""One leaf of the front, hung at x = 0; it swings open to its own side."""
+	pts = [(0.0, 0.0), (0.46, 0.0), (0.49, 0.40), (0.45, 0.78), (0.30, 1.02), (0.0, 1.12)]
+	prism(pts, 0.13, PALE)
+	for k in range(9):   # half of the ear
+		a = -1.35 + k * 0.34
+		b = a + 0.34
+		R((0.02 + math.cos(a) * 0.20, -0.14, 0.46 + math.sin(a) * 0.26), (0.02 + math.cos(b) * 0.20, -0.14, 0.46 + math.sin(b) * 0.26), 0.022, GOLD, 6)
+	for k in range(5):
+		a = -1.0 + k * 0.42
+		b = a + 0.42
+		R((0.02 + math.cos(a) * 0.10, -0.14, 0.44 + math.sin(a) * 0.13), (0.02 + math.cos(b) * 0.10, -0.14, 0.44 + math.sin(b) * 0.13), 0.016, GOLD, 6)
+
+
+def tablet():
+	B((0.36, 0.09, 0.50), "fff2c8*", (0, 0, 0.30), bev=0.03)
+	for k in range(5):
+		B((0.24 - 0.03 * (k % 2), 0.02, 0.022), "c9923a", (0, -0.05, 0.44 - k * 0.07), bev=0)
+	for k in range(6):
+		a = k * TAU / 6
+		S(0.018, "fff6d8*", (math.cos(a) * 0.30, math.sin(a) * 0.16, 0.34 + 0.12 * math.sin(k * 2.1)), seg=6)
+
+
+# ---- Moonlight Grove: mushrooms that remember ------------------------------------------------------------
+
+def big_mushroom():
+	L([(0, 0), (0.42, 0), (0.34, 0.12), (0.26, 0.34), (0.30, 0.55), (0, 0.58)], CREAM, seg=20)
+	T(0.36, 0.05, LINEN, (0, 0, 0.42), seg=22)
+	for k in range(22):   # gills
+		a = k * TAU / 22
+		R((math.cos(a) * 0.28, math.sin(a) * 0.28, 0.545), (math.cos(a) * 0.88, math.sin(a) * 0.88, 0.60), 0.014, "e9d8c4", 4)
+	for k in range(5):
+		a = k * 1.3
+		S(0.09, MOSS, (math.cos(a) * 0.42, math.sin(a) * 0.42, 0.03), (1.4, 1.2, 0.5), 8)
+
+
+def big_cap():
+	"""The cap alone, white: the game colours it."""
+	L([(0.0, 0.0), (0.88, 0.02), (1.02, 0.08), (1.0, 0.18), (0.80, 0.34), (0.46, 0.44), (0, 0.48)], "ffffff", seg=30)
+	for k, (r, a, s) in enumerate(((0.62, 0.3, 0.13), (0.70, 1.5, 0.10), (0.58, 2.6, 0.14), (0.72, 3.8, 0.09), (0.60, 5.0, 0.12), (0.18, 0.8, 0.13), (0.28, 3.3, 0.10))):
+		h = 0.48 * (1 - (r / 1.02) ** 2.2) ** 0.6 + 0.01
+		S(s, "ffffff*", (math.cos(a) * r, math.sin(a) * r, h), (1, 1, 0.35), 10)
+
+
+def listening_stump():
+	L([(0, 0), (0.72, 0), (0.58, 0.12), (0.50, 0.40), (0.54, 0.62), (0, 0.62)], "7a5a48", seg=16, smooth=False)
+	for k in range(6):
+		a = k * TAU / 6 + 0.2
+		R((math.cos(a) * 0.45, math.sin(a) * 0.45, 0.14), (math.cos(a) * 0.95, math.sin(a) * 0.95, 0.02), 0.11, "7a5a48", 8, 0.04)
+	C(0.48, 0.48, 0.03, "d9b98a", (0, 0, 0.62), seg=22)
+	for r in (0.14, 0.26, 0.38):
+		T(r, 0.012, "a9805a", (0, 0, 0.655), seg=24)
+	L([(0, 0), (0.10, 0), (0.24, 0.22), (0.30, 0.42), (0.27, 0.42), (0.20, 0.22), (0.05, 0.05), (0, 0.05)], GOLD, (0, 0.05, 0.64), (28, 0, 0), 20)
+
+
+# ---- the desert: a dial with no sun ------------------------------------------------------------------------
+
+def sundial():
+	C(2.3, 2.2, 0.22, "d9b98c", seg=40)
+	C(1.9, 1.84, 0.12, "e9cfa4", (0, 0, 0.22), seg=40)
+	T(1.72, 0.035, GOLD, (0, 0, 0.345), seg=44)
+	for k in range(12):
+		a = k * TAU / 12
+		B((0.10, 0.34 if k % 3 == 0 else 0.20, 0.03), COPPER, (math.sin(a) * 1.48, math.cos(a) * 1.48, 0.35), (0, 0, -math.degrees(a)), 0.01)
+	prism([(-0.75, 0), (0.75, 0), (0.75, 1.05)], 0.10, COPPER, (0, 0.05, 0.34), (0, 0, 90))
+	L([(0, 0), (0.24, 0), (0.30, 0.10), (0.22, 0.20), (0, 0.24)], GREY, (0, 0, 0.34), seg=16)
+	for k in range(5):
+		rock(math.cos(k * 1.9) * 2.6, math.sin(k * 1.9) * 2.6, 0.22, 0.3, "d9b98c")
+
+
+def sun_tower():
+	C(0.95, 0.85, 0.25, "d9b98c", seg=8)
+	L([(0.52, 0), (0.42, 1.0), (0.38, 1.05)], "e9cfa4", (0, 0, 0.25), seg=8, smooth=False)
+	T(0.42, 0.05, GOLD, (0, 0, 1.28), seg=24)
+	for k in range(4):
+		a = k * TAU / 4
+		R((math.cos(a) * 0.34, math.sin(a) * 0.34, 1.28), (math.cos(a) * 0.20, math.sin(a) * 0.20, 1.78), 0.035, GOLD, 8)
+	S(0.24, "ffcf6a*", (0, 0, 1.55), seg=16)
+	L([(0, 0), (0.26, 0), (0, 0.30)], GOLD, (0, 0, 1.80), seg=8, smooth=False)
+
+
+def mirror():
+	"""Its glass faces -Y; the game turns it on its post."""
+	for s in (-1, 1):
+		R((s * 0.58, 0, 0.0), (s * 0.58, 0, 0.95), 0.045, GOLD, 10)
+		S(0.075, GOLD, (s * 0.58, 0, 0.98), seg=10)
+	R((-0.58, 0, 0.04), (0.58, 0, 0.04), 0.045, GOLD, 10)
+	T(0.50, 0.05, COPPER, (0, 0, 0.62), (90, 0, 0), 30)
+	C(0.48, 0.48, 0.03, "d8ecf6", (0, 0.0, 0.62), (90, 0, 0), 30)
+	C(0.47, 0.47, 0.02, "8a6a4a", (0, 0.035, 0.62), (90, 0, 0), 30)
+	for k in range(3):
+		B((0.03, 0.006, 0.34 - 0.08 * k), LINEN, (-0.12 + 0.09 * k, -0.036, 0.66), (0, 28, 0), 0)
+
+
+def mirror_foot():
+	C(0.62, 0.55, 0.16, "d9b98c", seg=16)
+	C(0.20, 0.16, 0.66, "e9cfa4", (0, 0, 0.16), seg=12)
+	T(0.20, 0.03, GOLD, (0, 0, 0.80), seg=18)
+
+
+# ---- the lake: stones that come if you wait ------------------------------------------------------------------
+
+def step_stone():
+	L([(0, -1.6), (0.30, -1.6), (0.55, -0.7), (0.78, -0.12), (0.80, 0.0), (0.72, 0.07), (0, 0.09)], GREY, seg=14, smooth=False)
+	T(0.44, 0.022, "8fd0e8*", (0, 0, 0.088), seg=26)
+	S(0.10, "8fd0e8*", (0, 0, 0.085), (1, 1, 0.18), 10)
+	for k in range(4):
+		a = k * 1.7
+		S(0.13, MOSS, (math.cos(a) * 0.70, math.sin(a) * 0.70, -0.05), (1, 1, 0.6), 8)
+
+
+def islet():
+	L([(0, -6.2), (3.2, -6.2), (3.0, -3.0), (3.6, -0.7), (3.9, 0.10), (3.4, 0.34), (2.0, 0.46), (0, 0.50)], DEEP, seg=20, smooth=False)
+	L([(3.75, 0.16), (3.3, 0.40), (2.0, 0.52), (0, 0.56)], LEAF, seg=26)
+	for k in range(9):
+		a = k * 0.7 + 0.3
+		rock(math.cos(a) * 3.5, math.sin(a) * 3.5, 0.30 + 0.1 * (k % 3), 0.55 + 0.2 * (k % 2), PALE)
+	for k in range(14):
+		a = k * 2.4
+		d = 1.4 + 1.6 * (k % 3) / 2
+		x, y = math.cos(a) * d, math.sin(a) * d
+		R((x, y, 0.45), (x + 0.03, y, 0.85), 0.012, LEAF2, 5)
+		S(0.075, ("cfe4ff", LINEN, "bfe8ff*")[k % 3], (x + 0.03, y, 0.88), (1, 1, 0.7), 8)
+
+
+# ---- the fields: a ring that opens for the quiet ------------------------------------------------------------
+
+def bud_foot():
+	L([(0, 0), (0.30, 0), (0.24, 0.10), (0.12, 0.16), (0.09, 0.42), (0.16, 0.52), (0, 0.55)], LEAF, seg=14)
+	for k in range(5):
+		a = k * TAU / 5
+		o = S(0.42, LEAF2 if k % 2 else LEAF, (math.cos(a) * 0.42, math.sin(a) * 0.42, 0.10), (1, 0.42, 0.12), 10)
+		o.rotation_euler = (0, -0.25, a)
+	S(0.13, "ffe9a8*", (0, 0, 0.56), (1, 1, 0.8), 12)
+
+
+def bud_petal():
+	"""Hinged at the origin, standing up along +Z when shut and leaning out toward -Y when open. White."""
+	import bmesh
+	bm = bmesh.new()
+	rows = []
+	for i in range(8):
+		t = i / 7
+		w = 0.27 * math.sin(math.pi * (0.10 + 0.86 * t)) ** 0.75 * (1 - 0.35 * t)
+		z = 0.95 * t
+		bow = -0.20 * math.sin(math.pi * t * 0.9)
+		rows.append([bm.verts.new((w * u, bow + 0.10 * u * u * (1 if t > 0.05 else 0), z)) for u in (-1, -0.5, 0, 0.5, 1)])
+	for lo, hi in zip(rows, rows[1:]):
+		for k in range(4):
+			bm.faces.new((lo[k], lo[k + 1], hi[k + 1], hi[k]))
+	o = mi.keep(bm, "ffffff")
+	m = o.modifiers.new("s", "SOLIDIFY")
+	m.thickness = 0.03
+
+
+def quiet_stone():
+	C(1.5, 1.4, 0.14, PALE, seg=30)
+	T(1.18, 0.03, "ffd9e8*", (0, 0, 0.145), seg=36)
+	S(0.42, GREY, (0, 0.0, 0.18), (1.25, 1, 0.55), 14)
+	for k in range(6):
+		a = k * TAU / 6
+		S(0.11, MOSS, (math.cos(a) * 1.42, math.sin(a) * 1.42, 0.10), (1.5, 1.2, 0.5), 8)
+
+
+# ---- the marsh: frogs that sing it in order ------------------------------------------------------------------
+
+def frog():
+	"""White where the game colours it."""
+	S(0.26, "ffffff", (0, 0.04, 0.22), (1.05, 1.15, 0.85), 16)
+	S(0.19, "ffffff", (0, -0.17, 0.33), (1.2, 0.95, 0.80), 14)
+	S(0.17, CREAM, (0, -0.16, 0.19), (1.1, 0.8, 0.8), 12)
+	for s in (-1, 1):
+		S(0.072, "ffffff", (s * 0.115, -0.19, 0.475), seg=10)
+		S(0.050, LINEN, (s * 0.120, -0.235, 0.485), seg=10)
+		S(0.030, NAVY, (s * 0.123, -0.272, 0.487), (1, 0.6, 1.2), 8)
+		S(0.13, "ffffff", (s * 0.25, 0.10, 0.13), (0.7, 1.3, 0.9), 10)
+		R((s * 0.17, -0.10, 0.20), (s * 0.20, -0.26, 0.03), 0.042, "ffffff", 8)
+		S(0.060, "ffffff", (s * 0.21, -0.29, 0.025), (1.2, 1.3, 0.4), 8)
+		S(0.070, "ffffff", (s * 0.31, -0.06, 0.025), (1.1, 1.6, 0.4), 8)
+		S(0.025, PINK, (s * 0.155, -0.31, 0.345), (1, 0.4, 0.6), 8)
+	for k in range(6):
+		a = -0.75 + k * 0.3
+		R((math.sin(a) * 0.17, -0.17 - math.cos(a) * 0.165, 0.315), (math.sin(a + 0.3) * 0.17, -0.17 - math.cos(a + 0.3) * 0.165, 0.315), 0.008, "5a4a4a", 5)
+
+
+def lilypad():
+	pts = [(math.cos(a) * 0.62, math.sin(a) * 0.62) for a in [0.35 + (TAU - 0.7) * k / 26 for k in range(27)]] + [(0.08, 0)]
+	prism(pts, 0.035, "5f9a4a", (0, 0, 0.03), (90, 0, 90))
+	for k in range(7):
+		a = 0.7 + k * 0.8
+		R((0.05, 0, 0.055), (math.cos(a) * 0.52, math.sin(a) * 0.52, 0.055), 0.010, LEAF2, 4)
+	S(0.10, PINK, (0.44, 0.30, 0.10), (1, 1, 0.8), 8)
+	S(0.05, HONEY, (0.44, 0.30, 0.17), seg=8)
+
+
+def reed_bell():
+	"""A bell on a bent reed; the bell itself is white, for the game to colour."""
+	pts = [(0, 0, 0), (0.02, 0, 0.7), (0.10, 0, 1.25), (0.28, 0, 1.58), (0.46, 0, 1.60)]
+	for p, q in zip(pts, pts[1:]):
+		R(p, q, 0.038, "8fa85a", 8)
+	for k in range(5):
+		a = k * 1.3
+		R((math.cos(a) * 0.08, math.sin(a) * 0.08, 0), (math.cos(a) * 0.26, math.sin(a) * 0.26, 0.55 + 0.12 * (k % 3)), 0.020, MOSS, 5, 0.004)
+	S(0.065, "7a5a3a", (-0.10, 0.05, 1.05), (1, 1, 3.0), 8)
+	R((-0.05, 0.03, 0), (-0.10, 0.05, 1.0), 0.014, "8fa85a", 5)
+	R((0.46, 0, 1.60), (0.46, 0, 1.46), 0.010, IRON, 5)
+	L([(0, 0.34), (0.05, 0.33), (0.12, 0.25), (0.16, 0.08), (0.21, 0.0), (0.17, 0.0), (0.10, 0.22), (0, 0.27)], "ffffff", (0.46, 0, 1.12), seg=20)
+	S(0.040, GOLD, (0.46, 0, 1.13), seg=8)
+
+
+# ---- the smithy at the mine -------------------------------------------------------------------------------------
+
+def smithy():
+	# a lean-to roof on four posts, an open forge, an anvil on its block, a trough and a rack
+	for x, y, h in ((-2.0, 1.4, 2.9), (2.0, 1.4, 2.9), (-2.0, -1.4, 2.35), (2.0, -1.4, 2.35)):
+		put(lambda: B((0.16, 0.16, h), WALNUT, (0, 0, h / 2), bev=0.02), x=x, y=y)
+	put(lambda: [B((4.7, 3.6, 0.10), "6f6a8a", (0, 0, 2.70), (11, 0, 0), 0.02)] + [B((4.7, 0.08, 0.05), "5a5674", (0, -1.6 + 0.4 * k, 2.765 + (-1.6 + 0.4 * k) * 0.194), (11, 0, 0), 0.01) for k in range(9)], solid=False)
+	put(lambda: [B((1.7, 1.0, 0.85), GREY, (0, 0, 0.42), bev=0.05), B((1.9, 1.2, 0.12), DEEP, (0, 0, 0.90), bev=0.03), B((1.2, 0.7, 0.06), "2e2a33", (0, 0, 0.98), bev=0.01)] + [S(0.10, "ff7a3a*" if k % 2 else "ffb04a*", (-0.4 + 0.2 * (k % 5), -0.18 + 0.18 * (k // 5), 1.02), (1, 1, 0.7), 8) for k in range(15)] + [L([(0, 0), (0.09, 0.06), (0.06, 0.24), (0, 0.42)], FIRE, (x, 0.05, 1.02), seg=7, smooth=False) for x in (-0.22, 0.05, 0.28)] + [L([(0.62, 0), (0.50, 0.4), (0.30, 0.9), (0.28, 1.6)], GREY, (0, 0.10, 1.45), seg=14, scale=(1, 0.75, 1))], x=-0.95, y=0.75)
+	put(lambda: [L([(0, 0), (0.30, 0), (0.27, 0.10), (0.27, 0.46), (0.30, 0.50), (0, 0.50)], "7a5a48", seg=12), B((0.26, 0.20, 0.10), IRON, (0, 0, 0.55), bev=0.02), B((0.16, 0.14, 0.14), IRON, (0, 0, 0.66), bev=0.02), B((0.52, 0.22, 0.13), "5a5468", (0, 0, 0.79), bev=0.025), L([(0, 0), (0.09, 0), (0.0, 0.34)], "5a5468", (-0.24, 0, 0.80), (0, -90, 0), 12)], x=0.75, y=-0.35)
+	put(lambda: [B((0.9, 0.5, 0.42), OAK, (0, 0, 0.21), bev=0.02), B((0.78, 0.38, 0.03), "8fc8e0", (0, 0, 0.40), bev=0)], x=1.45, y=0.95)
+	put(lambda: [B((1.3, 0.06, 0.10), OAK, (0, 0, 1.75), bev=0.01)] + [R((-0.5 + 0.25 * k, -0.05, 1.72), (-0.5 + 0.25 * k, -0.05, 1.15), 0.016, (IRON, OAK)[k % 2], 6) for k in range(5)] + [B((0.16, 0.07, 0.10), IRON, (-0.5 + 0.5 * k, -0.05, 1.14), bev=0.01) for k in range(3)], x=0.9, y=1.32, solid=False)
+	put(lambda: [S(0.16, ("4a4458", "ffb8e8*", "bfe8ff*")[k % 3], (-0.2 + 0.2 * (k % 3), 0.1 * (k // 3), 0.13 + 0.05 * (k % 2)), (1, 1, 0.8), 7) for k in range(6)], x=-1.7, y=-0.9, solid=False)
+	light(-0.95, 0.6, 1.4, "ff9a4d", 5.0, 1.5, True)
+
+
+# ---- round about Moonwell -----------------------------------------------------------------------------------------
+
+def windmill():
+	"""The tower; its sails are their own model, turned by the game about (0, -1.95, 7.4)."""
+	put(lambda: C(3.1, 3.0, 0.35, GREY, seg=26), solid=False)
+	put(lambda: [L([(2.45, 0.3), (2.30, 2.2)], "d9c9b0", seg=12, smooth=False), L([(2.30, 2.2), (1.72, 6.4)], "fff4e0", seg=12, smooth=False)] + [T(2.33, 0.09, WALNUT, (0, 0, 2.2), seg=12), T(1.75, 0.09, WALNUT, (0, 0, 6.35), seg=12)] + [R((math.cos(a) * 2.31, math.sin(a) * 2.31, 2.2), (math.cos(a) * 1.74, math.sin(a) * 1.74, 6.35), 0.07, WALNUT, 6) for a in [k * TAU / 12 for k in range(12)]])
+	put(lambda: [L([(2.15, 6.35), (2.05, 6.6), (1.2, 8.1), (0.0, 8.9)], "b5654f", seg=12, smooth=False), S(0.14, GOLD, (0, 0, 8.98), seg=10), R((0, -0.9, 7.4), (0, -1.9, 7.4), 0.16, WALNUT, 12)], solid=False)
+	put(lambda: [B((1.05, 0.18, 2.0), WALNUT, (0, -2.40, 1.35), bev=0.03), B((0.85, 0.10, 1.8), "5f7fae", (0, -2.48, 1.30), bev=0.02), S(0.05, GOLD, (0.28, -2.56, 1.25), seg=8), B((1.3, 0.6, 0.35), GREY, (0, -2.95, 0.18), bev=0.04)], solid=False)
+	for z, a in ((3.6, -90), (5.0, -90), (3.6, 20), (4.4, 160)):
+		r = 2.30 - (z - 2.2) * 0.138
+		t = math.radians(a)
+		put(lambda: [B((0.62, 0.12, 0.80), WALNUT, bev=0.02), B((0.46, 0.14, 0.62), "ffe9a8*", bev=0.01), B((0.05, 0.16, 0.62), WALNUT, bev=0), B((0.46, 0.16, 0.05), WALNUT, bev=0)], x=math.cos(t) * r, y=math.sin(t) * r, z=z, yaw=a + 90, solid=False)
+	put(lambda: [S(0.17, "d9c39a", (0, 0, 0.18), (1, 0.8, 1.2), 10), S(0.17, "e3d0aa", (0.32, 0.05, 0.16), (1, 0.8, 1.1), 10), S(0.16, "d9c39a", (0.15, 0.02, 0.45), (1, 0.8, 1.0), 10)], x=1.5, y=-2.9, z=0.05, solid=False)
+
+
+def sails():
+	S(0.28, GOLD, (0, -0.05, 0), seg=12)
+	for k in range(4):
+		a = k * TAU / 4
+		c, s = math.cos(a), math.sin(a)
+		R((0, 0, 0), (c * 4.3, 0, s * 4.3), 0.07, WALNUT, 8, 0.045)
+		for j in range(8):
+			d = 0.9 + j * 0.46
+			w = 0.95
+			R((c * d, 0, s * d), (c * d - s * w, 0, s * d + c * w), 0.022, OAK, 5)
+		R((c * 0.9 - s * 0.95, 0, s * 0.9 + c * 0.95), (c * 4.12 - s * 0.95, 0, s * 4.12 + c * 0.95), 0.022, OAK, 5)
+		o = B((3.2, 0.02, 0.86), ("fbf3e2", "f4b6cf")[k % 2], (0, 0, 0), bev=0)
+		o.matrix_basis = mi.Matrix.Rotation(-a, 4, "Y") @ mi.Matrix.Translation((2.52, 0.02, 0.50))
+
+
+def watermill():
+	"""A little mill on the stream; its wheel is its own model, at (-2.62, 0, 1.15)."""
+	put(lambda: B((4.4, 5.2, 0.5), GREY, (0, 0, 0.0), bev=0.06), solid=False)
+	put(lambda: [B((4.0, 4.8, 1.3), "bdb7cf", (0, 0, 0.85), bev=0.03), B((3.9, 4.7, 1.9), "fff4e0", (0, 0, 2.40), bev=0.02)] + [B((0.16, 0.16, 1.9), WALNUT, (x, y, 2.40), bev=0.02) for x in (-1.93, 0, 1.93) for y in (-2.33, 2.33)] + [B((4.05, 4.85, 0.16), WALNUT, (0, 0, z), bev=0.02) for z in (1.50, 3.35)])
+	put(lambda: [prism([(-2.5, 0), (2.5, 0), (0, 2.0)], 4.9, "fff4e0", (0, 2.45, 3.42))] + [B((3.35, 5.7, 0.14), "b5654f", (s * 1.35, 0, 4.42), (0, s * 38.7, 0), 0.03) for s in (-1, 1)] + [B((3.40, 0.10, 0.06), "9a5240", (s * 1.35 , -2.6 + 0.52 * k, 4.51), (0, s * 38.7, 0), 0.01) for s in (-1, 1) for k in range(11)] + [R((0, -2.9, 5.46), (0, 2.9, 5.46), 0.10, "9a5240", 8)], solid=False)
+	put(lambda: [B((1.0, 0.16, 1.95), WALNUT, (0, -2.44, 1.20), bev=0.02), B((0.82, 0.08, 1.78), TEAL, (0, -2.50, 1.16), bev=0.02), S(0.045, GOLD, (0.28, -2.57, 1.1), seg=8), B((1.2, 0.5, 0.25), GREY, (0, -2.80, 0.12), bev=0.03)], x=0.8, solid=False)
+	for x, y, yaw in ((-0.9, -2.38, 0), (1.98, 0.9, 90), (1.98, -1.0, 90), (0, 2.38, 180)):
+		put(lambda: [B((0.86, 0.10, 0.86), WALNUT, (0, -0.02, 0), bev=0.02), B((0.66, 0.12, 0.66), "ffe9a8*", (0, -0.03, 0), bev=0.01), B((0.05, 0.14, 0.66), WALNUT, (0, -0.03, 0), bev=0), B((0.66, 0.14, 0.05), WALNUT, (0, -0.03, 0), bev=0), B((0.90, 0.26, 0.16), OAK, (0, -0.14, -0.50), bev=0.02)] + [S(0.085, (PINK, HONEY, LILAC)[k % 3], (-0.34 + 0.17 * k, -0.15, -0.38), seg=8) for k in range(5)], x=x, y=y, z=2.45, yaw=yaw, solid=False)
+	put(lambda: R((-2.0, 0, 1.15), (-3.1, 0, 1.15), 0.12, WALNUT, 12), solid=False)
+	put(lambda: [B((0.5, 0.5, 1.5), "bdb7cf", (0, 0, 4.95), bev=0.03), B((0.62, 0.62, 0.12), GREY, (0, 0, 5.72), bev=0.02)], x=1.1, y=1.2, solid=False)
+
+
+def waterwheel():
+	"""Turns about X at the origin."""
+	for x in (-0.38, 0.38):
+		T(1.55, 0.07, WALNUT, (x, 0, 0), (0, 90, 0), 32)
+		T(0.85, 0.05, WALNUT, (x, 0, 0), (0, 90, 0), 24)
+		for k in range(8):
+			a = k * TAU / 8
+			R((x, 0, 0), (x, math.cos(a) * 1.55, math.sin(a) * 1.55), 0.045, OAK, 6)
+	for k in range(16):
+		a = k * TAU / 16
+		o = B((0.80, 0.40, 0.05), PINE, (0, 0, 0), bev=0.01)
+		o.matrix_basis = mi.Matrix.Rotation(a, 4, "X") @ mi.Matrix.Translation((0, 1.48, 0))
+	R((-0.6, 0, 0), (0.6, 0, 0), 0.14, IRON, 12)
+
+
+def stone_bridge():
+	"""Over a stream running along X; walked along Y. Its deck is made solid by the game."""
+	n = 13
+	for i in range(n):
+		t0, t1 = i / n, (i + 1) / n
+		y0, y1 = -2.9 + 5.8 * t0, -2.9 + 5.8 * t1
+		z = lambda t: 0.10 + 0.62 * math.sin(math.pi * t)
+		B((2.5, (y1 - y0) * 1.05, 0.26), (PALE, GREY)[i % 2], (0, (y0 + y1) / 2, (z(t0) + z(t1)) / 2 - 0.10), (math.degrees(math.atan2(z(t1) - z(t0), y1 - y0)), 0, 0), 0.03)
+		for s in (-1, 1):
+			B((0.26, (y1 - y0) * 1.04, 0.62), (GREY, PALE)[i % 2], (s * 1.24, (y0 + y1) / 2, (z(t0) + z(t1)) / 2 + 0.24), (math.degrees(math.atan2(z(t1) - z(t0), y1 - y0)), 0, 0), 0.04)
+	for s in (-1, 1):
+		for y in (-2.9, 2.9):
+			B((0.42, 0.42, 1.15), DEEP, (s * 1.24, y, 0.45), bev=0.04)
+			S(0.20, "ffe2a8*" if s * y > 0 else PALE, (s * 1.24, y, 1.18), seg=12)
+
+
+def wheat():
+	for k in range(9):
+		a = k * 2.4
+		d = 0.17 * math.sqrt(k)
+		x, y = math.cos(a) * d, math.sin(a) * d
+		lean = (math.cos(a) * 0.07, math.sin(a) * 0.07)
+		R((x, y, 0), (x + lean[0], y + lean[1], 0.72), 0.010, "d9b050", 4)
+		S(0.036, "f0cf78", (x + lean[0], y + lean[1], 0.80), (0.9, 0.9, 3.0), 6)
+
+
+def cabbage():
+	S(0.16, "a9cf7a", (0, 0, 0.17), seg=10)
+	for k in range(7):
+		a = k * TAU / 7
+		o = S(0.19, LEAF if k % 2 else "8fc06a", (math.cos(a) * 0.15, math.sin(a) * 0.15, 0.13), (1, 0.9, 0.22), 8)
+		o.rotation_euler = (0, -0.75, a)
+
+
+def moonroot():
+	for k in range(5):
+		a = k * TAU / 5
+		o = S(0.17, "8f7fd0" if k % 2 else "a99ae0", (math.cos(a) * 0.11, math.sin(a) * 0.11, 0.24), (0.55, 0.22, 1.5), 8)
+		o.rotation_euler = (0, 0.55, a)
+	S(0.10, "e3d4ff", (0, 0, 0.06), (1, 1, 0.8), 10)
+	S(0.04, "cfe4ff*", (0, 0, 0.42), seg=8)
+
+
+def pumpkin():
+	import make_festivals as mf
+	mf.pumpkin(0.24)
+
+
+def soil():
+	"""A raised bed, 1 m of it along X."""
+	B((1.02, 0.86, 0.16), "6b4a3a", (0, 0, 0.05), bev=0.05)
+	for k in range(6):
+		S(0.10, "7a5846", (-0.42 + k * 0.17, -0.2 + 0.4 * (k % 2), 0.10), (1.3, 1, 0.5), 7)
+
+
+SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
+	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, wheat, cabbage, moonroot, soil)}
+WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
+
+
+def build(name):
+	bpy.ops.wm.read_factory_settings(use_empty=True)
+	mi.HATS.clear()
+	mi.FLIP = 1
+	mi.marks = []
+	mi.rng = random.Random(name)
+	if name in WHOLE:
+		SITES[name]()
+	else:
+		put(SITES[name], solid=False)
+	parts = mi.join(8)
+	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel"):
+		mi.shade(parts["Paint"], 20, False)
+	for o in parts.values():
+		o.data.color_attributes.active_color = o.data.color_attributes["Col"]
+	path = OUT / f"{name}.glb"
+	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_texcoords=False, export_animations=False)
+	print("BUILT", name, {k: len(o.data.polygons) for k, o in parts.items()}, path.stat().st_size // 1000, "KB")
+
+
+for name in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or SITES:
+	build(name)
