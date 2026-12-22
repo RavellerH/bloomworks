@@ -12,6 +12,8 @@ No combat, no power grid stress, no grind gates — just exploring, building and
 
 **[Download for Windows](https://github.com/RavellerH/bloomworks/releases)** (pre-release: the whole story is playable, no music yet)
 
+**[Wiki](https://ravellerh.github.io/bloomworks/)** in Indonesian and English: items, recipes, machines, the map, the townsfolk
+
 ## Design pillars
 
 1. **Relaxing alchemy automation** — floating ribbons, gatherers, cauldrons, alchemy tables. Watching things flow is the reward.

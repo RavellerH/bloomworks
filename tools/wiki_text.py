@@ -1,0 +1,175 @@
+"""The wiki's own words, in Indonesian and English: (id, en) pairs. Numbers and names come from the game (wiki_data.gd)."""
+
+NAV = [
+    ("start", ("Mulai main", "Getting started")),
+    ("items", ("Barang", "Items")),
+    ("machines", ("Mesin", "Machines")),
+    ("recipes", ("Resep", "Recipes")),
+    ("world", ("Dunia", "World")),
+    ("people", ("Warga", "Townsfolk")),
+    ("shops", ("Toko", "Shops")),
+    ("creatures", ("Makhluk", "Creatures")),
+    ("calendar", ("Kalender", "Calendar")),
+    ("building", ("Rumah & dekor", "House & decor")),
+    ("wardrobe", ("Busana", "Wardrobe")),
+    ("story", ("Cerita", "Story")),
+]
+
+KEYS = {
+    "Walk": "Jalan", "Run": "Lari", "Tiptoe": "Berjinjit", "Jump": "Lompat", "Broom  (Space / Ctrl up, down)": "Sapu terbang (Space naik, Ctrl turun)",
+    "Build catalog": "Katalog bangunan", "Hotbar": "Hotbar", "Rotate": "Putar", "Put the tool away": "Simpan alat", "Place, or cast": "Pasang, atau sihir",
+    "Take down": "Bongkar", "Use, talk, gather": "Pakai, bicara, petik", "Paint brush  (T colours)": "Kuas cat (T untuk warna)", "Copy a piece of the factory": "Salin sebagian pabrik",
+    "Undo, redo": "Batalkan, ulangi", "Bag": "Tas", "Journal and requests": "Jurnal dan permintaan", "World map": "Peta dunia", "Minimap": "Peta mini",
+    "First or third person": "Sudut pandang pertama atau ketiga", "Wardrobe": "Lemari baju", "Save, load": "Simpan, muat", "Creative or Survival": "Creative atau Survival",
+    "Picture quality": "Kualitas gambar", "Menu, settings": "Menu, pengaturan",
+}
+
+KINDS = {
+    "raw": ("Bahan mentah", "Raw material"), "liquid": ("Cairan", "Liquid"), "potion": ("Ramuan", "Potion"), "material": ("Bahan olahan", "Material"), "solid": ("Hasil sampingan", "By-product"),
+    "treat": ("Camilan", "Treat"), "keepsake": ("Benda berharga", "Keepsake"), "key": ("Kunci", "Key"),
+}
+
+CATEGORIES = {"gathering": ("Pengumpul", "Gathering"), "logistics": ("Pengiriman", "Logistics"), "processing": ("Pengolahan", "Processing"), "storage": ("Penyimpanan", "Storage")}
+
+MACHINES = {
+    "gatherer": ("Rumah jamur kecil yang memetik sendiri. Pasang tepat di atas petak bahan apa pun.", "A little mushroom house that does the picking. Set it right on a patch of any resource."),
+    "gatherer_mk2": ("Sama seperti Sprout Gatherer, tapi lebih cepat.", "The same as the Sprout Gatherer, only quicker."),
+    "gatherer_mk3": ("Pengumpul serbabisa yang paling cepat.", "The quickest gatherer that takes anything."),
+    "crystal_chipper": ("Memecah kristal. Hanya untuk Sugar Crystal dan Quartz.", "Chips away at crystals. Sugar Crystal and Quartz only."),
+    "dew_collector": ("Menampung air dari mata air.", "Catches water from a spring."),
+    "cloud_spinner": ("Menggulung kapas awan.", "Winds up cloudcotton."),
+    "beehive": ("Lebahnya ramah. Hasilnya madu.", "The bees are friendly. The honey is honey."),
+    "mushroom_ring": ("Lingkaran jamur untuk panen Glowcap.", "A ring of mushrooms that brings in Glowcaps."),
+    "ribbon": ("Pita terbang yang membawa barang dari satu mesin ke mesin berikutnya.", "Carries things from one machine to the next."),
+    "ribbon_mk2": ("Pita tingkat 2.", "Second-tier ribbon."), "ribbon_mk3": ("Pita tingkat 3.", "Third-tier ribbon."), "ribbon_mk4": ("Pita tingkat 4.", "Fourth-tier ribbon."),
+    "ribbon_mk5": ("Pita tingkat 5.", "Fifth-tier ribbon."), "ribbon_mk6": ("Pita paling cepat.", "The quickest ribbon there is."),
+    "ribbon_arc": ("Pita yang melengkung di udara, melewati sungai, jalan, atau pabrikmu sendiri. Pilih titik awal, lalu titik akhir.", "Arcs through the air over rivers, roads or your own factory. Choose where it starts, then where it ends."),
+    "ribbon_splitter": ("Membagi barang bergiliran ke depan, kiri, dan kanan.", "Deals things out in turn: ahead, left and right."),
+    "ribbon_sorter": ("Membagi barang menurut saringan. Tiap cabang bisa diatur untuk satu barang, apa saja, tidak ada, atau luapan saja.", "Sorts by filter. Each branch takes one item, anything, nothing, or only what overflows."),
+    "waystone": ("Batu teleportasi. Pasang dua atau lebih, lalu berpindah di antaranya.", "A stone to travel by. Raise two or more and step from one to another."),
+    "broom_post": ("Sapu kurir. Hubungkan dua pos, dan sapu akan bolak-balik membawa barang lewat udara.", "Broom couriers. Link two posts and a broom flies the goods between them."),
+    "carriage_stop": ("Halte Kereta Labu. Kendarai keretanya sekali dari satu halte ke halte lain, lalu ia mengulang rute itu sendiri.", "A stop for the Pumpkin Carriage. Drive it once from one stop to another and it repeats the way by itself."),
+    "raft_dock": ("Dermaga rakit teratai. Kendarai rakitnya sekali di atas air, lalu ia berjalan sendiri.", "A dock for the lily raft. Steer it once across the water and it goes on by itself."),
+    "moonrail_station": ("Stasiun kereta bulan. Hubungkan dua stasiun dengan tiang, lalu naiki keretanya kalau mau.", "Join two stations with posts for a moon-lit train. You can ride it, too."),
+    "moonrail_post": ("Tiang penyangga rel. Jarak antar tiang paling jauh 36 meter.", "Holds up the rail. Posts stand up to 36 metres apart."),
+    "ribbon_lift": ("Membawa barang naik atau turun satu lantai.", "Carries things up or down one storey."),
+    "ribbon_merger": ("Menyatukan beberapa pita menjadi satu.", "Brings several ribbons together into one."),
+    "brook_pipe": ("Pipa kaca untuk cairan. Mengalir sendiri ke mesin di sebelahnya.", "Glass pipe for liquids. It flows by itself into whatever stands beside it."),
+    "brook_burrow": ("Pipa yang lewat bawah tanah, sampai 10 petak.", "Takes a pipe underground for up to 10 cells."),
+    "brook_gate": ("Pintu air. Tekan E untuk membuka atau menutup.", "A little gate in the pipe. Press E to open or shut it."),
+    "wishing_well": ("Lempar apa pun yang berlebih ke dalamnya. Sumur membalas dengan permohonan (wish) untuk dibelanjakan.", "Throw in whatever you have too much of. The well gives wishes back, to spend on rare things."),
+    "giving_bowl": ("Mangkuk untuk mempersembahkan ramuan. Dipakai di Bab Tujuh.", "A bowl for giving potions away. Needed in Chapter Seven."),
+    "cauldron": ("Mesin pertama setiap penyihir. Bahan masuk, ramuan keluar.", "Every witch's first machine. Ingredients in, potions out."),
+    "kiln": ("Tungku untuk kaca dan bata.", "Bakes glass and bricks."),
+    "spinning_wheel": ("Memintal kapas awan menjadi benang.", "Spins cloudcotton into thread."),
+    "carpenter_bench": ("Papan dan rangka kayu.", "Planks and timber frames."),
+    "alchemy_table": ("Mencampur dua bahan menjadi ramuan atau jimat.", "Mixes two things into a potion or a charm."),
+    "ember_hearth": ("Tungku panas untuk logam dan kaca.", "A hot hearth for metal and glass."),
+    "loom": ("Menenun kain.", "Weaves cloth."),
+    "dye_vat": ("Bak pewarna.", "A vat for dyes."),
+    "grand_alembic": ("Menyuling embun bulan. Hasil sampingannya keluar lewat sisi kiri.", "Distils moon dew. Its by-product leaves by the left side."),
+    "jarring_table": ("Memasukkan embun ke dalam stoples.", "Puts dew into jars."),
+    "whisking_basin": ("Mengocok ramuan menjadi busa.", "Whisks potions into foam."),
+    "comet_carousel": ("Komidi putar yang melebur logam bintang.", "A carousel that melts starmetal together."),
+    "aether_sieve": ("Mengayak debu aether.", "Sifts out aether dust."),
+    "transmutation_mirror": ("Mengubah batu biasa menjadi kaca.", "Turns plain stone into glass."),
+    "enchanting_altar": ("Altar untuk karya paling sulit.", "Where the hardest work is finished."),
+    "chest": ("Peti pertama. Kalau menghadap mesin, isinya diberikan ke mesin itu.", "Your first chest. Facing a machine, it hands over what it holds."),
+    "big_trunk": ("Peti yang lebih besar.", "A bigger chest."),
+    "rain_barrel": ("Penampung cairan.", "Holds liquids."),
+    "cistern": ("Penampung cairan yang besar.", "Holds a great deal of liquid."),
+}
+
+BIOMES = {
+    "": ("Padang Bengkel (Workshop Meadow)", "Workshop Meadow", "Tempat kamu mulai. Semua bahan dasar ada di sini, dekat bengkel nenek.", "Where you begin. Every basic resource grows here, close to your grandmother's workshop."),
+    "frost": (None, None, "Gunung salju di utara. Ada sumber air panas, biara, tambang tua, dan sesuatu yang sangat tua di punggung timurnya.", "The snowy mountain in the north, with hot springs, an abbey, an old mine, and something very old on the east ridge."),
+    "ember": (None, None, "Tanah hitam dan celah lava. Lebih panas dari kelihatannya.", "Black ground and cracks of lava. Hotter than it looks."),
+    "grove": (None, None, "Hutan ungu yang selalu terasa seperti senja. Rumah para Gloomling.", "A violet wood where it always feels like dusk. Home of the Gloomlings."),
+    "elder": (None, None, "Hutan lumut tua. Pohon Tetua berdiri di tengahnya.", "An old, mossy forest with the Elder Tree at its heart."),
+    "desert": (None, None, "Gurun dengan menara-menara batu pasir.", "A desert of sandstone spires."),
+    "lake": (None, None, "Danau tenang di barat kota.", "A quiet lake to the west of town."),
+    "fields": (None, None, "Padang bunga dan pohon sakura.", "Meadows of flowers and cherry trees."),
+    "coast": (None, None, "Pantai barat daya dengan mercusuar bergaris.", "The south-west shore, with a striped lighthouse."),
+    "marsh": (None, None, "Rawa berkabut di selatan. Dengarkan kodoknya.", "A misty marsh in the south. Listen to the frogs."),
+    "bamboo": (None, None, "Hutan bambu dengan gerbang merah.", "A bamboo forest with a red gate in it."),
+    "sky": ("Pulau-pulau langit", "Sky islands", "Lima pulau terapung. Hanya bisa dicapai dengan sapu.", "Five floating islands. Only a broom will get you there."),
+}
+
+SIGHTS = {
+    "shrine": ("Kuil puncak", "Summit shrine"), "watchtower": ("Menara jaga runtuh", "Ruined watchtower"), "hermitage": ("Biara Frostpeak", "Frostpeak abbey"), "springs": ("Pemandian air panas", "Hot springs"),
+    "mine": ("Tambang kristal tua", "Old crystal mine"), "camp": ("Kemah karavan", "Caravan camp"), "station": ("Stasiun kereta gantung", "Cable car station"), "elder": ("Pohon Tetua", "Elder Tree"),
+    "beacon": ("Mercusuar", "Lighthouse"), "forge": ("Bengkel tempa tua", "Old forge"), "bamboo": ("Gerbang merah", "Red gate"),
+}
+
+ROLES = {
+    "Baker": "Tukang roti", "Tailor": "Penjahit", "Merchant": "Pedagang", "Guildmaster": "Ketua serikat", "Milliner": "Pembuat topi", "Gardener": "Tukang kebun", "Mayor": "Wali kota",
+    "Innkeeper": "Pemilik penginapan", "Apothecary": "Ahli obat", "Inventor": "Penemu", "Archivist": "Arsiparis", "Astronomer": "Ahli bintang", "Shopkeeper": "Penjaga toko", "Caravan Leader": "Pemimpin karavan",
+    "Mapmaker": "Pembuat peta", "Lantern Bard": "Penyair lentera", "Your grandmother": "Nenekmu", "Baker, retired, supposedly": "Tukang roti, katanya sudah pensiun", "Miner": "Penambang", "Captain of the Gate": "Kapten gerbang",
+    "Keeper of the Abbey": "Penjaga biara", "Fastest in Moonwell": "Tercepat di Moonwell", "Best at hiding": "Paling jago sembunyi",
+}
+
+PLACES = {
+    "at home": "di rumah", "at a table outside Moonbean Cafe": "di meja luar Moonbean Cafe", "at the abbey on Frostpeak": "di biara Frostpeak", "at the caravan camp": "di kemah karavan", "at the market stalls": "di lapak pasar",
+    "at the observatory": "di observatorium", "at the old mine": "di tambang tua", "at the south gate": "di gerbang selatan", "at the stargazing spot": "di tempat melihat bintang", "by the fountain": "di dekat air mancur",
+    "by the pools": "di dekat kolam", "in the citadel yard": "di halaman benteng", "in the citadel's east tower": "di menara timur benteng", "in the flower beds": "di petak bunga", "just inside the south gate": "di balik gerbang selatan",
+    "on the citadel overlook": "di balkon pandang benteng", "on the middle terrace": "di teras tengah", "in the gatehouse": "di rumah gerbang",
+}
+
+SERVES = {"cocoa": ("Cokelat panas (jalan 25% lebih cepat selama 6 jam game)", "Hot cocoa (walk 25% faster for 6 game hours)"), "bed": ("Kamar semalam (tidur sampai pukul 06.00)", "A bed for the night (sleep until 06:00)")}
+MAP_WARE = ("Peta rahasia (menandai satu Rahasia Penjaga)", "Secret map (marks one Keeper's Secret)")
+
+CREATURES = {
+    "hushcap": ("Kecil, bulat, dan sangat pemalu. Begitu ada langkah cepat, topinya ditarik menutupi telinga dan ia menjadi jamur. Tidak ada yang bisa membuktikan sebaliknya.",
+        "Berjinjitlah (Ctrl), lalu berdiri diam dan biarkan ia mendekat. Atau ulurkan sesuatu yang disukainya."),
+    "wick": ("Dulu tinggal di dalam lentera, sampai lenteranya padam. Sekarang ia mengejar apa pun yang bersinar dan selalu lupa jalan pulang.",
+        "Ia mengikuti cahaya. Lempar percikan sihir (klik kiri dengan tangan kosong) sedikit di depannya, berulang-ulang, sampai ia tiba di lenteranya sendiri yang gelap."),
+    "old_hush": ("Sudah tidur di bawah hutan ini sejak sebelum menjadi hutan. Saat pulau meredup ia terbangun kedinginan, dan belum bisa tidur lagi.",
+        "Terlalu besar untuk dihangatkan satu penyihir. Bawa empat teman Gloomling untuk bersandar padanya. Lalu bernapaslah bersamanya: tekan E saat lingkaran cahaya paling lebar, lima kali."),
+}
+
+FESTIVALS = {
+    "lantern": ("Malam ketika seluruh kota menggantung lentera di sekeliling air mancur.", "The night the whole town hangs lanterns round the fountain."),
+    "bloom": ("Bunga-bunga bulan mekar di plaza, dan semua orang memakai mahkota bunga.", "The moonblooms open on the plaza, and everybody wears a crown of flowers."),
+    "harvest": ("Pesta ramuan dan jamur.", "A feast of potions and mushrooms."),
+    "stars": ("Malam bintang jatuh. Bawa Star Ore.", "The night the stars come down. Bring Star Ore."),
+}
+GAMES = {"Wisps": "Cahaya kecil", "Petals": "Kelopak", "Mushrooms": "Jamur", "Stars": "Bintang"}
+WEATHER = {"clear": ("Cerah", "Clear"), "clouds": ("Berawan", "Cloudy"), "rain": ("Hujan", "Rain"), "breeze": ("Angin kelopak", "Petal wind")}
+
+SECRETS = {
+    "grove": ("Tekan E pada jamur besar untuk mendengar lagunya, lalu injak jamur dengan urutan warna yang sama. Lagunya bertambah panjang dua kali. Kalau salah, mereka merajuk sebentar, lalu bisa dicoba lagi.",
+        "Press E at the large mushrooms to hear their tune, then tread on them in the same order of colours. It grows longer twice. Get it wrong and they sulk for a moment, then you can try again."),
+    "desert": ("Putar cermin satu per satu. Mulai dari yang terkena cahaya, arahkan ke cermin berikutnya, sampai cahayanya jatuh di jam matahari.",
+        "Turn the mirrors one at a time. Begin with the one the light already touches, send it on to the next, until it falls on the dial."),
+    "lake": ("Naiki batu pijakan pertama di tepi danau, lalu berdiri diam. Batu berikutnya muncul satu per satu selama kamu tenang.", "Step onto the first stone by the shore and stand still. The next ones come up one at a time while you wait on each."),
+    "fields": ("Masuk ke lingkaran bunga dan jangan bergerak selama sekitar sembilan detik.", "Step into the ring of flowers and don't move for about nine seconds."),
+    "marsh": ("Dengarkan urutan nyanyian kodok, lalu bunyikan lonceng: hijau, merah muda, ungu, emas, biru.", "Listen to the order the frogs sing in, then ring the bells: green, pink, violet, gold, blue."),
+}
+SECRET_NAMES = {"grove": "Jamur yang mengingat", "desert": "Jam matahari tanpa matahari", "lake": "Batu yang datang kalau kamu menunggu", "fields": "Lingkaran yang membuka untuk yang tenang", "marsh": "Kodok yang bernyanyi berurutan"}
+
+CHAPTERS = ["Kota yang Meredup", "Kehangatan Pinjaman", "Yang Diingat Akar", "Cahaya yang Jujur", "Bagi Rata", "Kata Isolde", "Arah Sebaliknya", "Selamat Malam"]
+STEPS = [
+    "Ambil permintaan air mancur dari papan serikat dan bantu Vesper", "Wali kota melihat air mancur menyala. Bicaralah dengan Isolde", "Tanyakan kamar Moira kepada Barnaby di Crescent Inn",
+    "Buka peti di kamar Moira, di bagian belakang Crescent Inn", "Tunjukkan jurnal yang robek kepada Thessaly di Quill & Candle", "Temukan pemandian air panas di sisi barat Frostpeak. Fajar, lalu siang, lalu malam",
+    "Ambil yang disembunyikan batu-batu itu", "Tanyakan arti halaman itu kepada Isolde",
+    "Masih ada empat halaman yang hilang. Tunjukkan yang pertama kepada Thessaly", "Tanyakan 'dengarkan dulu' kepada Fennick di Copper Kettle Lab", "Bawakan Fennick bahan untuk corong pendengar",
+    "Temukan bengkel tempa tua di tepi timur Ember Crater. Perhatikan celah-celah yang bernapas, lalu bunyikan lonceng dengan urutan yang sama", "Bengkelnya terbuka. Ambil yang disimpan di dalamnya",
+    "Kamu berjanji menceritakan isinya kepada Fennick", "Tuang Moon Potion ke baskom di bengkel tempa tua",
+    "Ada yang tumbuh di petak bunga Juniper. Lihatlah", "Tanyakan kepada Sorrel di Starlight Apothecary apa yang menolong akar yang haus", "Bawakan Sorrel bahan untuk balsemnya",
+    "Temukan Pohon Tetua di Mossveil. Putar batu-batu di depannya sampai cahaya mengalir lewat akar ke pohon", "Rongganya terbuka. Ambil yang digenggam pohon itu", "Thessaly pasti ingin mendengar tentang batu yang bicara",
+    "Dirikan Waystone di tanah lapang dekat Pohon Tetua",
+    "Orin melihat sesuatu di atas Azure Coast. Cari tahu apa", "Tanyakan kepada Marlow cara masuk ke mercusuar", "Bawakan Marlow bahan untuk minyak lampunya",
+    "Nyalakan kesembilan lampu di depan mercusuar. Menyentuh satu lampu mengubah lampu di sebelahnya", "Pintu penjaga terbuka. Ambil yang ditinggalkan di anak tangga", "Orin sebaiknya mendengar ini darimu",
+    "Beri mercusuar cahaya buatanmu sendiri",
+    "Nettie di Odds & Ends berteriak soal sebuah kotak", "Tanyakan kepada Pim apa yang biasa dibawa ke kuil", "Bawakan Pim bahan untuk kue neneknya",
+    "Temukan gerbang merah di Verdant Bamboo. Tuang air dari cawan ke cawan sampai dua cawan besar masing-masing berisi empat", "Sekarang ada sesuatu di altar. Ambillah", "Bacakan halaman terakhir kepada Isolde",
+    "Pergi ke tulang-tulang tua di punggung timur Frostpeak, dan letakkan tanganmu pada kristalnya",
+    "Isolde sudah menemukan tongkatnya. Temuilah", "Tanyakan kepada Vesper secepat apa Lantern Festival bisa diadakan", "Bawakan Vesper lentera untuk barisan depan", "Berdirilah bersama Isolde di Lantern Festival",
+    "Fennick punya gambar. Isinya kebanyakan panah", "Putar roda di Moon Gate, di bukit sebelah timur padang, sampai ketiga bulan berada di atas", "Ada lubang kunci di bawah cincinnya. Tanyakan kepada Thessaly apa yang cocok",
+    "Buat Moon Gate Key di Enchanting Altar dan masukkan ke lubangnya", "Bangun Giving Bowl di samping Moon Gate", "Alirkan ramuan dengan pita ke Giving Bowl. Ramuan apa pun boleh",
+    "Gerbangnya penuh. Isolde yang memegang lentera saat gerbang ditidurkan. Jemputlah",
+    "Terbang ke pulau langit terkecil, melewati Ember Crater. Ada yang mengetuk di atas sana", "Suratnya bilang telur itu selalu kedinginan. Odile sedang membuat selimut", "Bawakan Odile bahan untuk selimut yang sangat kecil",
+    "Bawa selimut ke telur itu, dengan Ember Coal untuk diselipkan di sekelilingnya", "Ia mengetuk. Sopanlah: ketuk balik sebanyak ketukannya", "Seseorang baru saja meletakkan ember di belakangmu. Berbaliklah",
+]
+
+SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celana", "back": "Jubah", "legs": "Stoking", "feet": "Sepatu", "hands": "Sarung tangan", "neck": "Leher", "extra": "Tambahan"}

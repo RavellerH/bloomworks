@@ -2,3 +2,4 @@
 *.import
 export/
 assets/baked/
+__pycache__/

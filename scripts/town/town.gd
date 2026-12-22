@@ -305,7 +305,7 @@ func place_name(p: String) -> String:
 		"front", "inside", "counter":
 			if arg.begins_with("house"):
 				return "at home"
-			return {"tower_e": "in the citadel's east tower", "observatory": "at the observatory"}.get(arg, "at %s" % BUILDINGS[arg].name)
+			return {"tower_e": "in the citadel's east tower", "observatory": "at the observatory", "gate_e": "in the gatehouse"}.get(arg, "at %s" % BUILDINGS[arg].name)
 		"stall":
 			return "at the market stalls"
 		"seat":
