@@ -46,6 +46,8 @@ var _scene: Cutscene
 
 func _ready() -> void:
 	UiKit.install(get_tree())
+	# Nothing is clicked through Godot's own picking; its mouse ray costs up to 200 ms on this terrain.
+	get_viewport().physics_object_picking = false
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	if FileAccess.file_exists(OLD_SAVE_PATH) and not FileAccess.file_exists(slot_path("slot_1")):
 		DirAccess.rename_absolute(OLD_SAVE_PATH, slot_path("slot_1"))
