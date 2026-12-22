@@ -4,6 +4,14 @@ class_name Palette
 
 static var _vertex_paint: StandardMaterial3D
 static var _cache: Dictionary = {}
+static var _breathed := 0
+
+
+## Called now and then while the world is being built, so Windows sees the game is still alive.
+static func breathe() -> void:
+	if Time.get_ticks_msec() - _breathed > 250:
+		_breathed = Time.get_ticks_msec()
+		DisplayServer.process_events()
 
 
 static func toon(color: Color, alpha: float = 1.0, glow: bool = false) -> StandardMaterial3D:
@@ -36,6 +44,7 @@ static func is_plain(mat: Material) -> bool:
 ## A copy of a mesh built in code with the automatic levels of detail imported models get; the
 ## engine only steps down where the difference is under a pixel.
 static func with_lods(mesh: ArrayMesh) -> ArrayMesh:
+	breathe()
 	var maker := ImporterMesh.new()
 	for s in mesh.get_surface_count():
 		var st := SurfaceTool.new()

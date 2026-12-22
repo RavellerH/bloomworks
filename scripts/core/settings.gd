@@ -6,7 +6,7 @@ signal changed
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
-	"full_screen": false, "vsync": true, "view_angle": 50.0,
+	"full_screen": false, "window": Vector2i.ZERO, "interface": 1.0, "vsync": true, "view_angle": 50.0,
 	"mouse_speed": 1.0, "invert_y": false,
 	"master": 0.8, "music": 0.7, "effects": 0.8,
 }
@@ -27,6 +27,19 @@ func _ready() -> void:
 	for key in DEFAULTS:
 		if values[key] != DEFAULTS[key] or BUSES.has(key):
 			_apply(key)
+	if values.window == Vector2i.ZERO:
+		_fit_window()
+
+
+## Shrinks the window to the screen on smaller laptops; the interface scales along with it.
+func _fit_window() -> void:
+	var room := DisplayServer.screen_get_usable_rect()
+	var size := DisplayServer.window_get_size()
+	if DisplayServer.get_name() == "headless" or values.full_screen or (size.x <= room.size.x and size.y + 40 <= room.size.y):
+		return
+	var k := minf(room.size.x / float(size.x), (room.size.y - 40) / float(size.y)) * 0.96
+	DisplayServer.window_set_size(Vector2i(Vector2(size) * k))
+	DisplayServer.window_set_position(room.position + (room.size - DisplayServer.window_get_size()) / 2 + Vector2i(0, 16))
 
 
 func put(key: String, value: Variant) -> void:
@@ -52,5 +65,13 @@ func _apply(key: String) -> void:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUSES[key]), linear_to_db(values[key]))
 	elif key == "full_screen":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if values[key] else DisplayServer.WINDOW_MODE_WINDOWED)
+		if not values[key]:
+			_apply("window")
+	elif key == "window" and not values.full_screen and values.window != Vector2i.ZERO:
+		var room := DisplayServer.screen_get_usable_rect()
+		DisplayServer.window_set_size(values.window)
+		DisplayServer.window_set_position((room.position + (room.size - values.window) / 2).max(room.position + Vector2i(0, 32)))
+	elif key == "interface":
+		get_tree().root.content_scale_factor = values.interface
 	elif key == "vsync":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values[key] else DisplayServer.VSYNC_DISABLED)

@@ -38,6 +38,7 @@ func _ready() -> void:
 	_build_terraces()
 	_build_ramps()
 	for id in Town.BUILDINGS:
+		Palette.breathe()
 		_build_building(id)
 	for i in Town.STALLS.size():
 		_build_stall(Town.STALLS[i], AWNINGS[i % AWNINGS.size()])
@@ -62,6 +63,7 @@ func _ready() -> void:
 	for id in Town.NPCS:
 		if Town.NPCS[id].get("caravan", false) or Town.NPCS[id].has("later"):
 			continue
+		Palette.breathe()
 		var npc := NPC.new()
 		npc.id = id
 		var spot: Vector3 = Town.place(Town.scheduled(id)[0])[0]
@@ -793,6 +795,7 @@ func _merge_static() -> void:
 	for key in groups:
 		var g: Array = groups[key]
 		var st := SurfaceTool.new()
+		Palette.breathe()
 		for part in g[2]:
 			st.append_from(part[0], part[1], part[2])
 		var slot := [key[0], g[1]]

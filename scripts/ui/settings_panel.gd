@@ -11,6 +11,10 @@ const NOTES := {
 	"Light": "Softer picture, for small laptops.",
 }
 
+## Window sizes to offer: common 16:9 and 16:10 screens, handhelds and ultrawides.
+const WINDOWS := [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(2560, 1080), Vector2i(2560, 1440), Vector2i(2560, 1600), Vector2i(3440, 1440), Vector2i(3840, 2160), Vector2i(5120, 1440)]
+const INTERFACE := [["Small", 0.85], ["Normal", 1.0], ["Large", 1.2]]
+
 var _tabs: Array[Button] = []
 var _page: VBoxContainer
 var _tab := 0
@@ -77,6 +81,9 @@ func show_tab(index: int) -> void:
 				note.text = NOTES[Graphics.MODES[i]]))
 			_page.add_child(note)
 			_row("Full screen", _toggle("full_screen"))
+			_row("Window size", _windows())
+			var at := INTERFACE.map(func(e): return e[1]).find(Settings.values.interface)
+			_row("Interface", _choice(INTERFACE.map(func(e): return e[0]), at, func(i: int): Settings.put("interface", INTERFACE[i][1])))
 			_row("V-Sync", _toggle("vsync"))
 			_row("View angle", _slider("view_angle", 40.0, 75.0, 1.0, func(v: float): return "%d°" % int(v)))
 		"Sound":
@@ -127,6 +134,24 @@ func _slider(key: String, low: float, high: float, step: float, words: Callable)
 		Settings.put(key, v)
 		value.text = words.call(v))
 	return box
+
+
+## The window sizes this screen has room for. Full screen always uses the whole screen.
+func _windows() -> Control:
+	var list := OptionButton.new()
+	list.custom_minimum_size = Vector2(190, 38)
+	list.disabled = Settings.values.full_screen
+	var room := DisplayServer.screen_get_size()
+	var now := DisplayServer.window_get_size()
+	list.add_item("%d × %d" % [now.x, now.y])
+	list.set_item_metadata(0, now)
+	for size: Vector2i in WINDOWS:
+		if size != now and size.x <= room.x and size.y <= room.y:
+			list.add_item("%d × %d" % [size.x, size.y])
+			list.set_item_metadata(list.item_count - 1, size)
+	list.item_selected.connect(func(i: int): Settings.put("window", list.get_item_metadata(i)))
+	Settings.changed.connect(func(): list.disabled = Settings.values.full_screen)
+	return list
 
 
 ## Buttons side by side, one of them chosen.

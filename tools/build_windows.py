@@ -1,0 +1,68 @@
+# Builds the Windows game into export/Bloomworks/ and packs it as export/Bloomworks-<version>-windows.zip.
+# Needs the Godot 4.8 export templates. Run: python tools/build_windows.py
+import os
+import re
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "export" / "Bloomworks"
+GODOT = Path(os.environ["LOCALAPPDATA"]) / "Programs/Godot/4.8/Godot_v4.8-stable_win64_console.exe"
+VERSION = re.search(r'config/version="(.+?)"', (ROOT / "project.godot").read_text(encoding="utf-8")).group(1)
+
+README = f"""BLOOMWORKS {VERSION} (Windows 64-bit)
+
+CARA MAIN
+1. Ekstrak seluruh isi zip ke satu folder. Jangan jalankan dari dalam zip.
+2. Buka Bloomworks.exe.
+Layar judul butuh sekitar 20 sampai 60 detik untuk muncul, paling lama saat pertama kali.
+Kalau muncul "Windows protected your PC": klik More info, lalu Run anyway.
+Itu muncul karena game ini belum ditandatangani secara digital.
+
+TOMBOL
+W A S D  jalan          Shift  lari           Space  lompat / naik
+F  sapu terbang         Ctrl  turun           V  sudut pandang
+E  bicara / pakai       Tab  menu bangun      Q  simpan alat
+R  putar bangunan       P  cat                I  tas
+J  jurnal               N  peta dunia         H  daftar tombol
+F5  simpan              F9  muat              F8  Creative / Survival
+F10  kualitas gambar    Esc  menu
+
+SPEK (perkiraan)
+Minimum     Windows 10 64-bit, CPU 4 core, RAM 8 GB, GTX 1050 Ti / RX 570 (4 GB)
+Disarankan  CPU 6 core, RAM 16 GB, GTX 1660 Super / RTX 2060 / RX 5600 XT
+Kalau berat, tekan F10 sampai muncul "Light".
+Resolusi: layar penuh, ukuran jendela dan ukuran tulisan ada di Settings > Picture.
+Sudah dicoba dari 1280x720 sampai 3840x2160, termasuk 16:10 dan ultrawide 21:9.
+
+SIMPANAN
+%APPDATA%\\Godot\\app_userdata\\Bloomworks\\saves
+
+Kalau ada masalah, kirim file terbaru di folder "logs" di sebelah folder saves itu,
+bersama nama kartu grafis dan FPS-mu (tekan F3).
+Game ini belum punya musik dan suara.
+"""
+
+
+def godot(*args):
+	done = subprocess.run([str(GODOT), "--headless", "--path", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+	bad = [line for line in (done.stdout + done.stderr).splitlines() if re.search(r"ERROR|Parse Error", line)]
+	print("\n".join(bad[:20]))
+	return done.returncode
+
+
+if OUT.exists():
+	shutil.rmtree(OUT)
+OUT.mkdir(parents=True)
+code = godot("--export-release", "Windows", str(OUT / "Bloomworks.exe"))
+assert (OUT / "Bloomworks.exe").exists() and (OUT / "Bloomworks.pck").exists(), f"export failed ({code})"
+godot("-s", "res://tools/write_licences.gd", "--", str(OUT / "LICENSES.txt"))
+(OUT / "BACA DULU.txt").write_text(README, encoding="utf-8-sig")
+pack = ROOT / "export" / f"Bloomworks-{VERSION}-windows.zip"
+with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+	for f in sorted(OUT.iterdir()):
+		z.write(f, f"Bloomworks/{f.name}")
+for f in [*sorted(OUT.iterdir()), pack]:
+	print(f"{f.stat().st_size / 1e6:8.1f} MB  {f.name}")
