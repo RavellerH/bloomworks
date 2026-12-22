@@ -28,7 +28,7 @@ E  bicara / pakai       Tab  menu bangun      Q  simpan alat
 R  putar bangunan       P  cat                I  tas
 J  jurnal               N  peta dunia         H  daftar tombol
 F5  simpan              F9  muat              F8  Creative / Survival
-F10  kualitas gambar    Esc  menu
+F10  kualitas gambar    C  lemari baju        Esc  menu
 
 SPEK (perkiraan)
 Minimum     Windows 10 64-bit, CPU 4 core, RAM 8 GB, GTX 1050 Ti / RX 570 (4 GB)
