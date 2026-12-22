@@ -57,6 +57,7 @@ var _broom: Node3D
 var _body: Node3D
 var _skeleton: Skeleton3D
 var _hips := -1
+var _head_bone := -1
 var _anim: AnimationPlayer
 var _hand: Node3D
 var _zoom := TP_DISTANCE
@@ -71,7 +72,6 @@ var _wand: Node3D
 var _wand_for := 0.0
 var _trail: GPUParticles3D
 var _head_surfaces: Array = []  # [mesh, surface, original material override]
-var _head_mask: ShaderMaterial
 var _rider_pose: SkeletonModifier3D
 var _flight_wind: GPUParticles3D
 
@@ -133,6 +133,7 @@ func _build_body() -> void:
 
 	_skeleton = body.get_node("GeneralSkeleton")
 	_hips = _skeleton.find_bone("Hips")
+	_head_bone = _skeleton.find_bone("Head")
 	_rider_pose = SKIRT.new()
 	_skeleton.add_child(_rider_pose)
 	_body = body
@@ -155,10 +156,6 @@ func _build_body() -> void:
 	_wand.add_child(_trail)
 	_spell.released.connect(func(): _light.send(_cast_how, _trail if _wand.visible and not _spell.bare() else _hand, _cast_at, _cast_glow))
 
-	_head_mask = ShaderMaterial.new()
-	var hide_shader := Shader.new()
-	hide_shader.code = "shader_type spatial; void fragment() { discard; }"
-	_head_mask.shader = hide_shader
 	for mi: MeshInstance3D in _skeleton.find_children("*", "MeshInstance3D", true, false):
 		for s_idx in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s_idx) as ShaderMaterial
@@ -256,7 +253,8 @@ func _set_fp_head_hidden(hidden: bool) -> void:
 	# Satisfactory-like FP: keep body/hands visible, hide head/face/hair to avoid clipping.
 	for entry in _head_surfaces:
 		var mi: MeshInstance3D = entry[0]
-		mi.set_surface_override_material(entry[1], _head_mask if hidden else entry[2])
+		mi.set_surface_override_material(entry[1], entry[2])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hidden else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	wardrobe.show_head(not hidden)
 
 
@@ -351,6 +349,9 @@ func _update_rider(delta: float) -> void:
 		var hip := _skeleton.transform * _skeleton.get_bone_global_pose(_hips).origin
 		body_position = _rest_seat - _body.basis * hip
 	_body.position = _body.position.lerp(body_position, 1.0 - exp(-14.0 * delta))
+	if first_person:   # her eyes go where her head goes: she leans into a run
+		var head := _yaw.to_local(_skeleton.global_transform * _skeleton.get_bone_global_pose(_head_bone).origin)
+		camera.position = camera.position.lerp(FP_LOCAL + Vector3(0, 0, minf(head.z, 0.0)), 1.0 - exp(-16.0 * delta))
 	if not first_person:
 		_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
 	var camera_height := (FLIGHT_CAMERA_HEIGHT if flying else FOOT_CAMERA_HEIGHT) + (0.0 if first_person else TP_LIFT)

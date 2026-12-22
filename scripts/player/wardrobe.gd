@@ -404,14 +404,21 @@ func _hat(piece: String) -> Node3D:
 	return hat
 
 
+## Leaves only the shadow of something.
+static func _unseen(node: Node3D, on: bool) -> void:
+	for mi: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		if mi is MeshInstance3D:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 ## Hides what sits on her head, for looking out through her eyes.
 func show_head(on: bool) -> void:
 	for slot in ["hair", "hat"]:
 		for node: Node3D in _worn.get(slot, []):
-			node.visible = on
+			_unseen(node, not on)
 	if look.get("extra", [""])[0] == "glasses":
 		for node: Node3D in _worn.extra:
-			node.visible = on
+			_unseen(node, not on)
 	if on:
 		var kept: Array = look.hair
 		look.erase("hair")
