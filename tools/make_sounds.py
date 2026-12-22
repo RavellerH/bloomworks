@@ -188,6 +188,20 @@ def blip(vowel):
 	return fade(out, 0.012, None, 0.03)
 
 
+def squeak():
+	t = t_of(0.13)
+	one = np.sin(2 * np.pi * np.cumsum(760 + 420 * np.sin(np.pi * t / 0.13)) / SR) + 0.25 * np.sin(4 * np.pi * np.cumsum(760 + 420 * np.sin(np.pi * t / 0.13)) / SR)
+	one = fade(one * np.sin(np.pi * t / 0.13) ** 0.8, 0.01)
+	return room(mix(0.4, (0, 0.6, one), (0.15, 0.45, one[::-1])), 0.5, 0.2)
+
+
+def groan():
+	t = t_of(2.6)
+	f = 58 + 16 * np.sin(np.pi * t / 2.6) + 1.5 * np.sin(2 * np.pi * 5 * t)
+	x = sum(np.sin(2 * np.pi * np.cumsum(f * k) / SR) / k ** 1.3 for k in range(1, 9))
+	return room(fade(low(x, 620) * np.sin(np.pi * t / 2.6) ** 1.2 + 0.12 * noise(2.6, 80, 400, -0.5) * np.sin(np.pi * t / 2.6) ** 2, 0.05), 1.6, 0.4)
+
+
 # ---- loops: machines ----
 
 def bubble():
@@ -369,6 +383,7 @@ SHORT |= {
 	"pick": (pick, 0.55), "place": (place, 0.7), "remove": (remove, 0.55), "brush": (brush, 0.35), "spell": (spell, 0.5), "bolt": (bolt, 0.45),
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
+	"squeak": (squeak, 0.45), "groan": (groan, 0.6),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }

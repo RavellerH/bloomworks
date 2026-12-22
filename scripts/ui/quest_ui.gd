@@ -10,7 +10,7 @@ const LEATHER := Color("5b3f78")
 const PAPER := Color("fbf0d9")
 const SEPIA := Color("6b4a3e")
 const ROSE := Color("e0668f")
-const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")]]
+const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")]]
 ## What is drawn under each of Moira's pages.
 const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "dragon", "letter_found": "egg"}
 
@@ -26,6 +26,7 @@ var _tab := 0
 var _page := "journal_found"
 var _who := ""
 var _counts := ""
+var _kind := "hushcap"
 
 
 func _ready() -> void:
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_book.add_child(close_button)
 	Quests.changed.connect(func(): if _open: _fill())
 	Chapter.changed.connect(func(): if _open: _fill())
+	Gloomlings.changed.connect(func(): if _open and _tab == 3: _fill())
 
 
 func _column(at: Vector2) -> VBoxContainer:
@@ -134,6 +136,7 @@ func _fill() -> void:
 		0: _fill_story()
 		1: _fill_requests()
 		2: _fill_people()
+		3: _fill_creatures()
 
 
 func _title(side: VBoxContainer, text: String, note := "") -> void:
@@ -556,6 +559,58 @@ func _person(id: String) -> Button:
 
 
 # ---- The book itself ----
+
+# ---- Creatures ----
+
+func _fill_creatures() -> void:
+	_title(_left, "Gloomlings", "Warmth that came loose when the island dimmed")
+	for kind: String in Gloomlings.KINDS:
+		var who: Array = Gloomlings.KINDS[kind].who.keys()
+		var seen := who.any(func(id): return Gloomlings.met.has(id))
+		var head := Button.new()
+		head.text = Gloomlings.KINDS[kind].name if seen else "?"
+		head.add_theme_font_size_override("font_size", 17)
+		head.disabled = not seen
+		for state in ["normal", "hover", "pressed"]:
+			head.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if kind == _kind and seen else UiKit.TILE, UiKit.GOLD, 11, 2, 5.0))
+		head.pressed.connect(func():
+			_kind = kind
+			_fill())
+		_left.add_child(head)
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		_left.add_child(row)
+		for id: String in who:
+			var cell := VBoxContainer.new()
+			cell.add_theme_constant_override("separation", -4)
+			var picture := UiKit.picture(UiKit._icon("gloom_" + id), 72.0 if who.size() > 1 else 118.0)
+			picture.modulate = Color.WHITE if Gloomlings.is_friend(id) else (Color(0.42, 0.44, 0.66) if Gloomlings.met.has(id) else Color(0.25, 0.18, 0.24, 0.35))
+			picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			cell.add_child(picture)
+			if who.size() > 1:
+				var name := UiKit.label(Gloomlings.name_of(id) if Gloomlings.is_friend(id) else "?", 13, UiKit.INK_SOFT)
+				name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				cell.add_child(name)
+			row.add_child(cell)
+	var about: Dictionary = Gloomlings.KINDS[_kind]
+	if not about.who.keys().any(func(id): return Gloomlings.met.has(id)):
+		_title(_right, "An empty page")
+		_right.add_child(_hand("Juniper says that things have been moving in Moonlight Grove, west past the lake. Small things. Go softly." if Gloomlings.awake() else "Nothing has come out yet. Perhaps later on.", 26, HORIZONTAL_ALIGNMENT_CENTER))
+		return
+	_title(_right, about.name, Biomes.LIST[about.biome].name)
+	_right.add_child(_hand(about.nature, 25))
+	_right.add_child(UiKit.heading("How to soothe it", 19, UiKit.GOLD_DEEP))
+	_right.add_child(_hand(about.how, 24))
+	var mine: Array = about.who.keys().filter(func(id): return Gloomlings.is_friend(id))
+	if not mine.is_empty():
+		_right.add_child(UiKit.heading("Friends", 19, UiKit.GOLD_DEEP))
+		if mine.size() == about.who.size():
+			_right.add_child(_hand(about.after, 24))
+		for id: String in mine if _kind != Gloomlings.BIG else []:
+			var place: String = Gloomlings.friends[id]
+			_right.add_child(_words("%s  ·  %s" % [Gloomlings.name_of(id), {"wild": "in the grove", "home": "at home by your bed", "with": "out with you"}.get(place, "lending a hand in the workshop")], 15, UiKit.INK_SOFT))
+
 
 func _bookmark(i: int) -> Button:
 	var b := Button.new()

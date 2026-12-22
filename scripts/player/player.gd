@@ -16,6 +16,7 @@ const SIDE_SADDLE := PI / 2.0
 const BROOM_SEAT := Vector3(-0.05, 0.45, 0.0)
 const WALK := 5.0
 const SPRINT := 9.0
+const TIPTOE := 2.1
 const JUMP := 5.5
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
@@ -433,7 +434,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= GRAVITY * delta
 		elif not controls_locked and Input.is_action_just_pressed("jump"):
 			velocity.y = JUMP
-		var speed := (SPRINT if Input.is_action_pressed("sprint") else WALK) * (Shops.LIGHT_FEET if Shops.light_footed() else 1.0)
+		var speed := (TIPTOE if Input.is_action_pressed("fly_down") and not controls_locked else SPRINT if Input.is_action_pressed("sprint") else WALK) * (Shops.LIGHT_FEET if Shops.light_footed() else 1.0)
 		velocity.x = lerpf(velocity.x, dir.x * speed, 10.0 * delta)
 		velocity.z = lerpf(velocity.z, dir.z * speed, 10.0 * delta)
 		move_and_slide()
@@ -461,8 +462,10 @@ func _physics_process(delta: float) -> void:
 		clip = &"ual/Jump"
 	elif ground_speed > (WALK + SPRINT) * 0.5:
 		clip = &"ual/Sprint"
-	elif ground_speed > 0.5:
+	elif ground_speed > 2.9:
 		clip = &"ual/Jog_Fwd"
+	elif ground_speed > 0.5:
+		clip = &"ual/Crouch_Fwd" if Input.is_action_pressed("fly_down") else &"ual/Walk"
 	if _anim.current_animation != clip:
 		_anim.play(clip, BLEND)
 	var tilt := clampf(velocity.y / BROOM_LIFT, -1.0, 1.0) * 0.16 if flying else 0.0

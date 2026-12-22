@@ -15,6 +15,7 @@ signal rails_changed
 signal road_added
 signal gate_turned(cell: Vector2i)
 signal charmed(cell: Vector2i)
+signal helper_left(id: String)     # its machine was taken down
 signal thrown(item: String)        # something dropped down a Wishing Well
 signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
 
@@ -227,6 +228,7 @@ const UNLOAD_TIME := 0.5
 const ARC_GAP := 0.85   # metres between things on a Soaring Ribbon
 const SHORTEST_TRIP := 3.0
 const MOST_SHARDS := 3
+const HELPER_SPEED := 0.25
 const SHARD_SPEED := 0.5   # how much quicker each Starshard makes a machine
 const FLOW_TIME := 0.1     # a pipe hands each thing beside it one measure this often
 const RAIL_SPAN := 36.0    # metres between two Moonrail posts
@@ -310,6 +312,18 @@ func set_charms(cell: Vector2i, shards: int, sprout: bool) -> void:
 		m.sprout = sprout
 		add_items("golden_sprout", 1 if grew else -1)
 	charmed.emit(cell)
+
+
+## How many times its own speed a machine works at, with its shards and whoever lends it a hand.
+func quickness(m: Dictionary) -> float:
+	return 1.0 + SHARD_SPEED * int(m.get("shards", 0)) + (HELPER_SPEED if m.get("helper", "") != "" else 0.0)
+
+
+## A Gloomling lending a hand; "" for nobody.
+func set_helper(cell: Vector2i, id: String) -> void:
+	if takes_charms(cell):
+		machines[cell].helper = id
+		charmed.emit(cell)
 
 
 func height_of(cell: Vector2i) -> float:
@@ -917,11 +931,14 @@ func _unload(cell: Vector2i, m: Dictionary, delta: float) -> void:
 func remove(cell: Vector2i) -> bool:
 	if machines.get(cell, {}).has("rails"):
 		_untie(cell)
+	var helper: String = machines.get(cell, {}).get("helper", "")
 	if not machines.erase(cell):
 		return false
 	_ways.clear()
 	_brooks_stale = true
 	machine_removed.emit(cell)
+	if helper != "":
+		helper_left.emit(helper)
 	return true
 
 
@@ -1206,7 +1223,7 @@ func step(delta: float) -> void:
 			_carry(m, float(def.span) * delta)
 		elif def.has("gathers"):
 			if m.output == "":
-				m.timer = float(m.timer) + delta * (1.0 + SHARD_SPEED * int(m.get("shards", 0)))
+				m.timer = float(m.timer) + delta * quickness(m)
 				if m.timer >= float(def.interval):
 					m.timer = 0.0
 					m.output = source_nodes.get(cell, "")
@@ -1235,7 +1252,7 @@ func _carry(m: Dictionary, by: float) -> void:
 
 func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
 	if m.recipe != "":
-		m.timer = float(m.timer) + delta * (1.0 + SHARD_SPEED * int(m.get("shards", 0)))
+		m.timer = float(m.timer) + delta * quickness(m)
 		if m.timer >= float(RECIPES[m.recipe]["time"]):
 			_finish_recipe(m)
 	_flush_output(cell, m)

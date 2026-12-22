@@ -42,6 +42,7 @@ var aimed_slot := ""     # slot the current house piece would fill
 var secrets: SecretSites
 var cable: CableCar
 var driver: Driver
+var gloomlings: GloomlingView
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -667,6 +668,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			seat_requested.emit(aimed_seat)
 		return
+	if aimed_object.begins_with("gloomling|"):
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			gloomlings.use(aimed_object.trim_prefix("gloomling|"))
+		return
 	if aimed_object.begins_with("find|"):
 		var id := aimed_object.trim_prefix("find|")
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Finds.take(id):
@@ -771,6 +776,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "festival|" + hit.collider.get_meta("festival")
 	elif hit.collider.has_meta("caravan"):
 		aimed_object = "caravan|"
+	elif hit.collider.has_meta("gloomling"):
+		aimed_object = "gloomling|" + hit.collider.get_meta("gloomling")
 	elif hit.collider.has_meta("find"):
 		aimed_object = "find|" + hit.collider.get_meta("find")
 	elif hit.collider.has_meta("shop"):
@@ -919,7 +926,7 @@ func _placement_problem() -> String:
 ## Whether there is any shard or sprout to put in a machine, or to take out.
 func _charms_about(cell: Vector2i) -> bool:
 	var m: Dictionary = Factory.machines[cell]
-	return Factory.takes_charms(cell) and (int(m.get("shards", 0)) > 0 or m.get("sprout", false) or int(Factory.totals.get("starshard", 0)) > 0 or int(Factory.totals.get("golden_sprout", 0)) > 0)
+	return Factory.takes_charms(cell) and (int(m.get("shards", 0)) > 0 or m.get("sprout", false) or int(Factory.totals.get("starshard", 0)) > 0 or int(Factory.totals.get("golden_sprout", 0)) > 0 or not Gloomlings.small_friends().is_empty())
 
 
 ## What the keys do on whatever the crosshair is on, with no tool out.
@@ -942,6 +949,8 @@ func _aim_hint() -> String:
 		return cable.hint(aimed_object.trim_prefix("cable|"))
 	if aimed_object == "seat|":
 		return "E  Sit"
+	if aimed_object.begins_with("gloomling|"):
+		return gloomlings.hint(aimed_object.trim_prefix("gloomling|"))
 	if aimed_object.begins_with("find|"):
 		return "E  Pick up the %s" % Factory.ITEMS[Finds.item_of(aimed_object.trim_prefix("find|"))].name
 	if aimed_object.begins_with("shop|"):
@@ -982,7 +991,7 @@ func _aim_hint() -> String:
 		elif not Factory.recipes_for(type).is_empty():
 			use = "E  Choose recipe   ·   "
 		elif _charms_about(aimed_cell):
-			use = "E  Starshards   ·   "
+			use = "E  Shards and helpers   ·   "
 		return use + "RMB  Dismantle"
 	if Factory.source_nodes.has(aimed_cell):
 		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH

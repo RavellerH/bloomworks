@@ -889,10 +889,153 @@ def wishing_well():
 		S(0.12, MOSS if k % 2 else LEAF, (math.cos(a) * 0.90, math.sin(a) * 0.90, 0.12), (1.5, 1.0, 0.6), 8)
 
 
+# ---- Gloomlings (gloomling_view.gd). What is pure white takes the colour of whoever it is; fronts look along -Y ---
+
+WHITE = "ffffff"
+
+
+def hushcap_body():
+	L([(0, 0), (0.17, 0.0), (0.235, 0.07), (0.225, 0.19), (0.16, 0.31), (0.12, 0.40), (0, 0.42)], CREAM, seg=18)
+	for sx in (-1, 1):
+		S(0.075, "f3dcc0", (sx * 0.10, -0.10, 0.03), (1.0, 1.35, 0.6), 10)   # feet
+		S(0.055, "f3dcc0", (sx * 0.205, -0.06, 0.20), (0.7, 0.8, 1.35), 9)   # little arms
+		S(0.036, "ffb3c0", (sx * 0.135, -0.165, 0.165), (1.0, 0.45, 0.65), 8)
+	T(0.155, 0.022, "f3dcc0", (0, 0, 0.33), seg=20)
+
+
+def hushcap_cap():
+	L([(0, 0.02), (0.20, -0.02), (0.345, -0.055), (0.375, -0.02), (0.355, 0.07), (0.28, 0.19), (0.16, 0.27), (0, 0.30)], WHITE, seg=24)
+	for a, up, r in ((0.3, 0.10, 0.052), (1.5, 0.17, 0.040), (2.5, 0.07, 0.056), (3.7, 0.15, 0.045), (4.9, 0.09, 0.050), (5.7, 0.20, 0.034)):
+		d = 0.345 - up * 0.72 if up < 0.12 else 0.30 - (up - 0.12) * 1.25
+		S(r, "fff6dc", (math.cos(a) * d, math.sin(a) * d, up), (1, 1, 0.6), 9)
+	for k in range(12):
+		a = k * TAU / 12
+		R((math.cos(a) * 0.13, math.sin(a) * 0.13, 0.0), (math.cos(a) * 0.33, math.sin(a) * 0.33, -0.045), 0.007, "ead9bd", 4)
+
+
+def eyes_open(sx, y, z, r, gap):
+	for s in (-1, 1):
+		S(r, "2f2440", (s * gap, y, z), (0.8, 0.55, 1.15), 12)
+		S(r * 0.32, "fffdf6*", (s * gap - r * 0.18, y - r * 0.52, z + r * 0.42), seg=7)
+
+
+def eyes_shut(y, z, r, gap):
+	for s in (-1, 1):
+		for k in range(5):
+			a, b = math.radians(200 + k * 28), math.radians(228 + k * 28)
+			R((s * gap + math.cos(a) * r, y - r * 0.15, z + math.sin(a) * r * 0.75 + r * 0.4), (s * gap + math.cos(b) * r, y - r * 0.15, z + math.sin(b) * r * 0.75 + r * 0.4), r * 0.17, "2f2440", 5)
+
+
+def hushcap_eyes_open():
+	eyes_open(1, -0.197, 0.225, 0.042, 0.085)
+	S(0.013, "c46a6a", (0, -0.215, 0.175), (1.3, 0.5, 0.8), 7)
+
+
+def hushcap_eyes_shut():
+	eyes_shut(-0.205, 0.215, 0.040, 0.085)
+
+
+def wick_body():
+	S(0.155, "8a6f9c", (0, 0, 0.06), (0.9, 0.95, 1.0), 14)   # a round fluffy moth
+	for k in range(11):
+		a = k * TAU / 11
+		S(0.060, "f2e6d8", (math.cos(a) * 0.115, math.sin(a) * 0.115, 0.155), (1, 1, 0.8), 8)
+	S(0.125, "8a6f9c", (0, -0.03, 0.255), (1, 0.95, 0.92), 14)
+	L([(0, 0), (0.10, 0.02), (0.115, 0.10), (0.06, 0.20), (0, 0.23)], WHITE, (0, 0.01, -0.17), seg=14)   # the light it carries
+	for sx in (-1, 1):
+		pts = [(sx * 0.045, -0.05, 0.36), (sx * 0.085, -0.09, 0.44), (sx * 0.15, -0.12, 0.485)]
+		for p, q in zip(pts, pts[1:]):
+			R(p, q, 0.011, "6a5380", 5)
+		S(0.026, "f2e6d8", pts[-1], (1, 1, 1.4), 7)
+		S(0.022, "ffb3c0", (sx * 0.082, -0.128, 0.225), (1, 0.5, 0.7), 7)
+
+
+def wick_wing():
+	"""The right one, from its root; the game turns it round for the left."""
+	upper = [(0, 0.02), (0.10, 0.17), (0.27, 0.27), (0.43, 0.25), (0.47, 0.13), (0.38, 0.02), (0.20, -0.04), (0.04, -0.03)]
+	lower = [(0.02, 0.0), (0.18, -0.03), (0.32, -0.08), (0.34, -0.20), (0.22, -0.26), (0.10, -0.17)]
+	prism(upper, 0.016, WHITE, (0, 0.008, 0))
+	prism(lower, 0.014, "f2e6d8", (0, 0.016, 0))
+	for x, z, r in ((0.32, 0.16, 0.055), (0.22, -0.15, 0.038)):
+		C(r, r, 0.024, "8a6f9c", (x, 0.012, z), (90, 0, 0), 14)
+		C(r * 0.5, r * 0.5, 0.030, "fff6dc", (x, 0.015, z), (90, 0, 0), 12)
+
+
+def wick_eyes_open():
+	eyes_open(1, -0.138, 0.262, 0.036, 0.052)
+
+
+def wick_eyes_shut():
+	eyes_shut(-0.142, 0.252, 0.034, 0.052)
+
+
+def wick_lamp():
+	for k in range(5):
+		a = k * TAU / 5
+		rock(math.cos(a) * 0.17, math.sin(a) * 0.17, 0.13, 0.13, GREY if k % 2 else DEEP)
+	pts = [(0, 0, 0), (0.03, 0, 0.7), (-0.03, 0, 1.4), (0.06, 0, 1.95), (0.24, 0, 2.12), (0.42, 0, 2.06)]
+	for k, (p, q) in enumerate(zip(pts, pts[1:])):
+		R(p, q, 0.055 - 0.006 * k, WALNUT, 8, 0.049 - 0.006 * k)
+	T(0.035, 0.010, IRON, (0.42, 0, 2.00), (90, 0, 0), 12)
+	C(0.15, 0.05, 0.10, IRON, (0.42, 0, 1.86), seg=6)
+	C(0.13, 0.15, 0.04, IRON, (0.42, 0, 1.44), seg=6)
+	L([(0, 0), (0.085, 0.02), (0.10, 0.20), (0.06, 0.36), (0, 0.38)], WHITE, (0.42, 0, 1.48), seg=12)
+	for k in range(6):
+		a = k * TAU / 6
+		R((0.42 + math.cos(a) * 0.125, math.sin(a) * 0.125, 1.47), (0.42 + math.cos(a) * 0.12, math.sin(a) * 0.12, 1.87), 0.010, IRON, 5)
+	for k in range(4):
+		S(0.07, MOSS, (0.10 * math.cos(k * 1.9), 0.10 * math.sin(k * 1.9), 0.13), (1.4, 1.2, 0.5), 7)
+
+
+def old_hush_body():
+	"""A great soft thing like a hill with a face, lying down."""
+	fur, pale = "7d6f9e", "e9dcc8"
+	L([(0, 0), (1.95, 0.0), (2.20, 0.35), (2.05, 0.95), (1.62, 1.55), (1.10, 1.95), (0, 2.10)], fur, seg=30, scale=(1, 1.02, 1))
+	S(1.12, pale, (0, -1.18, 0.92), (1.12, 0.92, 0.86), 24)   # its face and chin
+	for k in range(26):   # tufts all round the hem
+		a = k * TAU / 26
+		L([(0, 0), (0.24, 0.03), (0.15, 0.24), (0, 0.42)], "8d7fae" if k % 2 else fur, (math.cos(a) * 1.98, math.sin(a) * 2.0, 0.03), (math.sin(a) * -34, math.cos(a) * 34, 0), 7, smooth=False)
+	for sx in (-1, 1):
+		S(0.42, pale, (sx * 1.20, -1.62, 0.22), (1.0, 1.35, 0.62), 14)   # paws
+		for k in range(3):
+			S(0.085, "cdbba4", (sx * 1.20 + (k - 1) * 0.20, -2.12, 0.20), (0.8, 0.7, 0.8), 8)
+		S(0.17, "ffb3c0", (sx * 0.74, -1.93, 0.72), (1.1, 0.4, 0.65), 10)
+		L([(0, 0), (0.30, 0.05), (0.20, 0.42), (0, 0.62)], fur, (sx * 1.05, -0.72, 1.55), (18, sx * 34, 0), 12)
+	S(0.13, "5a4668", (0, -2.18, 0.90), (1.35, 0.7, 0.85), 10)
+	for k in range(9):
+		a = 0.5 + k * 0.62
+		S(0.20, MOSS if k % 2 else LEAF, (math.cos(a) * 1.62, 0.25 + math.sin(a) * 1.35, 1.42), (1.6, 1.3, 0.45), 8)
+
+
+def old_hush_cap():
+	L([(0, 0.05), (1.3, -0.08), (2.15, -0.42), (2.42, -0.36), (2.40, -0.12), (2.05, 0.42), (1.35, 0.88), (0.62, 1.10), (0, 1.16)], WHITE, seg=34)
+	for a, d, z, r in ((0.2, 2.10, 0.28, 0.30), (1.1, 1.62, 0.66, 0.24), (1.9, 2.18, 0.16, 0.34), (2.9, 1.74, 0.58, 0.27), (3.7, 2.14, 0.22, 0.28), (4.5, 1.55, 0.72, 0.30), (5.4, 2.05, 0.34, 0.33), (0.6, 0.85, 1.00, 0.22), (3.2, 0.72, 1.04, 0.25)):
+		S(r, "fff1cf", (math.cos(a) * d, math.sin(a) * d, z), (1, 1, 0.55), 12)
+	for k in range(7):   # small mushrooms that have moved in
+		a, d = 0.8 + k * 0.9, 1.15 + 0.32 * (k % 3)
+		z = 0.98 - 0.42 * max(d - 1.0, 0)
+		C(0.035, 0.03, 0.16, CREAM, (math.cos(a) * d, math.sin(a) * d, z - 0.03), seg=6)
+		L([(0, 0), (0.12, -0.02), (0.08, 0.06), (0, 0.09)], ("f4b6cf", "a9d6cf", "f2d2a0")[k % 3], (math.cos(a) * d, math.sin(a) * d, z + 0.13), seg=10)
+	for k in range(22):
+		a = k * TAU / 22
+		R((math.cos(a) * 1.25, math.sin(a) * 1.25, -0.09), (math.cos(a) * 2.2, math.sin(a) * 2.2, -0.40), 0.028, "d9c9e8", 4)
+
+
+def old_hush_eyes_open():
+	eyes_open(1, -2.06, 1.14, 0.15, 0.46)
+	for s in (-1, 1):   # tired lids
+		S(0.175, "cdbba4", (s * 0.46, -2.045, 1.20), (0.95, 0.62, 0.62), 12)
+
+
+def old_hush_eyes_shut():
+	eyes_shut(-2.12, 1.04, 0.16, 0.46)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
-	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well)}
+	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well,
+	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -907,7 +1050,7 @@ def build(name):
 	else:
 		put(SITES[name], solid=False)
 	parts = mi.join(8)
-	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel"):
+	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

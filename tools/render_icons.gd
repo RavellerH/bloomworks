@@ -51,6 +51,8 @@ func _init() -> void:
 		jobs.append(["decor_" + id, func() -> Node3D: return decor_view.build_item(id)])
 	for id in factory.ITEMS:
 		jobs.append(["item_" + id, func() -> Node3D: return _cargo(cargo, id, factory.ITEMS[id].color)])
+	for id: String in root.get_node("Gloomlings").everyone():
+		jobs.append(["gloom_" + id, func() -> Node3D: return load("res://scripts/world/gloomling_view.gd").figure(id).root])
 	for job: Array in jobs:
 		if not only.is_empty() and not job[0] in only:
 			continue

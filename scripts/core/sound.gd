@@ -252,7 +252,7 @@ func _walk(delta: float) -> void:
 	_walked = _walked + speed * delta if speed > 0.6 else STRIDE * 0.7
 	if _walked >= STRIDE * (1.25 if speed > 5.0 else 1.0):
 		_walked = 0.0
-		at("step_%s_%d" % [_underfoot(), randi() % 3], player.global_position, -3.0 if speed > 5.0 else -6.0, 0.09)
+		at("step_%s_%d" % [_underfoot(), randi() % 3], player.global_position, -3.0 if speed > 5.0 else -6.0 if speed > 2.9 else -17.0, 0.09)
 
 
 func _underfoot() -> String:

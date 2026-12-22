@@ -409,7 +409,7 @@ func _ground(p: Vector2, max_slope: float, barren_ok := false) -> float:
 	var off := p - plaza
 	if off.length() < Town.plaza_radius(off.angle()) + 1.2:
 		return NAN
-	if Countryside.taken(p):
+	if Countryside.taken(p) or Gloomlings.keeps_clear(p):
 		return NAN
 	for site: Array in Island.PEAK_SITES.values():
 		if p.distance_to(site[0]) < site[1] + 4.0:

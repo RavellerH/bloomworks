@@ -5,7 +5,7 @@ extends CanvasLayer
 ## for what lands in the bag. I opens the bag, H the list of keys, F3 the numbers for developers.
 
 const HELP := [
-	["W A S D", "Walk"], ["Shift", "Run"], ["Space", "Jump"], ["F", "Broom  (Space / Ctrl up, down)"],
+	["W A S D", "Walk"], ["Shift", "Run"], ["Ctrl", "Tiptoe"], ["Space", "Jump"], ["F", "Broom  (Space / Ctrl up, down)"],
 	["Tab", "Build catalog"], ["1–9", "Hotbar"], ["R", "Rotate"], ["Q", "Put the tool away"],
 	["LMB", "Place, or cast"], ["RMB", "Take down"], ["E", "Use, talk, gather"], ["P", "Paint brush  (T colours)"], ["X", "Copy a piece of the factory"], ["Z  Y", "Undo, redo"],
 	["I", "Bag"], ["J", "Journal and requests"], ["N", "World map"], ["M", "Minimap"],

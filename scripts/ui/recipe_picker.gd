@@ -93,7 +93,7 @@ func open_for(cell: Vector2i) -> void:
 		popup_centered()
 		_filters[0].grab_focus()
 		return
-	title = "%s · %s" % [Factory.MACHINES[machine.type].name, "Recipe" if _recipe_box.visible else "Starshards"]
+	title = "%s · %s" % [Factory.MACHINES[machine.type].name, "Recipe" if _recipe_box.visible else "Shards and helpers"]
 	_choices.clear()
 	_recipe_ids.assign([""])
 	_choices.add_item("Automatic")
@@ -123,10 +123,31 @@ func _fill_charms() -> void:
 	var shards := int(m.get("shards", 0))
 	var sprout: bool = m.get("sprout", false)
 	var spare := [int(Factory.totals.get("starshard", 0)), int(Factory.totals.get("golden_sprout", 0))]
-	_charm_box.visible = Factory.takes_charms(_cell) and (shards > 0 or sprout or spare[0] > 0 or spare[1] > 0)
+	var helper: String = m.get("helper", "")
+	var idle: Array[String] = Gloomlings.idle_friends()
+	var charms: bool = shards > 0 or sprout or spare[0] > 0 or spare[1] > 0
+	_charm_box.visible = Factory.takes_charms(_cell) and (charms or helper != "" or not idle.is_empty())
 	if not _charm_box.visible:
 		return
 	_charm_box.add_child(HSeparator.new())
+	if helper != "" or not idle.is_empty():
+		var hand := HBoxContainer.new()
+		hand.add_theme_constant_override("separation", 10)
+		hand.add_child(UiKit.picture(UiKit._icon("gloom_" + (helper if helper != "" else idle[0])), 48.0))
+		var about := UiKit.label("%s is lending a hand  ·  a quarter quicker" % Gloomlings.name_of(helper) if helper != "" else "A Gloomling could lend a hand", 16)
+		about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hand.add_child(about)
+		var who := OptionButton.new()
+		who.add_item("Nobody")
+		var names := ([helper] if helper != "" else []) + Array(idle)
+		for id: String in names:
+			who.add_item(Gloomlings.name_of(id))
+		who.select(1 if helper != "" else 0)
+		who.item_selected.connect(func(i: int): Gloomlings.help_at(_cell, "" if i == 0 else names[i - 1]))
+		hand.add_child(who)
+		_charm_box.add_child(hand)
+	if not charms:
+		return
 	for row: Array in [
 		["starshard", "Starshards %d of %d  ·  works at %d%%" % [shards, Factory.MOST_SHARDS, 100 + int(shards * Factory.SHARD_SPEED * 100.0)], spare[0], shards > 0, spare[0] > 0 and shards < Factory.MOST_SHARDS,
 			func(by: int): Factory.set_charms(_cell, shards + by, sprout)],

@@ -235,6 +235,12 @@ func _ready() -> void:
 	secrets.player = player
 	add_child(secrets)
 	build.secrets = secrets
+	build.gloomlings = GloomlingView.new()
+	build.gloomlings.player = player
+	build.gloomlings.build = build
+	add_child(build.gloomlings)
+	build.gloomlings.said.connect(func(text: String): build.say(text))
+	build.gloomlings.settled.connect(_hush_scene)
 	build.driver = Driver.new()
 	build.driver.player = player
 	build.driver.say = build.say
@@ -595,6 +601,7 @@ func save_game(note := "Saved") -> bool:
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
 		"finds": Finds.to_save(),
+		"gloomlings": Gloomlings.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look},
 		"hotbar": build.hotbar,
 	}
@@ -677,6 +684,7 @@ func load_game(slot := "") -> void:
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
 	Finds.from_save(data.get("finds", {}))
+	Gloomlings.from_save(data.get("gloomlings", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	player.hold(null)
 	player.stand_up()
@@ -706,6 +714,20 @@ func _update_story_flags() -> void:
 func _story_objective() -> String:
 	var chapter := Chapter.objective(player.global_position)
 	return chapter if chapter != "" else Quests.next_objective()
+
+
+## The Old Hush drops off to sleep, with everybody who helped lying against it.
+func _hush_scene() -> void:
+	var c: Vector3 = Gloomlings.spots()[Gloomlings.BIG][0]
+	await get_tree().create_timer(1.0).timeout
+	_scene.play([
+		{"from": c + Vector3(6.5, 2.6, 6.0), "to": c + Vector3(5.2, 2.0, 5.0), "look": c + Vector3(0, 1.5, 0), "time": 5.0, "fov": 46.0,
+			"text": "Five breaths, and on the last one it forgot to be cold."},
+		{"from": c + Vector3(1.6, 1.3, 5.2), "to": c + Vector3(2.6, 1.1, 4.6), "look": c + Vector3(0.6, 0.7, 2.6), "time": 4.6, "fov": 38.0,
+			"text": "Nobody moved for a while. It would have been rude."},
+		{"from": c + Vector3(-7, 5, 10), "to": c + Vector3(-10, 11, 17), "look": c + Vector3(0, 2, 0), "time": 5.5, "fov": 52.0,
+			"text": "Under the whole grove, very slowly, something began to snore."},
+	])
 
 
 ## Short scenes in the live world. The fountain's water and the crystal wait for their shot.
