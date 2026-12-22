@@ -27,6 +27,7 @@ Quests="*res://scripts/story/quests.gd"
 Chapter="*res://scripts/story/chapter.gd"
 Hearts="*res://scripts/story/hearts.gd"
 Festival="*res://scripts/town/festival.gd"
+Letters="*res://scripts/story/letters.gd"
 
 [display]
 

@@ -51,6 +51,33 @@ func _process(delta: float) -> void:
 
 
 func _open(shop: String) -> void:
+	var out: Vector3 = Town.door(shop)[1]
+	var at := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), Town.center(shop))
+	var room := furnish((ResourceLoader.load_threaded_get(PATH % shop) as PackedScene).instantiate(), at, LAMPLIT)
+	room.name = shop
+	var size: Vector2i = Town.BUILDINGS[shop].size
+	var deep: float = (size.y if out.z != 0 else size.x) * Town.TILE
+	var ground := MeshInstance3D.new()     # its own floor, a hair over the street's paving
+	ground.mesh = PlaneMesh.new()
+	ground.mesh.size = Vector2(7.8, deep - 0.2)
+	ground.material_override = StructureView.surface(ROOMS[shop][2], shop, Color.WHITE, 3)
+	ground.position.y = 0.036
+	ground.layers = LAMPLIT
+	room.add_child(ground)
+	var soft := OmniLight3D.new()
+	soft.position = Vector3(0, 2.2, 0)
+	soft.omni_range = deep
+	soft.light_energy = 0.18
+	soft.light_color = Color("ffe2c0")
+	soft.light_cull_mask = 1
+	room.add_child(soft)
+	add_child(room)
+	_rooms[shop] = room
+
+
+## Makes a place of a model from tools/blender/make_interiors.py or make_festivals.py: its three
+## materials, its solid things and seats, and its lamps, which light only `layer`.
+static func furnish(model: Node3D, at: Transform3D, layer: int, shadows := false) -> Node3D:
 	if _glow == null:
 		_glow = StandardMaterial3D.new()
 		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -61,19 +88,15 @@ func _open(shop: String) -> void:
 		_glass.albedo_color = Color(1, 1, 1, 0.22)
 		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var room := Node3D.new()
-	room.name = shop
-	var out: Vector3 = Town.door(shop)[1]
-	room.position = Town.center(shop)
-	room.rotation.y = atan2(out.x, out.z)
+	room.transform = at
 	var body := StaticBody3D.new()
 	body.set_meta("piece_key", "town")
 	room.add_child(body)
-	var model: Node3D = (ResourceLoader.load_threaded_get(PATH % shop) as PackedScene).instantiate()
 	for node: Node3D in model.get_children():
 		if node is MeshInstance3D:
 			node.material_override = {"Paint": Palette.vertex_paint(), "Glow": _glow, "Glass": _glass}[String(node.name)]
-			node.layers = LAMPLIT
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.layers = layer
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and node.name == "Paint" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif node.name.begins_with("Solid"):
 			var shape := CollisionShape3D.new()
 			shape.shape = BoxShape3D.new()
@@ -95,27 +118,10 @@ func _open(shop: String) -> void:
 			lamp.light_color = Color(tag[1])
 			lamp.omni_range = float(tag[2]) / 10.0
 			lamp.light_energy = float(tag[3]) / 10.0
-			lamp.light_cull_mask = LAMPLIT
+			lamp.light_cull_mask = layer
 			lamp.set_meta("energy", lamp.light_energy)
 			lamp.set_meta("flicker", tag[4] == "1")
 			lamp.add_to_group("decor_light")
 			room.add_child(lamp)
 	room.add_child(model)
-	var size: Vector2i = Town.BUILDINGS[shop].size
-	var deep: float = (size.y if out.z != 0 else size.x) * Town.TILE
-	var ground := MeshInstance3D.new()     # its own floor, a hair over the street's paving
-	ground.mesh = PlaneMesh.new()
-	ground.mesh.size = Vector2(7.8, deep - 0.2)
-	ground.material_override = StructureView.surface(ROOMS[shop][2], shop, Color.WHITE, 3)
-	ground.position.y = 0.036
-	ground.layers = LAMPLIT
-	room.add_child(ground)
-	var soft := OmniLight3D.new()
-	soft.position = Vector3(0, 2.2, 0)
-	soft.omni_range = deep
-	soft.light_energy = 0.18
-	soft.light_color = Color("ffe2c0")
-	soft.light_cull_mask = 1
-	room.add_child(soft)
-	add_child(room)
-	_rooms[shop] = room
+	return room

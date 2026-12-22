@@ -62,7 +62,13 @@ func begin(npc: Node3D) -> void:
 	elif Hearts.talk_ready(id) > 0:
 		var at := Hearts.talk_ready(id)
 		camera.begin(npc)
-		_tell(npc, Hearts.TALKS[id][at], Hearts.heard.bind(id, at))
+		_tell(npc, Hearts.talks(id)[at], func():
+			Hearts.heard(id, at)
+			if at == 8 and HeartTalks.PARTING.has(id):
+				var parts := []
+				for item in HeartTalks.PARTING[id]:
+					parts.append("%d %s" % [HeartTalks.PARTING[id][item], Factory.ITEMS[item].name])
+				_after = build.say.bind("%s gives you %s" % [Town.NPCS[id].name.get_slice(" ", 0), " and ".join(parts)]))
 	else:
 		camera.begin(npc)
 		_chat(npc)
@@ -105,7 +111,7 @@ func _chat(npc: Node3D) -> void:
 	if text == "":
 		text = Town.talk(id, outfit.call())
 		if Festival.is_open() and _chats == 0:
-			text = Festival.SAYS[id]
+			text = Festival.about().says.get(id, text)
 		elif Hearts.stage(id) != "" and _chats % 2 == 0:
 			text = Hearts.sweet_line(id)
 	_chats += 1
@@ -295,7 +301,7 @@ func _dance(npc: Node3D) -> void:
 		npc.pose(_on_ground(c + Vector3(0.62, 0, 0)), Vector3.LEFT, &"ual/Dance")
 		scene.play([
 			{"from": c + Vector3(-2.6, 1.5, 3.6), "to": c + Vector3(-1.0, 1.7, 4.4), "look": c + Vector3(0, 1.3, 0), "time": 5.5, "fov": 44.0,
-				"text": "The snail-cart fiddler knew one tune. It was enough."},
+				"text": Festival.about().dance},
 			{"from": c + Vector3(2.0, 1.1, 2.7), "to": c + Vector3(1.4, 1.25, 3.3), "look": c + Vector3(0, 1.45, 0), "time": 5.5, "fov": 40.0,
 				"text": "%s: “%s”" % [name, words]},
 			{"from": c + Vector3(-1.0, 1.0, 5.0), "to": c + Vector3(-1.5, 0.8, 7.0), "look": c + Vector3(0, 2.6, 0), "look_to": c + Vector3(-1, 9.5, -6), "time": 5.0, "fov": 56.0,

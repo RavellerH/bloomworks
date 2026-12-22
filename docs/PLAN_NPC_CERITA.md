@@ -41,7 +41,7 @@ Datang tiap 5 hari dan menetap 2 hari di luar gerbang selatan: tiga gerobak, ten
 Sudah jadi (2026-12-22): datang hari 2–3, 7–8, 12–13 dan seterusnya, pukul 07.00 sampai 22.00 hari kedua.
 Barter 5 macam per kunjungan (masing-masing 3 kali), pesanan besar yang masih berlaku satu kunjungan
 berikutnya, 5 peta Kito yang menandai tempat rahasia di peta dunia. Gerobaknya ditarik siput raksasa,
-Biscuit dan Also Biscuit. ⬜ Adegan karavan datang/pergi, surat dari Zahra, barang kosmetik.
+Biscuit dan Also Biscuit. ✅ Surat dari Zahra. ⬜ Adegan karavan datang/pergi, barang kosmetik.
 
 ## Misteri utama: "Napas di Bawah Gunung"
 Pertanyaan pembuka: *kenapa Moira menidurkan Moon Gate, lalu pergi?*
@@ -100,7 +100,7 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
    teka-teki balas ketukan, lalu Moira pulang dan tinggal di kota, bayi naga terbang di atas pulau tiap siang (`hatchling.gd`).
    Cerita utama tamat.
 7. ✅ Hadiah (16 warga) dan adegan hati 2/5/8 untuk 6 calon pasangan. ✅ Festival Lentera
-   (`festival.gd`, `festival_view.gd`): tiap 10 hari mulai hari 7. ⬜ Adegan hati 10 warga lain, 3 festival lain.
+   (`festival.gd`, `festival_view.gd`): tiap 10 hari mulai hari 7. ✅ Adegan hati semua warga (`heart_talks.gd`), surat Zahra (`letters.gd`), 3 festival lain (`festivals.gd`): bergiliran tiap 5 hari mulai hari 7. ✅ Oma Bramble, Garrick, Rowan, Elowen, Pippa, Tobin.
 8. ✅ Romansa: Pita Bulan, 4 tempat kencan, Lentera Janji, pernikahan, pasangan tinggal di rumah pemain
    (`scripts/story/hearts.gd` data dan aturan, `talks.gd` percakapan dan adegan). ⬜ Surat dari Zahra.
 

@@ -546,7 +546,7 @@ func current() -> Dictionary:
 ## What someone has to say for the story right now, or [].
 func lines_for(npc: String) -> Array:
 	var step := current()
-	return step.lines if step.get("npc", "") == npc and _paid(step) and (Festival.is_open() or not step.has("festival")) else []
+	return step.lines if step.get("npc", "") == npc and _paid(step) and (Festival.lanterns_lit() or not step.has("festival")) else []
 
 
 func _paid(step: Dictionary) -> bool:
@@ -687,7 +687,7 @@ func target() -> Vector3:
 	if step.has("site"):
 		var s: Array = Island.PEAK_SITES[step.site]
 		return Vector3(s[0].x, s[2], s[0].y)
-	if step.has("festival") and not Festival.is_open():
+	if step.has("festival") and not Festival.lanterns_lit():
 		return Town.PLAZA
 	if step.has("npc"):
 		return Town.place(Town.scheduled(step.npc)[0])[0]
@@ -733,9 +733,9 @@ func goal() -> String:
 		return "%s: %s" % [step.goal, ", ".join(parts)]
 	if step.has("pour"):
 		return "%s: %d/%d given" % [step.goal, poured, step.pour]
-	if step.has("festival") and not Festival.is_open():
-		var day := Festival.next_day()
-		return "%s. It opens %s at %d:00, on the plaza" % [step.goal, "today" if day == Town.day() else "on day %d" % day, int(Festival.OPENS)]
+	if step.has("festival") and not Festival.lanterns_lit():
+		var day := Festival.next_day("lantern")
+		return "%s. It opens %s at %d:00, on the plaza" % [step.goal, "today" if day == Town.day() else "on day %d" % day, int(Festivals.ALL.lantern.opens)]
 	return step.get("goal", "")
 
 

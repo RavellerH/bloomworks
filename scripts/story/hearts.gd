@@ -56,7 +56,7 @@ const TASTES := {
 		"say": ["You made this? By yourself? ...No, there's nothing in my eye. There's something in both of them.", "Your grandfather used to bring me these. He never knew what they were either.", "Thank you, my love. Come here. There. That's all I wanted.", "I'll keep it. I kept worse things on that island."]},
 }
 
-## Heart talks: at this many hearts, what they tell the witch.
+## Heart talks: at this many hearts, what they tell the witch. Everyone else's are in heart_talks.gd.
 const TALKS := {
 	"odile": {
 		2: ["Hold this pin. No, the other hand. There, now you're staff.", "People think I make clothes. I make the version of a person they were too shy to ask for.", "You came in with your sleeves rolled and soot on your nose, and I thought, finally, someone I needn't flatter."],
@@ -163,11 +163,20 @@ var _sweet_count := 0
 var dates := 0
 
 
+## What someone thinks of gifts, and what they tell a friend, wherever it is written.
+func tastes(id: String) -> Dictionary:
+	return TASTES.get(id, HeartTalks.TASTES.get(id, {}))
+
+
+func talks(id: String) -> Dictionary:
+	return TALKS.get(id, HeartTalks.TALKS.get(id, {}))
+
+
 # ---- Gifts ----
 
 func taste(id: String, item: String) -> String:
 	for kind in ["loved", "liked", "unwanted"]:
-		if item in TASTES[id][kind]:
+		if item in tastes(id)[kind]:
 			return kind
 	return "fine"
 
@@ -192,20 +201,23 @@ func give(id: String, item: String) -> String:
 	var kind := taste(id, item)
 	Town.warm(id, {"loved": LOVED, "liked": LIKED, "fine": FINE, "unwanted": 0}[kind])
 	changed.emit()
-	return TASTES[id].say[["loved", "liked", "fine", "unwanted"].find(kind)]
+	return tastes(id).say[["loved", "liked", "fine", "unwanted"].find(kind)]
 
 
 # ---- Heart talks ----
 
 ## The hearts of a talk they are ready to have, or 0.
 func talk_ready(id: String) -> int:
-	for at: int in TALKS.get(id, {}):
+	for at: int in talks(id):
 		if Town.friendship.get(id, 0) >= at and not _heard.has("%s|%d" % [id, at]):
 			return at
 	return 0
 
 
 func heard(id: String, at: int) -> void:
+	if at == 8 and not _heard.has("%s|8" % id):
+		for item in HeartTalks.PARTING.get(id, {}):
+			Factory.add_items(item, HeartTalks.PARTING[id][item])
 	_heard["%s|%d" % [id, at]] = true
 	changed.emit()
 
@@ -309,7 +321,7 @@ func from_save(data: Dictionary) -> void:
 		if id in CANDIDATES and stages.is_empty():
 			stages[id] = "married" if data.stages[id] == "married" else "courting"
 	for id in data.get("known", {}):
-		if TASTES.has(id):
+		if not tastes(id).is_empty():
 			known[id] = data.known[id].filter(func(item): return Factory.ITEMS.has(item))
 	for id in data.get("gift_day", {}):
 		_gift_day[id] = int(data.gift_day[id])

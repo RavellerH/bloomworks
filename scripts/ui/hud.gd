@@ -329,7 +329,7 @@ func _process(delta: float) -> void:
 	if _clock.text != time:
 		_clock.text = time
 		_sky.queue_redraw()
-	_day.text = "Day %d%s" % [Town.day(), "  ·  Lantern Festival" if Festival.today() else ("" if Factory.creative else "  ·  Survival")]
+	_day.text = "Day %d%s" % [Town.day(), "  ·  %s" % Festival.about().name if Festival.today() else ("" if Factory.creative else "  ·  Survival")]
 	_show_quest()
 	_show_prompt()
 	_show_card()

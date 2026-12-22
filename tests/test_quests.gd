@@ -177,10 +177,26 @@ func _ready() -> void:
 	_check(Festival.wish(2) != "" and Festival.wish(2) == "", "one wish")
 	_check(Festival.can_dance("orin") and Festival.dance("orin") != "" and not Festival.can_dance("orin"), "one dance each")
 	_check(Festival.caught(13).size() == 2 and Festival.caught(13).is_empty(), "wisps win once")
+	var on := Town.minutes
+	for i in 4:   # the four of them in turn, every one with something to say, to bring, to choose and to win
+		Town.minutes = (6 + 5 * i) * 1440.0 + 20.0 * 60.0
+		Festival.called = 0
+		var now: Dictionary = Festival.about()
+		_check(Festival.is_open() and Festival.kind() == Festivals.ORDER[i] and now.choice.of.size() == 4, "festival %d: %s" % [i, now.name])
+		for id in Town.NPCS:
+			_check(now.says.has(id), "%s has something to say at %s" % [id, now.name])
+		for gifts: Dictionary in [now.offer.gifts, now.game.gifts]:
+			for at in gifts:
+				for item in gifts[at]:
+					_check(Factory.ITEMS.has(item), "%s gives %s" % [now.name, item])
+		_check(Factory.ITEMS.has(now.offer.item) and Festival.hint("hang") != "", "%s asks for something real" % now.name)
+	_check(Festival.next_day("lantern") == 27, "the lanterns come round again")
+	Town.minutes = on
+	Festival.called = 3
 	var fest = JSON.parse_string(JSON.stringify(Festival.to_save()))
 	Festival.from_save({})
 	Festival.from_save(fest)
-	_check(Festival.hung == 2 and Festival.wished and not Festival.can_dance("orin") and Festival.best == 13, "the festival survives a save")
+	_check(Festival.hung == 2 and Festival.wished and not Festival.can_dance("orin") and Festival.bests.lantern == 13, "the festival survives a save")
 	Chapter.finish_talk("isolde")
 	_check(StoryState.has_flag("chapter_6") and Chapter.chapter() == 6, "chapter six ends, seven begins")
 	Chapter.finish_talk("fennick")

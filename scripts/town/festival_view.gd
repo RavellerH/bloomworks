@@ -1,7 +1,9 @@
 class_name FestivalView
 extends Node3D
-## The Lantern Festival on the plaza: rings of lanterns hovering round the fountain, the three
-## stands, the wishes climbing into the dark, and the wisps the witch chases.
+## The festivals on the plaza. The Lantern Festival is made here: rings of lanterns hovering round the
+## fountain, the wishes climbing into the dark. The other three are dressed from models
+## (tools/blender/make_festivals.py), with what moves added here: drifting petals, the great cauldron's
+## brew, falling stars. Each has its three stands and its game (see festivals.gd).
 
 signal told(text: String)
 
@@ -13,6 +15,13 @@ const STANDS := {"hang": 158.0, "wish": 22.0, "wisps": 270.0}   # degrees round 
 const STAND_RING := 8.6
 const WISPS := 14
 const REACH := 1.35
+const MODELS := "res://assets/festival/%s.glb"
+const GAME := {"fall": "catch_petal", "flee": "catch_toadlet", "land": "catch_star"}   # what each kind of game sends out
+const BREW := [Color("6f8a5a"), Color("ff8fc0"), Color("c9a8ff"), Color("8fd0ff"), Color("9dffc8"), Color("ffd27a")]
+const FALL := 2.3                # seconds a star takes to come down
+## Orin's constellation, the one that looks like a teapot, and which of its stars are joined.
+const TEAPOT := [Vector2(-3, -2), Vector2(3, -2), Vector2(3.6, 0.6), Vector2(2, 2.2), Vector2(-2, 2.2), Vector2(-3.6, 0.6), Vector2(0, 3.3), Vector2(6, 2.2), Vector2(5.2, 0.2), Vector2(-5.6, 1.7), Vector2(-5.9, -0.7), Vector2(0, 2.5)]
+const JOINED := [[0, 1], [1, 2], [2, 3], [3, 11], [11, 4], [4, 5], [5, 0], [11, 6], [2, 8], [8, 7], [5, 9], [9, 10], [10, 0]]
 const WOOD := Color("8a5a3c")
 
 var player: CharacterBody3D
@@ -25,6 +34,14 @@ var _lights: Array[OmniLight3D] = []
 var _wisps: Array[Node3D] = []
 var _left := 0.0                 # of a round with the wisps
 var _count := 0
+var _sets := {}                  # festival -> its dressed plaza, once it has been needed
+var _asked := ""                 # the one being read in
+var _brew: MeshInstance3D
+var _steam: GPUParticles3D
+var _teapot: Array[MeshInstance3D] = []
+var _threads: Array[MeshInstance3D] = []
+var _streaks: Array[MeshInstance3D] = []
+var _loose := {}                 # kind of game -> [what it sends out]
 var _toward := Vector3(0.05, 1.0, -0.12)   # the way the wishes drift
 
 
@@ -55,11 +72,20 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
-	_hung.visible = Festival.hanging()
+	var which := Festival.kind()
+	if Festival.hanging() and which != "lantern" and not _sets.has(which) and _asked == "":
+		_asked = which
+		ResourceLoader.load_threaded_request(MODELS % which)
+	for kind: String in _sets:
+		var on := Festival.hanging() and kind == which
+		_sets[kind].visible = on
+		for body: StaticBody3D in _sets[kind].find_children("*", "StaticBody3D", true, false):
+			body.collision_layer = 1 if on else 0
+	_hung.visible = Festival.hanging() and which == "lantern"
 	_hung.process_mode = Node.PROCESS_MODE_INHERIT if _hung.visible else Node.PROCESS_MODE_DISABLED
 	for body: StaticBody3D in _hung.find_children("*", "StaticBody3D", true, false):
 		body.collision_layer = 1 if _hung.visible else 0
-	_sky_node.visible = Festival.is_open()
+	_sky_node.visible = Festival.lanterns_lit()
 	if not Festival.is_open() and _left > 0.0:
 		_finish()
 
@@ -102,12 +128,25 @@ func _lanterns(count: int, size: float, parent: Node3D) -> MultiMeshInstance3D:
 
 
 func _process(delta: float) -> void:
+	if _asked != "" and ResourceLoader.load_threaded_get_status(MODELS % _asked) == ResourceLoader.THREAD_LOAD_LOADED:
+		_dress(_asked)
+		_asked = ""
+		_refresh()
 	if not Festival.hanging():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or cam.global_position.distance_to(global_position) > 420.0:
 		return
 	var t := Time.get_ticks_msec() * 0.001
+	if _left > 0.0:
+		_play(delta, t)
+	match Festival.kind():
+		"harvest":
+			_simmer(delta)
+		"stars":
+			_shine(t)
+	if Festival.kind() != "lantern":
+		return
 	for r in _rings.size():
 		var ring: Array = RINGS[r]
 		var turn := t * (0.05 if r % 2 == 0 else -0.04)
@@ -125,8 +164,6 @@ func _process(delta: float) -> void:
 		l.light_energy = 1.9 * glow
 	if _sky_node.visible:
 		_drift(t)
-	if _left > 0.0:
-		_chase(delta, t)
 
 
 ## Wishes let go one after another, more of them as the night goes on.
@@ -183,15 +220,194 @@ func _stand(kind: String) -> void:
 			for i in 5:
 				var at := Vector3(sin(i * 2.1) * 0.13, 1.0 + i * 0.075, cos(i * 2.1) * 0.13)
 				s.add_child(Palette.cyl(0.045, 0.045, 0.09, Color("fff6c8"), at, true))
+	s.add_child(_counter(kind))
+
+
+## What the witch's hand finds at a stand.
+func _counter(stand: String) -> StaticBody3D:
 	var body := StaticBody3D.new()
-	body.set_meta("festival", kind)
+	body.set_meta("festival", stand)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.8, 1.7, 1.0)
 	shape.shape = box
 	body.position = Vector3(0, 0.85, 0)
 	body.add_child(shape)
-	s.add_child(body)
+	return body
+
+
+## Sets up one of the dressed plazas, and what moves in it.
+func _dress(kind: String) -> void:
+	var set := ShopInteriors.furnish((ResourceLoader.load_threaded_get(MODELS % kind) as PackedScene).instantiate(), Transform3D.IDENTITY, 1, true)
+	for stand: String in STANDS:
+		var a := deg_to_rad(STANDS[stand])
+		var body := _counter(stand)
+		body.position += Vector3(cos(a), 0, sin(a)) * STAND_RING
+		body.rotation.y = atan2(-cos(a), -sin(a))
+		set.add_child(body)
+	add_child(set)
+	_sets[kind] = set
+	match kind:
+		"bloom":
+			set.add_child(_petals())
+		"harvest":
+			var at := Vector3(cos(deg_to_rad(196.0)), 0, sin(deg_to_rad(196.0))) * 10.4
+			_brew = Palette.cyl(0.92, 0.92, 0.06, BREW[0], at + Vector3(0, 2.1, 0), true)
+			_brew.material_override = StandardMaterial3D.new()
+			_brew.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			set.add_child(_brew)
+			_steam = _puffs()
+			_steam.position = at + Vector3(0, 2.3, 0)
+			set.add_child(_steam)
+		"stars":
+			_hang_teapot(set)
+			for i in 9:
+				var streak := Palette.box(Vector3(0.10, 0.10, 7.0), Color("fff6d8"), Vector3.ZERO, true)
+				streak.material_override = _light_paint(Color("fff6d8"))
+				streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				streak.visible = false
+				set.add_child(streak)
+				_streaks.append(streak)
+
+
+func _light_paint(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = color
+	paint.disable_fog = true
+	return paint
+
+
+## Petals coming down over the whole plaza, in no hurry.
+func _petals() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 170
+	p.lifetime = 11.0
+	p.preprocess = 11.0
+	p.position.y = 8.5
+	p.visibility_aabb = AABB(Vector3(-20, -11, -20), Vector3(40, 14, 40))
+	var how := ParticleProcessMaterial.new()
+	how.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	how.emission_box_extents = Vector3(15, 1.5, 15)
+	how.direction = Vector3(0.3, -1, 0.1)
+	how.spread = 14.0
+	how.initial_velocity_min = 0.5
+	how.initial_velocity_max = 0.95
+	how.gravity = Vector3(0.05, -0.03, 0)
+	how.angle_min = 0.0
+	how.angle_max = 360.0
+	how.angular_velocity_min = -70.0
+	how.angular_velocity_max = 70.0
+	how.turbulence_enabled = true
+	how.turbulence_noise_strength = 0.35
+	how.turbulence_noise_scale = 3.0
+	how.scale_min = 0.6
+	how.scale_max = 1.2
+	p.process_material = how
+	var leaf := QuadMesh.new()
+	leaf.size = Vector2(0.13, 0.085)
+	var paint := _light_paint(Color("ffc4dc"))
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	leaf.material = paint
+	p.draw_pass_1 = leaf
+	return p
+
+
+func _puffs() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 26
+	p.lifetime = 3.6
+	p.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 8, 6))
+	var how := ParticleProcessMaterial.new()
+	how.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	how.emission_sphere_radius = 0.6
+	how.direction = Vector3.UP
+	how.spread = 12.0
+	how.initial_velocity_min = 0.7
+	how.initial_velocity_max = 1.2
+	how.gravity = Vector3(0.15, 0.1, 0)
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.25))
+	grow.add_point(Vector2(0.35, 1.0))
+	grow.add_point(Vector2(1, 0.0))
+	var size := CurveTexture.new()
+	size.curve = grow
+	how.scale_curve = size
+	p.process_material = how
+	var ball := SphereMesh.new()
+	ball.radius = 0.30
+	ball.height = 0.60
+	ball.radial_segments = 10
+	ball.rings = 5
+	var paint := _light_paint(Color(1, 1, 1, 0.34))
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ball.material = paint
+	p.draw_pass_1 = ball
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## The brew takes the colour of the last thing poured, and steams more the more there is of it.
+func _simmer(delta: float) -> void:
+	if _brew == null:
+		return
+	var want: Color = BREW[0] if Festival.hung == 0 else BREW[1 + (Festival.hung - 1) % (BREW.size() - 1)]
+	var paint: StandardMaterial3D = _brew.material_override
+	paint.albedo_color = paint.albedo_color.lerp(want, 1.0 - exp(-1.5 * delta))
+	(_steam.draw_pass_1.surface_get_material(0) as StandardMaterial3D).albedo_color = Color(paint.albedo_color.lerp(Color.WHITE, 0.45), 0.36)
+	_steam.amount_ratio = clampf(0.35 + Festival.hung * 0.1, 0.0, 1.0)
+
+
+func _hang_teapot(parent: Node3D) -> void:
+	var sky := Node3D.new()
+	sky.position = Vector3(0, 40, -46)
+	sky.rotation.x = 0.62
+	parent.add_child(sky)
+	for p: Vector2 in TEAPOT:
+		var s := Palette.cyl(0.0, 0.5, 0.5, Color("fff2c0"), Vector3(p.x, p.y, 0) * 2.6, true)
+		s.mesh = SphereMesh.new()
+		s.mesh.radius = 0.34
+		s.mesh.height = 0.68
+		s.material_override = _light_paint(Color("fff2c0"))
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sky.add_child(s)
+		_teapot.append(s)
+	for pair: Array in JOINED:
+		var a: Vector2 = TEAPOT[pair[0]] * 2.6
+		var b: Vector2 = TEAPOT[pair[1]] * 2.6
+		var line := Palette.box(Vector3(a.distance_to(b), 0.05, 0.05), Color("bcd0ff"), Vector3((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, 0), true)
+		line.rotation.z = (b - a).angle()
+		line.material_override = _light_paint(Color("8fa8e8"))
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sky.add_child(line)
+		_threads.append(line)
+
+
+## One more star of the teapot for each Star Ore, and others going by overhead.
+func _shine(t: float) -> void:
+	if _teapot.is_empty():
+		return
+	var dark := Festival.is_open()
+	var lit := mini(2 + Festival.hung * 2, TEAPOT.size()) if dark else 0
+	for i in _teapot.size():
+		_teapot[i].visible = i < lit
+		_teapot[i].scale = Vector3.ONE * (1.0 + 0.25 * sin(t * 2.0 + i * 1.7))
+	for i in _threads.size():
+		_threads[i].visible = JOINED[i][0] < lit and JOINED[i][1] < lit
+	for i in _streaks.size():
+		var span := 5.0 + i * 1.3
+		var turn := floorf(t / span)
+		var p := fposmod(t, span) / 1.1
+		_streaks[i].visible = dark and p < 1.0
+		if _streaks[i].visible:
+			var h := float(hash(Vector2i(i, int(turn))) % 1000) / 1000.0
+			var a := h * TAU
+			var from := Vector3(cos(a) * 70.0, 62.0 + 30.0 * fposmod(h * 7.0, 1.0), sin(a) * 70.0)
+			var way := Vector3(-0.8, -0.34, -0.5 + h).normalized()
+			_streaks[i].position = from + way * p * 80.0
+			_streaks[i].look_at(_streaks[i].global_position + way, Vector3.UP)
+			_streaks[i].scale = Vector3(1, 1, maxf(sin(p * PI), 0.01))
 
 
 func _paper(parent: Node3D, at: Vector3, size: float, tint: Color) -> void:
@@ -248,30 +464,114 @@ func playing() -> bool:
 func start_wisps() -> void:
 	if playing():
 		return
-	_left = Festival.WISP_TIME
+	_left = Festival.about().game.time
 	_count = 0
-	for w in _wisps:
+	for w in _out():
 		_scatter(w)
 		w.visible = true
-	told.emit("Catch the wisps! Walk or run into them")
+	told.emit(Festival.about().game.start)
+
+
+## What today's game sends out: the wisps, or petals, toadlets or stars, made the first time they are wanted.
+func _out() -> Array:
+	var style: String = Festival.about().game.style
+	if style == "drift":
+		return _wisps
+	if not _loose.has(style):
+		var model: PackedScene = load(MODELS % GAME[style])
+		_loose[style] = []
+		for i in ({"fall": 20, "flee": 9, "land": 6} as Dictionary)[style]:
+			var w := Node3D.new()
+			w.add_child(ShopInteriors.furnish(model.instantiate(), Transform3D.IDENTITY, 1, style == "flee"))
+			if style == "land":
+				var mark := MeshInstance3D.new()
+				mark.name = "Mark"
+				mark.top_level = true
+				var hoop := TorusMesh.new()
+				hoop.inner_radius = 0.86
+				hoop.outer_radius = 1.0
+				mark.mesh = hoop
+				mark.material_override = _light_paint(Color("ffe79a"))
+				mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				w.add_child(mark)
+			w.visible = false
+			add_child(w)
+			_loose[style].append(w)
+	return _loose[style]
 
 
 func _scatter(w: Node3D) -> void:
 	var a := randf() * TAU
-	w.set_meta("home", Vector3(cos(a), 0, sin(a)) * randf_range(4.2, 13.0) + Vector3(0, randf_range(0.8, 1.9), 0))
+	var home := Vector3(cos(a), 0, sin(a)) * randf_range(4.6, 12.6)
 	w.set_meta("phase", randf() * TAU)
+	match Festival.about().game.style:
+		"drift":
+			w.set_meta("home", Vector3(cos(a), 0, sin(a)) * randf_range(4.2, 13.0) + Vector3(0, randf_range(0.8, 1.9), 0))
+		"fall":
+			w.set_meta("home", home)
+			w.position = home + Vector3(0, randf_range(5.0, 11.0), 0)
+		"flee":
+			w.position = home
+		"land":
+			w.set_meta("home", home)
+			w.set_meta("wait", FALL + randf_range(0.2, 2.6))
 
 
-func _chase(delta: float, t: float) -> void:
+func _play(delta: float, t: float) -> void:
 	_left -= delta
-	var hands := player.global_position + Vector3(0, 1.0, 0) - global_position
-	for w in _wisps:
+	var her := player.global_position - global_position
+	var hands := her + Vector3(0, 1.0, 0)
+	for w: Node3D in _out():
 		var phase: float = w.get_meta("phase")
-		w.position = w.get_meta("home") + Vector3(sin(t * 0.9 + phase) * 1.1, sin(t * 1.7 + phase) * 0.3, cos(t * 0.7 + phase * 2.0) * 1.1)
-		if w.position.distance_to(hands) < REACH:
+		var got := false
+		match Festival.about().game.style:
+			"drift":
+				w.position = w.get_meta("home") + Vector3(sin(t * 0.9 + phase) * 1.1, sin(t * 1.7 + phase) * 0.3, cos(t * 0.7 + phase * 2.0) * 1.1)
+				got = w.position.distance_to(hands) < REACH
+			"fall":
+				w.position.y -= delta * 1.9
+				var home: Vector3 = w.get_meta("home")
+				w.position.x = home.x + sin(t * 1.4 + phase) * 0.7
+				w.position.z = home.z + cos(t * 1.1 + phase) * 0.5
+				w.rotation = Vector3(sin(t * 2.0 + phase) * 0.6, t + phase, cos(t * 1.6 + phase) * 0.6)
+				got = w.position.y < 2.4 and Vector2(w.position.x - her.x, w.position.z - her.z).length() < 1.2
+				if w.position.y < 0.05 and not got:
+					_scatter(w)
+			"flee":
+				var away := Vector3(w.position.x - her.x, 0, w.position.z - her.z)
+				got = away.length() < 1.05 and her.y < 1.5
+				var go := Vector3(sin(t * 0.5 + phase), 0, cos(t * 0.4 + phase * 1.7)) * 0.9
+				if away.length() < 4.2:
+					go = away.normalized().rotated(Vector3.UP, sin(t * 2.2 + phase) * 0.7) * 5.6
+				var next := w.position + go * delta
+				var out := Vector2(next.x, next.z).length()
+				if out < 4.0 or out > 13.4:   # round the fountain or along the edge, never through
+					var side := Vector3(-w.position.z, 0, w.position.x).normalized()
+					next = w.position + side * signf(side.dot(go) + 0.001) * go.length() * delta
+					next = next.normalized() * clampf(next.length(), 4.0, 13.4)
+				if next.distance_to(w.position) > 0.001:
+					w.rotation.y = lerp_angle(w.rotation.y, atan2(next.x - w.position.x, next.z - w.position.z), 1.0 - exp(-10.0 * delta))
+				w.position = Vector3(next.x, absf(sin(t * (9.0 if away.length() < 4.2 else 4.0) + phase)) * (0.34 if away.length() < 4.2 else 0.12), next.z)
+			"land":
+				var left: float = w.get_meta("wait") - delta
+				w.set_meta("wait", left)
+				var home: Vector3 = w.get_meta("home")
+				var p := clampf(1.0 - left / FALL, 0.0, 1.0)
+				w.visible = left < FALL
+				w.position = home + Vector3(5.0, 22.0, -7.0) * (1.0 - p) + Vector3(0, 0.5, 0)
+				w.rotation.z = t * 5.0
+				var mark: MeshInstance3D = w.get_node("Mark")
+				mark.visible = w.visible
+				mark.global_position = global_position + home + Vector3(0, 0.07, 0)
+				mark.scale = Vector3(1, 0.35, 1) * lerpf(2.3, 1.15, p)
+				if left <= 0.0:
+					got = Vector2(home.x - her.x, home.z - her.z).length() < 1.6
+					if not got:
+						_scatter(w)
+		if got:
 			_count += 1
 			_scatter(w)
-	told.emit("Wisps  %d   ·   %d s left" % [_count, ceili(_left)])
+	told.emit("%s  %d   ·   %d s left" % [Festival.about().game.word, _count, ceili(_left)])
 	if _left <= 0.0:
 		_finish()
 
@@ -280,8 +580,13 @@ func _finish() -> void:
 	_left = 0.0
 	for w in _wisps:
 		w.visible = false
+	for kind in _loose:
+		for w: Node3D in _loose[kind]:
+			w.visible = false
+			if w.has_node("Mark"):
+				w.get_node("Mark").visible = false
 	var got := Festival.caught(_count)
-	var words := "%d wisps!" % _count
+	var words: String = Festival.about().game.end % _count
 	if not got.is_empty():
 		var parts := []
 		for item in got:

@@ -216,7 +216,7 @@ func _process(delta: float) -> void:
 	_light_timer = 0.3
 	var eye := cam.global_position
 	var hour: float = Town.hour()
-	if hour > 7.0 and hour < 17.5:
+	if (hour > 7.0 and hour < 17.5) or (Festival.is_open() and Festival.kind() == "stars"):   # that night the street lamps are out
 		for light: Node3D in lights.filter(func(l: Node3D) -> bool: return l.has_meta("street")):
 			light.visible = false
 		lights = lights.filter(func(l: Node3D) -> bool: return not l.has_meta("street"))

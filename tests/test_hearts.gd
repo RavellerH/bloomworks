@@ -19,10 +19,10 @@ func _init() -> void:
 	town.debug_clock_frozen = true
 
 	for id in town.NPCS:
-		_check(hearts.TASTES.has(id) and hearts.TASTES[id].say.size() == 4, "%s: tastes and four answers" % id)
+		_check(not hearts.tastes(id).is_empty() and hearts.tastes(id).say.size() == 4, "%s: tastes and four answers" % id)
 		var seen := []
 		for kind in ["loved", "liked", "unwanted"]:
-			for item in hearts.TASTES[id][kind]:
+			for item in hearts.tastes(id)[kind]:
 				_check(factory.ITEMS.has(item) and not item in seen, "%s: %s is real and listed once" % [id, item])
 				seen.append(item)
 	for id in hearts.CANDIDATES:
@@ -48,7 +48,21 @@ func _init() -> void:
 	town.warm("orin", 200)
 	town.warm("isolde", 200)
 	_check(town.friendship.orin == 8 and town.friendship.isolde == 10, "candidates wait at eight hearts")
-	_check(hearts.talk_ready("orin") == 2 and hearts.talk_ready("isolde") == 0, "first heart talk comes first")
+	for id in town.NPCS:
+		_check(hearts.talks(id).keys() == [2, 5, 8], "%s: three heart talks" % id)
+		_check(id in hearts.CANDIDATES or HeartTalks.PARTING.has(id), "%s: something to give a friend" % id)
+	var letters: Node = root.get_node("Letters")
+	var was: float = town.minutes
+	town.friendship.zahra = 1
+	for i in 7:   # each time the caravan has gone, a letter, till there are no more
+		town.minutes = (3 + 5 * i) * 1440.0 + 9.0 * 60.0
+		letters._process(0.0)
+		letters._process(0.0)
+		_check((letters.waiting == i) == (i < 6), "letter %d comes when the caravan has gone" % i)
+		_check((letters.open().size() == 3) == (i < 6), "letter %d can be read" % i)
+	town.minutes = was
+	town.friendship.erase("zahra")
+	_check(hearts.talk_ready("orin") == 2, "first heart talk comes first")
 	factory.add_items("moon_ribbon", 2)
 	_check(hearts.offering("orin") == "", "no ribbon before the talks")
 	for at in [2, 5, 8]:

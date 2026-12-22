@@ -77,8 +77,17 @@ const SPOTS := {
 	"camp_bench": [Vector3(23.1, 0, -46.4), Vector3(-0.75, 0, -0.65), 0],
 	"camp_maps": [Vector3(27.2, 0, -48.8), Vector3(-1, 0, 0.1), 0],
 	"camp_stage": [Vector3(21.0, 0, -44.8), Vector3(-0.3, 0, -1), 0],
+	"gate_post": [Vector3(2.6, 0, -70), Vector3(0, 0, 1), 0],
+	"gate_walk": [Vector3(3.4, 0, -76.5), Vector3(-0.4, 0, -1), 0],
+	"pools_edge": [Vector3(28.6, 0, -108.6), Vector3(0.8, 0, -0.5), 0],
+	"mine_door": [Vector3(47.0, 8, -189.0), Vector3(0.1, 0, 1), 0],
+	"mine_anvil": [Vector3(53.6, 8, -187.4), Vector3(-0.35, 0, 1), 0],
+	"abbey": [Vector3(25.5, 76.4, -211.6), Vector3(0, 0, 1), 0],
+	"abbey_wall": [Vector3(31.0, 76.4, -211.0), Vector3(0.25, 0, 1), 0],
 	"camp_snail": [Vector3(16.6, 0, -41.8), Vector3(1, 0, 0.5), 0],
 }
+## Spots too far from town to walk to: nobody is seen on the way.
+const AWAY := ["mine_door", "mine_anvil", "abbey", "abbey_wall"]
 ## The grand stairs (Island.STAIRS) NPCs climb between tiers.
 const GRAND_STAIRS := [0, 3]
 const GATE := Vector3(0, 0, -68)
@@ -88,12 +97,12 @@ const GATE := Vector3(0, 0, -68)
 const NPCS := {
 	"pim": {
 		"name": "Pim Bramblecake", "role": "Baker", "home": "house1", "hat": "toque", "body": "Pim",
-		"schedule": [[0, "inside:house1", "idle"], [5, "counter:bakery", "idle"], [8, "front:cafe", "talk"], [12, "seat:0", "sit"], [13, "counter:cafe", "idle"], [16, "front:cafe", "talk"], [19, "plaza:0", "idle"], [21, "inside:house1", "idle"]],
+		"schedule": [[0, "inside:house1", "idle"], [6, "front:cafe", "talk"], [12, "seat:0", "sit"], [13, "counter:cafe", "idle"], [16, "front:cafe", "talk"], [19, "plaza:0", "idle"], [21, "inside:house1", "idle"]],
 		"likes": "sweet_elixir",
 		"lines": ["Moonberry buns come out of the oven at dawn. Come early!", "If you ever brew Sweet Elixir, my cafe could use a few bottles.", "The fountain hums after dark. Have you heard it?"],
 	},
 	"odile": {
-		"name": "Odile Thimbleworth", "role": "Tailor", "home": "house2", "body": "Victoria_Rubin", "fashion": true,
+		"name": "Odile Thimbleworth", "role": "Tailor", "home": "house2", "body": "Odile", "fashion": true,
 		"schedule": [[0, "inside:house2", "idle"], [8, "front:tailor", "talk"], [12, "seat:1", "sit"], [13, "counter:tailor", "idle"], [18, "plaza:2", "idle"], [21, "inside:house2", "idle"]],
 		"likes": "moon_potion",
 		"lines": ["Bring me cloth spun from cloud cotton and I'll make you something wonderful.", "A good hem is like a good spell. Nobody notices until it fails.", "I'm planning a whole collection in moonlit blue."],
@@ -117,7 +126,7 @@ const NPCS := {
 		"lines": ["A hat is a promise of what kind of day you'll have.", "Ribbons, feathers, little moons. I could trim a hat for you!", "My berets sell out every spring."],
 	},
 	"juniper": {
-		"name": "Juniper Moss", "role": "Gardener", "home": "house6", "hat": "flower_crown", "body": "Vivi",
+		"name": "Juniper Moss", "role": "Gardener", "home": "house6", "hat": "flower_crown", "body": "Juniper",
 		"schedule": [[0, "inside:house6", "idle"], [6, "garden:0", "kneel"], [10, "garden:1", "kneel"], [12, "plaza:7", "idle"], [14, "garden:0", "kneel"], [18, "seat:3", "sit"], [20, "inside:house6", "idle"]],
 		"likes": "moonpetal",
 		"lines": ["Moonpetals open wider when someone hums to them.", "These beds need more colour. Maybe crystals as edging?", "Every seed is a tiny bit of hope."],
@@ -187,6 +196,48 @@ const NPCS := {
 		"schedule": [[0, "inside:inn", "idle"], [7, "spot:citadel_b", "talk"], [10, "seat:2", "sit"], [14, "plaza:0", "talk"], [17, "spot:citadel_b", "idle"], [21, "inside:inn", "idle"]],
 		"likes": "moon_potion",
 		"lines": ["I walked past the workshop this morning. I didn't go in. I only listened. It's a lovely noise.", "Barnaby kept my room. He'd even wound the clock. I had to go and stand in the corridor for a bit.", "You put things back where they came from. I only ever worked out how to stop taking them. That's the harder half, and you did it with ribbons.", "Isolde and I have eleven years of gossip to get through. We're up to the first spring.", "I'm not coming back to run it, dear. It's yours. I should only move all the spoons."],
+	},
+	"bramble": {
+		"name": "Oma Bramble", "role": "Baker, retired, supposedly", "home": "bakery", "body": "Bramble",
+		"schedule": [[0, "inside:bakery", "idle"], [5, "counter:bakery", "idle"], [11, "front:bakery", "talk"], [14, "counter:bakery", "idle"], [18, "plaza:6", "talk"], [20, "inside:bakery", "idle"]],
+		"likes": "honey",
+		"hello": "So you're the one. Closer. Hm. Yes. You've got her chin. I'm Oma Bramble. You're too thin. Sit.",
+		"lines": ["Wipe your feet. Not because of the floor. It's so that I know you're staying.", "Pim runs the cafe. I run the oven. The oven runs me. That's how it goes.", "Everybody's the same height in a bread queue.", "I've been retired nine years. Somebody's got to do it.", "If it's still warm, it's breakfast. I don't care what the clock says."],
+	},
+	"garrick": {
+		"name": "Garrick Slate", "role": "Miner", "home": "", "body": "Garrick",
+		"schedule": [[0, "spot:mine_door", "idle"], [8, "spot:mine_anvil", "kneel"], [12, "spot:mine_door", "idle"], [14, "spot:mine_anvil", "kneel"], [19, "spot:mine_door", "idle"]],
+		"likes": "ember_coal",
+		"hello": "Garrick. Mine's shut. ...That's all, really. You can stop, if you like.",
+		"lines": ["Mine's shut.", "Good ground, this. Holds you up. Can't say that for everything.", "Hear that? No. You wouldn't yet. Stand a while.", "Iron tells you when it's ready. So do people, mostly. You've got to shut up, is all.", "Come up from town, did you? Long way. There's water in the bucket."],
+	},
+	"rowan": {
+		"name": "Rowan Thorne", "role": "Captain of the Gate", "home": "gate_e", "body": "Rowan",
+		"schedule": [[0, "inside:gate_e", "idle"], [6, "spot:gate_post", "idle"], [11, "spot:gate_walk", "idle"], [12, "plaza:2", "talk"], [13, "spot:gate_post", "idle"], [19, "spot:gate_walk", "idle"], [22, "inside:gate_e", "idle"]],
+		"likes": "glowing_lantern",
+		"hello": "Halt, and... oh, I'm so sorry, that's just habit. Rowan Thorne, Captain of the Gate. Go anywhere you like. Everyone does.",
+		"lines": ["Good morning. Nothing to report. That's how I like it.", "Bamboo's to the south-east. Crater's north-west, and it's hotter than you'd think. The marsh is due south, and it's wetter than it looks.", "The gate's never been shut. Not once. I still check that it opens.", "Seen lights up by the abbey again. Somebody's home, then.", "If you're going far, tell someone. If there's nobody else, tell me."],
+	},
+	"elowen": {
+		"name": "Elowen", "role": "Keeper of the Abbey", "home": "", "body": "Elowen",
+		"schedule": [[0, "spot:abbey", "idle"], [7, "spot:abbey_wall", "idle"], [12, "spot:abbey", "idle"], [16, "spot:abbey_wall", "idle"], [20, "spot:abbey", "idle"]],
+		"likes": "frost_crystal",
+		"hello": "You walked up? All of it? Then you'll want to sit. I'm Elowen. I look after the abbey, and it does the same for me.",
+		"lines": ["You came. There's a fire. It's a small one, but it means it.", "The mountain's sleeping lightly today. We'll keep our voices kind.", "People say that it's lonely up here. It's only quiet. I've had to learn which one I was hearing.", "The snow keeps everything exactly where you put it down. It's a good place to think.", "On a clear evening I can count your chimneys. I say good night to each of them."],
+	},
+	"pippa": {
+		"name": "Pippa", "role": "Fastest in Moonwell", "home": "store", "body": "Pippa", "size": 0.86,
+		"schedule": [[0, "inside:store", "idle"], [8, "plaza:0", "dance"], [10, "spot:pools", "idle"], [12, "plaza:3", "talk"], [15, "garden:0", "idle"], [17, "plaza:7", "dance"], [20, "inside:store", "idle"]],
+		"likes": "honey",
+		"hello": "I'm Pippa! I'm the fastest! That's Tobin, he's not there, he's HIDING! Are you the witch? Do a spell! Do you do BIG ones?",
+		"lines": ["RACE YOU! To the fountain! GO! ...You didn't go!", "In Moonlight Grove there's mushrooms that remember! Tobin says if you stand on them wrong they SULK!", "Aunt Nettie says there's a sundial in the desert with no sun on it. That's just a dial!", "I'm not allowed on the broom. I've ASKED. I've asked FOUR different ways.", "There's stones in the lake that go all the way across, but only if you say please! With your FEET!"],
+	},
+	"tobin": {
+		"name": "Tobin", "role": "Best at hiding", "home": "store", "body": "Tobin", "size": 0.86,
+		"schedule": [[0, "inside:store", "idle"], [8, "plaza:1", "idle"], [10, "spot:pools_edge", "kneel"], [12, "plaza:4", "idle"], [15, "garden:1", "kneel"], [17, "plaza:6", "idle"], [20, "inside:store", "idle"]],
+		"likes": "aether_mote",
+		"hello": "...You found me. Hello. I'm Tobin. Please don't say it loudly.",
+		"lines": ["You can't see me. ...You can? Oh.", "There's a ring of flowers in the meadow that closes when you're loud. I sat there until it opened. It took all of Tuesday.", "The frogs in the marsh sing it in order. If you listen, it's the same order every time.", "I counted the fountain. It's got the right number.", "Don't tell Pippa where I am. She's looking in the wrong place, and she's having such a good time."],
 	},
 }
 
@@ -266,12 +317,13 @@ func place_name(p: String) -> String:
 		"yours":
 			return "at home, with you"
 		"fest":
-			return "at the Lantern Festival"
+			return "at the festival on the plaza"
 		"isle":
 			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
-	return {"overlook": "on the citadel overlook", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
+	return {"gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "mine_anvil": "at the old mine", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
+		"overlook": "on the citadel overlook", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
 		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
 
 
@@ -409,6 +461,10 @@ func place(p: String) -> Array:
 	return [PLAZA, Vector3.FORWARD]
 
 
+static func away(p: String) -> bool:
+	return p.begins_with("spot:") and p.trim_prefix("spot:") in AWAY
+
+
 static func indoors(p: String) -> bool:
 	return p.begins_with("inside:") or p.begins_with("counter:")
 
@@ -509,6 +565,8 @@ func talk(id: String, outfit_name: String) -> String:
 	_talk_count[id] = n + 1
 	var h := hour()
 	var hello := "Good morning" if h < 12.0 else ("Good afternoon" if h < 18.0 else "Good evening")
+	if n == 0 and npc.has("hello"):
+		return npc.hello
 	if n == 0:
 		var welcome := "Welcome to our fire" if npc.get("caravan", false) else "Welcome to town"
 		return "%s! I'm %s, the %s. %s, little witch." % [hello, npc.name.get_slice(" ", 0), npc.role.to_lower(), welcome]

@@ -207,18 +207,18 @@ func _ready() -> void:
 			wishes.open()
 		elif kind == "wisps":
 			festival.start_wisps()
-		elif kind == "hang" and Factory.bag_missing({"glowing_lantern": 1}).is_empty():
+		elif kind == "hang" and Factory.bag_missing(Festival.price()).is_empty():
 			var got := Festival.hang()
 			var parts := []
 			for item in got:
 				parts.append("%d %s" % [got[item], Factory.ITEMS[item].name])
-			build.say("Hung! That makes %d" % Festival.hung if got.is_empty() else "The town thanks you with %s" % " and ".join(parts)))
+			build.say(Festival.about().offer.done % Festival.hung if got.is_empty() else "The town thanks you with %s" % " and ".join(parts)))
 	var festive := [Festival.today(), Festival.is_open()]
 	Festival.changed.connect(func():
 		if Festival.is_open() and not festive[1]:
-			build.say("The Lantern Festival has begun. Everyone is at the plaza!")
+			build.say(Festival.about().begun)
 		elif Festival.today() and not festive[0]:
-			build.say("The Lantern Festival is this evening, from %d:00 on the plaza" % int(Festival.OPENS))
+			build.say(Festival.about().soon)
 		elif festive[1] and not Festival.is_open():
 			festival.turn_north(false)
 		festive[0] = Festival.today()
@@ -226,7 +226,21 @@ func _ready() -> void:
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
+	add_child(LetterBox.new())
+	Letters.changed.connect(func():
+		if Letters.waiting >= 0 and playing:
+			build.say("There's a letter in the box by the workshop path"))
 	build.story_requested.connect(func(object: String):
+		if object == "letterbox":
+			var letter: Array = Letters.open()
+			if letter.is_empty():
+				return
+			page_panel.open(letter)
+			var parts := []
+			for item in letter[2]:
+				parts.append("%d %s" % [letter[2][item], Factory.ITEMS[item].name])
+			build.say("In the envelope: %s" % " and ".join(parts))
+			return
 		var done: String = Chapter.current().get("done", "")
 		if not Chapter.use(object):
 			return
@@ -527,6 +541,7 @@ func save_game(note := "Saved") -> bool:
 		"chapter": Chapter.to_save(),
 		"hearts": Hearts.to_save(),
 		"festival": Festival.to_save(),
+		"letters": Letters.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look},
 		"hotbar": build.hotbar,
 	}
@@ -602,6 +617,7 @@ func load_game(slot := "") -> void:
 	Chapter.from_save(data.get("chapter", {}))
 	Hearts.from_save(data.get("hearts", {}))
 	Festival.from_save(data.get("festival", {}))
+	Letters.from_save(data.get("letters", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])

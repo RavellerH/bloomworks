@@ -65,6 +65,7 @@ func _ready() -> void:
 	var body: Node3D = Baked.body(data.body).instantiate()
 	body.rotation.y = PI  # VRM faces +Z; our forward is -Z
 	_model.add_child(body)
+	_model.scale = Vector3.ONE * float(data.get("size", 1.0))
 	_springs = body.find_children("*", "VRMSecondary", true, false)
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
@@ -82,7 +83,7 @@ func _ready() -> void:
 
 	var label := Label3D.new()
 	label.text = "%s\n%s" % [data.name, data.role]
-	label.position.y = 2.0
+	label.position.y = 2.0 if not data.has("size") else 1.62
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.pixel_size = 0.003
 	label.font_size = 36
@@ -95,7 +96,7 @@ func _ready() -> void:
 
 	# Quest marker: "!" when they can take a delivery, "?" for an open board request.
 	_marker = Label3D.new()
-	_marker.position.y = 2.45
+	_marker.position.y = 2.45 if not data.has("size") else 2.05
 	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_marker.pixel_size = 0.004
 	_marker.font_size = 72
@@ -259,7 +260,11 @@ func _physics_process(delta: float) -> void:
 		var now: Array = Town.scheduled(id)
 		if now[0] != _place or now[1] != _activity:
 			if now[0] != _place:
-				_route = Town.route(_place, now[0])
+				if Town.away(_place) or Town.away(now[0]):   # nobody walks to the mountain and back
+					_route = []
+					global_position = Vector3(Town.place(now[0])[0]) + Vector3(0, 0.05, 0)
+				else:
+					_route = Town.route(_place, now[0])
 			_place = now[0]
 			_activity = now[1]
 			_stuck_timer = 0.0

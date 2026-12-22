@@ -1901,7 +1901,7 @@ def join(half):
 	return out
 
 
-def shade(o, half):
+def shade(o, half, indoors=True):
 	"""Bakes how much of the room each corner can see into its colour."""
 	walls = []
 	for size, loc in (((8, half * 2, 0.1), (0, 0, -0.02)), ((8, 0.1, 3), (0, half - 0.05, 1.5)), ((8, 0.1, 3), (0, -half + 0.05, 1.5)), ((0.1, half * 2, 3), (-3.95, 0, 1.5)), ((0.1, half * 2, 3), (3.95, 0, 1.5))):
@@ -1909,6 +1909,8 @@ def shade(o, half):
 		w = bpy.context.object
 		w.scale = size
 		walls.append(w)
+		if not indoors:   # only the ground
+			break
 	m = o.data
 	n = len(m.loops)
 	base = np.empty(n * 4, dtype=np.float32)
@@ -1964,6 +1966,7 @@ def build(shop):
 	print("FITTED", shop, {k: len(o.data.polygons) for k, o in parts.items()}, len(marks), "marks", path.stat().st_size // 1000, "KB")
 
 
-chosen = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-for shop in chosen or SHOPS:
-	build(shop)
+if __name__ == "__main__":
+	chosen = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+	for shop in chosen or SHOPS:
+		build(shop)

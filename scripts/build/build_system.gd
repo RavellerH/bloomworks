@@ -624,6 +624,8 @@ func _aim_hint() -> String:
 	if aimed_object == "board|":
 		return "E  Read the request board"
 	if aimed_object.begins_with("story|"):
+		if aimed_object == "story|letterbox":
+			return "E  Read the letter" if Letters.waiting >= 0 else "Nothing today"
 		return Chapter.hint(aimed_object.trim_prefix("story|"))
 	if aimed_object.begins_with("festival|"):
 		return Festival.hint(aimed_object.trim_prefix("festival|"))

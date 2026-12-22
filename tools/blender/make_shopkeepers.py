@@ -12,6 +12,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 SRC = Path(ARGS[0])
@@ -608,68 +609,287 @@ def stars(b, grid, colour="ffe9a0"):
 		b.solid("Star", colour, lambda: bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=s), lambda v, q=p: b.cloth(q), p, glow=True)
 
 
+# ---- the wardrobe, let out and taken in ---------------------------------------------------------
+# The player's garments (assets/characters/wear/wardrobe.glb, sewn for the witch) refitted to anyone:
+# every point moves with its bones from her rest pose to theirs, scaled along each limb by its length
+# and across it by its girth, then is held clear of the skin by as much as it was clear of hers.
+WEAR = OUT.parent / "wear"
+WITCH = {}
+ALONG = {"Hips": "C_Spine", "Spine": "C_Chest", "Chest": "C_UpperChest", "UpperChest": "C_Neck", "Neck": "C_Head", "Head": None,
+	"Shoulder": "UpperArm", "UpperArm": "LowerArm", "LowerArm": "Hand", "Hand": "Middle1", "UpperLeg": "LowerLeg", "LowerLeg": "Foot", "Foot": None}
+
+
+def kind_of(bone):
+	return bone.split("_")[-1]
+
+
+def outline(arm, body, keep):
+	"""Joints, and per bone how thick the body is round it."""
+	world = arm.matrix_world
+	joints = {b.name: np.array(world @ b.head_local) for b in arm.data.bones}
+	names = {g.index: g.name for g in body.vertex_groups}
+	used = sorted({v for p in body.data.polygons if keep(body.material_slots[p.material_index].material.name, p) for v in p.vertices})
+	thick = {}
+	for v in used:
+		vert = body.data.vertices[v]
+		if not vert.groups:
+			continue
+		top = max(vert.groups, key=lambda g: g.weight)
+		bone = names[top.group]
+		if top.weight < 0.6 or not bone.startswith("J_Bip"):
+			continue
+		q = np.array(body.matrix_world @ vert.co) - joints[bone]
+		arms = kind_of(bone) in ("Shoulder", "UpperArm", "LowerArm", "Hand")
+		thick.setdefault(bone, []).append(math.hypot(q[1], q[2]) if arms else math.hypot(q[0], q[1]))
+	return joints, {b: float(np.mean(d)) for b, d in thick.items() if len(d) > 12}
+
+
+def measure_witch():
+	bpy.ops.wm.read_factory_settings(use_empty=True)
+	bpy.ops.preferences.addon_enable(module="bl_ext.user_default.vrm")
+	bpy.ops.import_scene.vrm(filepath=str(OUT.parent / "witch.vrm"))
+	arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+	body = bpy.data.objects["Body"]
+	P = np.array([body.matrix_world @ v.co for v in body.data.vertices])
+	fits = lambda name, p: p.material_index in (0, 5) or (p.material_index == 3 and min(P[v][2] for v in p.vertices) > 0.95)
+	WITCH["joints"], WITCH["thick"] = outline(arm, body, fits)
+	faces = [tuple(p.vertices) for p in body.data.polygons if fits("", p)]
+	WITCH["tree"] = BVHTree.FromPolygons([tuple(q) for q in P], faces)
+
+
+def outside(tree, q):
+	"""How far a point is outside a surface (negative inside), and the way out."""
+	at, normal, _, d = tree.find_nearest(q)
+	inside = (q - at).dot(normal) < 0 and d < 0.05   # further in than that it is only near an edge
+	return -d if inside else d, at, normal
+
+
+def dyed(picture, first, second):
+	key = f"Dye_{picture}_{first}_{second}"
+	if key in bpy.data.images:
+		return bpy.data.images[key]
+	path = WEAR / f"fabric_{'plain' if picture.startswith('own') else picture}.png"
+	src = bpy.data.images.load(str(path))
+	src.colorspace_settings.name = "Non-Color"
+	w, h = src.size
+	px = np.empty(w * h * 4, dtype=np.float32)
+	src.pixels.foreach_get(px)
+	bpy.data.images.remove(src)
+	px = px.reshape(-1, 4)
+	light, k = px[:, :1].copy(), px[:, 1:2].copy()
+	px[:, :3] = np.clip((rgb(first) * (1 - k) + rgb(second) * k) * light, 0, 1)
+	new = bpy.data.images.new(key, w, h)
+	new.pixels.foreach_set(px.ravel())
+	new.pack()
+	return new
+
+
+def cloth_material(role, picture, first, second):
+	a, c = {"main": (first, second), "trim": (second, first), "gold": (GOLD, GOLD), "cotton": ("fff3e2", "fff3e2")}.get(role, ("bdf3ff", "bdf3ff"))
+	key = f"Wear_{role}_{picture}_{a}_{c}"
+	m = bpy.data.materials.get(key)
+	if m:
+		return m
+	m = bpy.data.materials.new(key)
+	e = mtoon(m)
+	e.enabled = True
+	image = dyed(picture, a, c)
+	e.pbr_metallic_roughness.base_color_factor = (1, 1, 1, 1)
+	e.pbr_metallic_roughness.base_color_texture.index.source = image
+	e.extensions.vrmc_materials_mtoon.shade_multiply_texture.index.source = image
+	e.extensions.vrmc_materials_mtoon.shade_color_factor = (0.62, 0.56, 0.74)
+	e.extensions.vrmc_materials_mtoon.shading_toony_factor = 0.75
+	e.extensions.vrmc_materials_mtoon.shading_shift_factor = 0.0
+	e.double_sided = True
+	if role == "glow":
+		e.emissive_factor = linear(rgb(a) * 0.6)
+	return m
+
+
+def undress(b, shoes=False):
+	"""Takes off what the sample came in, down to the skin."""
+	mesh = b.body.data
+	off = {i for i, sl in enumerate(b.body.material_slots) if any(k in sl.material.name for k in ("Tops", "Bottoms", "Accessory") + (("Shoes",) if shoes else ()))}
+	bm = bmesh.new()
+	bm.from_mesh(mesh)
+	bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in off], context="FACES")
+	bm.to_mesh(mesh)
+	bm.free()
+	skin = lambda name, p: "SKIN" in name
+	b.joints, b.thick = outline(b.arm, b.body, skin)
+	world = b.body.matrix_world
+	P = [world @ v.co for v in mesh.vertices]
+	b.skin_faces = [tuple(p.vertices) for p in mesh.polygons if "SKIN" in b.body.material_slots[p.material_index].material.name]
+	b.skin = BVHTree.FromPolygons(P, b.skin_faces)
+	used = {v for p in mesh.polygons for v in p.vertices}
+	b.verts = np.array([P[v] for v in sorted(used)])
+	b.garments = []
+	b.lining = None
+	b.booted = shoes
+
+
+def fit_of(b, bone):
+	"""Scale of a bone's flesh, theirs over hers, as x, y, z."""
+	W = WITCH
+	side = bone.split("_")[2]
+	kind = kind_of(bone)
+	nxt = ALONG.get(kind)
+	long = 1.0
+	if nxt:
+		other = "J_Bip_" + (nxt if nxt.startswith("C_") else f"{side}_{nxt}")
+		if other in b.joints and other in W["joints"]:
+			long = np.linalg.norm(b.joints[other] - b.joints[bone]) / max(np.linalg.norm(W["joints"][other] - W["joints"][bone]), 1e-4)
+	if kind == "UpperChest":   # up to the shoulders, not the neck: necks differ
+		rise = lambda j: j["J_Bip_L_UpperArm"][2] - j[bone][2]
+		long = rise(b.joints) / rise(W["joints"])
+	if kind in ("UpperChest", "Chest", "Spine", "Hips", "Neck"):
+		long = min(max(long, 0.8), 1.3)
+	girth = b.thick.get(bone, 1) / W["thick"][bone] if bone in b.thick and bone in W["thick"] else 1.0
+	girth = min(max(girth, 0.75), 1.5)
+	if kind in ("Shoulder", "UpperArm", "LowerArm", "Hand"):
+		return np.array([long, girth, girth])
+	return np.array([girth, girth, long])
+
+
+def wear(b, *pieces):
+	"""Puts garments on: (piece, colour, second colour), innermost first."""
+	if not hasattr(b, "rack"):
+		before = set(bpy.data.objects)
+		bpy.ops.import_scene.gltf(filepath=str(WEAR / "wardrobe.glb"))
+		b.rack = [o for o in bpy.data.objects if o not in before]
+		b.scale_of = {}
+	for name, first, second in pieces:
+		src = next(o for o in b.rack if o.type == "MESH" and o.name.split(".")[0] == name)
+		groups = {g.index: g.name for g in src.vertex_groups}
+		world = src.matrix_world
+		verts, weights, clear = [], [], []
+		for v in src.data.vertices:
+			q = np.array(world @ v.co)
+			w = {}
+			for g in v.groups:
+				bone = groups[g.group]
+				if bone.startswith("J_Sec"):   # the witch's skirt bones: their thighs carry it instead
+					w["J_Bip_C_Hips"] = w.get("J_Bip_C_Hips", 0) + g.weight * 0.4
+					bone = f"J_Bip_{bone.split('_')[2]}_UpperLeg"
+					w[bone] = w.get(bone, 0) + g.weight * 0.6
+				else:
+					w[bone] = w.get(bone, 0) + g.weight
+			total = sum(w.values()) or 1
+			out = np.zeros(3)
+			for bone, k in w.items():
+				if bone not in b.scale_of:
+					b.scale_of[bone] = fit_of(b, bone)
+				off, by = q - WITCH["joints"][bone], b.scale_of[bone]
+				across = [1, 2] if kind_of(bone) in ("Shoulder", "UpperArm", "LowerArm", "Hand") else [0, 1]
+				wide = np.linalg.norm(off[across])
+				moved = off * by
+				if wide > 1e-4:   # stout limbs push loose cloth out by as much as they are stouter, no more
+					grown = wide + (by[across[0]] - 1) * min(wide, WITCH["thick"].get(bone, 0.1) * 1.25)
+					moved[across] = off[across] * grown / wide
+				out += (b.joints[bone] + moved) * (k / total)
+			if abs(q[0]) < 0.004:   # the middle seam stays in the middle
+				out[0] = q[0]
+			verts.append(Vector(out))
+			weights.append(w)
+			d, _, _ = outside(WITCH["tree"], Vector(q))
+			clear.append(min(max(d * 0.6, 0.004), 0.014))
+		near = [[] for _ in verts]
+		for e in src.data.edges:
+			near[e.vertices[0]].append(e.vertices[1])
+			near[e.vertices[1]].append(e.vertices[0])
+		for turn in range(3):   # out of the skin, then ease the cloth round what moved
+			push = []
+			for q, gap in zip(verts, clear):
+				d, at, normal = outside(b.skin, q)
+				move = (at + normal * gap - q) if d < gap else Vector((0, 0, 0))
+				if b.lining and name != "bodice":
+					d, at, normal = outside(b.lining, q + move)
+					if d < 0.005:
+						move = at + normal * 0.005 - q
+				push.append(move)
+			if turn < 2:
+				push = [(p * 2 + sum((push[j] for j in near[i]), Vector((0, 0, 0)))) / (2 + len(near[i])) if p.length < 0.001 and near[i] else p for i, p in enumerate(push)]
+			verts = [q + p for q, p in zip(verts, push)]
+		mesh = bpy.data.meshes.new(name)
+		mesh.from_pydata([tuple(v) for v in verts], [], [tuple(p.vertices) for p in src.data.polygons])
+		o = bpy.data.objects.new(name, mesh)
+		bpy.context.scene.collection.objects.link(o)
+		for sl in src.material_slots:
+			role, picture = sl.material.name.split(".")[0].split(":")
+			mesh.materials.append(cloth_material(role, picture, first, second))
+		layer = mesh.uv_layers.new(name="UVMap")
+		old = src.data.uv_layers.active.data
+		for p, was in zip(mesh.polygons, src.data.polygons):
+			p.material_index = was.material_index
+			p.use_smooth = True
+			for i, j in zip(p.loop_indices, was.loop_indices):
+				layer.data[i].uv = old[j].uv
+		for i, w in enumerate(weights):
+			top = sorted(w.items(), key=lambda e: -e[1])[:4]
+			s = sum(x for _, x in top)
+			for bone, x in top:
+				g = o.vertex_groups.get(bone) or o.vertex_groups.new(name=bone)
+				g.add([i], x / s, "REPLACE")
+		b.gear.append(o)
+		if name == "bodice":
+			b.lining = BVHTree.FromPolygons(verts, [tuple(p.vertices) for p in mesh.polygons])
+		b.garments.append((verts, [tuple(p.vertices) for p in mesh.polygons]))
+		b.verts = np.vstack([b.verts, np.array(verts)])
+
+
+def stockings(b, colour, top=0.0, stripe=None):
+	"""Colours the legs below `top` (default: mid-thigh) as stockings."""
+	knee, hip = b.bone("J_Bip_L_LowerLeg").z, b.bone("J_Bip_L_UpperLeg").z
+	top = top or knee + (hip - knee) * 0.45
+	mesh = b.body.data
+	world = b.body.matrix_world
+	b.body.data.materials.append(cloth_material("main", "plain", colour, colour))
+	n = len(b.body.material_slots) - 1
+	if stripe:
+		b.body.data.materials.append(cloth_material("main", "plain", stripe, stripe))
+	for p in mesh.polygons:
+		if "SKIN" not in b.body.material_slots[p.material_index].material.name:
+			continue
+		z = sum((world @ mesh.vertices[v].co).z for v in p.vertices) / len(p.vertices)
+		x = abs((world @ mesh.vertices[p.vertices[0]].co).x)
+		if z < top and x < 0.3:
+			p.material_index = n + (1 if stripe and int(z / 0.055) % 2 else 0)
+
+
+def tuck(b):
+	"""Drops the skin nobody will see, so it can never show through."""
+	every, faces = [], []
+	for verts, polys in b.garments:
+		k = len(every)
+		every += verts
+		faces += [tuple(k + i for i in f) for f in polys]
+	if not faces:
+		return
+	cloth = BVHTree.FromPolygons(every, faces)
+	mesh = b.body.data
+	world = b.body.matrix_world
+	turn = world.to_3x3()
+	covered = set()
+	for v in mesh.vertices:
+		q, n = world @ v.co, (turn @ v.normal).normalized()
+		if cloth.ray_cast(q - n * 0.004, n, 0.055)[0] is not None:
+			covered.add(v.index)
+	bm = bmesh.new()
+	bm.from_mesh(mesh)
+	bm.verts.ensure_lookup_table()
+	rim = {v.index for v in bm.verts if v.index not in covered}
+	for _ in range(2):
+		rim |= {e.other_vert(v).index for v in bm.verts if v.index in rim for e in v.link_edges}
+	gone = [f for f in bm.faces if all(v.index not in rim for v in f.verts) and "Shoes" not in b.body.material_slots[f.material_index].material.name]
+	if b.booted:   # her boots, their feet: the feet stay home
+		ankle = b.bone("J_Bip_L_Foot").z + 0.02
+		gone = list(set(gone) | {f for f in bm.faces if max((world @ v.co).z for v in f.verts) < ankle})
+	bmesh.ops.delete(bm, geom=gone, context="FACES")
+	bm.to_mesh(mesh)
+	bm.free()
+
+
 # ---- people -----------------------------------------------------------------------------------
-
-def isolde(b):
-	grid = robe(b, "2f4a86", GOLD, 0.0, 0.15, 0.06)
-	belt(b, GOLD, "6fd8ff", height=0.035)
-	cape(b, "7a2f55", GOLD, 0.16)
-	chain(b)
-	circlet(b)
-	elder(b, "b98a80", "f0eef6")
-
-
-def moira(b):
-	grid = robe(b, "5b3468", "f0c9d8", 0.0, 0.14, 0.07)
-	stars(b, grid)
-	belt(b, "3a2348", GOLD, height=0.035)
-	cape(b, "2f5f66", "f0c9d8", 0.34)
-	pouch(b, "7a5236", 1)
-	pouch(b, "7a5236", -1)
-	chain(b, GOLD, "ffd98a")
-	elder(b, "b98a80", "f0dde6")
-
-
-def barnaby(b):
-	apron(b, "8a5a3c", "5f3d28", b.bone("J_Bip_L_LowerLeg").z + 0.02)
-	whiskers(b, "6b3f26")
-
-
-def sorrel(b):
-	robe(b, "5f8a5a", "e9dcae", 0.0, 0.13, 0.18)
-	apron(b, "f7f0dc", "8fb573", b.bone("J_Bip_L_LowerLeg").z)
-	pouch(b, "9a6a42", 1)
-	pouch(b, "9a6a42", -1)
-
-
-def fennick(b):
-	robe(b, "7a5236", "c98a4a", 0.62, 0.02, b.bone("J_Bip_C_Hips").z - 0.06, b.bone("J_Bip_C_UpperChest").z + 0.05, False)
-	belt(b, "5a4032", "c98a4a", b.bone("J_Bip_C_Hips").z + 0.03, 0.05, 0.02)
-	pouch(b, "7a5236", 1, b.bone("J_Bip_C_Hips").z)
-	pouch(b, "7a5236", -1, b.bone("J_Bip_C_Hips").z)
-	scarf(b, "3f8f8a", "3f8f8a")
-	goggles(b)
-
-
-def thessaly(b):
-	robe(b, "4a3566", "c9b6ff", 0.0, 0.13, 0.08)
-	belt(b, "2f2444", GOLD)
-	glasses(b, GOLD)
-
-
-def orin(b):
-	grid = robe(b, "232b5c", "aab6ff", 0.42, 0.10, b.bone("J_Bip_L_LowerLeg").z - 0.12, b.bone("J_Bip_C_UpperChest").z + 0.05)
-	stars(b, grid)
-	scarf(b, "aab6ff", "aab6ff")
-	glasses(b, "cfd6e8", 0.031)
-
-
-def nettie(b):
-	robe(b, "d98a3a", "fff2d0", 0.0, 0.13, 0.24)
-	apron(b, "4f9a9a", "ffe08a", b.bone("J_Bip_L_LowerLeg").z + 0.06)
-	kerchief(b, "c8503f", "ffe08a")
-	pouch(b, "6b4a32", 1)
-
 
 def lute(b, wood="b9753c", dark="4a2f22"):
 	z = b.bone("J_Bip_C_UpperChest").z - 0.04
@@ -692,78 +912,172 @@ def scrolls(b):
 	belt(b, "6b4a32", GOLD, z, 0.035, 0.03)
 
 
+def outfit(b, top, tops, bottom, bottoms, *more, socks=None, stripe=None, boots=None):
+	"""A top, a bottom (each a piece and its two colours) and whatever goes over them."""
+	undress(b, bool(boots))
+	if boots:
+		more = (("feet_boots", *boots), *more)
+	if socks:
+		stockings(b, socks, stripe=stripe)
+	whole = any(k in top for k in ("shirt", "tunic", "robe"))
+	under = tops[0] if whole else "fff3e2" if "tails" in top else tops[1]
+	if bottom:
+		wear(b, (bottom, *bottoms))
+	wear(b, ("bodice", under, under), (top, *tops), *more)
+
+
+def isolde(b):
+	outfit(b, "top_robe", ("2f4a86", GOLD), None, None, ("cape_short", "7a2f55", GOLD))
+	chain(b)
+	circlet(b)
+	elder(b, "b98a80", "f0eef6")
+
+
+def moira(b):
+	outfit(b, "top_coat_legs", ("5b3468", "f3dfe8"), "skirt_long", ("2f5f66", "f0c9d8"))
+	chain(b, GOLD, "ffd98a")
+	elder(b, "b98a80", "f0dde6")
+
+
+def barnaby(b):
+	outfit(b, "top_vest", ("8a3f2c", "f7ead0"), "legs_breeches", ("5a4636", "8a5a3c"), boots=("4a3426", "7a5236"))
+	apron(b, "9a6a44", "5f3d28", b.bone("J_Bip_L_LowerLeg").z + 0.02, False)
+	collar(b, "5f7a3a", 0.024, 0.012)
+	whiskers(b, "6b3f26")
+
+
+def sorrel(b):
+	outfit(b, "top_tunic_slim", ("6f9a63", "f2e2b0"), "legs_balloon", ("7a5a40", "d9b56a"), ("cape_leaves", "7fae5a", "4f7a4a"))
+	pouch(b, "9a6a42", 1)
+	pouch(b, "9a6a42", -1)
+
+
+def fennick(b):
+	outfit(b, "top_bib", ("7a5236", "f0b04a"), "legs_breeches", ("6a4a38", "c98a4a"), ("extra_belt", "4a3426", "8fe0d8"), boots=("4a3426", "c98a4a"))
+	scarf(b, "3f8f8a", "3f8f8a")
+	goggles(b)
+
+
+def thessaly(b):
+	outfit(b, "top_shirt", ("e6dcf6", "5c4280"), "skirt_long", ("5c4280", "c9b6ff"), ("cape_short", "3a2a56", GOLD))
+	glasses(b, GOLD)
+
+
+def orin(b):
+	outfit(b, "top_robe", ("232b5c", "c9d2ff"), None, None, boots=("2a2438", "aab6ff"))
+	scarf(b, "aab6ff", "aab6ff")
+	glasses(b, "cfd6e8", 0.031)
+
+
+def nettie(b):
+	outfit(b, "top_puff", ("d98a3a", "fff2d0"), "skirt_tiers", ("4f9a9a", "ffd98a"), socks="fff2d0", stripe="c8503f", boots=("7a4a32", "c8503f"))
+	kerchief(b, "c8503f", "ffe08a")
+	wear(b, ("extra_satchel", "6b4a32", "4f9a9a"))
+
+
 def zahra(b):
-	robe(b, "a8324a", GOLD, 0.0, 0.16, 0.08)
-	belt(b, GOLD, "ff9a3c", height=0.06)
-	cape(b, "1f6f78", GOLD, b.bone("J_Bip_L_LowerLeg").z)
+	outfit(b, "top_kebaya_legs", ("a8324a", GOLD), "legs_balloon", ("1f6f78", GOLD), ("cape_short", "1f6f78", GOLD))
 	chain(b, GOLD, "ff9a3c", 0.10)
 	kerchief(b, "1f6f78", GOLD)
-	pouch(b, "6b4a32", 1)
+	e = b.eyes()
 	for s in (-1, 1):
-		e = b.eyes()
 		b.solid("Earring", GOLD, lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.014, minor_radius=0.0025), "J_Bip_C_Head", (s * 0.082, b.bone("J_Bip_C_Head").y - 0.005, e.z - 0.055), (0, math.pi / 2, 0))
 
 
 def kito(b):
-	robe(b, "b98a55", "f3e3bd", 0.5, 0.05, b.bone("J_Bip_C_Hips").z - 0.2, b.bone("J_Bip_C_UpperChest").z + 0.06)
+	outfit(b, "top_tunic_slim", ("efe3c4", "b8643f"), "legs_breeches", ("6a5a44", "4a3426"), boots=("5a3d28", "c8503f"))
 	scarf(b, "c8503f", "c8503f")
 	scrolls(b)
-	pouch(b, "6b4a32", 1, b.bone("J_Bip_C_Hips").z)
-	pouch(b, "6b4a32", -1, b.bone("J_Bip_C_Hips").z)
 
 
 def lumi(b):
-	robe(b, "4b3f9a", "ffe9a0", 0.0, 0.18, 0.34)
-	cape(b, "6f5fd0", "ffe9a0", b.bone("J_Bip_C_Hips").z + 0.02, 0.04)
-	belt(b, "ffe9a0", "ff9cc6", height=0.03)
+	outfit(b, "top_bell", ("6f5fd0", "ffe9a0"), "skirt_petals", ("ff9cc6", "6f5fd0"), socks="efe6ff", boots=("4b3f9a", "ffe9a0"))
 	lute(b)
 
 
 def pim(b):
-	robe(b, "f0a878", "fff4e0", 0.0, 0.12, 0.30)
-	apron(b, "fff8ea", "e58a5a", b.bone("J_Bip_L_LowerLeg").z + 0.02)
-	collar(b, "fff4e0", 0.018)
+	outfit(b, "top_shirt", ("fff4e0", "e58a5a"), "skirt_long", ("f0a878", "fff4e0"))
+	apron(b, "fff8ea", "e58a5a", b.bone("J_Bip_L_LowerLeg").z + 0.02, False)
 
 
 def marlow(b):
-	robe(b, "4f6b3f", GOLD, 0.45, 0.08, b.bone("J_Bip_L_LowerLeg").z - 0.02, b.bone("J_Bip_C_UpperChest").z + 0.05)
-	belt(b, "5a4032", GOLD, b.bone("J_Bip_C_Hips").z + 0.05)
+	outfit(b, "top_vest", ("4f6b3f", "f7ead0"), "legs_breeches", ("7a5a40", "4a3426"), ("cape_short", "8a5a3c", GOLD), boots=("5a3d28", "8a5a3c"))
+	scarf(b, "c98a3a", "c98a3a")
 	pouch(b, "8a5a3c", 1, b.bone("J_Bip_C_Hips").z + 0.01)
-	pouch(b, "8a5a3c", -1, b.bone("J_Bip_C_Hips").z + 0.01)
 
 
 def vesper(b):
-	robe(b, "2a2f5c", "c8d4f0", 0.0, 0.14, 0.08)
-	belt(b, "c8d4f0", "8dd8ff", height=0.045)
-	cape(b, "3f5f9a", "c8d4f0", b.bone("J_Bip_L_LowerLeg").z - 0.1)
+	outfit(b, "top_tails_legs", ("2a2f5c", "8fa6e0"), "legs_breeches", ("dfe4f4", "2a2f5c"), boots=("20233f", "8fa6e0"))
 	chain(b, "c8d4f0", "8dd8ff", 0.09)
 
 
 def wren(b):
-	robe(b, "d987a8", "fff4e0", 0.0, 0.14, 0.28)
-	belt(b, "8a4a6a", GOLD, height=0.04)
-	cape(b, "fff0e4", "d987a8", b.bone("J_Bip_C_Hips").z + 0.06, 0.04)
+	outfit(b, "top_puff", ("d987a8", "fff4e0"), "skirt_train", ("8a4a6a", "f6cfdc"), ("extra_bow", "d987a8", GOLD), socks="fff0e4", boots=("6a3a52", "f6cfdc"))
+
+
+def odile(b):
+	outfit(b, "top_bell", ("8a3f66", "f6d9a8"), "skirt_stars", ("5f3a6a", "f6d9a8"), socks="6a4470", boots=("4a2a44", "f6d9a8"))
+	scarf(b, "f2c75c", "f2c75c")
+
+
+def juniper(b):
+	outfit(b, "top_bib", ("7fa35a", "fff0dc"), "skirt_long", ("a9c97a", "fff4d8"))
+	pouch(b, "9a6a42", 1)
+
+
+def bramble(b):
+	outfit(b, "top_shirt", ("fbeedd", "8a3f5a"), "skirt_gown", ("a8506a", "f3d9c0"))
+	apron(b, "fff8ea", "c96a7a", b.bone("J_Bip_L_LowerLeg").z + 0.02, False)
+	elder(b, "b98a80", "f3ece6")
+	kerchief(b, "c96a7a", "fff4e0")
+
+
+def garrick(b):
+	outfit(b, "top_vest", ("4a3a34", "c9b8a0"), "legs_breeches", ("4a4448", "2f2a2e"), ("extra_belt", "3a2a24", "ff9a4d"), boots=("2f2624", "6a5040"))
+	apron(b, "6a4632", "3a2820", b.bone("J_Bip_L_LowerLeg").z + 0.08, False)
+	collar(b, "8a3a2c", 0.024, 0.012)
+	whiskers(b, "4a4650")
+
+
+def rowan(b):
+	outfit(b, "top_tunic_slim", ("7a2f3a", GOLD), "legs_breeches", ("3a3444", "7a2f3a"), ("cape_short", "2f3a5c", GOLD), boots=("2a2530", "7a2f3a"))
+	for s in (-1, 1):   # the captain's shoulder plates
+		at = b.bone(f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm")
+		for k in range(2):
+			b.solid("Plate", "aeb6c8", lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1), f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm", (at.x + s * (0.012 + 0.045 * k), at.y, at.z + 0.030 - 0.010 * k), (0, s * 0.25, 0), (0.060 - 0.006 * k, 0.076 - 0.008 * k, 0.046))
+		b.solid("Stud", GOLD, lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.012), f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm", (at.x + s * 0.02, at.y - 0.060, at.z + 0.045))
+
+
+def elowen(b):
+	outfit(b, "top_robe", ("dfe9f2", "8fc8e0"), None, None, ("extra_belt", "7a8aa8", "8fc8e0"))
+	chain(b, "c8d4f0", "8fe8ff", 0.10)
+	circlet(b, "c8d4f0", "8fe8ff")
+
+
+def pippa(b):
+	outfit(b, "top_puff", ("f0b04a", "fff4e0"), "skirt_tiers", ("d9566a", "ffe0a8"), socks="fff4e0", stripe="d9566a")
+
+
+def tobin(b):
+	outfit(b, "top_vest", ("3f7f8a", "fff0d8"), "legs_breeches", ("7a5a40", "4a3426"), socks="fff0d8", stripe="3f7f8a")
+	scarf(b, "e0a03a", "e0a03a")
 
 
 def folk_dress(b):
-	robe(b, "efe8da", "a89a86", 0.0, 0.12, 0.30)
-	belt(b, "7a5a42", GOLD, height=0.04)
+	outfit(b, "top_puff", ("efe8da", "fbf6ea"), "skirt_long", ("e4dac8", "a89a86"))
 
 
 def folk_apron(b):
-	robe(b, "efe8da", "a89a86", 0.0, 0.12, 0.24)
-	apron(b, "fbf6ea", "b8a890", b.bone("J_Bip_L_LowerLeg").z + 0.03)
+	outfit(b, "top_shirt", ("f7f1e4", "c9bda6"), "skirt_long", ("efe8da", "b8a890"))
+	apron(b, "fbf6ea", "b8a890", b.bone("J_Bip_L_LowerLeg").z + 0.03, False)
 
 
 def folk_vest(b):
-	robe(b, "efe8da", "a89a86", 0.55, 0.03, b.bone("J_Bip_C_Hips").z - 0.12, b.bone("J_Bip_C_UpperChest").z + 0.05)
-	belt(b, "7a5a42", GOLD, b.bone("J_Bip_C_Hips").z + 0.05)
-	collar(b, "c9bda6", 0.02, 0.008)
+	outfit(b, "top_vest", ("d9cdb8", "fbf6ea"), "legs_breeches", ("c4b8a4", "8a7a68"), boots=("8a7a68", "c4b8a4"))
 
 
 def folk_coat(b):
-	robe(b, "efe8da", "a89a86", 0.45, 0.08, b.bone("J_Bip_L_LowerLeg").z, b.bone("J_Bip_C_UpperChest").z + 0.05)
-	pouch(b, "7a5a42", 1)
+	outfit(b, "top_tunic_slim", ("efe8da", "a89a86"), "legs_wide", ("c4b8a4", "a89a86"), boots=("8a7a68", "c4b8a4"))
 
 
 # base body, hair donor, hair colour, iris, cloth paints [(material fragment, colour, part)], garments
@@ -783,6 +1097,14 @@ PEOPLE = {
 	"Marlow": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "c79a5a", "5f8fae", [("Tops", "a5653a", "dark"), ("AccessoryNeck", "4f6b3f", None), ("Bottoms", "6a5440", None), ("Shoes", "4a3426", None)], marlow),
 	"Vesper": ("HairSample_Female", "Vita", "e8eef8", "6fc8d8", [("Tops", "3a4478", None), ("Shoes", "2a2f4c", None)], vesper),
 	"Wren": ("HairSample_Female", "Sendagaya_Shino", "4a3444", "a86fc0", [("Tops", "f6dde6", None), ("Shoes", "8a4a6a", None)], wren),
+	"Odile": ("Victoria_Rubin", "Victoria_Rubin", "e9c98e", "5f8fc0", [("Shoes", "5a3348", None)], odile),
+	"Juniper": ("Sendagaya_Shibu", "Vivi", "8a5f3f", "6fae5a", [("Shoes", "7a5236", None)], juniper),
+	"Bramble": ("HairSample_Female", "Sendagaya_Shibu", "f3ece6", "8a6a4a", [("Shoes", "6a4236", None)], bramble),
+	"Garrick": ("Sakurada_Fumiriya", "HairSample_Male", "4a4650", "8a6a3a", [("Shoes", "2f2624", None)], garrick),
+	"Rowan": ("Victoria_Rubin", "Sakurada_Fumiriya", "9a4a2e", "4f8a6a", [("Shoes", "2a2530", None)], rowan),
+	"Elowen": ("HairSample_Female", "Sendagaya_Shino", "dcebf2", "6fc8e8", [("Shoes", "8a94ac", None)], elowen),
+	"Pippa": ("Vivi", "HairSample_Female", "e8894a", "6fae5a", [("Shoes", "7a3f36", None)], pippa),
+	"Tobin": ("Vivi", "HairSample_Male", "6a4a34", "5f8fc0", [("Shoes", "5a4030", None)], tobin),
 	"Folk_A": ("HairSample_Female", "Sendagaya_Shibu", "7a5238", "7a6a4a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_dress),
 	"Folk_B": ("HairSample_Female", "Victoria_Rubin", "a8683a", "5f8a6a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_apron),
 	"Folk_C": ("HairSample_Male", "Sakurada_Fumiriya", "4a3a34", "5a7a9a", [("Tops", "f4eee2", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_vest),
@@ -807,6 +1129,14 @@ LOOKS = {
 	"Marlow": ((0.88, 0.72, 0.6), {"MTH_Fun": 0.5}),
 	"Vesper": ((1, 0.95, 0.93), {"MTH_Fun": 0.2}),
 	"Wren": ((0.97, 0.88, 0.83), {"MTH_Fun": 0.5}),
+	"Bramble": ((0.90, 0.78, 0.70), {"EYE_Joy": 0.2, "MTH_Fun": 0.7}),
+	"Garrick": ((0.70, 0.50, 0.38), {"MTH_Fun": 0.25}),
+	"Rowan": ((0.92, 0.78, 0.68), {"MTH_Fun": 0.3}),
+	"Elowen": ((0.97, 0.94, 0.95), {"MTH_Fun": 0.3, "EYE_Sorrow": 0.15}),
+	"Pippa": ((0.95, 0.82, 0.72), {"MTH_Fun": 1.0, "EYE_Joy": 0.2}),
+	"Tobin": ((0.74, 0.54, 0.41), {"MTH_Fun": 0.8, "BRW_Fun": 0.4}),
+	"Odile": ((1, 0.93, 0.90), {"MTH_Fun": 0.35}),
+	"Juniper": ((0.95, 0.82, 0.72), {"MTH_Fun": 0.7, "EYE_Joy": 0.12}),
 	"Folk_A": ((0.9, 0.76, 0.66), {"MTH_Fun": 0.4}), "Folk_B": ((0.6, 0.4, 0.29), {"MTH_Fun": 0.5}),
 	"Folk_C": ((0.72, 0.52, 0.4), {"MTH_Fun": 0.4}), "Folk_D": ((0.94, 0.82, 0.74), {"MTH_Fun": 0.3}),
 }
@@ -880,6 +1210,7 @@ def preview(name):
 		bpy.ops.render.render(write_still=True)
 
 
+measure_witch()
 for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	if ONLY and name not in ONLY:
 		continue
@@ -916,6 +1247,9 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	for fragment, colour, part in paints:
 		colour_materials(b.body, fragment, colour, 0.5, part)
 	dress(b)
+	tuck(b)
+	for o in b.rack:
+		bpy.data.objects.remove(o)
 	bpy.ops.object.select_all(action="DESELECT")
 	for o in b.gear:
 		o.select_set(True)
