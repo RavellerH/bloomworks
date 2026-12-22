@@ -44,6 +44,7 @@ const PEAK_SITES := {
 	"forge": [Vector2(-228, -262), 9.0, 74.0, 7.0],
 	"elder": [Vector2(320, -84), 18.0, 7.5, 9.0],
 	"beacon": [Vector2(-333, 244), 13.0, 9.0, 6.0],
+	"bamboo": [Vector2(232, 242), 10.0, 4.8, 5.0],
 }
 const LAKE := [Vector2(-110, 25), 70.0, 8.0]  # Starfall Lake: centre, radius, depth (see Biomes)
 

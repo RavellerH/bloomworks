@@ -136,7 +136,29 @@ func _ready() -> void:
 	Factory.totals["glowing_lantern"] = 3
 	Factory.totals["star_ore"] = 5
 	_check(Chapter.use("beacon") and Factory.totals.star_ore == 1, "fed")
-	_check(StoryState.has_flag("chapter_4") and Chapter.current().is_empty(), "chapter four ends")
+	_check(StoryState.has_flag("chapter_4") and Chapter.title() == "Chapter Five", "chapter five begins")
+	# Chapter Five, start to end.
+	Chapter.finish_talk("nettie")
+	Chapter.finish_talk("pim")
+	Factory.totals["honey"] = 3
+	Factory.totals["blossom"] = 3
+	Factory.totals["sweet_elixir"] = 2
+	Chapter.finish_talk("pim")
+	_check(Chapter.current().done == "water_shared" and Chapter.hint("cup:1") == "This cup is empty", "three cups, one full")
+	_check(not Chapter.use("cup:0") and Chapter.lifted == 0 and Chapter.hint("cup:0") == "E  Put it back", "a cup is lifted")
+	Chapter.use("cup:0")
+	_check(Chapter.lifted == -1 and Chapter.cups == [8, 0, 0], "and put back")
+	for pour in [[0, 1], [1, 2], [2, 0], [1, 2], [0, 1]]:
+		_check(not Chapter.use("cup:%d" % pour[0]) and not Chapter.use("cup:%d" % pour[1]), "still pouring")
+	Chapter.from_save(JSON.parse_string(JSON.stringify(Chapter.to_save())))
+	_check(Chapter.cups == [1, 5, 2], "cups survive a save")
+	Chapter.use("cup:1")
+	Chapter.use("cup:2")
+	Chapter.use("cup:2")
+	_check(Chapter.use("cup:0") and Chapter.cups == [4, 4, 0], "four and four")
+	_check(Chapter.use("page5") and Chapter.pages().size() == 6, "the last page")
+	Chapter.finish_talk("isolde")
+	_check(Chapter.use("heart") and StoryState.has_flag("chapter_5") and Chapter.current().is_empty(), "chapter five ends")
 	for flag in Chapter.NEWS:
 		for npc in Chapter.NEWS[flag]:
 			_check(Town.NPCS.has(npc), "news for someone real: %s" % npc)

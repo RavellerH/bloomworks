@@ -1,7 +1,7 @@
 extends Node
 ## The main mystery as data, chapter by chapter. Each step is finished by talking to someone or by
 ## using a story object, and sets a StoryState flag. Pure state; the props are in story_props.gd and
-## forge_props.gd, root_props.gd and beacon_props.gd, the scenes in main.gd, the pages on the journal screen (J).
+## forge_props.gd, root_props.gd, beacon_props.gd and shrine_props.gd, the scenes in main.gd, the pages on the journal screen (J).
 
 signal changed
 signal rang(vent: int, right: bool)   # a forge bell was answered
@@ -12,6 +12,7 @@ const CHAPTERS := [
 	{"title": "Chapter Two", "name": "Borrowed Warmth"},
 	{"title": "Chapter Three", "name": "What the Roots Remember"},
 	{"title": "Chapter Four", "name": "An Honest Light"},
+	{"title": "Chapter Five", "name": "Share Evenly"},
 ]
 ## Steps in order. done: flag it sets. npc + lines, or object: how it is finished; or build:
 ## a machine to put up within `near` metres of a PEAK_SITES place. need: what a step
@@ -139,6 +140,35 @@ const STEPS := [
 			"'Put a light back in his sky.' Could one? I could tell you where. I know exactly where. I have never stopped pointing the telescope at it.",
 		]},
 	{"chapter": 3, "done": "chapter_4", "object": "beacon", "goal": "Feed the lighthouse with light you made yourself", "need": {"glowing_lantern": 3, "star_ore": 4}, "gives": {"glass_lens": 3}},
+	{"chapter": 4, "done": "box_open", "npc": "nettie", "goal": "Nettie at Odds & Ends is shouting about a box",
+		"lines": [
+			"It opened! The box marked M! By itself, the night the star came back! I was eating soup!",
+			"There's a yellow stone in it, warm as a cat. That part's mine, don't ask. And there's this: a little bamboo cup, and a scrap of paper that says 'share it evenly'.",
+			"I looked all over for a maker's mark. 'Verdant Bamboo', it says, on the bottom. And then, very small, 'the last one'.",
+			"There's a red gate out there somewhere. I've never once been offered anything from it. That's how you know people leave a place alone.",
+		]},
+	{"chapter": 4, "done": "cakes_asked", "npc": "pim", "goal": "Ask Pim what one takes to a shrine",
+		"lines": [
+			"The red gate? My gran used to take cakes there, every autumn. She'd never tell me who for. 'Someone who's had a very long day,' she said.",
+			"You can't go with empty hands. It isn't a rule. It's only manners.",
+			"I've still got her recipe. Honey, sakura blossom, and a splash of something strong. Three, three, and two Sweet Elixirs. Bring me those and I'll light the oven.",
+		]},
+	{"chapter": 4, "done": "cakes_made", "npc": "pim", "goal": "Bring Pim what she needs for her gran's cakes", "need": {"honey": 3, "blossom": 3, "sweet_elixir": 2},
+		"lines": [
+			"There. Don't they smell like being forgiven? Gran said that. I never knew what she meant until about now.",
+			"I'll have them sent up to the stone behind the gate. You do the water. There are three cups on the table there. Pour from one to another until two of them hold the same.",
+			"Four and four, she always said. Or it isn't sharing, it's only giving. You can take as long as you like. Nobody's ever spilled any.",
+		]},
+	{"chapter": 4, "done": "water_shared", "object": "cup", "goal": "Find the red gate in the Verdant Bamboo. Pour the water from cup to cup until the two big ones hold four each"},
+	{"chapter": 4, "done": "page_5", "object": "page5", "goal": "There is something on the altar now. Take it"},
+	{"chapter": 4, "done": "page_5_read", "npc": "isolde", "goal": "Read the last page to Isolde",
+		"lines": [
+			"The last one. Sit with me, then. My knees would like it, and so would I.",
+			"...So that is who it was. I asked her, that night, what it was we were putting to sleep. She said, 'You don't want to know, Isolde.' And I said, 'No. I don't.' I've had eleven years to be ashamed of that.",
+			"The bones on the east ridge. We climbed on them, as girls. We used to slide down the... oh. Oh, dear.",
+			"Go up and see her, would you? Take nothing. Only say that Isolde Quillfeather is sorry, and will come herself, as soon as she has found the courage and a stick.",
+		]},
+	{"chapter": 4, "done": "chapter_5", "object": "heart", "goal": "Go to the old bones on the east ridge of Frostpeak, and put your hand on the crystal"},
 ]
 
 ## Pages in Moira's journal: flag -> [title, text].
@@ -148,6 +178,7 @@ const PAGES := {
 	"page_2": ["Second page", "I went where the ground is angriest and put my ear to it. It is not anger. It is a fever.\n\nEvery cauldron on this island is warm because something beneath us is warm. In three hundred years nobody asked whose fire we were cooking on.\n\nSo I poured one potion back. Only one, at the old forge. The whole crater sighed, and that night nobody in Moonwell had a bad dream.\n\nOne was not enough, and I had only two hands. You, I hope, have built something better."],
 	"page_3": ["Third page", "The old stones that travellers use were never made for travelling. The elder books call them speakers, and that is exactly what they were.\n\nWhoever raised this island set one wherever the ground was listening. When the last of them fell silent, the one below had nobody left to talk to.\n\nI sat under the Elder Tree for nine nights. On the ninth I said good evening, out loud, like an old fool. Every leaf on it turned round.\n\nIt is not angry with us. I think it is lonely. Set a stone here if you can. I never had one to spare."],
 	"page_4": ["Fourth page", "There was a star over Moonwell that was never a star. It was the lamp of the Moon Gate, hung high, so that whoever was pouring could see what they were doing.\n\nWhen we put the Gate to sleep, I had to put out its lamp. A boy in the town had named it after his mother. I knew that, and I did it anyway.\n\nA light is no trouble to the one below, if you feed it yourself. So I came here and kept this one burning with my own hands until I left. I wanted there to be one honest light on this island.\n\nIf you have any to spare, put a light back in his sky."],
+	"page_5": ["Last page", "You will have guessed by now. I only want it to have been said.\n\nThe bones on the east ridge are not bones. She is a dragon, and she is not dead. When the old people lifted this island out of the flood, it was with her breath they lifted it, and it rests on her back still.\n\nWe thanked her by building a tap.\n\nThree hundred years of lamps and ovens and pretty fountains, and all of it was hers. She has grown so tired that you can see through her.\n\nI have gone to look after the one thing she asked me to. Don't look for me yet. Look after her.\n\nShare evenly. — Your grandmother, who loves you."],
 }
 
 ## What townsfolk say once, after a thing has happened: flag -> {npc: line}.
@@ -220,6 +251,23 @@ const NEWS := {
 		"kito": "I steer by it already. Mapmakers aren't meant to have favourites. That one's my favourite.",
 		"lumi": "The last verse has a star in it! We'd always sung 'stone'. It never did rhyme.",
 	},
+	"page_5": {
+		"thessaly": "'You can see through her.' I have read every founding story we own, and every one of them thanks 'the breath of the island'. We thought we were being poetic.",
+		"fennick": "So it was never a machine. None of it. It was somebody being KIND to us. I need to go and apologise to a kettle.",
+		"pim": "Someone who's had a very long day. Oh, Gran.",
+	},
+	"chapter_5": {
+		"isolde": "I've found the stick. I'm still looking for the courage. Vesper says he'll carry one if I bring the other.",
+		"pim": "I've made four dozen. Do you think she'd like four dozen? How big is her mouth?",
+		"sorrel": "Three hundred years without a rest and still a steady pulse. I should like to shake her hand. Claw. I should like to be introduced.",
+		"juniper": "Everything I planted this week came up facing the mountain. I didn't tell them. They just know who to thank.",
+		"vesper": "New entry. 'Creditors: one. Amount owing: everything. Terms: she hasn't asked.' I've never had to write that before.",
+		"barnaby": "I left your gran's room just as it was. But I've opened the window, now. It has a view of the ridge. I'd never noticed.",
+		"odile": "I've measured the ridge from here with my thumb. It'll take four hundred ells. She is having a blanket and I won't be argued with.",
+		"orin": "Two of them up there now, looking at each other. I've turned the telescope the other way. One ought to give people their privacy.",
+		"zahra": "So that's who the lanterns were leaning toward. Nine years we've been walking round someone's bedroom.",
+		"lumi": "I sang her all six verses last night, from the camp. The snails did the low part. I think she hummed. I'm not going to say it aloud again in case it isn't true.",
+	},
 }
 
 ## The spring stones: colours each one steps through, and the answer (dawn, noon, night).
@@ -238,18 +286,25 @@ const ROOT_IN := 4
 ## The tide lamps, three to a row, as they are found. Touching one turns it and those beside it,
 ## before it and behind it.
 const LAMPS_AT_FIRST := [false, false, false, false, true, false, false, false, true]
+## The three bamboo cups: how much each can hold, starts with, and holds once the water is shared.
+const CUP_SIZES := [8, 5, 3]
+const CUPS_AT_FIRST := [8, 0, 0]
+const CUPS_SHARED := [4, 4, 0]
 const ROOT_OUT := 7
 
 var stones: Array[int] = [0, 0, 0]
 var answered: Array[int] = []   # bells rung right so far
 var roots: Array[int] = []      # quarter turns of each stone
 var lamps: Array[bool] = []     # which tide lamps burn
+var cups: Array[int] = []       # measures of water in each cup
+var lifted := -1                # the cup in the witch's hands
 var _told: Dictionary = {}   # "flag|npc" -> true
 
 
 func _ready() -> void:
 	roots.assign(ROOTS_AT_FIRST)
 	lamps.assign(LAMPS_AT_FIRST)
+	cups.assign(CUPS_AT_FIRST)
 	StoryState.changed.connect(changed.emit)
 	Factory.machine_added.connect(func(_cell): _look_for_build.call_deferred())
 	StoryState.changed.connect(func(): _look_for_build.call_deferred())
@@ -359,10 +414,16 @@ func hint(object: String) -> String:
 	if kind == "basin":
 		var potions: int = current().need.moon_potion
 		return "E  Pour in %d Moon Potions" % potions if _paid(current()) else "It takes %d Moon Potions. You have %d" % [potions, Factory.totals.get("moon_potion", 0)]
+	if kind == "cup":
+		var i := object.get_slice(":", 1).to_int()
+		if lifted < 0:
+			return "E  Lift the cup" if cups[i] > 0 else "This cup is empty"
+		return "E  Put it back" if lifted == i else ("E  Pour into this one" if cups[i] < CUP_SIZES[i] else "This cup is full")
 	if kind == "beacon":
 		return "E  Feed the lamp" if _paid(current()) else "It wants 3 Glowing Lanterns and 4 Star Ore"
 	return {"trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
-		"root": "E  Turn the stone", "page3": "E  Take the page", "lamp": "E  Touch the lamp", "page4": "E  Take the page"}[kind]
+		"root": "E  Turn the stone", "page3": "E  Take the page", "lamp": "E  Touch the lamp", "page4": "E  Take the page",
+		"page5": "E  Take the page", "heart": "E  Put your hand on it"}[kind]
 
 
 ## Uses a story object. True when that finished a step.
@@ -400,6 +461,18 @@ func use(object: String) -> bool:
 		if false in lamps:
 			changed.emit()
 			return false
+	elif object.begins_with("cup"):
+		var i := object.get_slice(":", 1).to_int()
+		if lifted < 0:
+			lifted = i if cups[i] > 0 else -1
+		else:
+			var n := mini(cups[lifted], CUP_SIZES[i] - cups[i]) if lifted != i else 0
+			cups[lifted] -= n
+			cups[i] += n
+			lifted = -1
+		if cups != CUPS_SHARED:
+			changed.emit()
+			return false
 	_finish(current())
 	return true
 
@@ -427,6 +500,12 @@ func target() -> Vector3:
 		"lamp", "page4", "beacon":
 			var s: Array = Island.PEAK_SITES.beacon
 			return Vector3(s[0].x, s[2], s[0].y)
+		"cup", "page5":
+			var s: Array = Island.PEAK_SITES.bamboo
+			return Vector3(s[0].x, s[2], s[0].y)
+		"heart":
+			var s: Array = Island.PEAK_SITES.dragon
+			return Vector3(s[0].x + 2.0, s[2], s[0].y + 8.5)
 	return Town.door("guild")[0] if step.get("done", "") == "fountain_fixed" else Vector3.INF
 
 
@@ -460,7 +539,7 @@ func pages() -> Array:
 
 
 func to_save() -> Dictionary:
-	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "lamps": lamps.duplicate(), "told": _told.keys()}
+	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "lamps": lamps.duplicate(), "cups": cups.duplicate(), "told": _told.keys()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -468,6 +547,11 @@ func from_save(data: Dictionary) -> void:
 	var kept: Array = data.get("stones", [])
 	for i in mini(kept.size(), 3):
 		stones[i] = clampi(int(kept[i]), 0, STONE_COLORS.size() - 1)
+	lifted = -1
+	cups.assign(CUPS_AT_FIRST)
+	var held: Array = data.get("cups", [])
+	if held.size() == 3:
+		cups.assign(held.map(func(n): return int(n)))
 	lamps.assign(LAMPS_AT_FIRST)
 	var burning: Array = data.get("lamps", [])
 	for i in mini(burning.size(), 9):

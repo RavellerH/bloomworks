@@ -15,6 +15,9 @@ const BONE := Color("efe6d2")
 const FLAGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a"), Color("c9b6ff")]
 const CABLE_SECONDS := 70.0
 
+## Where the old dragon's head and heart are, for the story.
+static var dragon_head := Transform3D()
+static var dragon_chest := Vector3.ZERO
 var _beacon: Node3D
 var _cabin: Node3D
 var _cable: Array[Vector3] = []
@@ -291,6 +294,8 @@ func _dragon(p: Vector3) -> void:
 	skull.rotation.y = atan2(face.x, face.z)
 	skull.scale = Vector3.ONE * 1.3
 	add_child(skull)
+	dragon_head = Transform3D(Basis(Vector3.UP, skull.rotation.y).scaled(skull.scale), skull.position)
+	dragon_chest = spine[11] - Vector3(0, 2.6, 0)
 	for part: Array in [
 		[1.5, BONE, Vector3(0, 0.5, 0), Vector3(1.05, 0.85, 1.2)],
 		[1.0, BONE, Vector3(0, 0.15, 2.2), Vector3(1.0, 0.65, 2.0)],

@@ -19,6 +19,11 @@ var _crystals: Array[MeshInstance3D] = []
 var _slab: Node3D
 var _page: Node3D
 var _bloom: Node3D
+var _heart: MeshInstance3D       # the light under the old dragon's ribs
+var _heart_light: OmniLight3D
+var _eyes: Node3D
+var _wakes := 0.0                # 0 asleep, 1 awake
+var _hand: StaticBody3D
 var _faces: Array[Node3D] = []   # one more ring of crystal for every chapter after the first
 
 
@@ -46,6 +51,8 @@ func _refresh() -> void:
 	grow(StoryState.has_flag("chapter_1"), 0.0)
 	for i in _faces.size():
 		open_face(i, StoryState.has_flag("chapter_%d" % (i + 2)), 0.0)
+	_hand.collision_layer = 2 if Chapter.current().get("object", "") == "heart" else 0
+	wake(StoryState.has_flag("chapter_5"), 0.0)
 
 
 func _ease(node: Node3D, property: String, value: float, seconds: float) -> void:
@@ -63,7 +70,7 @@ func grow(on: bool, seconds: float) -> void:
 	_bloom.visible = on
 
 
-## The faces that crystal opens at the end of Chapter Two, Three and Four (0, 1, 2).
+## The faces that crystal opens at the end of Chapters Two to Five (0 to 3).
 func open_face(i: int, on: bool, seconds: float) -> void:
 	var face := _faces[i]
 	face.visible = on
@@ -77,6 +84,16 @@ func _process(_delta: float) -> void:
 	_page.position.y = 1.25 + sin(t * 1.6) * 0.08
 	_page.rotation.y = t * 0.7
 	_door_glow.light_energy = 0.5 + 0.25 * sin(t * 1.9)
+	# She breathes about eight times a minute.
+	var breath := 0.5 + 0.5 * sin(t * 0.85)
+	_heart.visible = _wakes > 0.01
+	_heart.scale = Vector3.ONE * _wakes * (0.75 + 0.45 * breath)
+	_heart_light.visible = _heart.visible
+	_heart_light.light_energy = _wakes * (1.5 + 3.5 * breath)
+	_eyes.visible = _wakes > 0.35
+	var lids := smoothstep(0.35, 1.0, _wakes) * (0.15 if fmod(t, 9.0) < 0.22 else 1.0)
+	for eye: Node3D in _eyes.get_children():
+		eye.scale.y = maxf(lids, 0.05)
 
 
 func _group(at: Vector3, parent: Node3D, yaw := 0.0) -> Node3D:
@@ -264,6 +281,72 @@ func _growth() -> void:
 	_add_face(9, 1.2, 4.2, 0.35, [Color("ffe3a0"), Color("9fe7ff"), Color("ffc4dc")])
 	_add_face(14, 2.3, 3.4, 0.62, [Color("b9f2c4"), Color("ffe3a0"), Color("9fe7ff")])
 	_add_face(11, 0.7, 7.4, 0.16, [Color("9fc4ff"), Color("e6f0ff"), Color("c9a6ff")])
+	_add_face(18, 3.4, 2.6, 0.75, [Color("ffd98a"), Color("fff0c8"), Color("ffc4dc")])
+	_hand = StaticBody3D.new()   # only the pointing ray meets it
+	_hand.collision_layer = 2
+	_hand.collision_mask = 0
+	_hand.set_meta("story", "heart")
+	var reach := CollisionShape3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 3.6
+	reach.shape = ball
+	_hand.position = _bloom.position + Vector3(0, 1.6, 0)
+	_hand.add_child(reach)
+	add_child(_hand)
+	_dragon_wakes()
+
+
+## A heart of light under the ribs and gold in the empty eyes, for when she wakes.
+func _dragon_wakes() -> void:
+	_heart = MeshInstance3D.new()
+	var glow := SphereMesh.new()
+	glow.radius = 1.0
+	glow.height = 2.0
+	glow.radial_segments = 20
+	glow.rings = 10
+	_heart.mesh = glow
+	_heart.material_override = Palette.toon(Color("ffd98a"), 1.0, true)
+	_heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_heart.position = Frostpeak.dragon_chest
+	add_child(_heart)
+	_heart_light = _light(Color("ffcf8a"), 0.0, 26.0, Frostpeak.dragon_chest, self)
+	_eyes = Node3D.new()
+	_eyes.transform = Frostpeak.dragon_head
+	add_child(_eyes)
+	for s: float in [-1.0, 1.0]:
+		var eye := Node3D.new()
+		eye.position = Vector3(s * 0.97, 0.76, 0.97)
+		_eyes.add_child(eye)
+		var out := Vector3(s * 0.74, 0.0, 0.67)
+		eye.add_child(_bead(0.45, Color("ffcf6e"), Vector3.ZERO, Vector3.ONE, true))
+		eye.add_child(_bead(0.24, Color("4a2c1c"), out * 0.33 - Vector3(0, 0.05, 0), Vector3(1, 1.15, 1)))
+		eye.add_child(_bead(0.065, Color("fffaf0"), out * 0.50 + Vector3(0, 0.06, 0), Vector3.ONE, true))
+		# A heavy lid, so she looks at you as someone does who has just been asleep.
+		var lid := _bead(0.52, Frostpeak.BONE, Vector3(0, 0.27, 0) - out * 0.02, Vector3(1.0, 0.62, 1.0))
+		lid.rotation.x = -0.42
+		eye.add_child(lid)
+
+
+func _bead(radius: float, color: Color, at: Vector3, squash := Vector3.ONE, glow := false) -> MeshInstance3D:
+	var bead := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	ball.radial_segments = 16
+	ball.rings = 8
+	bead.mesh = ball
+	bead.material_override = Palette.toon(color, 1.0, glow)
+	bead.position = at
+	bead.scale = squash
+	return bead
+
+
+func wake(on: bool, seconds: float) -> void:
+	if seconds > 0.0:
+		_wakes = 0.0
+		create_tween().set_trans(Tween.TRANS_SINE).tween_property(self, "_wakes", 1.0 if on else 0.0, seconds)
+	else:
+		_wakes = 1.0 if on else 0.0
 
 
 ## A ring of six-sided crystals leaning outward round the first one.

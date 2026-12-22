@@ -175,6 +175,7 @@ func _ready() -> void:
 	add_child(_roots)
 	_beacon = BeaconProps.new()
 	add_child(_beacon)
+	add_child(ShrineProps.new())
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
@@ -187,7 +188,8 @@ func _ready() -> void:
 		elif done.begins_with("chapter_"):
 			_play_scene(done)
 		else:
-			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow", "lamps_lit": "Nine lamps burn. The keeper's door swings open"}[done]))
+			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow", "lamps_lit": "Nine lamps burn. The keeper's door swings open",
+				"water_shared": "Four and four. Something settles on the altar"}[done]))
 	var gifts := GiftPanel.new()
 	gifts.name = "GiftPanel"
 	add_child(gifts)
@@ -357,7 +359,7 @@ func _biome_patches() -> Dictionary:
 			var a := i * 2.39996
 			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
 			var y := Island.height(p.x, p.y)
-			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0:
+			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0 or p.distance_to(Island.PEAK_SITES.bamboo[0]) < 15.4:
 				continue
 			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
 				continue
@@ -645,6 +647,32 @@ func _play_scene(id: String) -> void:
 				"text": "And under the ridge, something opened one eye to look at it too.", "at": 1.0, "act": _props.open_face.bind(2, true, 2.4)},
 			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
 				"text": "Chapter Four  ·  An Honest Light", "at": 0.0, "act": orin.unpose},
+		])
+	elif id == "chapter_5":
+		var s: Array = Island.PEAK_SITES.dragon
+		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
+		var chest := Frostpeak.dragon_chest
+		var head := Frostpeak.dragon_head
+		var face := head.origin
+		var ahead := head.basis.z.normalized()
+		var aside := ahead.cross(Vector3.UP)
+		var isle: Dictionary = SkyIslands.LIST.sky_west
+		var nest := Vector3(isle.center.x, isle.y, isle.center.y)
+		_props.wake(false, 0.0)
+		_props.open_face(3, false, 0.0)
+		_scene.play([
+			{"from": player.global_position + (player.global_position - c).normalized() * 3.4 + Vector3(0.8, 2.2, 0), "to": player.global_position + (player.global_position - c).normalized() * 2.6 + Vector3(0.6, 2.0, 0), "look": c + Vector3(0, 1.0, 0), "time": 5.5, "fov": 46.0,
+				"text": "It was warm. It had always been warm.", "at": 1.6, "act": _props.open_face.bind(3, true, 2.4)},
+			{"from": chest + Vector3(7.8, 0.6, -10.4), "to": chest + Vector3(5.8, 0.1, -7.8), "look": chest, "time": 7.0, "fov": 48.0,
+				"text": "Under the ribs, very slowly, a light went on, and off, and on.", "at": 0.8, "act": _props.wake.bind(true, 9.0)},
+			{"from": face + ahead * 9.5 + aside * 5.5 + Vector3(0, 0.6, 0), "to": face + ahead * 8.0 + aside * 4.6 + Vector3(0, 0.4, 0), "look": face + ahead * 1.0 + Vector3(0, 0.7, 0), "time": 7.0, "fov": 42.0,
+				"text": "She looked for a long time at the small witch who had Moira's eyes."},
+			{"from": chest + Vector3(16, 14, 30), "to": chest + Vector3(24, 26, 46), "look": chest + Vector3(-4, 0, 0), "time": 6.5, "fov": 52.0,
+				"text": "Then she breathed out, and it was spring as far as the coast."},
+			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(18, 5, 17), "look": nest + Vector3(0, 2, 0), "time": 6.0, "fov": 46.0,
+				"text": "And on the smallest of the sky islands, something that had not hatched yet turned over in its sleep."},
+			{"from": c + Vector3(10, 9, 20), "to": c + Vector3(15, 16, 30), "look": chest + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
+				"text": "Chapter Five  ·  Share Evenly"},
 		])
 
 

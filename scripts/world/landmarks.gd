@@ -18,7 +18,7 @@ func _ready() -> void:
 	elder.position = _at(Island.PEAK_SITES.elder[0] + Vector2(7, 0))
 	add_child(elder)
 	_lighthouse(_at(Island.PEAK_SITES.beacon[0] + Vector2(-6, 0)))
-	_shrine_gate(_at(Vector2(235, 245)), 0.7)
+	_shrine_gate(_at(Island.PEAK_SITES.bamboo[0]), 0.7)
 	_ruins(_at(Vector2(270, -255)))
 	add_child(Frostpeak.new())
 
