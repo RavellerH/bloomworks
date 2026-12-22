@@ -38,6 +38,11 @@ Datang tiap 5 hari dan menetap 2 hari di luar gerbang selatan: tiga gerobak, ten
 - Pesanan yang terlewat tidak dihukum, hanya diganti di kunjungan berikutnya.
 - Barang karavan hanya variasi atau kosmetik, tidak pernah satu-satunya jalan untuk maju.
 
+Sudah jadi (2026-12-22): datang hari 2–3, 7–8, 12–13 dan seterusnya, pukul 07.00 sampai 22.00 hari kedua.
+Barter 5 macam per kunjungan (masing-masing 3 kali), pesanan besar yang masih berlaku satu kunjungan
+berikutnya, 5 peta Kito yang menandai tempat rahasia di peta dunia. Gerobaknya ditarik siput raksasa,
+Biscuit dan Also Biscuit. ⬜ Adegan karavan datang/pergi, surat dari Zahra, barang kosmetik.
+
 ## Misteri utama: "Napas di Bawah Gunung"
 Pertanyaan pembuka: *kenapa Moira menidurkan Moon Gate, lalu pergi?*
 
@@ -76,7 +81,7 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 ## Urutan kerja
 1. ✅ **Mayor + 6 pemilik toko** (Bram, Sorrel, Fennick, Thessaly, Orin, Nettie): data, jadwal, dialog.
    Mereka menggantikan sebagian warga tanpa nama supaya FPS tetap.
-2. ⬜ **Karavan Lentera**: jadwal datang/pergi, gerobak, tenda, tiga tokoh, stok berganti, pesanan besar.
+2. ✅ **Karavan Lentera**: jadwal datang/pergi, gerobak, tenda, tiga tokoh, stok berganti, pesanan besar.
 3. ⬜ **Dialog yang bereaksi** dan jurnal cerita.
 4. ⬜ **Bab 1 dan halaman pertama** di Frostpeak, sampai bisa dimainkan utuh.
 5. ⬜ Oma Bramble, Garrick, Rowan, Elowen, anak-anak.

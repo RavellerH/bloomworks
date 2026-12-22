@@ -28,7 +28,7 @@ const STAIRS := [
 ]
 ## Flat/sloped capsules: [a, b, radius, y_a, y_b]. Inside one, it wins over the tiers.
 static var LANES: Array = _lanes()
-## Level ledges cut into Frostpeak for its sights: [centre, radius, y, blend].
+## Level ground cut into the hills for Frostpeak's sights and the caravan camp: [centre, radius, y, blend].
 const PEAK_SITES := {
 	"shrine": [Vector2(-20, -380), 13.0, 122.0, 14.0],
 	"watchtower": [Vector2(40, -318), 7.0, 118.0, 12.0],
@@ -36,6 +36,7 @@ const PEAK_SITES := {
 	"dragon": [Vector2(88, -338), 22.0, 70.0, 14.0],
 	"springs": [Vector2(-115, -300), 12.0, 60.0, 12.0],
 	"mine": [Vector2(50, -186), 7.0, 8.0, 5.0],
+	"camp": [Vector2(21, -48), 11.0, 0.0, 7.0],
 	"station": [Vector2(80, -172), 5.0, 12.0, 12.0],
 }
 const LAKE := [Vector2(-110, 25), 70.0, 8.0]  # Starfall Lake: centre, radius, depth (see Biomes)

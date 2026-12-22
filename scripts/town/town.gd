@@ -62,13 +62,19 @@ const SPOTS := {
 	"terrace": [Vector3(8.5, 3, -111), Vector3(0, 0, 1), 1],
 	"pools": [Vector3(31, 0, -112), Vector3(1, 0, 0), 0],
 	"gate": [Vector3(-2.6, 0, -70), Vector3(0, 0, 1), 0],
+	"camp_counter": [Vector3(17.35, 0, -52.7), Vector3(-0.48, 0, 0.88), 0],
+	"camp_fire": [Vector3(19.1, 0, -46.4), Vector3(0.75, 0, -0.65), 0],
+	"camp_bench": [Vector3(23.1, 0, -46.4), Vector3(-0.75, 0, -0.65), 0],
+	"camp_maps": [Vector3(27.2, 0, -48.8), Vector3(-1, 0, 0.1), 0],
+	"camp_stage": [Vector3(21.0, 0, -44.8), Vector3(-0.3, 0, -1), 0],
+	"camp_snail": [Vector3(16.6, 0, -41.8), Vector3(1, 0, 0.5), 0],
 }
 ## The grand stairs (Island.STAIRS) NPCs climb between tiers.
 const GRAND_STAIRS := [0, 3]
 const GATE := Vector3(0, 0, -68)
 
 ## body: a CC0 VRoid sample (assets/characters/npcs/LICENSE.txt). outfit (optional) recolours its
-## tops, bottoms and shoes. schedule: [from hour, place, activity]; activity is idle, talk, sit or kneel.
+## tops, bottoms and shoes. caravan: only here with the Lantern Caravan. schedule: [from hour, place, activity]; activity is idle, talk, sit or kneel.
 const NPCS := {
 	"pim": {
 		"name": "Pim Bramblecake", "role": "Baker", "home": "house1", "hat": "toque", "body": "Sendagaya_Shibu",
@@ -150,6 +156,24 @@ const NPCS := {
 		"schedule": [[0, "inside:store", "idle"], [7, "front:store", "talk"], [12, "stall:3", "talk"], [15, "front:store", "talk"], [18, "spot:gate", "idle"], [20, "inside:store", "idle"]],
 		"likes": "sugar_crystal",
 		"lines": ["Everything here is one of a kind! Except the spoons. I have so many spoons.", "I buy odd things from odd people. This lamp came with a warning. I've lost the warning.", "Somebody sold me a box marked 'M.' It's locked, it's warm, and it's not for sale. Yet.", "If you ever find a left glove with stars on it, I have the right one.", "Marlow counts coins. I count stories. Mine don't fit in a purse."],
+	},
+	"zahra": {
+		"name": "Zahra Emberlane", "role": "Caravan Leader", "home": "", "caravan": true, "body": "Zahra",
+		"schedule": [[0, "spot:camp_fire", "idle"], [7, "spot:camp_counter", "talk"], [12, "spot:camp_snail", "idle"], [13, "spot:camp_counter", "talk"], [20, "spot:camp_fire", "idle"]],
+		"likes": "wind_charm",
+		"lines": ["Welcome to every road at once. Look, touch, haggle. In that order.", "Coin is heavy and tells no stories. We barter.", "If you have a workshop that never sleeps, I have an order that would suit it.", "We have circled this island nine years. Only here do the lanterns lean toward the mountain.", "A woman with your eyes once rode with us for a season. She paid in potions and never said where she was going."],
+	},
+	"kito": {
+		"name": "Kito Farrow", "role": "Mapmaker", "home": "", "caravan": true, "body": "Kito", "hat": "straw_hat",
+		"schedule": [[0, "spot:camp_bench", "sit"], [8, "spot:camp_maps", "talk"], [15, "spot:gate", "idle"], [17, "spot:camp_maps", "talk"], [21, "spot:camp_bench", "sit"]],
+		"likes": "moon_dye",
+		"lines": ["I draw the places people forget to be amazed by.", "There's a ridge on Frostpeak that isn't a ridge. I'd sell you the map, but you'd sleep worse.", "North is a suggestion. The snails mostly ignore it.", "Old mapmakers wrote 'here be dragons'. I write 'here was one'. Much more accurate.", "Six potions for a secret. That's less than most secrets cost."],
+	},
+	"lumi": {
+		"name": "Lumi Songreed", "role": "Lantern Bard", "home": "", "caravan": true, "body": "Lumi",
+		"schedule": [[0, "spot:camp_stage", "idle"], [9, "spot:camp_snail", "talk"], [12, "plaza:3", "talk"], [16, "spot:camp_stage", "talk"]],
+		"likes": "sweet_elixir",
+		"lines": ["This snail is Biscuit. That one is Also Biscuit. It saves time.", "I only know half of the old mountain song. Each town knows one verse and swears it's the whole thing.", "'Sleep, long breath beneath the stone, we lit our lamps from you alone.' Pretty, isn't it? Bit sad.", "Come back after dark. The lanterns do the harmony.", "I tried to teach the snails rhythm. They taught me patience."],
 	},
 }
 
@@ -351,6 +375,11 @@ func route(from: String, to: String) -> Array[Vector3]:
 	return out
 
 
+func befriend(id: String) -> void:
+	friendship[id] = mini(friendship.get(id, 0) + 1, MAX_FRIENDSHIP)
+	friendship_changed.emit(id)
+
+
 ## Talking: a greeting, then the NPC's own lines in turn. Friendship grows once per day.
 func talk(id: String, outfit_name: String) -> String:
 	var npc: Dictionary = NPCS[id]
@@ -363,7 +392,8 @@ func talk(id: String, outfit_name: String) -> String:
 	var h := hour()
 	var hello := "Good morning" if h < 12.0 else ("Good afternoon" if h < 18.0 else "Good evening")
 	if n == 0:
-		return "%s! I'm %s, the %s. Welcome to town, little witch." % [hello, npc.name.get_slice(" ", 0), npc.role.to_lower()]
+		var welcome := "Welcome to our fire" if npc.get("caravan", false) else "Welcome to town"
+		return "%s! I'm %s, the %s. %s, little witch." % [hello, npc.name.get_slice(" ", 0), npc.role.to_lower(), welcome]
 	if npc.get("fashion", false) and n % 3 == 1:
 		return "Is that the %s look? The colours really suit you." % outfit_name
 	return npc.lines[(n - 1) % npc.lines.size()]

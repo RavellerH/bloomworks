@@ -1,4 +1,4 @@
-# Builds the mayor and shopkeepers (assets/characters/npcs/<name>.vrm) from CC0 VRoid samples:
+# Builds the mayor, the shopkeepers and the lantern caravan (assets/characters/npcs/<name>.vrm) from CC0 VRoid samples:
 # a base body, another sample's hair, recoloured cloth/hair/eyes, and new skinned clothing (robes,
 # coats, aprons, capes, glasses...) wrapped round the body's measured shape. Textures are cut to 1K.
 # Needs the "VRM format" extension and the CC0 samples from https://github.com/madjin/vrm-samples
@@ -652,6 +652,54 @@ def nettie(b):
 	pouch(b, "6b4a32", 1)
 
 
+def lute(b, wood="b9753c", dark="4a2f22"):
+	z = b.bone("J_Bip_C_UpperChest").z - 0.04
+	y = b.radius(math.pi, z, 0.05) + 0.055
+	tilt = (0, 0.6, 0)
+	b.solid("LuteBowl", wood, lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1), "J_Bip_C_UpperChest", (-0.05, y, z - 0.07), tilt, (0.105, 0.05, 0.14))
+	b.solid("LuteFace", "f0d9a8", lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1, depth=0.02), "J_Bip_C_UpperChest", (-0.05, y + 0.035, z - 0.07), (math.pi / 2, 0, 0), (0.08, 0.11, 1))
+	b.solid("LuteHole", dark, lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.026, depth=0.026), "J_Bip_C_UpperChest", (-0.045, y + 0.036, z - 0.05), (math.pi / 2, 0, 0))
+	b.tube("LuteNeck", dark, [(0.01, y + 0.01, z + 0.03), (0.17, y + 0.005, z + 0.27)], 0.014, "J_Bip_C_UpperChest")
+	b.solid("LuteHead", wood, lambda: bpy.ops.mesh.primitive_cube_add(size=1), "J_Bip_C_UpperChest", (0.185, y + 0.02, z + 0.295), (0.4, 0.6, 0), (0.05, 0.018, 0.07))
+	b.tube("LuteStrap", dark, [(math.sin(a) * (b.radius(a, z + 0.02 + 0.09 * math.sin(a), 0.02) + 0.012), -math.cos(a) * (b.radius(a, z + 0.02 + 0.09 * math.sin(a), 0.02) + 0.012), z + 0.02 + 0.09 * math.sin(a)) for a in np.linspace(-1.5, 1.5, 14)], 0.009, "J_Bip_C_UpperChest")
+
+
+def scrolls(b):
+	z = b.bone("J_Bip_C_UpperChest").z - 0.05
+	y = b.radius(math.pi, z, 0.06) + 0.05
+	for i, colour in enumerate(("f3e3bd", "e8cf9a", "f7ecd2")):
+		b.solid("Scroll", colour, lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.026, depth=0.4), "J_Bip_C_UpperChest", ((i - 1) * 0.05, y + 0.012 * (i % 2), z + 0.03 * i), (0, 0.25, 0))
+		b.solid("Ribbon", "c8503f", lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.0285, depth=0.03), "J_Bip_C_UpperChest", ((i - 1) * 0.05, y + 0.012 * (i % 2), z + 0.03 * i), (0, 0.25, 0))
+	belt(b, "6b4a32", GOLD, z, 0.035, 0.03)
+
+
+def zahra(b):
+	robe(b, "a8324a", GOLD, 0.0, 0.16, 0.08)
+	belt(b, GOLD, "ff9a3c", height=0.06)
+	cape(b, "1f6f78", GOLD, b.bone("J_Bip_L_LowerLeg").z)
+	chain(b, GOLD, "ff9a3c", 0.10)
+	kerchief(b, "1f6f78", GOLD)
+	pouch(b, "6b4a32", 1)
+	for s in (-1, 1):
+		e = b.eyes()
+		b.solid("Earring", GOLD, lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.014, minor_radius=0.0025), "J_Bip_C_Head", (s * 0.082, b.bone("J_Bip_C_Head").y - 0.005, e.z - 0.055), (0, math.pi / 2, 0))
+
+
+def kito(b):
+	robe(b, "b98a55", "f3e3bd", 0.5, 0.05, b.bone("J_Bip_C_Hips").z - 0.2, b.bone("J_Bip_C_UpperChest").z + 0.06)
+	scarf(b, "c8503f", "c8503f")
+	scrolls(b)
+	pouch(b, "6b4a32", 1, b.bone("J_Bip_C_Hips").z)
+	pouch(b, "6b4a32", -1, b.bone("J_Bip_C_Hips").z)
+
+
+def lumi(b):
+	robe(b, "4b3f9a", "ffe9a0", 0.0, 0.18, 0.34)
+	cape(b, "6f5fd0", "ffe9a0", b.bone("J_Bip_C_Hips").z + 0.02, 0.04)
+	belt(b, "ffe9a0", "ff9cc6", height=0.03)
+	lute(b)
+
+
 # base body, hair donor, hair colour, iris, cloth paints [(material fragment, colour, part)], garments
 PEOPLE = {
 	"Isolde": ("HairSample_Female", "Sendagaya_Shino", "e6e4ee", "7f8fb0", [("Tops", "3a5796", None), ("Shoes", "3a3350", None)], isolde),
@@ -661,6 +709,9 @@ PEOPLE = {
 	"Thessaly": ("Sendagaya_Shibu", "Sendagaya_Shino", "3f5a4a", "8a6fd0", [("Tops", "5c4280", "dark"), ("AccessoryNeck", "c9a24a", None), ("Bottoms", "4a3566", None), ("Shoes", "3a2f45", None)], thessaly),
 	"Orin": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "aebfe0", "6f8fff", [("Tops", "343f7a", "dark"), ("AccessoryNeck", "ffe08a", None), ("Bottoms", "2a2f52", None), ("Shoes", "2a2438", None)], orin),
 	"Nettie": ("HairSample_Female", "Darkness_Shibu", "8a4a2e", "c98a2e", [("Tops", "e8a24a", None), ("Shoes", "8a4a3c", None)], nettie),
+	"Zahra": ("HairSample_Female", "Victoria_Rubin", "4a2438", "d98a2e", [("Tops", "c0405a", None), ("Shoes", "6b3a2a", None)], zahra),
+	"Kito": ("HairSample_Male", "HairSample_Male", "2c2430", "7a5a34", [("Tops", "e6dcc0", None), ("Bottoms", "6a5a44", None), ("Shoes", "5a3d28", None)], kito),
+	"Lumi": ("HairSample_Female", "Vita", "ffb0c8", "7a6fe0", [("Tops", "efe6ff", None), ("Shoes", "4b3f9a", None)], lumi),
 }
 
 
@@ -673,6 +724,9 @@ LOOKS = {
 	"Thessaly": ((1, 1, 1), {"MTH_Fun": 0.25}),
 	"Orin": ((0.46, 0.28, 0.20), {"MTH_Fun": 0.4, "EYE_Sorrow": 0.2}),
 	"Nettie": ((0.80, 0.60, 0.46), {"MTH_Fun": 0.8, "EYE_Joy": 0.12}),
+	"Zahra": ((0.52, 0.33, 0.23), {"MTH_Fun": 0.6}),
+	"Kito": ((0.66, 0.46, 0.34), {"MTH_Fun": 0.9, "BRW_Fun": 0.4}),
+	"Lumi": ((1, 0.94, 0.92), {"MTH_Fun": 0.6, "EYE_Joy": 0.15}),
 }
 
 

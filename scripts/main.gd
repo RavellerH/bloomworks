@@ -9,6 +9,7 @@ const SPLASH := preload("res://scripts/ui/splash_intro.gd")
 const DAY_NIGHT := preload("res://scripts/world/day_night.gd")
 const MINIMAP_UI := preload("res://scripts/ui/minimap_ui.gd")
 const WORLD_MAP := preload("res://scripts/ui/world_map.gd")
+const CARAVAN_PANEL := preload("res://scripts/ui/caravan_panel.gd")
 const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
 const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
 const CHEST_PANEL := preload("res://scripts/ui/chest_panel.gd")
@@ -33,6 +34,9 @@ var player: CharacterBody3D
 var build: Node3D
 var hud: Label
 var _outfit_name := ""
+
+
+var _caravan_here := false
 
 
 func _ready() -> void:
@@ -155,6 +159,15 @@ func _ready() -> void:
 		else:
 			dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
 	build.board_requested.connect(quest_ui.open)
+	var caravan_panel := CARAVAN_PANEL.new()
+	caravan_panel.name = "CaravanPanel"
+	caravan_panel.player = player
+	add_child(caravan_panel)
+	build.caravan_requested.connect(caravan_panel.open)
+	Caravan.changed.connect(func():
+		if Caravan.here() != _caravan_here:
+			_caravan_here = Caravan.here()
+			build.say("The Lantern Caravan is camped by the south gate!" if _caravan_here else "The Lantern Caravan rolls on. Back on day %d" % Caravan.next_day()))
 	build.use_requested.connect(_use_decor)
 	Factory.storage_changed.connect(_on_storage_changed)
 	_update_story_flags()
@@ -380,6 +393,7 @@ func save_game(note := "Saved") -> void:
 		"town": Town.to_save(),
 		"story": StoryState.to_save(),
 		"quests": Quests.to_save(),
+		"caravan": Caravan.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
@@ -459,6 +473,7 @@ func load_game(slot := "") -> void:
 	Town.from_save(data.get("town", {}))
 	StoryState.from_save(data.get("story", {}))
 	Quests.from_save(data.get("quests", {}))
+	Caravan.from_save(data.get("caravan", {}))
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO

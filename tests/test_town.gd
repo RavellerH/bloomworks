@@ -23,7 +23,7 @@ func _init() -> void:
 			if kind in ["front", "inside"]:
 				_check(town.BUILDINGS.has(p.get_slice(":", 1)), "%s: unknown building in %s" % [id, p])
 			_check(entry[2] in ["idle", "talk", "sit", "kneel"], "%s: unknown activity %s" % [id, entry[2]])
-		_check(town.BUILDINGS.has(town.NPCS[id].home), "%s: home exists" % id)
+		_check(town.NPCS[id].get("caravan", false) or town.BUILDINGS.has(town.NPCS[id].home), "%s: home exists" % id)
 
 		_check(town.NPCS[id].lines.size() >= 3 and root.get_node("Factory").ITEMS.has(town.NPCS[id].likes), "%s: lines and a real favourite" % id)
 		_check(ResourceLoader.exists("res://assets/characters/npcs/%s.vrm" % town.NPCS[id].body), "%s: body exists" % id)
@@ -63,6 +63,41 @@ func _init() -> void:
 	town.minutes += 24.0 * 60.0
 	town.talk("odile", "Herbalist")
 	_check(town.friendship.odile == 2, "next day adds a point")
+
+	# The Lantern Caravan: days 2-3, 7-8...; barter pays and gives; an order stays open one more visit.
+	var caravan: Node = root.get_node("Caravan")
+	var factory: Node = root.get_node("Factory")
+	town.minutes = 1440.0 + 6.0 * 60.0
+	_check(not caravan.here() and caravan.next_day() == 2, "not here before 7:00 on day 2")
+	town.minutes = 1440.0 + 9.0 * 60.0
+	_check(caravan.here() and caravan.visit() == 0 and caravan.next_day() == 7, "camped on day 2")
+	var deal: Dictionary = caravan.trades(0)[0]
+	factory.totals = {}
+	_check(not caravan.trade(0), "no goods, no trade")
+	factory.totals = {deal.give: int(deal.n) * 5}
+	for i in 5:
+		caravan.trade(0)
+	_check(factory.totals[deal.get] == deal.m * 3 and factory.totals[deal.give] == deal.n * 2, "three deals per trade")
+	town.minutes = 2.0 * 1440.0 + 23.0 * 60.0
+	_check(not caravan.here(), "gone after 22:00 on day 3")
+	town.minutes = 6.0 * 1440.0 + 9.0 * 60.0
+	_check(caravan.open_orders() == [0, 1], "last visit's order is still open")
+	factory.totals = caravan.order(0).need.duplicate()
+	_check(caravan.deliver(0) and caravan.open_orders() == [1] and town.friendship.zahra == 1, "order delivered")
+	factory.totals = {"moon_potion": 6}
+	_check(caravan.buy_map() and caravan.maps == ["springs"], "bought a map")
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(caravan.to_save()))
+	caravan.from_save({})
+	_check(caravan.open_orders() == [0, 1] and caravan.maps.is_empty(), "caravan clears")
+	caravan.from_save(kept)
+	_check(caravan.open_orders() == [1] and caravan.deals_left(0, 0) == 0 and caravan.maps.size() == 1, "caravan survives a save")
+	for v in 12:
+		for t in caravan.trades(v):
+			_check(factory.ITEMS.has(t.give) and factory.ITEMS.has(t.get) and t.n > 0, "trades name real items")
+	for o in caravan.ORDERS:
+		for item in o.need.keys() + o.gives.keys():
+			_check(factory.ITEMS.has(item), "order item %s exists" % item)
+	town.minutes = 1440.0 + 9.0 * 60.0
 
 	# Save/load through JSON.
 	var json := JSON.stringify(town.to_save())

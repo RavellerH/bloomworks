@@ -14,6 +14,7 @@ Factory="*res://scripts/factory/factory_sim.gd"
 Structures="*res://scripts/build/structures.gd"
 Decor="*res://scripts/build/decor.gd"
 Town="*res://scripts/town/town.gd"
+Caravan="*res://scripts/town/caravan.gd"
 StoryState="*res://scripts/story/story_state.gd"
 Quests="*res://scripts/story/quests.gd"
 
