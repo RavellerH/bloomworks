@@ -306,6 +306,18 @@ func _ready() -> void:
 	caravan_panel.player = player
 	add_child(caravan_panel)
 	build.caravan_requested.connect(caravan_panel.open)
+	var shop_panel := ShopPanel.new()
+	shop_panel.name = "ShopPanel"
+	shop_panel.player = player
+	add_child(shop_panel)
+	talks.shop = shop_panel
+	build.shop_requested.connect(shop_panel.open)
+	Shops.served.connect(func(kind: String):
+		shop_panel.close()
+		if kind == "bed":
+			_sleep()
+		else:
+			build.say("Warm all the way down. Your feet feel light"))
 	Caravan.changed.connect(func():
 		if Caravan.here() != _caravan_here:
 			_caravan_here = Caravan.here()
@@ -524,6 +536,11 @@ func _use_decor(id: int) -> void:
 	player.rest(def.use, it.pos, it.yaw + PI, it.pos + turn * def.seat)
 	if def.use != "sleep":
 		return
+	_sleep()
+
+
+## The night goes by behind a veil: six the next morning, and a save.
+func _sleep() -> void:
 	player.controls_locked = true
 	var layer := CanvasLayer.new()
 	layer.layer = 50
@@ -566,6 +583,7 @@ func save_game(note := "Saved") -> bool:
 		"festival": Festival.to_save(),
 		"letters": Letters.to_save(),
 		"secrets": Secrets.to_save(),
+		"shops": Shops.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look},
 		"hotbar": build.hotbar,
 	}
@@ -644,6 +662,7 @@ func load_game(slot := "") -> void:
 	Festival.from_save(data.get("festival", {}))
 	Letters.from_save(data.get("letters", {}))
 	Secrets.from_save(data.get("secrets", {}))
+	Shops.from_save(data.get("shops", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	player.hold(null)
 	player.stand_up()

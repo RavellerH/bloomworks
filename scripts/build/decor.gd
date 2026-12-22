@@ -56,9 +56,32 @@ const ITEMS := {
 	"sack": {"name": "Flour Sack", "mount": "floor", "size": Vector3(0.44, 0.52, 0.38)},
 	"fence": {"name": "Picket Fence", "mount": "floor", "size": Vector3(2.0, 1.05, 0.12)},
 	"market_cart": {"name": "Market Cart", "mount": "floor", "size": Vector3(2.8, 2.1, 1.1)},
+	# patterns and seeds from the town's shops (Shops.LIST); grows: hours from seed to flower
+	"tea_set": {"name": "Tea for Two", "mount": "floor", "size": Vector3(0.44, 0.24, 0.32), "small": true},
+	"parasol": {"name": "Cafe Parasol", "mount": "floor", "size": Vector3(2.2, 2.4, 2.2)},
+	"cake_stand": {"name": "Cake Stand", "mount": "floor", "size": Vector3(0.36, 0.5, 0.36), "small": true},
+	"bread_oven": {"name": "Bread Oven", "mount": "floor", "size": Vector3(1.4, 1.7, 1.1), "light": [Vector3(0, 0.75, 0.6), Color("ff9a4d"), 4.0, 1.1], "flicker": true},
+	"dress_form": {"name": "Dress Form", "mount": "floor", "size": Vector3(0.5, 1.55, 0.5)},
+	"folding_screen": {"name": "Folding Screen", "mount": "floor", "size": Vector3(1.8, 1.75, 0.4)},
+	"hat_stand": {"name": "Hat Stand", "mount": "floor", "size": Vector3(0.7, 1.85, 0.7)},
+	"bed_moonpetal": {"name": "Moonpetal Bed", "mount": "floor", "size": Vector3(1.5, 0.5, 0.8), "grows": 20.0},
+	"bed_sunflower": {"name": "Sunflower Bed", "mount": "floor", "size": Vector3(1.5, 1.5, 0.8), "grows": 24.0},
+	"bed_lavender": {"name": "Lavender Bed", "mount": "floor", "size": Vector3(1.5, 0.7, 0.8), "grows": 20.0},
+	"bed_toadstool": {"name": "Toadstool Bed", "mount": "floor", "size": Vector3(1.5, 0.6, 0.8), "grows": 16.0},
+	"wood_stove": {"name": "Wood Stove", "mount": "floor", "size": Vector3(0.8, 1.9, 0.7), "light": [Vector3(0, 0.6, 0.45), Color("ff9a4d"), 5.0, 1.3], "flicker": true},
+	"bunting": {"name": "Bunting", "mount": "wall", "size": Vector3(2.0, 0.45, 0.06)},
+	"grandfather_clock": {"name": "Grandfather Clock", "mount": "floor", "size": Vector3(0.6, 2.1, 0.42)},
+	"gramophone": {"name": "Gramophone", "mount": "floor", "size": Vector3(0.42, 0.62, 0.5), "small": true},
+	"snow_globe": {"name": "Snow Globe", "mount": "floor", "size": Vector3(0.22, 0.28, 0.22), "small": true},
+	"writing_desk": {"name": "Writing Desk", "mount": "floor", "size": Vector3(1.3, 0.8, 0.7), "top": true},
+	"globe": {"name": "Island Globe", "mount": "floor", "size": Vector3(0.62, 1.15, 0.62)},
+	"orrery": {"name": "Brass Orrery", "mount": "floor", "size": Vector3(1.2, 1.4, 1.2), "light": [Vector3(0, 1.05, 0), Color("ffe2a0"), 3.5, 0.7]},
+	"bubble_lamp": {"name": "Bubble Lamp", "mount": "floor", "size": Vector3(0.2, 0.5, 0.2), "small": true, "light": [Vector3(0, 0.28, 0), Color("8fe8ff"), 2.8, 0.6]},
+	"guild_banner": {"name": "Guild Banner", "mount": "wall", "size": Vector3(0.8, 1.5, 0.08)},
+	"guild_lamp": {"name": "Guild Lamp", "mount": "floor", "size": Vector3(0.5, 1.9, 0.5), "light": [Vector3(0, 1.6, 0), Color("c9b6ff"), 6.0, 1.2]},
 }
 
-var items := {}  # id -> {type, pos: Vector3, yaw: float (radians), paint: String, parent: int}
+var items := {}  # id -> {type, pos: Vector3, yaw: float (radians), paint: String, parent: int, born: Town.minutes}
 var _next_id := 1
 
 
@@ -67,7 +90,7 @@ func place(type: String, pos: Vector3, yaw: float, parent := -1, paint := "") ->
 		return -1
 	var id := _next_id
 	_next_id += 1
-	items[id] = {"type": type, "pos": pos, "yaw": yaw, "paint": paint, "parent": parent}
+	items[id] = {"type": type, "pos": pos, "yaw": yaw, "paint": paint, "parent": parent, "born": Town.minutes}
 	item_added.emit(id)
 	return id
 
@@ -90,6 +113,11 @@ func restore(id: int, item: Dictionary) -> void:
 	item_added.emit(id)
 
 
+## How far something planted has come up, from a sprout (0) to in flower (1).
+func grown(id: int) -> float:
+	return clampf((Town.minutes - items[id].born) / (ITEMS[items[id].type].grows * 60.0), 0.0, 1.0)
+
+
 func children_of(id: int) -> Array[int]:
 	var out: Array[int] = []
 	for other in items:
@@ -110,7 +138,7 @@ func to_save() -> Dictionary:
 	var out := {}
 	for id in items:
 		var it: Dictionary = items[id]
-		out[str(id)] = {"type": it.type, "pos": [it.pos.x, it.pos.y, it.pos.z], "yaw": it.yaw, "paint": it.paint, "parent": it.parent}
+		out[str(id)] = {"type": it.type, "pos": [it.pos.x, it.pos.y, it.pos.z], "yaw": it.yaw, "paint": it.paint, "parent": it.parent, "born": it.born}
 	return {"items": out, "next": _next_id}
 
 
@@ -122,6 +150,6 @@ func from_save(data: Dictionary) -> void:
 	for key in saved:
 		var it: Dictionary = saved[key]
 		var id := int(key)
-		items[id] = {"type": it.type, "pos": Vector3(it.pos[0], it.pos[1], it.pos[2]), "yaw": float(it.yaw), "paint": str(it.paint), "parent": int(it.parent)}
+		items[id] = {"type": it.type, "pos": Vector3(it.pos[0], it.pos[1], it.pos[2]), "yaw": float(it.yaw), "paint": str(it.paint), "parent": int(it.parent), "born": float(it.get("born", 0.0))}
 		_next_id = maxi(_next_id, id + 1)
 		item_added.emit(id)

@@ -18,6 +18,7 @@ const CLAY := Color("c46a4f")
 const LIGHT_BUDGET := 16
 
 var _nodes := {}
+var _growing := {}   # planted things not yet in flower
 var _light_timer := 0.0
 
 
@@ -214,6 +215,8 @@ func _process(delta: float) -> void:
 	if _light_timer > 0.0 or cam == null:
 		return
 	_light_timer = 0.3
+	for id: int in _growing.keys():
+		_grow(id)
 	var eye := cam.global_position
 	var hour: float = Town.hour()
 	if (hour > 7.0 and hour < 17.5) or (Festival.is_open() and Festival.kind() == "stars"):   # that night the street lamps are out
@@ -233,12 +236,25 @@ func _on_added(id: int) -> void:
 	add_child(node)
 	_nodes[id] = node
 	_on_changed(id)
+	if Decor.ITEMS[it.type].has("grows"):
+		_grow(id)
+
+
+func _grow(id: int) -> void:
+	var up := Decor.grown(id)
+	for plant: Node3D in _nodes[id].find_children("Grow*", "Node3D", true, false):
+		plant.scale = Vector3.ONE * lerpf(0.12, 1.0, up)
+	if up < 1.0:
+		_growing[id] = true
+	else:
+		_growing.erase(id)
 
 
 func _on_removed(id: int) -> void:
 	if _nodes.has(id):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
+		_growing.erase(id)
 
 
 func _on_changed(id: int) -> void:

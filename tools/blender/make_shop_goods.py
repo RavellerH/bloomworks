@@ -1,0 +1,637 @@
+# Builds what the town's shops sell patterns for: assets/furniture/*.glb and four hats.
+# Run: blender -b --python tools/blender/make_shop_goods.py [-- name ...]
+# Same conventions as make_furniture.py and make_npc_hats.py. Parts named "Grow*" are scaled by the
+# game as a planted bed comes up, each from its own foot.
+import math
+import random
+import sys
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_machines import box, cyl, lathe, part, reset, sphere, torus  # noqa: E402
+from make_furniture import export, material, palette, slab, turned_leg  # noqa: E402
+
+HATS = Path(__file__).resolve().parents[2] / "assets" / "characters" / "hats"
+TAU = 2 * math.pi
+
+
+def rod(name, a, b, r, mat, r2=None, seg=10):
+	a, b = Vector(a), Vector(b)
+	ob = part(name, cyl(r, r if r2 is None else r2, (b - a).length, seg), mat, loc=a)
+	ob.rotation_mode = "QUATERNION"
+	ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((b - a).normalized())
+	return ob
+
+
+def curve(name, points, r, mat, seg=8):
+	for a, b in zip(points, points[1:]):
+		rod(name, a, b, r, mat, seg=seg)
+		part(name, sphere(r, seg), mat, loc=b)
+
+
+def join(name, obs):
+	"""Makes one object of several, standing on the origin."""
+	bpy.ops.object.select_all(action="DESELECT")
+	for ob in obs:
+		ob.select_set(True)
+	bpy.context.view_layer.objects.active = obs[0]
+	bpy.ops.object.convert(target="MESH")
+	bpy.ops.object.join()
+	ob = bpy.context.view_layer.objects.active
+	bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+	ob.name = name
+	return ob
+
+
+def bead(r):
+	"""A rounded speck, for things there are hundreds of."""
+	return lathe([(0, -r), (r * 0.8, -r * 0.45), (r * 0.85, r * 0.4), (0, r)], 6)
+
+
+# ---- furnishings ----
+
+def tea_set():
+	c = palette()
+	china = material("China", "b9dcd6", roughness=0.35)
+	tea = material("Tea", "c98a5a", roughness=0.3)
+	part("Tray", lathe([(0, 0), (0.2, 0), (0.22, 0.025), (0.21, 0.025), (0.19, 0.012), (0, 0.012)], 28), c["wood"], scale=(1, 0.72, 1))
+	part("Pot", lathe([(0, 0), (0.05, 0), (0.085, 0.045), (0.08, 0.09), (0.045, 0.12), (0, 0.12)], 24), china, loc=(-0.05, 0.03, 0.012))
+	part("Lid", lathe([(0, 0), (0.05, 0), (0.035, 0.02), (0, 0.026)], 20), c["cream"], loc=(-0.05, 0.03, 0.128))
+	part("Knob", sphere(0.012, 10), c["gold"], loc=(-0.05, 0.03, 0.162))
+	rod("Spout", (-0.12, 0.03, 0.06), (-0.175, 0.03, 0.125), 0.02, china, 0.011)
+	part("Handle", torus(0.034, 0.008, 18, 8), china, loc=(0.045, 0.03, 0.072), rot=(90, 0, 0))
+	for x, y in ((0.115, 0.05), (0.06, -0.085)):
+		part("Saucer", cyl(0.042, 0.052, 0.008, 20), c["cream"], loc=(x, y, 0.012))
+		part("Cup", lathe([(0, 0), (0.022, 0), (0.038, 0.045), (0.034, 0.045), (0.02, 0.008), (0, 0.008)], 20), china, loc=(x, y, 0.02))
+		part("Tea", cyl(0.031, 0.031, 0.002, 16), tea, loc=(x, y, 0.056))
+		part("CupHandle", torus(0.014, 0.004, 14, 6), china, loc=(x + 0.045, y, 0.042), rot=(90, 0, 0))
+
+
+def parasol():
+	c = palette()
+	teal = material("Teal", "5fb0a5")
+	part("Foot", lathe([(0, 0), (0.26, 0), (0.24, 0.05), (0.08, 0.09), (0, 0.09)], 28), c["dark"])
+	part("Pole", cyl(0.028, 0.024, 2.2, 12), c["wood"], loc=(0, 0, 0.05))
+	n = 12
+	for k in range(n):
+		bm = bmesh.new()
+		a, b = TAU * k / n, TAU * (k + 1) / n
+		m = (a + b) / 2
+		top = bm.verts.new((0, 0, 2.34))
+		rim = [bm.verts.new((r * math.cos(t), r * math.sin(t), z)) for t, r, z in ((a, 1.08, 1.92), (m, 1.03, 1.9), (b, 1.08, 1.92))]
+		mid = [bm.verts.new((0.6 * math.cos(t), 0.6 * math.sin(t), z)) for t, z in ((a, 2.16), (m, 2.14), (b, 2.16))]
+		hem = [bm.verts.new((v.co.x * 1.01, v.co.y * 1.01, z)) for v, z in zip(rim, (1.84, 1.76, 1.84))]
+		bm.faces.new((top, mid[0], mid[1]))
+		bm.faces.new((top, mid[1], mid[2]))
+		for p, q in ((0, 1), (1, 2)):
+			bm.faces.new((mid[p], rim[p], rim[q], mid[q]))
+			bm.faces.new((rim[p], hem[p], hem[q], rim[q]))
+		part("Cloth", bm, teal if k % 2 == 0 else c["cream"], thickness=0.012, smooth=False)
+		rod("Rib", (0.03 * math.cos(a), 0.03 * math.sin(a), 1.85), (0.62 * math.cos(a), 0.62 * math.sin(a), 2.12), 0.008, c["wood"], seg=6)
+	part("Finial", sphere(0.045, 14), c["gold"], loc=(0, 0, 2.36))
+
+
+def cake_stand():
+	c = palette()
+	icing = material("Icing", "ffd1e0")
+	jam = material("Jam", "b8344e", roughness=0.3)
+	part("Foot", lathe([(0, 0), (0.09, 0), (0.075, 0.015), (0.02, 0.03), (0.015, 0.09), (0, 0.09)], 24), c["cream"])
+	part("Plate", lathe([(0, 0), (0.17, 0.0), (0.18, 0.02), (0.165, 0.014), (0, 0.012)], 32), c["cream"], loc=(0, 0, 0.09))
+	part("Upper", lathe([(0, 0), (0.115, 0.0), (0.125, 0.016), (0.112, 0.012), (0, 0.01)], 28), c["cream"], loc=(0, 0, 0.3))
+	rod("Stem", (0, 0, 0.1), (0, 0, 0.44), 0.01, c["gold"])
+	part("Loop", torus(0.03, 0.006, 18, 8), c["gold"], loc=(0, 0, 0.46), rot=(90, 0, 0))
+	for k in range(6):
+		a = TAU * k / 6
+		x, y = 0.115 * math.cos(a), 0.115 * math.sin(a)
+		part("Case", cyl(0.028, 0.036, 0.035, 14), c["bread"], loc=(x, y, 0.103))
+		part("Swirl", lathe([(0, 0), (0.038, 0), (0.038, 0.012), (0.022, 0.03), (0, 0.045)], 14), icing if k % 2 else c["cream"], loc=(x, y, 0.138))
+		part("Berry", sphere(0.011, 10), jam, loc=(x, y, 0.184))
+	for k in range(5):
+		a = TAU * k / 5 + 0.3
+		x, y = 0.072 * math.cos(a), 0.072 * math.sin(a)
+		part("Tart", cyl(0.026, 0.032, 0.02, 14), c["bread"], loc=(x, y, 0.311))
+		part("Filling", cyl(0.025, 0.022, 0.006, 14), jam if k % 2 else c["gold"], loc=(x, y, 0.33))
+
+
+def bread_oven():
+	c = palette()
+	c["flame"] = material("Embers", "ff8a2e", emit=1.4)
+	brick, brick2 = material("Brick", "c47a62"), material("BrickPale", "d8977c")
+	black = material("Soot", "2c2226")
+	slab("Hearth", (1.4, 1.1, 0.5), material("Stone", "b9b0b8"), (0, 0, 0.25), width=0.04, segments=2)
+	slab("Slab", (1.44, 1.14, 0.08), c["cream"], (0, 0, 0.54), width=0.025, segments=2)
+	part("Dome", lathe([(0.62, 0), (0.62, 0.18), (0.56, 0.42), (0.4, 0.6), (0.2, 0.68), (0, 0.7)], 32), c["cream"], loc=(0, 0.04, 0.58), scale=(1.05, 0.8, 1))
+	slab("Face", (0.86, 0.16, 0.6), brick, (0, -0.44, 0.86), width=0.02)
+	slab("Mouth", (0.5, 0.06, 0.26), black, (0, -0.505, 0.76))
+	part("Arch", cyl(0.25, 0.25, 0.06, 28), black, loc=(0, -0.475, 0.88), rot=(90, 0, 0))
+	for k in range(9):
+		a = math.pi * k / 8
+		slab("Stone", (0.09, 0.1, 0.13), brick2 if k % 2 else brick, (math.cos(a) * 0.32, -0.5, 0.88 + math.sin(a) * 0.32), rot=(0, 90 - math.degrees(a), 0), width=0.012)
+	part("Flame", sphere(0.1, 12), c["flame"], loc=(-0.06, -0.53, 0.73), scale=(1, 0.35, 1.2))
+	part("Flame", sphere(0.075, 12), c["flame"], loc=(0.08, -0.53, 0.71), scale=(1, 0.35, 1.3))
+	slab("Chimney", (0.3, 0.3, 0.5), brick, (0, 0.18, 1.4), width=0.02)
+	slab("Cap", (0.38, 0.38, 0.07), c["cream"], (0, 0.18, 1.66), width=0.015)
+	for x in (-0.45, 0.0, 0.45):
+		part("Log", cyl(0.075, 0.075, 0.12, 14), c["dark"], loc=(x, -0.5, 0.16), rot=(90, 0, 0))
+		part("LogEnd", cyl(0.06, 0.06, 0.01, 14), c["wood"], loc=(x, -0.615, 0.16), rot=(90, 0, 0))
+	for x in (-0.56, 0.58):
+		part("Loaf", sphere(0.09, 14), c["bread"], loc=(x, -0.42, 0.63), scale=(1.1, 0.8, 0.7))
+
+
+def dress_form():
+	c = palette()
+	for k in range(3):
+		a = TAU * k / 3 + math.pi / 2
+		rod("Leg", (0, 0, 0.26), (0.22 * math.cos(a), 0.22 * math.sin(a), 0.03), 0.018, c["dark"])
+		part("Toe", sphere(0.025, 10), c["gold"], loc=(0.22 * math.cos(a), 0.22 * math.sin(a), 0.025))
+	part("Pole", cyl(0.02, 0.02, 0.62, 12), c["dark"], loc=(0, 0, 0.22))
+	part("Body", lathe([(0, 0), (0.15, 0.0), (0.165, 0.1), (0.115, 0.27), (0.15, 0.42), (0.155, 0.5), (0.09, 0.58), (0.045, 0.62), (0.042, 0.68), (0, 0.68)], 28), c["cream"], loc=(0, 0, 0.8), scale=(1, 0.75, 1))
+	part("Cap", lathe([(0, 0), (0.05, 0), (0.05, 0.015), (0.02, 0.05), (0, 0.055)], 20), c["dark"], loc=(0, 0, 1.475), scale=(1, 0.8, 1))
+	part("Skirt", lathe([(0.12, 0.27), (0.175, 0.12), (0.24, -0.16), (0.235, -0.17), (0.165, 0.11), (0.11, 0.26)], 28), c["pink"], loc=(0, 0, 0.81), scale=(1, 0.8, 1))
+	part("Hem", torus(0.238, 0.012, 32, 6), c["gold"], loc=(0, 0, 0.645), scale=(1, 0.8, 1))
+	part("Sash", torus(0.118, 0.018, 28, 8), c["lilac"], loc=(0, 0, 1.075), scale=(1, 0.78, 1.2))
+	for s in (-1, 1):
+		part("Bow", sphere(0.045, 12), c["lilac"], loc=(s * 0.045, -0.105, 1.08), scale=(1.1, 0.45, 0.75))
+		slab("TapeEnd", (0.018, 0.006, 0.2), c["gold"], (s * 0.06, -0.122, 1.29), width=0.002)
+	part("Knot", sphere(0.02, 10), c["gold"], loc=(0, -0.125, 1.08))
+	part("Tape", torus(0.092, 0.01, 26, 6), c["gold"], loc=(0, 0, 1.385), scale=(1, 0.8, 0.8))
+
+
+def folding_screen():
+	c = palette()
+	tints = [c["pink"], c["cream"], c["lilac"], c["cream"]]
+	random.seed(4)
+	for k in range(4):
+		turn = 24 if k % 2 == 0 else -24
+		x = (k - 1.5) * 0.41
+
+		def at(dx, dy, z):
+			a = math.radians(turn)
+			return (x + dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a), z)
+		slab("Panel", (0.41, 0.02, 1.5), tints[k], at(0, 0, 0.88), rot=(0, 0, turn), width=0.004)
+		for s in (-1, 1):
+			slab("Stile", (0.035, 0.04, 1.62), c["dark"], at(s * 0.215, 0, 0.83), rot=(0, 0, turn), width=0.008)
+			part("Knob", sphere(0.026, 10), c["gold"], loc=at(s * 0.215, 0, 1.67))
+		for z in (0.1, 0.62, 1.62):
+			slab("Rail", (0.42, 0.034, 0.045), c["dark"], at(0, 0, z), rot=(0, 0, turn), width=0.008)
+		for side in (-1, 1):
+			slab("Branch", (0.012, 0.008, 0.76), c["leaf"], at(0.02, side * 0.011, 1.08), rot=(0, 6, turn), width=0.002)
+			for m in range(5):
+				dx, z = random.uniform(-0.12, 0.12), 0.76 + m * 0.16
+				for p in range(5):
+					a = TAU * p / 5
+					part("Petal", bead(0.026), c["pink"] if tints[k] != c["pink"] else c["white"], loc=at(dx + 0.028 * math.cos(a), side * 0.015, z + 0.028 * math.sin(a)), scale=(1, 0.3, 1), rot=(0, 0, turn))
+				part("Eye", sphere(0.013, 8), c["gold"], loc=at(dx, side * 0.021, z), scale=(1, 0.5, 1))
+
+
+def hat_stand():
+	c = palette()
+	part("Foot", lathe([(0, 0), (0.24, 0), (0.22, 0.03), (0.05, 0.07), (0, 0.07)], 28), c["dark"])
+	part("Pole", lathe([(0, 0), (0.028, 0), (0.022, 0.5), (0.034, 0.55), (0.022, 0.6), (0.022, 1.6), (0, 1.6)], 14), c["wood"], loc=(0, 0, 0.05))
+	part("Top", sphere(0.045, 14), c["gold"], loc=(0, 0, 1.68))
+
+	def tip(k, up=0.0):
+		a = TAU * k / 4 + 0.4
+		return (0.24 * math.cos(a), 0.24 * math.sin(a), (1.58 if k % 2 == 0 else 1.26) + up)
+	for k in range(4):
+		rod("Arm", (0, 0, tip(k)[2] - 0.08), tip(k), 0.014, c["wood"])
+		part("Peg", sphere(0.026, 10), c["gold"], loc=tip(k))
+	for k, main, trim, tall in ((0, c["lilac"], c["gold"], 0.24), (1, c["bread"], c["pink"], 0.09), (2, c["navy"], c["gold"], 0.2)):
+		at = tip(k, 0.02)
+		part("Brim", lathe([(0.0, 0.0), (0.17, -0.012), (0.175, 0.0), (0.09, 0.012), (0, 0.012)], 26), main, loc=at)
+		part("Crown", lathe([(0.088, 0), (0.07, tall * 0.55), (0.03, tall), (0, tall)], 22), main, loc=at)
+		part("Band", lathe([(0.093, 0.004), (0.088, 0.035), (0.084, 0.035), (0.089, 0.004)], 22), trim, loc=at)
+	part("Scarf", lathe([(0, 0.02), (0.035, 0.0), (0.05, -0.1), (0.035, -0.45), (0.05, -0.5), (0, -0.5)], 12), c["pink"], loc=tip(3), scale=(1, 0.6, 1))
+
+
+# ---- beds of flowers ----
+
+def bed_of(plant, spots, wood="b98552"):
+	c = palette()
+	plank = material("BedWood", wood)
+	for sy in (-1, 1):
+		slab("Side", (1.5, 0.05, 0.2), plank, (0, sy * 0.375, 0.1), width=0.012)
+	for sx in (-1, 1):
+		slab("End", (0.05, 0.75, 0.2), plank, (sx * 0.725, 0, 0.1), width=0.012)
+		for sy in (-1, 1):
+			slab("Post", (0.08, 0.08, 0.26), c["dark"], (sx * 0.715, sy * 0.365, 0.13), width=0.012)
+	slab("Soil", (1.42, 0.72, 0.14), c["soil"], (0, 0, 0.09), width=0.03, segments=2)
+	random.seed(11)
+	for k in range(9):
+		part("Clod", sphere(random.uniform(0.02, 0.035), 7), c["soil"], loc=(random.uniform(-0.62, 0.62), random.uniform(-0.28, 0.28), 0.16), smooth=False)
+	for k, (x, y) in enumerate(spots):
+		before = set(bpy.data.objects)
+		plant(c, k)
+		ob = join(f"Grow{k}", [o for o in bpy.data.objects if o not in before])
+		ob.location = (x, y, 0.155)
+		ob.rotation_euler.z = random.uniform(-0.3, 0.3) if plant is sunflower else random.uniform(0, TAU)
+
+
+def leaves(n, length, z, tilt, mat):
+	for k in range(n):
+		a = TAU * k / n + z * 3
+		part("Leaf", sphere(length / 2, 10), mat, loc=(length * 0.42 * math.cos(a), length * 0.42 * math.sin(a), z + length * 0.25), rot=(0, -tilt, math.degrees(a)), scale=(1, 0.36, 0.1))
+
+
+def moonpetal(c, k):
+	petal, core = material("Moonpetal", "c9b6ff"), material("MoonCore", "fff2c1", emit=1.2)
+	h = 0.22 + 0.05 * (k % 3)
+	rod("Stem", (0, 0, 0), (0, 0, h), 0.009, c["leaf"], seg=7)
+	leaves(3, 0.15, 0.0, 35, c["leaf"])
+	for p in range(6):
+		a = TAU * p / 6
+		part("Petal", sphere(0.05, 10), petal, loc=(0.046 * math.cos(a), 0.046 * math.sin(a), h + 0.012), rot=(0, -28, math.degrees(a)), scale=(1.1, 0.6, 0.22))
+	part("Core", sphere(0.022, 10), core, loc=(0, 0, h + 0.016))
+
+
+def sunflower(c, k):
+	yellow, brown = material("SunPetal", "ffc83d"), material("SunCore", "6b4426")
+	h = [1.12, 0.92, 1.02, 0.84][k % 4]
+	rod("Stem", (0, 0, 0), (0, 0, h), 0.017, c["leaf"], 0.012, seg=8)
+	for z in (0.16, 0.42, 0.62):
+		leaves(2, 0.24, z, 20, c["leaf2"] if z > 0.3 else c["leaf"])
+	y, up = -0.03, h + 0.01
+	for ring, count, r, size in ((0, 13, 0.115, 0.062), (1, 11, 0.092, 0.05)):
+		for p in range(count):
+			a = TAU * p / count + ring * 0.2
+			part("Petal", bead(size * 1.1), yellow, loc=(r * math.cos(a), y - 0.012 * ring, up + r * math.sin(a)), rot=(0, -math.degrees(a), 0), scale=(1.0, 0.18, 0.42))
+	part("Core", sphere(0.075, 14), brown, loc=(0, y - 0.012, up), scale=(1, 0.38, 1))
+	part("Eye", sphere(0.036, 12), material("SunEye", "8f6233"), loc=(0, y - 0.036, up), scale=(1, 0.3, 1))
+
+
+def lavender(c, k):
+	bloom, pale = material("Lavender", "9a7fe0"), material("LavenderPale", "bda6f2")
+	grey = material("LavenderLeaf", "8fae8a")
+	for s in range(7):
+		a = TAU * s / 7
+		lean = 0.0 if s == 0 else 0.1
+		tip = Vector((lean * math.cos(a), lean * math.sin(a), 0.36 + 0.05 * ((s + k) % 3)))
+		rod("Stem", (0, 0, 0), tip, 0.006, grey, seg=6)
+		for b in range(5):
+			part("Bud", bead(0.025 - b * 0.0022), pale if b % 2 else bloom, loc=tip * (0.72 + b * 0.075), smooth=False)
+	leaves(6, 0.17, 0.0, 50, grey)
+
+
+def toadstool(c, k):
+	red = material("Toadstool%d" % (k % 3), ["d8475a", "e8875a", "b37fd6"][k % 3])
+	glow = material("Spot", "fff6dc", emit=0.5)
+	h, r = [0.24, 0.15, 0.2, 0.12, 0.27][k % 5], [0.13, 0.09, 0.11, 0.08, 0.14][k % 5]
+	part("Stalk", lathe([(0, 0), (r * 0.36, 0), (r * 0.24, h * 0.5), (r * 0.28, h), (0, h)], 14), c["cream"])
+	part("Cap", lathe([(0, 0.0), (r, -0.012), (r * 0.98, r * 0.18), (r * 0.7, r * 0.55), (r * 0.3, r * 0.75), (0, r * 0.78)], 22), red, loc=(0, 0, h))
+	for s in range(6):
+		a, up, d = TAU * s / 6 + k, 0.3 if s % 2 else 0.63, r * (0.89 if s % 2 else 0.52)
+		part("Dot", sphere(r * 0.13, 8), glow, loc=(d * math.cos(a), d * math.sin(a), h + r * up), scale=(1, 1, 0.7))
+	for s in range(3):
+		a = TAU * s / 3 + k
+		part("Moss", sphere(0.045, 8), c["leaf2"], loc=(0.07 * math.cos(a), 0.07 * math.sin(a), 0.0), scale=(1, 1, 0.45), smooth=False)
+
+
+def grid(nx, ny, w, d):
+	return [((i / (nx - 1) - 0.5) * w + (0.04 if j % 2 else -0.04), (j / (ny - 1) - 0.5) * d) for j in range(ny) for i in range(nx)]
+
+
+def bed_moonpetal():
+	bed_of(moonpetal, grid(5, 3, 1.2, 0.5))
+
+
+def bed_sunflower():
+	bed_of(sunflower, grid(4, 2, 1.1, 0.34), "a9744f")
+
+
+def bed_lavender():
+	bed_of(lavender, grid(5, 2, 1.12, 0.36), "c9b9a5")
+
+
+def bed_toadstool():
+	bed_of(toadstool, grid(5, 2, 1.1, 0.36), "8a6a52")
+
+
+# ---- the rest of the shops ----
+
+def wood_stove():
+	c = palette()
+	c["flame"] = material("Embers", "ff8a2e", emit=1.4)
+	iron, iron2 = material("Iron", "4a4452", roughness=0.5), material("IronLight", "625a6c", roughness=0.5)
+	copper = material("Copper", "d08a52", roughness=0.35)
+	slab("Tile", (0.8, 0.7, 0.05), material("Brick", "c47a62"), (0, 0, 0.025), width=0.01)
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			part("Foot", lathe([(0, 0), (0.035, 0), (0.025, 0.1), (0.045, 0.16), (0, 0.16)], 12), c["gold"], loc=(sx * 0.24, sy * 0.18, 0.05))
+	slab("Body", (0.62, 0.5, 0.62), iron, (0, 0.02, 0.51), width=0.05, segments=3)
+	slab("Top", (0.72, 0.6, 0.05), iron2, (0, 0.02, 0.84), width=0.02, segments=2)
+	slab("Door", (0.42, 0.04, 0.38), iron2, (0, -0.24, 0.55), width=0.02, segments=2)
+	slab("Fire", (0.3, 0.02, 0.24), c["flame"], (0, -0.258, 0.56), width=0.01)
+	for x in (-0.09, 0, 0.09):
+		slab("Bar", (0.018, 0.02, 0.26), iron, (x, -0.27, 0.56), width=0.004)
+	slab("Bar", (0.32, 0.02, 0.018), iron, (0, -0.27, 0.56), width=0.004)
+	part("Latch", sphere(0.022, 10), c["gold"], loc=(0.185, -0.275, 0.55))
+	part("Pipe", cyl(0.085, 0.085, 0.95, 20), iron, loc=(0, 0.12, 0.86))
+	for z in (0.9, 1.32, 1.78):
+		part("Collar", torus(0.088, 0.014, 22, 8), c["gold"], loc=(0, 0.12, z))
+	part("Kettle", lathe([(0, 0), (0.09, 0), (0.105, 0.05), (0.07, 0.11), (0, 0.13)], 22), copper, loc=(-0.17, -0.06, 0.865))
+	part("KettleKnob", sphere(0.014, 8), c["gold"], loc=(-0.17, -0.06, 1.0))
+	rod("KettleSpout", (-0.25, -0.06, 0.91), (-0.31, -0.06, 0.985), 0.017, copper, 0.01)
+	part("KettleHandle", torus(0.065, 0.007, 20, 6), c["dark"], loc=(-0.17, -0.06, 0.985), rot=(90, 0, 0))
+
+
+def bunting():
+	c = palette()
+	tints = [c["pink"], c["cream"], material("Teal", "5fb0a5"), c["gold"], c["lilac"]]
+
+	def z(t):
+		return 0.18 - 0.2 * (1 - (2 * t - 1) ** 2)
+	curve("Cord", [(-1 + k / 10, -0.03, z(k / 20)) for k in range(21)], 0.008, c["dark"], 6)
+	for k in range(9):
+		t0, t1 = (k + 0.12) / 9, (k + 0.88) / 9
+		bm = bmesh.new()
+		bm.faces.new((bm.verts.new((-1 + 2 * t0, -0.03, z(t0))), bm.verts.new((-1 + 2 * t1, -0.03, z(t1))), bm.verts.new((-1 + t0 + t1, -0.035, z((t0 + t1) / 2) - 0.21))))
+		part("Flag", bm, tints[k % 5], thickness=0.008, smooth=False)
+		part("Dot", sphere(0.022, 10), c["white"] if k % 5 != 1 else c["pink"], loc=(-1 + t0 + t1, -0.038, z((t0 + t1) / 2) - 0.07), scale=(1, 0.3, 1))
+	for x in (-1, 1):
+		part("Nail", sphere(0.022, 10), c["gold"], loc=(x * 0.99, -0.03, 0.18))
+
+
+def grandfather_clock():
+	c = palette()
+	slab("Plinth", (0.6, 0.42, 0.22), c["dark"], (0, 0, 0.11), width=0.02)
+	slab("Trunk", (0.44, 0.32, 1.1), c["wood"], (0, 0, 0.76), width=0.02)
+	slab("Window", (0.26, 0.02, 0.86), material("CaseGlass", "2f2747", roughness=0.2), (0, -0.165, 0.78), width=0.008)
+	for s in (-1, 1):
+		slab("Frame", (0.025, 0.03, 0.92), c["dark"], (s * 0.145, -0.165, 0.78), width=0.006)
+	for z in (0.33, 1.23):
+		slab("Frame", (0.31, 0.03, 0.03), c["dark"], (0, -0.165, z), width=0.006)
+	rod("Rod", (0.03, -0.18, 1.18), (0.05, -0.18, 0.56), 0.007, c["gold"])
+	part("Bob", cyl(0.07, 0.07, 0.015, 26), c["gold"], loc=(0.052, -0.175, 0.52), rot=(90, 0, 0))
+	rod("Chain", (-0.07, -0.18, 1.18), (-0.07, -0.18, 0.82), 0.004, c["gold"], seg=6)
+	part("Weight", cyl(0.022, 0.022, 0.13, 14), c["gold"], loc=(-0.07, -0.18, 0.7))
+	slab("Hood", (0.56, 0.4, 0.5), c["dark"], (0, 0, 1.54), width=0.02)
+	part("Face", cyl(0.2, 0.2, 0.02, 36), c["cream"], loc=(0, -0.195, 1.54), rot=(90, 0, 0))
+	part("Bezel", torus(0.205, 0.016, 36, 8), c["gold"], loc=(0, -0.21, 1.54), rot=(90, 0, 0))
+	for k in range(12):
+		a = TAU * k / 12
+		part("Mark", sphere(0.011 if k % 3 else 0.018, 8), c["navy"], loc=(0.165 * math.sin(a), -0.217, 1.54 + 0.165 * math.cos(a)), scale=(1, 0.3, 1))
+	rod("Hour", (0, -0.222, 1.54), (-0.075, -0.222, 1.6), 0.008, c["navy"], 0.004)
+	rod("Minute", (0, -0.224, 1.54), (0.075, -0.224, 1.655), 0.006, c["navy"], 0.003)
+	slab("Cornice", (0.62, 0.44, 0.05), c["wood"], (0, 0, 1.81), width=0.015)
+	part("Crest", cyl(0.2, 0.2, 0.1, 30), c["dark"], loc=(0, -0.1, 1.83), rot=(90, 0, 0))
+	part("Moon", sphere(0.06, 16), c["gold"], loc=(0, -0.21, 1.93), scale=(1, 0.4, 1))
+	for s in (-1, 1):
+		part("Finial", lathe([(0, 0), (0.025, 0), (0.035, 0.04), (0.012, 0.09), (0, 0.13)], 14), c["gold"], loc=(s * 0.25, -0.12, 1.83))
+
+
+def gramophone():
+	c = palette()
+	slab("Foot", (0.42, 0.42, 0.03), c["dark"], (0, 0.02, 0.015), width=0.01)
+	slab("Box", (0.38, 0.38, 0.16), c["wood"], (0, 0.02, 0.1), width=0.015)
+	slab("Lid", (0.4, 0.4, 0.02), c["dark"], (0, 0.02, 0.185), width=0.008)
+	part("Record", cyl(0.15, 0.15, 0.01, 32), c["navy"], loc=(0, 0.0, 0.196))
+	part("Label", cyl(0.05, 0.05, 0.004, 24), c["pink"], loc=(0, 0.0, 0.206))
+	curve("Crank", [(0.19, 0.04, 0.11), (0.25, 0.04, 0.11), (0.25, 0.04, 0.05)], 0.008, c["gold"])
+	curve("Arm", [(0.1, 0.17, 0.2), (0.1, 0.17, 0.28), (0.06, 0.08, 0.27), (0.03, -0.02, 0.215)], 0.01, c["gold"])
+	curve("Neck", [(-0.08, 0.18, 0.19), (-0.08, 0.18, 0.3), (-0.05, 0.14, 0.37)], 0.02, c["gold"])
+	horn = part("Horn", lathe([(0.02, 0), (0.035, 0.08), (0.065, 0.16), (0.13, 0.23), (0.2, 0.26), (0.19, 0.262), (0.12, 0.236), (0.055, 0.165), (0.025, 0.08), (0.012, 0.0)], 16), material("Horn", "e58fb0", roughness=0.4), loc=(-0.05, 0.14, 0.36), rot=(52, 0, 12), smooth=False)
+	part("Rim", torus(0.2, 0.009, 16, 6), c["gold"], loc=horn.location + horn.rotation_euler.to_matrix() @ Vector((0, 0, 0.26)), rot=(52, 0, 12))
+
+
+def see_through(name, color, alpha):
+	m = material(name, color, roughness=0.05)
+	m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = alpha
+	m.surface_render_method = "BLENDED"
+	return m
+
+
+def snow_globe():
+	c = palette()
+	snow = material("Snow", "f7fbff")
+	part("Base", lathe([(0, 0), (0.1, 0), (0.1, 0.03), (0.08, 0.05), (0.075, 0.07), (0, 0.07)], 26), c["dark"])
+	part("Band", torus(0.09, 0.007, 28, 6), c["gold"], loc=(0, 0, 0.045))
+	part("Drift", sphere(0.085, 18), snow, loc=(0, 0, 0.09), scale=(1, 1, 0.35))
+	slab("House", (0.05, 0.045, 0.045), c["pink"], (0.01, 0, 0.135), width=0.003)
+	part("Roof", lathe([(0, 0), (0.048, 0), (0, 0.04)], 4), c["clay"], loc=(0.01, 0, 0.156), rot=(0, 0, 45), smooth=False)
+	slab("Door", (0.012, 0.004, 0.022), c["dark"], (0.01, -0.024, 0.124), width=0.001)
+	for x, y, s in ((-0.045, -0.01, 1), (0.055, 0.03, 0.7)):
+		for k in range(3):
+			r = 0.024 * s * (1 - k * 0.25)
+			part("Fir", lathe([(0, 0), (r, 0), (0, 0.03 * s)], 10), c["leaf"], loc=(x, y, 0.108 + k * 0.017 * s))
+	random.seed(3)
+	for _ in range(30):
+		v = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized() * random.uniform(0.045, 0.088)
+		if v.z > -0.02:
+			part("Flake", bead(0.004), snow, loc=(v.x, v.y, 0.165 + v.z))
+	part("Glass", sphere(0.1, 26), see_through("GlobeGlass", "dff4ff", 0.2), loc=(0, 0, 0.165))
+
+
+def writing_desk():
+	c = palette()
+	slab("Top", (1.3, 0.7, 0.05), c["wood"], (0, 0, 0.775), width=0.018, segments=2)
+	slab("Blotter", (0.6, 0.4, 0.006), material("Leather", "5f8a72"), (0, -0.08, 0.802), width=0.003)
+	slab("Apron", (1.18, 0.56, 0.12), c["dark"], (0, 0.02, 0.69), width=0.01)
+	for x in (-0.38, 0, 0.38):
+		slab("Drawer", (0.34, 0.03, 0.09), c["wood"], (x, -0.27, 0.69), width=0.008)
+		part("Knob", sphere(0.016, 10), c["gold"], loc=(x, -0.292, 0.69))
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			turned_leg("Leg", sx * 0.56, sy * 0.27, 0.64, c["dark"], 0.032)
+	slab("Rail", (1.1, 0.03, 0.03), c["dark"], (0, 0.27, 0.16), width=0.006)
+
+
+def globe():
+	c = palette()
+	for k in range(3):
+		a = TAU * k / 3 + math.pi / 2
+		curve("Leg", [(0.24 * math.cos(a), 0.24 * math.sin(a), 0.02), (0.17 * math.cos(a), 0.17 * math.sin(a), 0.1), (0.03 * math.cos(a), 0.03 * math.sin(a), 0.2)], 0.018, c["dark"])
+	part("Pole", lathe([(0, 0), (0.045, 0), (0.025, 0.12), (0.04, 0.2), (0.022, 0.28), (0.03, 0.42), (0, 0.42)], 16), c["dark"], loc=(0, 0, 0.17))
+	mid = Vector((0, 0, 0.86))
+	part("Ball", sphere(0.235, 32), material("Sea", "7fc4d6", roughness=0.4), loc=mid)
+	random.seed(8)
+	for k in range(16):
+		v = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 0.8))).normalized()
+		ob = part("Isle", sphere(random.uniform(0.04, 0.095), 9), c["leaf2"] if k % 3 else c["bread"], loc=mid + v * 0.229, smooth=False, scale=(1, random.uniform(0.6, 1.2), 0.16))
+		ob.rotation_mode = "QUATERNION"
+		ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(v)
+	part("Meridian", torus(0.265, 0.012, 40, 8), c["gold"], loc=mid, rot=(90, 0, 20))
+	part("Horizon", torus(0.285, 0.018, 40, 6), c["wood"], loc=mid, scale=(1, 1, 0.8))
+	for s in (-1, 1):
+		part("Pin", sphere(0.02, 10), c["gold"], loc=mid + Vector((0, 0, s * 0.262)))
+
+
+def orrery():
+	c = palette()
+	part("Foot", lathe([(0, 0), (0.3, 0), (0.28, 0.05), (0.09, 0.1), (0.05, 0.2), (0.07, 0.3), (0.035, 0.4), (0.035, 0.85), (0, 0.85)], 30), c["dark"])
+	for z, r in ((0.05, 0.285), (0.3, 0.075), (0.62, 0.042)):
+		part("Ring", torus(r, 0.012, 32, 8), c["gold"], loc=(0, 0, z))
+	part("Gear", cyl(0.14, 0.14, 0.03, 30), c["gold"], loc=(0, 0, 0.8))
+	for k in range(16):
+		a = TAU * k / 16
+		slab("Tooth", (0.03, 0.025, 0.03), c["gold"], (0.148 * math.cos(a), 0.148 * math.sin(a), 0.815), rot=(0, 0, math.degrees(a)), width=0.003)
+	rod("Axle", (0, 0, 0.82), (0, 0, 1.37), 0.012, c["gold"])
+	part("Bulb", sphere(0.1, 22), c["glow"], loc=(0, 0, 1.08))
+	worlds = [(0.2, 0.4, 0.035, c["clay"]), (0.31, 2.3, 0.05, material("Sea", "7fc4d6")), (0.42, 4.1, 0.045, c["pink"]), (0.53, 5.5, 0.065, c["lilac"])]
+	for k, (r, a, size, mat) in enumerate(worlds):
+		x, y, z = r * math.cos(a), r * math.sin(a), 0.86 + k * 0.012
+		part("Orbit", torus(r, 0.004, 48, 6), c["gold"], loc=(0, 0, z))
+		rod("Arm", (0, 0, z), (x, y, z), 0.006, c["gold"], seg=8)
+		rod("Pin", (x, y, z), (x, y, 1.08 - size), 0.005, c["gold"], seg=8)
+		part("World", sphere(size, 18), mat, loc=(x, y, 1.08))
+		if k == 1:
+			part("Moon", sphere(0.016, 10), c["cream"], loc=(x + 0.075, y, 1.1))
+		if k == 3:
+			part("Halo", torus(size * 1.6, 0.007, 30, 6), c["gold"], loc=(x, y, 1.08), rot=(24, 10, 0), scale=(1, 1, 0.4))
+	part("Star", sphere(0.024, 10), c["gold"], loc=(0, 0, 1.38))
+
+
+def bubble_lamp():
+	c = palette()
+	blob = material("Blob", "8fe8ff", emit=2.5)
+	part("Base", lathe([(0, 0), (0.09, 0), (0.06, 0.1), (0.068, 0.13), (0, 0.13)], 24), c["gold"])
+	part("Cap", lathe([(0, 0), (0.052, 0), (0.035, 0.07), (0, 0.075)], 22), c["gold"], loc=(0, 0, 0.42))
+	for x, y, z, r in ((0.0, 0, 0.17, 0.036), (0.015, -0.01, 0.235, 0.024), (-0.016, 0.008, 0.28, 0.018), (0.008, 0.0, 0.33, 0.027), (-0.008, 0, 0.385, 0.013)):
+		part("Bulb", sphere(r, 14), blob, loc=(x, y, z), scale=(1, 1, 1.15))
+	part("Glass", lathe([(0.064, 0.13), (0.078, 0.2), (0.072, 0.32), (0.05, 0.425)], 26), see_through("LampGlass", "a9d8ff", 0.3))
+
+
+def guild_banner():
+	c = palette()
+	violet = material("Violet", "5a4a8a")
+	rod("Bar", (-0.4, -0.04, 0.7), (0.4, -0.04, 0.7), 0.018, c["wood"])
+	for s in (-1, 1):
+		part("End", sphere(0.032, 12), c["gold"], loc=(s * 0.4, -0.04, 0.7))
+
+	def cloth(w, side, tip, y, mat):
+		bm = bmesh.new()
+		cols = [bm.verts.new((-w + 2 * w * k / 6, y, 0.7)) for k in range(7)]
+		low = [bm.verts.new((-w + 2 * w * k / 6, y, side + (tip - side) * (1 - abs(k - 3) / 3))) for k in range(7)]
+		for k in range(6):
+			bm.faces.new((cols[k], cols[k + 1], low[k + 1], low[k]))
+		part("Cloth", bm, mat, thickness=0.006)
+	cloth(0.34, -0.5, -0.74, -0.03, c["gold"])
+	cloth(0.315, -0.47, -0.7, -0.042, violet)
+	part("Moon", torus(0.15, 0.03, 36, 8), c["gold"], loc=(0, -0.052, 0.2), rot=(90, 0, 0), scale=(1, 1, 0.4))
+	slab("Handle", (0.03, 0.02, 0.26), c["bread"], (0, -0.06, 0.18), rot=(0, 35, 0), width=0.006)
+	slab("Head", (0.14, 0.03, 0.07), c["white"], (0.075, -0.065, 0.285), rot=(0, 35, 0), width=0.01)
+	for x in (-0.16, 0, 0.16):
+		for k in range(5):
+			a = TAU * k / 5
+			part("Star", sphere(0.022, 8), c["gold"], loc=(x + 0.02 * math.sin(a), -0.05, -0.16 + 0.02 * math.cos(a)), scale=(0.8, 0.3, 0.8))
+	for k in range(7):
+		x, z = -0.34 + 0.68 * k / 6, -0.5 - 0.24 * (1 - abs(k - 3) / 3)
+		rod("Tassel", (x, -0.035, z), (x, -0.035, z - 0.05), 0.006, c["gold"], 0.014, seg=8)
+
+
+def guild_lamp():
+	c = palette()
+	violet = material("Violet", "5a4a8a")
+	part("Foot", lathe([(0, 0), (0.24, 0), (0.22, 0.06), (0.1, 0.12), (0, 0.12)], 6), c["navy"], smooth=False)
+	part("Pole", lathe([(0, 0), (0.05, 0), (0.032, 0.1), (0.032, 0.6), (0.05, 0.65), (0.032, 0.7), (0.032, 1.22), (0, 1.22)], 16), violet, loc=(0, 0, 0.1))
+	for z in (0.14, 0.75, 1.3):
+		part("Ring", torus(0.05, 0.012, 24, 8), c["gold"], loc=(0, 0, z))
+	part("Tray", cyl(0.08, 0.17, 0.07, 6), c["gold"], loc=(0, 0, 1.34), smooth=False)
+	part("Bulb", lathe([(0, 0), (0.07, 0.07), (0.075, 0.2), (0, 0.33)], 6), material("VioletGlow", "d8c9ff", emit=3.0), loc=(0, 0, 1.42), smooth=False)
+	for k in range(6):
+		a = TAU * k / 6
+		rod("Bar", (0.155 * math.cos(a), 0.155 * math.sin(a), 1.4), (0.14 * math.cos(a), 0.14 * math.sin(a), 1.74), 0.01, c["gold"], seg=8)
+	part("Roof", lathe([(0, 0), (0.2, 0), (0.09, 0.09), (0.03, 0.15), (0, 0.16)], 6), c["navy"], loc=(0, 0, 1.73), smooth=False)
+	part("Finial", sphere(0.026, 12), c["gold"], loc=(0, 0, 1.9))
+
+
+# ---- hats: they sit at the origin, looking along -Y ----
+
+def tricorn():
+	main, gold, plume = material("Main", "2f3a66"), material("Trim", "e8bd62", roughness=0.4), material("Plume", "ff9cc6")
+	n = 72
+
+	def edge(k):
+		a = TAU * k / n
+		corner = 0.5 + 0.5 * math.cos(3 * (a + math.pi / 2))
+		r = 0.19 + 0.085 * corner ** 1.5
+		return Vector((r * math.cos(a), r * math.sin(a), 0.135 - 0.115 * corner))
+	part("Crown", lathe([(0.142, -0.03), (0.148, 0.03), (0.146, 0.09), (0.12, 0.135), (0.06, 0.155), (0, 0.16)], 32), main)
+	bm = bmesh.new()
+	rows = []
+	for t in (0.0, 0.5, 1.0):
+		row = []
+		for k in range(n):
+			a, e = TAU * k / n, edge(k)
+			p = Vector((0.13 * math.cos(a), 0.13 * math.sin(a), 0.0)).lerp(e, t)
+			p.z = e.z * t ** 1.7
+			row.append(bm.verts.new(p))
+		rows.append(row)
+	for lo, hi in zip(rows, rows[1:]):
+		for k in range(n):
+			bm.faces.new((lo[k], lo[(k + 1) % n], hi[(k + 1) % n], hi[k]))
+	part("Brim", bm, main, thickness=0.01)
+	for k in range(n):
+		rod("Braid", edge(k), edge(k + 1), 0.008, gold, seg=6)
+	part("Rosette", sphere(0.028, 12), gold, loc=(0.125, -0.13, 0.11), scale=(1, 0.6, 1))
+	for k in range(9):
+		t = k / 8
+		part("Feather", sphere(0.036 * (1 - 0.55 * t), 10), plume, loc=(0.13 + 0.05 * math.sin(t * 2.6), -0.11 + 0.23 * t, 0.12 + 0.11 * math.sin(t * 2.2)), scale=(0.5, 1.2, 1))
+
+
+def acorn():
+	cap, dark, leaf, stem = material("Main", "a9713f"), material("Scale", "8a5830"), material("Leaf", "8fb95a"), material("Stem", "6b4426")
+	part("Cap", lathe([(0.0, 0.0), (0.15, -0.03), (0.172, -0.01), (0.168, 0.045), (0.13, 0.11), (0.06, 0.15), (0, 0.155)], 32), cap)
+	for row, (r, z, n) in enumerate(((0.171, 0.01, 18), (0.158, 0.055, 16), (0.13, 0.098, 13), (0.088, 0.13, 9))):
+		for k in range(n):
+			a = TAU * (k + 0.5 * (row % 2)) / n
+			part("Scale", bead(0.034), dark if (k + row) % 2 else cap, loc=(r * math.cos(a), r * math.sin(a), z), rot=(0, 0, math.degrees(a)), scale=(0.35, 0.95, 0.75))
+	curve("Stem", [(0, 0, 0.14), (0.005, 0, 0.19), (0.03, 0.01, 0.23)], 0.014, stem)
+	for s, t in ((1, 30), (-1, -40)):
+		part("Leaf", sphere(0.06, 12), leaf, loc=(0.045 * s, 0.02, 0.175), rot=(0, -18 * s, t), scale=(1.1, 0.5, 0.12))
+
+
+def nightcap():
+	cloth, stripe, fur = material("Main", "8f9fe0"), material("Stripe", "dfe6ff"), material("Trim", "ffffff")
+	path = [Vector(p) for p in ((0, 0, 0.0), (0, 0.003, 0.07), (0.012, 0.015, 0.14), (0.065, 0.055, 0.19), (0.13, 0.10, 0.18), (0.185, 0.13, 0.115), (0.215, 0.15, 0.04), (0.225, 0.155, -0.03))]
+	radii = [0.15, 0.156, 0.142, 0.105, 0.07, 0.045, 0.03, 0.014]
+	fine = [(path[k].lerp(path[k + 1], s / 3), radii[k] + (radii[k + 1] - radii[k]) * s / 3) for k in range(7) for s in range(3)] + [(path[-1], radii[-1])]
+	rings = []
+	for k, (p, r) in enumerate(fine):
+		q = Vector((0, 0, 1)).rotation_difference((fine[min(k + 1, len(fine) - 1)][0] - fine[max(k - 1, 0)][0]).normalized())
+		rings.append([p + q @ Vector((r * math.cos(TAU * j / 24), r * math.sin(TAU * j / 24), 0)) for j in range(24)])
+	for k in range(len(rings) - 1):
+		bm = bmesh.new()
+		lo, hi = [bm.verts.new(v) for v in rings[k]], [bm.verts.new(v) for v in rings[k + 1]]
+		for j in range(24):
+			bm.faces.new((lo[j], lo[(j + 1) % 24], hi[(j + 1) % 24], hi[j]))
+		part("Cloth", bm, stripe if (k // 2) % 2 else cloth, thickness=0.004)
+	for k in range(20):
+		a = TAU * k / 20
+		part("Fur", sphere(0.033, 7), fur, loc=(0.15 * math.cos(a), 0.15 * math.sin(a), 0.0))
+	part("Pompom", sphere(0.045, 14), fur, loc=(0.226, 0.156, -0.055))
+
+
+def frog():
+	green, belly, black, pink, white = material("Main", "8fcf7a"), material("Pale", "e6f7c9"), material("Eye", "2b2238"), material("Blush", "ff9cb8"), material("White", "ffffff")
+	part("Cap", lathe([(0.148, -0.03), (0.155, 0.02), (0.14, 0.085), (0.09, 0.13), (0, 0.145)], 32), green)
+	part("Band", torus(0.15, 0.018, 36, 8), belly, loc=(0, 0, -0.02))
+	for s in (-1, 1):
+		part("Lid", sphere(0.052, 18), green, loc=(s * 0.082, -0.055, 0.135))
+		part("White", sphere(0.04, 16), white, loc=(s * 0.084, -0.082, 0.142))
+		part("Pupil", sphere(0.023, 12), black, loc=(s * 0.084, -0.109, 0.144), scale=(1, 0.6, 1.15))
+		part("Glint", sphere(0.007, 8), white, loc=(s * 0.084 - 0.008, -0.123, 0.153))
+		part("Blush", sphere(0.02, 10), pink, loc=(s * 0.105, -0.107, 0.055), scale=(1, 0.5, 0.6))
+	curve("Mouth", [(x, -math.sqrt(0.153 ** 2 - x * x), 0.045 + 3.0 * x * x) for x in [-0.07 + 0.14 * k / 12 for k in range(13)]], 0.0045, black, 6)
+
+
+GOODS = [tea_set, parasol, cake_stand, bread_oven, dress_form, folding_screen, hat_stand, bed_moonpetal, bed_sunflower, bed_lavender, bed_toadstool,
+	wood_stove, bunting, grandfather_clock, gramophone, snow_globe, writing_desk, globe, orrery, bubble_lamp, guild_banner, guild_lamp]
+
+if __name__ == "__main__":
+	only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+	for make in GOODS + [tricorn, acorn, nightcap, frog]:
+		if only and make.__name__ not in only:
+			continue
+		reset()
+		make()
+		still = [o for o in bpy.data.objects if not o.name.startswith("Grow")]   # one mesh, one draw a colour
+		join("Body", still)
+		if make in GOODS:
+			export(make.__name__)
+		else:
+			bpy.ops.export_scene.gltf(filepath=str(HATS / f"{make.__name__}.glb"), export_format="GLB", export_apply=True, export_yup=True)
+			print("WROTE", make.__name__)

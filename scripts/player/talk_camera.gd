@@ -138,6 +138,7 @@ func _input(event: InputEvent) -> void:
 			KEY_1: reply.emit("1")
 			KEY_2: reply.emit("2")
 			KEY_3: reply.emit("3")
+			KEY_B: reply.emit("B")
 			KEY_F: reply.emit("F")
 			KEY_G: reply.emit("G")
 			KEY_R: reply.emit("R")

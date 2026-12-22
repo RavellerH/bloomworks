@@ -12,6 +12,7 @@ var dialogue: CanvasLayer
 var camera: TalkCamera
 var gifts: GiftPanel
 var scene: Cutscene
+var shop: ShopPanel
 var outfit: Callable          # the name of what the witch is wearing
 var _lines: Array = []        # a told passage; empty while chatting
 var _told := Callable()       # runs with its last line
@@ -125,6 +126,8 @@ func _chat(npc: Node3D) -> void:
 
 func _replies(id: String) -> Array:
 	var out := [["E", "Keep talking"]]
+	if Shops.minding(id) != "" and not Festival.is_open():
+		out.append(["B", "Buy and sell"])
 	if Festival.can_dance(id):
 		out.append(["F", "Dance together"])
 	if Hearts.can_gift(id):
@@ -148,6 +151,10 @@ func _reply(key: String) -> void:
 		_after = main._play_scene.bind(step.done)
 		return
 	if not _lines.is_empty():
+		return
+	if key == "B" and Shops.minding(npc.id) != "" and not Festival.is_open():
+		_after = shop.open.bind(Shops.minding(npc.id))
+		camera.finish()
 		return
 	if key == "F" and Festival.can_dance(npc.id):
 		_after = _dance.bind(npc)

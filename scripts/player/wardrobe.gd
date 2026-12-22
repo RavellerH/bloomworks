@@ -21,6 +21,7 @@ const SLOTS := {
 		"none": ["Bare head", []], "witch": ["Witch's hat", ["witch"]], "moon": ["Moonchaser hat", ["hat_moon"]], "mushroom": ["Toadstool cap", ["hat_mushroom"]],
 		"circlet": ["Star circlet", ["hat_circlet"]], "ears": ["Cat-ear band", ["hat_ears"]], "beret": ["Beret", ["hat:beret"]], "bonnet": ["Bonnet", ["hat:bonnet"]],
 		"flowers": ["Flower crown", ["hat:flower_crown"]], "straw": ["Straw hat", ["hat:straw_hat"]], "top": ["Top hat", ["hat:top_hat"]],
+		"tricorn": ["Captain's tricorn", ["hat:tricorn"]], "acorn": ["Acorn cap", ["hat:acorn"]], "nightcap": ["Sleepy nightcap", ["hat:nightcap"]], "frog": ["Frog hat", ["hat:frog"]],
 	}],
 	"top": ["Top", {
 		"tied": ["Tied jacket", ["top_tied"]], "puff": ["Puff sleeves and corset", ["top_puff"]], "bell": ["Stargazer mantle", ["top_bell"]],
@@ -66,7 +67,10 @@ const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
 const DYES := ["ffffff", "fff0dc", "f3d9b8", "c9a27a", "8a5a3c", "4a342e", "ffd1e6", "ff9ab8", "e0567f", "a8324a", "ffb38a", "f08a3c", "ffd56b", "e8bd62",
 	"cfe6a4", "8fb96a", "4f7a4a", "2f5f56", "b9ecf0", "6fc3d8", "3f7fb0", "2b3a6b", "c9b6f2", "9a7fe0", "5b3f86", "2f2444", "b9b4c9", "2a2833"]
 
-## Ready-made looks. The first four are the ones the game began with, in their old order.
+## Boxes of colours from Thimble & Thread (Shops.DYES).
+const RARE_DYES := {"sunset": ["ffe08f", "ffb066", "ff7f5c", "e8483f", "c23a6e", "8c2f5b", "ffc2b0"], "lagoon": ["d6fff0", "8ff0d0", "3fc9b0", "1f8f9a", "1d5f8a", "6fa0ff", "b0c8ff"]}
+
+## Ready-made looks. The last three are sold by Odile ("look:18" and on in Shops.LIST). The first four are the ones the game began with, in their old order.
 const LOOKS := [
 	["Apprentice Robes", {"hair": ["long", "ffb0cf", "ffb0cf"], "hat": ["witch", "b8a3e3", "b8a3e3"], "top": ["tied", "c9b6f2", "f7bcd5"], "skirt": ["plain", "f7bcd5", "f7bcd5"], "legs": ["tights", "fff0dc", "fff0dc"], "feet": ["flats", "f3e6cf", "f3e6cf"]}],
 	["Moonlit Witch", {"hair": ["straight", "e8e6ff", "c9b6f2"], "hat": ["moon", "1f1b3a", "ffd56b"], "top": ["bell", "2b2d5c", "c9b6f2"], "skirt": ["stars", "343a72", "ffd56b"], "legs": ["tights", "2f2444", "2f2444"], "feet": ["boots", "2a2833", "5b3f86"], "neck": ["moon", "ffffff", "ffffff"]}],
@@ -86,6 +90,9 @@ const LOOKS := [
 	["Midwinter Ball", {"hair": ["straight", "fff0c8", "ffffff"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["puff", "9a7fe0", "ffffff"], "skirt": ["gown", "9a7fe0", "e8e6ff"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "ffffff", "ffffff"], "hands": ["gloves", "ffffff", "ffffff"], "neck": ["moon", "ffffff", "ffffff"]}],
 	["Meadow Walk", {"hair": ["bob", "ffb38a", "ffd56b"], "hat": ["straw", "ffffff", "ffffff"], "top": ["shirt", "ffffff", "8fb96a"], "skirt": ["long", "8fb96a", "fff0dc"], "feet": ["ankle", "8a5a3c", "fff0dc"]}],
 	["Ringmaster", {"hair": ["cat", "2a2833", "e0567f"], "hat": ["top", "ffffff", "ffffff"], "top": ["tails", "a8324a", "2a2833"], "skirt": ["shorts", "fff0dc", "a8324a"], "legs": ["tights", "2a2833", "2a2833"], "feet": ["boots", "2a2833", "a8324a"], "hands": ["gloves", "ffffff", "ffffff"]}],
+	["Harbour Dusk", {"hair": ["side", "8c2f5b", "ffb066"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["shirt", "ffe08f", "c23a6e"], "skirt": ["long", "c23a6e", "ffb066"], "back": ["short", "8c2f5b", "ffe08f"], "feet": ["boots", "4a342e", "c23a6e"]}],
+	["Tidepool Scholar", {"hair": ["bob", "1f8f9a", "8ff0d0"], "hat": ["moon", "1d5f8a", "d6fff0"], "top": ["tunic", "d6fff0", "1f8f9a"], "skirt": ["wide", "1d5f8a", "3fc9b0"], "feet": ["flats", "2b3a6b", "2b3a6b"], "extra": ["glasses", "ffffff", "ffffff"]}],
+	["First Snow", {"hair": ["straight", "ffffff", "b0c8ff"], "hat": ["none", "ffffff", "ffffff"], "top": ["coat", "b0c8ff", "ffffff"], "skirt": ["gown", "ffffff", "b0c8ff"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "6fa0ff", "ffffff"], "neck": ["scarf", "6fa0ff", "ffffff"]}],
 ]
 
 ## VRoid's bone names and what they are called on the imported skeleton.

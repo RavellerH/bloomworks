@@ -9,6 +9,7 @@ signal seat_requested(seat: Array)
 signal tool_changed(tool: String)
 signal talk_requested(npc: Node3D)
 signal caravan_requested
+signal shop_requested(shop: String)
 signal festival_requested(kind: String)
 signal story_requested(object: String)
 signal board_requested
@@ -626,6 +627,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			seat_requested.emit(aimed_seat)
 		return
+	if aimed_object.begins_with("shop|"):
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			shop_requested.emit(aimed_object.trim_prefix("shop|"))
+		return
 	if aimed_object == "caravan|":
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0:
 			caravan_requested.emit()
@@ -714,6 +719,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "festival|" + hit.collider.get_meta("festival")
 	elif hit.collider.has_meta("caravan"):
 		aimed_object = "caravan|"
+	elif hit.collider.has_meta("shop"):
+		aimed_object = "shop|" + hit.collider.get_meta("shop")
 	elif hit.collider.has_meta("secret"):
 		aimed_object = "secret|" + hit.collider.get_meta("secret")
 	elif hit.collider.has_meta("cable"):
@@ -858,6 +865,8 @@ func _aim_hint() -> String:
 		return cable.hint(aimed_object.trim_prefix("cable|"))
 	if aimed_object == "seat|":
 		return "E  Sit"
+	if aimed_object.begins_with("shop|"):
+		return "E  Buy and sell at %s" % Shops.LIST[aimed_object.trim_prefix("shop|")].name
 	if aimed_object == "caravan|":
 		return "E  Trade with the Lantern Caravan"
 	if aimed_object.begins_with("decor|"):

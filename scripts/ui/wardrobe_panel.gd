@@ -188,7 +188,7 @@ func _fill() -> void:
 	_title.text = Wardrobe.name_of(look)
 	if _slot == "looks":
 		for i in Wardrobe.LOOKS.size():
-			_items.add_child(_tile("look_%d" % i, Wardrobe.LOOKS[i][0], look == Wardrobe.ready_made(i), func(): _put(Wardrobe.ready_made(i))))
+			_items.add_child(_tile("look_%d" % i, Wardrobe.LOOKS[i][0], look == Wardrobe.ready_made(i), func(): _put(Wardrobe.ready_made(i)), "look:%d" % i))
 		_dyes.add_child(UiKit.label("Put a look on, then change any part of it.", 15, UiKit.INK_SOFT))
 		return
 	var now: Array = look[_slot]
@@ -196,7 +196,7 @@ func _fill() -> void:
 		_items.add_child(_tile(ICONS % [_slot, item], Wardrobe.SLOTS[_slot][1][item][0], now[0] == item, func():
 			var next := look.duplicate(true)
 			next[_slot] = [item, now[1], now[2]]
-			_put(next)))
+			_put(next), "wear:%s:%s" % [_slot, item]))
 	var count := Wardrobe.colours(_slot, now[0])
 	var names := ["Colour", "Second colour"] if _slot != "hair" else ["Colour", "Tips"]
 	for k in count:
@@ -211,11 +211,15 @@ func _put(look: Dictionary) -> void:
 	_fill()
 
 
-func _tile(icon: String, text: String, on: bool, press: Callable) -> Button:
+func _tile(icon: String, text: String, on: bool, press: Callable, ware: String) -> Button:
 	var b := Button.new()
+	if not Shops.has(ware) and not on:
+		text = "Sold at %s" % Shops.LIST[Shops.seller(ware)].name
+		b.disabled = true
+		b.modulate.a = 0.55
 	b.custom_minimum_size = Vector2(148, 158)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for state in ["normal", "hover", "pressed"]:
+	for state in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if on else (UiKit.CREAM if state == "hover" else UiKit.TILE), UiKit.GOLD if on or state == "hover" else Color("e3cfa6"), 14, 3 if on else 2, 6.0))
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
@@ -247,7 +251,11 @@ func _swatches(text: String, now: String, pick: Callable) -> Control:
 	grid.add_theme_constant_override("h_separation", 5)
 	grid.add_theme_constant_override("v_separation", 5)
 	box.add_child(grid)
-	for hex: String in Wardrobe.DYES:
+	var shades: Array = Wardrobe.DYES.duplicate()
+	for set: String in Wardrobe.RARE_DYES:
+		if Shops.has("dyes:" + set):
+			shades.append_array(Wardrobe.RARE_DYES[set])
+	for hex: String in shades:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(39, 32)
 		for state in ["normal", "hover", "pressed"]:

@@ -44,6 +44,7 @@ var _toast_of: Dictionary = {}   # item id -> {node, label, count, left}
 var _bag_before: Dictionary = {}
 var _bag: PanelContainer
 var _bag_grid: GridContainer
+var _coins: Label
 var _help: PanelContainer
 var _debug: Label
 var _angle := 0.0
@@ -243,7 +244,16 @@ func _make_bag() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	_bag.add_child(column)
-	column.add_child(UiKit.heading("Your bag", 21))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 7)
+	column.add_child(head)
+	var title := UiKit.heading("Your bag", 21)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(ShopPanel.coin(24.0))
+	_coins = UiKit.heading("", 20, UiKit.GOLD_DEEP)
+	head.add_child(_coins)
+	Shops.changed.connect(_fill_bag)
 	_bag_grid = GridContainer.new()
 	_bag_grid.columns = 6
 	_bag_grid.add_theme_constant_override("h_separation", 6)
@@ -289,6 +299,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _fill_bag() -> void:
 	if not _bag.visible:
 		return
+	_coins.text = str(Shops.coins)
 	for c in _bag_grid.get_children():
 		c.queue_free()
 	for id in Factory.ITEMS:

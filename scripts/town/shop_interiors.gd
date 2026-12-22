@@ -22,6 +22,9 @@ const ROOMS := {
 	"lab": ["d7e3e6::dashed:7a9aa6", "7a8a9a:0.10:planks:55636f", "a9b0ba:0.20:tiles:75808c"],
 	"guild": ["d5cdea::diamond:9a8fc6", "5a4a6a:0.10:planks:3d3049", "c9c2d8:0.20:tiles:8f88a6"],
 }
+## Each shop's counter: metres to the side, back from the middle, and how long it is.
+const DESKS := {"cafe": Vector3(1.35, 1.25, 3.7), "bakery": Vector3(2.42, 1.15, 1.75), "tailor": Vector3(1.55, 1.05, 2.6), "hats": Vector3(1.75, 1.15, 2.9), "apothecary": Vector3(1.5, 1.15, 3.4),
+	"inn": Vector3(2.4, 0.45, 2.6), "store": Vector3(1.65, 1.2, 3.1), "books": Vector3(1.55, 1.15, 2.5), "lab": Vector3(1.6, 1.1, 3.1), "guild": Vector3(1.65, 3.4, 2.9)}
 
 static var _glow: StandardMaterial3D
 static var _glass: StandardMaterial3D
@@ -73,6 +76,17 @@ func _open(shop: String) -> void:
 	room.add_child(soft)
 	add_child(room)
 	_rooms[shop] = room
+	var desk: Vector3 = DESKS[shop]     # what the crosshair finds; the counter itself is what stops her
+	var touch := StaticBody3D.new()
+	touch.collision_layer = 2
+	touch.collision_mask = 0
+	touch.set_meta("shop", shop)
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(desk.z + 0.1, 1.06, 1.14 if shop == "tailor" else 0.8)   # hers is a cutting table
+	touch.add_child(shape)
+	add_child(touch)
+	touch.global_transform = Transform3D(at.basis, Town._in_shop(shop, desk.x, desk.y) + Vector3(0, 0.53, 0))
 
 
 ## Makes a place of a model from tools/blender/make_interiors.py or make_festivals.py: its three

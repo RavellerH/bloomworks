@@ -71,6 +71,11 @@ const ITEMS := {
 	"petal_residue": {"name": "Petal Residue", "color": Color("b68ad9"), "kind": "solid"},
 	"starmetal_ingot": {"name": "Starmetal Ingot", "color": Color("cfd6ff"), "kind": "material"},
 	"aether_dust": {"name": "Aether Dust", "color": Color("f0d5ff"), "kind": "material"},
+	# from the shops: for giving, not for machines
+	"moonberry_bun": {"name": "Moonberry Bun", "color": Color("d99a5b"), "kind": "treat"},
+	"honey_cake": {"name": "Honey Cake", "color": Color("f0b64f"), "kind": "treat"},
+	"star_biscuit": {"name": "Star Biscuit", "color": Color("e8c48a"), "kind": "treat"},
+	"petal_tea": {"name": "Petal Tea", "color": Color("d9a0c0"), "kind": "treat"},
 	"moon_gate_key": {"name": "Moon Gate Key", "color": Color("ffe08a"), "kind": "key"},
 	"moon_ribbon": {"name": "Moon Ribbon", "color": Color("8f7bff"), "kind": "keepsake"},
 	"promise_lantern": {"name": "Lantern Promise", "color": Color("ffc4dc"), "kind": "keepsake"},

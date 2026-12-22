@@ -1,7 +1,7 @@
 extends SceneTree
 ## Takes the wardrobe's little pictures: each ready-made look on the witch, and each thing she can
 ## wear, close up, into assets/ui/icons/look_<n>.png and wear_<slot>_<item>.png. Needs a window.
-## Run: godot --path . -s res://tools/render_wardrobe.gd   then re-import.
+## Run: godot --path . -s res://tools/render_wardrobe.gd   then re-import. Pass names after -- for a few.
 
 const OUT := "res://assets/ui/icons/"
 const SIZE := 200
@@ -64,6 +64,8 @@ func _init() -> void:
 
 
 func _snap(view: SubViewport, cam: Camera3D, at: Vector3, far: float, turn: float, file: String) -> void:
+	if not OS.get_cmdline_user_args().is_empty() and not file in OS.get_cmdline_user_args():
+		return
 	cam.make_current()
 	cam.look_at_from_position(at + Vector3(sin(turn), 0.10, -cos(turn)) * far, at)
 	for i in 20:

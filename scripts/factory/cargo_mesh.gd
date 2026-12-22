@@ -222,6 +222,34 @@ func _shape(id: String, color: Color) -> void:
 			for i in 6:
 				var a := i * TAU / 6.0
 				_box(Vector3(cos(a) * 0.19, 0.025, sin(a) * 0.19), Vector3(0.05, 0.05, 0.05), Color("ff9a3c"), a)
+		"moonberry_bun":
+			_rock(Vector3(0, 0.085, 0), Vector3(0.36, 0.17, 0.36), color)
+			_rock(Vector3(0, 0.125, 0), Vector3(0.29, 0.13, 0.29), Color("f6e6ff"))
+			for i in 5:
+				var a := i * TAU / 5.0
+				_rock(Vector3(cos(a) * 0.07, 0.185, sin(a) * 0.07), Vector3(0.06, 0.06, 0.06), Color("5b4bb0"))
+			_rock(Vector3(0, 0.2, 0), Vector3(0.065, 0.065, 0.065), Color("7b5cff"))
+		"honey_cake":
+			_cylinder(Vector3(0, 0.02, 0), 0.2, 0.2, 0.03, LINEN, 12)
+			for i in 3:
+				_cylinder(Vector3(0, 0.07 + i * 0.065, 0), 0.155, 0.155, 0.045, Color("c9854a"), 12)
+				_cylinder(Vector3(0, 0.1 + i * 0.065, 0), 0.16, 0.16, 0.022, color, 12)
+			for i in 4:
+				var a := i * TAU / 4.0
+				_rock(Vector3(cos(a) * 0.1, 0.255, sin(a) * 0.1), Vector3(0.055, 0.05, 0.055), LINEN)
+		"star_biscuit":
+			for k in 2:
+				for i in 5:
+					var a := i * TAU / 5.0 + k * 0.5
+					_cylinder(Vector3(0.05 * k + cos(a) * 0.1, 0.03 + 0.05 * k, sin(a) * 0.1), 0.1, 0.022, 0.15, color.darkened(0.14 * (1 - k)), 8, Vector3(0, -a, -PI / 2), Vector3(0.24, 1, 1))
+				_cylinder(Vector3(0.05 * k, 0.03 + 0.05 * k, 0), 0.085, 0.08, 0.055, color.darkened(0.14 * (1 - k)), 10)
+				_cylinder(Vector3(0.05 * k, 0.062 + 0.05 * k, 0), 0.07, 0.06, 0.012, Color("ffd1e6"), 10)
+		"petal_tea":
+			_cylinder(Vector3(0, 0.015, 0), 0.17, 0.2, 0.03, LINEN, 12)
+			_cylinder(Vector3(0, 0.105, 0), 0.075, 0.135, 0.15, Color("b9dcd6"), 12)
+			_cylinder(Vector3(0, 0.178, 0), 0.118, 0.118, 0.008, color, 12)
+			_ring(Vector3(0.15, 0.11, 0), 0.046, 0.013, Color("b9dcd6"), Vector3(PI / 2, 0, 0))
+			_rock(Vector3(0.02, 0.187, 0.03), Vector3(0.09, 0.018, 0.06), Color("ff9cc4"), 0.5)
 		_:
 			push_warning("No bespoke belt model for " + id)
 			_box(Vector3(0, 0.115, 0), Vector3(0.28, 0.23, 0.29), color)

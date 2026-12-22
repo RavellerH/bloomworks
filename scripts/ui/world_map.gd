@@ -207,6 +207,12 @@ func _draw_chart() -> void:
 			_disc(at, 9.0, UiKit.GOLD)
 			UiKit.star(_chart, at, 6.0, UiKit.CREAM)
 			_touch(at, Caravan.MAPS[id], "From Kito's map")
+		for id: String in Shops.maps:
+			if not Secrets.solved.has(id):
+				var hid := _screen(_ground(Secrets.ALL[id].at))
+				_disc(hid, 9.0, ROSE)
+				UiKit.star(_chart, hid, 6.0, UiKit.CREAM)
+				_touch(hid, "Something hidden", "From a map at Quill & Candle")
 		for id: String in Secrets.solved:
 			var found := _screen(_ground(Secrets.ALL[id].at))
 			_disc(found, 9.0, Color("7fc8b8"))

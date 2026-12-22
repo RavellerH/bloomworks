@@ -428,7 +428,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= GRAVITY * delta
 		elif not controls_locked and Input.is_action_just_pressed("jump"):
 			velocity.y = JUMP
-		var speed := SPRINT if Input.is_action_pressed("sprint") else WALK
+		var speed := (SPRINT if Input.is_action_pressed("sprint") else WALK) * (Shops.LIGHT_FEET if Shops.light_footed() else 1.0)
 		if _cast_left > 0.0:
 			speed = 0.0  # rooted for the moment of the cast
 		velocity.x = lerpf(velocity.x, dir.x * speed, 10.0 * delta)

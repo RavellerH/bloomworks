@@ -32,7 +32,7 @@ const TASTES := {
 		"say": ["It's a hat! It isn't yet, but it's a hat!", "Ooh, that'll trim beautifully.", "Thank you! I'll try it on something.", "I tried balancing it. It fell on my foot."]},
 	"juniper": {"loved": ["moonbloom", "elder_sap"], "liked": ["moonpetal", "spring_water", "bog_peat", "honey", "glowcap"], "unwanted": ["ember_coal", "sea_salt"],
 		"say": ["Oh, hello, you. Not you. Well, you too.", "The beds will be so pleased. I'm pleased as well.", "That's sweet of you.", "I'll keep it far, far from the seedlings."]},
-	"isolde": {"loved": ["glowing_lantern", "moon_dew"], "liked": ["moon_potion", "moonpetal", "dew_tonic"], "unwanted": ["bog_peat"],
+	"isolde": {"loved": ["glowing_lantern", "moon_dew", "petal_tea"], "liked": ["moon_potion", "moonpetal", "dew_tonic"], "unwanted": ["bog_peat"],
 		"say": ["Someone gave me one just like it, long ago. Forgive me, dear. My eyes.", "How thoughtful. I shall have it on my desk.", "Thank you, dear.", "How... rustic."]},
 	"barnaby": {"loved": ["faerie_cordial", "honey"], "liked": ["sweet_elixir", "sea_salt", "wood", "glowing_lantern"], "unwanted": ["petal_residue"],
 		"say": ["That goes behind the bar, on the good shelf, with your name on it.", "Just what the Crescent was short of!", "Kind of you. Soup's on me.", "I'll sweep round it."]},
@@ -178,7 +178,7 @@ func taste(id: String, item: String) -> String:
 	for kind in ["loved", "liked", "unwanted"]:
 		if item in tastes(id)[kind]:
 			return kind
-	return "fine"
+	return "liked" if Factory.ITEMS[item].kind == "treat" else "fine"
 
 
 func can_gift(id: String) -> bool:

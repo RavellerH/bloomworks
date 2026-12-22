@@ -292,7 +292,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_open(false)
 			get_viewport().set_input_as_handled()
 		for i in build.HOTBAR_SIZE:
-			if event.is_action_pressed("hotbar_%d" % (i + 1)) and _hovered != "":
+			if event.is_action_pressed("hotbar_%d" % (i + 1)) and _hovered != "" and _known(_hovered):
 				build.hotbar[i] = _hovered
 				build.say("%s → slot %d" % [build.name_of(_hovered), i + 1])
 				_refresh_hotbar()
@@ -408,8 +408,13 @@ func _matches(id: String) -> bool:
 	return query.is_empty() or build.name_of(id).to_lower().contains(query)
 
 
+## Whether she has the pattern: some furnishings are sold in town.
+func _known(id: String) -> bool:
+	return not build.is_decor(id) or Shops.has("decor:" + id)
+
+
 func _choose(id: String) -> void:
-	if id == "":
+	if id == "" or not _known(id):
 		return
 	build.set_tool(id)
 	_set_open(false)
@@ -431,7 +436,9 @@ func _entry_button(id: String) -> Button:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(column)
 	var picture: Control = _brush(60) if id == build.PAINT else UiKit.picture(UiKit.tool_icon(id), 62)
-	picture.modulate = Color.WHITE if afford else Color(1, 1, 1, 0.55)
+	picture.modulate = Color.WHITE if afford and _known(id) else Color(1, 1, 1, 0.55)
+	if not _known(id):
+		b.modulate.a = 0.6
 	column.add_child(picture)
 	var name := UiKit.label(build.name_of(id), 12, INK if afford else UiKit.SHORT)
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -486,7 +493,9 @@ func _show_details(id: String) -> void:
 	cost.add_theme_constant_override("separation", 6)
 	_details.add_child(cost)
 	var price: Dictionary = build.cost_of(id)
-	if price.is_empty() or Factory.creative:
+	if not _known(id):
+		pass
+	elif price.is_empty() or Factory.creative:
 		cost.add_child(UiKit.label("Free to build", 14, UiKit.OK))
 	else:
 		cost.add_child(UiKit.label("Costs", 14, UiKit.INK_SOFT))
@@ -502,6 +511,8 @@ func _about(id: String) -> String:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if build.is_piece(id):
 		return "Snaps to the house grid. Hold to drag a row, T changes its material."
+	if not _known(id):
+		return "%s sold at %s." % ["The seeds are" if Decor.ITEMS[id].has("grows") else "The pattern is", Shops.LIST[Shops.seller("decor:" + id)].name]
 	if build.is_decor(id):
 		var d: Dictionary = Decor.ITEMS[id]
 		var where: String = {"floor": "Stands on floors", "wall": "Hangs on walls", "ceiling": "Hangs from ceilings"}[d.mount]
