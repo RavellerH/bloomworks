@@ -17,6 +17,7 @@ var _lines: Array = []        # a told passage; empty while chatting
 var _told := Callable()       # runs with its last line
 var _after := Callable()      # runs once they part
 var _chats := 0
+var _choices: Array = []      # [what the witch can say, what they answer]
 var _cast: Array = []         # who belongs in the scene that is playing
 var _sent_off: Array = []     # who stepped out of its picture
 
@@ -49,10 +50,15 @@ func begin(npc: Node3D) -> void:
 	elif not Chapter.lines_for(id).is_empty():
 		camera.begin(npc)
 		_tell(npc, Chapter.lines_for(id), func():
-			var told := StoryState.has_flag("chapter_1")
+			var step := Chapter.current()
+			_choices = step.get("choices", [])
+			if not _choices.is_empty():
+				camera.waiting = true
+				dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]]))
+				return
 			Chapter.finish_talk(id)
-			if StoryState.has_flag("chapter_1") and not told:
-				_after = main._play_scene.bind("chapter_1"))
+			if step.done in ["chapter_1", "chapter_6"]:
+				_after = main._play_scene.bind(step.done))
 	elif Hearts.talk_ready(id) > 0:
 		var at := Hearts.talk_ready(id)
 		camera.begin(npc)
@@ -98,7 +104,9 @@ func _chat(npc: Node3D) -> void:
 	var text := Chapter.news(id) if Town.friendship.get(id, 0) > 0 else ""
 	if text == "":
 		text = Town.talk(id, outfit.call())
-		if Hearts.stage(id) != "" and _chats % 2 == 0:
+		if Festival.is_open() and _chats == 0:
+			text = Festival.SAYS[id]
+		elif Hearts.stage(id) != "" and _chats % 2 == 0:
 			text = Hearts.sweet_line(id)
 	_chats += 1
 	dialogue.say(id, text)
@@ -111,6 +119,8 @@ func _chat(npc: Node3D) -> void:
 
 func _replies(id: String) -> Array:
 	var out := [["E", "Keep talking"]]
+	if Festival.can_dance(id):
+		out.append(["F", "Dance together"])
 	if Hearts.can_gift(id):
 		out.append(["G", "Give a gift"])
 	if Hearts.offering(id) != "":
@@ -123,7 +133,19 @@ func _replies(id: String) -> Array:
 
 func _reply(key: String) -> void:
 	var npc := camera.npc
+	if not _choices.is_empty() and key.to_int() in range(1, _choices.size() + 1):
+		dialogue.say(npc.id, _choices[key.to_int() - 1][1])
+		_choices = []
+		camera.waiting = false
+		var step := Chapter.current()
+		Chapter.finish_talk(npc.id)
+		_after = main._play_scene.bind(step.done)
+		return
 	if not _lines.is_empty():
+		return
+	if key == "F" and Festival.can_dance(npc.id):
+		_after = _dance.bind(npc)
+		camera.finish()
 		return
 	if key == "G" and Hearts.can_gift(npc.id):
 		camera.paused = true
@@ -254,6 +276,34 @@ func _home_again(npc: Node3D, back: Vector3, words: String) -> void:
 		player.global_position = back
 		player.controls_locked = false
 		build.say(words), 0.0)
+
+
+## One dance under the lanterns, with whoever was asked.
+func _dance(npc: Node3D) -> void:
+	var back := player.global_position
+	var name: String = Town.NPCS[npc.id].name.get_slice(" ", 0)
+	var words := Festival.dance(npc.id)
+	var c := Town.PLAZA + Vector3(0, 0, 9.4)
+	c.y = Island.height(c.x, c.z)
+	_veil(func():
+		_cast = [npc]
+		player.set_flying(false)
+		player.velocity = Vector3.ZERO
+		player.global_position = _on_ground(c - Vector3(0.62, 0, 0))
+		player._model.rotation.y = -PI / 2.0
+		player.performing = &"ual/Dance"
+		npc.pose(_on_ground(c + Vector3(0.62, 0, 0)), Vector3.LEFT, &"ual/Dance")
+		scene.play([
+			{"from": c + Vector3(-2.6, 1.5, 3.6), "to": c + Vector3(-1.0, 1.7, 4.4), "look": c + Vector3(0, 1.3, 0), "time": 5.5, "fov": 44.0,
+				"text": "The snail-cart fiddler knew one tune. It was enough."},
+			{"from": c + Vector3(2.0, 1.1, 2.7), "to": c + Vector3(1.4, 1.25, 3.3), "look": c + Vector3(0, 1.45, 0), "time": 5.5, "fov": 40.0,
+				"text": "%s: “%s”" % [name, words]},
+			{"from": c + Vector3(-1.0, 1.0, 5.0), "to": c + Vector3(-1.5, 0.8, 7.0), "look": c + Vector3(0, 2.6, 0), "look_to": c + Vector3(-1, 9.5, -6), "time": 5.0, "fov": 56.0,
+				"text": "And round they went, with everybody's wishes going up over their heads."},
+		])
+		scene.ended.connect(func():
+			player.performing = &""
+			_home_again(npc, back, "You danced with %s" % name), CONNECT_ONE_SHOT), 0.4)
 
 
 ## The Lantern Promise, by the fountain with everyone there.

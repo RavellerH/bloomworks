@@ -18,6 +18,7 @@ const ANGLES := [[0.85, 0.62, 0.12, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "
 var player: CharacterBody3D
 var dialogue: CanvasLayer
 var npc: Node3D
+var waiting := false     # for an answer, before the next line can come
 var paused := false      # while a panel is open over the conversation
 var _line := 0
 var _lines := CHAT
@@ -100,6 +101,7 @@ func restart(lines: int) -> void:
 func finish() -> void:
 	if npc == null:
 		return
+	waiting = false
 	npc.stop_talk()
 	npc = null
 	dialogue.close()
@@ -123,6 +125,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or event.is_action_pressed("place") or event.is_action_pressed("jump"):
 		if dialogue.typing():
 			dialogue.reveal()
+		elif waiting:
+			pass
 		elif _line + 1 < _lines:
 			_line += 1
 			next_line.emit(npc)
@@ -131,11 +135,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not dialogue.typing():
 		match event.physical_keycode:
+			KEY_1: reply.emit("1")
+			KEY_2: reply.emit("2")
+			KEY_3: reply.emit("3")
+			KEY_F: reply.emit("F")
 			KEY_G: reply.emit("G")
 			KEY_R: reply.emit("R")
 			KEY_T: reply.emit("T")
-			KEY_Q: finish()
-	if npc == null:
+			KEY_Q:
+				if not waiting:
+					finish()
+	if npc == null or waiting:
 		return
 	for action in ["move_left", "move_right", "move_forward", "move_back", "ui_cancel", "remove"]:
 		if event.is_action_pressed(action):

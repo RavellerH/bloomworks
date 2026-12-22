@@ -158,7 +158,35 @@ func _ready() -> void:
 	_check(Chapter.use("cup:0") and Chapter.cups == [4, 4, 0], "four and four")
 	_check(Chapter.use("page5") and Chapter.pages().size() == 6, "the last page")
 	Chapter.finish_talk("isolde")
-	_check(Chapter.use("heart") and StoryState.has_flag("chapter_5") and Chapter.current().is_empty(), "chapter five ends")
+	_check(Chapter.use("heart") and StoryState.has_flag("chapter_5") and Chapter.title() == "Chapter Six", "chapter six begins")
+	# Chapter Six and the Lantern Festival it calls for.
+	Town.minutes = 2.0 * 1440.0 + 10.0 * 60.0
+	Chapter.finish_talk("isolde")
+	Chapter.finish_talk("vesper")
+	Factory.totals["glowing_lantern"] = 8
+	_check(not Festival.today(), "no festival on day three")
+	Chapter.finish_talk("vesper")
+	_check(Festival.called == 3 and Festival.today() and not Festival.is_open(), "called for this evening")
+	_check(Chapter.lines_for("isolde").is_empty() and Chapter.goal().contains("today at 17:00"), "she waits for the evening")
+	await get_tree().process_frame
+	Town.minutes = 2.0 * 1440.0 + 18.0 * 60.0
+	_check(Town.scheduled("pim")[0].begins_with("fest:") and Town.place_name("fest:1") != "", "everyone comes")
+	_check(Chapter.lines_for("isolde").size() == 3, "now she will speak")
+	_check(Festival.hang().is_empty() and Festival.hang() == {"moon_dye": 2} and Factory.totals.glowing_lantern == 0, "two lanterns, one gift")
+	_check(Festival.hang().is_empty() and Festival.hung == 2, "nothing to hang")
+	_check(Festival.wish(2) != "" and Festival.wish(2) == "", "one wish")
+	_check(Festival.can_dance("orin") and Festival.dance("orin") != "" and not Festival.can_dance("orin"), "one dance each")
+	_check(Festival.caught(13).size() == 2 and Festival.caught(13).is_empty(), "wisps win once")
+	var fest = JSON.parse_string(JSON.stringify(Festival.to_save()))
+	Festival.from_save({})
+	Festival.from_save(fest)
+	_check(Festival.hung == 2 and Festival.wished and not Festival.can_dance("orin") and Festival.best == 13, "the festival survives a save")
+	Chapter.finish_talk("isolde")
+	_check(StoryState.has_flag("chapter_6") and Chapter.current().is_empty(), "chapter six ends")
+	Town.minutes = 6.0 * 1440.0 + 12.0 * 60.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(Festival.today() and Festival.hung == 0 and not Festival.wished and Festival.next_day() == 7, "a new one on day seven")
 	for flag in Chapter.NEWS:
 		for npc in Chapter.NEWS[flag]:
 			_check(Town.NPCS.has(npc), "news for someone real: %s" % npc)

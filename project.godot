@@ -23,6 +23,7 @@ StoryState="*res://scripts/story/story_state.gd"
 Quests="*res://scripts/story/quests.gd"
 Chapter="*res://scripts/story/chapter.gd"
 Hearts="*res://scripts/story/hearts.gd"
+Festival="*res://scripts/town/festival.gd"
 
 [display]
 

@@ -13,10 +13,13 @@ const CHAPTERS := [
 	{"title": "Chapter Three", "name": "What the Roots Remember"},
 	{"title": "Chapter Four", "name": "An Honest Light"},
 	{"title": "Chapter Five", "name": "Share Evenly"},
+	{"title": "Chapter Six", "name": "What Isolde Said"},
 ]
 ## Steps in order. done: flag it sets. npc + lines, or object: how it is finished; or build:
 ## a machine to put up within `near` metres of a PEAK_SITES place. need: what a step
 ## takes from the bag. gives: what it puts there. chapter: which one it belongs to (default the first).
+## calls: holds the Lantern Festival soon. festival: only while it is on. choices: what the witch can
+## say at the end, and the answers.
 const STEPS := [
 	{"done": "fountain_fixed", "goal": "Take the fountain request from the guild board and help Vesper"},
 	{"done": "met_mayor", "npc": "isolde", "goal": "The mayor saw the fountain wake. Talk to Isolde",
@@ -169,6 +172,36 @@ const STEPS := [
 			"Go up and see her, would you? Take nothing. Only say that Isolde Quillfeather is sorry, and will come herself, as soon as she has found the courage and a stick.",
 		]},
 	{"chapter": 4, "done": "chapter_5", "object": "heart", "goal": "Go to the old bones on the east ridge of Frostpeak, and put your hand on the crystal"},
+	{"chapter": 5, "done": "speech_asked", "npc": "isolde", "goal": "Isolde has found her stick. Go and see her",
+		"lines": [
+			"I have found the stick. It was behind the door the whole time. The courage was behind it.",
+			"I won't put it in a letter. And I won't tell the council. They would minute it, and pass it, and forget it. I am going to tell everybody. At the Lantern Festival.",
+			"Forty of those, I've stood up on that step and said what a good year it has been. I should like to say one true thing from it before I give it up.",
+			"Ask Vesper how soon it can be. And don't let him tell you it isn't in the calendar. He writes the calendar.",
+		]},
+	{"chapter": 5, "done": "lights_asked", "npc": "vesper", "goal": "Ask Vesper how soon the Lantern Festival can be",
+		"lines": [
+			"She wants it early? The Lantern Festival? It isn't in the... ah. She told you to say that I write the calendar.",
+			"Is this what I think it is? No. Don't tell me. A guildmaster who knows a thing has to write it down.",
+			"People won't stand about in a dark square. Six Glowing Lanterns would do for the front row. I'll see to the others, and I'll see that everyone comes.",
+		]},
+	{"chapter": 5, "done": "festival_called", "npc": "vesper", "goal": "Bring Vesper lanterns for the front row", "need": {"glowing_lantern": 6}, "calls": true,
+		"lines": [
+			"Six, and every one of them steady. Most workshops would have sent me five and a letter.",
+			"I've put the word about. Five o'clock, by the fountain. Come warm, and stand where she can see you.",
+			"I have never once seen her nervous. Be kind to her, would you?",
+		]},
+	{"chapter": 5, "done": "chapter_6", "npc": "isolde", "goal": "Stand with Isolde at the Lantern Festival", "festival": true,
+		"lines": [
+			"There you are. Stay where I can find you, will you? I keep looking at their faces, and they're all so fond of me. It's dreadful.",
+			"I could stop. That's the terrible part. I could say what a good year it has been, and we'd all go and dance, and nobody would ever know.",
+			"Say something to me, dear. Anything at all. And then I'll go up.",
+		],
+		"choices": [
+			["You were frightened. So was she.", "...Yes. She was, wasn't she? I'd always thought it was only me. Thank you, dear. Up I go."],
+			["They should hear it from you.", "Straight as a rule. You are so very like her. Give me your arm as far as the step."],
+			["(Take her hand)", "Oh. ...Yes. That will do nicely. That will do better than anything."],
+		]},
 ]
 
 ## Pages in Moira's journal: flag -> [title, text].
@@ -266,7 +299,24 @@ const NEWS := {
 		"odile": "I've measured the ridge from here with my thumb. It'll take four hundred ells. She is having a blanket and I won't be argued with.",
 		"orin": "Two of them up there now, looking at each other. I've turned the telescope the other way. One ought to give people their privacy.",
 		"zahra": "So that's who the lanterns were leaning toward. Nine years we've been walking round someone's bedroom.",
+		"kito": "I've redrawn the ridge. It used to say 'here was one'. I've crossed out 'was'.",
 		"lumi": "I sang her all six verses last night, from the camp. The snails did the low part. I think she hummed. I'm not going to say it aloud again in case it isn't true.",
+	},
+	"chapter_6": {
+		"isolde": "I slept until nine. Nine! I haven't slept until nine since I was a girl. I believe I've been holding my breath as well.",
+		"barnaby": "People keep coming in to say they'd half known. Nobody had half known. They only want to have been kind sooner.",
+		"vesper": "I asked her if she meant to resign. She said she'd thought about it. I said it wasn't in the calendar.",
+		"pim": "I put a tray out every night now, on the wall, facing the mountain. It's always empty in the morning. It might be the birds. I don't think it's the birds.",
+		"thessaly": "I've started a new ledger. The first page says, 'What we were told, and what was so.' She came in herself to write the first line.",
+		"sorrel": "Guilt is very bad for the knees. She took the stairs two at a time this morning. I've made a note.",
+		"fennick": "So we have to turn the Gate round! Not open it! Round! So it pours the OTHER WAY! I've got a drawing! It's mostly arrows!",
+		"juniper": "Everyone's planting something. Even Marlow. He's planted a coin. I didn't have the heart.",
+		"odile": "Half the town wants mending done all of a sudden. Old things. Things they'd stopped wearing. I think I understand it.",
+		"orin": "It was the bravest thing I ever saw anyone do standing still.",
+		"marlow": "I went and gave the harbour fee. Six years late. The box was quite surprised.",
+		"nettie": "I gave back a spoon! Somebody's actual spoon! It felt terrible, and then it felt wonderful!",
+		"wren": "She wore my hat. For the speech. She didn't say anything about it. She just wore it. I've had to sit down several times.",
+		"zahra": "I've stood in a great many squares. I never saw one go so quiet, or get so warm afterwards.",
 	},
 }
 
@@ -358,7 +408,7 @@ func current() -> Dictionary:
 ## What someone has to say for the story right now, or [].
 func lines_for(npc: String) -> Array:
 	var step := current()
-	return step.lines if step.get("npc", "") == npc and _paid(step) else []
+	return step.lines if step.get("npc", "") == npc and _paid(step) and (Festival.is_open() or not step.has("festival")) else []
 
 
 func _paid(step: Dictionary) -> bool:
@@ -366,6 +416,8 @@ func _paid(step: Dictionary) -> bool:
 
 
 func _finish(step: Dictionary) -> void:
+	if step.has("calls"):
+		Festival.call_soon()
 	if step.has("need"):
 		Factory.spend(step.need)
 	for item in step.get("gives", {}):
@@ -483,6 +535,8 @@ func target() -> Vector3:
 	if step.has("build"):
 		var s: Array = Island.PEAK_SITES.elder
 		return Vector3(s[0].x, s[2], s[0].y)
+	if step.has("festival") and not Festival.is_open():
+		return Town.PLAZA
 	if step.has("npc"):
 		return Town.place(Town.scheduled(step.npc)[0])[0]
 	match step.get("object", ""):
@@ -519,6 +573,9 @@ func goal() -> String:
 		for item in step.need:
 			parts.append("%d/%d %s" % [mini(Factory.totals.get(item, 0), step.need[item]), step.need[item], Factory.ITEMS[item].name])
 		return "%s: %s" % [step.goal, ", ".join(parts)]
+	if step.has("festival") and not Festival.is_open():
+		var day := Festival.next_day()
+		return "%s. It opens %s at %d:00, on the plaza" % [step.goal, "today" if day == Town.day() else "on day %d" % day, int(Festival.OPENS)]
 	return step.get("goal", "")
 
 

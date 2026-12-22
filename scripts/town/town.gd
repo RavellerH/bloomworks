@@ -207,6 +207,8 @@ func clock_text() -> String:
 
 ## Where an NPC should be right now: [place, activity].
 func scheduled(id: String) -> Array:
+	if Festival.is_open():
+		return Festival.spot(id)
 	var now := _timetable(id)
 	if Hearts.stage(id) == "married" and (now[0].begins_with("inside:") or (NPCS[id].get("caravan", false) and not Caravan.here())):
 		return ["yours:0", "idle"]
@@ -245,6 +247,8 @@ func place_name(p: String) -> String:
 			return "in the flower beds"
 		"yours":
 			return "at home, with you"
+		"fest":
+			return "at the Lantern Festival"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
 	return {"overlook": "on the citadel overlook", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
@@ -359,6 +363,10 @@ func place(p: String) -> Array:
 			var bed: Vector3 = FLOWER_BEDS[arg.to_int()]
 			bed.y = TIER_Y[0]
 			return [bed + Vector3(0, 0, 1.0), Vector3(0, 0, -1)]
+		"fest":   # the ring round the fountain on a festival night
+			var a := arg.to_int() * TAU / Festival.LINERS + 0.2
+			var ring := Vector3(cos(a), 0, sin(a)) * 6.3
+			return [PLAZA + ring, -ring.normalized()]
 		"yours":
 			for item: Dictionary in Decor.items.values():
 				if item.type == "bed":

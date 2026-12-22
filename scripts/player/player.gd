@@ -56,6 +56,8 @@ const OUTFITS := [
 	{"name": "Strawberry Hex", "hat": Color("ff5f9e"), "hair": Color("fff4c2"), "top": Color("ffffff"), "bottom": Color("ff8fbf"), "shoes": Color("c2185b")},
 ]
 
+## A clip to stand in instead of idling, for scenes; "" for none.
+var performing := &""
 var first_person := false
 var flying := false
 var outfit_index := 0
@@ -471,7 +473,7 @@ func _physics_process(delta: float) -> void:
 		_model.rotation.y = lerp_angle(_model.rotation.y, target, 12.0 * delta)
 
 	_cast_left = maxf(_cast_left - delta, 0.0)
-	var clip := &"ual/Idle"
+	var clip := &"ual/Idle" if performing == &"" else performing
 	var ground_speed := Vector2(velocity.x, velocity.z).length()
 	if _cast_left > 0.0 and not flying:
 		clip = &"ual/Spell_Simple_Shoot"

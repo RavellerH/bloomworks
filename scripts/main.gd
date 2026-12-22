@@ -176,6 +176,40 @@ func _ready() -> void:
 	_beacon = BeaconProps.new()
 	add_child(_beacon)
 	add_child(ShrineProps.new())
+	var festival := FestivalView.new()
+	festival.name = "FestivalView"
+	festival.player = player
+	add_child(festival)
+	festival.told.connect(func(text: String): build.say(text))
+	var wishes := FestivalPanel.new()
+	wishes.name = "FestivalPanel"
+	wishes.player = player
+	wishes.build = build
+	add_child(wishes)
+	wishes.chosen.connect(func(i: int): build.say(Festival.wish(i)))
+	build.festival_requested.connect(func(kind: String):
+		if not Festival.is_open():
+			return
+		if kind == "wish" and not Festival.wished:
+			wishes.open()
+		elif kind == "wisps":
+			festival.start_wisps()
+		elif kind == "hang" and Factory.bag_missing({"glowing_lantern": 1}).is_empty():
+			var got := Festival.hang()
+			var parts := []
+			for item in got:
+				parts.append("%d %s" % [got[item], Factory.ITEMS[item].name])
+			build.say("Hung! That makes %d" % Festival.hung if got.is_empty() else "The town thanks you with %s" % " and ".join(parts)))
+	var festive := [Festival.today(), Festival.is_open()]
+	Festival.changed.connect(func():
+		if Festival.is_open() and not festive[1]:
+			build.say("The Lantern Festival has begun. Everyone is at the plaza!")
+		elif Festival.today() and not festive[0]:
+			build.say("The Lantern Festival is this evening, from %d:00 on the plaza" % int(Festival.OPENS))
+		elif festive[1] and not Festival.is_open():
+			festival.turn_north(false)
+		festive[0] = Festival.today()
+		festive[1] = Festival.is_open())
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
@@ -458,6 +492,7 @@ func save_game(note := "Saved") -> bool:
 		"caravan": Caravan.to_save(),
 		"chapter": Chapter.to_save(),
 		"hearts": Hearts.to_save(),
+		"festival": Festival.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "outfit": player.outfit_index},
 		"hotbar": build.hotbar,
 	}
@@ -532,6 +567,7 @@ func load_game(slot := "") -> void:
 	Caravan.from_save(data.get("caravan", {}))
 	Chapter.from_save(data.get("chapter", {}))
 	Hearts.from_save(data.get("hearts", {}))
+	Festival.from_save(data.get("festival", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
@@ -673,6 +709,59 @@ func _play_scene(id: String) -> void:
 				"text": "And on the smallest of the sky islands, something that had not hatched yet turned over in its sleep."},
 			{"from": c + Vector3(10, 9, 20), "to": c + Vector3(15, 16, 30), "look": chest + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
 				"text": "Chapter Five  ·  Share Evenly"},
+		])
+	elif id == "chapter_6":
+		var step := Town.PLAZA + Vector3(0, 0, 4.7)
+		step.y = Island.height(step.x, step.z)
+		var folk := {}
+		for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+			if npc.is_visible_in_tree():
+				folk[npc.id] = npc
+		var speaker: Node3D = folk.isolde
+		speaker.pose(step + Vector3(0, 0.02, 0), Vector3(0, 0, 1))
+		var crowd := ["barnaby", "pim", "vesper", "thessaly", "odile", "fennick", "juniper", "orin", "marlow", "sorrel", "wren", "nettie", "zahra", "kito", "lumi"].filter(func(n): return folk.has(n))
+		var seats := {}
+		for i in crowd.size():
+			var a := lerpf(0.28, PI - 0.28, (i % 8) / 7.0) if i < 8 else lerpf(0.4, PI - 0.4, (i - 8) / 6.0)
+			var at := step + Vector3(cos(a), 0, sin(a)) * (4.6 if i < 8 else 6.4)
+			at.y = Island.height(at.x, at.z)
+			seats[crowd[i]] = at
+			folk[crowd[i]].pose(at + Vector3(0, 0.02, 0), step - at)
+		player.global_position = step + Vector3(-2.3, 0.05, 1.6)
+		player._model.rotation.y = atan2(-2.3, 1.6)
+		var close_up := func(who: String, side: float) -> Dictionary:
+			var at: Vector3 = seats[who]
+			var to := (step - at).normalized()
+			return {"from": at + to * 1.9 + to.cross(Vector3.UP) * side + Vector3(0, 1.5, 0), "to": at + to * 1.6 + to.cross(Vector3.UP) * side * 0.7 + Vector3(0, 1.48, 0), "look": at + Vector3(0, 1.38, 0)}
+		var view: FestivalView = get_node("FestivalView")
+		var face := Frostpeak.dragon_head.origin
+		var ahead := Frostpeak.dragon_head.basis.z.normalized()
+		var mayor := step + Vector3(0, 1.42, 0)
+		_scene.play([
+			{"from": step + Vector3(-1.5, 5.2, 13.5), "to": step + Vector3(-0.8, 3.6, 10.5), "look": step + Vector3(0, 1.8, 0), "time": 5.5, "fov": 50.0,
+				"text": "When the last lantern was lit, the mayor of Moonwell put down her stick and asked for quiet."},
+			{"from": mayor + Vector3(0.9, 0.05, 2.5), "to": mayor + Vector3(0.6, 0.03, 2.0), "look": mayor, "time": 6.5, "fov": 34.0,
+				"text": "“I have something to tell you. I have been eleven years not telling it.”", "at": 0.0, "act": func(): speaker.speaking = true},
+			{"from": step + Vector3(1.4, 2.0, -1.4), "to": step + Vector3(0.8, 2.1, -1.8), "look": step + Vector3(-0.4, 1.0, 5.0), "time": 7.0, "fov": 52.0,
+				"text": "“The Moon Gate never broke. Moira and I put it to sleep, because it was drinking someone dry.”"},
+			{"from": mayor + Vector3(-1.0, 0.0, 1.9), "to": mayor + Vector3(-0.7, 0.0, 1.6), "look": mayor, "time": 7.5, "fov": 32.0,
+				"text": "“I was afraid you'd be ashamed of the people who built this town. I ought to have been afraid of being one of them.”"},
+			{"from": step + Vector3(0.6, 2.1, 9.6), "to": step + Vector3(0.9, 2.3, 10.6), "look": step + Vector3(0, 1.5, 0), "time": 5.5, "fov": 48.0,
+				"text": "Nobody said anything. The fountain went on, as it does.", "at": 0.0, "act": func(): speaker.speaking = false},
+			close_up.call("barnaby", 0.5).merged({"time": 5.0, "fov": 34.0,
+				"text": "“So that's who has been keeping the soup warm,” said Barnaby.", "at": 0.0, "act": func(): folk.barnaby.speaking = true}),
+			close_up.call("pim", -0.5).merged({"time": 4.5, "fov": 34.0,
+				"text": "“Does she like buns?” said Pim.", "at": 0.0, "act": func(): folk.pim.speaking = true}),
+			close_up.call("vesper", 0.5).merged({"time": 5.5, "fov": 34.0,
+				"text": "“Then we owe somebody,” said the guildmaster, “and I should like to see the bill.”", "at": 0.0, "act": func(): folk.vesper.speaking = true}),
+			{"from": step + Vector3(1.5, 1.4, 13.0), "to": step + Vector3(0.5, 2.2, 17.0), "look": step + Vector3(0, 5.0, -4), "look_to": step + Vector3(7, 25.0, -34), "time": 7.5, "fov": 58.0,
+				"text": "And they let the lanterns go. All of them, toward the mountain.", "at": 0.3, "act": view.turn_north.bind(true)},
+			{"from": face + ahead * 6.0 + Vector3(4.5, 1.8, 0), "to": face + ahead * 7.5 + Vector3(5.5, 2.4, 0), "look": face + Vector3(0, 0.8, 0), "time": 6.5, "fov": 46.0,
+				"text": "On the east ridge, someone very old watched three hundred years of thank-you arrive all at once."},
+			{"from": step + Vector3(0, 11, 17), "to": step + Vector3(0, 15, 20), "look": step + Vector3(0, 5, -10), "time": 5.5, "fov": 54.0,
+				"text": "Chapter Six  ·  What Isolde Said", "at": 0.0, "act": func():
+					for n: Node3D in folk.values():
+						n.unpose()},
 		])
 
 

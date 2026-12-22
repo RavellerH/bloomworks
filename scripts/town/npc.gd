@@ -16,7 +16,7 @@ const INDOOR_RANGE := 22.0
 const SHADOW_RANGE := 32.0
 const FAR_STEPS := 4
 const HAIR_RANGE := 15.0    # past this, hair and cloth hold still
-const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
+const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling", "dance": &"ual/Dance"}
 ## Layer 3 (value 4): the build ray can aim at townsfolk; the player walks through them.
 const NPC_LAYER := 4
 
@@ -32,6 +32,7 @@ var _stuck_timer := 0.0
 var speaking := false
 var _in_talk := false
 var _posed := false
+var _pose_clip := &""
 var _settled := false      # standing where they should be: nothing to work out until that changes
 var _look := 0.0
 var _seen := true
@@ -143,8 +144,9 @@ func stop_talk() -> void:
 
 
 ## Stands somewhere for a scene, whatever the schedule says, until unpose().
-func pose(at: Vector3, facing: Vector3) -> void:
+func pose(at: Vector3, facing: Vector3, clip := &"") -> void:
 	_posed = true
+	_pose_clip = clip
 	_settled = false
 	speaking = false
 	_in_talk = true
@@ -249,7 +251,7 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _posed:
-		_play(&"ual/Idle_Talking" if speaking else &"ual/Idle")
+		_play(_pose_clip if _pose_clip != &"" else (&"ual/Idle_Talking" if speaking else &"ual/Idle"))
 		return
 	_look -= delta
 	if _look <= 0.0:
