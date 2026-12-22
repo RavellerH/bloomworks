@@ -519,5 +519,6 @@ def build(kind):
 	print("DRESSED", kind, {k: len(o.data.polygons) for k, o in parts.items()}, len(mi.marks), "marks", path.stat().st_size // 1000, "KB")
 
 
-for kind in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or KINDS:
-	build(kind)
+if __name__ == "__main__":
+	for kind in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or KINDS:
+		build(kind)

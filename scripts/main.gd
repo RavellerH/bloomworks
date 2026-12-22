@@ -226,6 +226,7 @@ func _ready() -> void:
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
+	add_child(Countryside.new())
 	var secrets := SecretSites.new()
 	secrets.name = "SecretSites"
 	secrets.player = player
@@ -446,7 +447,7 @@ func _biome_patches() -> Dictionary:
 			var a := i * 2.39996
 			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
 			var y := Island.height(p.x, p.y)
-			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0 or p.distance_to(Island.PEAK_SITES.bamboo[0]) < 15.4 or Secrets.ALL.values().any(func(s: Dictionary): return p.distance_to(s.at) < s.radius + 6.0):
+			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0 or p.distance_to(Island.PEAK_SITES.bamboo[0]) < 15.4 or Countryside.taken(p, 5.0):
 				continue
 			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
 				continue

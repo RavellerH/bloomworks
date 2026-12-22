@@ -1091,7 +1091,7 @@ func _build_trees() -> void:
 		var p := Town.PLAZA + Vector3(cos(a) * r, 0, sin(a) * r)
 		if absf(p.x) < 5.0 and p.z > Town.PLAZA.z - 8.0:
 			continue  # keep the main lane clear
-		if Island.tier_distance(0, p.x, p.z) < 4.0 or Vector2(p.x, p.z).distance_to(Island.PEAK_SITES.camp[0]) < 15.0:
+		if Island.tier_distance(0, p.x, p.z) < 4.0 or Vector2(p.x, p.z).distance_to(Island.PEAK_SITES.camp[0]) < 15.0 or Countryside.taken(Vector2(p.x, p.z), 2.0):
 			continue
 		p.y = Island.height(p.x, p.z)
 		if p.y < Island.SEA_LEVEL + 0.5:

@@ -341,13 +341,66 @@ def stone_bridge():
 
 
 def wheat():
-	for k in range(9):
+	"""A tuft for a field of thousands: as few sides as will do."""
+	for k in range(7):
 		a = k * 2.4
-		d = 0.17 * math.sqrt(k)
+		d = 0.16 * math.sqrt(k)
 		x, y = math.cos(a) * d, math.sin(a) * d
-		lean = (math.cos(a) * 0.07, math.sin(a) * 0.07)
-		R((x, y, 0), (x + lean[0], y + lean[1], 0.72), 0.010, "d9b050", 4)
-		S(0.036, "f0cf78", (x + lean[0], y + lean[1], 0.80), (0.9, 0.9, 3.0), 6)
+		q = (x + math.cos(a) * 0.08, y + math.sin(a) * 0.08, 0.66 + 0.08 * math.sin(k * 2))
+		mi.keep(mi.lathe([(0.012, 0), (0.008, 0.62)], 3), "d9b050", (x, y, 0), (0, 0, 0))
+		mi.keep(mi.lathe([(0, 0), (0.040, 0.09), (0, 0.26)], 4), "f3d488", (q[0], q[1], q[2] - 0.08), (math.degrees(math.sin(a)) * -0.2, math.degrees(math.cos(a)) * 0.2, 0))
+
+
+def river_bridge():
+	"""Across the river west of the town: 24 m along X, the far end 0.7 m higher, on two piers."""
+	n = 24
+	lift = lambda t: 0.7 * (1 - t) + 1.3 * math.sin(math.pi * t)
+	for i in range(n):
+		t0, t1 = i / n, (i + 1) / n
+		x0, x1 = -12 + 24 * t0, -12 + 24 * t1
+		z = (lift(t0) + lift(t1)) / 2
+		tip = (0, -math.degrees(math.atan2(lift(t1) - lift(t0), x1 - x0)), 0)
+		B(((x1 - x0) * 1.05, 3.4, 0.42), (PALE, GREY)[i % 2], ((x0 + x1) / 2, 0, z - 0.21), tip, 0.04)
+		for s in (-1, 1):
+			B(((x1 - x0) * 1.04, 0.30, 0.80), (GREY, PALE)[i % 2], ((x0 + x1) / 2, s * 1.62, z + 0.36), tip, 0.05)
+			B(((x1 - x0) * 1.05, 0.42, 0.12), DEEP, ((x0 + x1) / 2, s * 1.62, z + 0.80), tip, 0.03)
+	for x in (-4.2, 4.2):
+		z = lift((x + 12) / 24)
+		L([(1.5, -8.0), (1.35, z - 1.2), (1.6, z - 0.35)], GREY, (x, 0, 0), seg=8, scale=(0.8, 1.35, 1), smooth=False)
+		for s in (-1, 1):
+			S(0.30, MOSS, (x + 0.5 * s, s * 1.7, z - 2.6), (1.2, 0.6, 1.4), 8)
+	for t in (0.0, 0.5, 1.0):
+		for s in (-1, 1):
+			x, z = -12 + 24 * t, lift(t)
+			B((0.5, 0.5, 1.3), DEEP, (x, s * 1.62, z + 0.35), bev=0.05)
+			R((x, s * 1.62, z + 1.0), (x, s * 1.62, z + 1.75), 0.04, IRON)
+			B((0.26, 0.26, 0.34), "ffe2a8*", (x, s * 1.62, z + 1.92), bev=0.03)
+			L([(0.24, 0), (0, 0.20)], IRON, (x, s * 1.62, z + 2.09), seg=4, smooth=False)
+
+
+def spout():
+	"""Where the town's rill comes out of the terrace wall."""
+	B((2.2, 0.5, 2.4), PALE, (0, 0.1, 1.2), bev=0.05)
+	T(0.62, 0.12, GREY, (0, -0.18, 1.45), (90, 0, 0), 22)
+	C(0.55, 0.55, 0.06, "3a4a5a", (0, -0.12, 1.45), (90, 0, 0), 20)
+	S(0.30, DEEP, (0, -0.30, 1.98), (1.1, 0.8, 0.9), 12)
+	for s in (-1, 1):
+		S(0.06, GOLD, (s * 0.12, -0.52, 2.02), seg=8)
+		L([(0.09, 0), (0, 0.22)], DEEP, (s * 0.20, -0.28, 2.18), (0, s * 20, 0), 6)
+	for k in range(7):
+		S(0.16, (LEAF, MOSS, LEAF2)[k % 3], (-0.95 + 0.32 * k, -0.16, 2.42), (1.2, 0.8, 0.7), 8)
+
+
+def scarecrow():
+	import make_festivals as mf
+	mf.scarecrow()
+
+
+def hay_pile():
+	import make_festivals as mf
+	mf.hay(1.1)
+	mf.hay(1.0, 0.15, 0.60, 0, 12)
+	mf.hay(0.9, 0.05, 0.28, 0.46, -6)
 
 
 def cabbage():
@@ -380,7 +433,7 @@ def soil():
 
 
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
-	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, wheat, cabbage, moonroot, soil)}
+	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

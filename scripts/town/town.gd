@@ -81,7 +81,7 @@ const SPOTS := {
 	"gate_walk": [Vector3(3.4, 0, -76.5), Vector3(-0.4, 0, -1), 0],
 	"pools_edge": [Vector3(28.6, 0, -108.6), Vector3(0.8, 0, -0.5), 0],
 	"mine_door": [Vector3(47.0, 8, -189.0), Vector3(0.1, 0, 1), 0],
-	"mine_anvil": [Vector3(53.6, 8, -187.4), Vector3(-0.35, 0, 1), 0],
+	"mine_anvil": [Vector3(55.35, 8, -189.25), Vector3(0, 0, 1), 0],
 	"abbey": [Vector3(25.5, 76.4, -211.6), Vector3(0, 0, 1), 0],
 	"abbey_wall": [Vector3(31.0, 76.4, -211.0), Vector3(0.25, 0, 1), 0],
 	"camp_snail": [Vector3(16.6, 0, -41.8), Vector3(1, 0, 0.5), 0],
