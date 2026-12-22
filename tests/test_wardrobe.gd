@@ -24,6 +24,12 @@ func _init() -> void:
 			look[slot] = [item, "a8324a", "ffd56b"]
 			witch.wear(look)
 			_check(witch.wardrobe.look[slot][0] == item and witch.wardrobe._worn[slot].size() == wardrobe.SLOTS[slot][1][item][1].size(), "%s %s goes on" % [slot, item])
+	for top: String in wardrobe.LONG_TOPS:
+		for skirt: String in ["plain", "long", "wide"]:
+			witch.wear({"top": [top, "a8324a", "ffd56b"], "skirt": [skirt, "a8324a", "ffd56b"]})
+			_check(String(witch.wardrobe._worn.top[0].name).ends_with("_legs") or String(witch.wardrobe._worn.top[0].name).ends_with("_slim") == (skirt != "plain"), "%s is cut to go over %s" % [top, skirt])
+	witch.wear({"top": ["robe", "a8324a", "ffd56b"], "skirt": ["gown", "a8324a", "ffd56b"]})
+	_check(not witch.wardrobe._worn.skirt[0].visible, "nothing pokes out of a robe")
 	for i in wardrobe.LOOKS.size():
 		witch.apply_outfit(i)
 		_check(wardrobe.name_of(witch.wardrobe.look) == wardrobe.LOOKS[i][0], "look %d knows its name" % i)

@@ -25,10 +25,14 @@ const SLOTS := {
 	"top": ["Top", {
 		"tied": ["Tied jacket", ["top_tied"]], "puff": ["Puff sleeves and corset", ["top_puff"]], "bell": ["Stargazer mantle", ["top_bell"]],
 		"vest": ["Embroidered waistcoat", ["top_vest"]], "coat": ["Fur-trimmed coat", ["top_coat"]],
+		"shirt": ["Billowing shirt and sash", ["top_shirt"]], "tunic": ["Belted tunic", ["top_tunic"]], "robe": ["Long wizard's robe", ["top_robe"]],
+		"kebaya": ["Kebaya", ["top_kebaya"]], "bib": ["Workshop dungarees", ["top_bib"]], "tails": ["Swallow-tailed coat", ["top_tails"]],
 	}],
-	"skirt": ["Skirt", {
+	"skirt": ["Skirt & trousers", {
 		"plain": ["Plain skirt", ["skirt_plain"]], "stars": ["Star-stitched skirt", ["skirt_stars"]], "tiers": ["Three tiers", ["skirt_tiers"]],
 		"petals": ["Petal skirt", ["skirt_petals"]], "pleats": ["Pleated skirt", ["skirt_pleats"]], "train": ["Trailing overskirt", ["skirt_train"]],
+		"long": ["Long embroidered skirt", ["skirt_long"]], "gown": ["Ball gown", ["skirt_gown"]], "kain": ["Batik wrap", ["skirt_kain"]],
+		"breeches": ["Riding breeches", ["legs_breeches"]], "wide": ["Wide trousers", ["legs_wide"]], "balloon": ["Balloon trousers", ["legs_balloon"]], "shorts": ["Pumpkin shorts", ["legs_shorts"]],
 	}],
 	"back": ["Cape", {
 		"none": ["Nothing", []], "short": ["Travelling capelet", ["cape_short"]], "stars": ["Starfall cape", ["cape_stars"]], "leaves": ["Leaf mantle", ["cape_leaves"]],
@@ -47,6 +51,16 @@ const SLOTS := {
 	}],
 }
 
+## Tops that reach the ground, so nothing is worn over the legs beneath them; and what is worn without bloomers.
+const FULL := ["robe"]
+const NO_BLOOMERS := ["breeches", "wide", "balloon", "shorts", "kain"]
+## Long tops are cut twice: one hangs like a short skirt, "<piece>_legs" follows her legs over these.
+## The tunic has a narrower cut again for trousers.
+const LONG_TOPS := ["coat", "tunic", "kebaya", "tails"]
+const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown"]
+## Tops whose cloth runs right up over the shoulders.
+const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
+
 const DYES := ["ffffff", "fff0dc", "f3d9b8", "c9a27a", "8a5a3c", "4a342e", "ffd1e6", "ff9ab8", "e0567f", "a8324a", "ffb38a", "f08a3c", "ffd56b", "e8bd62",
 	"cfe6a4", "8fb96a", "4f7a4a", "2f5f56", "b9ecf0", "6fc3d8", "3f7fb0", "2b3a6b", "c9b6f2", "9a7fe0", "5b3f86", "2f2444", "b9b4c9", "2a2833"]
 
@@ -62,6 +76,14 @@ const LOOKS := [
 	["Harvest Baker", {"hair": ["bob", "f08a3c", "ffd56b"], "hat": ["straw", "ffffff", "ffffff"], "top": ["vest", "a8324a", "fff0dc"], "skirt": ["tiers", "f3d9b8", "a8324a"], "legs": ["garters", "ffffff", "ffffff"], "feet": ["boots", "8a5a3c", "a8324a"], "neck": ["scarf", "ffd56b", "a8324a"]}],
 	["Lantern Night", {"hair": ["straight", "2a2833", "a8324a"], "hat": ["moon", "a8324a", "ffd56b"], "top": ["puff", "2a2833", "ffd56b"], "skirt": ["train", "a8324a", "2a2833"], "back": ["wings", "ffd56b", "ffd56b"], "legs": ["striped", "2a2833", "a8324a"], "feet": ["boots", "2a2833", "a8324a"], "extra": ["belt", "8a5a3c", "e0567f"]}],
 	["Little Inventor", {"hair": ["short", "8a5a3c", "8a5a3c"], "hat": ["top", "ffffff", "ffffff"], "top": ["vest", "c9a27a", "ffffff"], "skirt": ["pleats", "2f5f56", "ffd56b"], "back": ["short", "2f5f56", "ffd56b"], "legs": ["striped", "fff0dc", "2f5f56"], "feet": ["boots", "4a342e", "c9a27a"], "extra": ["glasses", "ffffff", "ffffff"], "hands": ["gloves", "fff0dc", "fff0dc"]}],
+	["Broom Courier", {"hair": ["side", "c9a27a", "ffd56b"], "hat": ["beret", "ffffff", "ffffff"], "top": ["shirt", "fff0dc", "a8324a"], "skirt": ["breeches", "8a5a3c", "4a342e"], "back": ["short", "a8324a", "ffd56b"], "feet": ["boots", "4a342e", "c9a27a"], "hands": ["gloves", "8a5a3c", "8a5a3c"], "extra": ["satchel", "8a5a3c", "a8324a"]}],
+	["Midnight Scholar", {"hair": ["long", "4a342e", "8a5a3c"], "hat": ["moon", "2b3a6b", "e8bd62"], "top": ["robe", "2b3a6b", "e8bd62"], "feet": ["boots", "2a2833", "2b3a6b"], "extra": ["glasses", "ffffff", "ffffff"]}],
+	["Moonlit Kebaya", {"hair": ["bangs", "2a2833", "2a2833"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["kebaya", "ffd1e6", "ffffff"], "skirt": ["kain", "8a5a3c", "f3d9b8"], "legs": ["bare", "ffffff", "ffffff"], "feet": ["flats", "a8324a", "a8324a"]}],
+	["Cloud Wanderer", {"hair": ["long", "b9ecf0", "ffffff"], "hat": ["none", "ffffff", "ffffff"], "top": ["tunic", "ffffff", "6fc3d8"], "skirt": ["balloon", "6fc3d8", "ffd56b"], "back": ["wings", "b9ecf0", "b9ecf0"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"]}],
+	["Workshop Day", {"hair": ["short", "e0567f", "e0567f"], "hat": ["ears", "ffd56b", "fff0dc"], "top": ["bib", "3f7fb0", "ffd56b"], "skirt": ["wide", "3f7fb0", "ffd56b"], "feet": ["flats", "8a5a3c", "8a5a3c"], "extra": ["belt", "8a5a3c", "6fc3d8"]}],
+	["Midwinter Ball", {"hair": ["straight", "fff0c8", "ffffff"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["puff", "9a7fe0", "ffffff"], "skirt": ["gown", "9a7fe0", "e8e6ff"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "ffffff", "ffffff"], "hands": ["gloves", "ffffff", "ffffff"], "neck": ["moon", "ffffff", "ffffff"]}],
+	["Meadow Walk", {"hair": ["bob", "ffb38a", "ffd56b"], "hat": ["straw", "ffffff", "ffffff"], "top": ["shirt", "ffffff", "8fb96a"], "skirt": ["long", "8fb96a", "fff0dc"], "feet": ["ankle", "8a5a3c", "fff0dc"]}],
+	["Ringmaster", {"hair": ["cat", "2a2833", "e0567f"], "hat": ["top", "ffffff", "ffffff"], "top": ["tails", "a8324a", "2a2833"], "skirt": ["shorts", "fff0dc", "a8324a"], "legs": ["tights", "2a2833", "2a2833"], "feet": ["boots", "2a2833", "a8324a"], "hands": ["gloves", "ffffff", "ffffff"]}],
 ]
 
 ## VRoid's bone names and what they are called on the imported skeleton.
@@ -85,6 +107,8 @@ var _body: MeshInstance3D
 var _own := {}                         # body surface -> the material it came with
 var _worn: Dictionary = {}             # slot -> [nodes]
 var _bodice: MeshInstance3D
+var _bloomers: MeshInstance3D
+var _cut := ""
 var _hide: ShaderMaterial
 
 
@@ -145,7 +169,8 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 	_body.set_surface_override_material(BODY_DRESS, _hide)
 	_body.set_surface_override_material(BODY_JACKET, _hide)
 	_bodice = _hang("bodice")
-	_paint(_hang("bloomers"), COTTON, COTTON)
+	_bloomers = _hang("bloomers")
+	_paint(_bloomers, COTTON, COTTON)
 
 
 static func _stock() -> void:
@@ -267,6 +292,8 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 		match role:
 			"gold":
 				mat = _dyed(_fabric("plain"), GOLD, GOLD)
+			"cotton":
+				mat = _dyed(_fabric(picture), COTTON, COTTON)
 			"glow":
 				mat = Palette.toon(first if picture == "wing" else GLOW, 0.62 if picture == "wing" else 1.0, true)
 				if picture == "wing":
@@ -284,6 +311,13 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 ## Puts a whole look on her, changing only what is different.
 func wear(next: Dictionary) -> void:
 	next = whole(next)
+	var cut: String = "" if next.skirt[0] not in LEGGED else "_slim" if next.top[0] == "tunic" and next.skirt[0] in NO_BLOOMERS else "_legs"
+	if cut != _cut and look.get("top", [""])[0] in LONG_TOPS:
+		for node: Node in _worn.top:
+			node.queue_free()
+		_worn.top = []
+		look.erase("top")
+	_cut = cut
 	for slot: String in SLOTS:
 		if look.get(slot, []) == next[slot]:
 			continue
@@ -295,7 +329,7 @@ func wear(next: Dictionary) -> void:
 				node.queue_free()
 			_worn[slot] = []
 			for piece: String in SLOTS[slot][1][item][1]:
-				_worn[slot].append(_hat(piece) if piece == "witch" or piece.begins_with("hat:") else _hang(piece))
+				_worn[slot].append(_hat(piece) if piece == "witch" or piece.begins_with("hat:") else _hang(piece + (cut if slot == "top" and item in LONG_TOPS else "")))
 		for node: Node3D in _worn[slot]:
 			if node is MeshInstance3D:
 				_paint(node, first, second)
@@ -307,13 +341,21 @@ func wear(next: Dictionary) -> void:
 			"hair":
 				_body.set_surface_override_material(BODY_CAP, _dyed(_own[BODY_CAP].get_shader_parameter("_MainTex"), first, first, 1, false))
 			"top":
-				_paint(_bodice, first, second)
+				_paint(_bodice, first, first if item in WHOLE_CLOTH else COTTON if item == "tails" else second)
+				if item in LONG_TOPS:   # the waistband under a long top is of the same cloth
+					for s in _bodice.mesh.get_surface_count():
+						if (_bodice.mesh as ArrayMesh).surface_get_name(s) == "trim:plain":
+							_bodice.set_surface_override_material(s, _dyed(_fabric("plain"), first, first))
 			"feet":
 				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1))
 			"legs":
 				var shade: Color = SKIN if item == "bare" else first
 				_body.set_surface_override_material(BODY_LEGS, _dyed(_fabric("plain"), shade, second, 3 if item == "striped" else 4))
 	look = next
+	var full: bool = look.top[0] in FULL
+	for node: Node3D in _worn.skirt:
+		node.visible = not full
+	_bloomers.visible = full or look.skirt[0] not in NO_BLOOMERS
 
 
 func _hat(piece: String) -> Node3D:

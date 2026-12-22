@@ -118,7 +118,7 @@ Dibuat langsung di engine, bukan video, jadi baju dan rambut pemain ikut tampil.
   yang mengikuti tulang. Tokoh baru cukup satu baris data di `PEOPLE`.
 - Potongan yang tersedia: jubah, mantel terbuka, celemek, jubah punggung, sabuk, tas pinggang, syal,
   kacamata, goggles, mahkota kecil, ikat kepala, kumis/janggut, tanda usia.
-- ✅ Lemari baju pemain (tombol C): 10 slot, 10 setelan jadi, dua warna per potong (`wardrobe.gd`, `wardrobe_panel.gd`,
+- ✅ Lemari baju pemain (tombol C): 10 slot, 18 setelan jadi (rok pendek dan panjang, celana, jubah, kebaya), dua warna per potong (`wardrobe.gd`, `wardrobe_panel.gd`,
   `tools/blender/make_wardrobe.py`).
 - ✅ Semua warga berbusana dunia sihir (2026-12-22): seragam sekolah dan baju fiksi ilmiah diganti.
 - **Aturan anti-tembus:** jubah menghapus kaki yang ditutupinya (`cut_skirt`), jadi tak ada yang bisa
