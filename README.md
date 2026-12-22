@@ -1,91 +1,47 @@
-# Bloomworks *(working title)*
+# Bloomworks
 
-A cozy, anime-styled 3D open-world **automation** game. You play an apprentice witch who
-inherits her grandmother's sleepy alchemy workshop on a floating island. Fly your broom,
-grow herbs and crystals, brew potions in magical production lines, and dress up however you like.
-No combat, no power grid stress, no grind gates — just exploring, building and vibing.
+**A cozy alchemy automation game about a young witch, her grandmother's workshop, and an island that has dimmed.**
 
-> Think: the factory loop of an automation game + the cuteness and fashion of a
-> dress-up adventure game, with all the pressure removed.
+[**Download for Windows**](https://github.com/RavellerH/bloomworks/releases) · [**Wiki** (Indonesia / English)](https://ravellerh.github.io/bloomworks/) · [Report a problem](https://github.com/RavellerH/bloomworks/issues)
 
-![Prototype: apprentice witch on her broom](docs/img/prototype-witch.png)
+![The young witch on her broom above Moonwell](docs/img/promo/01_flight_moonwell.jpg)
 
-**[Download for Windows](https://github.com/RavellerH/bloomworks/releases)** (pre-release: the whole story is playable, no music yet)
+Pick a few moonpetals, set out some flying ribbons and a cauldron, and let the potions make themselves. Then build a house, choose a hat, make friends in town, and find out why the island has gone quiet. There is no fighting, no power grid, no hunger and no losing.
 
-**[Wiki](https://ravellerh.github.io/bloomworks/)** in Indonesian and English: items, recipes, machines, the map, the townsfolk
+*Pre-release: the whole main story is playable. There is no music yet.*
 
-## Design pillars
+## What you can do
 
-1. **Relaxing alchemy automation** — floating ribbons, gatherers, cauldrons, alchemy tables. Watching things flow is the reward.
-2. **Nothing gates you** — machines run on magic, so no power grid, no tier unlocks in Creative; light, optional goals in Story.
-3. **Full customization** — outfits, hair, colors for the character; paint and decor for builds.
-4. **Explore freely** — first-person *and* third-person, broom flight, no fall damage, no enemies.
-5. **Small and efficient** — target build **< 2 GB** (realistic target: **300–800 MB**).
-
-## Modes
-
-| Mode | What it is |
+| | |
 |---|---|
-| **Creative** | Everything unlocked, unlimited resources toggle, fly mode. Pure sandbox. |
-| **Story** | Restore grandma's alchemy workshop and wake the island up, one potion line at a time. Goals are suggestions, not walls. |
+| ![A potion factory](docs/img/promo/04b_factory_close.jpg) | **Automate.** Gatherers, ribbons, splitters, glass pipes and 23 machines that gather or make things. Send goods by broom, pumpkin carriage, lily raft or moon train. |
+| ![Moonwell at night](docs/img/promo/05_town_night.jpg) | **Belong somewhere.** A town of makers with their own days, tastes and stories. Shops, festivals, a travelling caravan, and romance if you want it. |
+| ![The sky islands](docs/img/promo/09_sky_islands.jpg) | **Explore.** Ten biomes and five sky islands, on foot or by broom, in first or third person, with secrets for those who go slowly. |
+| ![Mossveil](docs/img/promo/08_mossveil.jpg) | **Make it yours.** Build a house piece by piece, furnish it, paint it, and mix hair, hats, tops, skirts and capes in colours of your own. |
 
-## Tech choices
+## Install
 
-| Need | Choice | Why |
-|---|---|---|
-| Engine | **Godot 4.8** | Free, tiny exports (~80 MB base), text-based scenes/scripts that Claude Code can read and edit well. |
-| Character | **VRoid Studio → VRM** → Godot (`godot-vrm` addon) | Anime look + outfit swapping for free; toon shader included. |
-| World/props | **Blender**, low-poly + flat/toon shading | Cute style hides low poly counts; textures stay tiny. |
-| Simulation | Grid-based data sim, visuals separate (`MultiMesh` for items) | Thousands of items on belts stay cheap. |
+1. Download the newest zip from [Releases](https://github.com/RavellerH/bloomworks/releases).
+2. Extract **all** of it into a new folder and open `Bloomworks.exe`.
+3. If Windows says "Windows protected your PC", choose **More info → Run anyway**. The game isn't code-signed.
 
-## Asset budget (keeps us far below 2 GB)
+If it closes at once, update your graphics driver, then try `Bloomworks (DirectX 12).bat` or `Bloomworks (ringan).bat`. If it runs slowly, press **F10** until it says **Light** or **Feather**.
 
-| Category | Budget |
-|---|---|
-| Engine + code | ~90 MB |
-| Witch + 20–30 outfit pieces (hats, robes, capes) (VRM, 1–2K textures) | ~150 MB |
-| Machines & props (low poly, shared palette texture) | ~50 MB |
-| Terrain / world | ~100 MB |
-| Music + SFX (Ogg) | ~100 MB |
-| **Total** | **~500 MB** |
+The keys, a first-potion guide, every recipe and a map are in the [wiki](https://ravellerh.github.io/bloomworks/en/start.html). In the game, **H** shows the keys.
 
-Rule of thumb: one shared palette/gradient texture for most props, 1K textures by default,
-2K only for the character's face/hair.
+## Bahasa Indonesia
 
-## Run it
+Bloomworks adalah game otomasi alkimia yang santai. Kamu mewarisi bengkel nenek, membuat jalur ramuan yang bekerja sendiri, membangun rumah, berteman dengan warga kota, dan mencari tahu kenapa pulau ini meredup. Tidak ada pertarungan, listrik, rasa lapar, atau kalah.
 
-1. Install [Godot 4.8+](https://godotengine.org/download).
-2. Open `project.godot`, press **F5**.
-3. Optional sample factory: run with `godot --path . -- --demo`.
+[Unduh untuk Windows](https://github.com/RavellerH/bloomworks/releases) · [Wiki bahasa Indonesia](https://ravellerh.github.io/bloomworks/id/index.html)
 
-### Controls (prototype)
+Ekstrak **semua** isi zip ke folder baru, lalu buka `Bloomworks.exe`. Petunjuk lengkap ada di `BACA DULU.txt`.
 
-| Key | Action |
-|---|---|
-| WASD / Space / Shift | Move / jump / sprint |
-| Mouse | Look |
-| **V** | Toggle first / third person |
-| **F** | Mount/dismount broom (Space up, Ctrl down, Shift boost) |
-| **1–9** | Select a hotbar tool |
-| **B** | Open quick build, type a name, and press Enter to equip it |
-| **Tab** | Open the full build catalog |
-| **M** / **N** | Toggle the minimap / world map |
-| **Q** | Put tool away |
-| **R** | Rotate building |
-| **X** | Copying glass: drag over what you built, click to put copies down |
-| **Z** / **Y** | Undo / do again |
-| LMB / RMB | Place / remove |
-| **E** | Talk, sit, open, ride the cable car |
-| **C** | Open the wardrobe |
-| Esc | Menu |
+## For developers
 
-In debug builds, **F6** cycles dawn, noon, sunset, and night. **F7** freezes or resumes the clock,
-and **[** / **]** step backward or forward one hour. To start at a fixed hour, use
-`godot --path . -- --time=18.5 --freeze-time`.
+Made with [Godot 4.8](https://godotengine.org/download) and GDScript. Open `project.godot` and press **F5**.
 
-Try it: put a **Sprout Gatherer** on the lavender Moonpetal patch, run ribbons from it into a
-**Bubbling Cauldron**, then ribbons into a **Witch's Chest**. Moon Potions will start piling up.
-
-## Roadmap
-
-See [`docs/GDD.md`](docs/GDD.md) for the full design and the 4-week plan.
+- The factory is a pure-data simulation (`scripts/factory/factory_sim.gd`); everything you see is drawn from it.
+- The models are built by scripts in `tools/blender`, the sounds by `tools/make_sounds.py`, and the wiki by `tools/make_wiki.py`, straight from the game's own data.
+- Tests: `godot --headless --path . -s res://tests/test_factory.gd`, and the others in `tests/`.
+- Design notes are in [`docs/`](docs/), mostly in Indonesian.
