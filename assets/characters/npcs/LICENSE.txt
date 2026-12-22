@@ -11,6 +11,7 @@ Sendagaya_Shibu, Sendagaya_Shino, Sakurada_Fumiriya, Vita, Vivi, Victoria_Rubin,
 HairSample_Female, HairSample_Male and Darkness_Shibu (same mirror, metadata also reads CC0):
 hair swapped, textures repainted, clothing and accessories modelled by us.
 Isolde.vrm    -> Isolde Quillfeather (mayor)
+Moira.vrm     -> Moira (your grandmother; HairSample_Female body, Sendagaya_Shibu hair)
 Barnaby.vrm  -> Barnaby Hollowell (innkeeper)
 Sorrel.vrm    -> Sorrel Nightbloom (apothecary)
 Fennick.vrm   -> Fennick Brasswhistle (inventor)
