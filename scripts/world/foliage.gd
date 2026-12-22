@@ -137,8 +137,22 @@ func _ready() -> void:
 	_sky_flora(materials)
 	Structures.piece_added.connect(func(key: String): _clear(_footprint(key), true))
 	Structures.piece_removed.connect(_on_piece_removed)
+	Graphics.applied.connect(_thin_out)
+	_thin_out()
 	for key in Structures.pieces:
 		_clear(_footprint(key), true)
+
+
+## How much of the small growth stands, and how far off things are seen, in this picture mode.
+func _thin_out() -> void:
+	var look: Dictionary = Graphics.detail()
+	for stand: Node in get_children():
+		if not stand.has_meta("kind"):
+			continue
+		var kind: String = stand.get_meta("kind")
+		stand.visibility_range_end = KINDS[kind][0] * look.reach
+		if kind in ["grass", "flower", "fern", "reeds"]:
+			stand.multimesh.visible_instance_count = -1 if look.grass == 1.0 else ceili(stand.multimesh.instance_count * look.grass)
 
 
 ## Walks through the plants a slice at a time, handing each the moving or the still material.

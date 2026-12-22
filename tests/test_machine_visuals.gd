@@ -166,7 +166,8 @@ func _check_cargo_and_broom(game: Node3D, view: FactoryView) -> void:
 	var hips: Vector3 = player._body.transform * (player._skeleton.transform * player._skeleton.get_bone_global_pose(player._hips).origin)
 	_check(hips.distance_to(player._broom.position) < 0.25, "Seated hips stay close to the broom")
 	player.set_first_person(true)
-	_check(not player.wardrobe._worn.hat[0].visible and player.camera.position.z < 0.0, "Mounted first-person view clears the hat")
+	var hat_parts: Array[Node] = player.wardrobe._worn.hat[0].find_children("*", "MeshInstance3D", true, false)
+	_check(not hat_parts.is_empty() and hat_parts.all(func(mi: MeshInstance3D) -> bool: return mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY) and player.camera.position.z < 0.0, "Mounted first-person view leaves only the hat's shadow")
 	var skinned_body: Array[Node] = player._skeleton.find_children("Body*", "MeshInstance3D", true, false)
 	_check(not skinned_body.is_empty(), "Test finds the rider's skinned body")
 	for mesh: MeshInstance3D in skinned_body:

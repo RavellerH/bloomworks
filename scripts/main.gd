@@ -550,6 +550,7 @@ func _use_decor(id: int) -> void:
 
 ## The night goes by behind a veil: six the next morning, and a save.
 func _sleep() -> void:
+	StoryState.set_flag("knows_sleep")
 	player.controls_locked = true
 	var layer := CanvasLayer.new()
 	layer.layer = 50
@@ -1032,6 +1033,11 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if playing and Town.hour() >= 21.0 and not StoryState.has_flag("knows_sleep"):   # once, on the first late evening
+		StoryState.set_flag("knows_sleep")
+		if not Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed"):
+			build.say("It's getting late. There's a Cozy Bed under Decor (Tab), or a room at the Crescent Inn")
+			build._message_timer = 8.0
 	if _autosave_on and playing:
 		_autosave_left -= delta
 		if _autosave_left <= 0.0:

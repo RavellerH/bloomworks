@@ -34,7 +34,7 @@ F10  kualitas gambar    C  lemari baju        Esc  menu
 SPEK (perkiraan)
 Minimum     Windows 10 64-bit, CPU 4 core, RAM 8 GB, GTX 1050 Ti / RX 570 (4 GB)
 Disarankan  CPU 6 core, RAM 16 GB, GTX 1660 Super / RTX 2060 / RX 5600 XT
-Kalau berat, tekan F10 sampai muncul "Light".
+Kalau berat, tekan F10 sampai muncul "Light" atau "Feather".
 Resolusi: layar penuh, ukuran jendela dan ukuran tulisan ada di Settings > Picture.
 Sudah dicoba dari 1280x720 sampai 3840x2160, termasuk 16:10 dan ultrawide 21:9.
 

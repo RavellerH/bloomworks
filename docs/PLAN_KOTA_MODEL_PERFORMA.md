@@ -47,4 +47,6 @@ Prinsip: simulasi `Factory` tetap jalan penuh; yang dioptimasi hanya render.
 - ✅ Warna polos digabung ke satu permukaan (`Palette.add_plain_surface`), 20 ribu node kosong dibuang.
 - ✅ NPC jauh atau di dalam rumah tidak digambar; bayangannya hanya di bawah 32 m.
 - ✅ Mode grafis F10: Smooth (FSR 2), Sharp, Light.
+- ✅ 2026-12-23: pegas rambut dan kain warga jauh benar-benar berhenti (dulu tetap dihitung untuk ke-23 warga): CPU padang 15,3 → 6,4 ms, plaza 17,0 → 9,2 ms.
+- ✅ 2026-12-23: mode Light diringankan (± 10 ms) dan mode Feather untuk laptop (± 5–10 ms), di 1600x900 pada GTX 1050 Ti. Grafis bawaan prosesor mulai dengan Feather.
 - ⬜ Sisa: hutan (alpha scissor ±5 ms), SSAO dan prepass (±5 ms), tanah (±6 ms), 13 NPC dengan outline.

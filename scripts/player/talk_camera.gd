@@ -35,6 +35,8 @@ func _ready() -> void:
 	lens.dof_blur_far_transition = 7.0
 	lens.dof_blur_amount = 0.07
 	attributes = lens
+	Graphics.applied.connect(func(): lens.dof_blur_far_enabled = Graphics.detail().blur)
+	lens.dof_blur_far_enabled = Graphics.detail().blur
 	far = 2000.0
 	set_process(false)
 

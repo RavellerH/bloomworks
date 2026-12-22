@@ -37,6 +37,8 @@ var _pose_clip := &""
 var _settled := false      # standing where they should be: nothing to work out until that changes
 var _look := 0.0
 var _seen := true
+var _away := 0.0
+var _saved := [0.0]
 var _springs: Array[Node] = []
 var _face_mesh: MeshInstance3D
 var _casters: Array[MeshInstance3D] = []
@@ -229,7 +231,9 @@ func _ground_height() -> float:
 
 
 func _process(delta: float) -> void:
-	_animate_face(delta)
+	if _seen:
+		_animate_face(delta)
+		Graphics.animate(_anim, delta, _away if not _in_talk else 0.0, _saved)
 	if _umbrella and _umbrella.visible:
 		var t := Time.get_ticks_msec() * 0.001 + get_index()
 		var tall := 1.62 if Town.NPCS[id].has("size") else 1.92
@@ -243,10 +247,11 @@ func _process(delta: float) -> void:
 	var reach := INDOOR_RANGE if _route.is_empty() and Town.indoors(_place) else SHOW_RANGE
 	_model.visible = cam != null and cam.global_position.distance_to(global_position) < reach
 	_anim.active = _model.visible
+	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	_seen = _model.visible
 	var near := _seen and cam.global_position.distance_to(global_position) < HAIR_RANGE
-	for spring in _springs:
-		spring.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
+	for spring in _springs:   # the skeleton calls on them through this; stopping the node itself doesn't stop that
+		spring.internal_modifier_node.active = near
 	var shade := cam != null and cam.global_position.distance_to(global_position) < SHADOW_RANGE
 	for mi in _casters:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

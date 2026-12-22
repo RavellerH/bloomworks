@@ -26,6 +26,8 @@ var _sitting := -1
 var _wait := 0.0
 var _stuck := 0.0
 var _cull_timer := 0.0
+var _away := 0.0
+var _saved := [0.0]
 var _far := false
 var _settled := false      # standing on the ground with nowhere to go: nothing to work out
 
@@ -85,6 +87,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _far:
+		Graphics.animate(_anim, delta, _away, _saved)
 	_cull_timer -= delta
 	if _cull_timer > 0.0:
 		return
@@ -93,6 +97,7 @@ func _process(delta: float) -> void:
 	var h := Town.hour()
 	var home := not night_owl and (h >= 21.5 or h < 6.5)
 	_far = home or cam == null or cam.global_position.distance_to(global_position) > SHOW_RANGE
+	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	visible = not home
 	_model.visible = not _far
 	_anim.active = not _far

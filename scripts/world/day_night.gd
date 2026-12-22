@@ -66,6 +66,18 @@ func _ready() -> void:
 	_moon.light_color = Color("9eb9ff")
 	add_child(_moon)
 	_apply_time()
+	Graphics.applied.connect(_fit_picture)
+	_fit_picture()
+
+
+## As much light and shadow as the picture mode asks for.
+func _fit_picture() -> void:
+	var look: Dictionary = Graphics.detail()
+	environment.ssao_enabled = look.ssao
+	environment.glow_enabled = look.glow
+	_sun.directional_shadow_max_distance = look.shade
+	_sun.shadow_normal_bias = 1.2 if look.splits == 4 else 3.0   # coarser shadows would streak the ground
+	_sun.directional_shadow_mode = {1: DirectionalLight3D.SHADOW_ORTHOGONAL, 2: DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 4: DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS}[look.splits]
 
 
 func _process(delta: float) -> void:

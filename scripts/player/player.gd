@@ -117,6 +117,8 @@ func _ready() -> void:
 	camera_socket.add_child(camera)
 	camera.make_current()
 
+	Graphics.applied.connect(func(): camera.attributes.dof_blur_far_enabled = not first_person and Graphics.detail().blur)
+	camera.attributes.dof_blur_far_enabled = Graphics.detail().blur
 	Settings.changed.connect(func(): if not first_person: camera.fov = Settings.values.view_angle)
 	apply_outfit(0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -264,7 +266,7 @@ func set_first_person(on: bool) -> void:
 	# FP: keep body visible (Satisfactory-like). Place camera slightly forward/down from head pivot.
 	camera.position = FP_LOCAL if on else Vector3.ZERO
 	camera.fov = FP_FOV if on else float(Settings.values.view_angle)
-	camera.attributes.dof_blur_far_enabled = not on
+	camera.attributes.dof_blur_far_enabled = not on and Graphics.detail().blur
 	camera.near = 0.05
 	_model.visible = true
 	_set_fp_head_hidden(on)

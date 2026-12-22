@@ -8,7 +8,8 @@ const TABS := [["Picture", "decor_painting"], ["Sound", "item_wind_charm"], ["Co
 const NOTES := {
 	"Smooth": "Clean edges and the best speed for most computers.",
 	"Sharp": "Every pixel drawn at full size. Needs a strong graphics card.",
-	"Light": "Softer picture, for small laptops.",
+	"Light": "A softer picture with nearer shadows, for older cards.",
+	"Feather": "The lightest of all, for laptops without a graphics card of their own.",
 }
 
 ## Window sizes to offer: common 16:9 and 16:10 screens, handhelds and ultrawides.
