@@ -177,7 +177,7 @@ func _veil(then: Callable, dark := 0.6) -> void:
 static func date_spot(place: String) -> Array:
 	var spot: Array = {
 		"springs": [Vector2(-110.0, -304.5), Vector3(-0.7, 0, 0.7)],        # over the steaming pools
-		"lighthouse": [Vector2(-307.0, 265.0), Vector3(-0.94, 0, -0.33)],   # the headland across from it
+		"lighthouse": [Vector2(-307.0, 265.0), Vector3(-0.84, 0, -0.55)],   # the headland across from it
 		"stars": [Vector2(0.0, -146.4), Vector3(0, 0, 1), 0.4],            # the town below the citadel
 		"cablecar": [Vector2(106.8, -162.2), Vector3(-0.97, 0, 0.26)],
 	}[place]

@@ -12,7 +12,7 @@ const SEPIA := Color("6b4a3e")
 const ROSE := Color("e0668f")
 const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")]]
 ## What is drawn under each of Moira's pages.
-const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree"}
+const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse"}
 
 var player: Node
 var build: Node
@@ -181,8 +181,8 @@ func _fill_story() -> void:
 			else:
 				_step(Chapter.goal(), false)
 				break
-	if Chapter.current().is_empty() and StoryState.has_flag("chapter_3"):
-		_step("Two pages are still out there", false)
+	if Chapter.current().is_empty() and StoryState.has_flag("chapter_4"):
+		_step("One page is still out there", false)
 	_spring(_left)
 	if not StoryState.has_flag("journal_found"):
 		_title(_right, "An empty page")
@@ -304,6 +304,20 @@ func _draw_sketch(on: Control, kind: String) -> void:
 		line.call([Vector2(-34, 0), Vector2(-70, 4), Vector2(-104, -2), Vector2(-140, 3)], 1.6)
 		line.call([Vector2(88, 0), Vector2(84, -34), Vector2(94, -42), Vector2(104, -34), Vector2(101, 0), Vector2(88, 0)], 2.0)
 		on.draw_arc(c + Vector2(94, -27) * k, 4.0 * k, 0.0, TAU, 14, ink, 1.6, true)
+	elif kind == "lighthouse":
+		line.call([Vector2(-16, 0), Vector2(-9, -66), Vector2(9, -66), Vector2(16, 0)], 2.4)
+		for y: float in [-16.0, -34.0, -51.0]:
+			var w := 16.0 + y * 0.106
+			line.call([Vector2(-w, y), Vector2(w, y)], 1.6)
+		line.call([Vector2(-14, -66), Vector2(14, -66)], 2.2)
+		line.call([Vector2(-7, -66), Vector2(-7, -80), Vector2(0, -90), Vector2(7, -80), Vector2(7, -66)], 2.0)
+		for s: float in [-1.0, 1.0]:
+			line.call([Vector2(s * 10, -76), Vector2(s * 70, -92)], 1.2)
+			line.call([Vector2(s * 10, -73), Vector2(s * 74, -70)], 1.2)
+		UiKit.star(on, c + Vector2(-96, -84) * k, 9.0 * k, ink)
+		for i in 9:
+			on.draw_arc(c + Vector2(48 + (i % 3) * 14, -22 + (i / 3) * 10) * k, 3.2 * k, 0.0, TAU, 12, ink, 1.4, true)
+		line.call([Vector2(-150, 2), Vector2(-120, -3), Vector2(-90, 3), Vector2(-60, -2), Vector2(-24, 2)], 1.4)
 	# A moonpetal pressed between the leaves, held by a strip of paper tape.
 	on.draw_set_transform(Vector2(on.size.x - 58.0, on.size.y - 46.0), -0.35)
 	on.draw_texture_rect(UiKit.item_icon("moonpetal"), Rect2(-46, -46, 92, 92), false, Color(0.94, 0.84, 0.86, 0.85))

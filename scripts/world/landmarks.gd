@@ -7,7 +7,6 @@ extends Node3D
 const CRATER := Vector2(-255, -265)
 
 
-static var lighthouse_at := Vector3.ZERO
 static var elder: ElderTree
 var _beam: Node3D
 var _beam_light: SpotLight3D
@@ -18,8 +17,7 @@ func _ready() -> void:
 	elder = ElderTree.new()
 	elder.position = _at(Island.PEAK_SITES.elder[0] + Vector2(7, 0))
 	add_child(elder)
-	lighthouse_at = _shore(Vector2(-270, 205), Vector2(-1, 0.6))
-	_lighthouse(lighthouse_at)
+	_lighthouse(_at(Island.PEAK_SITES.beacon[0] + Vector2(-6, 0)))
 	_shrine_gate(_at(Vector2(235, 245)), 0.7)
 	_ruins(_at(Vector2(270, -255)))
 	add_child(Frostpeak.new())
@@ -37,19 +35,6 @@ func _process(_delta: float) -> void:
 
 func _at(p: Vector2) -> Vector3:
 	return Vector3(p.x, Island.height(p.x, p.y), p.y)
-
-
-## Walks from a biome's centre toward the sea and stops on the last dry ground above the waves.
-func _shore(from: Vector2, toward: Vector2) -> Vector3:
-	var p := from
-	var last := _at(from)
-	for i in 200:
-		p += toward.normalized() * 2.0
-		var y := Island.height(p.x, p.y)
-		if y < Island.SEA_LEVEL + 2.5:
-			break
-		last = Vector3(p.x, y, p.y)
-	return last
 
 
 func _part(mi: MeshInstance3D, solid := true) -> MeshInstance3D:

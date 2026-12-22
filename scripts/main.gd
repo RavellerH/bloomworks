@@ -41,6 +41,7 @@ var _town_view: TownView
 var _props: StoryProps
 var _forge: ForgeProps
 var _roots: RootProps
+var _beacon: BeaconProps
 var _scene: Cutscene
 
 
@@ -172,6 +173,8 @@ func _ready() -> void:
 	_roots = RootProps.new()
 	_roots.tree = Landmarks.elder
 	add_child(_roots)
+	_beacon = BeaconProps.new()
+	add_child(_beacon)
 	var page_panel := PAGE_PANEL.new()
 	page_panel.player = player
 	add_child(page_panel)
@@ -181,10 +184,10 @@ func _ready() -> void:
 			return
 		if Chapter.PAGES.has(done):
 			page_panel.open(Chapter.PAGES[done])
-		elif done == "chapter_2":
-			_play_scene("chapter_2")
+		elif done.begins_with("chapter_"):
+			_play_scene(done)
 		else:
-			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow"}[done]))
+			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow", "lamps_lit": "Nine lamps burn. The keeper's door swings open"}[done]))
 	var gifts := GiftPanel.new()
 	gifts.name = "GiftPanel"
 	add_child(gifts)
@@ -354,7 +357,7 @@ func _biome_patches() -> Dictionary:
 			var a := i * 2.39996
 			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
 			var y := Island.height(p.x, p.y)
-			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0:
+			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0:
 				continue
 			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
 				continue
@@ -584,7 +587,7 @@ func _play_scene(id: String) -> void:
 		var s: Array = Island.PEAK_SITES.dragon
 		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
 		_forge.calm(false, 0.0)
-		_props.widen(false, 0.0)
+		_props.open_face(0, false, 0.0)
 		_scene.play([
 			{"from": f + Vector3(-1.6, 2.5, 5.0), "to": f + Vector3(-2.2, 2.1, 3.9), "look": f + Vector3(-3.9, 1.1, 0), "time": 5.5, "fov": 42.0,
 				"text": "Twelve potions, back where the warmth came from.", "at": 1.8, "act": _forge.calm.bind(true, 2.2)},
@@ -593,7 +596,7 @@ func _play_scene(id: String) -> void:
 			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 10, 17), "look": t + Vector3(0, 4, -20), "time": 5.0, "fov": 52.0,
 				"text": "In Moonwell, every cauldron began to hum the same low note."},
 			{"from": c + Vector3(-4.5, 1.6, 7.0), "to": c + Vector3(-3.4, 2.4, 6.0), "look": c + Vector3(0, 1.0, 0), "time": 5.0, "fov": 44.0,
-				"text": "And on the east ridge, the crystal opened a second face.", "at": 1.0, "act": _props.widen.bind(true, 2.4)},
+				"text": "And on the east ridge, the crystal opened a second face.", "at": 1.0, "act": _props.open_face.bind(0, true, 2.4)},
 			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
 				"text": "Chapter Two  ·  Borrowed Warmth"},
 		])
@@ -604,7 +607,7 @@ func _play_scene(id: String) -> void:
 		var s: Array = Island.PEAK_SITES.dragon
 		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
 		tree.bloom(false, 0.0)
-		_props.deepen(false, 0.0)
+		_props.open_face(1, false, 0.0)
 		_scene.play([
 			{"from": r + Vector3(-13.0, 2.4, 6.0), "to": r + Vector3(-11.0, 2.0, 4.5), "look": r + Vector3(4, 5.0, 0), "time": 5.0, "fov": 56.0,
 				"text": "The stone hummed once, and then it waited, the way you wait for someone to look up."},
@@ -613,9 +616,35 @@ func _play_scene(id: String) -> void:
 			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 4.5, "fov": 52.0,
 				"text": "In Moonwell, people stopped in the street and could not have said why."},
 			{"from": c + Vector3(-5.5, 2.0, 8.0), "to": c + Vector3(-4.2, 2.8, 7.0), "look": c + Vector3(0, 1.4, 0), "time": 5.0, "fov": 46.0,
-				"text": "For the first time in eleven years, something under the island said good evening back.", "at": 1.0, "act": _props.deepen.bind(true, 2.4)},
+				"text": "For the first time in eleven years, something under the island said good evening back.", "at": 1.0, "act": _props.open_face.bind(1, true, 2.4)},
 			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
 				"text": "Chapter Three  ·  What the Roots Remember"},
+		])
+	elif id == "chapter_4":
+		var b: Vector3 = _beacon.global_position
+		var tower := b + Vector3(-6, 0, 0)
+		var s: Array = Island.PEAK_SITES.dragon
+		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
+		var roof := Vector3(-7.0, 6.0, -146.5)
+		var orin: Node3D
+		for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+			if npc.id == "orin":
+				orin = npc
+		var up := BeaconProps.STAR_WAY.normalized()
+		_beacon.burn(false)
+		_props.open_face(2, false, 0.0)
+		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 19.6 * 60.0)
+		_scene.play([
+			{"from": b + Vector3(3.6, 2.6, 4.4), "to": b + Vector3(2.4, 2.2, 3.2), "look": b + Vector3(0.2, 1.4, 0), "time": 5.5, "fov": 44.0,
+				"text": "Three lanterns, four pieces of fallen star, and nothing borrowed.", "at": 1.8, "act": _beacon.burn.bind(true)},
+			{"from": tower + Vector3(34, 9, -26), "to": tower + Vector3(40, 7, -30), "look": tower + Vector3(0, 18, 0), "look_to": tower + Vector3(2, 33, 2), "time": 7.5, "fov": 58.0,
+				"text": "The lighthouse drew one breath, and let it go upward.", "at": 0.6, "act": _beacon.raise_star.bind(6.5)},
+			{"from": roof + Vector3(2.2, 0.9, -2.3), "to": roof + Vector3(1.8, 0.8, -1.9), "look": roof + Vector3(0, 1.5, 0) + up * 24.0, "time": 6.5, "fov": 58.0,
+				"text": "On the citadel hill, a man who had once been nine looked up.", "at": 0.0, "act": orin.pose.bind(roof, Vector3(up.x, 0, up.z))},
+			{"from": c + Vector3(-5.5, 2.4, 9.0), "to": c + Vector3(-4.2, 3.2, 8.0), "look": c + Vector3(0, 1.6, 0), "time": 5.0, "fov": 48.0,
+				"text": "And under the ridge, something opened one eye to look at it too.", "at": 1.0, "act": _props.open_face.bind(2, true, 2.4)},
+			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
+				"text": "Chapter Four  ·  An Honest Light", "at": 0.0, "act": orin.unpose},
 		])
 
 

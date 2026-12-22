@@ -1,7 +1,7 @@
 extends Node
 ## The main mystery as data, chapter by chapter. Each step is finished by talking to someone or by
 ## using a story object, and sets a StoryState flag. Pure state; the props are in story_props.gd and
-## forge_props.gd and root_props.gd, the scenes in main.gd, the pages on the journal screen (J).
+## forge_props.gd, root_props.gd and beacon_props.gd, the scenes in main.gd, the pages on the journal screen (J).
 
 signal changed
 signal rang(vent: int, right: bool)   # a forge bell was answered
@@ -11,6 +11,7 @@ const CHAPTERS := [
 	{"title": "Chapter One", "name": "The Dimming Town"},
 	{"title": "Chapter Two", "name": "Borrowed Warmth"},
 	{"title": "Chapter Three", "name": "What the Roots Remember"},
+	{"title": "Chapter Four", "name": "An Honest Light"},
 ]
 ## Steps in order. done: flag it sets. npc + lines, or object: how it is finished; or build:
 ## a machine to put up within `near` metres of a PEAK_SITES place. need: what a step
@@ -108,6 +109,36 @@ const STEPS := [
 			"You can raise a Waystone. Your workshop has everything for it. Put one up beside the Elder Tree, and then, I suppose... say good evening.",
 		]},
 	{"chapter": 2, "done": "chapter_3", "build": "waystone", "near": 20.0, "goal": "Raise a Waystone in the clearing by the Elder Tree", "gives": {"moon_silk": 2}},
+	{"chapter": 3, "done": "blink_seen", "npc": "orin", "goal": "Orin has seen something over the Azure Coast. Find out what",
+		"lines": [
+			"Ah. Good. I was on my way to find you. I'd got as far as putting on one shoe.",
+			"The lighthouse on the Azure Coast has been dark for years. Nobody lives there. Last night it blinked.",
+			"It went dark within a week or two of my star. I don't care for coincidences. They are usually facts that haven't been introduced yet.",
+			"Marlow came in past that point, the night he first rowed here. He'd know how one gets the door open.",
+		]},
+	{"chapter": 3, "done": "oil_asked", "npc": "marlow", "goal": "Ask Marlow how to get into the lighthouse",
+		"lines": [
+			"The lighthouse! I steered by it, the night I came in. Well. I steered by where it should have been.",
+			"There are nine lamps on the stones in front. Old harbour trick. When all nine burn, the door opens, because whoever lit them is a friend and not a tax inspector.",
+			"They're temperamental, mind. Touch one, and the ones right next to it change their minds as well. Very like a town council.",
+			"You'll want oil that doesn't mind salt wind. Elder Sap, from Mossveil. Three measures, and three Glass Jars to carry it in.",
+		]},
+	{"chapter": 3, "done": "oil_made", "npc": "marlow", "goal": "Bring Marlow what he needs for the lamp oil", "need": {"elder_sap": 3, "glass_jar": 3},
+		"lines": [
+			"That's the stuff. Sealed, labelled, and I've charged you nothing, which I would like somebody to write down.",
+			"Nine lamps, three rows. Start anywhere you like. If it looks wrong, it isn't wrong, it's only halfway.",
+			"And if there's a keeper's ledger in there, don't read it to me. I left without paying the harbour fee.",
+		]},
+	{"chapter": 3, "done": "lamps_lit", "object": "lamp", "goal": "Light all nine lamps before the lighthouse on the Azure Coast. Touching one changes the lamps beside it"},
+	{"chapter": 3, "done": "page_4", "object": "page4", "goal": "The keeper's door is open. Take what was left on the step"},
+	{"chapter": 3, "done": "page_4_read", "npc": "orin", "goal": "Orin should hear this one from you",
+		"lines": [
+			"Read that line again. The one about the boy.",
+			"She knew. She even knew its name. I was nine. I thought nobody else in the world had ever looked at it.",
+			"No. No, I'm not angry. I've been sad about a star for eleven years, and it turns out somebody else was sad about it too. That is less lonely. It is a great deal less lonely.",
+			"'Put a light back in his sky.' Could one? I could tell you where. I know exactly where. I have never stopped pointing the telescope at it.",
+		]},
+	{"chapter": 3, "done": "chapter_4", "object": "beacon", "goal": "Feed the lighthouse with light you made yourself", "need": {"glowing_lantern": 3, "star_ore": 4}, "gives": {"glass_lens": 3}},
 ]
 
 ## Pages in Moira's journal: flag -> [title, text].
@@ -116,6 +147,7 @@ const PAGES := {
 	"page_1": ["First page", "The Moon Gate is not broken. I put it to sleep with my own hands, and Isolde held the lantern.\n\nEveryone thinks it is a door. The old people who raised this island above the flood did not build doors. They built taps.\n\nFor three hundred years Moonwell has been bright, and nobody asked what was being poured out.\n\nI asked. Something answered. It was very tired."],
 	"page_2": ["Second page", "I went where the ground is angriest and put my ear to it. It is not anger. It is a fever.\n\nEvery cauldron on this island is warm because something beneath us is warm. In three hundred years nobody asked whose fire we were cooking on.\n\nSo I poured one potion back. Only one, at the old forge. The whole crater sighed, and that night nobody in Moonwell had a bad dream.\n\nOne was not enough, and I had only two hands. You, I hope, have built something better."],
 	"page_3": ["Third page", "The old stones that travellers use were never made for travelling. The elder books call them speakers, and that is exactly what they were.\n\nWhoever raised this island set one wherever the ground was listening. When the last of them fell silent, the one below had nobody left to talk to.\n\nI sat under the Elder Tree for nine nights. On the ninth I said good evening, out loud, like an old fool. Every leaf on it turned round.\n\nIt is not angry with us. I think it is lonely. Set a stone here if you can. I never had one to spare."],
+	"page_4": ["Fourth page", "There was a star over Moonwell that was never a star. It was the lamp of the Moon Gate, hung high, so that whoever was pouring could see what they were doing.\n\nWhen we put the Gate to sleep, I had to put out its lamp. A boy in the town had named it after his mother. I knew that, and I did it anyway.\n\nA light is no trouble to the one below, if you feed it yourself. So I came here and kept this one burning with my own hands until I left. I wanted there to be one honest light on this island.\n\nIf you have any to spare, put a light back in his sky."],
 }
 
 ## What townsfolk say once, after a thing has happened: flag -> {npc: line}.
@@ -173,6 +205,21 @@ const NEWS := {
 		"fennick": "So a Waystone's half of a conversation! And the going-about is just... the echo! I need to sit down. On the good stool.",
 		"zahra": "The lanterns have stopped pulling. Now they nod. Nine years, and I've never seen them nod.",
 	},
+	"page_4": {
+		"isolde": "I held the lantern while she did it. I looked up afterwards and there was a hole. I have not looked up very often since.",
+		"thessaly": "I have three charts that show that star and one that doesn't. I'd filed the one that doesn't under 'errors'.",
+		"barnaby": "So that's where she went, those last evenings. She came in smelling of lamp oil and said she'd been out walking.",
+	},
+	"chapter_4": {
+		"orin": "I haven't slept. I've been introducing myself to it. I've named it again. The same name. It seemed only polite.",
+		"marlow": "Three boats came in past the point last night, and every one of them asked who the new keeper was. I said she was very good and very busy.",
+		"wren": "I've made a hat with a star on it. It's subtle. The star is this big. It lights up.",
+		"isolde": "I looked up last night. I stood in the middle of the plaza like a girl and looked up. Thank you, dear.",
+		"odile": "Everyone wants midnight blue all of a sudden. With one single stitch of silver. Up here, by the collar.",
+		"fennick": "It isn't bolted on! I checked! It just stays up there, because it's fed properly! Everything makes SENSE if you feed it properly!",
+		"kito": "I steer by it already. Mapmakers aren't meant to have favourites. That one's my favourite.",
+		"lumi": "The last verse has a star in it! We'd always sung 'stone'. It never did rhyme.",
+	},
 }
 
 ## The spring stones: colours each one steps through, and the answer (dawn, noon, night).
@@ -188,16 +235,21 @@ const REST := 2.4
 const ROOTS := [3, 5, 3, 5, 3, 5, 5, 3, 5, 3, 3, 3]
 const ROOTS_AT_FIRST := [3, 0, 0, 1, 1, 1, 1, 3, 1, 2, 2, 1]
 const ROOT_IN := 4
+## The tide lamps, three to a row, as they are found. Touching one turns it and those beside it,
+## before it and behind it.
+const LAMPS_AT_FIRST := [false, false, false, false, true, false, false, false, true]
 const ROOT_OUT := 7
 
 var stones: Array[int] = [0, 0, 0]
 var answered: Array[int] = []   # bells rung right so far
 var roots: Array[int] = []      # quarter turns of each stone
+var lamps: Array[bool] = []     # which tide lamps burn
 var _told: Dictionary = {}   # "flag|npc" -> true
 
 
 func _ready() -> void:
 	roots.assign(ROOTS_AT_FIRST)
+	lamps.assign(LAMPS_AT_FIRST)
 	StoryState.changed.connect(changed.emit)
 	Factory.machine_added.connect(func(_cell): _look_for_build.call_deferred())
 	StoryState.changed.connect(func(): _look_for_build.call_deferred())
@@ -307,8 +359,10 @@ func hint(object: String) -> String:
 	if kind == "basin":
 		var potions: int = current().need.moon_potion
 		return "E  Pour in %d Moon Potions" % potions if _paid(current()) else "It takes %d Moon Potions. You have %d" % [potions, Factory.totals.get("moon_potion", 0)]
+	if kind == "beacon":
+		return "E  Feed the lamp" if _paid(current()) else "It wants 3 Glowing Lanterns and 4 Star Ore"
 	return {"trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
-		"root": "E  Turn the stone", "page3": "E  Take the page"}[kind]
+		"root": "E  Turn the stone", "page3": "E  Take the page", "lamp": "E  Touch the lamp", "page4": "E  Take the page"}[kind]
 
 
 ## Uses a story object. True when that finished a step.
@@ -338,6 +392,14 @@ func use(object: String) -> bool:
 		if not ROOT_OUT in root_flow() or not _root_edges(ROOT_OUT) & 2:
 			changed.emit()
 			return false
+	elif object.begins_with("lamp"):
+		var i := object.get_slice(":", 1).to_int()
+		for k in 9:
+			if absi(k % 3 - i % 3) + absi(k / 3 - i / 3) <= 1:
+				lamps[k] = not lamps[k]
+		if false in lamps:
+			changed.emit()
+			return false
 	_finish(current())
 	return true
 
@@ -361,6 +423,9 @@ func target() -> Vector3:
 			return Vector3(s[0].x, s[2], s[0].y)
 		"root", "page3":
 			var s: Array = Island.PEAK_SITES.elder
+			return Vector3(s[0].x, s[2], s[0].y)
+		"lamp", "page4", "beacon":
+			var s: Array = Island.PEAK_SITES.beacon
 			return Vector3(s[0].x, s[2], s[0].y)
 	return Town.door("guild")[0] if step.get("done", "") == "fountain_fixed" else Vector3.INF
 
@@ -395,7 +460,7 @@ func pages() -> Array:
 
 
 func to_save() -> Dictionary:
-	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "told": _told.keys()}
+	return {"stones": stones.duplicate(), "answered": answered.duplicate(), "roots": roots.duplicate(), "lamps": lamps.duplicate(), "told": _told.keys()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -403,6 +468,10 @@ func from_save(data: Dictionary) -> void:
 	var kept: Array = data.get("stones", [])
 	for i in mini(kept.size(), 3):
 		stones[i] = clampi(int(kept[i]), 0, STONE_COLORS.size() - 1)
+	lamps.assign(LAMPS_AT_FIRST)
+	var burning: Array = data.get("lamps", [])
+	for i in mini(burning.size(), 9):
+		lamps[i] = bool(burning[i])
 	roots.assign(ROOTS_AT_FIRST)
 	var turned: Array = data.get("roots", [])
 	for i in mini(turned.size(), roots.size()):

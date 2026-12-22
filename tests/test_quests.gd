@@ -119,7 +119,24 @@ func _ready() -> void:
 	_check(not StoryState.has_flag("chapter_3"), "not just anywhere")
 	Factory.place("waystone", Factory.world_to_cell(Chapter.target() + Vector3(6, 0, 10)), 0)
 	await get_tree().process_frame
-	_check(StoryState.has_flag("chapter_3") and Chapter.current().is_empty() and Factory.totals.moon_silk >= 2, "chapter three ends")
+	_check(StoryState.has_flag("chapter_3") and Chapter.title() == "Chapter Four" and Factory.totals.moon_silk >= 2, "chapter four begins")
+	# Chapter Four, start to end.
+	Chapter.finish_talk("orin")
+	Chapter.finish_talk("marlow")
+	Factory.totals["elder_sap"] = 3
+	Factory.totals["glass_jar"] = 3
+	Chapter.finish_talk("marlow")
+	_check(Chapter.current().done == "lamps_lit" and Chapter.lamps.count(true) == 2, "two lamps burn at first")
+	_check(not Chapter.use("lamp:0") and not Chapter.use("lamp:5"), "two of three touches")
+	Chapter.from_save(JSON.parse_string(JSON.stringify(Chapter.to_save())))
+	_check(Chapter.use("lamp:7") and Chapter.lamps.count(true) == 9, "nine lamps, after a save too")
+	_check(Chapter.use("page4") and Chapter.pages().size() == 5, "the fourth page")
+	Chapter.finish_talk("orin")
+	_check(not Chapter.use("beacon"), "the lamp wants feeding")
+	Factory.totals["glowing_lantern"] = 3
+	Factory.totals["star_ore"] = 5
+	_check(Chapter.use("beacon") and Factory.totals.star_ore == 1, "fed")
+	_check(StoryState.has_flag("chapter_4") and Chapter.current().is_empty(), "chapter four ends")
 	for flag in Chapter.NEWS:
 		for npc in Chapter.NEWS[flag]:
 			_check(Town.NPCS.has(npc), "news for someone real: %s" % npc)
