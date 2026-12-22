@@ -254,6 +254,17 @@ func apply_outfit(i: int) -> void:
 	outfit_changed.emit(o.name)
 
 
+## Turns the witch toward a point (while talking).
+func face(point: Vector3, delta: float) -> void:
+	var to := point - global_position
+	if Vector2(to.x, to.z).length() < 0.05:
+		return
+	var yaw := atan2(-to.x, -to.z)
+	_model.rotation.y = lerp_angle(_model.rotation.y, yaw, 1.0 - exp(-8.0 * delta))
+	if first_person:
+		_yaw.rotation.y = lerp_angle(_yaw.rotation.y, yaw, 1.0 - exp(-8.0 * delta))
+
+
 func _is_head_surface(mi: MeshInstance3D, mat: Material) -> bool:
 	var n := String(mi.name).to_lower()
 	if "face" in n or "hair" in n or "eye" in n or "brow" in n or "lash" in n:

@@ -1,0 +1,160 @@
+class_name TalkCamera
+extends Camera3D
+## The conversation camera: glides over the witch's shoulder to frame whoever she is talking to,
+## changes angle with every line, and glides back when they part. Only the view and the player's
+## controls pause; the factory and the town keep running.
+
+signal next_line(npc: Node3D)
+signal ended
+
+const LINES := 3        # lines in one chat before they part
+const GLIDE := 3.6
+const RETURN_TIME := 0.45
+## Angles, in turn: [metres back from the face, metres to the side, height over the face, fov, frame].
+## "shoulder" starts behind the witch; "both" stands beside the pair.
+const ANGLES := [[0.85, 0.62, 0.12, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "face"], [0.0, 2.7, -0.05, 42.0, "both"]]
+
+var player: CharacterBody3D
+var dialogue: CanvasLayer
+var npc: Node3D
+var _line := 0
+var _side := 1.0
+var _returning := 0.0
+var _from := Transform3D()
+var _hidden: Array[CanvasLayer] = []
+var _player_head_hidden := false
+
+
+func _ready() -> void:
+	var lens := CameraAttributesPractical.new()
+	lens.dof_blur_far_enabled = true
+	lens.dof_blur_far_transition = 7.0
+	lens.dof_blur_amount = 0.07
+	attributes = lens
+	far = 2000.0
+	set_process(false)
+
+
+func active() -> bool:
+	return npc != null
+
+
+func begin(who: Node3D) -> void:
+	npc = who
+	_line = 0
+	_returning = 0.0
+	global_transform = player.camera.global_transform
+	fov = player.camera.fov
+	make_current()
+	player.controls_locked = true
+	player.velocity = Vector3.ZERO
+	if player.first_person:
+		player._set_fp_head_hidden(false)
+		_player_head_hidden = true
+	npc.start_talk(player.global_position)
+	_hidden.clear()
+	for layer in get_parent().get_children():
+		if layer is CanvasLayer and layer != dialogue and layer.visible:
+			layer.visible = false
+			_hidden.append(layer)
+	_side = 1.0
+	var space := get_world_3d().direct_space_state
+	for s: float in [1.0, -1.0]:
+		_side = s
+		var clear := true
+		for angle: Array in ANGLES:
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(), _spot(angle), 1)).is_empty():
+				clear = false
+		if clear:
+			break
+	set_process(true)
+
+
+func finish() -> void:
+	if npc == null:
+		return
+	npc.stop_talk()
+	npc = null
+	dialogue.close()
+	_from = global_transform
+	_returning = RETURN_TIME
+	if _player_head_hidden:
+		player._set_fp_head_hidden(true)
+		_player_head_hidden = false
+	for layer in _hidden:
+		if is_instance_valid(layer):
+			layer.visible = true
+	player.controls_locked = false
+	ended.emit()
+
+
+func _input(event: InputEvent) -> void:
+	if npc == null or event is InputEventMouseMotion:
+		return
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
+		get_viewport().set_input_as_handled()
+	if event.is_echo():
+		return
+	if event.is_action_pressed("interact") or event.is_action_pressed("place") or event.is_action_pressed("jump"):
+		if dialogue.typing():
+			dialogue.reveal()
+		elif _line + 1 < LINES:
+			_line += 1
+			next_line.emit(npc)
+		else:
+			finish()
+		return
+	for action in ["move_left", "move_right", "move_forward", "move_back", "ui_cancel", "remove"]:
+		if event.is_action_pressed(action):
+			finish()
+			return
+
+
+func _face() -> Vector3:
+	return npc.head_position() - Vector3(0, 0.03, 0)
+
+
+func _spot(angle: Array) -> Vector3:
+	var face := _face()
+	var back := player.global_position - face
+	back.y = 0.0
+	var apart := clampf(back.length(), 1.0, 3.0)
+	back = back.normalized() if back.length() > 0.05 else Vector3(0, 0, 1)
+	var side := back.cross(Vector3.UP) * _side
+	var reach: float = angle[0] + {"shoulder": apart, "both": apart * 0.5, "face": 0.0}[angle[4]]
+	return face + back * reach + side * angle[1] + Vector3(0, angle[2], 0)
+
+
+func _process(delta: float) -> void:
+	if npc == null:
+		_returning -= delta
+		var t := smoothstep(0.0, 1.0, 1.0 - maxf(_returning, 0.0) / RETURN_TIME)
+		global_transform = _from.interpolate_with(player.camera.global_transform, t)
+		fov = lerpf(fov, player.camera.fov, t)
+		if _returning <= 0.0:
+			player.camera.make_current()
+			set_process(false)
+		return
+	player.face(npc.global_position, delta)
+	npc.speaking = dialogue.typing()
+	var angle: Array = ANGLES[_line % ANGLES.size()]
+	var face := _face()
+	if angle[4] == "both" and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.3, 0), _spot(angle), 1, [player.get_rid()])).is_empty():
+		angle = ANGLES[0]
+	var spot := _spot(angle)
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(face, spot, 1))
+	if not hit.is_empty():
+		spot = face + (hit.position - face) * 0.88
+	# The speaker sits above the speech box; "both" aims between the two.
+	var aim := face - Vector3(0, 0.17, 0)
+	if angle[4] == "both":
+		aim = Vector3((face.x + player.global_position.x) / 2.0, face.y - 0.3, (face.z + player.global_position.z) / 2.0)
+	var goal := Transform3D(Basis(), spot).looking_at(aim)
+	var k := 1.0 - exp(-GLIDE * delta)
+	global_transform = global_transform.interpolate_with(goal, k)
+	fov = lerpf(fov, angle[3], k)
+	attributes.dof_blur_far_distance = global_position.distance_to(face) + 1.0
+	for folk in get_tree().get_nodes_in_group("townsfolk"):
+		var near := Geometry3D.get_closest_point_to_segment(folk.global_position + Vector3(0, 1.3, 0), global_position, face)
+		if near.distance_to(folk.global_position + Vector3(0, 1.3, 0)) < 0.75:
+			folk._model.visible = false

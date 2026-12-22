@@ -138,8 +138,16 @@ func _ready() -> void:
 		player.velocity = Vector3.ZERO
 		build.say("Whoosh!"))
 	travel.visibility_changed.connect(func(): if not travel.visible: Input.mouse_mode = mouse_before[0])
+	var talk_camera := TalkCamera.new()
+	talk_camera.name = "TalkCamera"
+	talk_camera.player = player
+	talk_camera.dialogue = dialogue
+	add_child(talk_camera)
+	talk_camera.next_line.connect(func(npc: Node3D): dialogue.say(npc.id, Town.talk(npc.id, _outfit_name)))
 	build.talk_requested.connect(func(npc: Node3D):
-		npc.listen(player.global_position)
+		if talk_camera.active():
+			return
+		talk_camera.begin(npc)
 		var quest_id: String = Quests.deliverable_for(npc.id)
 		if quest_id != "":
 			Quests.deliver(quest_id)

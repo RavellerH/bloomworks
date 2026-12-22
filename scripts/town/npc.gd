@@ -9,7 +9,8 @@ const WALK_SPEED := 1.7
 const ARRIVE := 0.25
 const GRAVITY := 14.0
 const BLEND := 0.25
-const TALK_TIME := 4.0
+## Mouth shapes run through while speaking (blend shape name endings).
+const MOUTH := ["MTH_A", "MTH_I", "MTH_O", "MTH_E", "MTH_U"]
 const STUCK_TIME := 3.0
 const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
 ## Layer 3 (value 4): the build ray can aim at townsfolk; the player walks through them.
@@ -24,6 +25,13 @@ var _route: Array[Vector3] = []
 var _talk_timer := 0.0
 var _talk_face := Vector3.ZERO
 var _stuck_timer := 0.0
+var speaking := false
+var _in_talk := false
+var _face_mesh: MeshInstance3D
+var _shapes: Dictionary = {}  # name ending -> blend shape index
+var _blink := 1.0
+var _label: Label3D
+var _head: Node3D
 var _marker: Label3D
 var _marker_timer := 0.0
 
@@ -61,6 +69,14 @@ func _ready() -> void:
 					mat.set_shader_parameter("_Color", mat.get_shader_parameter("_Color") * tint)
 					mat.set_shader_parameter("_ShadeColor", mat.get_shader_parameter("_ShadeColor") * tint)
 					mi.set_surface_override_material(s, mat)
+	_head = body.get_node("GeneralSkeleton/Head")
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh.get_blend_shape_count() == 0:
+			continue
+		_face_mesh = mi
+		for i in mi.mesh.get_blend_shape_count():
+			_shapes[String(mi.mesh.get_blend_shape_name(i)).get_slice("Fcl_", 1)] = i
+		break
 	if data.has("hat"):
 		_wear(data.hat, body.get_node("GeneralSkeleton/Head"))
 
@@ -75,6 +91,7 @@ func _ready() -> void:
 	label.outline_modulate = Color.WHITE
 	label.visibility_range_end = 12.0
 	add_child(label)
+	_label = label
 
 	# Quest marker: "!" when they can take a delivery, "?" for an open board request.
 	_marker = Label3D.new()
@@ -108,10 +125,51 @@ func _wear(hat_name: String, head: Node3D) -> void:
 	head.add_child(hat)
 
 
-## Stop and turn toward someone who's talking to us.
-func listen(from: Vector3) -> void:
-	_talk_timer = TALK_TIME
+## Stop whatever we're doing and turn to someone who's talking to us, until stop_talk().
+func start_talk(from: Vector3) -> void:
+	_in_talk = true
 	_talk_face = from - global_position
+	_label.visible = false
+	_marker.visible = false
+
+
+func stop_talk() -> void:
+	_in_talk = false
+	speaking = false
+	for ending in MOUTH:
+		_shape(ending, 0.0)
+	_talk_timer = 0.8
+	_label.visible = true
+	_marker.visible = true
+
+
+func head_position() -> Vector3:
+	return _head.global_position + Vector3(0, 0.07, 0)
+
+
+func _shape(ending: String, value: float) -> void:
+	if _shapes.has(ending):
+		_face_mesh.set_blend_shape_value(_shapes[ending], value)
+
+
+## Blinks now and then; while speaking the mouth runs through vowels.
+func _animate_face(delta: float) -> void:
+	if _face_mesh == null:
+		return
+	_blink -= delta
+	if _blink < 0.0:
+		_shape("EYE_Close", sin(clampf(-_blink / 0.16, 0.0, 1.0) * PI))
+		if _blink < -0.16:
+			_blink = randf_range(1.6, 5.0)
+			_shape("EYE_Close", 0.0)
+	if not _in_talk:
+		return
+	var beat := Time.get_ticks_msec() * 0.0085
+	for i in MOUTH.size():
+		var open := maxf(sin(beat * 2.3), 0.0) * 0.62 if speaking and int(beat) % MOUTH.size() == i else 0.0
+		var shape: int = _shapes.get(MOUTH[i], -1)
+		if shape >= 0:
+			_face_mesh.set_blend_shape_value(shape, lerpf(_face_mesh.get_blend_shape_value(shape), open, 1.0 - exp(-18.0 * delta)))
 
 
 func _face(direction: Vector3) -> void:
@@ -142,6 +200,7 @@ func _ground_height() -> float:
 
 
 func _process(delta: float) -> void:
+	_animate_face(delta)
 	_marker_timer -= delta
 	if _marker_timer > 0.0:
 		return
@@ -169,12 +228,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		global_position.y = ground_y
 		velocity.y = 0.0
-	if _talk_timer > 0.0:
+	if _in_talk or _talk_timer > 0.0:
 		_talk_timer -= delta
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_face(_talk_face)
-		_play(&"ual/Idle_Talking")
+		_play(&"ual/Idle_Talking" if speaking or not _in_talk else &"ual/Idle")
 		move_and_slide()
 		return
 

@@ -91,7 +91,7 @@ Dibuat langsung di engine, bukan video, jadi baju dan rambut pemain ikut tampil.
 - **Saat quest penting:** daftar shot sebagai data (`posisi, arah, durasi, teks, animasi`), misalnya
   fountain menyala atau Moon Gate terbuka.
 - Selalu bisa dilewati, dan pabrik tetap berjalan di belakangnya.
-- ⬜ A. Kamera bicara. ⬜ B. Pemutar shot + adegan fountain. ⬜ C. Adegan hati dan bab cerita.
+- ✅ A. Kamera bicara. ⬜ B. Pemutar shot + adegan fountain. ⬜ C. Adegan hati dan bab cerita.
 
 ## Membuat karakter dan fashion sendiri
 - `tools/blender/make_shopkeepers.py`: bahan CC0 + tukar rambut + warna baru + baju buatan sendiri
