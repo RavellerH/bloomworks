@@ -44,6 +44,7 @@ var _roots: RootProps
 var _beacon: BeaconProps
 var _gate: GateProps
 var _nest: NestProps
+var _guide: Guide
 var _scene: Cutscene
 
 
@@ -80,6 +81,11 @@ func _ready() -> void:
 	for id in Factory.STARTING_ITEMS:
 		Factory.add_items(id, Factory.STARTING_ITEMS[id])
 
+	_guide = Guide.new()
+	_guide.main = self
+	_guide.player = player
+	_guide.build = build
+	add_child(_guide)
 	_make_hud()
 	var ui := BUILD_UI.new()
 	ui.name = "BuildMenu"
@@ -912,6 +918,7 @@ func _make_hud() -> void:
 	_hud.name = "Hud"
 	_hud.player = player
 	_hud.build = build
+	_hud.guide = _guide
 	_hud.debug_text = _readout
 	add_child(_hud)
 

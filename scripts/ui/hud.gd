@@ -16,6 +16,7 @@ const TOAST_TIME := 2.6
 
 var player: CharacterBody3D
 var build: Node
+var guide: Guide
 var debug_text: Callable   # the developers' readout (F3)
 
 var _clock: Label
@@ -26,6 +27,7 @@ var _quest_title: Label
 var _quest_text: Label
 var _quest_way: Label
 var _quest_words := ""
+var _quest_more: VBoxContainer   # keys for a first step, or how to make what is missing
 var _needle: Control
 var _prompt: PanelContainer
 var _prompt_text := ""
@@ -182,6 +184,9 @@ func _make_quest() -> void:
 	_quest_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quest_text.custom_minimum_size.x = 272
 	text.add_child(_quest_text)
+	_quest_more = VBoxContainer.new()
+	_quest_more.add_theme_constant_override("separation", 4)
+	text.add_child(_quest_more)
 
 
 func _draw_needle() -> void:
@@ -345,13 +350,30 @@ func _process(delta: float) -> void:
 func _show_quest() -> void:
 	var step := Chapter.current()
 	var to := Chapter.target()
-	if step.is_empty():
+	var more := []
+	if guide.on():
+		_quest_title.text = guide.title()
+		_quest_text.text = guide.words()
+		to = guide.target()
+		more = guide.keys() + [["Backspace", "Put these tips away"]]
+	elif step.is_empty():
 		_quest_title.text = "Today"
 		_quest_text.text = Quests.next_objective().trim_prefix("Objective: ")
+		for id in Quests.QUESTS:
+			if Quests.QUESTS[id].type == "main" and Quests.is_active(id):
+				to = Town.place(Town.scheduled(Quests.QUESTS[id].giver)[0])[0]
 	else:
 		_quest_title.text = Chapter.title()
 		_quest_text.text = Chapter.goal()
-	var has_way := to != Vector3.INF and not step.is_empty()
+	if not guide.on():
+		var need: Dictionary = step.get("need", {})
+		for id in Quests.QUESTS:
+			if need.is_empty() and Quests.QUESTS[id].type != "side" and Quests.is_active(id):
+				need = Quests.QUESTS[id].need
+		for item: String in Factory.bag_missing(need):
+			more = [["", how_to_get(item)]]
+			break
+	var has_way := to != Vector3.INF and (guide.on() or not step.is_empty() or _quest_title.text == "Today")
 	_needle.get_parent().visible = has_way
 	if has_way:
 		var d := to - player.global_position
@@ -361,10 +383,43 @@ func _show_quest() -> void:
 			_angle = angle
 			_needle.queue_redraw()
 		_quest_way.text = "%d m" % int(Vector2(d.x, d.z).length())
-	var words := _quest_title.text + _quest_text.text + str(has_way)
+	var words := _quest_title.text + _quest_text.text + str(has_way) + str(more)
 	if words != _quest_words:
 		_quest_words = words
+		for c in _quest_more.get_children():
+			_quest_more.remove_child(c)
+			c.queue_free()
+		if not more.is_empty():
+			var gap := Control.new()
+			gap.custom_minimum_size.y = 3
+			_quest_more.add_child(gap)
+		for part: Array in more:
+			if part[0] != "":
+				var row := UiKit.key_row([part], 13 if part[0] == "Backspace" else 14)
+				row.modulate.a = 0.6 if part[0] == "Backspace" else 1.0
+				_quest_more.add_child(row)
+			else:
+				var how := UiKit.label(part[1], 13, UiKit.INK_SOFT)
+				how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				how.custom_minimum_size.x = 272
+				_quest_more.add_child(how)
 		_quest.reset_size()
+
+
+## Where something comes from, in a few words.
+static func how_to_get(item: String) -> String:
+	var name: String = Factory.ITEMS[item].name
+	for id: String in Factory.RECIPES:
+		var recipe: Dictionary = Factory.RECIPES[id]
+		if recipe["out"].has(item):
+			return "%s: %s, in a %s" % [name, FactoryView.inputs_text(recipe["in"]), Factory.MACHINES[recipe.machine].name]
+	for id: String in Factory.RECIPES:
+		if Factory.RECIPES[id].get("byproduct", {}).has(item):
+			return "%s: left over from %s, in a %s" % [name, Factory.ITEMS[Factory.RECIPES[id]["out"].keys()[0]].name, Factory.MACHINES[Factory.RECIPES[id].machine].name]
+	var biome: String = Factory.ITEMS[item].get("biome", "")
+	if biome != "":
+		return "%s grows in %s" % [name, Biomes.LIST[biome].name]
+	return "%s is found on the sky islands" % name if item == "star_ore" else "%s grows round the workshop meadow" % name
 
 
 func _show_prompt() -> void:

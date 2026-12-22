@@ -19,6 +19,7 @@ signal use_requested(id: int)
 ## The witch casts a spell at `point`: building, dismantling and gathering are crafted by magic;
 ## `attack` is a bare-handed cast with no tool out.
 signal cast(point: Vector3, attack: bool)
+signal gathered(id: String)
 
 const REACH := 35.0
 const GATHER_REACH := 6.0
@@ -478,6 +479,7 @@ func _interact() -> void:
 	var id := Factory.gather(aimed_cell)
 	if id != "":
 		say("+1 %s" % Factory.ITEMS[id].name)
+		gathered.emit(id)
 		cast.emit(aim_point, false)
 
 
