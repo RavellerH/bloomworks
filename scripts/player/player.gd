@@ -47,6 +47,7 @@ var wardrobe: Wardrobe
 var controls_locked := false
 ## Sitting on a chair or lying in bed ("sit" / "sleep"); she stays put until she moves.
 var resting := ""
+var _rise := Vector3.ZERO       # which way she gets up, when not straight ahead
 var _rest_seat := Vector3.ZERO  # where her hips go, in model space
 
 var _yaw: Node3D
@@ -284,7 +285,8 @@ func rest(kind: String, at: Vector3, yaw: float, hips: Vector3) -> void:
 func stand_up() -> void:
 	if resting == "":
 		return
-	var step := -_model.global_basis.z * (1.3 if resting == "sleep" else 0.75)
+	var step := _rise if _rise != Vector3.ZERO else -_model.global_basis.z * (1.3 if resting == "sleep" else 0.75)
+	_rise = Vector3.ZERO
 	if resting == "sleep":
 		step = _model.global_basis.x * 1.0
 	resting = ""

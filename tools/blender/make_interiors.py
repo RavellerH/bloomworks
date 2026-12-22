@@ -105,6 +105,10 @@ def loose():
 	return [o for o in bpy.context.scene.objects if o.type == "MESH" and "set" not in o]
 
 
+# What can be sat on: how high her hips go, and how far forward of the middle.
+SEATS = {"chair": (0.62, 0.02), "stool": (0.62, 0), "sofa": (0.60, 0.05), "armchair": (0.60, 0.05), "long_bench": (0.60, 0)}
+
+
 def put(fn, *args, x=0.0, y=0.0, z=0.0, yaw=0.0, solid=None, size=1.0, **kw):
 	"""Makes something with fn and stands it at x, y. It is solid when it stands on the floor."""
 	fn(*args, **kw)
@@ -122,7 +126,8 @@ def put(fn, *args, x=0.0, y=0.0, z=0.0, yaw=0.0, solid=None, size=1.0, **kw):
 	if solid is None:
 		solid = z + lo.z < 0.2 and hi.z > 0.25 and z < 0.2
 	if solid:
-		e = bpy.data.objects.new("Solid", None)
+		sit = SEATS.get(getattr(fn, "kind", getattr(fn, "__name__", "")))
+		e = bpy.data.objects.new(f"Solid_{len(marks)}" + (f"_{round(sit[0] * 100)}_{round(sit[1] * 100)}" if sit else ""), None)
 		mid = (lo + hi) / 2
 		e.matrix_basis = M @ Matrix.Translation(mid) @ Matrix.Diagonal((*(hi - lo), 1))
 		bpy.context.scene.collection.objects.link(e)
@@ -157,6 +162,7 @@ def home(name, **kw):
 			m = o.data.materials[0]
 			if m.name in tints:
 				o.data.materials[0] = paint(tints[m.name])
+	make.kind = name
 	return make
 
 
@@ -559,8 +565,6 @@ def cafe():
 		put(pendant, "5fa8a0", 0.62, x=x, y=1.2, z=CEIL)
 	for x, y in ((0.45, -1.55), (2.75, -2.3)):
 		put(pendant, "f2d2a0", 0.70, x=x, y=y, z=CEIL)
-	for x in (-0.6, 1.5, 3.4):
-		put(home("hanging_plant"), x=x, y=-3.45 if x != 1.5 else 0.05, z=CEIL, size=0.85)
 	light(1.3, 0.6, 2.0, reach=6.0, energy=1.1)
 	light(1.4, -2.2, 1.9, reach=5.5, energy=0.9)
 
@@ -1211,7 +1215,7 @@ def inn():
 	put(lambda: [mug(0.1, 0.1, 0), book(-0.15, 0, 0.0, 0.03, 0.22, 0.17, RED)], x=1.95, y=-2.0, z=0.45)
 	put(rug, 2.3, 2.5, "c9707a", "6b3a4a", HONEY, x=1.80, y=-1.90)
 	put(long_table, 2.5, x=1.65, y=-4.55)
-	put(long_bench, x=1.65, y=-5.22)
+	put(long_bench, x=1.65, y=-5.22, yaw=180)
 	put(long_bench, x=1.65, y=-3.88)
 	put(home("plant"), x=3.55, y=-5.5, size=1.5)
 	wall("left", -2.0, keg_rack)

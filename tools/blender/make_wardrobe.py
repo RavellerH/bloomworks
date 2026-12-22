@@ -353,7 +353,7 @@ HIP_Z, KNEE_Z = bone("J_Bip_L_UpperLeg").z, bone("J_Bip_L_LowerLeg").z
 ease = lambda t: (lambda k: k * k * (3 - 2 * k))(min(max(t, 0.0), 1.0))
 
 
-def strided(p, bend=0.92, blend=0.11):
+def strided(p, bend=1.0, blend=0.11):
 	t = ease((0.93 - p[2]) / 0.17)
 	left = ease((p[0] + blend) / (2 * blend))
 	low = ease((KNEE_Z + 0.09 - p[2]) / 0.18) * bend
@@ -473,7 +473,8 @@ def sleeve(p, x0, x1, size, role, folds=0, amp=0.0, rows=16, wide=2, tall=1, dro
 				up = 1.0 + (0.22 * (1 - t / 0.2) if t < 0.2 else 0)
 				row.append((s * (x - (0.030 * (1 - t / 0.2) * -math.cos(a) if t < 0.2 else 0)), ARM_Y + math.sin(a) * k, ARM_Z + math.cos(a) * k * up - drop(t)))
 			grid.append(row)
-		p.sheet(grid, role, weights, True, wide, tall)
+		c = np.mean(grid[0], axis=0)   # drawn in at the shoulder, so there is no looking down it
+		p.sheet([[tuple(c + (np.array(q) - c) * 0.40 - np.array([s * 0.044, 0, 0.010])) for q in grid[0]]] + [[tuple(c + (np.array(q) - c) * 0.84 - np.array([s * 0.024, 0, 0.003])) for q in grid[0]]] + grid, role, weights, True, wide, tall)
 		last[s] = grid[-1]
 	return last
 
@@ -490,7 +491,7 @@ def neck_ring(p, radius, role, z=1.300, lift=0.012, lumps=0, amp=0.0, back=0.0):
 		a = TAU * i / 48
 		r = 0.058 + 0.014 * abs(math.sin(a))
 		k = 1 + amp * math.sin(a * lumps) if lumps else 1
-		pts.append((math.sin(a) * r * k, 0.022 - math.cos(a) * r * k, z - math.cos(a) * lift + (back if math.cos(a) < 0 else 0)))
+		pts.append((math.sin(a) * r * k, 0.022 - math.cos(a) * r * k, z - math.cos(a) * lift * (1 if math.cos(a) > 0 else 0.35) + (back if math.cos(a) < 0 else 0)))
 	p.tube(pts, radius, role, chest, True)
 
 
@@ -732,7 +733,8 @@ p = Piece("skirt_kain")
 
 def wound(a, z):
 	c = LEGS[np.abs(LEGS[:, 2] - z) < 0.02]
-	rx, ry, cy = np.abs(c[:, 0]).max() + 0.016, (c[:, 1].max() - c[:, 1].min()) / 2 + 0.018, (c[:, 1].max() + c[:, 1].min()) / 2
+	ease_in = 0.014 * ease((0.95 - z) / 0.06)
+	rx, ry, cy = np.abs(c[:, 0]).max() + 0.016 + ease_in, (c[:, 1].max() - c[:, 1].min()) / 2 + 0.018 + ease_in, (c[:, 1].max() + c[:, 1].min()) / 2
 	if z < KNEE_Z:
 		k = (KNEE_Z - z) / KNEE_Z
 		rx, ry = max(rx, 0.150 + 0.010 * k), max(ry, 0.092 + 0.012 * k)
@@ -866,7 +868,7 @@ p.tube(collar[-1], 0.0035, "gold:plain", chest, sides=5)
 p.done()
 
 p = Piece("top_kebaya")
-p.copy(DRESS, 0.0035, "main:flowers", lambda q: q[2] > 1.19 and (abs(q[0]) > 0.052 or q[1] > 0.02), middle=True)
+p.copy(DRESS, 0.0035, "main:flowers", lambda q: q[2] > 1.19 and (q[2] < 1.312 or abs(q[0]) > 0.045) and (abs(q[0]) > 0.052 or q[1] > 0.02), middle=True)
 ends = sleeve(p, 0.082, 0.500, lambda t: 0.046 - 0.006 * min(t / 0.7, 1) + 0.012 * max(t - 0.85, 0) / 0.15, "main:flowers", 0, 0.0, 18, 2, 3)
 for s in (1, -1):
 	p.tube(ends[s], 0.0040, "trim:lace", limb, True, 6)
@@ -908,7 +910,7 @@ neck_ring(p, 0.011, "trim:plain", 1.297, 0.016)
 p.done()
 
 p = Piece("top_tails")
-p.copy(DRESS, 0.0035, "main:plain", lambda q: q[2] > 1.19 and (abs(q[0]) > 0.052 or q[1] > 0.02), middle=True)
+p.copy(DRESS, 0.0035, "main:plain", lambda q: q[2] > 1.19 and (q[2] < 1.312 or abs(q[0]) > 0.045) and (abs(q[0]) > 0.052 or q[1] > 0.02), middle=True)
 sleeve(p, 0.082, 0.500, lambda t: 0.050 - 0.008 * t, "main:plain", 0, 0.0, 18)
 cuff(p, 0.488, 0.043, 0.044, "trim:plain", 0.008)
 tails = lambda a: 0.925 - 0.460 * ease((abs(a - math.pi) * -1 + 1.45) / 0.75) + 0.10 * max(1 - abs(a - math.pi) / 0.10, 0)
@@ -963,7 +965,7 @@ def yoke(p, role="main:plain", clasp=True, radius=0.017):
 
 
 p = Piece("cape_short")
-grid = cape(p, lambda u: 0.93 + 0.03 * u * u, "main:vines", 12)
+grid = cape(p, lambda u: 0.93 + 0.03 * u * u, "main:vines", 12, 41, 0.092, 0.150, 0.042)
 p.tube(grid[-1], 0.0045, "gold:plain", draped, sides=6)
 yoke(p)
 p.done()

@@ -274,6 +274,7 @@ func _ready() -> void:
 			_caravan_here = Caravan.here()
 			build.say("The Lantern Caravan is camped by the south gate!" if _caravan_here else "The Lantern Caravan rolls on. Back on day %d" % Caravan.next_day()))
 	build.use_requested.connect(_use_decor)
+	build.seat_requested.connect(_use_seat)
 	Factory.storage_changed.connect(_on_storage_changed)
 	Graphics.changed.connect(func(mode_name: String): build.say("Graphics: %s" % mode_name))
 	_update_story_flags()
@@ -466,6 +467,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		build.say("%s%s" % [Town.clock_text(), " · clock frozen" if Town.debug_clock_frozen else ""])
 		get_viewport().set_input_as_handled()
+
+
+## A chair in a shop. She gets up to the side: there is usually a table in front.
+func _use_seat(seat: Array) -> void:
+	var turn := Basis(Vector3.UP, seat[1])
+	player.rest("sit", seat[0], seat[1] + PI, seat[0] + turn * seat[2])
+	player._rise = turn.x * 0.75
 
 
 ## Sit on a chair, or lie down in bed and sleep through to 6:00 the next morning (with a save).

@@ -5,6 +5,7 @@ extends Node3D
 ## (Structures.PIECES, snapped to 4 m tiles). Hold the build button and drag to place rows of
 ## house pieces; T switches their material.
 
+signal seat_requested(seat: Array)
 signal tool_changed(tool: String)
 signal talk_requested(npc: Node3D)
 signal caravan_requested
@@ -37,6 +38,7 @@ var dir := 0
 var material := "timber"
 var aimed_cell := Vector2i.ZERO
 var aimed_slot := ""     # slot the current house piece would fill
+var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
 var aim_point := Vector3.ZERO  # where the crosshair ray ends, hit or not
@@ -426,6 +428,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0:
 			festival_requested.emit(aimed_object.trim_prefix("festival|"))
 		return
+	if aimed_object == "seat|":
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			seat_requested.emit(aimed_seat)
+		return
 	if aimed_object == "caravan|":
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0:
 			caravan_requested.emit()
@@ -514,6 +520,9 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "festival|" + hit.collider.get_meta("festival")
 	elif hit.collider.has_meta("caravan"):
 		aimed_object = "caravan|"
+	elif hit.collider.has_meta("seat"):
+		aimed_object = "seat|"
+		aimed_seat = hit.collider.get_meta("seat")
 	elif hit.collider.has_meta("decor_id"):
 		aimed_object = "decor|%d" % hit.collider.get_meta("decor_id")
 	elif hit.collider.has_meta("piece_key"):
@@ -618,6 +627,8 @@ func _aim_hint() -> String:
 		return Chapter.hint(aimed_object.trim_prefix("story|"))
 	if aimed_object.begins_with("festival|"):
 		return Festival.hint(aimed_object.trim_prefix("festival|"))
+	if aimed_object == "seat|":
+		return "E  Sit"
 	if aimed_object == "caravan|":
 		return "E  Trade with the Lantern Caravan"
 	if aimed_object.begins_with("decor|"):

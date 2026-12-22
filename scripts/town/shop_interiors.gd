@@ -79,7 +79,15 @@ func _open(shop: String) -> void:
 			shape.shape = BoxShape3D.new()
 			shape.shape.size = node.scale.abs()
 			shape.transform = Transform3D(node.basis.orthonormalized(), node.position)
-			body.add_child(shape)
+			var tag := String(node.name).split("_")   # Solid, number, then for a seat how high and how far forward
+			if tag.size() < 4:
+				body.add_child(shape)
+				continue
+			var chair := StaticBody3D.new()
+			chair.add_child(shape)
+			room.add_child(chair)
+			var foot := Vector3(node.position.x, 0.03, node.position.z)
+			chair.set_meta("seat", [room.transform * foot, room.rotation.y + node.basis.orthonormalized().get_euler().y, Vector3(0, float(tag[2]) / 100.0, float(tag[3]) / 100.0)])
 		elif node.name.begins_with("Light"):
 			var tag := String(node.name).split("_")   # Light, colour, reach, energy, flicker
 			var lamp := OmniLight3D.new()

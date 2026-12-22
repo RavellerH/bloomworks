@@ -58,6 +58,8 @@ const NO_BLOOMERS := ["breeches", "wide", "balloon", "shorts", "kain"]
 ## The tunic has a narrower cut again for trousers.
 const LONG_TOPS := ["coat", "tunic", "kebaya", "tails"]
 const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown"]
+## Long hems open towards you as she runs; the drawn outline would show black inside them.
+const UNLINED := [&"skirt_long", &"skirt_gown", &"skirt_kain", &"top_robe"]
 ## Tops whose cloth runs right up over the shoulders.
 const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
 
@@ -199,8 +201,18 @@ static func _stock() -> void:
 	code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	code = code.replace("shade *= _ShadeColor;", "shade *= vec4(_ShadeColor.rgb * dye, 1.0);")
 	code = code.replace("lit *= _Color;", "lit *= vec4(dye, _Color.a);")
-	code = code.replace("uniform vec4 _ShadeColor", "uniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
+	code = code.replace("uniform vec4 _ShadeColor", "uniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform float _Under = 0.0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
+	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
+	var start := code.find("void vertex() {")
+	var end := start
+	var depth := 0
+	for i in range(start, code.length()):
+		depth += 1 if code[i] == "{" else -1 if code[i] == "}" else 0
+		if code[i] == "}" and depth == 0:
+			end = i
+			break
+	code = code.insert(end, "	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under / max(length(VERTEX), 0.1)), 1.0);\n")
 	_cloth = Shader.new()
 	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + code
 	_outline = load("res://addons/Godot-MToon-Shader/mtoon_outline_cutout.gdshader")
@@ -305,6 +317,8 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0)
 			_:
 				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0)
+		if mi.name in UNLINED:
+			mat.next_pass = null
 		mi.set_surface_override_material(s, mat)
 
 
@@ -345,7 +359,7 @@ func wear(next: Dictionary) -> void:
 				if item in LONG_TOPS:   # the waistband under a long top is of the same cloth
 					for s in _bodice.mesh.get_surface_count():
 						if (_bodice.mesh as ArrayMesh).surface_get_name(s) == "trim:plain":
-							_bodice.set_surface_override_material(s, _dyed(_fabric("plain"), first, first))
+							_bodice.set_surface_override_material(s, _hide if item in ["kebaya", "tails"] else _dyed(_fabric("plain"), first, first))
 			"feet":
 				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1))
 			"legs":
@@ -356,6 +370,14 @@ func wear(next: Dictionary) -> void:
 	for node: Node3D in _worn.skirt:
 		node.visible = not full
 	_bloomers.visible = full or look.skirt[0] not in NO_BLOOMERS
+	var under := 0.09 if full or look.skirt[0] in ["long", "gown", "kain"] else 0.0
+	for mi: Node in [_body, _bloomers] + _worn.feet + _worn.legs:
+		for s in mi.mesh.get_surface_count():
+			var mat: Material = mi.get_surface_override_material(s)
+			if mat is ShaderMaterial and mat.shader == _cloth and (mi != _body or s in [BODY_LEGS, BODY_SHOES]):
+				mat.set_shader_parameter("_Under", under)
+				if under > 0.0:
+					mat.next_pass = null
 
 
 func _hat(piece: String) -> Node3D:
