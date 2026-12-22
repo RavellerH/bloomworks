@@ -1,7 +1,7 @@
 # Plan NPC, karavan dan cerita
 
 Permintaan user 2026-12-22: mayor dan peran kota lain, karavan pedagang, cerita yang menarik.
-Status: **usulan**, belum dikerjakan. Melanjutkan `STORY_BIBLE.md` (premis Moira, tidak ada villain,
+Status: langkah 1 selesai 2026-12-22. Melanjutkan `STORY_BIBLE.md` (premis Moira, tidak ada villain,
 tidak ada fail-state, build bebas). Semua tokoh dan cerita asli milik Bloomworks.
 
 ## Kondisi sekarang
@@ -14,7 +14,7 @@ tidak ada fail-state, build bebas). Semua tokoh dan cerita asli milik Bloomworks
 ## Tokoh baru
 | Tokoh | Peran | Tempat | Fungsi di permainan | Yang ia simpan |
 |---|---|---|---|---|
-| Isolde Quillfeather | **Mayor** | Citadel | Festival, tahap pemulihan kota, pembuka bab | Tahu Moon Gate ditidurkan, bukan rusak |
+| Isolde Quillfeather (lansia) | **Mayor** | Citadel | Festival, tahap pemulihan kota, pembuka bab | Tahu Moon Gate ditidurkan, bukan rusak |
 | Bram Hollowell | Pemilik inn | Crescent Inn | Kabar harian, menampung tamu karavan | Kamar yang disewa Moira masih terkunci |
 | Sorrel Nightbloom | Tabib | Apothecary | Resep ramuan | Bloomflow melemah membuat ramuan ikut pudar |
 | Fennick Brasswhistle | Penemu | Copper Kettle Lab | Resep alternatif mesin | Mesin Moira digerakkan sesuatu yang bukan api |
@@ -74,7 +74,7 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 - Tiap calon punya cerita sendiri yang menyentuh misteri utama, bukan hanya hadiah.
 
 ## Urutan kerja
-1. ⬜ **Mayor + 6 pemilik toko** (Bram, Sorrel, Fennick, Thessaly, Orin, Nettie): data, jadwal, dialog.
+1. ✅ **Mayor + 6 pemilik toko** (Bram, Sorrel, Fennick, Thessaly, Orin, Nettie): data, jadwal, dialog.
    Mereka menggantikan sebagian warga tanpa nama supaya FPS tetap.
 2. ⬜ **Karavan Lentera**: jadwal datang/pergi, gerobak, tenda, tiga tokoh, stok berganti, pesanan besar.
 3. ⬜ **Dialog yang bereaksi** dan jurnal cerita.
@@ -84,7 +84,22 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 7. ⬜ Adegan hati, hadiah dan festival.
 8. ⬜ Romansa: pacaran, kencan, menikah, pasangan tinggal di rumah pemain.
 
+## Cinematic sederhana (ide user 2026-12-22)
+Dibuat langsung di engine, bukan video, jadi baju dan rambut pemain ikut tampil.
+- **Saat bicara:** kamera bergeser mulus ke belakang bahu pemain dan membingkai wajah NPC, bar hitam
+  tipis, latar sedikit buram, mulut dan ekspresi NPC bergerak. Selesai bicara kamera kembali.
+- **Saat quest penting:** daftar shot sebagai data (`posisi, arah, durasi, teks, animasi`), misalnya
+  fountain menyala atau Moon Gate terbuka.
+- Selalu bisa dilewati, dan pabrik tetap berjalan di belakangnya.
+- ⬜ A. Kamera bicara. ⬜ B. Pemutar shot + adegan fountain. ⬜ C. Adegan hati dan bab cerita.
+
+## Membuat karakter dan fashion sendiri
+- `tools/blender/make_shopkeepers.py`: bahan CC0 + tukar rambut + warna baru + baju buatan sendiri
+  yang mengikuti tulang. Tokoh baru cukup satu baris data di `PEOPLE`.
+- Potongan yang tersedia: jubah, mantel terbuka, celemek, jubah punggung, sabuk, tas pinggang, syal,
+  kacamata, goggles, mahkota kecil, ikat kepala, kumis/janggut, tanda usia.
+- ⬜ Pakai potongan yang sama untuk lemari baju pemain.
+
 ## Risiko
-- Baru ada 6 model tubuh CC0, semuanya sudah dipakai. Tokoh baru dibedakan lewat warna rambut,
-  pakaian dan topi. Paling bagus kalau tokoh penting seperti Isolde dan Zahra dibuat di VRoid Studio.
+- Bahan CC0 yang dipakai ada 9. AvatarSample A/B/C tidak dipakai karena lisensinya bukan CC0.
 - Tubuh anak dan orang tua belum ada, karena itu mereka ada di langkah 5.

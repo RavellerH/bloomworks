@@ -19,11 +19,17 @@ func _init() -> void:
 		for entry in town.NPCS[id].schedule:
 			var p: String = entry[1]
 			var kind := p.get_slice(":", 0)
-			_check(kind in ["front", "inside", "stall", "seat", "plaza", "garden"], "%s: unknown place %s" % [id, p])
+			_check(kind in ["front", "inside", "stall", "seat", "plaza", "garden", "spot"], "%s: unknown place %s" % [id, p])
 			if kind in ["front", "inside"]:
 				_check(town.BUILDINGS.has(p.get_slice(":", 1)), "%s: unknown building in %s" % [id, p])
 			_check(entry[2] in ["idle", "talk", "sit", "kneel"], "%s: unknown activity %s" % [id, entry[2]])
 		_check(town.BUILDINGS.has(town.NPCS[id].home), "%s: home exists" % id)
+
+		_check(town.NPCS[id].lines.size() >= 3 and root.get_node("Factory").ITEMS.has(town.NPCS[id].likes), "%s: lines and a real favourite" % id)
+		_check(ResourceLoader.exists("res://assets/characters/npcs/%s.vrm" % town.NPCS[id].body), "%s: body exists" % id)
+	for spot in town.SPOTS:
+		var at: Vector3 = town.SPOTS[spot][0]
+		_check(absf(Island.height(at.x, at.z) - at.y) < 0.4, "spot %s is on the ground" % spot)
 
 	# Clock and schedule lookup.
 	town.minutes = 12.5 * 60.0

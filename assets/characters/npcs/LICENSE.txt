@@ -9,3 +9,14 @@ Sakurada_Fumiriya.vrm  -> Marlow Finch (merchant)
 Vita.vrm               -> Vesper Vale (guildmaster)
 Sendagaya_Shino.vrm    -> Wren Pepperpot (milliner)
 Vivi.vrm               -> Juniper Moss (gardener)
+
+Made for Bloomworks by tools/blender/make_shopkeepers.py from the CC0 samples above plus
+HairSample_Female, HairSample_Male and Darkness_Shibu (same mirror, metadata also reads CC0):
+hair swapped, textures repainted, clothing and accessories modelled by us.
+Isolde.vrm    -> Isolde Quillfeather (mayor)
+Bram.vrm      -> Bram Hollowell (innkeeper)
+Sorrel.vrm    -> Sorrel Nightbloom (apothecary)
+Fennick.vrm   -> Fennick Brasswhistle (inventor)
+Thessaly.vrm  -> Thessaly Wick (archivist)
+Orin.vrm      -> Orin Starling (astronomer)
+Nettie.vrm    -> Nettie Oddson (shopkeeper)

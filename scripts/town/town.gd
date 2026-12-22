@@ -7,6 +7,7 @@ extends Node
 ##   "front:<building>"  just outside its door      "inside:<building>"  middle of its ground floor
 ##   "stall:<n>"         behind a market stall      "seat:<n>"           a cafe terrace chair
 ##   "plaza:<n>"         around the fountain        "garden:<n>"         at a flower bed
+##   "spot:<name>"       a named viewpoint (SPOTS)
 
 signal friendship_changed(id: String)
 
@@ -53,6 +54,15 @@ const STALL_RING := 11.5
 var STALLS: Array[Vector3] = _stalls()
 const CAFE_TABLES: Array[Vector3] = [Vector3(-7.5, 3, -123), Vector3(-12.0, 3, -122.6)]
 const FLOWER_BEDS: Array[Vector3] = [Vector3(-40, 0, -113), Vector3(-44, 0, -119)]
+## Named standing places: [position, facing, tier].
+const SPOTS := {
+	"overlook": [Vector3(-5.6, 6, -146.5), Vector3(0, 0, 1), 2],
+	"citadel": [Vector3(6.2, 6, -154), Vector3(0, 0, 1), 2],
+	"stargazing": [Vector3(-19, 6, -157), Vector3(-1, 0, 0.3), 2],
+	"terrace": [Vector3(8.5, 3, -111), Vector3(0, 0, 1), 1],
+	"pools": [Vector3(31, 0, -112), Vector3(1, 0, 0), 0],
+	"gate": [Vector3(-2.6, 0, -70), Vector3(0, 0, 1), 0],
+}
 ## The grand stairs (Island.STAIRS) NPCs climb between tiers.
 const GRAND_STAIRS := [0, 3]
 const GATE := Vector3(0, 0, -68)
@@ -98,6 +108,48 @@ const NPCS := {
 		"schedule": [[0, "inside:house6", "idle"], [6, "garden:0", "kneel"], [10, "garden:1", "kneel"], [12, "plaza:7", "idle"], [14, "garden:0", "kneel"], [18, "seat:3", "sit"], [20, "inside:house6", "idle"]],
 		"likes": "moonpetal",
 		"lines": ["Moonpetals open wider when someone hums to them.", "These beds need more colour. Maybe crystals as edging?", "Every seed is a tiny bit of hope."],
+	},
+	"isolde": {
+		"name": "Isolde Quillfeather", "role": "Mayor", "home": "tower_e", "body": "Isolde",
+		"schedule": [[0, "inside:tower_e", "idle"], [7, "spot:overlook", "idle"], [10, "plaza:1", "talk"], [12, "front:guild", "talk"], [15, "spot:terrace", "idle"], [18, "plaza:3", "idle"], [20, "spot:citadel", "idle"], [22, "inside:tower_e", "idle"]],
+		"likes": "moon_potion",
+		"lines": ["Forty years I've climbed these stairs. They were shorter once, I'm certain of it.", "You have Moira's way of looking at a broken thing. As if it were only resting.", "Moonwell was brighter when I was young. We were all very proud of how bright it was.", "The Moon Gate? Old stone, dear. Old stone sleeps.", "If you hear a hum under the plaza at night, it is only the pipes. Good evening."],
+	},
+	"bram": {
+		"name": "Bram Hollowell", "role": "Innkeeper", "home": "inn", "body": "Bram",
+		"schedule": [[0, "inside:inn", "idle"], [6, "front:inn", "talk"], [11, "stall:2", "talk"], [13, "front:inn", "talk"], [17, "plaza:3", "idle"], [19, "front:inn", "talk"], [23, "inside:inn", "idle"]],
+		"likes": "sweet_elixir",
+		"lines": ["Welcome to the Crescent! Soup's hot, beds are soft, and the third stair squeaks.", "I've kept one room locked eleven years. Paid in advance. By your grandmother, as it happens.", "Travellers say there's a caravan with lanterns on the southern road. I'd better air the blankets.", "A full inn sounds like a purring cat. Lately she's been a quiet cat.", "Leave your boots by the door and your worries in them."],
+	},
+	"sorrel": {
+		"name": "Sorrel Nightbloom", "role": "Apothecary", "home": "apothecary", "body": "Sorrel",
+		"schedule": [[0, "inside:apothecary", "idle"], [6, "garden:1", "idle"], [9, "front:apothecary", "talk"], [13, "plaza:1", "idle"], [14, "front:apothecary", "talk"], [18, "spot:pools", "idle"], [20, "inside:apothecary", "idle"]],
+		"likes": "glowcap",
+		"lines": ["A pinch cures, a handful teaches you not to use a handful.", "My remedies fade faster than they used to. Same herbs, same hands. Something in the water is tired.", "Glowcaps sulk if you pick them at noon. Go at dusk and be polite.", "You look well. That is my professional opinion and it's free.", "Moira swore by hot springs up on Frostpeak. For the knees, she said. She had perfect knees."],
+	},
+	"fennick": {
+		"name": "Fennick Brasswhistle", "role": "Inventor", "home": "lab", "body": "Fennick",
+		"schedule": [[0, "inside:lab", "idle"], [8, "front:lab", "kneel"], [11, "front:lab", "talk"], [13, "spot:terrace", "idle"], [14, "front:lab", "kneel"], [18, "plaza:5", "talk"], [21, "inside:lab", "idle"]],
+		"likes": "quartz",
+		"lines": ["Stand back! Actually, stand forward, I want a witness.", "It didn't explode. It arrived early in several directions.", "I took apart one of your gran's cauldrons once. No firebox. So what was keeping it warm?", "Your ribbons never jam. Mine write rude words on the floor. Teach me?", "I'm going to fix the cable car up Frostpeak. Right after I fix the thing I fixed yesterday."],
+	},
+	"thessaly": {
+		"name": "Thessaly Wick", "role": "Archivist", "home": "books", "body": "Thessaly",
+		"schedule": [[0, "inside:books", "idle"], [8, "front:books", "idle"], [12, "spot:overlook", "idle"], [14, "front:books", "talk"], [18, "plaza:7", "idle"], [20, "inside:books", "idle"]],
+		"likes": "moonpetal",
+		"lines": ["Please don't lean on the poetry. It leans back.", "Five pages are missing from the town ledger. Cut with a very sharp, very sorry knife.", "Every founding story says the island 'breathed'. I used to think that was a metaphor.", "Your grandmother returned her books on time. Except the last one.", "I have a map of Frostpeak that shows a creature where the ridge should be. Cartographers do get bored."],
+	},
+	"orin": {
+		"name": "Orin Starling", "role": "Astronomer", "home": "observatory", "body": "Orin",
+		"schedule": [[0, "spot:stargazing", "idle"], [4, "inside:observatory", "idle"], [12, "front:observatory", "idle"], [15, "front:books", "talk"], [17, "spot:overlook", "idle"], [19, "spot:stargazing", "idle"]],
+		"likes": "star_ore",
+		"lines": ["Good morning. Or whichever one this is.", "The sky islands drift one hand's width a year. All of them toward the same empty spot.", "A star went out the night Moira left. I've checked my lens eleven times.", "Clouds again. The universe is allowed its privacy, I suppose.", "Come up after dark some time. I'll show you the constellation that looks like a teapot."],
+	},
+	"nettie": {
+		"name": "Nettie Oddson", "role": "Shopkeeper", "home": "store", "body": "Nettie",
+		"schedule": [[0, "inside:store", "idle"], [7, "front:store", "talk"], [12, "stall:3", "talk"], [15, "front:store", "talk"], [18, "spot:gate", "idle"], [20, "inside:store", "idle"]],
+		"likes": "sugar_crystal",
+		"lines": ["Everything here is one of a kind! Except the spoons. I have so many spoons.", "I buy odd things from odd people. This lamp came with a warning. I've lost the warning.", "Somebody sold me a box marked 'M.' It's locked, it's warm, and it's not for sale. Yet.", "If you ever find a left glove with stars on it, I have the right one.", "Marlow counts coins. I count stories. Mine don't fit in a purse."],
 	},
 }
 
@@ -243,6 +295,8 @@ func place(p: String) -> Array:
 			var a := arg.to_int() * TAU / 8.0
 			var offset := Vector3(cos(a), 0, sin(a)) * (FOUNTAIN_RADIUS + 3.0)
 			return [PLAZA + offset, -offset.normalized()]
+		"spot":
+			return [SPOTS[arg][0], SPOTS[arg][1]]
 		"garden":
 			var bed: Vector3 = FLOWER_BEDS[arg.to_int()]
 			bed.y = TIER_Y[0]
@@ -255,6 +309,8 @@ func _tier_of_place(p: String) -> int:
 		return building_tier(p.get_slice(":", 1))
 	if p.begins_with("seat:"):
 		return 1
+	if p.begins_with("spot:"):
+		return SPOTS[p.get_slice(":", 1)][2]
 	return 0
 
 

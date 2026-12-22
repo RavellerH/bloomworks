@@ -1,6 +1,6 @@
 extends CharacterBody3D
-## A townsperson: their own CC0 VRoid body (optionally recoloured), their role hat from
-## tools/blender/make_npc_hats.py, and a walk between the places on their Town schedule.
+## A townsperson: their own body (a CC0 VRoid sample, or one dressed by
+## tools/blender/make_shopkeepers.py), an optional role hat from make_npc_hats.py, and a walk between the places on their Town schedule.
 
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
 ## VRoid material name fragments -> outfit slot.
@@ -61,15 +61,8 @@ func _ready() -> void:
 					mat.set_shader_parameter("_Color", mat.get_shader_parameter("_Color") * tint)
 					mat.set_shader_parameter("_ShadeColor", mat.get_shader_parameter("_ShadeColor") * tint)
 					mi.set_surface_override_material(s, mat)
-	var hat: Node3D = load("res://assets/characters/hats/%s.glb" % data.hat).instantiate()
-	hat.position = Vector3(0, 0.15, 0)
-	hat.rotation_degrees.x = -8.0
-	for mi in hat.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if src:
-				mi.set_surface_override_material(i, Palette.toon(src.albedo_color))
-	body.get_node("GeneralSkeleton/Head").add_child(hat)
+	if data.has("hat"):
+		_wear(data.hat, body.get_node("GeneralSkeleton/Head"))
 
 	var label := Label3D.new()
 	label.text = "%s\n%s" % [data.name, data.role]
@@ -101,6 +94,18 @@ func _ready() -> void:
 	_place = now[0]
 	_activity = now[1]
 	_face(Town.place(_place)[1])
+
+
+func _wear(hat_name: String, head: Node3D) -> void:
+	var hat: Node3D = load("res://assets/characters/hats/%s.glb" % hat_name).instantiate()
+	hat.position = Vector3(0, 0.15, 0)
+	hat.rotation_degrees.x = -8.0
+	for mi in hat.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src:
+				mi.set_surface_override_material(i, Palette.toon(src.albedo_color))
+	head.add_child(hat)
 
 
 ## Stop and turn toward someone who's talking to us.
