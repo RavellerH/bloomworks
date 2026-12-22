@@ -9,6 +9,7 @@ var _recipe_ids: Array[String] = []
 ## Smart Splitter mode: one filter list per branch instead of the recipe list.
 var _recipe_box := VBoxContainer.new()
 var _filter_box := VBoxContainer.new()
+var _charm_box := VBoxContainer.new()
 var _filters: Array[OptionButton] = []
 var _filter_ids: Array[String] = []
 var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
@@ -36,6 +37,9 @@ func _ready() -> void:
 	note.custom_minimum_size.x = 490
 	note.add_theme_color_override("font_color", UiKit.INK_SOFT)
 	_recipe_box.add_child(note)
+	_charm_box.add_theme_constant_override("separation", 8)
+	fields.add_child(_charm_box)
+	Factory.charmed.connect(func(cell: Vector2i): if visible and cell == _cell: _fill_charms())
 	_filter_box.add_theme_constant_override("separation", 10)
 	fields.add_child(_filter_box)
 	_filter_ids.assign([Factory.FILTER_ANY, Factory.FILTER_NONE, Factory.FILTER_OVERFLOW])
@@ -73,10 +77,11 @@ func open_for(cell: Vector2i) -> void:
 	var machine: Dictionary = Factory.machines[cell]
 	var recipes := Factory.recipes_for(machine.type)
 	var sorts: bool = machine.has("filters")
-	if recipes.is_empty() and not sorts:
+	if recipes.is_empty() and not sorts and not Factory.takes_charms(cell):
 		return
 	_cell = cell
-	_recipe_box.visible = not sorts
+	_recipe_box.visible = not sorts and not recipes.is_empty()
+	_fill_charms()
 	_filter_box.visible = sorts
 	if sorts:
 		title = "%s · Filters" % Factory.MACHINES[machine.type].name
@@ -88,7 +93,7 @@ func open_for(cell: Vector2i) -> void:
 		popup_centered()
 		_filters[0].grab_focus()
 		return
-	title = "%s · Recipe" % Factory.MACHINES[machine.type].name
+	title = "%s · %s" % [Factory.MACHINES[machine.type].name, "Recipe" if _recipe_box.visible else "Starshards"]
 	_choices.clear()
 	_recipe_ids.assign([""])
 	_choices.add_item("Automatic")
@@ -107,6 +112,39 @@ func open_for(cell: Vector2i) -> void:
 	reset_size()
 	popup_centered()
 	_choices.grab_focus()
+
+
+## The shards and the sprout in this machine, with what there is in the bag. Put in and out at once.
+func _fill_charms() -> void:
+	for c in _charm_box.get_children():
+		_charm_box.remove_child(c)
+		c.queue_free()
+	var m: Dictionary = Factory.machines[_cell]
+	var shards := int(m.get("shards", 0))
+	var sprout: bool = m.get("sprout", false)
+	var spare := [int(Factory.totals.get("starshard", 0)), int(Factory.totals.get("golden_sprout", 0))]
+	_charm_box.visible = Factory.takes_charms(_cell) and (shards > 0 or sprout or spare[0] > 0 or spare[1] > 0)
+	if not _charm_box.visible:
+		return
+	_charm_box.add_child(HSeparator.new())
+	for row: Array in [
+		["starshard", "Starshards %d of %d  ·  works at %d%%" % [shards, Factory.MOST_SHARDS, 100 + int(shards * Factory.SHARD_SPEED * 100.0)], spare[0], shards > 0, spare[0] > 0 and shards < Factory.MOST_SHARDS,
+			func(by: int): Factory.set_charms(_cell, shards + by, sprout)],
+		["golden_sprout", "Golden Sprout  ·  %s" % ("gives double" if sprout else "would give double"), spare[1], sprout, spare[1] > 0 and not sprout,
+			func(by: int): Factory.set_charms(_cell, shards, by > 0)]]:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		line.add_child(UiKit.item_tile(row[0], str(row[2]) if row[2] > 0 else "", 48.0))
+		var words := UiKit.label(row[1], 16)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(words)
+		for button: Array in [["Take out", row[3], -1], ["Put in", row[4], 1]]:
+			var b := Button.new()
+			b.text = button[0]
+			b.disabled = not button[1]
+			b.pressed.connect(row[5].bind(button[2]))
+			line.add_child(b)
+		_charm_box.add_child(line)
 
 
 func _show_details(index: int) -> void:
@@ -128,7 +166,8 @@ func _apply() -> void:
 		for i in 3:
 			Factory.set_filter(_cell, i, _filter_ids[_filters[i].selected])
 		return
-	Factory.select_recipe(_cell, _recipe_ids[_choices.selected])
+	if _recipe_box.visible:
+		Factory.select_recipe(_cell, _recipe_ids[_choices.selected])
 
 
 func _restore_mouse() -> void:

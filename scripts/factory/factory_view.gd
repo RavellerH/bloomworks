@@ -36,12 +36,14 @@ var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _labels: Dictionary = {}         # Vector2i -> its status badge
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
 var _arcs: Dictionary = {}           # Soaring Ribbon cell -> its Curve3D
+var _charms: Dictionary = {}         # machine -> the shards going round it and the sprout on top
 var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
 
 
 func _ready() -> void:
 	Factory.machine_added.connect(_on_added)
 	Factory.machine_removed.connect(_on_removed)
+	Factory.charmed.connect(_show_charms)
 	Factory.rails_changed.connect(func(): _face_rails.call_deferred())
 	Factory.machine_painted.connect(func(cell: Vector2i):
 		var paint: String = Factory.machines[cell].get("paint", "")
@@ -572,6 +574,8 @@ func _on_added(cell: Vector2i) -> void:
 	_machine_nodes[cell] = node
 	if m.has("rails"):
 		_face_rails.call_deferred()
+	if m.has("shards") or m.has("sprout"):
+		_show_charms(cell)
 	if m.get("paint", "") != "":
 		_tint(node, Color(String(m.paint).get_slice(":", 0)))
 
@@ -766,7 +770,36 @@ static func arc_band(path: PackedVector3Array) -> Node3D:
 	return root
 
 
+## Starshards going round a machine, and a Golden Sprout over it.
+func _show_charms(cell: Vector2i) -> void:
+	if _charms.has(cell):
+		_charms[cell].queue_free()
+		_charms.erase(cell)
+	var m: Dictionary = Factory.machines[cell]
+	var shards := int(m.get("shards", 0))
+	if not _machine_nodes.has(cell) or (shards == 0 and not m.get("sprout", false)):
+		return
+	var ring := Node3D.new()
+	ring.position.y = float(Factory.MACHINES[m.type].get("collider", 1.2)) * 0.62
+	for i in shards:
+		var a := i * TAU / shards
+		for up: float in [1.0, -1.0]:
+			var gem := _cyl(0.0, 0.10, 0.22, Color("9fc4ff"), Vector3(cos(a) * 1.05, up * 0.11, sin(a) * 1.05), true)
+			gem.rotation.x = 0.0 if up > 0.0 else PI
+			ring.add_child(gem)
+	if m.get("sprout", false):
+		for side: float in [-1.0, 1.0]:
+			var leaf := _sphere(0.15, Color("ffd34d"), Vector3(side * 0.13, float(Factory.MACHINES[m.type].get("collider", 1.2)) * 0.38 + 0.34, 0), true)
+			leaf.scale = Vector3(1.2, 0.35, 0.7)
+			leaf.rotation.z = side * 0.5
+			ring.add_child(leaf)
+		ring.add_child(_cyl(0.02, 0.025, 0.24, Color("d9a51f"), Vector3(0, float(Factory.MACHINES[m.type].get("collider", 1.2)) * 0.38 + 0.18, 0), true))
+	_machine_nodes[cell].add_child(ring)
+	_charms[cell] = ring
+
+
 func _on_removed(cell: Vector2i) -> void:
+	_charms.erase(cell)
 	_arcs.erase(cell)
 	_labels.erase(cell)
 	if _machine_nodes.has(cell):
@@ -780,6 +813,8 @@ func _process(delta: float) -> void:
 	if not is_inside_tree():
 		return
 	_show_badges(t)
+	for ring: Node3D in _charms.values():
+		ring.rotation.y = t * 0.9
 	for cell in _machine_nodes:
 		if not Factory.machines.has(cell) or not is_instance_valid(_machine_nodes[cell]):
 			continue

@@ -14,6 +14,7 @@ signal machine_painted(cell: Vector2i)
 signal rails_changed
 signal road_added
 signal gate_turned(cell: Vector2i)
+signal charmed(cell: Vector2i)
 signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
 
 const CELL := 2.0
@@ -79,6 +80,9 @@ const ITEMS := {
 	"honey_cake": {"name": "Honey Cake", "color": Color("f0b64f"), "kind": "treat"},
 	"star_biscuit": {"name": "Star Biscuit", "color": Color("e8c48a"), "kind": "treat"},
 	"petal_tea": {"name": "Petal Tea", "color": Color("d9a0c0"), "kind": "treat"},
+	# found about the island (Finds), and put to machines
+	"starshard": {"name": "Starshard", "color": Color("9fc4ff"), "kind": "keepsake"},
+	"golden_sprout": {"name": "Golden Sprout", "color": Color("ffd34d"), "kind": "keepsake"},
 	"moon_gate_key": {"name": "Moon Gate Key", "color": Color("ffe08a"), "kind": "key"},
 	"moon_ribbon": {"name": "Moon Ribbon", "color": Color("8f7bff"), "kind": "keepsake"},
 	"promise_lantern": {"name": "Lantern Promise", "color": Color("ffc4dc"), "kind": "keepsake"},
@@ -220,6 +224,8 @@ const UNLOAD_TIME := 0.5
 ## itself; anything with wheels, a hull or rails has to go there and return.
 const ARC_GAP := 0.85   # metres between things on a Soaring Ribbon
 const SHORTEST_TRIP := 3.0
+const MOST_SHARDS := 3
+const SHARD_SPEED := 0.5   # how much quicker each Starshard makes a machine
 const FLOW_TIME := 0.1     # a pipe hands each thing beside it one measure this often
 const RAIL_SPAN := 36.0    # metres between two Moonrail posts
 const RAIL_RIDE := 2.62    # how high over a post's foot the rails run
@@ -279,6 +285,29 @@ func select_recipe(cell: Vector2i, recipe_id: String) -> bool:
 		m.in_items = {}
 		refund(returned)
 	return true
+
+
+## Whether a machine can take Starshards and a Golden Sprout: anything that gathers or makes.
+func takes_charms(cell: Vector2i) -> bool:
+	var def: Dictionary = MACHINES.get(machines.get(cell, {}).get("type", ""), {})
+	return def.has("gathers") or def.get("role", "") == "processor"
+
+
+## Puts a machine's shards and sprout to so many, out of the bag or back into it, as far as the bag goes.
+func set_charms(cell: Vector2i, shards: int, sprout: bool) -> void:
+	if not takes_charms(cell):
+		return
+	var m: Dictionary = machines[cell]
+	var had := int(m.get("shards", 0))
+	var now := clampi(mini(shards, had + int(totals.get("starshard", 0))), 0, MOST_SHARDS)
+	if now != had:
+		m.shards = now
+		add_items("starshard", had - now)
+	var grew: bool = m.get("sprout", false)
+	if sprout != grew and (not sprout or int(totals.get("golden_sprout", 0)) > 0):
+		m.sprout = sprout
+		add_items("golden_sprout", 1 if grew else -1)
+	charmed.emit(cell)
 
 
 func height_of(cell: Vector2i) -> float:
@@ -971,6 +1000,10 @@ func dismantle(cell: Vector2i) -> bool:
 	if int(m.get("fill", 0)) > 0:
 		back[m.liquid] = back.get(m.liquid, 0) + int(m.fill)
 		_brook_of[cell].amount -= int(m.fill)
+	if int(m.get("shards", 0)) > 0:
+		back["starshard"] = int(m.shards)
+	if m.get("sprout", false):
+		back["golden_sprout"] = 1
 	for load: Array in m.get("load", []):
 		back[load[0]] = back.get(load[0], 0) + 1
 	for id in m.get("in_items", {}):
@@ -1133,7 +1166,7 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 	for key in ["timer", "progress", "h"]:
 		if m.has(key):
 			m[key] = float(m[key])
-	for key in ["route", "given", "fill"]:
+	for key in ["route", "given", "fill", "shards"]:
 		if m.has(key):
 			m[key] = int(m[key])
 	return m
@@ -1171,11 +1204,11 @@ func step(delta: float) -> void:
 			_carry(m, float(def.span) * delta)
 		elif def.has("gathers"):
 			if m.output == "":
-				m.timer = float(m.timer) + delta
+				m.timer = float(m.timer) + delta * (1.0 + SHARD_SPEED * int(m.get("shards", 0)))
 				if m.timer >= float(def.interval):
 					m.timer = 0.0
 					m.output = source_nodes.get(cell, "")
-					m.output_n = 1 if m.output != "" else 0
+					m.output_n = (2 if m.get("sprout", false) else 1) if m.output != "" else 0
 			_flush_output(cell, m)
 		elif def.get("role", "") == "processor":
 			_step_processor(cell, m, delta)
@@ -1200,7 +1233,7 @@ func _carry(m: Dictionary, by: float) -> void:
 
 func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
 	if m.recipe != "":
-		m.timer = float(m.timer) + delta
+		m.timer = float(m.timer) + delta * (1.0 + SHARD_SPEED * int(m.get("shards", 0)))
 		if m.timer >= float(RECIPES[m.recipe]["time"]):
 			_finish_recipe(m)
 	_flush_output(cell, m)
@@ -1231,16 +1264,17 @@ func _finish_recipe(m: Dictionary) -> void:
 	m.recipe = ""
 	m.timer = 0.0
 	var first := true
+	var fold := 2 if m.get("sprout", false) else 1
 	for id in r["out"]:
 		if first:
 			m.output = id
-			m.output_n = int(r["out"][id])
+			m.output_n = int(r["out"][id]) * fold
 			first = false
 		else:
-			m.side[id] = int(m.side.get(id, 0)) + int(r["out"][id])
+			m.side[id] = int(m.side.get(id, 0)) + int(r["out"][id]) * fold
 	if r.has("byproduct"):
 		for id in r["byproduct"]:
-			m.side[id] = int(m.side.get(id, 0)) + int(r["byproduct"][id])
+			m.side[id] = int(m.side.get(id, 0)) + int(r["byproduct"][id]) * fold
 
 
 func _start_recipe(m: Dictionary) -> void:

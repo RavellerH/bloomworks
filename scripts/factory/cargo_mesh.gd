@@ -222,6 +222,20 @@ func _shape(id: String, color: Color) -> void:
 			for i in 6:
 				var a := i * TAU / 6.0
 				_box(Vector3(cos(a) * 0.19, 0.025, sin(a) * 0.19), Vector3(0.05, 0.05, 0.05), Color("ff9a3c"), a)
+		"starshard":
+			_crystal(Vector3(0, 0.03, 0), 0.085, 0.40, color, 0.12)
+			_crystal(Vector3(0.10, 0.02, 0.04), 0.05, 0.24, color.lightened(0.25), -0.5)
+			_crystal(Vector3(-0.09, 0.02, -0.03), 0.045, 0.20, Color("d9c6ff"), 0.6)
+			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.03, 0.09, 0.012), Color("fff6d8"))
+			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.09, 0.03, 0.012), Color("fff6d8"))
+		"golden_sprout":
+			_cylinder(Vector3(0, 0.055, 0), 0.09, 0.13, 0.11, Color("a9643f"), 9)
+			_cylinder(Vector3(0, 0.112, 0), 0.115, 0.115, 0.012, Color("5a3a2c"), 9)
+			_cylinder(Vector3(0, 0.20, 0), 0.018, 0.014, 0.18, color.darkened(0.2), 6)
+			for side in [-1.0, 1.0]:
+				_rock(Vector3(side * 0.09, 0.295, 0), Vector3(0.20, 0.05, 0.11), color, 0.0)
+				_rock(Vector3(side * 0.15, 0.325, 0), Vector3(0.10, 0.045, 0.08), color.lightened(0.35), 0.0)
+			_rock(Vector3(0, 0.315, 0), Vector3(0.06, 0.09, 0.06), color.lightened(0.5))
 		"moonberry_bun":
 			_rock(Vector3(0, 0.085, 0), Vector3(0.36, 0.17, 0.36), color)
 			_rock(Vector3(0, 0.125, 0), Vector3(0.29, 0.13, 0.29), Color("f6e6ff"))

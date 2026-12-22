@@ -31,6 +31,7 @@ Letters="*res://scripts/story/letters.gd"
 Secrets="*res://scripts/world/secrets.gd"
 Weather="*res://scripts/world/weather.gd"
 Shops="*res://scripts/town/shops.gd"
+Finds="*res://scripts/world/finds.gd"
 
 [display]
 

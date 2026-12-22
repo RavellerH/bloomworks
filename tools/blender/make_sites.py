@@ -829,10 +829,35 @@ def moonrail_station():
 	B((0.46, 0.42, 0.34), PINE, (0.15, -0.42, 0.35), (0, 0, 18), bev=0.02)
 
 
+# ---- what lies about to be found (finds_view.gd) -----------------------------------------------------------
+
+def find_starshard():
+	for k in range(5):
+		a = k * TAU / 5
+		rock(math.cos(a) * 0.36, math.sin(a) * 0.36, 0.20, 0.16 + 0.05 * (k % 2), GREY if k % 2 else DEEP)
+	for x, y, h, r, tilt, turn, col in ((0, 0, 0.95, 0.15, 6, 0, "9fc4ff*"), (0.17, 0.05, 0.58, 0.10, 26, 0, "c4b4ff*"), (-0.16, 0.08, 0.50, 0.09, -30, 0, "bfe4ff*"), (0.02, -0.18, 0.42, 0.08, 8, 90, "9fc4ff*"), (0.03, 0.19, 0.38, 0.08, -20, 60, "d9ccff*")):
+		L([(0, 0), (r, 0.02), (r * 0.9, h * 0.66), (0, h)], col, (x, y, 0.04), (0, tilt, turn), 6, smooth=False)
+
+
+def find_golden_sprout():
+	for k in range(6):
+		a = k * TAU / 6
+		S(0.15, "6b4a34" if k % 2 else "7d583e", (math.cos(a) * 0.20, math.sin(a) * 0.20, 0.03), (1.2, 1.2, 0.5), 8)
+	R((0, 0, 0.05), (0.02, 0, 0.55), 0.028, "d9a51f*", 7)
+	for s in (-1, 1):
+		for k in range(5):
+			t = k / 4
+			S(0.11 * math.sin(math.pi * (0.25 + 0.7 * t)) + 0.02, "ffd34d*", (0.02 + s * (0.06 + 0.30 * t), 0, 0.56 + 0.17 * math.sin(t * 2.4)), (1.15, 1.0, 0.35), 9)
+	S(0.06, "fff0a8*", (0.02, 0, 0.62), (0.8, 0.8, 1.6), 8)
+	for k in range(5):
+		a = k * TAU / 5 + 0.4
+		S(0.075, LEAF if k % 2 else LEAF2, (math.cos(a) * 0.30, math.sin(a) * 0.30, 0.08), (1.7, 0.8, 0.5), 7)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
-	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station)}
+	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

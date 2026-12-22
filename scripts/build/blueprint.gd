@@ -112,6 +112,8 @@ func laid(to: Vector2i, k: int, up: int) -> Dictionary:
 	for m: Array in machines:
 		var state: Dictionary = m[1].duplicate()
 		state.dir = posmod(int(state.dir) + k, 4)
+		state.erase("shards")   # a copy is of the machine, not of the star in it
+		state.erase("sprout")
 		state.h = float(state.h) + up * S
 		if state.has("to"):
 			var end := _cell(Vector2i(state.to[0], state.to[1]), to, k)

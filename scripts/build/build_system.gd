@@ -658,6 +658,13 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			seat_requested.emit(aimed_seat)
 		return
+	if aimed_object.begins_with("find|"):
+		var id := aimed_object.trim_prefix("find|")
+		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Finds.take(id):
+			var item: String = Finds.item_of(id)
+			say("A %s! That makes %d of %d. Press E on a machine to put it in" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item)])
+			cast.emit(aim_point, false)
+		return
 	if aimed_object.begins_with("shop|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			shop_requested.emit(aimed_object.trim_prefix("shop|"))
@@ -710,7 +717,7 @@ func _interact() -> void:
 			say("Took %d items into your bag" % n if n > 0 else "It's empty")
 		elif Factory.MACHINES[type].has("capacity"):
 			storage_requested.emit(aimed_cell)
-		elif not Factory.recipes_for(type).is_empty() or Factory.MACHINES[type].has("sorts"):
+		elif not Factory.recipes_for(type).is_empty() or Factory.MACHINES[type].has("sorts") or (Factory.takes_charms(aimed_cell) and _charms_about(aimed_cell)):
 			recipe_requested.emit(aimed_cell)
 		return
 	if player and Vector2(spot.x, spot.z).distance_to(Vector2(player.global_position.x, player.global_position.z)) > GATHER_REACH:
@@ -753,6 +760,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "festival|" + hit.collider.get_meta("festival")
 	elif hit.collider.has_meta("caravan"):
 		aimed_object = "caravan|"
+	elif hit.collider.has_meta("find"):
+		aimed_object = "find|" + hit.collider.get_meta("find")
 	elif hit.collider.has_meta("shop"):
 		aimed_object = "shop|" + hit.collider.get_meta("shop")
 	elif hit.collider.has_meta("secret"):
@@ -896,6 +905,12 @@ func _placement_problem() -> String:
 	return ""
 
 
+## Whether there is any shard or sprout to put in a machine, or to take out.
+func _charms_about(cell: Vector2i) -> bool:
+	var m: Dictionary = Factory.machines[cell]
+	return Factory.takes_charms(cell) and (int(m.get("shards", 0)) > 0 or m.get("sprout", false) or int(Factory.totals.get("starshard", 0)) > 0 or int(Factory.totals.get("golden_sprout", 0)) > 0)
+
+
 ## What the keys do on whatever the crosshair is on, with no tool out.
 func _aim_hint() -> String:
 	if not has_aim:
@@ -916,6 +931,8 @@ func _aim_hint() -> String:
 		return cable.hint(aimed_object.trim_prefix("cable|"))
 	if aimed_object == "seat|":
 		return "E  Sit"
+	if aimed_object.begins_with("find|"):
+		return "E  Pick up the %s" % Factory.ITEMS[Finds.item_of(aimed_object.trim_prefix("find|"))].name
 	if aimed_object.begins_with("shop|"):
 		return "E  Buy and sell at %s" % Shops.LIST[aimed_object.trim_prefix("shop|")].name
 	if aimed_object == "caravan|":
@@ -951,6 +968,8 @@ func _aim_hint() -> String:
 			use = "E  Set filters   ·   "
 		elif not Factory.recipes_for(type).is_empty():
 			use = "E  Choose recipe   ·   "
+		elif _charms_about(aimed_cell):
+			use = "E  Starshards   ·   "
 		return use + "RMB  Dismantle"
 	if Factory.source_nodes.has(aimed_cell):
 		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH

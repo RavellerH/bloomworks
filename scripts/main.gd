@@ -229,6 +229,7 @@ func _ready() -> void:
 	page_panel.player = player
 	add_child(page_panel)
 	add_child(Countryside.new())
+	add_child(preload("res://scripts/world/finds_view.gd").new())
 	var secrets := SecretSites.new()
 	secrets.name = "SecretSites"
 	secrets.player = player
@@ -590,6 +591,7 @@ func save_game(note := "Saved") -> bool:
 		"letters": Letters.to_save(),
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
+		"finds": Finds.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look},
 		"hotbar": build.hotbar,
 	}
@@ -669,6 +671,7 @@ func load_game(slot := "") -> void:
 	Letters.from_save(data.get("letters", {}))
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
+	Finds.from_save(data.get("finds", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	player.hold(null)
 	player.stand_up()
