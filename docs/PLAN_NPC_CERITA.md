@@ -59,7 +59,19 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 - Friendship 10 hati: adegan pribadi di hati 2, 5 dan 8. Naik lewat ngobrol, bantuan dan hadiah.
 - Dialog bereaksi terhadap jam, cuaca, bab cerita, proyek kota dan pakaian pemain.
 - Empat festival, satu per musim: Bunga Bulan, Lentera, Panen Ramuan, Malam Bintang.
-- Romansa: belum diputuskan, tunggu jawaban user.
+
+### Romansa (disetujui user 2026-12-22)
+- Opsional, terbuka untuk semua pemain tanpa melihat gender. Semua calon pasangan orang dewasa.
+- Calon awal: **Odile, Marlow, Juniper, Fennick, Orin, Zahra**. Zahra berkeliling, jadi hubungannya
+  lewat surat dan kunjungan karavan.
+- Alur: teman (hati 1–7) → adegan hati 8 → beri **Pita Bulan** untuk mulai berpacaran → hati 9–10
+  lewat kencan → **Lentera Janji** untuk menikah.
+- Kedua benda itu dibuat di pabrik sendiri, dari bahan yang disukai pasangan.
+- Kencan di tempat yang sudah ada: air panas Frostpeak, mercusuar, observatorium, kereta gantung.
+- Setelah menikah: pasangan pindah ke rumah buatan pemain, memakai furniturnya, punya jadwal baru,
+  dan tetap menjalankan tokonya.
+- Menolak atau putus tidak dihukum; hubungan kembali menjadi teman.
+- Tiap calon punya cerita sendiri yang menyentuh misteri utama, bukan hanya hadiah.
 
 ## Urutan kerja
 1. ⬜ **Mayor + 6 pemilik toko** (Bram, Sorrel, Fennick, Thessaly, Orin, Nettie): data, jadwal, dialog.
@@ -69,7 +81,8 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 4. ⬜ **Bab 1 dan halaman pertama** di Frostpeak, sampai bisa dimainkan utuh.
 5. ⬜ Oma Bramble, Garrick, Rowan, Elowen, anak-anak.
 6. ⬜ Bab 2–5, satu bioma per sesi.
-7. ⬜ Adegan hati dan festival.
+7. ⬜ Adegan hati, hadiah dan festival.
+8. ⬜ Romansa: pacaran, kencan, menikah, pasangan tinggal di rumah pemain.
 
 ## Risiko
 - Baru ada 6 model tubuh CC0, semuanya sudah dipakai. Tokoh baru dibedakan lewat warna rambut,
