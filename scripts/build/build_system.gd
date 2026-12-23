@@ -869,7 +869,7 @@ func _interact() -> void:
 ## Whether a machine can be picked up and put down elsewhere: not one with things in it, or tied to another.
 func _movable(cell: Vector2i) -> bool:
 	var m: Dictionary = Factory.machines[cell]
-	return not m.has("to") and not m.has("from") and (not Factory.MACHINES[m.type].has("capacity") or m.get("contents", {}).values().all(func(n) -> bool: return int(n) <= 0))
+	return Unlocks.waits_for(m.type) == "" and not m.has("to") and not m.has("from") and (not Factory.MACHINES[m.type].has("capacity") or m.get("contents", {}).values().all(func(n) -> bool: return int(n) <= 0))
 
 
 func _pick_up(cell: Vector2i) -> void:
