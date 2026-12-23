@@ -225,10 +225,14 @@ static func how_to_get(item: String) -> String:
 	for id: String in Factory.RECIPES:
 		if Factory.RECIPES[id].get("byproduct", {}).has(item):
 			return "%s: left over from %s, in a %s" % [name, Factory.ITEMS[Factory.RECIPES[id]["out"].keys()[0]].name, Factory.MACHINES[Factory.RECIPES[id].machine].name]
-	if not Factory.ITEMS[item].has("biome"):
+	if not Factory.ITEMS[item].has("biome") and not item in ["copperbloom", "moonsilver"]:
 		for id: String in Factory.MACHINES:
 			if item in Factory.MACHINES[id].get("gathers", []):
 				return "%s comes from its source near the workshop, with a %s" % [name, Factory.MACHINES[id].name]
+	var far: String = {"stormglass": "%s is picked in the glasshouse at Cloudmere", "copperbloom": "%s grows in Hollowhearth. Once the rails run, a Crystal Chipper takes it from the carts at the old mine", "moonsilver": "%s lies along the Lantern Roads in Hollowhearth. Once the rails run, a Crystal Chipper takes it from the carts at the old mine",
+		"echo_crystal": "%s sings by the still water in Hollowhearth. Knock where it sings", "hearthgem": "%s is given, at the bottom of Hollowhearth. It can't be taken"}.get(item, "")
+	if far != "":
+		return far % name
 	if Factory.ITEMS[item].kind == "flower":
 		return "%s grows wild in %s. Pick it by hand" % [name, Biomes.LIST[Flowers.LANGUAGE[item][0]].name]
 	var biome: String = Factory.ITEMS[item].get("biome", "")

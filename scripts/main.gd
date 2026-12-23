@@ -283,6 +283,7 @@ func _ready() -> void:
 	build.deep.said.connect(func(text: String): build.say(text))
 	build.cast.connect(func(point: Vector3, how: String, _glow: Color):
 		if how == "attack":
+			build.cloud.spark(point)
 			build.deep.forest.spark(point)
 			build.deep.tide.spark(point)
 		if how == "attack" and build.aimed_object == "deep|saltpot":

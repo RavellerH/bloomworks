@@ -2020,7 +2020,7 @@ def build(name):
 	else:
 		put(SITES[name], solid=False)
 	parts = mi.join(8)
-	if name in school_sites.ROOMS:
+	if name in school_sites.ROOMS and name != "school_glass":
 		mi.shade(parts["Paint"], mi.DEPTH)
 	elif "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_")):
 		mi.shade(parts["Paint"], 20, False)

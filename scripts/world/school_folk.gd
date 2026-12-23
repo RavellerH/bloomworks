@@ -11,7 +11,7 @@ const WHO := {
 	"osbert": {"name": "Osbert Crumb", "role": "Cook", "body": "Osbert", "voice": "garrick",
 		"day": [[0, Vector3(1.4, 0, -11.4), -0.3]]},
 	"hollis": {"name": "Hollis Reed", "role": "Broom-keeper and gardener", "body": "Hollis", "voice": "rowan",
-		"day": [[0, Vector3(-2.7, 0, 3.0), 1.7], [7, Vector3(-2.7, 0, 3.6), 1.7], [19, Vector3(-6.2, 0, -2.9), -2.0]]},
+		"day": [[0, Vector3(-2.7, 0, 3.6), 1.7]], "glass": [2.4, 0, 4.6, -0.5]},
 	"linnet": {"name": "Linnet", "role": "First-year", "body": "Linnet", "voice": "pippa", "small": true,
 		"day": [[0, Vector3(-10.4, 0, -2.2), 0.8], [8, Vector3(2.6, 0, 4.6), 0.0], [19, Vector3(-10.4, 0, -2.2), 0.8]]},
 	"basil": {"name": "Basil", "role": "First-year", "body": "Basil", "voice": "tobin", "small": true,
@@ -79,6 +79,13 @@ const TALKS := {
 			"Yours was up on the end peg for two years, before you took it. It used to turn round when you went past. I never told you. I thought that you knew."],
 			"choices": [["Does it still think of here?", "I should say so. It'll have told the others about you. There's a good deal of showing off goes on, after dark.", "Brought yours a new ribbon. Violet. It asked. Don't look like that. You learn to tell."],
 				["What does the glasshouse grow?", "Weather, mostly. You'd best come and see it for yourself. It doesn't do to describe weather to people.", "It's been good weather in the glasshouse. I think it knows when you're about."]]},
+		{"needs": "school_note", "sets": "glass_open", "lines": ["A light that can't be put out. ...Who's been talking to you? No. Don't tell me. I had a letter from her, too. It was mostly about compost.",
+			"You'd want a Storm Lamp. We haven't made one since before my time. It takes lightning, once it's set, and the storm that sets it hasn't woken up in eleven years.",
+			"It's the clouds. They've each gone and sat on the wrong pot, and they won't shift for me. I've no puff. You've puff.",
+			"Come over to the glasshouse, on the garden island. I'll go on ahead. Stand behind a cloud, and give it a spark, and it'll take the hint."]},
+		{"needs": "glass_done", "lines": ["Well, I'm blowed. ...That's a joke. We've only the one, in here, and we all take turns with it.",
+			"That's Stormglass. Pick it while it hums. It grows back overnight, so long as nobody shouts at it.",
+			"They'll be doing lamps in the potions room. Young Basil's put it on the board. God help us all."]},
 	],
 }
 ## When there is nothing new to tell.
@@ -91,6 +98,7 @@ const SMALL := {
 	"hollis": ["Wind's from the east. The brooms like that. They'll be silly all evening.", "Mind the ivy. It's ticklish."],
 }
 
+var only := ""               # "glass" for whoever is in the glasshouse
 var _all := {}               # id -> SchoolPerson
 static var _said := {}       # who has told her something this visit
 static var _small := {}
@@ -106,7 +114,7 @@ static func next(id: String) -> int:
 ## What somebody says when she comes up to them: {"lines", and "talk" with its number if it is a new one}.
 static func words(id: String) -> Dictionary:
 	var i := next(id)
-	if i >= 0 and (not _said.has(id) or TALKS[id][i].get("needs", "") in ["school_names", "school_note", "bell_mended"]):
+	if i >= 0 and (not _said.has(id) or TALKS[id][i].get("needs", "") in ["school_names", "school_note", "glass_done", "bell_mended"]):
 		var lines: Array = []
 		if not _said.has(id):
 			lines.append_array(_remembers(id))
@@ -142,12 +150,18 @@ static func answered(id: String, i: int, k: int) -> void:
 func arrive() -> void:
 	_said = {}
 	for id: String in WHO:
+		var out: bool = WHO[id].has("glass") and StoryState.has_flag("glass_open")   # over there, then
+		if out != (only == "glass"):
+			if _all.has(id):
+				_all[id].queue_free()
+				_all.erase(id)
+			continue
 		if not _all.has(id):
 			var one := SchoolPerson.new()
 			one.id = id
 			add_child(one)
 			_all[id] = one
-		var at := place(id, Town.hour())
+		var at := place(id, Town.hour()) if not out else [0, Vector3(WHO[id].glass[0], 0, WHO[id].glass[2]), WHO[id].glass[3]]
 		_all[id].position = at[1]
 		_all[id].look(at[2])
 

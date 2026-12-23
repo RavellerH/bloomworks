@@ -9,7 +9,7 @@ from make_interiors import (B, C, CREAM, FIRE, GLASS, GOLD, HONEY, IRON, L, LEAF
 	RED, ROSE, S, T, TAU, TEAL, WALNUT, WARM, case, coat_hooks, crock, flask, full_books, globe, hearth, herbs, home, jar, landscape, light,
 	low_shelf, mixed, notice_board, old_chest, pile, pot, prism, put, round_rug, rug, slate_board, spread, terrarium, umbrella_stand, wall)
 
-DEEP = {"school_hall": 6.0, "school_common": 4.0, "school_dorm": 4.0, "school_class": 5.0, "school_kitchen": 4.0}
+DEEP = {"school_hall": 6.0, "school_common": 4.0, "school_dorm": 4.0, "school_class": 5.0, "school_kitchen": 4.0, "school_glass": 9.0}
 HIGH = 3.6
 QUILTS = [("b8a3e3", "f4e8ff"), ("f4b6cf", "fff0f4"), ("a9dcef", "f0faff")]
 
@@ -315,5 +315,166 @@ def school_kitchen():
 	light(0.4, -1.6, 2.4, "ffdca8", 7.0, 1.2, True)
 
 
-ROOMS = ("school_hall", "school_common", "school_dorm", "school_class", "school_kitchen")
-ALL = (school_window, school_door, school_shut_door, school_great_door, school_hall, school_common, school_dorm, school_class, school_kitchen)
+# ---- the glasshouse, where weather is grown ----------------------------------------------------------
+
+def glass_room():
+	"""Eight metres to the glass, twelve-sided, with its door toward -Y."""
+	n, r, h = 12, 8.0, 3.4
+	rings = [(0.0, 1.6, 6), (1.6, 3.4, 12), (3.4, 5.2, 20), (5.2, 6.9, 28), (6.9, 8.2, 34)]
+	C(8.3, 8.3, 0.03, "a18c8c", seg=48)
+	for i, (r0, r1, m) in enumerate(rings):
+		for k in range(m):
+			a0, a1 = (k + 0.5 * (i % 2)) * TAU / m + 0.012, (k + 1 + 0.5 * (i % 2)) * TAU / m - 0.012
+			pts = [(math.cos(a0) * (r0 + .03), math.sin(a0) * (r0 + .03)), (math.cos(a0) * (r1 - .03), math.sin(a0) * (r1 - .03)), (math.cos((a0 + a1) / 2) * (r1 - .03), math.sin((a0 + a1) / 2) * (r1 - .03)),
+				(math.cos(a1) * (r1 - .03), math.sin(a1) * (r1 - .03)), (math.cos(a1) * (r0 + .03), math.sin(a1) * (r0 + .03))]
+			if r0 == 0:
+				pts = pts[1:-1] + [(0, 0)]
+			prism([(p, -q) for p, q in pts], 0.03, mi.rng.choice(["d9c6b8", "cfb9ae", "c9aea8", "c2aba9", "ddccbf"]), (0, 0, 0.05), (90, 0, 0))
+	curve = [(r * math.cos(t), 3.6 * math.sin(t)) for t in [k * math.pi / 2 / 6 for k in range(6)]] + [(0.9, 3.6)]
+	for k in range(n):
+		a, b = (k + 0.5) * TAU / n, (k + 1.5) * TAU / n
+		c, s = math.cos(a), math.sin(a)
+		q = (math.cos(b), math.sin(b))
+		front = abs(math.atan2((s + q[1]) / 2, (c + q[0]) / 2) + math.pi / 2) < 0.1
+		R((c * r, s * r, 0), (c * r, s * r, h), 0.10, "f6ecd8", 6)
+		for (r0, z0), (r1, z1) in zip(curve, curve[1:]):
+			R((c * r0, s * r0, h + z0), (c * r1, s * r1, h + z1), 0.075, "f6ecd8", 6)
+		for m, z in ((r, h), (curve[2][0], h + curve[2][1]), (curve[4][0], h + curve[4][1])):
+			R((c * m, s * m, z), (q[0] * m, q[1] * m, z), 0.06, TRIM, 6)
+		if not front:
+			mid, yaw = ((c + q[0]) / 2 * r, (s + q[1]) / 2 * r), math.degrees(math.atan2((s + q[1]) / 2, (c + q[0]) / 2)) + 90
+			long = math.hypot(q[0] - c, q[1] - s) * r
+			B((long, 0.24, 0.62), IVORY, (mid[0], mid[1], 0.31), (0, 0, yaw), 0.02)
+			B((long, 0.34, 0.08), TRIM, (mid[0], mid[1], 0.65), (0, 0, yaw), 0.02)
+			R((c * r, s * r, 1.95), (q[0] * r, q[1] * r, 1.95), 0.045, TRIM, 6)
+	C(1.0, 0.95, 0.5, "f6ecd8", (0, 0, h + 3.5), seg=n)
+
+
+def school_glass():
+	put(glass_room, solid=False)
+	for a, bloom in ((200, "f4b6cf"), (232, "c9b6f6"), (-20, "ffd873"), (-52, "f4b6cf"), (150, "ffffff"), (30, "c9b6f6")):   # beds along the glass
+		c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+		def bed():
+			B((3.2, 1.1, 0.5), WALNUT, (0, 0, 0.25), bev=0.04)
+			B((3.0, 0.9, 0.08), "5a4036", (0, 0, 0.50), bev=0.02)
+			for k in range(11):
+				x, y = -1.35 + 0.27 * k, mi.rng.uniform(-0.25, 0.25)
+				t = mi.rng.uniform(0.25, 0.8)
+				R((x, y, 0.5), (x, y, 0.5 + t), 0.018, "6f9a57", 5)
+				for j in range(3):
+					S(0.13, (LEAF, LEAF2, "5f8a4a")[(k + j) % 3], (x + math.cos(j * 2.1) * 0.10, y + math.sin(j * 2.1) * 0.10, 0.55 + t * (0.4 + 0.25 * j)), (1, 0.8, 0.6), 7)
+				if k % 2:
+					S(0.10, bloom, (x, y, 0.56 + t), (1, 1, 0.8), 9)
+					S(0.04, HONEY, (x, y - 0.06, 0.60 + t), seg=6)
+		put(bed, x=c * 6.6, y=s * 6.6, yaw=a + 90)
+	put(home("bench"), x=-4.4, y=-5.6, yaw=-215)
+	for x in (-3, 0, 3):
+		put(mi.lantern, GOLD, 0.8, x=x, y=0.5, z=5.9, solid=False)
+	light(0, 0, 3.2, "ffe2b0", 10.0, 0.9)
+
+
+def storm_bed():
+	"""A stone basin with a small storm asleep in it."""
+	L([(0, 0), (0.95, 0), (1.05, 0.18), (0.92, 0.30), (1.18, 0.62), (1.20, 0.74), (1.02, 0.74), (0.98, 0.60), (0, 0.55)], "b9a9c6", seg=20)
+	T(1.11, 0.04, TRIM, (0, 0, 0.74), seg=28)
+	r = mi.rng
+	for k in range(22):
+		a, d = k * 2.4, 0.86 * math.sqrt((k + 0.4) / 22)
+		S(r.uniform(0.20, 0.32), ("6f6d9a", "85809f", "5a5a86")[k % 3], (math.cos(a) * d, math.sin(a) * d, 0.74 + 0.22 * (1 - d)), (1.1, 1, 0.72), 9)
+
+
+def bolt():
+	"""A stroke of lightning that has set: four sharp turns of blue-white glass."""
+	pts = [(0, 0, 0), (0.09, 0.02, 0.20), (-0.02, 0.0, 0.27), (0.10, -0.02, 0.50), (0.02, 0.0, 0.56), (0.08, 0.01, 0.78)]
+	for k, (a, b) in enumerate(zip(pts, pts[1:])):
+		R(a, b, 0.050 - 0.008 * k, "bfe6ff*", 5, 0.042 - 0.008 * k)
+	R(pts[3], (0.24, 0.02, 0.62), 0.022, "e2f4ff*", 5, 0.004)
+	R(pts[1], (-0.12, 0.03, 0.34), 0.020, "e2f4ff*", 5, 0.004)
+
+
+def weather_pot(col):
+	L([(0, 0), (0.42, 0), (0.50, 0.10), (0.44, 0.16), (0.62, 0.50), (0.66, 0.60), (0.56, 0.60), (0.52, 0.50), (0, 0.48)], IVORY, seg=18)
+	T(0.60, 0.035, col, (0, 0, 0.42), seg=24)
+	star(0.17, 0, -0.60, 0.30, 0, 0.03, col)
+	C(0.52, 0.52, 0.03, "5a4036", (0, 0, 0.50), seg=18)
+
+
+def pot_rain():
+	weather_pot("6fa8e0")
+
+
+def pot_snow():
+	weather_pot("e6f2ff")
+
+
+def pot_sun():
+	weather_pot("ffc24d")
+
+
+def plant_rain():
+	"""A fern that wants to be rained on."""
+	for k in range(13):
+		a = k * 2.4
+		lean = 0.35 + 0.35 * (k % 3) / 2
+		p = (0, 0, 0)
+		for j in range(6):
+			t = (j + 1) / 6
+			q = (math.cos(a) * lean * 1.3 * t, math.sin(a) * lean * 1.3 * t, 1.0 * math.sin(t * 2.0) * (1.15 - lean))
+			R(p, q, 0.022 - 0.002 * j, "5f9a6a", 5)
+			for s in (-1, 1):
+				S(0.12 - 0.012 * j, ("6fb87a", "8fd090")[j % 2], (q[0] - math.sin(a) * s * 0.08, q[1] + math.cos(a) * s * 0.08, q[2]), (0.9, 0.9, 0.28), 7)
+			p = q
+	S(0.05, "8fd3ff*", (0.3, -0.2, 0.75), seg=8)
+
+
+def plant_snow():
+	"""A lily that only opens in the cold."""
+	for k in range(6):
+		a = k * TAU / 6 + 0.3
+		h = 0.62 + 0.12 * (k % 3)
+		x, y = math.cos(a) * 0.26, math.sin(a) * 0.26
+		R((x * 0.3, y * 0.3, 0), (x, y, h), 0.022, "7fae9a", 6)
+		for j in range(6):
+			b = j * TAU / 6
+			S(0.10, ("f6fbff", "d6ecff")[j % 2], (x + math.cos(b) * 0.10, y + math.sin(b) * 0.10, h + 0.05), (1, 1, 1.25), 8)
+		S(0.05, "bfe8ff*", (x, y, h + 0.10), seg=8)
+	for k in range(8):
+		a = k * TAU / 8
+		S(0.16, "7fae9a", (math.cos(a) * 0.30, math.sin(a) * 0.30, 0.12), (1.1, 0.9, 0.3), 7)
+
+
+def plant_sun():
+	"""It turns its face to anything warm."""
+	for k, (x, y, h) in enumerate(((0, 0, 1.15), (0.26, 0.10, 0.85), (-0.24, -0.06, 0.78))):
+		R((x * 0.4, y * 0.4, 0), (x, y, h), 0.028, "7a9a4a", 6)
+		for j in range(12):
+			b = j * TAU / 12
+			S(0.075, ("ffc83c", "ffdd7a")[j % 2], (x + math.cos(b) * 0.17, y - 0.02, h + math.sin(b) * 0.17), (1, 0.4, 1), 7)
+		S(0.12, "a8642e", (x, y - 0.03, h), (1, 0.5, 1), 10)
+		for s in (-1, 1):
+			S(0.14, "8fb85a", (x + s * 0.13, y, h * 0.45), (1.1, 0.8, 0.25), 7)
+
+
+def small_cloud(cols):
+	for k, (x, y, z, r) in enumerate(((0, 0, 0, 0.34), (0.34, 0.02, -0.04, 0.26), (-0.34, -0.02, -0.03, 0.27), (0.16, -0.12, 0.16, 0.25), (-0.15, 0.06, 0.19, 0.24), (0.55, 0, -0.10, 0.17), (-0.56, 0, -0.09, 0.17), (0.02, -0.18, -0.06, 0.24))):
+		S(r, cols[k % 2], (x, y, z), (1, 0.9, 0.86), 14)
+	for s in (-1, 1):   # they do have faces, if you look
+		S(0.034, "3a3458", (s * 0.11, -0.405, 0.0), (0.9, 0.5, 1.3), 8)
+		S(0.045, "f7a8bc", (s * 0.20, -0.375, -0.07), (1.2, 0.5, 0.7), 8)
+
+
+def cloud_rain():
+	small_cloud(("9aa6cc", "b4bfdf"))
+
+
+def cloud_snow():
+	small_cloud(("f4faff", "dcecfb"))
+
+
+def cloud_sun():
+	small_cloud(("ffdca0", "ffecc8"))
+
+
+ROOMS = ("school_glass", "school_hall", "school_common", "school_dorm", "school_class", "school_kitchen")
+ALL = (school_window, school_door, school_shut_door, school_great_door, school_hall, school_common, school_dorm, school_class, school_kitchen,
+	school_glass, storm_bed, bolt, pot_rain, pot_snow, pot_sun, plant_rain, plant_snow, plant_sun, cloud_rain, cloud_snow, cloud_sun)

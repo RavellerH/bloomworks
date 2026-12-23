@@ -90,7 +90,7 @@ const WORTH := {
 	"frost_crystal": 2, "ember_coal": 1, "sunstone": 2, "moonbloom": 2, "bamboo": 1, "blossom": 1, "bog_peat": 1, "sea_salt": 1, "elder_sap": 2, "star_ore": 4,
 	"moon_potion": 3, "sweet_elixir": 3, "starlight_tonic": 10, "faerie_cordial": 8, "glowcap_salve": 5, "moon_dew": 4, "dew_tonic": 7, "dew_jar": 6, "aether_foam": 28, "astral_elixir": 32,
 	"moon_glass": 4, "glass_lens": 9, "glass_jar": 2, "plank": 2, "timber_frame": 6, "clay_brick": 3, "glowing_lantern": 15, "cloud_thread": 3, "cloud_cloth": 8, "moon_silk": 15,
-	"moon_dye": 6, "wind_charm": 16, "moon_pearl": 18, "tideglass": 2, "rose_dye": 5, "gold_dye": 5, "tide_dye": 5, "petal_residue": 1, "starmetal_ingot": 26, "aether_dust": 48,
+	"moon_dye": 6, "wind_charm": 16, "moon_pearl": 18, "tideglass": 2, "rose_dye": 5, "gold_dye": 5, "tide_dye": 5, "petal_residue": 1, "stormglass": 6, "storm_lamp": 24, "copperbloom": 2, "moonsilver": 4, "echo_crystal": 8, "copper_leaf": 7, "moonsilver_bar": 18, "singing_lens": 30, "starmetal_ingot": 26, "aether_dust": 48,
 	"lavender": 1, "sunflower": 1, "rose": 2, "snowdrop": 2, "sea_thrift": 1, "forget_me_not": 1, "poppy": 1,
 	"petal_tea": 4, "moonberry_bun": 4, "honey_cake": 7, "star_biscuit": 2,
 }

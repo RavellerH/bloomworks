@@ -42,6 +42,7 @@ const THICK := 0.2
 const BED := Vector3(-18.85, 0, -3.9)
 
 var folk: SchoolFolk
+var lesson: SchoolLesson
 var _board: Node3D
 
 
@@ -67,6 +68,11 @@ func _ready() -> void:
 	touch("bed", Vector3(1.3, 0.8, 2.1), BED + Vector3(0, 0.4, 0))
 	touch("slate", Vector3(3.6, 1.5, 0.3), Vector3(8, 1.85, -5.85))
 	touch("pins", Vector3(0.3, 1.3, 1.9), Vector3(3.85, 1.7, 1.7))
+	lesson = SchoolLesson.new()
+	add_child(lesson)
+	for i in SchoolLesson.JARS.size():
+		touch("ing:" + SchoolLesson.JARS[i], Vector3(0.26, 0.56, 0.95), SchoolLesson.DESK + Vector3(-0.42 + 0.28 * i, 0.14, 0.10))
+	touch("brew", Vector3(1.0, 1.0, 1.0), SchoolLesson.POT + Vector3(0, 0.5, 0))
 	folk = SchoolFolk.new()
 	add_child(folk)
 

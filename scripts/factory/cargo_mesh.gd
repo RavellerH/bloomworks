@@ -235,6 +235,48 @@ func _shape(id: String, color: Color) -> void:
 			_crystal(Vector3(-0.09, 0.02, -0.03), 0.045, 0.20, Color("d9c6ff"), 0.6)
 			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.03, 0.09, 0.012), Color("fff6d8"))
 			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.09, 0.03, 0.012), Color("fff6d8"))
+		"stormglass":
+			for k in 3:
+				_crystal(Vector3(-0.06 + 0.06 * k, 0.04 + 0.11 * k, 0.02 * (k % 2)), 0.05 - 0.008 * k, 0.20, color.lightened(0.12 * k), [0.7, -0.75, 0.6][k])
+			_crystal(Vector3(0.10, 0.03, 0.05), 0.03, 0.14, Color("e8f6ff"), -0.9)
+		"storm_lamp":
+			_cylinder(Vector3(0, 0.02, 0), 0.12, 0.13, 0.04, BRASS, 10)
+			_cylinder(Vector3(0, 0.15, 0), 0.105, 0.095, 0.20, Color("5d78c4"), 10)
+			_crystal(Vector3(0, 0.07, 0.09), 0.035, 0.16, Color("e8f6ff"), 0.3)
+			_cylinder(Vector3(0, 0.27, 0), 0.05, 0.12, 0.05, BRASS, 10)
+			_ring(Vector3(0, 0.34, 0), 0.06, 0.012, BRASS, Vector3(PI / 2, 0, 0))
+		"copperbloom":
+			_rock(Vector3(0, 0.05, 0), Vector3(0.30, 0.10, 0.26), Color("6e6078"))
+			for k in 6:
+				var a := k * TAU / 6.0
+				_crystal(Vector3(cos(a) * 0.07, 0.07, sin(a) * 0.07), 0.035, 0.18, color.lightened(0.1 * (k % 2)), cos(a) * -0.8)
+			_rock(Vector3(0, 0.16, 0), Vector3(0.09, 0.09, 0.09), Color("ffd08a"))
+		"moonsilver":
+			_rock(Vector3(0, 0.07, 0), Vector3(0.30, 0.14, 0.24), Color("5f5c7c"), 0.3)
+			for k in 4:
+				_rock(Vector3([-0.09, 0.03, 0.10, -0.02][k], [0.13, 0.16, 0.12, 0.10][k], [0.04, -0.03, 0.03, 0.11][k]), Vector3(0.10, 0.07, 0.09), color, k * 0.8)
+		"echo_crystal":
+			for k in 5:
+				_crystal(Vector3(-0.12 + 0.06 * k, 0.02, 0.02 * (k % 2)), 0.034, 0.16 + 0.05 * k, color.lightened(0.08 * k), 0.0)
+		"copper_leaf":
+			for k in 4:
+				_box(Vector3(0.012 * k, 0.02 + 0.022 * k, 0), Vector3(0.28, 0.014, 0.22), color.lightened(0.06 * k), k * 0.12)
+			_rock(Vector3(0.03, 0.11, 0), Vector3(0.14, 0.02, 0.07), Color("ffc08a"), 0.5)
+		"moonsilver_bar":
+			_box(Vector3(-0.07, 0.045, 0), Vector3(0.12, 0.08, 0.28), color.darkened(0.12))
+			_box(Vector3(0.07, 0.045, 0), Vector3(0.12, 0.08, 0.28), color.darkened(0.06))
+			_box(Vector3(0, 0.125, 0), Vector3(0.12, 0.08, 0.28), color)
+			_rock(Vector3(0, 0.168, 0), Vector3(0.06, 0.012, 0.06), Color("b9a6ff"))
+		"singing_lens":
+			_ring(Vector3(0, 0.17, 0), 0.13, 0.022, BRASS)
+			_cylinder(Vector3(0, 0.17, 0), 0.12, 0.12, 0.02, color, 14, Vector3(PI / 2, 0, 0))
+			for k in 3:
+				_ring(Vector3(0, 0.17, 0.014), 0.03 + 0.03 * k, 0.005, Color("ffffff"))
+		"hearthgem":
+			_rock(Vector3(0, 0.05, 0), Vector3(0.26, 0.09, 0.22), Color("5a3a3c"))
+			_crystal(Vector3(0, 0.05, 0), 0.10, 0.28, color, 0.0)
+			_crystal(Vector3(0.07, 0.05, 0.03), 0.05, 0.16, Color("ffd08a"), -0.4)
+			_crystal(Vector3(-0.07, 0.05, 0.02), 0.05, 0.18, Color("ff7a4a"), 0.4)
 		"tideglass":
 			_rock(Vector3(0, 0.055, 0), Vector3(0.24, 0.10, 0.17), color, 0.3)
 			_rock(Vector3(0.10, 0.045, 0.10), Vector3(0.14, 0.08, 0.12), Color("bdf3e6"), -0.6)

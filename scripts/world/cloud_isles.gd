@@ -613,6 +613,7 @@ func _corners() -> void:
 	var g: Vector3 = ISLES.garden[0]
 	_stand("cloud_glasshouse", g, atan2(-g.x, 11.0 - g.z))
 	_drum(6.0, 9.0, g)
+	_wall(Vector3(2.4, 3.2, 0.5), g + Cloudmere.glass_way() * 6.25 + Vector3(0, 1.6, 0), atan2(Cloudmere.glass_way().x, Cloudmere.glass_way().z), "glass")
 	var t: Vector3 = ISLES.tower[0]
 	_light_up(_stand("cloud_observatory", t, atan2(-t.x, 11.0 - t.z)))
 	_drum(4.2, 9.0, t)

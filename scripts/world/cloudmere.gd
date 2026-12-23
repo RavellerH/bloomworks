@@ -38,6 +38,7 @@ var pages: CanvasLayer
 var letter: Array = []
 var _isles: CloudIsles
 var _rooms: SchoolRooms
+var _glass: Glasshouse
 var _next := 0
 var _going := false              # on the way up or down
 var _home: Node3D
@@ -160,6 +161,7 @@ func go_in() -> void:
 			_rooms = SchoolRooms.new()
 			_rooms.position = AT + INDOORS
 			add_child(_rooms)
+			_rooms.lesson.said.connect(func(text: String): said.emit(text))
 		_rooms.folk.arrive()
 		_rooms.pin_up()
 		_show_rooms(true)
@@ -167,6 +169,32 @@ func go_in() -> void:
 		if not StoryState.has_flag("school_in"):
 			StoryState.set_flag("school_in")
 			said.emit("It smells exactly the same. Floor polish, and toast, and a little bit of lightning"))
+
+
+func go_in_glass() -> void:
+	Sound.play("door", -8.0)
+	_veil(func():
+		if _glass == null:
+			_glass = Glasshouse.new()
+			_glass.player = player
+			_glass.position = AT + INDOORS
+			_glass.said.connect(func(text: String): said.emit(text))
+			add_child(_glass)
+		_show_rooms(false)
+		_glass.arrive()
+		_show(_glass, true)
+		_put(INDOORS + Vector3(0, 0.05, 6.4), 0.0))
+
+
+## Which way the glasshouse's door looks.
+static func glass_way() -> Vector3:
+	return (Vector3(0, 0, 11) - ISLES.garden[0]).slide(Vector3.UP).normalized()
+
+
+## A spark, wherever it went.
+func spark(point: Vector3) -> void:
+	if _glass and _glass.visible:
+		_glass.spark(point)
 
 
 func go_out() -> void:
@@ -177,8 +205,21 @@ func go_out() -> void:
 
 
 func _show_rooms(on: bool) -> void:
-	_rooms.visible = on
-	_rooms.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	_show(_rooms, on)
+	if on:
+		_show(_glass, false)
+
+
+## A place that isn't being visited is neither seen nor stood on.
+func _show(place: Node3D, on: bool) -> void:
+	if place == null:
+		return
+	place.visible = on
+	place.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	for body: CollisionObject3D in place.find_children("*", "CollisionObject3D", true, false):
+		if not body.has_meta("layer"):
+			body.set_meta("layer", body.collision_layer)
+		body.collision_layer = body.get_meta("layer") if on else 0
 
 
 func _leave() -> void:
@@ -252,7 +293,7 @@ func _physics_process(delta: float) -> void:
 	if _going or scene.playing():
 		return
 	if inside(p):
-		if _rooms == null or not _rooms.visible:   # a game saved in here
+		if not (_rooms and _rooms.visible) and not (_glass and _glass.visible):   # a game saved in here
 			go_in()
 		elif player.flying:
 			player.set_flying(false)
@@ -322,6 +363,12 @@ func hint(what: String) -> String:
 			return "E  Sleep in your old bed"
 		"slate":
 			return "E  Read the board"
+		"glass":
+			return "" if on() else ("E  Go into the glasshouse" if StoryState.has_flag("glass_open") else "The glasshouse. It's raining in there, in one corner")
+		"glassout", "puff", "pot", "storm":
+			return _glass.hint(what)
+		"ing", "brew":
+			return _rooms.lesson.hint(what)
 	return ""
 
 
@@ -352,7 +399,7 @@ func use(what: String) -> void:
 		"out":
 			go_out()
 		"person":
-			talk.emit(_rooms.folk.person(what.get_slice(":", 1)))
+			talk.emit((_glass if _glass and _glass.visible else _rooms).folk.person(what.get_slice(":", 1)))
 		"names":
 			StoryState.set_flag("school_names")
 			pages.open(Chapter.PAGES.school_names.map(_address))
@@ -365,7 +412,22 @@ func use(what: String) -> void:
 		"bed":
 			slept.emit(AT + INDOORS + SchoolRooms.BED)
 		"slate":
-			said.emit("“A potion is finished when it stops asking.” Somebody has drawn a frog underneath")
+			if Glasshouse.done():
+				pages.open(SchoolLesson.BOARD)
+			else:
+				said.emit("“A potion is finished when it stops asking.” Somebody has drawn a frog underneath")
+		"glass":
+			if StoryState.has_flag("glass_open"):
+				go_in_glass()
+		"glassout":
+			Sound.play("door", -8.0)
+			_veil(func():
+				_show(_glass, false)
+				_put(ISLES.garden[0] + glass_way() * 8.2 + Vector3(0, 0.1, 0), atan2(-glass_way().x, -glass_way().z)))
+		"pot", "storm":
+			_glass.use(what)
+		"ing", "brew":
+			_rooms.lesson.use(what)
 
 
 func _talk() -> void:
