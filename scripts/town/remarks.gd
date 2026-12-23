@@ -128,6 +128,23 @@ const LOOKS := {
 		"isolde": "Good day to you. And good day to you, down there.",
 		"tobin": "It hid behind you just now. It did it really well.",
 		"moira": "Hello, little one. My, you've warmed up."},
+	"cat": {
+		"pim": "I've put a saucer out. It isn't for {cat}. If {cat} should happen to walk past it, that's nobody's business.",
+		"odile": "{Cat} has just looked me up and down. I've never felt so badly dressed in my life.",
+		"marlow": "I tried to sell {cat} a fish. I ended up giving away the fish, and I think that I've agreed to another one on Thursday.",
+		"vesper": "I found {cat} on the guild ledger. I waited. It's the first break I've had since spring.",
+		"wren": "I've measured {cat} for a hat! It took nine seconds! I've got scratches in the shape of a hat!",
+		"juniper": "{Cat} sat in the left bed. The LEFT bed. And it let that happen.",
+		"isolde": "Good afternoon, {cat}. Somebody has to say it first, and it's never going to be a cat.",
+		"barnaby": "{Cat} went straight to the warm step. Two seconds in the door. That's a professional.",
+		"thessaly": "{Cat} has been asleep on the poetry since noon. It's the most attention that it's had in years.",
+		"orin": "{Cat} and I looked at the same star for quite some time. I don't think that either of us blinked.",
+		"rowan": "I've put {cat} in the log. 'In, 9:04. Out, 9:05. In, 9:05.' I've asked for a bigger log.",
+		"bramble": "That cat's too thin. ...It's got a bun now. Don't fuss.",
+		"garrick": "Good mouser? No. Good company, though. Same as me.",
+		"tobin": "{Cat} is the only one who always knows where I am. We don't mention it.",
+		"pippa": "I raced {cat}! It won! And then it washed its foot like it wasn't even RACING!",
+		"moira": "There was always a cat at that workshop. It never belonged to me, either."},
 	"hat:frog": {
 		"wren": "The frog! You're wearing the frog! It suits you! It would suit anyone! It's the smile!",
 		"tobin": "Your hat is looking at me. I don't mind. It's got a kind face."},
@@ -195,6 +212,8 @@ static func _showing(player: Node) -> Array[String]:
 		out.append("wet")
 	if Gloomlings.friends.values().has("with"):
 		out.append("gloomling")
+	if player.get_parent().build.cat.known and player.get_parent().build.cat.along:
+		out.append("cat")
 	out.append("hat:" + str(player.wardrobe.look.hat[0]))
 	return out
 
@@ -203,7 +222,7 @@ static func _showing(player: Node) -> Array[String]:
 static func next(id: String, player: Node) -> String:
 	for what in _showing(player):
 		var key := "%s|%s" % [id, what]
-		if LOOKS.get(what, {}).has(id) and int(heard.get(key, 0)) != Town.day():
+		if LOOKS.get(what, {}).has(id) and int(heard.get(key, 0)) != Town.day() and not (what == "cat" and heard.has(key)):
 			heard[key] = Town.day()
 			return LOOKS[what][id]
 	for what: String in NEWS:

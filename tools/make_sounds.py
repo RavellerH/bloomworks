@@ -202,6 +202,26 @@ def groan():
 	return room(fade(low(x, 620) * np.sin(np.pi * t / 2.6) ** 1.2 + 0.12 * noise(2.6, 80, 400, -0.5) * np.sin(np.pi * t / 2.6) ** 2, 0.05), 1.6, 0.4)
 
 
+def purr():
+	sec = 2.8
+	t = t_of(sec)
+	beat = 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(25 + 2.5 * np.sin(2 * np.pi * t / 1.4)) / SR)
+	breath = 0.45 + 0.55 * np.sin(np.pi * ((t / 1.4) % 1.0)) ** 0.7
+	x = noise(sec, 60, 420, -0.6) * beat ** 3 * breath + 0.5 * np.sin(2 * np.pi * 50 * t) * beat ** 2 * breath
+	return fade(low(x, 700), 0.15, None, 0.5)
+
+
+def mew():
+	sec = 0.52
+	t = t_of(sec)
+	k = t / sec
+	f = 560 + 330 * np.sin(np.pi * k ** 0.75) - 120 * k
+	saw = sum(np.sin(2 * np.pi * np.cumsum(f * n) / SR) / n ** 1.25 for n in range(1, 12))
+	mouth = np.sin(np.pi * np.clip(k * 1.05, 0, 1))
+	out = sosfilt(butter(2, [650, 1500], "band", output="sos", fs=SR), saw) * mouth + 0.5 * sosfilt(butter(2, [2100, 3300], "band", output="sos", fs=SR), saw) * mouth ** 2 + 0.25 * low(saw, 700)
+	return room(fade(out * np.minimum(k * 9, 1) * (1 - k) ** 0.6, 0.02, None, 0.06), 0.5, 0.15)
+
+
 # ---- loops: machines ----
 
 def bubble():
@@ -402,7 +422,7 @@ SHORT |= {
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
 	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
-	"squeak": (squeak, 0.45), "groan": (groan, 0.6),
+	"squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), "mew": (mew, 0.4),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }

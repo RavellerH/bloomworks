@@ -241,6 +241,11 @@ func _ready() -> void:
 	add_child(build.gloomlings)
 	build.gloomlings.said.connect(func(text: String): build.say(text))
 	build.gloomlings.settled.connect(_hush_scene)
+	build.cat = WitchCat.new()
+	build.cat.player = player
+	add_child(build.cat)
+	build.cat.said.connect(func(text: String): build.say(text))
+	build.cat.chosen.connect(func(): get_tree().create_timer(2.2).timeout.connect(func(): get_node("WardrobePanel").open(false, "cat")))
 	build.deep = Deep.new()
 	build.deep.player = player
 	add_child(build.deep)
@@ -625,6 +630,7 @@ func save_game(note := "Saved") -> bool:
 		"shops": Shops.to_save(),
 		"finds": Finds.to_save(),
 		"gloomlings": Gloomlings.to_save(),
+		"cat": build.cat.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look, "face": player.wardrobe.face.worn},
 		"hotbar": build.hotbar,
 	}
@@ -715,6 +721,7 @@ func load_game(slot := "") -> void:
 	Shops.from_save(data.get("shops", {}))
 	Finds.from_save(data.get("finds", {}))
 	Gloomlings.from_save(data.get("gloomlings", {}))
+	build.cat.from_save(data.get("cat", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	player.hold(null)
 	player.stand_up()

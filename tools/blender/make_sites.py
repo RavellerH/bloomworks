@@ -1756,6 +1756,136 @@ def sea_cauldron():
 			R((math.cos(a) * 1.73, math.sin(a) * 1.73, 0.98), (math.cos(a) * 1.70 - math.sin(a) * math.sin(b) * 0.24, math.sin(a) * 1.70 + math.cos(a) * math.sin(b) * 0.24, 0.98 + math.cos(b) * 0.24), 0.035, "c9c4d8", 5, 0.05)
 
 
+# ---- the witch's cat (scripts/world/cat.gd): COAT, PATCH, IRIS and SASH take whatever colours she chose ------------
+
+COAT, PATCH, IRIS, SASH = "ffffff", "ff00ff", "00ffff", "ff0000"
+
+
+def fur(balls, col=COAT, voxel=0.011, soft=10):
+	"""Round shapes run together into one smooth one: [(x, y, z), (rx, ry, rz)]."""
+	import bmesh
+	bm = bmesh.new()
+	for at, r in balls:
+		new = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=14, radius=1.0)["verts"]
+		bmesh.ops.scale(bm, verts=new, vec=r)
+		bmesh.ops.translate(bm, verts=new, vec=at)
+	me = bpy.data.meshes.new("fur")
+	bm.to_mesh(me)
+	bm.free()
+	ob = bpy.data.objects.new("fur", me)
+	bpy.context.scene.collection.objects.link(ob)
+	m = ob.modifiers.new("r", "REMESH")
+	m.mode, m.voxel_size = "VOXEL", voxel
+	m = ob.modifiers.new("s", "SMOOTH")
+	m.factor, m.iterations = 0.5, soft
+	out = bmesh.new()
+	out.from_mesh(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
+	bpy.data.objects.remove(ob)
+	return mi.keep(out, col)
+
+
+def cat_body():
+	fur([((0, -0.125, 0.232), (0.074, 0.085, 0.082)), ((0, -0.03, 0.232), (0.070, 0.11, 0.074)), ((0, 0.075, 0.232), (0.075, 0.095, 0.078)), ((0, 0.125, 0.235), (0.070, 0.070, 0.072)), ((0, -0.175, 0.272), (0.054, 0.052, 0.060))])
+	fur([((0, -0.188, 0.222), (0.042, 0.036, 0.056)), ((0, -0.160, 0.184), (0.036, 0.048, 0.030))], PATCH, 0.009, 6)
+
+
+def cat_sit():
+	fur([((0, 0.055, 0.092), (0.098, 0.105, 0.092)), ((0, 0.005, 0.155), (0.082, 0.082, 0.095)), ((0, -0.045, 0.215), (0.068, 0.066, 0.085)), ((0, -0.062, 0.275), (0.052, 0.050, 0.055)),
+		((0.078, 0.015, 0.068), (0.044, 0.080, 0.066)), ((-0.078, 0.015, 0.068), (0.044, 0.080, 0.066))])
+	fur([((0, -0.092, 0.212), (0.042, 0.030, 0.066))], PATCH, 0.009, 5)
+	for s in (-1, 1):
+		fur([((s * 0.038, -0.082, 0.165), (0.026, 0.028, 0.055)), ((s * 0.038, -0.092, 0.085), (0.023, 0.024, 0.080)), ((s * 0.038, -0.094, 0.035), (0.022, 0.023, 0.032))], COAT, 0.009, 6)
+		S(0.029, PATCH, (s * 0.038, -0.106, 0.022), (0.95, 1.35, 0.76), 14)
+		S(0.030, PATCH, (s * 0.088, -0.066, 0.022), (0.95, 1.4, 0.72), 14)
+
+
+def cat_curl():
+	balls = []
+	for k in range(13):   # round on itself, hips behind and shoulders in front
+		a = math.radians(-60 + k * 23)
+		r = 0.066 + 0.026 * math.sin(math.pi * k / 12)
+		balls.append(((math.cos(a) * 0.098, math.sin(a) * 0.098 + 0.02, r * 0.95), (r, r, r)))
+	balls.append(((0, 0.02, 0.055), (0.09, 0.09, 0.055)))
+	fur(balls, COAT, 0.012, 10)
+	for k in range(12):   # the tail laid round in front
+		a = math.radians(200 + k * 11)
+		S(0.030 - 0.0008 * k, COAT if k < 9 else PATCH, (math.cos(a) * 0.178, math.sin(a) * 0.178 + 0.03, 0.030), seg=12)
+
+
+def cat_leg():
+	"""Hung from the shoulder, straight down."""
+	fur([((0, 0, -0.020), (0.036, 0.042, 0.046)), ((0, 0.002, -0.080), (0.026, 0.029, 0.056)), ((0, 0, -0.140), (0.023, 0.024, 0.050)), ((0, -0.002, -0.180), (0.022, 0.023, 0.030))], COAT, 0.009, 6)
+	S(0.029, PATCH, (0, -0.012, -0.192), (0.95, 1.30, 0.80), 14)
+
+
+def cat_tail_bit():
+	"""One joint of the tail, going back from its root."""
+	for y in (0, 0.054):
+		S(0.0225, COAT, (0, y, 0), seg=16)
+	R((0, 0, 0), (0, 0.054, 0), 0.0225, COAT, 16)
+
+
+def cat_tail_tip():
+	S(0.0225, PATCH, seg=16)
+	R((0, 0, 0), (0, 0.045, 0), 0.0225, PATCH, 16, 0.021)
+	S(0.021, PATCH, (0, 0.045, 0), (1, 1.45, 1), 16)
+
+
+def cat_head():
+	"""Its neck at the origin, looking toward -Y."""
+	fur([((0, -0.030, 0.062), (0.100, 0.086, 0.082)), ((0.052, -0.052, 0.040), (0.050, 0.048, 0.042)), ((-0.052, -0.052, 0.040), (0.050, 0.048, 0.042)), ((0, 0.005, 0.02), (0.050, 0.050, 0.045))], COAT, 0.010, 8)
+	fur([((0.020, -0.108, 0.030), (0.027, 0.022, 0.021)), ((-0.020, -0.108, 0.030), (0.027, 0.022, 0.021)), ((0, -0.098, 0.016), (0.026, 0.020, 0.018))], PATCH, 0.007, 3)
+	S(0.0095, "f08aa0", (0, -0.131, 0.043), (1.25, 0.7, 0.8), 10)
+	for s in (-1, 1):
+		at = (s * 0.060, -0.018, 0.118)
+		L([(0.046, 0), (0.036, 0.034), (0.017, 0.068), (0.004, 0.084), (0, 0.085)], COAT, at, (6, s * 17, 0), 18, (1, 0.50, 1))
+		L([(0.030, 0), (0.023, 0.026), (0.010, 0.052), (0, 0.062)], "f3a9b8", (at[0] + s * 0.002, at[1] - 0.0165, at[2] + 0.008), (6, s * 17, 0), 14, (1, 0.34, 1))
+		for k in range(3):
+			R((s * 0.036, -0.118, 0.032 - k * 0.006), (s * 0.128, -0.112 + k * 0.008, 0.044 - k * 0.018), 0.0011, "e6e2ec", 4, 0.0004)
+
+
+def cat_eyes_open():
+	for s in (-1, 1):
+		S(0.0275, "2b2230", (s * 0.043, -0.095, 0.066), (0.86, 0.50, 1.04), 18)
+		S(0.0245, IRIS, (s * 0.043, -0.0985, 0.066), (0.86, 0.50, 1.04), 18)
+		S(0.0165, "1c1622", (s * 0.042, -0.1062, 0.067), (0.62, 0.40, 1.12), 14)
+		S(0.0062, "fffbe8*", (s * 0.042 + 0.006, -0.1132, 0.077), (1, 0.5, 1), 8)
+
+
+def cat_eyes_shut():
+	for s in (-1, 1):
+		for k in range(6):
+			a, b = (math.radians(200 + 28 * j) for j in (k, k + 1))
+			R((s * 0.043 + math.cos(a) * 0.022, -0.113, 0.072 + math.sin(a) * 0.014), (s * 0.043 + math.cos(b) * 0.022, -0.113, 0.072 + math.sin(b) * 0.014), 0.0032, "2b2230", 6)
+
+
+def cat_collar():
+	T(0.055, 0.0085, SASH, (0, 0.006, -0.012), (12, 0, 0), 24)
+	S(0.014, GOLD, (0, -0.056, -0.030), seg=12)
+	B((0.004, 0.012, 0.010), "5a4030", (0, -0.064, -0.036), bev=0)
+
+
+def cat_bow():
+	T(0.055, 0.0075, SASH, (0, 0.006, -0.012), (12, 0, 0), 24)
+	for s in (-1, 1):
+		L([(0.010, 0), (0.026, 0.018), (0.030, 0.040), (0, 0.044)], SASH, (0, -0.060, -0.026), (0, s * 82, 0), 12, (1, 0.45, 1))
+		R((s * 0.004, -0.062, -0.030), (s * 0.026, -0.068, -0.068), 0.008, SASH, 8, 0.013)
+	S(0.012, GOLD, (0, -0.066, -0.026), seg=10)
+
+
+def cat_hat():
+	L([(0, 0), (0.092, 0.000), (0.095, 0.006), (0.050, 0.014), (0.046, 0.030), (0.034, 0.064), (0.018, 0.098), (0.006, 0.120), (0, 0.122)], SASH, (0, -0.020, 0.137), (-6, 0, 0), 26)
+	L([(0.0495, 0), (0.0465, 0.014)], GOLD, (0, -0.021, 0.150), (-6, 0, 0), 26)
+
+
+def cat_basket():
+	"""Where it sleeps at home."""
+	L([(0, 0.02), (0.24, 0.02), (0.29, 0.07), (0.305, 0.13), (0.285, 0.135), (0.255, 0.075), (0, 0.06)], "c99a5e", seg=28)
+	for z, r in ((0.05, 0.275), (0.09, 0.298), (0.13, 0.300)):
+		T(r, 0.014, "a87a44", (0, 0, z), seg=28)
+	S(0.235, "c9b6f2", (0, 0, 0.075), (1, 1, 0.24), 24)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
@@ -1766,7 +1896,8 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods, find_diary_page,
 	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal,
 	hall_leaf, salt_stone, salt_crust, sea_cauldron,
-	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut)}
+	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut,
+	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -1781,7 +1912,7 @@ def build(name):
 	else:
 		put(SITES[name], solid=False)
 	parts = mi.join(8)
-	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide")):
+	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

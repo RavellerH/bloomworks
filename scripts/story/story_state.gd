@@ -16,6 +16,7 @@ const DEFAULT_FLAGS := {
 
 var flags: Dictionary = DEFAULT_FLAGS.duplicate(true)
 var active_main_quest := "MQ-01"
+var cat_name := ""
 var witch_name := ""             # what she is called; "" until she says
 
 
@@ -30,8 +31,14 @@ func set_flag(id: String, value: bool = true) -> void:
 	changed.emit()
 
 
+## What to call the cat in the middle of a sentence.
+func cat() -> String:
+	return cat_name if cat_name != "" else "the cat"
+
+
 ## Puts her name into what people say: "little witch" gives way to it, and "{, name}" is ", Luna" or nothing.
 func address(text: String) -> String:
+	text = text.replace("{cat}", cat()).replace("{Cat}", cat().capitalize() if cat_name == "" else cat_name)
 	if witch_name != "":
 		text = text.replace("little witch", witch_name)
 	return text.replace("{, name}", ", " + witch_name if witch_name != "" else "").replace("{ name}", " " + witch_name if witch_name != "" else "")

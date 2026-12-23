@@ -44,6 +44,7 @@ var secrets: SecretSites
 var cable: CableCar
 var driver: Driver
 var gloomlings: GloomlingView
+var cat: WitchCat
 var deep: Deep
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
@@ -672,6 +673,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			seat_requested.emit(aimed_seat)
 		return
+	if aimed_object == "cat|":
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			cat.use()
+		return
 	if aimed_object.begins_with("gloomling|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			gloomlings.use(aimed_object.trim_prefix("gloomling|"))
@@ -787,6 +792,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "festival|" + hit.collider.get_meta("festival")
 	elif hit.collider.has_meta("caravan"):
 		aimed_object = "caravan|"
+	elif hit.collider.has_meta("cat"):
+		aimed_object = "cat|"
 	elif hit.collider.has_meta("gloomling"):
 		aimed_object = "gloomling|" + hit.collider.get_meta("gloomling")
 	elif hit.collider.has_meta("deep"):
@@ -962,6 +969,8 @@ func _aim_hint() -> String:
 		return cable.hint(aimed_object.trim_prefix("cable|"))
 	if aimed_object == "seat|":
 		return "E  Sit"
+	if aimed_object == "cat|":
+		return cat.hint()
 	if aimed_object.begins_with("gloomling|"):
 		return gloomlings.hint(aimed_object.trim_prefix("gloomling|"))
 	if aimed_object.begins_with("deep|"):

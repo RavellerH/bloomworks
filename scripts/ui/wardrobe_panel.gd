@@ -10,7 +10,8 @@ const NEAR := 1.7
 const FAR := 4.6
 const FACE_NEAR := 0.95
 ## The pages about herself -> [name, the parts of WitchFace on it].
-const FACE := {"skin": ["Skin", ["skin"]], "eyes": ["Eyes", ["eyes", "other", "brows", "lashes"]], "smile": ["Expression", ["shape", "mouth"]], "make_up": ["Make-up", ["lids", "blush", "lips"]], "marks": ["Freckles & marks", ["freckles", "mark"]]}
+const FACE := {"skin": ["Skin", ["skin"]], "eyes": ["Eyes", ["eyes", "other", "brows", "lashes"]], "smile": ["Expression", ["shape", "mouth"]], "make_up": ["Make-up", ["lids", "blush", "lips"]], "marks": ["Freckles & marks", ["freckles", "mark"]], "cat": ["Your cat", []]}
+const CAT_NAMES := ["Miso", "Pepper", "Sable", "Biscuit the Third", "Mochi", "Soot", "Clove", "Tempeh", "Comet", "Button", "Kopi", "Onion", "Professor", "Nimbus", "Thimble"]
 const NAMES := ["Luna", "Hazel", "Ophelia", "Sable", "Clementine", "Noor", "Sekar", "Laras", "Melati", "Mirabel", "Odette", "Ivy", "Saffron", "Yuki", "Thea", "Wulan", "Juno", "Briar", "Rowena", "Anindya"]
 
 var player: CharacterBody3D
@@ -31,6 +32,8 @@ var _camera: Camera3D
 var _before: Dictionary = {}
 var _before_face: Dictionary = {}
 var _before_name := ""
+var _before_cat: Dictionary = {}
+var _cat: WitchCat
 var _turn := 0.0
 var _far := 3.6
 var _drag := false
@@ -136,9 +139,12 @@ func _ready() -> void:
 	set_process(false)
 
 
-func open(making := false) -> void:
-	if visible:
+func open(making := false, page := "") -> void:
+	if visible or player.controls_locked:
 		return
+	_cat = player.get_parent().build.cat
+	_tabs.cat.visible = _cat.known
+	_before_cat = _cat.to_save()
 	_new = making
 	_back.text = "Surprise me" if making else "Never mind"
 	_done.text = "Begin" if making else "Done"
@@ -160,7 +166,7 @@ func open(making := false) -> void:
 	set_process(true)
 	_process(0.0)
 	_camera.make_current()
-	_open_slot("skin" if making else "looks")
+	_open_slot(page if page != "" else "skin" if making else "looks")
 
 
 func close() -> void:
@@ -169,6 +175,7 @@ func close() -> void:
 	visible = false
 	set_process(false)
 	_show_hat(true)
+	_cat.posed = Vector3.INF
 	player.controls_locked = false
 	player.camera.make_current()
 	TalkCamera.show_layers(_hidden)
@@ -181,6 +188,10 @@ func _undo() -> void:
 	StoryState.witch_name = _before_name
 	player.wardrobe.make_up(_before_face)
 	player.wear(_before)
+	if _cat.known:
+		_cat.along = _before_cat.along
+		_cat.wear(_before_cat.look)
+		StoryState.cat_name = _before_cat.name
 	close()
 
 
@@ -228,6 +239,11 @@ func _process(_delta: float) -> void:
 	if FACE.has(_slot):
 		var eyes: float = (player._skeleton.global_transform * player._skeleton.get_bone_global_pose(player._head_bone).origin).y + 0.02 - player.global_position.y
 		tall = lerpf(0.92, eyes, clampf((FAR - _far) / (FAR - 2.0), 0.0, 1.0))
+	if _slot == "cat":
+		var there := _cat.posed + Vector3(0, 0.24, 0)
+		var over := ahead.cross(Vector3.UP).normalized() * _far * tan(deg_to_rad(_camera.fov / 2.0)) * (690.0 / get_viewport().get_visible_rect().size.y)
+		_camera.look_at_from_position(there + ahead * _far + Vector3(0, 0.22, 0) - over, there - over)
+		return
 	var at := player.global_position + Vector3(0, tall + (0.25 if player.flying else 0.0), 0)
 	var wide := get_viewport().get_visible_rect().size
 	var aside := ahead.cross(Vector3.UP).normalized() * _far * tan(deg_to_rad(_camera.fov / 2.0)) * (690.0 / wide.y)
@@ -238,8 +254,15 @@ func _open_slot(slot: String) -> void:
 	if FACE.has(slot) != FACE.has(_slot) or not _tabs[slot].has_theme_stylebox_override("normal"):
 		_far = 1.0 if FACE.has(slot) else 3.6
 		_turn = -0.12 if FACE.has(slot) else 0.35
+	if slot == "cat":
+		_far = 1.7
+		var beside: Vector3 = player._model.global_basis.orthonormalized() * Vector3(-0.75, 0, -0.55)
+		_cat.posed = _cat._ground(player.global_position + beside, player.global_position.y)
+	elif _slot == "cat":
+		_far = 1.0 if FACE.has(slot) else 3.6
+		_cat.posed = Vector3.INF
 	_slot = slot
-	_show_hat(not FACE.has(slot))
+	_show_hat(not FACE.has(slot) or slot == "cat")
 	for id: String in _tabs:
 		for state in ["normal", "hover", "pressed"]:
 			_tabs[id].add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if id == slot else UiKit.TILE, UiKit.GOLD if id == slot else Color("e3cfa6"), 12, 2, 6.0))
@@ -259,6 +282,9 @@ func _fill() -> void:
 	var look: Dictionary = player.wardrobe.look
 	_title.text = "Who are you?" if _new else Wardrobe.name_of(look)
 	_naming.visible = _new or _slot == "skin"
+	if _slot == "cat":
+		_fill_cat()
+		return
 	if FACE.has(_slot):
 		for id: String in FACE[_slot][1]:
 			_parts.add_child(_part(id))
@@ -283,6 +309,61 @@ func _fill() -> void:
 			_put(next)))
 
 
+## The cat's page: its name, its coat, and whether it comes along.
+func _fill_cat() -> void:
+	_title.text = StoryState.cat_name if StoryState.cat_name != "" else "Your cat"
+	var called := HBoxContainer.new()
+	called.add_theme_constant_override("separation", 8)
+	_parts.add_child(called)
+	called.add_child(UiKit.label("Its name", 16, UiKit.INK_SOFT))
+	var field := LineEdit.new()
+	field.max_length = 18
+	field.placeholder_text = "The cat"
+	field.text = StoryState.cat_name
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.text_changed.connect(func(text: String):
+		StoryState.cat_name = text.strip_edges()
+		_title.text = StoryState.cat_name if StoryState.cat_name != "" else "Your cat")
+	field.text_submitted.connect(func(_text: String): field.release_focus())
+	called.add_child(field)
+	var pick := Button.new()
+	pick.text = "Think of one"
+	pick.pressed.connect(func():
+		StoryState.cat_name = CAT_NAMES.filter(func(n: String) -> bool: return n != StoryState.cat_name).pick_random()
+		_fill())
+	called.add_child(pick)
+	var change := func(id: String, to: String):
+		_cat.wear({id: to})
+		_fill()
+	for row: Array in [["Coat", "coat", WitchCat.COATS], ["Chest and paws", "patch", WitchCat.PATCHES], ["Eyes", "eyes", WitchCat.EYES]]:
+		_parts.add_child(UiKit.heading(row[0], 19))
+		_parts.add_child(_swatches("", _cat.look[row[1]], func(hex: String): change.call(row[1], hex), row[2]))
+	_parts.add_child(UiKit.heading("Wearing", 19))
+	_parts.add_child(_chips(WitchCat.WEARS, _cat.look.wears, func(style: String): change.call("wears", style)))
+	if _cat.look.wears != "none":
+		_parts.add_child(_swatches("", _cat.look.sash, func(hex: String): change.call("sash", hex)))
+	_parts.add_child(UiKit.heading("When you go out", 19))
+	_parts.add_child(_chips({"along": "Comes along", "home": "Stays at home"}, "along" if _cat.along else "home", func(what: String):
+		_cat.along = what == "along"
+		_fill()))
+
+
+func _chips(styles: Dictionary, now: String, pick: Callable) -> Control:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 7)
+	row.add_theme_constant_override("v_separation", 7)
+	for style: String in styles:
+		var b := Button.new()
+		b.text = styles[style]
+		b.add_theme_font_size_override("font_size", 15)
+		b.custom_minimum_size = Vector2(110, 40)
+		for state in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if style == now else (UiKit.CREAM if state == "hover" else UiKit.TILE), UiKit.GOLD if style == now or state == "hover" else Color("e3cfa6"), 12, 2, 8.0))
+		b.pressed.connect(pick.bind(style))
+		row.add_child(b)
+	return row
+
+
 ## One part of her face: its styles, and the colours it comes in.
 func _part(id: String) -> Control:
 	var now: Array = player.wardrobe.face.worn[id]
@@ -296,19 +377,7 @@ func _part(id: String) -> Control:
 		player.wardrobe.make_up(next)
 		_fill()
 	if styles.size() > 1:
-		var row := HFlowContainer.new()
-		row.add_theme_constant_override("h_separation", 7)
-		row.add_theme_constant_override("v_separation", 7)
-		box.add_child(row)
-		for style: String in styles:
-			var b := Button.new()
-			b.text = styles[style]
-			b.add_theme_font_size_override("font_size", 15)
-			b.custom_minimum_size = Vector2(110, 40)
-			for state in ["normal", "hover", "pressed"]:
-				b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if style == now[0] else (UiKit.CREAM if state == "hover" else UiKit.TILE), UiKit.GOLD if style == now[0] or state == "hover" else Color("e3cfa6"), 12, 2, 8.0))
-			b.pressed.connect(change.bind(0, style))
-			row.add_child(b)
+		box.add_child(_chips(styles, now[0], func(style: String): change.call(0, style)))
 	if not WitchFace.colours(id).is_empty() and now[0] not in ["none", "same"]:
 		box.add_child(_swatches("", now[1], func(hex: String): change.call(1, hex), WitchFace.colours(id)))
 	return box
