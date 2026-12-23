@@ -109,30 +109,35 @@ const NPCS := {
 		"name": "Odile Thimbleworth", "role": "Tailor", "home": "house2", "body": "Odile", "fashion": true,
 		"schedule": [[0, "inside:house2", "idle"], [8, "front:tailor", "talk"], [12, "seat:1", "sit"], [13, "counter:tailor", "idle"], [18, "plaza:2", "idle"], [21, "inside:house2", "idle"]],
 		"likes": "moon_potion",
+		"hello": "There you are. Let me look at you. No, I'm looking at the hem, dear, not at you. I'm Odile, I'm the tailor. Whatever you put on this morning, you were right.",
 		"lines": ["Bring me cloth spun from cloud cotton and I'll make you something wonderful.", "A good hem is like a good spell. Nobody notices until it fails.", "I'm planning a whole collection in moonlit blue."],
 	},
 	"marlow": {
 		"name": "Marlow Finch", "role": "Merchant", "home": "house3", "hat": "straw_hat", "body": "Marlow",
 		"schedule": [[0, "inside:house3", "idle"], [7, "stall:0", "talk"], [12, "stall:1", "talk"], [15, "stall:0", "talk"], [19, "seat:2", "sit"], [22, "inside:house3", "idle"]],
 		"likes": "sugar_crystal",
+		"hello": "The new witch! Marlow Finch, merchant. I had a speech, and I've sold it. Welcome. Take your time, look at everything, and don't let anybody sell you a boat.",
 		"lines": ["Potions sell well on market day. Bring me a crate sometime!", "I trade with three islands, and this one has the best sunsets.", "A Sugar Crystal that size? You've been busy."],
 	},
 	"vesper": {
 		"name": "Vesper Vale", "role": "Guildmaster", "home": "house4", "hat": "top_hat", "body": "Vesper",
 		"schedule": [[0, "inside:house4", "idle"], [9, "front:guild", "idle"], [12, "seat:3", "sit"], [14, "plaza:4", "idle"], [16, "counter:guild", "idle"], [20, "inside:house4", "idle"]],
 		"likes": "moon_potion",
+		"hello": "You found us, then. Vesper Vale, Guildmaster. I wrote the letter. I wrote it four times. I am very glad that you read one of them, little witch.",
 		"lines": ["The guild posts requests on the board. Your workshop could take a few.", "One day we'll light the old clock tower again.", "A town grows when its makers do."],
 	},
 	"wren": {
 		"name": "Wren Pepperpot", "role": "Milliner", "home": "house5", "hat": "beret", "body": "Wren", "fashion": true,
 		"schedule": [[0, "inside:house5", "idle"], [8, "front:hats", "talk"], [12, "plaza:6", "idle"], [13, "counter:hats", "idle"], [18, "plaza:5", "idle"], [21, "inside:house5", "idle"]],
 		"likes": "sweet_elixir",
+		"hello": "Oh, it's you! It's really you! I'm Wren. I make hats. I've been guessing at yours all week, and I was wrong every time, and yours is better.",
 		"lines": ["A hat is a promise of what kind of day you'll have.", "Ribbons, feathers, little moons. I could trim a hat for you!", "My berets sell out every spring."],
 	},
 	"juniper": {
 		"name": "Juniper Moss", "role": "Gardener", "home": "house6", "hat": "flower_crown", "body": "Juniper",
 		"schedule": [[0, "inside:house6", "idle"], [6, "garden:0", "kneel"], [10, "garden:1", "kneel"], [12, "plaza:7", "idle"], [14, "garden:0", "kneel"], [18, "seat:3", "sit"], [20, "inside:house6", "idle"]],
 		"likes": "moonpetal",
+		"hello": "Hello! Don't mind my hands, it's only earth. I'm Juniper. I put the lavender by your door. It's shy at first. It's worth the wait.",
 		"lines": ["Moonpetals open wider when someone hums to them.", "These beds need more colour. Maybe crystals as edging?", "Every seed is a tiny bit of hope."],
 	},
 	"isolde": {
@@ -145,6 +150,7 @@ const NPCS := {
 		"name": "Barnaby Hollowell", "role": "Innkeeper", "home": "inn", "body": "Barnaby",
 		"schedule": [[0, "inside:inn", "idle"], [6, "front:inn", "talk"], [11, "stall:2", "talk"], [13, "front:inn", "talk"], [17, "plaza:3", "idle"], [19, "counter:inn", "idle"], [23, "inside:inn", "idle"]],
 		"likes": "sweet_elixir",
+		"hello": "Is the bed all right? I turned the mattress twice. Barnaby, I keep the inn. If the house is too quiet the first night, there's a light on here, and nobody will ask why you came.",
 		"lines": ["Welcome to the Crescent! Soup's hot, beds are soft, and the third stair squeaks.", "I've kept one room locked eleven years. Paid in advance. By your grandmother, as it happens.", "Travellers say there's a caravan with lanterns on the southern road. I'd better air the blankets.", "A full inn sounds like a purring cat. Lately she's been a quiet cat.", "Leave your boots by the door and your worries in them."],
 	},
 	"sorrel": {
@@ -566,6 +572,10 @@ func warm(id: String, points: int) -> void:
 ## How far along the next heart is, 0..1.
 func warmth(id: String) -> float:
 	return float(_warmth.get(id, 0)) / heart_cost(int(friendship.get(id, 0)))
+
+
+func met(id: String) -> bool:
+	return _talk_count.get(id, 0) > 0
 
 
 ## Talking: a greeting, then the NPC's own lines in turn. Friendship grows once per day.

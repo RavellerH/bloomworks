@@ -6,6 +6,7 @@ extends Node3D
 
 const STEPS := ["walk", "gather", "gatherer", "ribbon", "cauldron", "chest", "brew", "take", "fly"]
 const WORDS := {
+	"meadow": "Your grandmother's workshop stood in the meadow. Pick some of the pale Moonpetals there, and we'll see",
 	"walk": "Welcome to your grandmother's workshop. Have a look round",
 	"gather": "Point the dot at the pale flowers and pick some Moonpetals",
 	"gatherer": "Now let a Sprout Gatherer do the picking. Set it down on the green shape",
@@ -22,6 +23,8 @@ const GREEN := Color("7dffb2")
 var player: CharacterBody3D
 var build: Node
 var main: Node
+var welcome: Welcome       # her first day, before any of this
+var _first := false        # the first day is what is showing
 var step := ""
 var _start := Vector3.INF
 var _look := 0.0
@@ -50,6 +53,8 @@ func on() -> bool:
 
 ## The keys for this step, as [key, words] pairs.
 func keys() -> Array:
+	if _first:
+		return welcome.keys()
 	match step:
 		"walk":
 			return [["W A S D", "Walk"], ["Mouse", "Look"]]
@@ -76,10 +81,16 @@ func _tool(id: String) -> Array:
 
 
 func words() -> String:
-	return WORDS.get(step, "")
+	if _first:
+		return welcome.words()
+	return WORDS.get("meadow" if step == "gather" and StoryState.has_flag("welcome") else step, "")
 
 
 func title() -> String:
+	if _first:
+		return welcome.title()
+	if StoryState.has_flag("welcome"):   # she has walked and flown already
+		return "The workshop  ·  %d of %d" % [STEPS.find(step), STEPS.size() - 2]
 	return "First steps  ·  %d of %d" % [STEPS.find(step) + 1, STEPS.size()]
 
 
@@ -105,9 +116,13 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = 0.15
-	if not main.playing or Cloudmere.up(player.global_position) or build.cloud.on() or StoryState.has_flag("guide_done"):
+	if not main.playing or main._scene.playing() or Cloudmere.up(player.global_position) or build.cloud.on() or StoryState.has_flag("guide_done"):
 		if on():
 			_show("", [])
+		return
+	_first = welcome.step() != "" and best_line().is_empty()
+	if _first:
+		_show(welcome.step(), [], welcome.target())
 		return
 	if StoryState.has_flag("pim_delivery_done"):
 		skip()
@@ -120,7 +135,7 @@ func _watch() -> void:
 		_start = player.global_position
 		_look = player._yaw.rotation.y
 		build.dir = 1
-	if not StoryState.has_flag("guide_walked"):
+	if not StoryState.has_flag("guide_walked") and not StoryState.has_flag("welcome"):
 		if player.global_position.distance_to(_start) < 3.0 or absf(angle_difference(player._yaw.rotation.y, _look)) < 0.25:
 			_show("walk", [])
 			return
@@ -139,6 +154,9 @@ func _watch() -> void:
 		_show("brew", [], _over(line.pot))
 	elif int(Factory.totals.get("moon_potion", 0)) == 0 and not StoryState.has_flag("guide_taken") and _chest_with_potion() != Vector3.INF:
 		_show("take", [], _chest_with_potion())
+	elif StoryState.has_flag("welcome"):
+		skip()
+		build.say("That's the workshop awake again. It will go on by itself while you're out")
 	elif not player.flying:
 		StoryState.set_flag("guide_taken")
 		_show("fly", [])

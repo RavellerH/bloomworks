@@ -2,6 +2,9 @@ extends SceneTree
 ## Headless test for the ways through Moonwell: everybody's day, from place to place, without a wall in it.
 ## Run: godot --headless --path . -s res://tests/test_footpaths.gd
 
+const MOST := 10   # bumps left when the ways were last looked over
+
+
 func _init() -> void:
 	await process_frame
 	var main = load("res://scenes/main.tscn").instantiate()
@@ -31,8 +34,8 @@ func _init() -> void:
 			after += bumps
 			if bumps > 0:
 				print("  %s: %s -> %s: %d" % [id, a, b, bumps])
-	print("%s: %d ways, walls in them %d before, %d now" % ["PASS" if after * 5 < before else "FAIL", legs, before, after])
-	quit(0 if after * 5 < before else 1)
+	print("%s: %d ways, walls in them %d before, %d now" % ["PASS" if after <= MOST else "FAIL", legs, before, after])
+	quit(0 if after <= MOST else 1)
 
 
 func _bumps(space: PhysicsDirectSpaceState3D, from: Vector3, route: Array[Vector3]) -> int:

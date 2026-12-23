@@ -93,7 +93,7 @@ const NEWS := {
 		"barnaby": "There's a hum from your meadow in the evenings now. The guests ask what it is. I tell them it's company."},
 	"home": {
 		"bramble": "I hear you've a bed of your own now. Good. Somebody who bakes should sleep near an oven. Somebody who doesn't should sleep near mine.",
-		"pim": "You've got a house! With a bed in it! Do you need a table? Everybody needs a table. Where else would the buns go?"},
+		"pim": "You've been doing things to your house! I looked in at the window! Do you need another table? Everybody needs a table. Where else would the buns go?"},
 	"married": {
 		"isolde": "I signed the book myself, dear, and my hand hardly shook at all. Be very ordinary together. It's the best part.",
 		"nettie": "Married! I've got you a present. I don't know what it is. It's wrapped, and I didn't wrap it."},
@@ -210,7 +210,7 @@ static func _happened(what: String) -> bool:
 		"factory":
 			return Factory.machines.size() >= 20
 		"home":
-			return Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed")
+			return Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed") and (not StoryState.has_flag("welcome") or Decor.items.size() > Welcome.THINGS.size() + 2)
 		"married":
 			return Hearts.partner() != "" and Hearts.stage(Hearts.partner()) == "married"
 	return StoryState.has_flag(what)

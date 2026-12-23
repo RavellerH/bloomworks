@@ -50,6 +50,7 @@ var _biome_look := 2.0
 var _rituals: Rituals
 var _tea: TeaParty
 var _devotion: Devotion
+var _welcome: Welcome
 var _scene: Cutscene
 
 
@@ -364,6 +365,15 @@ func _ready() -> void:
 	_devotion.build = build
 	add_child(_devotion)
 	talks.devotion = _devotion
+	_welcome = Welcome.new()
+	_welcome.main = self
+	_welcome.player = player
+	_welcome.build = build
+	_welcome.talk = talk_camera
+	_welcome.pages = _page_panel
+	add_child(_welcome)
+	talks.welcome = _welcome
+	_guide.welcome = _welcome
 	_tea = TeaParty.new()
 	_tea.name = "TeaParty"
 	_tea.main = self
@@ -704,6 +714,7 @@ func save_game(note := "Saved") -> bool:
 		"cat": build.cat.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": _rituals.day_look(), "care": _rituals.to_save(), "devotion": _devotion.to_save(), "face": player.wardrobe.face.worn, "manner": player.manner},
 		"hotbar": build.hotbar,
+		"plot": Island.PEAK_SITES.home[2],
 	}
 	# Write beside the save, then swap it in, so a crash mid-write never ruins the old save.
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
@@ -767,10 +778,12 @@ const ARRIVAL := ["A letter with a key in it", "To our new witch{, name},\n\nCon
 ## How she came here: out of the cloud, over the town, to the workshop.
 func _arrive() -> void:
 	var gate := Vector3(0, 0, -68)
-	var plot: Array = Island.PEAK_SITES.home
-	var home := Vector3(plot[0].x, plot[2], plot[0].y)
-	var her := Vector3(0, Island.height(0, 6) + 0.05, 6)
-	var front := Vector3.FORWARD
+	var home := Welcome.plot()
+	var her := Welcome.gate(2.0) + Vector3(0, 0.05, 0)
+	var front := -Welcome.out()
+	var aside := front.cross(Vector3.UP)
+	var meadow := Vector3(0, 0, 0)
+	_welcome.begin()
 	var sky := Vector3(-150, 96, 150)
 	var ahead := Vector3(0.62, 0, -0.78)
 	var out := ahead.cross(Vector3.UP)
@@ -785,15 +798,17 @@ func _arrive() -> void:
 			"text": "And then the cloud let go, and there it all was."},
 		{"from": gate + Vector3(10, 4.0, 26), "to": gate + Vector3(4, 5.5, 18), "look": gate + Vector3(0, 6, -30), "time": 5.5, "fov": 46.0,
 			"text": StoryState.address("Moonwell. You had only known it from your grandmother's stories{, name}.")},
-		{"from": home + Vector3(26, 9, -24), "to": home + Vector3(20, 6, -20), "look": home + Vector3(0, 1, 0), "time": 5.0, "fov": 46.0,
-			"text": "There was a bit of ground by a lake, with your name on the gate."},
-		{"from": her + front * 3.4 + Vector3(1.6, 1.3, 0), "to": her + front * 2.6 + Vector3(0.9, 1.5, 0), "look": her + Vector3(0, 1.25, 0), "time": 5.0, "fov": 38.0,
-			"text": "And a workshop. The key was still warm when you got there.", "at": 0.0, "act": func():
+		{"from": meadow + Vector3(20, 7.0, 26), "to": meadow + Vector3(15, 5.5, 21), "look": meadow + Vector3(-4, 0, -6), "time": 4.5, "fov": 48.0,
+			"text": "There was the meadow where her workshop had been. It looked as if it was waiting for somebody."},
+		{"from": home + Vector3(21, 8, -14), "to": home + Vector3(15, 5.5, -11.5), "look": home + Vector3(-1, 1.6, 3), "time": 5.0, "fov": 46.0,
+			"text": "And there, by the lake, with your name on the gate, was a house."},
+		{"from": her + front * 3.4 + aside * 1.6 + Vector3(0, 1.3, 0), "to": her + front * 2.6 + aside * 0.9 + Vector3(0, 1.5, 0), "look": her + Vector3(0, 1.25, 0), "time": 5.0, "fov": 38.0,
+			"text": "The key was still warm when you got there.", "at": 0.0, "act": func():
 				player.set_flying(false)
 				player.velocity = Vector3.ZERO
 				player.global_position = her
-				player._model.rotation.y = 0.0
-				player._yaw.rotation.y = 0.0},
+				player._model.rotation.y = atan2(-front.x, -front.z)
+				player._yaw.rotation.y = player._model.rotation.y},
 	])
 	if not StoryState.has_flag("cloud_met"):   # she left without waiting for it
 		_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT)
@@ -818,6 +833,8 @@ func load_game(slot := "") -> void:
 	Sound.hush()
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
+	if not data.has("plot"):
+		HomePlot.settle(data.get("decor", {}))
 	Decor.from_save(data.get("decor", {}))
 	Town.from_save(data.get("town", {}))
 	StoryState.from_save(data.get("story", {}))

@@ -486,6 +486,7 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 			var y1: float = h.call(p[1][0], p[1][1])
 			_quad(st, [at.call(p[0][0], p[0][1], y0), at.call(p[1][0], p[1][1], y1), at.call(p[1][0], p[1][1], y1 - ROOF_THICK), at.call(p[0][0], p[0][1], y0 - ROOF_THICK)],
 				[Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.1), Vector2(0, 0.1)], (axis_r if edge[1] else axis_a) * edge[2])
+	st.index()
 	var mesh := st.commit()
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -507,12 +508,13 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 			for i in inner.size() - 1:
 				var p0: float = inner[i]
 				var p1: float = inner[i + 1]
-				_quad(gable, [at.call(r + side, p0, 0.0), at.call(r + side, p1, 0.0), at.call(r + side, p1, h.call(r, p1) - ROOF_THICK), at.call(r + side, p0, h.call(r, p0) - ROOF_THICK)],
+				_quad(gable, [at.call(r + side, p0, 0.0), at.call(r + side, p1, 0.0), at.call(r + side, p1, maxf(h.call(r, p1) - ROOF_THICK, 0.01)), at.call(r + side, p0, maxf(h.call(r, p0) - ROOF_THICK, 0.01))],
 					[Vector2(p0, 0), Vector2(p1, 0), Vector2(p1, 1), Vector2(p0, 1)], axis_r * signf(side))
 		if a0 <= ridge and ridge <= a1:
 			_box(root, Vector3(0.18, 0.18, 0.18), at.call(r, ridge, top_y + 0.02), trim, "")
 	if end0 or end1:
 		var gmi := MeshInstance3D.new()
+		gable.index()   # like the walls: they are joined to those of the same colour, and unindexed ones would be lost there
 		gmi.mesh = gable.commit()
 		gmi.material_override = gable_mat
 		root.add_child(gmi)

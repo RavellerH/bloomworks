@@ -68,5 +68,13 @@ func _process(_delta: float) -> void:
 		_name.text = text
 
 
+## The plot lay 0.4 m higher once: what stood on it in an older save comes down with it.
+static func settle(decor: Dictionary) -> void:
+	for id in decor.get("items", {}):
+		var pos: Array = decor.items[id].pos
+		if has(Vector2(pos[0], pos[2])) and pos[1] < 5.9:
+			pos[1] -= 0.4
+
+
 static func has(p: Vector2, margin := 0.0) -> bool:
 	return p.distance_to(Island.PEAK_SITES.home[0]) < float(Island.PEAK_SITES.home[1]) + margin

@@ -10,6 +10,7 @@ signal reply(key: String)
 
 const CHAT := 3         # lines in one idle chat before they part
 const GLIDE := 3.6
+const CLOSEST := 1.25
 const RETURN_TIME := 0.45
 ## Angles, in turn: [metres back from the face, metres to the side, height over the face, fov, frame].
 ## "shoulder" starts behind the witch; "both" stands beside the pair.
@@ -173,6 +174,17 @@ func _spot(angle: Array) -> Vector3:
 	return face + back * reach + side * angle[1] + Vector3(0, angle[2], 0)
 
 
+## The place for an angle, or as far toward it as nothing stands between.
+func _clear_spot(angle: Array, side := _side) -> Vector3:
+	var face := _face()
+	var kept := _side
+	_side = side
+	var spot := _spot(angle)
+	_side = kept
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(face, spot, 1))
+	return spot if hit.is_empty() else face + (hit.position - face) * 0.88
+
+
 func _process(delta: float) -> void:
 	if npc == null:
 		_returning -= delta
@@ -191,10 +203,14 @@ func _process(delta: float) -> void:
 	var face := _face()
 	if angle[4] == "both" and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.3, 0), _spot(angle), 1, [player.get_rid()])).is_empty():
 		angle = ANGLES[0]
-	var spot := _spot(angle)
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(face, spot, 1))
-	if not hit.is_empty():
-		spot = face + (hit.position - face) * 0.88
+	var spot := _clear_spot(angle)
+	if angle != STALL and spot.distance_to(face) < CLOSEST:   # a post or a door in the way: from somewhere else, then
+		for other: Array in ANGLES:
+			for s: float in [_side, -_side]:
+				var there := _clear_spot(other, s)
+				if other[4] != "both" and there.distance_to(face) > spot.distance_to(face) + 0.1:
+					spot = there
+					angle = other
 	# The speaker sits above the speech box; "both" aims between the two.
 	var aim := face - Vector3(0, 0.17, 0)
 	if angle[4] == "both":

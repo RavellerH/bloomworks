@@ -257,6 +257,22 @@ func _process(_delta: float) -> void:
 	var wide := get_viewport().get_visible_rect().size
 	var aside := ahead.cross(Vector3.UP).normalized() * _far * tan(deg_to_rad(_camera.fov / 2.0)) * (690.0 / wide.y)
 	_camera.look_at_from_position(at + ahead * _far + Vector3(0, 0.03 if FACE.has(_slot) else 0.12, 0) - aside, at - aside)
+	_camera.near = _through(ahead, aside)
+
+
+## In a small room the camera stands outside it: the picture begins on her side of whatever is between.
+func _through(ahead: Vector3, aside: Vector3) -> float:
+	var eye := _camera.global_position
+	var space := player.get_world_3d().direct_space_state
+	var room := _far
+	for over: float in [-0.6, 0.0, 0.6]:
+		for up: float in [0.3, 1.0, 1.7]:
+			var her := player.global_position + ahead.cross(Vector3.UP).normalized() * over + Vector3(0, up, 0)
+			for to: Vector3 in [eye, eye + aside * 2.0]:
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(her, to, 1, [player.get_rid()]))
+				if not hit.is_empty():
+					room = minf(room, (hit.position - player.global_position).dot(ahead))
+	return 0.05 if room >= _far else clampf(_far - room + 0.06, 0.05, _far - 0.5)
 
 
 func _open_slot(slot: String) -> void:

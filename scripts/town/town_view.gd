@@ -1048,7 +1048,7 @@ func _planter(p: Vector3) -> void:
 
 func _build_request_board() -> void:
 	var d: Array = Town.door("guild")
-	var pos: Vector3 = d[0] + d[1] * 2.6
+	var pos: Vector3 = d[0] + d[1] * 2.2 - d[1].cross(Vector3.UP) * 3.6   # beside the door, not in front of it
 	pos.y = Town.building_y("guild")
 	var board := Node3D.new()
 	board.position = pos

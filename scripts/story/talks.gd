@@ -15,6 +15,7 @@ var bouquets: BouquetPanel
 var scene: Cutscene
 var shop: ShopPanel
 var devotion: Devotion
+var welcome: Welcome
 var outfit: Callable          # the name of what the witch is wearing
 var _lines: Array = []        # a told passage; empty while chatting
 var _told := Callable()       # runs with its last line
@@ -53,7 +54,12 @@ func begin(npc: Node3D) -> void:
 	_after = Callable()
 	_chats = 0
 	var quest := Quests.deliverable_for(id)
-	if quest != "":
+	if id == "pim" and welcome.waiting():
+		camera.begin(npc)
+		_tell(npc, Welcome.PIM, func():
+			welcome.greeted()
+			_after = welcome.come_along)
+	elif quest != "":
 		camera.begin(npc)
 		Quests.deliver(quest)
 		dialogue.say(id, Quests.delivery_line(quest))

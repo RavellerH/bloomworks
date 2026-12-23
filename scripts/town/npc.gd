@@ -310,6 +310,39 @@ func pose(at: Vector3, facing: Vector3, clip := &"") -> void:
 	_face(facing)
 
 
+## Stands and waits for somebody, who can come and talk.
+func wait_for(at: Vector3, facing: Vector3) -> void:
+	pose(at, facing)
+	_in_talk = false
+	_label.visible = true
+	_marker.visible = true
+
+
+func turn_to(at: Vector3) -> void:
+	_face(at - global_position)
+
+
+## From waiting to walking along.
+func join(who: CharacterBody3D) -> void:
+	_posed = false
+	keep_company(who)
+
+
+## Goes back to their own day, by way of these places.
+func walk_off(way: Array[Vector3]) -> void:
+	_posed = false
+	_with = null
+	if _lantern:
+		_lantern.queue_free()
+		_lantern = null
+	_settled = false
+	_talk_timer = 0.0
+	var now: Array = Town.scheduled(id)
+	_place = now[0]
+	_activity = now[1]
+	_route = way + Footpaths.round_things(way[-1], [Town.place(_place)[0]] as Array[Vector3])
+
+
 func unpose() -> void:
 	_posed = false
 	_settled = false
