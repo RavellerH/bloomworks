@@ -515,7 +515,7 @@ class Tongue:
 		body += self.table([t("Mulai", "From"), t("Tempat", "Place")], day)
 		if quests:
 			again = f' <span class="chip">{t("berulang", "repeatable")}</span>'
-			body += f'<h2>{t("Permintaan", "Requests")}</h2>' + self.table([t("Permintaan", "Request"), t("Yang dibutuhkan", "Needs")], [[esc(q["title"]) + (again if q["repeatable"] else ""), self.items(q["need"])] for q in quests])
+			body += f'<h2>{t("Permintaan", "Requests")}</h2>' + self.table([t("Permintaan", "Request"), t("Yang dibutuhkan", "Needs")], [[esc(q["title"]) + (again if q["repeatable"] else ""), self.items(q["need"]) or t("Dicari, bukan dikumpulkan", "Something to be found")] for q in quests])
 		if id_ in D["Hearts"]["KEEPSAKES"]:
 			body += f'<h2>{t("Hadiah pagi setelah menikah", "In the morning, once married")}</h2><p>{self.items(D["Hearts"]["KEEPSAKES"][id_])}</p>'
 		return body
@@ -609,6 +609,7 @@ class Tongue:
 	def wardrobe(self):
 		t = self.t
 		sold = {w.split(":", 1)[1]: f"{self.shop(s)}, {self.price(s, p)}" for s, v in SHOPS.items() for w, p, _ in v["sells"] if w.startswith(("wear:", "look:"))}
+		sold["hat:pearl"] = t("dibuat Wren dari Moon Pearl", "made by Wren, from Moon Pearls")
 		body = f"""<h1>{t("Busana", "Wardrobe")}</h1><p class="lead">{t("Tekan C kapan saja. Semua potongan bisa dipadukan, dan tiap potong punya dua warna.", "Press C whenever you like. Everything goes with everything, and each garment is dyed in two colours.")}</p>
 <h2>{t("Setelan jadi", "Ready-made looks")}</h2><ul class="tiles">{"".join(self.still(f"look_{i}", l[0], sold.get(str(i), "")) for i, l in enumerate(WEAR["looks"]))}</ul>"""
 		for slot, (name, pieces) in WEAR["slots"].items():

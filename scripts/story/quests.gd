@@ -72,6 +72,28 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "All five. And dry! I was bound for Pearlhaven when the rain came, you know. They had a garden there, under the water. People crossed three seas to look at it. Every colour was poured on by hand. These two were meant for it. I think they still are.",
 	},
+	"wren_pearl_hat": {
+		"type": "side", "giver": "wren", "title": "A Hat for the Tide",
+		"summary": "Wren has dreamt of a hat three nights running, and it's under the sea every time. Three Moon Pearls and a length of Moon Silk would get it out. Pearls lie at the bottom of Starfall Lake and all round the island.",
+		"need": {"moon_pearl": 3, "moon_silk": 1},
+		"prereq": ["reef_found"],
+		"sets": ["pearl_hat"],
+		"wears": ["wear:hat:pearl"],
+		"board": true, "repeatable": false,
+		"thanks": "Don't look yet. Don't look. ...There! It isn't really a hat, is it? It's what the sea wears when it's going out. I kept nothing back, not one pearl. It's yours. It wouldn't look at anybody else.",
+	},
+	"pippa_admiral": {
+		"type": "side", "giver": "pippa", "title": "The Admiral",
+		"summary": "Pippa and Tobin are playing hide-and-seek with a fish in Starfall Lake. He's called the Admiral, he has a hat, and he's been winning for eleven days, because he hides at the bottom.",
+		"need": {}, "after": "admiral_5",
+		"clues": ["Tobin says he'll begin at the old arch on the desert side of the lake. Everybody begins there.", "Bubbles going off toward the keeper's little island. Look underneath, not on top.",
+			"He went north. There's a clam at that end of the lake. Tobin says it can keep a secret.", "Off he goes, toward home. The arch on Moonwell's side, then?", "Where would you go last, if you'd been everywhere? Tobin says: where you began."],
+		"prereq": ["pim_delivery_done"],
+		"sets": ["admiral_done"],
+		"gives": {"star_biscuit": 3, "starshard": 1}, "coins": 60,
+		"board": true, "repeatable": false,
+		"thanks": "You found him FIVE TIMES? Tobin! TOBIN! She found him five times! ...Tobin says that means it's the Admiral's turn to count. He can only count to two. We'll be hiding for AGES. Here, this is our whole treasure. You can have the shiny one.",
+	},
 	"fennick_cable_car": {
 		"type": "side", "giver": "fennick", "title": "The Sunday Cable",
 		"summary": "The cable car up Frostpeak came off its wheel years ago. Fennick is sure it only wants eight planks, something to drink and some encouragement.",
@@ -127,7 +149,13 @@ func is_active(id: String) -> bool:
 
 
 func can_deliver(id: String) -> bool:
-	return is_active(id) and Factory.bag_missing(QUESTS[id].need).is_empty()
+	return is_active(id) and Factory.bag_missing(QUESTS[id].need).is_empty() and (not QUESTS[id].has("after") or StoryState.has_flag(QUESTS[id].after))
+
+
+## What there is to go on so far, for a request that is looked for rather than gathered.
+func clue(id: String) -> String:
+	var clues: Array = QUESTS[id].get("clues", [])
+	return clues[mini(Admiral.found(), clues.size() - 1)] if not clues.is_empty() else ""
 
 
 ## Auto-accept main quests whose prerequisite flags are set.
@@ -158,6 +186,8 @@ func deliver(id: String) -> bool:
 	Factory.spend(q.need)
 	for item: String in q.get("gives", {}):
 		Factory.add_items(item, q.gives[item])
+	for ware: String in q.get("wears", []):
+		Shops.owned[ware] = true
 	if q.has("coins"):
 		Shops.coins += int(q.coins)
 		Shops.changed.emit()
@@ -221,7 +251,7 @@ func progress_text(id: String) -> String:
 	var parts := []
 	for item in QUESTS[id].need:
 		parts.append("%d/%d %s" % [Factory.totals.get(item, 0), QUESTS[id].need[item], Factory.ITEMS[item].name])
-	return ", ".join(parts)
+	return ", ".join(parts) if not parts.is_empty() else clue(id)
 
 
 func npc_name(npc: String) -> String:

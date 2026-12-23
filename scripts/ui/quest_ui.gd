@@ -418,7 +418,7 @@ func _note(id: String, active: bool) -> PanelContainer:
 		var have := int(Factory.totals.get(item, 0))
 		foot.add_child(UiKit.item_tile(item, "%d/%d" % [have, q.need[item]], 48.0, have < int(q.need[item])))
 	if active:
-		var where := _words("Take it to %s, %s" % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else "Still gathering", 14, UiKit.OK if ready else UiKit.INK_SOFT)
+		var where := _words("Take it to %s, %s" % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else (Quests.clue(id) if q.has("clues") else "Still gathering"), 14, UiKit.OK if ready else UiKit.INK_SOFT)
 		where.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		foot.add_child(where)
 	else:

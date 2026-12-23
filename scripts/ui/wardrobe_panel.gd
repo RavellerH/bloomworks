@@ -214,7 +214,7 @@ func _put(look: Dictionary) -> void:
 func _tile(icon: String, text: String, on: bool, press: Callable, ware: String) -> Button:
 	var b := Button.new()
 	if not Shops.has(ware) and not on:
-		text = "Sold at %s" % Shops.LIST[Shops.seller(ware)].name
+		text = Shops.EARNED.get(ware, "") if Shops.EARNED.has(ware) else "Sold at %s" % Shops.LIST[Shops.seller(ware)].name
 		b.disabled = true
 		b.modulate.a = 0.55
 	b.custom_minimum_size = Vector2(148, 158)

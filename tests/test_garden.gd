@@ -158,6 +158,20 @@ func _init() -> void:
 	await create_timer(1.0).timeout
 	_check(pot.done() and shops.coins == had + 300 and f.totals.golden_sprout == 2, "a spark wakes it")
 
+	var shops: Node = root.get_node("Shops")
+	story.set_flag("reef_found")
+	f.totals = {"moon_pearl": 3, "moon_silk": 1}
+	_check(not shops.has("wear:hat:pearl") and quests.accept("wren_pearl_hat") and quests.deliver("wren_pearl_hat"), "Wren takes the pearls")
+	shops.from_save(JSON.parse_string(JSON.stringify(shops.to_save())))
+	_check(shops.has("wear:hat:pearl") and f.totals.get("moon_pearl", 0) == 0, "and the tiara stays the witch's")
+	story.set_flag("pim_delivery_done")
+	_check(quests.accept("pippa_admiral") and not quests.can_deliver("pippa_admiral"), "the Admiral has to be found first")
+	var first: String = quests.clue("pippa_admiral")
+	for i in range(1, 6):
+		story.set_flag("admiral_%d" % i)
+		_check(quests.can_deliver("pippa_admiral") == (i == 5), "five times: %d" % i)
+	_check(quests.clue("pippa_admiral") != first and quests.deliver("pippa_admiral") and story.has_flag("admiral_done"), "then Pippa hears of it")
+
 	if _failures.is_empty():
 		print("PASS: garden")
 	else:

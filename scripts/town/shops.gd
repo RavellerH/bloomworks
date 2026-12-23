@@ -99,6 +99,9 @@ const SERVICES := {
 }
 const DYES := {"sunset": ["Sunset dyes", "Seven warm colours for the wardrobe"], "lagoon": ["Lagoon dyes", "Seven cool colours for the wardrobe"], "aurora": ["Aurora dyes", "Seven colours from the far north sky"]}
 
+## What nobody sells: made for the witch once she has done something -> what the wardrobe says until then.
+const EARNED := {"wear:hat:pearl": "Wren would make it, for Moon Pearls"}
+
 var coins := START_COINS
 var wishes := 0
 var granted := 0                # wishes the well has given, ever
@@ -155,7 +158,7 @@ func seller(ware: String) -> String:
 
 
 func has(ware: String) -> bool:
-	return owned.has(ware) or seller(ware) == ""
+	return owned.has(ware) or (seller(ware) == "" and not EARNED.has(ware))
 
 
 static func once(ware: String) -> bool:
@@ -262,7 +265,7 @@ func from_save(data: Dictionary) -> void:
 	thrown = int(data.get("thrown", 0))
 	owned = {}
 	for ware in data.get("owned", []):
-		if seller(ware) != "":
+		if seller(ware) != "" or EARNED.has(ware):
 			owned[ware] = true
 	maps.clear()
 	for id in data.get("maps", []):

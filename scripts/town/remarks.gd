@@ -53,6 +53,10 @@ const NEWS := {
 		"orin": "I see palm trees through the small telescope, on clear days. I had assumed it was the lens."},
 	"boat_chest": {
 		"marlow": "You've got sea-chest dust on your sleeve. No, no. I know that dust. I packed it. ...What was the weather like?"},
+	"admiral_done": {
+		"tobin": "The Admiral told me that you were very polite about it. He doesn't say that about everybody. He doesn't say anything, mostly.",
+		"nettie": "So THAT'S where the little tricorn went! I had a doll in the window with a cold head. No, no. It's gone to sea. That's a better home than mine.",
+		"marlow": "A fish in a captain's hat outranks me, you know. I've started to salute the lake. It's only sensible."},
 	"arches_lit": {
 		"tobin": "There's three lights at the bottom of the lake now. I counted them from the bank. They're the same three I counted when I was little, only on.",
 		"elowen": "From up here the lake used to be one dark thing. Now it has three small lights in it, like somebody sitting up late."},
@@ -121,6 +125,11 @@ const LOOKS := {
 	"hat:frog": {
 		"wren": "The frog! You're wearing the frog! It suits you! It would suit anyone! It's the smile!",
 		"tobin": "Your hat is looking at me. I don't mind. It's got a kind face."},
+	"hat:pearl": {
+		"wren": "You're WEARING it! Turn round. Slowly. ...No, I'm not crying, there's a draught.",
+		"marlow": "Pearlhaven ladies used to wear those on the first day of the season. I sold a hundred, all glass. That one isn't glass.",
+		"odile": "Pearls. By day. With a broom. ...Yes. I withdraw everything that I was about to say.",
+		"isolde": "Oh, my dear. My grandmother had a drawing of one just like that."},
 	"hat:nightcap": {
 		"barnaby": "Either you're up very late or up very early. Bed's free either way."},
 	"hat:halo": {

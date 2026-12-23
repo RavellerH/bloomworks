@@ -116,6 +116,7 @@ var reef: Reef
 var garden: WhiteGarden
 var tides: TideBells
 var forest: DarkForest
+var admiral: Admiral
 var _gloom := 0.0
 var _timer := 0.0
 var _sorts := {}                 # model name -> [mesh, material]
@@ -149,6 +150,10 @@ func _ready() -> void:
 	forest.said.connect(func(text: String): said.emit(text))
 	forest.bloomed.connect(_colour_runs)
 	reef.add_child(forest)
+	admiral = Admiral.new()
+	admiral.player = player
+	admiral.said.connect(func(text: String): said.emit(text))
+	add_child(admiral)
 	_make_veil()
 	_make_arches()
 	_make_boat()

@@ -794,6 +794,32 @@ def crescent():
 			part("Gem", lathe([(0, 0), (0.016, 0.02), (0.012, 0.05), (0, 0.075 - 0.012 * k)], 6), night, loc=(0.138 * math.cos(a), 0.138 * math.sin(a), 0.008), smooth=False)
 
 
+def pearl():
+	"""A tiara for the Moon Pearls: a scallop at the front, strings of pearls to either side."""
+	silver, shell, inside = material("Trim", "f3e2c4", roughness=0.3), material("Main", "ffd3de", roughness=0.35), material("Shell", "fff3ec", roughness=0.3)
+	pearl_ = material("Pearl", "fdf8ff", roughness=0.12)
+	arc = [-math.pi / 2 + math.radians(-104 + 8 * k) for k in range(27)]   # a half hoop, its ends in her hair
+	curve("Band", [(0.138 * math.cos(a) * (1 - 0.10 * max(abs(k - 13) - 8, 0) / 5), 0.138 * math.sin(a), 0) for k, a in enumerate(arc)], 0.008, silver)
+	for k in range(9):   # the ribs of the scallop
+		a = math.radians(-64 + 16 * k)
+		n = 0.105 - 0.026 * abs(k - 4) / 4
+		tip = (math.sin(a) * n, -0.150 + 0.018 * (1 - math.cos(a)), 0.022 + math.cos(a) * n)
+		rod("Rib", (math.sin(a) * 0.012, -0.143, 0.020), tip, 0.007, shell if k % 2 else inside, 0.0145, seg=8)
+		part("Lip", sphere(0.0147, 10), shell if k % 2 else inside, loc=tip)
+	part("Foot", sphere(0.020, 12), silver, loc=(0, -0.146, 0.016), scale=(1.5, 0.7, 0.7))
+	part("Heart", sphere(0.023, 16), pearl_, loc=(0, -0.164, 0.040))
+	for s in (-1, 1):
+		for k in range(9):
+			a = -math.pi / 2 + s * (0.44 + 0.185 * k)
+			r = 0.0135 - 0.0007 * k
+			part("Bead", sphere(r, 12), pearl_, loc=(0.140 * math.cos(a), 0.140 * math.sin(a), 0.014 + 0.004 * (k % 2)))
+		for k in range(3):   # and points that stand up between them
+			a = -math.pi / 2 + s * (0.60 + 0.36 * k)
+			h = 0.062 - 0.013 * k
+			rod("Point", (0.139 * math.cos(a), 0.139 * math.sin(a), 0.006), (0.146 * math.cos(a), 0.146 * math.sin(a), h), 0.0035, silver, 0.002, seg=6)
+			part("Drop", sphere(0.0095 - 0.001 * k, 12), pearl_, loc=(0.146 * math.cos(a), 0.146 * math.sin(a), h + 0.006))
+
+
 def wand():
 	"""The witch's own: held at the origin, its star 27 cm up."""
 	bark, gold, vine = material("WandWood", "7a4e36"), material("WandGold", "e8bd62", roughness=0.35), material("WandVine", "b8a3e3")
@@ -817,7 +843,7 @@ GOODS = [tea_set, parasol, cake_stand, bread_oven, dress_form, folding_screen, h
 
 if __name__ == "__main__":
 	only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-	for make in GOODS + [tricorn, acorn, nightcap, frog, halo, crescent, wand]:
+	for make in GOODS + [tricorn, acorn, nightcap, frog, halo, crescent, pearl, wand]:
 		if only and make.__name__ not in only:
 			continue
 		reset()
