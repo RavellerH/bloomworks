@@ -104,6 +104,7 @@ func _apply_indoors() -> void:
 
 func _apply_time() -> void:
 	_last_minute = int(Town.minutes)
+	var above := follow != null and Cloudmere.up(follow.global_position)
 	var hour := Town.hour()
 	var phase := (hour - 6.0) / 24.0 * TAU
 	var height := sin(phase)
@@ -112,6 +113,8 @@ func _apply_time() -> void:
 
 	_sun.rotation_degrees = Vector3(-maxf(4.0, height * 58.0), hour / 24.0 * 360.0 - 110.0, 0)
 	_sun.light_energy = lerpf(0.0, 1.25, daylight)
+	if above and RenderingServer.get_current_rendering_method() == "gl_compatibility":   # pale stone burns out there
+		_sun.light_energy *= 0.42
 	_sun.light_color = Color("ffbe88").lerp(Color("ffe2b8"), daylight).lerp(Color("ffae78"), sunset * 0.62)
 	_sun.visible = height > -0.18
 
@@ -129,7 +132,7 @@ func _apply_time() -> void:
 	_sky_material.set_shader_parameter("rainbow", Weather.rainbow())
 	var away := -_sun.basis.z
 	_sky_material.set_shader_parameter("rainbow_centre", Vector3(away.x, 0, away.z).normalized() + Vector3(0, -0.12, 0))
-	_sky_material.set_shader_parameter("zenith", Color("101e43").lerp(Color("368ac8"), daylight).lerp(Color("1b2438").lerp(Color("6c7f97"), daylight), gloom * 0.85))
+	_sky_material.set_shader_parameter("zenith", Color("101e43").lerp(Color("1d62b8") if above else Color("368ac8"), daylight).lerp(Color("1b2438").lerp(Color("6c7f97"), daylight), gloom * 0.85))
 	_sky_material.set_shader_parameter("horizon", horizon)
 	_sky_material.set_shader_parameter("ground", Color("131c30").lerp(Color("788d79"), daylight))
 	_sky_material.set_shader_parameter("daylight", daylight)
@@ -137,7 +140,9 @@ func _apply_time() -> void:
 
 	_ambient = Color("9cb9ff").lerp(Color("c0d5f2"), daylight)
 	_ambient_energy = lerpf(0.20, 0.3, daylight) * (1.0 + gloom * 0.35 * daylight)
-	environment.fog_density = 0.0015 + gloom * 0.0012 + mist * 0.0075
+	if above and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_ambient_energy *= 0.55
+	environment.fog_density = 0.0015 + gloom * 0.0012 + mist * 0.0075 if not above else 0.0005
 	environment.adjustment_saturation = 1.2 - gloom * 0.12
 	_apply_indoors()
 	var cloudy := 1.0 - gloom * 0.24 * daylight

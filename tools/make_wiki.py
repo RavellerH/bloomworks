@@ -621,6 +621,8 @@ class Tongue:
 <h2 id="ways">{t("Dua cara bermain", "Two ways to play")}</h2>
 <ul><li>{t("<b>At my ease:</b> membangun gratis, dan semua mesin terbuka dari awal.", "<b>At my ease:</b> building is free, and every machine is there from the start.")}</li>
 <li>{t("<b>Step by step:</b> membangun memakai bahan dari tas, dan mesin yang lebih bagus terbuka seiring cerita.", "<b>Step by step:</b> building costs what is in your bag, and finer machines open up as the story goes on.")}</li></ul>
+<h2 id="cloudmere">{t("Cloudmere", "Cloudmere")}</h2>
+<p>{t("Permainan baru dimulai di sekolah sihir di atas awan, pada hari kelulusanmu. Temui kepala sekolah, ambil sapumu di teras peluncuran, lalu ikuti lima cincin cahaya ke bawah. Tekan Backspace untuk langsung ke Moonwell. Setelah itu, cincin cahaya di atas lahan rumahmu membawamu kembali ke atas; untuk pulang, terbanglah menembus awan.", "A new game begins at a school of magic above the clouds, on the day you finish. See the headmistress, fetch your broom from the landing terrace, and follow five rings of light down. Backspace goes straight to Moonwell. Afterwards the ring of light over your plot takes you back up; to go home, fly down through the clouds.")}</p>
 <h2 id="home">{t("Lahan rumahmu", "Your own plot")}</h2>
 <p>{t("Di antara padang bengkel dan danau ada lahan berpagar dengan namamu di gerbangnya. Rumah boleh dibangun di mana saja, tapi di sini mesin tidak bisa masuk, kecuali peti.", "Between the workshop meadow and the lake there is a plot with a fence round it and your name by the gate. You can build a house anywhere, but no machine can stand here, except for chests.")}</p>
 <h2 id="cat">{t("Kucing", "The cat")}</h2>

@@ -81,6 +81,7 @@ func _process(delta: float) -> void:
 			_texture.update(_image)
 	if not visible or player == null:
 		return
+	get_child(0).visible = not Cloudmere.up(player.global_position)
 	var here := Vector2(player.global_position.x, player.global_position.z)
 	_crop.set_shader_parameter("centre", here / Island.SIZE + Vector2(0.5, 0.5))
 	_crop.set_shader_parameter("span", _range * 2.0 / Island.SIZE)

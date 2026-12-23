@@ -12,6 +12,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cloud_sites  # noqa: E402
 import make_interiors as mi  # noqa: E402
 from make_interiors import (B, C, CLAY, COPPER, CREAM, FIRE, GOLD, HONEY, IRON, L, LEAF, LEAF2, LILAC, LINEN,  # noqa: E402
 	MOSS, NAVY, OAK, PINE, PINK, R, RED, ROSE, S, STONE, T, TAU, TEAL, WALNUT, WARM, light, prism, put)
@@ -2000,6 +2001,7 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut,
 	flower_lavender, flower_sunflower, flower_rose, flower_snowdrop, flower_sea_thrift, flower_forget_me_not, flower_poppy,
 	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
+SITES.update({f.__name__: f for f in cloud_sites.ALL})
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -2014,7 +2016,7 @@ def build(name):
 	else:
 		put(SITES[name], solid=False)
 	parts = mi.join(8)
-	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_")):
+	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

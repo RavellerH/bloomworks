@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = 0.15
-	if not main.playing or StoryState.has_flag("guide_done"):
+	if not main.playing or Cloudmere.up(player.global_position) or build.cloud.on() or StoryState.has_flag("guide_done"):
 		if on():
 			_show("", [])
 		return

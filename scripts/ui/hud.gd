@@ -440,11 +440,12 @@ func _show_quest() -> void:
 	var step := Chapter.current()
 	var to := Chapter.target()
 	var more := []
+	var guide: Node = build.cloud if build.cloud.on() else self.guide
 	if guide.on():
 		_quest_title.text = guide.title()
 		_quest_text.text = guide.words()
 		to = guide.target()
-		more = guide.keys() + [["Backspace", "Put these tips away"]]
+		more = guide.keys() + [["Backspace", "Put these tips away" if guide == self.guide else "Go straight to Moonwell"]]
 	elif step.is_empty():
 		_quest_title.text = "Today"
 		_quest_text.text = Quests.next_objective().trim_prefix("Objective: ")
@@ -481,7 +482,7 @@ func _show_quest() -> void:
 			to = Town.place(Town.scheduled(id)[0])[0]
 	_find_way(to if to == Vector3.INF else to + Vector3(0, 2.2, 0), who)
 	_pointer.queue_redraw()
-	var has_way := to != Vector3.INF and (guide.on() or not step.is_empty() or _quest_title.text == "Today")
+	var has_way: bool = to != Vector3.INF and (guide.on() or not step.is_empty() or _quest_title.text == "Today")
 	_needle.get_parent().visible = has_way
 	if has_way:
 		var d := to - player.global_position

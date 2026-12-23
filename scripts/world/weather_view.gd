@@ -92,6 +92,9 @@ func _physics_process(delta: float) -> void:
 		_dry_land = smoothstep(0.3, 0.6, land.get("desert", 0.0))
 	var rain := Weather.amount("rain")
 	var wind := Weather.amount("petals")
+	if Cloudmere.up(eye):   # over all of it
+		rain = 0.0
+		_cold = 0.0
 	var warm := (1.0 - _cold) * (1.0 - _dry_land)
 	_show("rain", rain * warm)
 	_show("far_rain", rain * warm)

@@ -46,6 +46,7 @@ var driver: Driver
 var gloomlings: GloomlingView
 var cat: WitchCat
 var deep: Deep
+var cloud: Cloudmere
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -196,6 +197,9 @@ func requires_cost(id: String) -> bool:
 
 
 func set_tool(t: String) -> void:
+	if t != "" and player and Cloudmere.up(player.global_position):
+		say("The school is particular about its lawns. Nobody builds up here")
+		return
 	if Unlocks.waits_for(t) != "":
 		say("%s opens with the end of %s" % [name_of(t), Unlocks.waits_for(t)])
 		t = ""
@@ -773,6 +777,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			gloomlings.use(aimed_object.trim_prefix("gloomling|"))
 		return
+	if aimed_object.begins_with("cloud|"):
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			cloud.use(aimed_object.trim_prefix("cloud|"))
+		return
 	if aimed_object.begins_with("deep|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			deep.use(aimed_object.trim_prefix("deep|"))
@@ -918,6 +926,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "cat|"
 	elif hit.collider.has_meta("gloomling"):
 		aimed_object = "gloomling|" + hit.collider.get_meta("gloomling")
+	elif hit.collider.has_meta("cloud"):
+		aimed_object = "cloud|" + hit.collider.get_meta("cloud")
 	elif hit.collider.has_meta("deep"):
 		aimed_object = "deep|" + hit.collider.get_meta("deep")
 	elif hit.collider.has_meta("find"):
@@ -1117,6 +1127,8 @@ func _aim_hint() -> String:
 		return cat.hint()
 	if aimed_object.begins_with("gloomling|"):
 		return gloomlings.hint(aimed_object.trim_prefix("gloomling|"))
+	if aimed_object.begins_with("cloud|"):
+		return cloud.hint(aimed_object.trim_prefix("cloud|"))
 	if aimed_object.begins_with("deep|"):
 		return deep.hint(aimed_object.trim_prefix("deep|"))
 	if aimed_object.begins_with("bloom|"):

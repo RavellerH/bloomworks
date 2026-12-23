@@ -247,6 +247,18 @@ func _ready() -> void:
 	add_child(FlowersView.new())
 	add_child(Footpaths.new())
 	add_child(HomePlot.new())
+	build.cloud = Cloudmere.new()
+	build.cloud.player = player
+	build.cloud.scene = _scene
+	build.cloud.pages = _page_panel
+	build.cloud.letter = ARRIVAL
+	add_child(build.cloud)
+	build.cloud.said.connect(func(text: String): build.say(text))
+	build.cloud.went_down.connect(func(first: bool):
+		if first:
+			_arrive()
+		else:
+			build.say("Home again. The ring over your plot goes back up"))
 	build.cat = WitchCat.new()
 	build.cat.player = player
 	add_child(build.cat)
@@ -701,32 +713,46 @@ func start_new_game(slot := "") -> void:
 func meet_witch(slot := "") -> void:
 	start_new_game(slot)
 	get_node("WardrobePanel").open(true)
-	get_node("WardrobePanel").begun.connect(_arrive, CONNECT_ONE_SHOT)
+	get_node("WardrobePanel").begun.connect(build.cloud.begin, CONNECT_ONE_SHOT)
 
 
 ## The letter that came with the key in it.
 const ARRIVAL := ["A letter with a key in it", "To our new witch{, name},\n\nCongratulations on your certificate. The School of Practical Magic writes that you passed everything, and set fire to only one of the examiners.\n\nYour grandmother Moira had a workshop here in Moonwell. She went travelling eleven years ago, and she has not come back. The town has been a little dimmer every year since. I have kept a list.\n\nThe council has voted. The workshop is yours, and so is the plot by the lake, with the fence round it. The key is in the envelope. It is warm. We don't know why.\n\nPlease come. We can offer you clean air, a great many moonpetals, and buns.\n\nVesper Vale, Guildmaster\n\nP.S. She always said that somebody would come. I've aired a bed. — Barnaby"]
 
 
-## How she came here: the road, the town, the workshop, and the letter.
+## How she came here: out of the cloud, over the town, to the workshop.
 func _arrive() -> void:
 	var gate := Vector3(0, 0, -68)
 	var plot: Array = Island.PEAK_SITES.home
 	var home := Vector3(plot[0].x, plot[2], plot[0].y)
-	var her := player.global_position
-	var front: Vector3 = -player._model.global_basis.z
+	var her := Vector3(0, Island.height(0, 6) + 0.05, 6)
+	var front := Vector3.FORWARD
+	var sky := Vector3(-150, 96, 150)
+	var ahead := Vector3(0.62, 0, -0.78)
+	var out := ahead.cross(Vector3.UP)
+	player.global_position = sky
+	player.velocity = Vector3.ZERO
+	player.set_flying(true)
+	player._model.rotation.y = atan2(-ahead.x, -ahead.z)
+	Town.minutes = Town.START_HOUR * 60.0
 	_scene.kept = "The day I came to Moonwell"
 	_scene.play([
-		{"from": Vector3(-150, 62, 150), "to": Vector3(-96, 40, 96), "look": Vector3(0, 6, -60), "time": 6.0, "fov": 50.0,
-			"text": StoryState.address("On the day that you finished at the school of magic{, name}, there was a letter waiting.")},
+		{"from": sky - ahead * 5.2 + out * 1.8 + Vector3(0, 2.6, 0), "to": sky - ahead * 4.0 + out * 1.1 + Vector3(0, 2.0, 0), "look": sky + ahead * 30.0 + Vector3(0, -9.0, 0), "time": 6.0, "fov": 58.0,
+			"text": "And then the cloud let go, and there it all was."},
 		{"from": gate + Vector3(10, 4.0, 26), "to": gate + Vector3(4, 5.5, 18), "look": gate + Vector3(0, 6, -30), "time": 5.5, "fov": 46.0,
-			"text": "It came from Moonwell, a town you only knew from your grandmother's stories."},
+			"text": StoryState.address("Moonwell. You had only known it from your grandmother's stories{, name}.")},
 		{"from": home + Vector3(26, 9, -24), "to": home + Vector3(20, 6, -20), "look": home + Vector3(0, 1, 0), "time": 5.0, "fov": 46.0,
-			"text": "There was a key in the envelope, and a bit of ground by a lake."},
+			"text": "There was a bit of ground by a lake, with your name on the gate."},
 		{"from": her + front * 3.4 + Vector3(1.6, 1.3, 0), "to": her + front * 2.6 + Vector3(0.9, 1.5, 0), "look": her + Vector3(0, 1.25, 0), "time": 5.0, "fov": 38.0,
-			"text": "The key was still warm when you got here."},
+			"text": "And a workshop. The key was still warm when you got there.", "at": 0.0, "act": func():
+				player.set_flying(false)
+				player.velocity = Vector3.ZERO
+				player.global_position = her
+				player._model.rotation.y = 0.0
+				player._yaw.rotation.y = 0.0},
 	])
-	_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT)
+	if not StoryState.has_flag("cloud_met"):   # she left without waiting for it
+		_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT)
 
 
 func load_game(slot := "") -> void:
@@ -1191,6 +1217,8 @@ func _notification(what: int) -> void:
 ## The first time she sets foot anywhere, what grows there and nowhere else.
 func _name_the_place() -> void:
 	var p := player.global_position
+	if Cloudmere.up(p):
+		return
 	if HomePlot.has(Vector2(p.x, p.z)) and not StoryState.has_flag("been_home"):
 		StoryState.set_flag("been_home")
 		build.say("This plot is yours. Build a house on it any way you like: Tab, then House and Decor")
