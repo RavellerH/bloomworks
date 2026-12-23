@@ -438,6 +438,15 @@ func _note(id: String, active: bool) -> PanelContainer:
 		var where := _words("Take it to %s, %s" % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else (Quests.clue(id) if q.has("clues") else "Still gathering"), 14, UiKit.OK if ready else UiKit.INK_SOFT)
 		where.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		foot.add_child(where)
+		if ready and Quests.followed != id:
+			var way := Button.new()
+			way.text = "Show me the way"
+			way.add_theme_font_size_override("font_size", 13)
+			way.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			way.pressed.connect(func():
+				Quests.followed = id
+				close())
+			foot.add_child(way)
 	else:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL

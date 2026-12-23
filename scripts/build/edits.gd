@@ -136,6 +136,12 @@ static func put_machine(cell: Vector2i, s: Dictionary) -> bool:
 			Factory.pay(Factory.MACHINES[s.type].cost)
 		elif not Factory.build(s.type, cell, s.dir, s.h, on_ground(cell, s.h)):
 			return false
+	choose(cell, s)
+	return true
+
+
+## Sets what had been chosen on a machine.
+static func choose(cell: Vector2i, s: Dictionary) -> void:
 	if s.get("selected_recipe", "") != "":
 		Factory.select_recipe(cell, s.selected_recipe)
 	for i in s.get("filters", []).size():
@@ -151,7 +157,6 @@ static func put_machine(cell: Vector2i, s: Dictionary) -> bool:
 	if s.has("rails"):
 		Factory.set_rails(cell, s.rails)
 	Factory.paint(cell, s.get("paint", ""))
-	return true
 
 
 static func set_link(cell: Vector2i, s: Dictionary) -> void:

@@ -46,6 +46,9 @@ func _ready() -> void:
 			_slots.fill()
 			_show(_slots)],
 		["Settings", func(): _show(_settings)],
+		["I'm stuck", func():
+			close()
+			player.free_her()],
 		["Save and quit", func():
 			if main.save_game():
 				get_tree().quit()

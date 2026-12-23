@@ -108,6 +108,7 @@ const QUESTS := {
 ## Main quests are auto-accepted once their prerequisite flag is set, so the player never has to
 ## hunt for a board entry to keep the story moving.
 var accepted: Dictionary = {}    # quest id -> true
+var followed := ""               # the request whose giver she is being shown the way to
 var delivered: Dictionary = {}   # quest id -> times handed in
 
 
@@ -174,6 +175,7 @@ func accept(id: String) -> bool:
 	if not QUESTS.has(id) or accepted.has(id) or not prereqs_met(id) or is_completed(id):
 		return false
 	accepted[id] = true
+	followed = id
 	changed.emit()
 	return true
 
@@ -192,6 +194,8 @@ func deliver(id: String) -> bool:
 		Shops.coins += int(q.coins)
 		Shops.changed.emit()
 	delivered[id] = delivered.get(id, 0) + 1
+	if followed == id:
+		followed = ""
 	if not is_repeatable(id):
 		accepted.erase(id)
 	for flag in q.get("sets", []):

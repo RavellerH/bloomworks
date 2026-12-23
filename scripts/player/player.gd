@@ -47,6 +47,7 @@ var performing := &""
 var first_person := false
 var flying := false
 var swimming := false
+var _down_for := 0.0        # how long she has flown downward, till she has the way of it
 var soaked := 0.0           # how wet her clothes are, 0..1 (Traces)
 var diving := false          # swimming with her head under, any way she looks
 var wardrobe: Wardrobe
@@ -408,6 +409,44 @@ func leave(to: Vector3) -> void:
 	stand_up()
 
 
+## For when she has got herself wedged: the nearest place with room to stand and somewhere to go from it.
+## Never far, so it is no way to travel.
+func free_her() -> void:
+	set_flying(false)
+	resting = ""
+	_rider_pose.mounted = false
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.38
+	cap.height = 1.4
+	q.shape = cap
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	var here := global_position
+	for ring in range(1, 40):
+		for k in 16:
+			var at := here + Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * ring * 0.4
+			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.2, 0), at - Vector3(0, 6, 0), collision_mask, [get_rid()]))
+			at.y = down.position.y if not down.is_empty() else Island.height(at.x, at.z)
+			if at.y < Island.SEA_LEVEL - 0.3 or at.y > here.y + 1.3:
+				continue
+			q.transform = Transform3D(Basis(), at + Vector3(0, 0.95, 0))
+			q.motion = Vector3.ZERO
+			if not space.intersect_shape(q, 1).is_empty():
+				continue
+			var ways := 0
+			for d in 8:
+				q.motion = Vector3(cos(d * TAU / 8.0), 0, sin(d * TAU / 8.0)) * 2.2
+				ways += int(space.cast_motion(q)[0] >= 1.0)
+			if ways >= 4:
+				global_position = at + Vector3(0, 0.1, 0)
+				velocity = Vector3.ZERO
+				return
+	global_position = here + Vector3(0, 3.0, 0)
+	set_flying(true)
+
+
 func map_forward() -> Vector3:
 	return -(_yaw.global_basis.z if first_person else _model.global_basis.z)
 
@@ -510,6 +549,9 @@ func _physics_process(delta: float) -> void:
 			vy = BROOM_LIFT
 		elif not controls_locked and Input.is_action_pressed("fly_down"):
 			vy = -BROOM_LIFT
+			_down_for += delta
+			if _down_for > 1.2:
+				StoryState.set_flag("knows_down")
 		velocity = velocity.lerp(Vector3(dir.x * speed, vy, dir.z * speed), 1.0 - exp(-4.0 * delta))
 		move_and_slide()
 		var skim := Island.SEA_LEVEL + 0.25

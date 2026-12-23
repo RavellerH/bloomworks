@@ -35,6 +35,8 @@ static var _badge_mesh: QuadMesh
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _labels: Dictionary = {}         # Vector2i -> its status badge
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
+var _bends: Dictionary = {}          # ribbon -> the side it is fed from, +1 right or -1 left, where it turns a corner
+static var _bent: Dictionary = {}    # [mesh, where it sat, side] -> the mesh taken round the corner
 var _arcs: Dictionary = {}           # Soaring Ribbon cell -> its Curve3D
 var _charms: Dictionary = {}         # machine -> the shards going round it and the sprout on top
 var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
@@ -574,6 +576,7 @@ func _on_added(cell: Vector2i) -> void:
 		_arcs[cell] = _hang_arc(node, cell, m)
 	add_child(node)
 	_machine_nodes[cell] = node
+	_mind_corners(cell)
 	if m.has("rails"):
 		_face_rails.call_deferred()
 	if m.has("shards") or m.has("sprout"):
@@ -800,7 +803,72 @@ func _show_charms(cell: Vector2i) -> void:
 	_charms[cell] = ring
 
 
+## Ribbons beside a change may now turn a corner, or go straight on again.
+func _mind_corners(cell: Vector2i) -> void:
+	for c: Vector2i in [cell, cell + Vector2i.UP, cell + Vector2i.DOWN, cell + Vector2i.LEFT, cell + Vector2i.RIGHT]:
+		if Factory.machines.has(c) and Factory.machines[c].type in RibbonPath.BANDS and _machine_nodes.has(c):
+			var side := corner_of(c)
+			if side != int(_bends.get(c, 0)):
+				_bends[c] = side
+				bend(_machine_nodes[c], side)
+
+
+## Which side a ribbon is fed from when that is the only thing feeding it: +1 right, -1 left, 0 for none.
+static func corner_of(cell: Vector2i) -> int:
+	var d := int(Factory.machines[cell].dir)
+	var fed := []
+	for k: int in [1, 2, 3]:
+		var from: Vector2i = cell + Factory.DIRS[(d + k) % 4]
+		if Factory.machines.has(from) and cell == from + Factory.DIRS[Factory.machines[from].dir]:
+			fed.append(k)
+	return {1: 1, 3: -1}.get(fed[0], 0) if fed.size() == 1 else 0
+
+
+## Where something `along` the way (0 to 1) and `across` it is, on a corner.
+static func round_corner(along: float, across: float, side: int) -> Vector3:
+	var a := clampf(along, -0.02, 1.02) * PI / 2.0
+	var r := 1.0 - across * side
+	return Vector3((1.0 - r * sin(a)) * side, 0, -1.0 + r * cos(a))
+
+
+static func bend(node: Node3D, side: int) -> void:
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		if not mi.has_meta("straight"):
+			mi.set_meta("straight", [mi.mesh, mi.transform])
+		var was: Array = mi.get_meta("straight")
+		if side == 0:
+			mi.mesh = was[0]
+			mi.transform = was[1]
+			continue
+		var key := [was[0], was[1], side]
+		if not _bent.has(key):
+			_bent[key] = _take_round(was[0], was[1], side)
+		mi.mesh = _bent[key]
+		mi.transform = Transform3D()
+
+
+static func _take_round(mesh: Mesh, at: Transform3D, side: int) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i in points.size():
+			var p := at * points[i]
+			var along := (1.0 - p.z) / 2.0
+			points[i] = round_corner(along, p.x, side) + Vector3(0, p.y, 0)
+			normals[i] = (at.basis * normals[i]).rotated(Vector3.UP, (1.0 - along) * PI / 2.0 * side).normalized()
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TANGENT] = null
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(s, mesh.surface_get_material(s))
+	return out
+
+
 func _on_removed(cell: Vector2i) -> void:
+	_bends.erase(cell)
+	_mind_corners.call_deferred(cell)
 	_charms.erase(cell)
 	_arcs.erase(cell)
 	_labels.erase(cell)
@@ -875,9 +943,14 @@ func _process(delta: float) -> void:
 			var hf: float = Factory.height_of(cell + d) if Factory.machines.has(cell + d) else h
 			h = lerpf(hb, hf, float(m.progress))
 		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3.UP * (lift + h)
+		var yaw := dir_to_yaw(m.dir)
+		if int(_bends.get(cell, 0)) != 0:
+			var on_bend := round_corner(float(m.progress), 0.0, _bends[cell]).rotated(Vector3.UP, yaw)
+			p = Factory.cell_to_world(cell) + on_bend + Vector3.UP * (lift + h)
+			yaw += (1.0 - float(m.progress)) * PI / 2.0 * _bends[cell]
 		if not per_type.has(m.item):
 			per_type[m.item] = []
-		per_type[m.item].append(Transform3D(Basis(Vector3.UP, dir_to_yaw(m.dir)), p))
+		per_type[m.item].append(Transform3D(Basis(Vector3.UP, yaw), p))
 	for cell in _arcs:
 		var curve: Curve3D = _arcs[cell]
 		for load: Array in Factory.machines.get(cell, {}).get("load", []):

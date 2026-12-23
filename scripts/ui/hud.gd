@@ -29,6 +29,10 @@ var _quest_way: Label
 var _quest_words := ""
 var _quest_more: VBoxContainer   # keys for a first step, or how to make what is missing
 var _needle: Control
+var _pointer: Control            # shows the way on the screen itself
+var _way := Vector3.INF          # where to
+var _way_name := ""
+var _bag_mouse := false          # the mouse was let go for the bag
 var _prompt: PanelContainer
 var _prompt_text := ""
 var _card: PanelContainer
@@ -66,6 +70,11 @@ func _ready() -> void:
 	_toasts.offset_right = -18
 	_toasts.add_theme_constant_override("separation", 6)
 	add_child(_toasts)
+	_pointer = Control.new()
+	_pointer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pointer.draw.connect(_draw_pointer)
+	add_child(_pointer)
 	_make_bag()
 	_make_help()
 	var corner := UiKit.key_row([["H", "Keys"], ["I", "Bag"], ["Tab", "Build"]], 13)
@@ -284,16 +293,75 @@ func _make_help() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_bag"):
-		_bag.visible = not _bag.visible
-		_fill_bag()
+		_show_bag(not _bag.visible)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_help"):
 		_help.visible = not _help.visible
 	elif event.is_action_pressed("debug_readout"):
 		_debug.visible = not _debug.visible
 	elif event.is_action_pressed("release_mouse") and (_bag.visible or _help.visible):
-		_bag.visible = false
+		_show_bag(false)
 		_help.visible = false
 		get_viewport().set_input_as_handled()
+
+
+## The bag, with the mouse free to point at what is in it.
+func _show_bag(on: bool) -> void:
+	_bag.visible = on
+	if on and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_bag_mouse = true
+	elif not on and _bag_mouse:
+		_bag_mouse = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_fill_bag()
+
+
+## An arrow over the one she is to go to, or at the edge of the screen on the side they are.
+func _draw_pointer() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if _way == Vector3.INF or cam == null or player.controls_locked or _way.distance_to(player.global_position) < 4.0:
+		return
+	var room := _pointer.size
+	var at := cam.unproject_position(_way)
+	var behind := cam.is_position_behind(_way)
+	var middle := room / 2.0
+	var inside := Rect2(Vector2(80, 130), room - Vector2(160, 290))
+	var turn := PI / 2.0
+	if behind or not inside.has_point(at):
+		var d := (at - middle) * (-1.0 if behind else 1.0)
+		if d.length() < 1.0:
+			d = Vector2.DOWN
+		var k := minf((inside.size.x / 2.0) / maxf(absf(d.x), 0.01), (inside.size.y / 2.0) / maxf(absf(d.y), 0.01))
+		at = inside.get_center() + d * k
+		at = at.clamp(inside.position, inside.end)
+		turn = d.angle()
+	else:
+		at.y += sin(Time.get_ticks_msec() * 0.004) * 4.0
+	var f := Vector2.from_angle(turn)
+	var r := Vector2(-f.y, f.x)
+	var shape := PackedVector2Array([at + f * 20.0, at - f * 12.0 + r * 17.0, at - f * 4.0, at - f * 12.0 - r * 17.0])
+	_pointer.draw_colored_polygon(shape, Color("ff8fb3"))
+	shape.append(shape[0])
+	_pointer.draw_polyline(shape, Color("fff6e8"), 2.5, true)
+	var words := "%s%d m" % [_way_name + "  ·  " if _way_name != "" else "", int(_way.distance_to(player.global_position))]
+	var font := UiKit.heading_font()
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var spot := Vector2(clampf(at.x - wide / 2.0, 8.0, room.x - wide - 8.0), at.y - 26.0)
+	_pointer.draw_string_outline(font, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 7, Color("fff6e8"))
+	_pointer.draw_string(font, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("6b4a3e"))
+
+
+## Where the pointer goes: to the person themselves, if it is somebody.
+func _find_way(to: Vector3, who: String) -> void:
+	_way = to
+	_way_name = ""
+	if who == "":
+		return
+	_way_name = Town.NPCS[who].name.get_slice(" ", 0)
+	for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+		if npc.id == who:
+			_way = npc.global_position + Vector3(0, 2.6, 0)
 
 
 func _fill_bag() -> void:
@@ -394,6 +462,25 @@ func _show_quest() -> void:
 		for item: String in Factory.bag_missing(need):
 			more = [["", UiKit.how_to_get(item)]]
 			break
+	var who: String = step.get("npc", "") if not step.has("festival") else ""
+	for id in Quests.QUESTS:
+		if step.is_empty() and Quests.QUESTS[id].type == "main" and Quests.is_active(id):
+			who = Quests.QUESTS[id].giver
+	var asked: String = Quests.followed
+	if guide.on():
+		who = ""
+	elif asked != "" and Quests.is_active(asked) and Quests.can_deliver(asked):
+		who = Quests.QUESTS[asked].giver
+		to = Town.place(Town.scheduled(who)[0])[0]
+		_quest_title.text = Quests.QUESTS[asked].title
+		_quest_text.text = "Take it to %s, %s" % [Town.NPCS[who].name.get_slice(" ", 0), Town.whereabouts(who)]
+		more = []
+	for id: String in StoryLines.MEETINGS:
+		if who == "" and to == Vector3.INF and Stories.due(id):
+			who = id
+			to = Town.place(Town.scheduled(id)[0])[0]
+	_find_way(to if to == Vector3.INF else to + Vector3(0, 2.2, 0), who)
+	_pointer.queue_redraw()
 	var has_way := to != Vector3.INF and (guide.on() or not step.is_empty() or _quest_title.text == "Today")
 	_needle.get_parent().visible = has_way
 	if has_way:
@@ -429,6 +516,8 @@ func _show_quest() -> void:
 
 func _show_prompt() -> void:
 	var text: String = build.hint
+	if player.flying and not player.controls_locked and not StoryState.has_flag("knows_down"):
+		text = "Space  Up   ·   Ctrl  Down, and touch the ground to land   ·   F  Hop off"
 	if text.begins_with("LMB  Cast") or build.menu_open:
 		text = ""
 	if text == _prompt_text:

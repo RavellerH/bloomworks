@@ -68,6 +68,12 @@ var blueprint: Blueprint
 var _turn := 0                   # quarter turns of the copy
 var _copy_from := Vector2i.MAX   # the tile a copy was begun on
 var _frame: MeshInstance3D       # what the copy will take in
+var _lay_from := Vector2i.MAX    # where a row of ribbons being drawn out begins
+var _lay_height := 0.0
+var _lay: Array = []             # the ribbons it would be (see RibbonPath)
+var _lay_of: Array = []          # what that was worked out for
+var _lay_ghosts: Array[Node3D] = []
+var _moving := {}                # what was chosen on a machine that is being moved
 var _arc_from := {}              # the first end of the Soaring Ribbon being placed
 var _arch := 1
 var _band: Node3D
@@ -196,7 +202,9 @@ func set_tool(t: String) -> void:
 	_drag_from = ""
 	_copy_from = Vector2i.MAX
 	_arc_from = {}
+	_moving = {}
 	_drop_band()
+	_drop_lay()
 	if _frame:
 		_frame.visible = false
 	_remake_ghost()
@@ -271,6 +279,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		tool_changed.emit(tool)
 	elif event.is_action_pressed("place") and tool == "" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_cast("attack")
+	elif event.is_action_released("place") and _lay_from != Vector2i.MAX:
+		_lay_ribbons()
 	elif event.is_action_released("place") and _drag_from != "":
 		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim else _drag_from))
 		_drag_from = ""
@@ -288,6 +298,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_drag_from = aimed_slot
 			elif tool == "ribbon_arc":
 				_place_arc_end()
+			elif tool in RibbonPath.BANDS:
+				_lay_from = aimed_cell
+				_lay_height = aim_point.y
 			else:
 				_try_build_machine()
 		elif event.is_action_pressed("remove"):
@@ -345,8 +358,84 @@ func _try_build_machine() -> void:
 		return
 	if _say_missing(cost_of(tool)):
 		return
-	if edits.change([["machine", aimed_cell]], func(): Factory.build(tool, aimed_cell, dir, support.h, support.ground)):
+	if edits.change([["machine", aimed_cell]], func():
+			if Factory.build(tool, aimed_cell, dir, support.h, support.ground) and not _moving.is_empty():
+				Edits.choose(aimed_cell, _moving)):
 		_cast("place")
+		if not _moving.is_empty():
+			set_tool("")
+
+
+# ---- Rows of ribbons: hold, draw, let go ----
+
+## Lays the row that has been drawn out. One cell is one ribbon, facing the way it was turned.
+func _lay_ribbons() -> void:
+	var from := _lay_from
+	_plan_lay()
+	var row := _lay.duplicate()
+	_drop_lay()
+	if row.size() <= 1 and from == aimed_cell:
+		_try_build_machine()
+		return
+	if row.is_empty():
+		say("There's no way through for a ribbon")
+		return
+	var cost := {}
+	for id: String in cost_of(tool):
+		cost[id] = int(cost_of(tool)[id]) * row.size()
+	if _say_missing(cost):
+		return
+	if edits.change(row.map(func(r: Array): return ["machine", r[0]]), func():
+			for r: Array in row:
+				Factory.build(tool, r[0], r[1], r[2], r[3])):
+		_cast("place")
+		say("%d ribbons" % row.size())
+
+
+func _plan_lay() -> void:
+	var now := [_lay_from, aimed_cell, dir, Factory.machines.size()]
+	if now == _lay_of:
+		return
+	_lay_of = now
+	_lay = RibbonPath.between(_lay_from, aimed_cell, _lay_height, dir, func(cell: Vector2i, near: float) -> Dictionary: return _support(cell, near))
+	while _lay_ghosts.size() < _lay.size():
+		var ghost := FactoryView.build_machine_mesh(tool)
+		add_child(ghost)
+		_lay_ghosts.append(ghost)
+	for i in _lay_ghosts.size():
+		_lay_ghosts[i].visible = i < _lay.size()
+		if i < _lay.size():
+			_lay_ghosts[i].position = Factory.cell_to_world(_lay[i][0]) + Vector3(0, _lay[i][2] + 0.02, 0)
+			_lay_ghosts[i].rotation.y = FactoryView.dir_to_yaw(_lay[i][1])
+			var before: int = _lay[i - 1][1] if i > 0 else int(_lay[i][1])
+			FactoryView.bend(_lay_ghosts[i], {1: 1, 3: -1}.get(posmod(int(_lay[i][1]) - before, 4), 0))
+
+
+func _drop_lay() -> void:
+	_lay_from = Vector2i.MAX
+	_lay = []
+	_lay_of = []
+	for ghost in _lay_ghosts:
+		ghost.queue_free()
+	_lay_ghosts = []
+
+
+## Shows the row as it is being drawn; returns what to say about it.
+func _show_lay() -> String:
+	if has_aim:
+		_plan_lay()
+	_ghost.visible = _lay.size() <= 1
+	var per: Dictionary = cost_of(tool)
+	var short := _lay.is_empty() and _lay_from != aimed_cell
+	for id: String in per:
+		if not Factory.creative and int(per[id]) * _lay.size() > int(Factory.totals.get(id, 0)):
+			short = true
+	for i in mini(_lay.size(), _lay_ghosts.size()):
+		for mi: MeshInstance3D in _lay_ghosts[i].find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = _ghost_bad if short else _ghost_ok
+	if _lay.is_empty():
+		return "There's no way through for a ribbon" if _lay_from != aimed_cell else "Draw it to where it should go"
+	return "Let go to lay %d ribbons   ·   Q  Never mind" % _lay.size() if _lay.size() > 1 else "Draw it to where it should go, or let go for one   ·   R  Turn it"
 
 
 # ---- Soaring Ribbons: one end, then the other ----
@@ -738,6 +827,9 @@ func _interact() -> void:
 		var type: String = Factory.machines[aimed_cell].type
 		if player != null and aim_point.distance_to(player.global_position) > GATHER_REACH:
 			return
+		if Input.is_key_pressed(KEY_SHIFT) and _movable(aimed_cell):
+			_pick_up(aimed_cell)
+			return
 		if Factory.MACHINES[type].has("well"):
 			shop_requested.emit(Shops.WELL)
 		elif Factory.MACHINES[type].has("gate"):
@@ -769,6 +861,23 @@ func _interact() -> void:
 		say("+1 %s" % Factory.ITEMS[id].name)
 		gathered.emit(id)
 		_cast("gather")
+
+
+## Whether a machine can be picked up and put down elsewhere: not one with things in it, or tied to another.
+func _movable(cell: Vector2i) -> bool:
+	var m: Dictionary = Factory.machines[cell]
+	return not m.has("to") and not m.has("from") and (not Factory.MACHINES[m.type].has("capacity") or m.get("contents", {}).values().all(func(n) -> bool: return int(n) <= 0))
+
+
+func _pick_up(cell: Vector2i) -> void:
+	var state := Edits.state_of("machine", cell)
+	if not edits.change([["machine", cell]], func(): Factory.dismantle(cell)):
+		return
+	set_tool(state.type)
+	dir = state.dir
+	_moving = state
+	say("Moving the %s: put it down anywhere" % name_of(state.type))
+	_cast("gather")
 
 
 func _physics_process(_delta: float) -> void:
@@ -873,6 +982,9 @@ func _process(delta: float) -> void:
 			mi.material_override = _ghost_bad if short else _ghost_ok
 		hint = "LMB  Put the copy down   ·   R  Turn it   ·   X  Copy something else   ·   Q  Put it away"
 		return
+	if _lay_from != Vector2i.MAX:
+		hint = _show_lay()
+		return
 	if not has_aim:
 		hint = ""
 		return
@@ -888,6 +1000,12 @@ func _process(delta: float) -> void:
 		if problem == "":
 			hint = "LMB  Choose where it %s   ·   R  Turn   ·   T  Height" % ("starts" if _arc_from.is_empty() else "ends")
 			problem = " "
+	if problem == "" and tool in RibbonPath.BANDS:
+		hint = "LMB  Hold and draw a row, corners and all   ·   R  Turn"
+		problem = " "
+	elif tool in RibbonPath.BANDS and Factory.machines.has(aimed_cell) and not Factory.machines[aimed_cell].type in RibbonPath.BANDS:
+		hint = "LMB  Hold, and draw a ribbon out of the %s" % name_of(Factory.machines[aimed_cell].type)
+		problem = " "
 	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else ""] if problem == "" else problem
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = _ghost_ok if problem in ["", " "] else _ghost_bad
@@ -928,7 +1046,8 @@ func _placement_problem() -> String:
 		if is_piece(tool) or Factory.machines.has(aimed_cell):
 			return "Something is already here"
 		if Factory.MACHINES[tool].has("gathers"):
-			return "Place on a resource patch it can gather"
+			var wants: Array = Factory.MACHINES[tool].gathers
+			return "Put it on a patch of %s" % " or ".join(wants.map(func(i: String) -> String: return Factory.ITEMS[i].name)) if not wants.is_empty() else "Put it on a resource patch"
 		return "Resource patches are for gatherers"
 	if not flat:
 		return "Needs flat ground or a foundation"
@@ -959,6 +1078,14 @@ func _placement_problem() -> String:
 func _charms_about(cell: Vector2i) -> bool:
 	var m: Dictionary = Factory.machines[cell]
 	return Factory.takes_charms(cell) and (int(m.get("shards", 0)) > 0 or m.get("sprout", false) or int(Factory.totals.get("starshard", 0)) > 0 or int(Factory.totals.get("golden_sprout", 0)) > 0 or not Gloomlings.small_friends().is_empty())
+
+
+## The machine that gathers something by itself.
+static func _gatherer_for(item: String) -> String:
+	for id: String in Factory.MACHINES:
+		if item in Factory.MACHINES[id].get("gathers", []):
+			return "a " + Factory.MACHINES[id].name
+	return "a " + Factory.MACHINES.gatherer.name
 
 
 ## What the keys do on whatever the crosshair is on, with no tool out.
@@ -1025,16 +1152,17 @@ func _aim_hint() -> String:
 			var potion := _most_potions(aimed_cell)
 			use = "E  Pour in %d %s   ·   " % [mini(10, Factory.totals[potion]), Factory.ITEMS[potion].name] if potion != "" else "Lead a ribbon of potions here   ·   "
 		elif def.has("capacity"):
-			use = "E  Open   ·   Shift+E  Take all   ·   "
+			use = "E  Open   ·   " + ("Shift+E  Take all   ·   " if not _movable(aimed_cell) else "")
 		elif def.has("sorts"):
 			use = "E  Set filters   ·   "
 		elif not Factory.recipes_for(type).is_empty():
 			use = "E  Choose recipe   ·   "
 		elif _charms_about(aimed_cell):
 			use = "E  Shards and helpers   ·   "
-		return use + "RMB  Dismantle"
+		return use + ("Shift+E  Move   ·   " if _movable(aimed_cell) else "") + "RMB  Dismantle"
 	if Factory.source_nodes.has(aimed_cell):
 		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH
 		var item: String = Factory.ITEMS[Factory.source_nodes[aimed_cell]].name
-		return ("E  Gather %s" % item) if near else ("%s (move closer to gather)" % item)
+		var by := _gatherer_for(Factory.source_nodes[aimed_cell])
+		return ("E  Gather %s   ·   %s gathers it for you" % [item, by]) if near else ("%s (move closer to gather)" % item)
 	return "LMB  Cast spell"

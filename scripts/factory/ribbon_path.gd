@@ -1,0 +1,84 @@
+class_name RibbonPath
+extends RefCounted
+## The way a row of ribbons goes from one cell to another: round whatever is standing there, with as few
+## turns as it can. Between two machines it leaves by the front of the first and runs into the second.
+
+const BANDS := ["ribbon", "ribbon_mk2", "ribbon_mk3", "ribbon_mk4"]
+const LONGEST := 60
+const LOOKED_AT := 3000
+const TURN := 0.6            # how much a turn counts for, in cells
+const STEP := 0.3            # how much higher or lower the next may stand
+
+
+## [[cell, dir, height, on the ground], ...] or [] when there is no way. `support` says what is under a
+## cell near a height, as BuildSystem._support does. `dir` is for a ribbon by itself.
+static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: Callable) -> Array:
+	var starts: Array = [[from, -1]]
+	if Factory.machines.has(from):
+		var m: Dictionary = Factory.machines[from]
+		starts = [[from + Factory.DIRS[m.dir], int(m.dir)]]
+		h = m.h
+		if from == to:
+			return []
+	if absi(to.x - from.x) + absi(to.y - from.y) > LONGEST:
+		return []
+	var into := Factory.machines.has(to)
+	var open := {}               # [cell, dir] -> [cost so far, the one before]
+	var queue: Array = []        # [cost and distance, cell, dir, height, ground]
+	var first := {}
+	for start: Array in starts:
+		var under: Dictionary = support.call(start[0], h)
+		if under.is_empty() or not Factory.can_place(BANDS[0], start[0], under.ground):
+			return []
+		var key := [start[0], start[1]]
+		open[key] = [0.0, []]
+		first[key] = [under.h, under.ground]
+		queue.append([0.0, start[0], start[1], under.h, under.ground])
+	var place := first.duplicate()
+	var looked := 0
+	while not queue.is_empty() and looked < LOOKED_AT:
+		looked += 1
+		var now: Array = queue.pop_back()   # the nearest is kept last
+		var cell: Vector2i = now[1]
+		var key := [cell, now[2]]
+		if cell == to or (into and _next_to(cell, to) and Factory.machines[to].dir != Factory.DIRS.find(cell - to)):
+			return _told(key, open, place, to if into else Vector2i.MAX, dir)
+		for d in 4:
+			if now[2] >= 0 and d == (int(now[2]) + 2) % 4:
+				continue
+			var next: Vector2i = cell + Factory.DIRS[d]
+			if absi(next.x - from.x) + absi(next.y - from.y) > LONGEST:
+				continue
+			var cost: float = open[key][0] + 1.0 + (TURN if now[2] >= 0 and d != now[2] else 0.0)
+			var there := [next, d]
+			if open.has(there) and open[there][0] <= cost:
+				continue
+			var under: Dictionary = support.call(next, now[3])
+			if under.is_empty() or absf(under.h - now[3]) > STEP or not Factory.can_place(BANDS[0], next, under.ground):
+				continue
+			open[there] = [cost, key]
+			place[there] = [under.h, under.ground]
+			var entry := [cost + (absi(next.x - to.x) + absi(next.y - to.y)) * 1.001, next, d, under.h, under.ground]
+			queue.insert(queue.bsearch_custom(entry, func(one: Array, other: Array) -> bool: return one[0] > other[0]), entry)
+	return []
+
+
+static func _next_to(a: Vector2i, b: Vector2i) -> bool:
+	return absi(a.x - b.x) + absi(a.y - b.y) == 1
+
+
+static func _told(last: Array, open: Dictionary, place: Dictionary, into: Vector2i, dir: int) -> Array:
+	var keys: Array = [last]
+	while not open[keys[0]][1].is_empty():
+		keys.push_front(open[keys[0]][1])
+	var out := []
+	for i in keys.size():
+		var way: int = dir
+		if i + 1 < keys.size():
+			way = keys[i + 1][1]
+		elif into != Vector2i.MAX:
+			way = Factory.DIRS.find(into - keys[i][0])
+		elif keys[i][1] >= 0:
+			way = keys[i][1]
+		out.append([keys[i][0], way, place[keys[i]][0], place[keys[i]][1]])
+	return out
