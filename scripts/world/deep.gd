@@ -62,6 +62,7 @@ uniform sampler2D depths : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float level = -1.0;
 uniform float light = 1.0;
 uniform vec3 sun = vec3(0.3, 0.8, 0.2);
+uniform float dark = 0.0;     // under the kelp, where the day doesn't reach
 varying flat vec3 eye;
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); eye = INV_VIEW_MATRIX[3].xyz; }
 float bands(vec2 p) { return sin(p.x * 1.7 + TIME * 0.35) * sin(p.x * 0.9 - p.y * 0.7 - TIME * 0.22) * sin(p.y * 1.3 + TIME * 0.28); }
@@ -76,14 +77,16 @@ void fragment() {
 	if (way.y > 0.0) far = min(far, under / max(way.y, 0.0001));
 	float down = under - way.y * min(far, 14.0) * 0.5;
 	vec3 water = mix(vec3(0.012, 0.085, 0.16), vec3(0.075, 0.36, 0.43), exp(-max(down, 0.0) * 0.14)) * light;
-	vec3 left = exp(-far * vec3(0.068, 0.040, 0.034));
+	water *= mix(1.0, 0.10, dark);
+	vec3 left = exp(-far * vec3(0.068, 0.040, 0.034) * mix(1.0, 3.2, dark));
 	float shaft = smoothstep(0.12, 0.75, bands((eye.xz + way.xz * 6.0 - sun.xz * (way.y * 6.0)) * 0.55)) * smoothstep(-0.5, 0.7, way.y) * light;
-	ALBEDO = texture(seen, uv).rgb * left + water * (1.0 - left) + vec3(0.10, 0.17, 0.16) * shaft * (1.0 - left.r);
+	ALBEDO = texture(seen, uv).rgb * mix(1.0, 0.20, dark) * left + water * (1.0 - left) + vec3(0.10, 0.17, 0.16) * shaft * (1.0 - left.r) * (1.0 - dark);
 }"""
 ## The top of the water, from below: a bright round window overhead, and a dark mirror beyond it.
 const CEILING := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform float light = 1.0;
+uniform float dark = 0.0;
 varying vec3 at;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float wave(vec2 p) { return sin(p.x * 1.1 + TIME * 0.8) + sin(p.y * 1.4 - TIME * 0.7) + sin((p.x + p.y) * 0.8 + TIME * 1.1) + sin((p.x - p.y) * 2.1 - TIME * 1.4) * 0.5; }
@@ -95,8 +98,8 @@ void fragment() {
 	float open = smoothstep(0.50, 0.80, way.y + dot(slope, way.xz) * 0.55 + (slope.x + slope.y) * 0.10);
 	float glint = smoothstep(0.16, 0.30, abs(slope.x) + abs(slope.y) * 0.8);
 	vec3 col = mix(vec3(0.05, 0.27, 0.36), vec3(0.62, 0.92, 0.96), open) + glint * vec3(0.10, 0.16, 0.16);
-	ALBEDO = mix(vec3(0.05, 0.28, 0.36), col, exp(-far * 0.045)) * light;
-	ALPHA = mix(0.92, 0.45, open) * exp(-max(far - 30.0, 0.0) * 0.06);
+	ALBEDO = mix(vec3(0.05, 0.28, 0.36), col, exp(-far * 0.045)) * light * mix(1.0, 0.10, dark);
+	ALPHA = mix(mix(0.92, 0.45, open) * exp(-max(far - 30.0, 0.0) * 0.06), 1.0, dark);
 }"""
 
 static var under := false       # whether the eye is below the water
@@ -112,6 +115,8 @@ var _rings: Array[Node3D] = []
 var reef: Reef
 var garden: WhiteGarden
 var tides: TideBells
+var forest: DarkForest
+var _gloom := 0.0
 var _timer := 0.0
 var _sorts := {}                 # model name -> [mesh, material]
 
@@ -137,6 +142,11 @@ func _ready() -> void:
 	tides.said.connect(func(text: String): said.emit(text))
 	tides.bloomed.connect(_colour_runs)
 	reef.add_child(tides)
+	forest = DarkForest.new()
+	forest.player = player
+	forest.said.connect(func(text: String): said.emit(text))
+	forest.bloomed.connect(_colour_runs)
+	reef.add_child(forest)
 	_make_veil()
 	_make_arches()
 	_make_boat()
@@ -235,6 +245,9 @@ func _process(delta: float) -> void:
 		_ceiling.global_position = Vector3(eye.x, SEA - 0.02, eye.z)
 		_ceiling.material_override.set_shader_parameter("light", light)
 		_motes.global_position = eye
+		_gloom = move_toward(_gloom, DarkForest.dark(eye), delta * 0.7)
+		_veil.material_override.set_shader_parameter("dark", _gloom)
+		_ceiling.material_override.set_shader_parameter("dark", _gloom)
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = 0.4
@@ -325,7 +338,7 @@ func _settle(k: int) -> void:
 				for a in 8:
 					var q := p + Vector2.from_angle(a * TAU / 8.0) * (wide + 1.2)
 					bed = maxf(bed, Island.height(q.x, q.y))
-				if SEA - bed > 3.4:
+				if SEA - bed > 3.4 and p.distance_to(DarkForest.PLACE) > DarkForest.REACH + 6.0:
 					middle = Vector3(p.x, rng.randf_range(bed + 1.3, SEA - 1.5), p.y)
 					break
 			if middle == Vector3.INF:
@@ -346,10 +359,10 @@ func _settle(k: int) -> void:
 
 
 ## Whether a stretch by the reef has its colour back. The White Garden's share is the lagoon from the pier
-## round to the south, the Tide Bells' from there round to the west.
+## round to the south, the Tide Bells' from there round to the west, and the Dark Forest's the north.
 func _coloured(k: int) -> bool:
 	var wedge := k - SECTORS - 1
-	return (WhiteGarden.done() and wedge in [0, 1]) or (TideBells.done() and wedge in [2, 3])
+	return (WhiteGarden.done() and wedge in [0, 1]) or (TideBells.done() and wedge in [2, 3]) or (DarkForest.done() and wedge in [4, 5])
 
 
 ## The colour comes back into the coral, nearest the garden first.
@@ -367,7 +380,8 @@ func _colour_runs() -> void:
 			for i in mm.instance_count:
 				from.append(mm.get_instance_color(i))
 				var at := mm.get_instance_transform(i).origin
-				wait.append(minf(Vector2(at.x, at.z).distance_to(WhiteGarden.PLACE), Vector2(at.x, at.z).distance_to(TideBells.PLACE)) / 11.0)
+				var flat := Vector2(at.x, at.z)
+				wait.append(minf(flat.distance_to(WhiteGarden.PLACE), minf(flat.distance_to(TideBells.PLACE), flat.distance_to(DarkForest.PLACE))) / 11.0)
 			create_tween().tween_method(func(t: float):
 				for i in mm.instance_count:
 					var part := clampf(t - wait[i], 0.0, 1.0)
@@ -404,7 +418,7 @@ func _taken(p: Vector2) -> bool:
 	for id: String in Finds.spots():
 		if Finds.item_of(id) == "moon_pearl" and p.distance_to(Vector2(Finds.spots()[id].x, Finds.spots()[id].z)) < 1.3:
 			return true
-	if p.distance_to(WhiteGarden.PLACE + Vector2(0, 2)) < 9.5 or p.distance_to(TideBells.PLACE) < 15.5:
+	if p.distance_to(WhiteGarden.PLACE + Vector2(0, 2)) < 9.5 or p.distance_to(TideBells.PLACE) < 15.5 or p.distance_to(DarkForest.PLACE) < DarkForest.REACH:
 		return true
 	if p.distance_to(Biomes.DROWNED) < 24.0:
 		if p.distance_to(Biomes.DROWNED) < 7.6 or p.distance_to(Biomes.DROWNED + Vector2.from_angle(Reef.HALL) * 17.5) < 6.0:
@@ -508,6 +522,8 @@ func hint(what: String) -> String:
 		return "E  Ring the bell"
 	if what.begins_with("tide"):
 		return tides.hint(what)
+	if what.begins_with("glim"):
+		return forest.hint(what)
 	if what != "chest":
 		return garden.hint(what)
 	return "E  Read the lid again" if StoryState.has_flag("boat_chest") else "E  Open the sea chest"
@@ -519,6 +535,8 @@ func use(what: String) -> void:
 		return
 	if what.begins_with("tide"):
 		tides.use(what)
+		return
+	if what.begins_with("glim"):
 		return
 	if what != "chest":
 		garden.use(what)

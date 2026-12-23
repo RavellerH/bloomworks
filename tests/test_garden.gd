@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test for Pearlhaven's gardens (white_garden.gd, tide_bells.gd) and Marlow's lost crates.
+## Headless test for Pearlhaven's gardens (white_garden.gd, tide_bells.gd, dark_forest.gd) and Marlow's lost crates.
 ## Run: godot --headless --path . -s res://tests/test_garden.gd
 
 var _failures: Array[String] = []
@@ -89,6 +89,45 @@ func _init() -> void:
 	f.totals = {}
 	await create_timer(9.0).timeout
 	_check(f.totals.get("moon_pearl", 0) == 2 and f.totals.get("golden_sprout", 0) == 1, "the anemone opens")
+
+	var w: Node = main.build.deep.forest
+	var p: CharacterBody3D = main.player
+	p.set_physics_process(false)
+	f.totals = {}
+	var mid := Vector3(w.PLACE.x, -6.0, w.PLACE.y)
+	_check(w.dark(mid) > 0.95, "dark under the kelp")
+	p.global_position = mid + Vector3(0, 0, 2)
+	var tries := 0
+	while not w.home(0) and tries < 30:   # gold: sparks, a little ahead of it each time
+		tries += 1
+		w.spark(w._at[0].move_toward(w._crystals[0].global_position + Vector3(0, 2, 0), 5.0))
+		await create_timer(0.5).timeout
+	_check(w.home(0), "gold goes after sparks")
+	_check(w.dark(mid) < 0.7, "and it is lighter")
+	p.global_position = w._at[1] + Vector3(2.0, -1.0, 0)
+	var was: Vector3 = w._at[1]
+	await create_timer(0.8).timeout
+	_check(w._at[1].distance_to(was) > 1.0 and not w.home(1), "rose bolts from her")
+	tries = 0
+	while not w.home(1) and tries < 60:
+		tries += 1
+		p.global_position = w._at[1] + Vector3(0, 0, 9.0)
+		w.spark(w._at[1].move_toward(w._crystals[1].global_position + Vector3(0, 2, 0), 5.0))
+		await create_timer(0.5).timeout
+	_check(w.home(1), "but comes to a spark from further off")
+	p.global_position = w._at[2] + Vector3(0, -1.0, 4.0)
+	was = w._at[2]
+	w.spark(was + Vector3(6, 0, 0))
+	await create_timer(1.0).timeout
+	_check(w._at[2].distance_to(was) < 1.8, "blue minds neither her nor sparks")
+	f.totals = {"glowing_lantern": 1}
+	tries = 0
+	while not w.home(2) and tries < 60:
+		tries += 1
+		p.global_position = w._at[2].move_toward(w._crystals[2].global_position + Vector3(0, 1.6, 0), 4.0) - Vector3(0, 1.3, 0)
+		await create_timer(0.4).timeout
+	_check(w.home(2) and w.done(), "blue follows a lantern")
+	_check(w.dark(mid) == 0.0 and f.totals.get("aether_dust", 0) == 2 and f.totals.glowing_lantern == 1, "the wood is light again, and the lantern still hers")
 
 	if _failures.is_empty():
 		print("PASS: garden")

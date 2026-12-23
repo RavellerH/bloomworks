@@ -9,6 +9,10 @@ const SHOWN := 3.2           # seconds a passing word hangs in the air
 
 ## What has happened, newest news first: what they say about it.
 const NEWS := {
+	"dark_forest": {
+		"tobin": "You found three in the dark and took them home. I'd have liked to be found like that.",
+		"elowen": "A shy one, a bold one, and one that only wanted a lamp in the window. I think I've met all three. They came up here for soup.",
+		"sorrel": "Kelp from the north lagoon had gone quite black. This morning's was green. I tasted it. Don't."},
 	"tide_bells": {
 		"lumi": "Seven bells under the sea, and somebody's tuned them! I heard it through my FEET!",
 		"rowan": "The current's turned, off the south-west. The fishing boats come home by themselves now. I've logged it as 'convenient'.",
@@ -135,6 +139,8 @@ static func _happened(what: String) -> bool:
 	match what:
 		"arches_lit":
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
+		"dark_forest":
+			return DarkForest.done()
 		"first_gloom":
 			return not Gloomlings.small_friends().is_empty()
 		"wished":

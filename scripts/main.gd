@@ -245,7 +245,9 @@ func _ready() -> void:
 	build.deep.player = player
 	add_child(build.deep)
 	build.deep.said.connect(func(text: String): build.say(text))
-	build.cast.connect(func(_point: Vector3, how: String, _glow: Color):
+	build.cast.connect(func(point: Vector3, how: String, _glow: Color):
+		if how == "attack":
+			build.deep.forest.spark(point)
 		if how == "attack" and build.aimed_object.begins_with("deep|tide"):
 			build.deep.tides.struck(build.aimed_object.trim_prefix("deep|")))
 	build.deep.page.connect(func(content: Array): page_panel.open(content))
