@@ -133,6 +133,7 @@ func _ready() -> void:
 	reef.said.connect(func(text: String): said.emit(text))
 	add_child(reef)
 	reef.gate.page.connect(func(content: Array): page.emit(content))
+	reef.gate.cauldron.woke.connect(_colour_runs)
 	garden = WhiteGarden.new()
 	garden.player = player
 	garden.said.connect(func(text: String): said.emit(text))
@@ -363,7 +364,7 @@ func _settle(k: int) -> void:
 ## round to the south, the Tide Bells' from there round to the west, and the Dark Forest's the north.
 func _coloured(k: int) -> bool:
 	var wedge := k - SECTORS - 1
-	return (WhiteGarden.done() and wedge in [0, 1]) or (TideBells.done() and wedge in [2, 3]) or (DarkForest.done() and wedge in [4, 5])
+	return (WhiteGarden.done() and wedge in [0, 1]) or (TideBells.done() and wedge in [2, 3]) or (DarkForest.done() and wedge in [4, 5]) or (SeaCauldron.done() and wedge == WEDGES)
 
 
 ## The colour comes back into the coral, nearest the garden first.
@@ -382,7 +383,7 @@ func _colour_runs() -> void:
 				from.append(mm.get_instance_color(i))
 				var at := mm.get_instance_transform(i).origin
 				var flat := Vector2(at.x, at.z)
-				wait.append(minf(flat.distance_to(WhiteGarden.PLACE), minf(flat.distance_to(TideBells.PLACE), flat.distance_to(DarkForest.PLACE))) / 11.0)
+				wait.append(minf(flat.distance_to(WhiteGarden.PLACE), minf(flat.distance_to(TideBells.PLACE), minf(flat.distance_to(DarkForest.PLACE), flat.distance_to(Biomes.DROWNED + Vector2.from_angle(Reef.HALL) * 17.5)))) / 11.0)
 			create_tween().tween_method(func(t: float):
 				for i in mm.instance_count:
 					var part := clampf(t - wait[i], 0.0, 1.0)
@@ -536,6 +537,7 @@ func hint(what: String) -> String:
 func swap(what: String) -> void:
 	garden.swap()
 	reef.gate.held += 1
+	reef.gate.cauldron.held += 1
 
 
 func use(what: String) -> void:

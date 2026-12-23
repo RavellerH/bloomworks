@@ -9,6 +9,15 @@ const SHOWN := 3.2           # seconds a passing word hangs in the air
 
 ## What has happened, newest news first: what they say about it.
 const NEWS := {
+	"pearlhaven": {
+		"marlow": "I rowed for that island for nine days, once. It was dark when I got near it, and I thought I'd missed it. ...It's lit now. You can see it from my stall. I've turned the stall round.",
+		"barnaby": "The bell rang, so I rang ours. I don't know what came over me. It's a dinner bell. But something out there sounded as if it had been waiting for its dinner.",
+		"isolde": "I stood on the overlook last night in my slippers, and there was a town of lights under the sea. My grandmother wasn't telling stories at all. She was only remembering.",
+		"moira": "We took the warmth out of everything, you know. We never asked where the last of it had run to. All the way down there, and waiting so politely. Well done, my love.",
+		"pippa": "There's a town UNDER THE SEA with LAMPS ON! Can we live there on Tuesdays?",
+		"tobin": "I counted the lamps from the beach. Six. It's the right number.",
+		"orin": "For the first time in my life I looked down instead of up, for a whole hour. I took notes.",
+		"lumi": "The bell and the tide and your swimming all go in the same time now! I've got a verse! I've got TWO!"},
 	"salt_gate": {
 		"thessaly": "The Pearl Hall is OPEN? There's one drawing of the inside, by somebody who had never been. It has a great many cushions. Were there cushions?",
 		"sorrel": "Three potions, poured out on a doorstep, and the salt simply left. That is the best result I've heard of all year. Write down the doses.",

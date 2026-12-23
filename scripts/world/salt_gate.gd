@@ -15,10 +15,10 @@ const STONES := [
 	["glowcap_salve", "I grow in rings and I'm not a dance.\nI shine and I'm not a star.\nRub me where it hurts.\n\nTwo of me went into the pot to make this one."],
 	["dew_tonic", "Boil the moon until it sweats. Catch what runs down the glass.\n\nThat isn't it yet. It wants a little light from underground to keep it company.\n\nThen it's good for the morning after anything."]]
 const PLACES := [Vector3(-2.7, 0, 7.4), Vector3(0, 0, 8.4), Vector3(2.7, 0, 7.4)]
-const COLD := ["The Sea Cauldron", "It's as wide as a room, and cold right down to its feet.\n\nRound the rim somebody has cut one line, over and over, until it came back to where it began:\n\nall the colours at once and the sea will do the rest all the colours at once and the sea will do the rest all the colours at once and"]
 
 var player: CharacterBody3D
 var held := 0
+var cauldron: SeaCauldron
 var _crusts: Array[Node3D] = []
 var _left: Array[float] = [1.0, 1.0, 1.0]
 var _leaves: Array[Node3D] = []
@@ -59,6 +59,11 @@ func _ready() -> void:
 		add_child(wall)
 	var pot := _stand("sea_cauldron", Vector3(0, 0.48, -0.9), self)
 	_touch(pot, "saltpot", Vector3(3.6, 2.0, 3.6), Vector3(0, 1.0, 0))
+	cauldron = SeaCauldron.new()
+	cauldron.player = player
+	cauldron.said.connect(func(text: String): said.emit(text))
+	cauldron.page.connect(func(content: Array): page.emit(content))
+	pot.add_child(cauldron)
 	for i in STONES.size():
 		if melted(i):
 			_left[i] = 0.0
@@ -97,7 +102,7 @@ static func potions() -> Array:
 
 func hint(what: String) -> String:
 	if what == "saltpot":
-		return "E  Look into it"
+		return cauldron.hint(what)
 	var i := what.get_slice(":", 1).to_int()
 	if melted(i) or not StoryState.has_flag("salt_read_%d" % i):
 		return "E  Read the stone"
@@ -109,7 +114,7 @@ func hint(what: String) -> String:
 
 func use(what: String) -> void:
 	if what == "saltpot":
-		page.emit([COLD[0], COLD[1], {}])
+		cauldron.use(what)
 		return
 	var i := what.get_slice(":", 1).to_int()
 	var have := potions()

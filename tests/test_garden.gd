@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test for Pearlhaven's gardens (white_garden.gd, tide_bells.gd, dark_forest.gd, salt_gate.gd) and Marlow's lost crates.
+## Headless test for Pearlhaven's gardens (white_garden.gd, tide_bells.gd, dark_forest.gd, salt_gate.gd, sea_cauldron.gd) and Marlow's lost crates.
 ## Run: godot --headless --path . -s res://tests/test_garden.gd
 
 var _failures: Array[String] = []
@@ -139,6 +139,24 @@ func _init() -> void:
 		s.pour(i, s.STONES[i][0])
 	await create_timer(1.5).timeout
 	_check(s.open() and s._bars.disabled and f.totals.moon_potion == 1, "the salt melts and the doors open")
+
+	var pot: Node = s.cauldron
+	_check(pot.awake() and not pot.done(), "three gardens awake, and the cauldron waits")
+	f.totals = {"rose_dye": 6, "gold_dye": 6, "tide_dye": 6}
+	story.set_flag("pot_read")
+	for dye: String in ["rose_dye", "rose_dye", "rose_dye", "rose_dye", "rose_dye", "gold_dye", "gold_dye", "gold_dye", "tide_dye", "tide_dye", "tide_dye"]:
+		pot.pour(dye)
+	_check(pot.measure("rose_dye") == 4 and pot.filled() == 9 and not pot.even(), "full, but it leans to rose: %d" % pot.filled())
+	pot.use("saltpot")
+	_check(pot.filled() == 0 and f.totals.rose_dye == 6 and f.totals.tide_dye == 6, "it gives every dye back")
+	for i in 3:
+		for dye: String in ["rose_dye", "gold_dye", "tide_dye"]:
+			pot.pour(dye)
+	_check(pot.even() and not pot.done() and pot.colour().s < 0.2, "three of each make pearl")
+	var had: int = shops.coins
+	pot.spark()
+	await create_timer(1.0).timeout
+	_check(pot.done() and shops.coins == had + 300 and f.totals.golden_sprout == 2, "a spark wakes it")
 
 	if _failures.is_empty():
 		print("PASS: garden")

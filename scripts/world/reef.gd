@@ -16,6 +16,7 @@ const HALL := 2.4            # the Pearl Hall stands at the head of the square, 
 
 var player: CharacterBody3D
 var gate: SaltGate
+var _lamps: Array[OmniLight3D] = []
 var _timer := 0.0
 
 
@@ -164,6 +165,13 @@ func _town() -> void:
 	for k in 6:
 		var p: Vector2 = TOWN + Vector2.from_angle(0.6 + k * TAU / 6.0) * 8.8
 		_stand("shell_lamp", Transform3D(_facing((TOWN - p).normalized()) * Basis(Vector3.BACK, 0.12 * sin(k * 2.3)), on_ground(p)))
+		var light := OmniLight3D.new()
+		light.light_color = Color("ffd98a")
+		light.omni_range = 9.0
+		light.light_energy = 0.0
+		light.position = on_ground(p) + Vector3(0, 1.7, 0)
+		add_child(light)
+		_lamps.append(light)
 
 
 func _process(delta: float) -> void:
@@ -172,6 +180,8 @@ func _process(delta: float) -> void:
 		return
 	_timer = 0.5
 	var cam := get_viewport().get_camera_3d()
+	for k in _lamps.size():   # the street lights, one after another, once the hall is warm
+		_lamps[k].light_energy = move_toward(_lamps[k].light_energy, 7.0 if SeaCauldron.done() and (k == 0 or _lamps[k - 1].light_energy > 2.0) else 0.0, 2.4)
 	if cam:
 		visible = Vector2(cam.global_position.x, cam.global_position.z).distance_to(Biomes.REEF) < SEEN
 	if not StoryState.has_flag("reef_found") and Vector2(player.global_position.x, player.global_position.z).distance_to(Biomes.REEF) < 88.0:
@@ -183,4 +193,8 @@ func ring() -> void:
 	StoryState.set_flag("bell_rung")
 	Sound.at("ding", on_ground(TOWN) + Vector3(0, 14.5, 0), 3.0, 0.02, 400)
 	player._light._burst(on_ground(TOWN) + Vector3(0, 14.6, 0), Color("ffe3a0"), 16, 0.5, 1.6, Vector3(0, -0.6, 0), 0.08)
+	if SeaCauldron.done():
+		get_tree().create_timer(2.2).timeout.connect(func(): Sound.play("ding", -20.0, 0.84))
+		said.emit("It carries a long way over the water. And after a moment, very small, Moonwell rings back")
+		return
 	said.emit("It carries a long way over the water. Nobody answers yet")

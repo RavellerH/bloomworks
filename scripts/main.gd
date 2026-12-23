@@ -248,12 +248,15 @@ func _ready() -> void:
 	build.cast.connect(func(point: Vector3, how: String, _glow: Color):
 		if how == "attack":
 			build.deep.forest.spark(point)
+		if how == "attack" and build.aimed_object == "deep|saltpot":
+			build.deep.reef.gate.cauldron.spark()
 		if how == "attack" and build.aimed_object.begins_with("deep|tide"):
 			build.deep.tides.struck(build.aimed_object.trim_prefix("deep|")))
 	build.deep.page.connect(func(content: Array): page_panel.open(content))
 	var remarks := Remarks.new()
 	remarks.main = self
 	add_child(remarks)
+	build.deep.reef.gate.cauldron.woke.connect(_pearl_scene)
 	build.driver = Driver.new()
 	build.driver.player = player
 	build.driver.say = build.say
@@ -741,6 +744,30 @@ func _hush_scene() -> void:
 		{"from": c + Vector3(-7, 5, 10), "to": c + Vector3(-10, 11, 17), "look": c + Vector3(0, 2, 0), "time": 5.5, "fov": 52.0,
 			"text": "Under the whole grove, very slowly, something began to snore."},
 	])
+
+
+## The Sea Cauldron wakes, and Pearlhaven with it.
+func _pearl_scene() -> void:
+	var reef: Reef = build.deep.reef
+	var pot: Node3D = reef.gate.cauldron
+	var t := Reef.on_ground(Biomes.DROWNED)
+	var isle := Vector3(Biomes.REEF.x, 0, Biomes.REEF.y)
+	var ring := func():
+		Sound.at("ding", t + Vector3(0, 14.5, 0), 4.0, 0.0, 100)
+		player._light._burst(t + Vector3(0, 14.6, 0), Color("ffe3a0"), 24, 0.5, 1.8, Vector3(0, -0.6, 0), 0.09)
+	await get_tree().create_timer(1.4).timeout
+	_scene.play([
+		{"from": pot.to_global(Vector3(2.5, 3.6, 2.6)), "to": pot.to_global(Vector3(1.9, 4.0, 1.7)), "look": pot.to_global(Vector3(0, 1.6, 0)), "time": 5.0, "fov": 58.0,
+			"text": "It wasn't loud. It was only everywhere, all at once, like the first warm day."},
+		{"from": t + Vector3(15, 11.2, 9), "to": t + Vector3(9, 10.0, 14), "look": t + Vector3(-1, 1.0, 0), "time": 6.0, "fov": 60.0, "at": 0.0, "act": func(): Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 19.3 * 60.0),
+			"text": "One lamp came on in the drowned town. Then the one beside it, so that it shouldn't be alone."},
+		{"from": t + Vector3(9, 17.5, 9), "to": t + Vector3(7, 16.6, 10.5), "look": t + Vector3(0, 14.6, 0), "time": 5.5, "fov": 44.0,
+			"text": "Nobody had touched the bell.", "at": 0.8, "act": ring},
+		{"from": isle + Vector3(120, 60, -40), "to": isle + Vector3(105, 74, -75), "look": isle + Vector3(10, 0, -5), "time": 6.5, "fov": 52.0,
+			"text": "And over the water, after a moment, very small, Moonwell rang back.", "at": 2.0, "act": func(): Sound.play("ding", -15.0, 0.84)},
+	])
+	build.say("Pearlhaven is awake. The sea knows you now: you swim much faster  ·  two Golden Sprouts, three Moon Pearls and 300 coins")
+	build._message_timer = 26.0
 
 
 ## Short scenes in the live world. The fountain's water and the crystal wait for their shot.

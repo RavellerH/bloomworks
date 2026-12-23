@@ -534,7 +534,7 @@ func _physics_process(delta: float) -> void:
 
 ## Afloat: she bobs at the surface, glides on a little when she stops, and Space takes her out.
 func _swim(dir: Vector3, delta: float) -> void:
-	var speed := SWIM_FAST if Input.is_action_pressed("sprint") else SWIM
+	var speed := (SWIM_FAST if Input.is_action_pressed("sprint") else SWIM) * (SeaCauldron.SWIFT if SeaCauldron.done() else 1.0)
 	var going := dir * speed
 	var home := Biomes.way_back(Vector2(global_position.x, global_position.z)) * 0.6
 	going += Vector3(home.x, 0, home.y)
@@ -559,13 +559,13 @@ func _swim(dir: Vector3, delta: float) -> void:
 	if pace > 0.9 and _stroke > 2.6:
 		_stroke = 0.0
 		_wake.splash(global_position - _model.global_basis.z * 0.9, 0.12)
-		Sound.at("swim_%d" % (randi() % 3), global_position, -9.0 if speed == SWIM else -6.0, 0.08)
+		Sound.at("swim_%d" % (randi() % 3), global_position, -6.0 if Input.is_action_pressed("sprint") else -9.0, 0.08)
 
 
 ## Under the water: along her eyes, Space up and Ctrl down, for as long as she likes. She comes up by herself
 ## when she reaches the top.
 func _dive(input: Vector2, delta: float) -> void:
-	var speed := SWIM_FAST if Input.is_action_pressed("sprint") else SWIM
+	var speed := (SWIM_FAST if Input.is_action_pressed("sprint") else SWIM) * (SeaCauldron.SWIFT if SeaCauldron.done() else 1.0)
 	var going := _pitch.global_basis.z * input.y + _yaw.global_basis.x * input.x
 	if not controls_locked:
 		going.y += Input.get_axis("fly_down", "jump")
