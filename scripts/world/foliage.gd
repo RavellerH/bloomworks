@@ -398,7 +398,7 @@ func _slope(p: Vector2, y: float) -> float:
 ## Ground height at `p`, or NAN where nothing should grow.
 func _ground(p: Vector2, max_slope: float, barren_ok := false) -> float:
 	var r := p.length()
-	if r > 418.0 or r < MEADOW_CLEAR:
+	if (r > 418.0 and p.distance_to(Biomes.REEF) > 40.0) or r < MEADOW_CLEAR:
 		return NAN
 	if absf(p.x) < 4.5 and p.y < 6.0 and p.y > -80.0:
 		return NAN

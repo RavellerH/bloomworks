@@ -19,7 +19,15 @@ const LIST := {
 	"coast": {"name": "Azure Coast", "center": Vector2(-270, 205), "radius": 128.1, "map": Color("7fd3d0"), "ground": Tex.GRASS, "cliff": Tex.SANDSTONE},
 	"marsh": {"name": "Misty Marsh", "center": Vector2(-15, 235), "radius": 146.4, "map": Color("6f8a6a"), "ground": Tex.MUD, "cliff": Tex.MOSS},
 	"bamboo": {"name": "Verdant Bamboo", "center": Vector2(235, 245), "radius": 134.2, "map": Color("8fd06a"), "ground": Tex.MOSS, "cliff": Tex.ROCK},
+	"reef": {"name": "Pearlhaven", "center": REEF, "radius": 130.0, "map": Color("f3dfb4"), "ground": Tex.SAND, "cliff": Tex.SANDSTONE},
 }
+## A small island of its own in the south-western sea: a hill, a beach, a lagoon and a ring of reef round
+## it, with a drowned town in a hollow on the side that faces Moonwell. [metres out, height] from its middle.
+const REEF := Vector2(-405, 405)
+const REEF_REACH := 114.0
+const REEF_SLOPE := [[0.0, 9.0], [13.0, 8.0], [25.0, 4.2], [36.0, 1.1], [45.0, -0.7], [53.0, -2.6], [62.0, -4.6], [73.0, -4.7], [81.0, -2.2], [86.0, -3.2], [96.0, -8.6], [106.0, -10.0], [200.0, -10.0]]
+const DROWNED := Vector2(-352, 350)
+const DROWNED_FLOOR := -14.0
 ## Rivers as polylines: from the snowfields down to the lake, the lake out to the marsh, and an
 ## eastern one through Mossveil to the sea.
 const RIVERS := [
@@ -71,7 +79,7 @@ static func weights(x: float, z: float) -> Dictionary:
 	var total := 0.12
 	for id in LIST:
 		var b: Dictionary = LIST[id]
-		var w := smoothstep(1.0, 0.5, p.distance_to(b.center) / b.radius)
+		var w := smoothstep(1.0, 0.5, (Vector2(x, z) if id == "reef" else p).distance_to(b.center) / b.radius)
 		if w > 0.0:
 			out[id] = w
 			total += w
@@ -91,6 +99,8 @@ static func dominant(x: float, z: float) -> String:
 
 ## The land's natural height before the town/meadow zones are pressed flat.
 static func natural_height(x: float, z: float) -> float:
+	if Vector2(x, z).distance_to(REEF) < REEF_REACH:
+		return reef_height(x, z)
 	var w := weights(x, z)
 	var h := 0.0
 	for id in w:
@@ -98,6 +108,38 @@ static func natural_height(x: float, z: float) -> float:
 	h = _carve_rivers(x, z, h)
 	var coast := 430.0 + _warp.get_noise_2d(x * 2.0, z * 2.0) * 22.0
 	return lerpf(h, -10.0, smoothstep(coast - 14.0, coast + 4.0, Vector2(x, z).length()))
+
+
+static func reef_height(x: float, z: float) -> float:
+	if _hills == null:
+		_noise()
+	var from := Vector2(x, z) - REEF
+	var edge := smoothstep(REEF_REACH, 92.0, from.length())
+	var d := from.length() + (_detail.get_noise_2d(x * 0.45, z * 0.45) * 9.0 + sin(from.angle() * 3.0 + 0.8) * 3.0) * edge
+	var h := -10.0
+	for i in REEF_SLOPE.size() - 1:
+		if d < REEF_SLOPE[i + 1][0]:
+			h = lerpf(REEF_SLOPE[i][1], REEF_SLOPE[i + 1][1], smoothstep(REEF_SLOPE[i][0], REEF_SLOPE[i + 1][0], maxf(d, 0.0)))
+			break
+	h += _detail.get_noise_2d(x * 1.4, z * 1.4) * 0.5 * edge
+	var crest := smoothstep(72.0, 80.0, d) * smoothstep(90.0, 83.0, d)
+	h += crest * smoothstep(0.05, 0.35, _mesa.get_noise_2d(x * 3.0 + 90.0, z * 3.0)) * 3.0     # rocks that stand out of the water
+	h -= crest * smoothstep(-0.15, -0.4, _mesa.get_noise_2d(x * 1.6 + 40.0, z * 1.6)) * 2.4    # and ways in between them
+	return lerpf(DROWNED_FLOOR + _detail.get_noise_2d(x * 0.8, z * 0.8) * 0.35, h, smoothstep(25.0, 41.0, Vector2(x, z).distance_to(DROWNED) + _detail.get_noise_2d(x * 0.6, z * 0.6) * 4.0))
+
+
+## How far a swimmer at `p` is out of the waters she may swim in, as the way back to them; zero inside.
+static func way_back(p: Vector2) -> Vector2:
+	var home := p.normalized() * minf(p.length(), 465.0)
+	var a := REEF.normalized() * 440.0
+	var lane := a + (REEF - a) * clampf((p - a).dot(REEF - a) / (REEF - a).length_squared(), 0.0, 1.0)
+	lane += (p - lane).limit_length(48.0)
+	var isle := REEF + (p - REEF).limit_length(103.0)
+	var best := home
+	for q: Vector2 in [lane, isle]:
+		if p.distance_to(q) < p.distance_to(best):
+			best = q
+	return best - p
 
 
 static func _height(id: String, x: float, z: float) -> float:
@@ -182,6 +224,8 @@ static func paint(x: float, z: float, h: float, slope: float) -> Array:
 		ground = Tex.SAND
 	if id == "lake" and h < 2.4:
 		ground = Tex.SAND
+	if id == "reef" and h > 2.9 + _detail.get_noise_2d(x * 2.0, z * 2.0) * 1.6:
+		ground = Tex.GRASS
 	if river_distance(x, z) < RIVER_WIDTH + 2.5 and id != "marsh":
 		ground = Tex.SAND
 	if id == "" and slope < 0.5:

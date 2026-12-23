@@ -5,8 +5,8 @@ extends CanvasLayer
 
 const CHART := preload("res://assets/ui/map/island.jpg")
 const PITCH := 52.0
-const SPAN := Vector2(1200.0, 800.0)
-const CENTRE := Vector3(0, 20, -20)
+const SPAN := Vector2(1290.0, 860.0)
+const CENTRE := Vector3(0, 20, -5)
 const ZOOM_MAX := 5.0
 const ROSE := Color("e0668f")
 const PLACES := {

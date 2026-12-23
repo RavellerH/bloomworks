@@ -207,7 +207,7 @@ class Tongue:
 	def home(self):
 		t = self.t
 		names = {s: self.w(n) for s, n in W.NAV}
-		tiles = [("items", "item_moon_potion", len(ITEMS)), ("machines", "cauldron", len(MACHINES)), ("recipes", "item_astral_elixir", len(RECIPES)), ("factory", "ribbon_sorter", ""), ("calculator", "aether_sieve", ""), ("world", "item_moonbloom", t("10 bioma", "10 biomes")),
+		tiles = [("items", "item_moon_potion", len(ITEMS)), ("machines", "cauldron", len(MACHINES)), ("recipes", "item_astral_elixir", len(RECIPES)), ("factory", "ribbon_sorter", ""), ("calculator", "aether_sieve", ""), ("world", "item_moonbloom", t(f"{len(MAP['biomes'])} bioma", f"{len(MAP['biomes'])} biomes")),
 			("people", "face_juniper", sum(not p["later"] for p in PEOPLE.values())), ("shops", "decor_cake_stand", len(SHOPS)), ("creatures", "gloom_button", ""), ("calendar", "item_glowing_lantern", ""),
 			("building", "decor_bed", len(PIECES) + len(DECOR)), ("wardrobe", "look_0", ""), ("story", "item_moon_gate_key", t("spoiler tertutup", "spoilers hidden"))]
 		shots = [("04b_factory_close", t("Pabrik ramuan", "A potion factory")), ("02_plaza", t("Plaza Moonwell", "The plaza in Moonwell")), ("05_town_night", t("Kota pada malam hari", "The town at night")),

@@ -100,6 +100,27 @@ func _init() -> void:
 	await _steps(600)
 	_check(p.swimming and p.global_position.z < 474.0, "the sea brings her back: %.1f" % p.global_position.z)
 
+	var from := Biomes.REEF.normalized() * 438.0   # over to Pearlhaven, and up onto the sand
+	for i in 40:
+		var q := from.lerp(Biomes.REEF, i / 39.0)
+		_check(Biomes.way_back(q) == Vector2.ZERO, "no current in the way at %s" % q)
+	_check(Biomes.way_back(Biomes.REEF.normalized() * 700.0).length() > 1.0 and Biomes.way_back(Vector2(0, 480)).length() > 1.0, "but one everywhere else")
+	from = Biomes.REEF.normalized() * 462.0 + Vector2(-40, -40)
+	p.global_position = Vector3(from.x, -2.0, from.y)
+	p.velocity = Vector3.ZERO
+	p._yaw.rotation.y = atan2(from.x - Biomes.REEF.x, from.y - Biomes.REEF.y)
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	t = 0
+	while t < 6000 and not (p.is_on_floor() and p.global_position.y > 0.5):
+		await physics_frame
+		t += 1
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	_check(p.global_position.y > 0.5 and Biomes.dominant(p.global_position.x, p.global_position.z) == "reef", "she swims over to Pearlhaven: %s" % p.global_position)
+	await _steps(200)
+	_check(root.get_node("StoryState").has_flag("reef_found"), "and finds it")
+
 	if _failures.is_empty():
 		print("PASS: swim")
 	else:

@@ -61,7 +61,7 @@ func _somewhere(biome: String, rng: RandomNumberGenerator) -> Vector3:
 	for i in 600:
 		var p: Vector2 = about.center + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * float(about.radius) * 0.9
 		var y := Island.height(p.x, p.y)
-		if p.length() > 405.0 or y < Island.SEA_LEVEL + 0.8 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 9.0:
+		if (p.length() > 405.0 and biome != "reef") or y < Island.SEA_LEVEL + 0.8 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 9.0:
 			continue
 		if Island.flat_distance(p.x, p.y) < 9.0 or Countryside.taken(p, 3.0):
 			continue

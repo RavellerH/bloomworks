@@ -6,8 +6,8 @@ extends SceneTree
 
 const SIZE := Vector2i(3600, 2400)
 const PITCH := 52.0
-const SPAN := Vector2(1200.0, 800.0)
-const CENTRE := Vector3(0, 20, -20)
+const SPAN := Vector2(1290.0, 860.0)
+const CENTRE := Vector3(0, 20, -5)
 
 
 func _init() -> void:

@@ -1194,12 +1194,247 @@ def sea_chest():
 	S(0.05, "e07a5f", (0.24, -0.15, 0.50), (1.2, 1.2, 0.4), 7)
 
 
+# ---- Pearlhaven (reef.gd): the island in the south-west, and the town that went under beside it -----------------
+
+THATCH, BAMBOO, SEAWEED, SHELL = "d9b36a", "d8b77a", "6fae8a", "ffd9d0"
+
+
+def palm():
+	pts = [(0.022 * k * k, 0.0, 0.62 * k) for k in range(10)]
+	for k, (p, q) in enumerate(zip(pts, pts[1:])):
+		R(p, q, 0.17 - 0.010 * k, "a98260" if k % 2 else "967050", 8, 0.145 - 0.010 * k)
+	x, z = pts[-1][0], pts[-1][2]
+	for k in range(9):   # fronds, each a drooping row of leaflets
+		a = k * TAU / 9 + 0.2 * (k % 2)
+		lift, spread = 0.42 - 0.20 * (k % 3), 0.0
+		at = [x, 0.0, z]
+		for j in range(7):
+			lean = lift - j * 0.24
+			step = 0.42
+			to = [at[0] + math.cos(a) * math.cos(lean) * step, at[1] + math.sin(a) * math.cos(lean) * step, at[2] + math.sin(lean) * step]
+			R(tuple(at), tuple(to), 0.026 - 0.002 * j, "7a9a48", 4)
+			w = (0.30, 0.46, 0.52, 0.50, 0.42, 0.30, 0.16)[j]
+			for sd in (-1, 1):
+				B((0.40, w, 0.018), ("6fae4e", "86c25c", "5f9c48")[(j + k) % 3], ((at[0] + to[0]) / 2 - math.sin(a) * sd * w * 0.48, (at[1] + to[1]) / 2 + math.cos(a) * sd * w * 0.48, (at[2] + to[2]) / 2 - 0.09), (sd * -24, -math.degrees(lean), math.degrees(a)), 0)
+			at = to
+	for k in range(4):
+		a = k * 1.6
+		S(0.13, "7a5238", (x + math.cos(a) * 0.19, math.sin(a) * 0.19, z - 0.12), (1, 1, 1.1), 9)
+
+
+def beach_hut():
+	"""One room on short stilts, its porch toward -Y, a ramp of planks down to the sand. Floor at 0.9."""
+	for x in (-2.0, 0, 2.0):
+		for y in (-2.6, -0.9, 1.7):
+			C(0.11, 0.10, 0.95, WALNUT, (x, y, -0.05), seg=8)
+	for k in range(15):
+		B((4.5, 0.30, 0.09), (OAK, PINE, "b98a5c")[k % 3], (0, -2.75 + k * 0.315, 0.86), bev=0.012)
+	for k in range(9):   # the ramp
+		B((1.3, 0.28, 0.07), (OAK, PINE)[k % 2], (0, -3.05 - k * 0.27, 0.80 - k * 0.096), (19.5, 0, 0), 0.01)
+	for y, l in ((1.70, 4.0),):
+		for k in range(17):
+			C(0.125, 0.12, 2.25, BAMBOO if k % 3 else "c9a566", (-2.0 + k * 0.25, y, 0.9), seg=7)
+	for sx in (-1, 1):
+		for k in range(11):
+			tall = 2.25 if not 3 <= k <= 6 else 0.95
+			C(0.125, 0.12, tall, BAMBOO if k % 3 else "c9a566", (sx * 2.0, -0.80 + k * 0.25, 0.9), seg=7)
+		for k in range(3, 7):
+			C(0.125, 0.12, 0.35, BAMBOO, (sx * 2.0, -0.80 + k * 0.25, 2.80), seg=7)
+		B((0.10, 1.05, 0.09), WALNUT, (sx * 2.0, 0.33, 1.90), bev=0.01)
+	for k in range(17):
+		if 6 <= k <= 10:
+			continue
+		C(0.125, 0.12, 2.25, BAMBOO if k % 3 else "c9a566", (-2.0 + k * 0.25, -0.90, 0.9), seg=7)
+	B((1.40, 0.16, 0.14), WALNUT, (0, -0.90, 3.10), bev=0.02)
+	for k in range(4):   # a curtain of shells in the doorway
+		for j in range(5):
+			S(0.045, (SHELL, "fff3e0", "ffc9d8")[(k + j) % 3], (-0.42 + k * 0.28, -0.92, 2.92 - j * 0.17), (1, 0.6, 1), 6)
+	for x in (-2.0, 2.0):
+		C(0.09, 0.08, 2.2, WALNUT, (x, -2.6, 0.9), seg=8)
+	for k in range(6):   # thatch, in shaggy courses
+		w, h = 3.05 - k * 0.50, 3.05 + k * 0.42
+		for sx in (-1, 1):
+			B((0.66, 5.5 - k * 0.10, 0.16), (THATCH, "cfa65c", "e2c07c")[k % 3], (sx * (w - 0.18), -0.45, h), (0, sx * 41, 0), 0.03)
+	B((0.42, 5.2, 0.20), "b98f4c", (0, -0.45, 5.40), bev=0.06)
+	prism([(-2.5, 3.05), (2.5, 3.05), (0, 5.25)], 0.10, "cfa65c", (0, 1.80, 0))
+	prism([(-2.5, 3.05), (2.5, 3.05), (0, 5.25)], 0.10, "cfa65c", (0, -0.82, 0))
+	R((-1.95, -2.55, 2.35), (-1.95, -1.05, 2.35), 0.02, LINEN, 5)
+	for k in range(9):   # a hammock across the porch
+		t, u = k / 8, (k + 1) / 8
+		z = lambda v: 2.05 - 1.05 * max(math.sin(math.pi * v), 0.0) ** 0.8
+		B((3.7 / 9, 0.72, 0.035), ("ff9a8a", "fff3e0", "7cc8c0")[k % 3], (-1.80 + 3.6 * (t + u) / 2, -1.85, z((t + u) / 2)), (0, math.degrees(math.atan2(z(t) - z(u), 3.6 / 9)), 0), 0.01)
+	for x in (-1.9, 1.9):
+		R((x, -2.0, 2.10), (x * 0.94, -1.85, 2.05), 0.018, LINEN, 5)
+	B((1.7, 0.85, 0.35), OAK, (-0.95, 1.10, 1.10), bev=0.03)
+	B((1.6, 0.78, 0.18), "7cc8c0", (-0.95, 1.10, 1.34), bev=0.07)
+	S(0.20, CREAM, (-1.55, 1.10, 1.48), (0.8, 1.3, 0.5), 10)
+	C(0.36, 0.36, 0.05, OAK, (1.15, 0.85, 1.45), seg=14)
+	C(0.07, 0.10, 0.55, WALNUT, (1.15, 0.85, 0.9), seg=8)
+	S(0.10, "fff3e0", (1.10, 0.80, 1.56), (1.4, 1, 0.8), 8)
+	S(0.12, "ffd98a*", (1.62, -2.55, 2.55), (1, 1, 1.2), 10)
+	R((1.62, -2.55, 2.68), (1.62, -2.55, 2.95), 0.012, IRON, 4)
+	light(1.62, -2.7, 2.4, "ffd9a0", 6.0, 1.0, True)
+
+
+def pier():
+	"""Planks out over the water along -Y, 13 m of them; the top is at 0."""
+	for k in range(41):
+		B((1.9, 0.29, 0.09), (OAK, PINE, "b98a5c", "a87647")[(k * 7) % 4], (0.02 * ((k * 5) % 3 - 1), -0.15 - k * 0.317, -0.05), (0, 0, 0.8 * ((k * 3) % 3 - 1)), 0.012)
+	for k in range(6):
+		for sx in (-1, 1):
+			C(0.12, 0.11, 6.2, WALNUT, (sx * 0.92, -0.5 - k * 2.45, -5.7), seg=8)
+			T(0.13, 0.03, LINEN, (sx * 0.92, -0.5 - k * 2.45, 0.30), seg=12)
+	for sx in (-1, 1):
+		B((0.14, 12.9, 0.16), WALNUT, (sx * 0.72, -6.5, -0.16), bev=0.02)
+	C(0.07, 0.06, 1.7, WALNUT, (0.92, -12.75, 0.45), seg=8)
+	S(0.15, "ffd98a*", (0.92, -12.75, 2.05), (1, 1, 1.2), 10)
+	light(0.92, -12.75, 2.1, "ffd9a0", 8.0, 1.2, True)
+
+
+def shell_lamp():
+	R((0, 0, -0.2), (0.04, 0, 1.35), 0.055, "c9a57c", 7, 0.045)
+	for k in range(7):
+		a = math.radians(-60 + 20 * k)
+		R((0.04, 0.02, 1.35), (0.04 + math.sin(a) * 0.34, 0.06, 1.35 + math.cos(a) * 0.34), 0.045, SHELL if k % 2 else "ffc4b8", 6, 0.06)
+	S(0.10, "fff0c0*", (0.04, -0.06, 1.48), seg=12)
+
+
+def _stones(w, d, h, gaps, cols=("c9c4d8", "a9a2c0", "b8b2cc")):
+	"""The four walls of a house that has stood under water: stone courses with doorways, windows and bites out of the top.
+	gaps: (side, from, to, bottom, top) as parts of a side's length."""
+	th = 0.32
+	for side in range(4):
+		long = w if side % 2 == 0 else d
+		n = max(int(long / 0.95), 2)
+		for row in range(int(h / 0.55)):
+			for k in range(n):
+				t = (k + 0.5) / n
+				z = 0.275 + row * 0.55
+				if any(g[0] == side and g[1] < t < g[2] and g[3] < z < g[4] for g in gaps):
+					continue
+				if row >= int(h / 0.55) - 2 and (k * 5 + side * 3 + row * 2) % 4 == 0:
+					continue
+				u = -long / 2 + (k + 0.5) * long / n
+				loc = {0: (u, -d / 2, z), 1: (w / 2, u, z), 2: (u, d / 2, z), 3: (-w / 2, u, z)}[side]
+				size = (long / n - 0.03, th, 0.52) if side % 2 == 0 else (th, long / n - 0.03, 0.52)
+				B(size, cols[(k * 3 + row + side) % 3], loc, (0, 0, rng.uniform(-1.2, 1.2)), 0.04)
+
+
+def _growth(w, d, n):
+	for k in range(n):
+		a = k * 2.4
+		x, y = math.cos(a) * w * 0.52, math.sin(a) * d * 0.52
+		S(0.20, SEAWEED if k % 2 else "8cc46a", (x, y, 0.3 + 0.35 * (k % 5)), (1.4, 1.2, 0.5), 7)
+
+
+def drowned_house_a():
+	_stones(6.0, 5.0, 3.85, [(0, 0.38, 0.62, -1, 2.4), (1, 0.35, 0.65, 0.9, 2.2), (3, 0.35, 0.65, 0.9, 2.2), (2, 0.1, 0.3, 0.9, 2.2)])
+	for k in range(3):   # what is left of the roof
+		R((-3.0, -1.6 + k * 1.6, 3.9), (3.0 - k * 1.1, -1.6 + k * 1.6, 3.9 - 0.35 * k), 0.11, "7a6a78", 7)
+	B((1.7, 0.5, 0.20), DEEP, (0, -2.5, 2.62), bev=0.04)
+	B((6.6, 5.6, 0.16), DEEP, (0, 0, 0.02), bev=0.04)
+	B((1.3, 0.7, 0.62), "7a6a78", (1.6, 1.5, 0.35), bev=0.03)
+	L([(0, 0), (0.22, 0), (0.30, 0.30), (0.14, 0.52), (0.18, 0.60), (0, 0.60)], "c98a6a", (-1.9, 1.4, 0.1), seg=12)
+	_growth(6.0, 5.0, 14)
+
+
+def drowned_house_b():
+	_stones(4.6, 4.6, 5.5, [(0, 0.36, 0.64, -1, 2.4), (1, 0.35, 0.65, 3.2, 4.6), (2, 0.35, 0.65, 0.9, 2.2), (3, 0.35, 0.65, 3.2, 4.6), (3, 0.6, 1.0, 3.8, 9.0)], ("d6cfe0", "b8b0cc", "c6bfd8"))
+	B((5.2, 5.2, 0.16), DEEP, (0, 0, 0.02), bev=0.04)
+	B((1.5, 0.5, 0.20), DEEP, (0, -2.3, 2.62), bev=0.04)
+	for k in range(5):
+		B((4.3 - 0.2 * (k % 2), 0.55, 0.10), "7a6a78", (0, 1.8 - k * 0.6, 2.85), (0, 0, 2 * (k % 2)), 0.02)
+	_growth(4.6, 4.6, 16)
+
+
+def bell_tower():
+	"""Leans a little; its top comes up out of the water. Bottom at 0, 16.6 m tall."""
+	for row in range(24):
+		z = 0.29 + row * 0.56
+		for k in range(12):
+			a = (k + 0.5 * (row % 2)) * TAU / 12
+			if row in (1, 2, 3, 4) and abs(math.degrees(a) % 360 - 270) < 17:
+				continue
+			if row in (9, 10, 16, 17) and k in (1, 7):
+				continue
+			r = 1.75 - row * 0.016
+			B((0.96, 0.34, 0.53), (PALE, GREY, "b8b2cc")[(k * 5 + row) % 3], (math.cos(a) * r, math.sin(a) * r, z), (0, 0, math.degrees(a) + 90), 0.04)
+	C(2.25, 2.1, 0.30, DEEP, (0, 0, 13.60), seg=16)
+	for k in range(6):
+		a = k * TAU / 6
+		C(0.15, 0.13, 1.7, PALE, (math.cos(a) * 1.55, math.sin(a) * 1.55, 13.85), seg=8)
+	C(2.0, 1.95, 0.18, DEEP, (0, 0, 15.45), seg=16)
+	L([(2.05, 15.6), (1.1, 16.7), (0.0, 18.2)], "4f8fa0", seg=12, smooth=False)
+	S(0.17, GOLD, (0, 0, 18.25), seg=10)
+	L([(0, 0.62), (0.16, 0.60), (0.30, 0.36), (0.38, 0.06), (0.48, 0), (0, 0)], "c9a14a", (0, 0, 14.45), seg=18)
+	R((0, 0, 15.05), (0, 0, 15.45), 0.05, IRON, 6)
+	for k in range(26):
+		a, z = k * 1.9, 0.3 + (k * 0.47) % 12.2
+		S(0.22, SEAWEED if k % 2 else "8cc46a", (math.cos(a) * 1.86, math.sin(a) * 1.86, z), (1.2, 1.2, 0.7), 7)
+	for k in range(9):
+		a = k * 0.8
+		rock(math.cos(a) * 2.6, math.sin(a) * 2.6, 0.35 + 0.12 * (k % 3), 0.4, GREY if k % 2 else DEEP)
+
+
+def drowned_square():
+	"""The square round the tower: rings of worn slabs, some of them missing."""
+	for ring, n in ((3.0, 14), (4.3, 20), (5.6, 26), (6.9, 32)):
+		for k in range(n):
+			if (k * 7 + n) % 9 == 0:
+				continue
+			a = k * TAU / n
+			B((TAU * ring / n - 0.08, 1.18, 0.14), (PALE, GREY, "b8b2cc", "8fb8c4")[(k + n // 3) % 4], (math.cos(a) * ring, math.sin(a) * ring, 0.02 + 0.015 * ((k * 3) % 4)), (rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5), math.degrees(a) + 90), 0.03)
+
+
+def pearl_hall():
+	"""The round hall at the end of the street: eight columns, a broken dome, tall shut doors toward -Y. 9 m across."""
+	C(5.4, 5.2, 0.35, DEEP, (0, 0, -0.1), seg=32)
+	C(4.9, 4.8, 0.25, GREY, (0, 0, 0.25), seg=32)
+	for row in range(9):
+		z = 0.78 + row * 0.56
+		for k in range(22):
+			a = (k + 0.5 * (row % 2)) * TAU / 22
+			if abs(math.degrees(a) % 360 - 270) < 20 and row < 7:
+				continue
+			B((1.17, 0.40, 0.53), ("dcd6ea", PALE, "c6bfd8")[(k * 5 + row) % 3], (math.cos(a) * 4.0, math.sin(a) * 4.0, z), (0, 0, math.degrees(a) + 90), 0.04)
+	for k in range(8):
+		a = (k + 0.5) * TAU / 8
+		C(0.36, 0.30, 5.0, "efeaf6", (math.cos(a) * 4.62, math.sin(a) * 4.62, 0.5), seg=14)
+		C(0.44, 0.40, 0.25, GOLD, (math.cos(a) * 4.62, math.sin(a) * 4.62, 5.45), seg=14)
+	C(5.0, 4.85, 0.40, "dcd6ea", (0, 0, 5.68), seg=32)
+	for k in range(16):   # ribs of the dome, three of them gone
+		if k in (5, 6, 12):
+			continue
+		a = k * TAU / 16
+		for j in range(6):
+			u, v = j * math.pi / 12, (j + 1) * math.pi / 12
+			p = (math.cos(a) * math.cos(u) * 4.5, math.sin(a) * math.cos(u) * 4.5, 6.05 + math.sin(u) * 3.2)
+			q = (math.cos(a) * math.cos(v) * 4.5, math.sin(a) * math.cos(v) * 4.5, 6.05 + math.sin(v) * 3.2)
+			R(p, q, 0.20, "7cc8c0" if k % 2 else "5fa8a8", 7, 0.17)
+	S(0.55, "c9b4e6", (0, 0, 9.35), (1, 1, 0.8), 14)
+	S(0.34, "f6eaff*", (0, 0, 9.85), seg=14)
+	for sx in (-1, 1):
+		B((1.12, 0.22, 3.55), "5f8fa0", (sx * 0.58, -3.98, 2.25), bev=0.03)
+		for z in (1.2, 2.3, 3.4):
+			B((0.98, 0.08, 0.12), GOLD, (sx * 0.58, -4.12, z), bev=0.01)
+		for k in range(5):   # half a shell on each leaf
+			a = math.radians(10 + 18 * k)
+			R((sx * 0.06, -4.13, 2.0), (sx * (0.06 + math.sin(a) * 0.62), -4.13, 2.0 + math.cos(a) * 0.62), 0.05, SHELL, 5, 0.07)
+	B((2.9, 0.42, 0.42), "dcd6ea", (0, -4.0, 4.25), bev=0.05)
+	for k in range(3):
+		B((3.2 - 0.3 * k, 0.45, 0.18), GREY, (0, -5.35 + 0.35 * k, 0.05 + 0.15 * k), bev=0.03)
+	for k in range(22):
+		a = k * 1.3
+		S(0.24, SEAWEED if k % 2 else "8cc46a", (math.cos(a) * 4.35, math.sin(a) * 4.35, 0.6 + (k * 0.61) % 4.6), (1.3, 1.2, 0.6), 7)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
 	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well,
 	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut,
-	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest)}
+	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest,
+	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

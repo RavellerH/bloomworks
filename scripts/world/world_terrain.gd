@@ -233,7 +233,7 @@ func _plant_forest() -> void:
 		var z := rng.randf_range(-spread, spread)
 		var y := Island.height(x, z)
 		var slope := absf(Island.height(x + 1.0, z) - y) + absf(Island.height(x, z + 1.0) - y)
-		if Island.flat_distance(x, z) < 8.0 or y < Island.SEA_LEVEL + 0.5 or y > 75.0 or slope > 0.9:
+		if Vector2(x, z).distance_to(Biomes.REEF) < Biomes.REEF_REACH or Island.flat_distance(x, z) < 8.0 or y < Island.SEA_LEVEL + 0.5 or y > 75.0 or slope > 0.9:
 			continue
 		if rng.randf() > TREE_CHANCE.get(Biomes.dominant(x, z), 0.0) or Biomes.river_distance(x, z) < Biomes.RIVER_WIDTH + 3.0:
 			continue

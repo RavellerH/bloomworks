@@ -13,6 +13,8 @@ const NEAR := 85.0
 const SECTORS := 40                     # stretches of sea round the island
 const SHORE := Vector2(436.0, 474.0)    # the sea bed she can swim over
 const LAKE_REACH := 66.0
+const WEDGES := 6                       # stretches of the lagoon and reef round Pearlhaven; the last one is its drowned town
+const BONE := [Color("f4efe6"), Color("e9e6ee"), Color("fff6ea"), Color("dfe3e8")]   # coral that has lost its colour
 const ARCHES := [[Vector2(-136, 47), 0.7], [Vector2(-118, -3), -0.4], [Vector2(-86, 40), 1.9]]
 const BOAT := [Vector2(-363, 262), 0.9]
 const FISH := {"minnow": [16, [Color("ffb38a"), Color("9fe0ff"), Color("ffe08a"), Color("d9c6ff")], 1.5], "round": [7, [Color("ff9ab8"), Color("8fe0c8"), Color("b7b0ff"), Color("ffd27a")], 0.8],
@@ -107,6 +109,7 @@ var _muffle: Array = []          # [bus, effect]
 var _stretches: Array = []       # [middle, its node or null, schools]
 var _arches: Array[Node3D] = []
 var _rings: Array[Node3D] = []
+var reef: Reef
 var _timer := 0.0
 var _sorts := {}                 # model name -> [mesh, material]
 
@@ -115,6 +118,13 @@ func _ready() -> void:
 	_stretches.append([Vector2(Island.LAKE[0]), null, []])
 	for k in SECTORS:
 		_stretches.append([Vector2.from_angle((k + 0.5) * TAU / SECTORS) * (SHORE.x + SHORE.y) * 0.5, null, []])
+	for k in WEDGES:
+		_stretches.append([Biomes.REEF + Vector2.from_angle((k + 0.5) * TAU / WEDGES) * 72.0, null, []])
+	_stretches.append([Biomes.DROWNED, null, []])
+	reef = Reef.new()
+	reef.player = player
+	reef.said.connect(func(text: String): said.emit(text))
+	add_child(reef)
 	_make_veil()
 	_make_arches()
 	_make_boat()
@@ -241,7 +251,11 @@ func _tend(eye: Vector3) -> void:
 func _spot(k: int, rng: RandomNumberGenerator) -> Vector2:
 	if k == 0:
 		return Vector2(Island.LAKE[0]) + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * LAKE_REACH
-	return Vector2.from_angle((k - 1 + rng.randf()) * TAU / SECTORS) * rng.randf_range(SHORE.x, SHORE.y)
+	if k <= SECTORS:
+		return Vector2.from_angle((k - 1 + rng.randf()) * TAU / SECTORS) * rng.randf_range(SHORE.x, SHORE.y)
+	if k <= SECTORS + WEDGES:
+		return Biomes.REEF + Vector2.from_angle((k - SECTORS - 1 + rng.randf()) * TAU / WEDGES) * rng.randf_range(44.0, 100.0)
+	return Biomes.DROWNED + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf_range(0.10, 1.0)) * 33.0
 
 
 func _settle(k: int) -> void:
@@ -251,7 +265,8 @@ func _settle(k: int) -> void:
 	stretch[1] = home
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6011 + k * 97
-	var many := 4 if k == 0 else 1
+	var pale := k > SECTORS
+	var many := 4 if k == 0 else 3 if pale else 1
 	var sights: Array[Vector2] = []     # gardens grow round whatever there is to find
 	for arch: Array in ARCHES:
 		sights.append(arch[0])
@@ -259,12 +274,12 @@ func _settle(k: int) -> void:
 	for id: String in Finds.spots():
 		if Finds.item_of(id) == "moon_pearl":
 			sights.append(Vector2(Finds.spots()[id].x, Finds.spots()[id].z))
-	sights = sights.filter(func(p: Vector2) -> bool: return p.distance_to(stretch[0]) < LAKE_REACH if k == 0 else p.length() > 400.0 and absf(angle_difference(p.angle(), stretch[0].angle())) < PI / SECTORS)
+	sights = sights.filter(func(p: Vector2) -> bool: return p.distance_to(stretch[0]) < LAKE_REACH if k == 0 else not pale and p.length() > 400.0 and absf(angle_difference(p.angle(), stretch[0].angle())) < PI / SECTORS)
 	for plan: Array in [["kelp", 44, 4.2, 1.5], ["seagrass", 130, 1.2, 2.2], ["coral_branch", 20, 2.4, 1.6], ["coral_fan", 20, 2.4, 1.8], ["coral_cups", 22, 2.0, 1.6], ["starfish", 9, 1.5, 3.0]]:
 		var stands: Array[Transform3D] = []
 		var tints: Array[Color] = []
 		var clump := Vector2.ZERO
-		for i in int(plan[1]) * many:
+		for i in int(plan[1]) * many * (2 if pale and String(plan[0]).begins_with("coral") else 1):
 			if i % 7 == 0:
 				clump = _spot(k, rng) if sights.is_empty() or rng.randf() < 0.45 else sights[rng.randi() % sights.size()] + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(3.5, 8.0)
 			var p := clump + Vector2(rng.randfn(0.0, plan[3]), rng.randfn(0.0, plan[3]))   # model, how many, water it needs, how far a clump spreads
@@ -275,7 +290,8 @@ func _settle(k: int) -> void:
 			if plan[0] == "kelp":
 				size = minf(size, (SEA - y - 0.9) / 4.3)
 			stands.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, y - 0.03, p.y)))
-			tints.append(CORALS[rng.randi() % CORALS.size()] if String(plan[0]).begins_with("coral") or plan[0] == "starfish" else Color.WHITE.darkened(rng.randf() * 0.18))
+			var bright: Color = CORALS[rng.randi() % CORALS.size()]
+			tints.append((BONE[rng.randi() % BONE.size()] if pale else bright) if String(plan[0]).begins_with("coral") or plan[0] == "starfish" else Color.WHITE.darkened(rng.randf() * 0.18))
 		if not stands.is_empty():
 			var mm := _crowd(plan[0], stands.size(), false)
 			for i in stands.size():
@@ -341,6 +357,12 @@ func _taken(p: Vector2) -> bool:
 	for id: String in Finds.spots():
 		if Finds.item_of(id) == "moon_pearl" and p.distance_to(Vector2(Finds.spots()[id].x, Finds.spots()[id].z)) < 1.3:
 			return true
+	if p.distance_to(Biomes.DROWNED) < 24.0:
+		if p.distance_to(Biomes.DROWNED) < 7.6 or p.distance_to(Biomes.DROWNED + Vector2.from_angle(Reef.HALL) * 17.5) < 6.0:
+			return true
+		for house: Array in Reef.HOUSES:
+			if p.distance_to(Biomes.DROWNED + Vector2.from_angle(house[1]) * float(house[2])) < 4.2:
+				return true
 	return p.distance_to(BOAT[0]) < 4.0 or p.distance_to(Secrets.ALL.lake.at) < 9.0
 
 
@@ -432,11 +454,16 @@ func _make_boat() -> void:
 	chest.add_child(touch)
 
 
-func hint(_what: String) -> String:
+func hint(what: String) -> String:
+	if what == "bell":
+		return "E  Ring the bell"
 	return "E  Read the lid again" if StoryState.has_flag("boat_chest") else "E  Open the sea chest"
 
 
-func use(_what: String) -> void:
+func use(what: String) -> void:
+	if what == "bell":
+		reef.ring()
+		return
 	if not StoryState.has_flag("boat_chest"):
 		StoryState.set_flag("boat_chest")
 		Factory.add_items("moon_silk", 2)

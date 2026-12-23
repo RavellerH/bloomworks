@@ -7,8 +7,8 @@ from PIL import Image
 from scipy import ndimage as nd
 
 PITCH = np.radians(52.0)
-SPAN = (1200.0, 800.0)
-CENTRE = (0.0, 20.0, -20.0)
+SPAN = (1290.0, 860.0)
+CENTRE = (0.0, 20.0, -5.0)
 SEA = -1.0
 SKY = [(140, -410, 70, 20), (230, -380, 95, 15), (320, -345, 120, 17.5), (375, -275, 85, 12.5), (-335, -325, 75, 10)]
 
@@ -38,7 +38,8 @@ land[np.clip(v, 0, H - 1).astype(int), np.clip(u, 0, W - 1).astype(int)] = True
 land = nd.binary_closing(land, iterations=int(12 * K))
 land = nd.binary_fill_holes(land)
 names, n = nd.label(land)
-land = names == 1 + np.argmax(nd.sum(land, names, range(1, n + 1)))
+size = nd.sum(land, names, range(1, n + 1))
+land = np.isin(names, 1 + np.flatnonzero(size > size.max() * 0.004))
 land = nd.gaussian_filter(land.astype(np.float32), 2.5) > 0.5
 isles = np.zeros((H, W), bool)
 yy, xx = np.mgrid[0:H, 0:W]

@@ -94,6 +94,7 @@ BIOMES = {
     "coast": (None, None, "Pantai barat daya dengan mercusuar bergaris.", "The south-west shore, with a striped lighthouse."),
     "marsh": (None, None, "Rawa berkabut di selatan. Dengarkan kodoknya.", "A misty marsh in the south. Listen to the frogs."),
     "bamboo": (None, None, "Hutan bambu dengan gerbang merah.", "A bamboo forest with a red gate in it."),
+    "reef": (None, None, "Pulau kecil di laut barat daya, dikelilingi laguna dan cincin karang. Karangnya memutih, dan di sebelahnya ada kota yang tenggelam.", "A small island in the south-western sea, inside a lagoon and a ring of reef. Its coral has gone white, and a drowned town lies beside it."),
     "sky": ("Pulau-pulau langit", "Sky islands", "Lima pulau terapung. Hanya bisa dicapai dengan sapu.", "Five floating islands. Only a broom will get you there."),
 }
 

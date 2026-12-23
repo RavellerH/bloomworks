@@ -23,7 +23,6 @@ const SWIM_FAST := 5.2
 const LEAP := 6.4            # out of the water and onto a bank
 const AFLOAT := 1.12         # how deep her feet hang when she treads water, and when she swims along
 const ALONG := 0.98
-const OUT_AT_SEA := 465.0    # from here a current brings her back
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
 const TP_DISTANCE := 7.0
@@ -533,10 +532,8 @@ func _physics_process(delta: float) -> void:
 func _swim(dir: Vector3, delta: float) -> void:
 	var speed := SWIM_FAST if Input.is_action_pressed("sprint") else SWIM
 	var going := dir * speed
-	var out := Vector2(global_position.x, global_position.z)
-	if out.length() > OUT_AT_SEA:
-		var home := -out.normalized() * (out.length() - OUT_AT_SEA) * 0.6
-		going += Vector3(home.x, 0, home.y)
+	var home := Biomes.way_back(Vector2(global_position.x, global_position.z)) * 0.6
+	going += Vector3(home.x, 0, home.y)
 	var pace := Vector2(velocity.x, velocity.z).length()
 	velocity.x = lerpf(velocity.x, going.x, 1.0 - exp(-2.8 * delta))
 	velocity.z = lerpf(velocity.z, going.z, 1.0 - exp(-2.8 * delta))
@@ -569,10 +566,8 @@ func _dive(input: Vector2, delta: float) -> void:
 	if not controls_locked:
 		going.y += Input.get_axis("fly_down", "jump")
 	going = going.limit_length() * speed
-	var out := Vector2(global_position.x, global_position.z)
-	if out.length() > OUT_AT_SEA:
-		var home := -out.normalized() * (out.length() - OUT_AT_SEA) * 0.6
-		going += Vector3(home.x, 0, home.y)
+	var home := Biomes.way_back(Vector2(global_position.x, global_position.z)) * 0.6
+	going += Vector3(home.x, 0, home.y)
 	velocity = velocity.lerp(going + Vector3(0, 0.05 * sin(Time.get_ticks_msec() * 0.0017), 0), 1.0 - exp(-2.6 * delta))
 	move_and_slide()
 	_stroke += delta * velocity.length()
