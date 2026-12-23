@@ -730,6 +730,49 @@ def undress(b, shoes=False):
 	b.booted = shoes
 
 
+def brawn(b, much=1.0):
+	"""Makes the body of somebody who has swung a pick since he was twelve: arms, shoulders, chest and neck."""
+	mesh, world = b.body.data, b.body.matrix_world
+	back = world.inverted()
+	names = {g.index: g.name for g in b.body.vertex_groups}
+	at = {n: b.bone(n) for n in names.values() if n in b.arm.data.bones}
+	hump = lambda t, mid, wide: math.exp(-((t - mid) / wide) ** 2)
+	for v in mesh.vertices:
+		q = world @ v.co
+		move, total = Vector((0, 0, 0)), 0.0
+		for g in v.groups:
+			bone = names[g.group]
+			total += g.weight
+			if bone not in at or not bone.startswith("J_Bip"):
+				continue
+			kind = kind_of(bone)
+			side = bone.split("_")[2]
+			o = at[bone]
+			if kind in ("UpperArm", "LowerArm", "Shoulder"):
+				end = at.get(f"J_Bip_{side}_" + {"UpperArm": "LowerArm", "LowerArm": "Hand", "Shoulder": "UpperArm"}[kind])
+				k = min(max((q.x - o.x) / (end.x - o.x), 0), 1)
+				off = Vector((0, q.y - o.y, q.z - o.z))
+				if kind == "UpperArm":
+					grow = 0.26 + 0.30 * hump(k, 0.12, 0.20) + 0.24 * hump(k, 0.55, 0.20) * (1.0 if off.z > 0 or off.y < 0 else 0.7)
+				elif kind == "LowerArm":
+					grow = 0.10 + 0.34 * hump(k, 0.22, 0.24)
+				else:
+					grow = 0.20
+				move += off * grow * g.weight
+			elif kind in ("UpperChest", "Chest"):
+				front = max(-(q.y - o.y), 0) > 0.03
+				pec = hump(abs(q.x), 0.065, 0.045) * hump(q.z, at["J_Bip_C_UpperChest"].z + 0.075, 0.05) if front else 0.0
+				move += (Vector((q.x * 0.10, (q.y - o.y) * 0.08, 0)) + Vector((0, -0.008 * pec, 0))) * g.weight
+			elif kind == "Neck":
+				move += Vector((q.x * 0.22, (q.y - o.y) * 0.16, 0)) * g.weight
+			elif kind in ("UpperLeg", "LowerLeg"):
+				move += Vector(((q.x - o.x) * 0.08, (q.y - o.y) * 0.08, 0)) * g.weight
+		if total:
+			v.co = back @ (q + move * (much / total))
+	mesh.update()
+	b.verts = np.array([world @ v.co for v in mesh.vertices])
+
+
 def fit_of(b, bone):
 	"""Scale of a bone's flesh, theirs over hers, as x, y, z."""
 	W = WITCH
@@ -812,8 +855,15 @@ def wear(b, *pieces):
 			if turn < 2:
 				push = [(p * 2 + sum((push[j] for j in near[i]), Vector((0, 0, 0)))) / (2 + len(near[i])) if p.length < 0.001 and near[i] else p for i, p in enumerate(push)]
 			verts = [q + p for q, p in zip(verts, push)]
+		kept = list(src.data.polygons)
+		if not getattr(b, "sleeves", True):   # cut off at the shoulder
+			arm = lambda i: sum(k for bone, k in weights[i].items() if kind_of(bone) in ("UpperArm", "LowerArm", "Hand")) / (sum(weights[i].values()) or 1)
+			bare = [arm(i) > 0.16 for i in range(len(verts))]
+			near_arm = [sum(k for bone, k in w.items() if kind_of(bone) in ("UpperArm", "LowerArm", "Hand", "Shoulder")) / (sum(w.values()) or 1) > 0.16 for w in weights]
+			cotton = {i for i, sl in enumerate(src.material_slots) if sl.material.name.startswith("cotton")}
+			kept = [p for p in kept if not any(bare[i] for i in p.vertices) and not (name != "bodice" and p.material_index in cotton and any(near_arm[i] for i in p.vertices))]
 		mesh = bpy.data.meshes.new(name)
-		mesh.from_pydata([tuple(v) for v in verts], [], [tuple(p.vertices) for p in src.data.polygons])
+		mesh.from_pydata([tuple(v) for v in verts], [], [tuple(p.vertices) for p in kept])
 		o = bpy.data.objects.new(name, mesh)
 		bpy.context.scene.collection.objects.link(o)
 		for sl in src.material_slots:
@@ -821,7 +871,7 @@ def wear(b, *pieces):
 			mesh.materials.append(cloth_material(role, picture, first, second))
 		layer = mesh.uv_layers.new(name="UVMap")
 		old = src.data.uv_layers.active.data
-		for p, was in zip(mesh.polygons, src.data.polygons):
+		for p, was in zip(mesh.polygons, kept):
 			p.material_index = was.material_index
 			p.use_smooth = True
 			for i, j in zip(p.loop_indices, was.loop_indices):
@@ -967,8 +1017,12 @@ def tuck(b):
 	mesh = b.body.data
 	world = b.body.matrix_world
 	turn = world.to_3x3()
-	covered = set()
+	covered, bare = set(), set()
+	names = {g.index: g.name for g in b.body.vertex_groups}
 	for v in mesh.vertices:
+		if not getattr(b, "sleeves", True) and sum(g.weight for g in v.groups if any(k in names[g.group] for k in ("UpperArm", "LowerArm", "Shoulder"))) > 0.12:
+			bare.add(v.index)
+			continue
 		q, n = world @ v.co, (turn @ v.normal).normalized()
 		if cloth.ray_cast(q - n * 0.004, n, 0.055)[0] is not None or beneath(cloth, q, 0.03):
 			covered.add(v.index)
@@ -983,7 +1037,7 @@ def tuck(b):
 	if "bodice" in b.worn:
 		for v in bm.verts:
 			q = world @ v.co
-			if abs(q.x) < abs(arm.x) * 1.05 and hips < q.z < arm.z + 0.02 and (cloth.find_nearest(q, 0.06)[0] is not None if q.z < arm.z - 0.035 else beneath(cloth, q, 0.045)):
+			if v.index not in bare and abs(q.x) < abs(arm.x) * 1.05 and hips < q.z < arm.z + 0.02 and (cloth.find_nearest(q, 0.06)[0] is not None if q.z < arm.z - 0.035 else beneath(cloth, q, 0.045)):
 				rim.discard(v.index)
 	gone = [f for f in bm.faces if all(v.index not in rim for v in f.verts) and "Shoes" not in b.body.material_slots[f.material_index].material.name]
 	if b.booted:   # her boots, their feet: the feet stay home
@@ -1017,8 +1071,11 @@ def scrolls(b):
 	belt(b, "6b4a32", GOLD, z, 0.035, 0.03)
 
 
-def outfit(b, top, tops, bottom, bottoms, *more, socks=None, stripe=None, boots=None):
+def outfit(b, top, tops, bottom, bottoms, *more, socks=None, stripe=None, boots=None, strong=0.0, sleeves=True):
 	"""A top, a bottom (each a piece and its two colours) and whatever goes over them."""
+	if strong:
+		brawn(b, strong)
+	b.sleeves = sleeves
 	undress(b, bool(boots))
 	if boots:
 		more = (("feet_boots", *boots), *more)
@@ -1045,7 +1102,7 @@ def moira(b):
 
 
 def barnaby(b):
-	outfit(b, "top_vest", ("8a3f2c", "f7ead0"), "legs_breeches", ("5a4636", "8a5a3c"), boots=("4a3426", "7a5236"))
+	outfit(b, "top_vest", ("8a3f2c", "f7ead0"), "legs_breeches", ("5a4636", "8a5a3c"), boots=("4a3426", "7a5236"), strong=0.7)
 	collar(b, "5f7a3a", 0.024, 0.012)
 	whiskers(b, "6b3f26")
 
@@ -1137,13 +1194,18 @@ def bramble(b):
 
 
 def garrick(b):
-	outfit(b, "top_vest", ("4a3a34", "c9b8a0"), "legs_breeches", ("4a4448", "2f2a2e"), ("extra_belt", "3a2a24", "ff9a4d"), boots=("2f2624", "6a5040"))
+	outfit(b, "top_vest", ("4a3a34", "5c483d"), "legs_breeches", ("4a4448", "2f2a2e"), ("extra_belt", "3a2a24", "ff9a4d"), boots=("2f2624", "6a5040"), strong=1.0, sleeves=False)
 	collar(b, "8a3a2c", 0.024, 0.012)
 	whiskers(b, "4a4650")
+	for s in (-1, 1):   # leather over the shoulders, from the days when he carried the timbers
+		arm = f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm"
+		at = b.bone(arm)
+		b.solid("Leather", "5a3b2a", lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=22, ring_count=12, radius=1), arm, (at.x + s * 0.006, at.y, at.z + 0.006), (0, s * 0.35, 0), (0.066, 0.078, 0.066))
+		b.solid("Strap", "3a2a24", lambda: bpy.ops.mesh.primitive_torus_add(major_radius=0.066, minor_radius=0.008, major_segments=24, minor_segments=8), arm, (at.x + s * 0.050, at.y, at.z - 0.004), (0, math.pi / 2, 0))
 
 
 def rowan(b):
-	outfit(b, "top_tails_legs", ("7a2f3a", GOLD), "legs_breeches", ("3a3444", "7a2f3a"), boots=("2a2530", "7a2f3a"))
+	outfit(b, "top_tails_legs", ("7a2f3a", GOLD), "legs_breeches", ("3a3444", "7a2f3a"), boots=("2a2530", "7a2f3a"), strong=0.7)
 	scarf(b, "2f3a5c", "2f3a5c")
 	for s in (-1, 1):   # the captain's shoulder plates
 		at = b.bone(f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm")
