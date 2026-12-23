@@ -66,9 +66,7 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 - Empat festival, satu per musim: Bunga Bulan, Lentera, Panen Ramuan, Malam Bintang.
 
 ### Romansa (disetujui user 2026-12-22)
-- Opsional. Penyihir (perempuan) dengan calon pria dewasa. Tanpa konten LGBT dulu, karena sasaran pasar
-  Asia (keputusan user 2026-12-23). Semua pria berpakaian pria: celana terlihat jelas.
-- Calon: **Marlow, Fennick, Orin, Rowan, Vesper, Garrick**. Tidak ada calon perempuan (keputusan user 2026-12-23); Odile, Juniper
+- Opsional. Calon pasangan: **Marlow, Fennick, Orin, Rowan, Vesper, Garrick**, semuanya dewasa. Odile, Juniper
   dan Zahra menjadi sahabat dekat, dengan cerita hati 8 dan hadiah sendiri.
 - Alur: teman (hati 1–7) → adegan hati 8 → beri **Pita Bulan** untuk mulai berpacaran → hati 9–10
   lewat kencan → **Lentera Janji** untuk menikah.
