@@ -22,7 +22,7 @@ const BLOSSOM_SPECKS := [Color("ffb7d5"), Color("ff9cc6"), Color("ffd9e8"), Colo
 const LAVA := [Color("b8381a"), Color("d85628"), Color("ee8034"), Color("ffae48")]
 const GLOAM := [Color("5a5698"), Color("6865a9"), Color("7775b8"), Color("8886c6")]
 const GLOAM_SPECKS := [Color("c9b6ff"), Color("e8dcff"), Color("8fd3ff")]
-const WATER := Color("4e97a3")
+const SEA := preload("res://scripts/world/sea.gdshader")
 const BAKED := "res://terrain/terrain.scn"
 const BAKED_DATA := "res://terrain/data"
 const TREE_COUNT := 900
@@ -49,15 +49,45 @@ func _ready() -> void:
 		terrain.material.shader_override = GROUND_SHADER
 		terrain.material.shader_override_enabled = true
 	var sea := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(Island.SIZE * 3.0, Island.SIZE * 3.0)
-	plane.material = Palette.toon(WATER, 0.7)
-	sea.mesh = plane
+	sea.mesh = _sheet()
+	sea.material_override = ShaderMaterial.new()
+	sea.material_override.shader = SEA
+	sea.custom_aabb = AABB(Vector3(-4000, -2, -4000), Vector3(8000, 4, 8000))   # it goes with the eye (sea.gdshader)
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sea.position.y = Island.SEA_LEVEL
 	add_child(sea)
 	_plant_forest()
 	_plant_meadow_edges()
 	_publish_ground()
+
+
+## Rings of water round the eye, close together near it and wide apart toward the horizon.
+static func _sheet() -> ArrayMesh:
+	const AROUND := 96
+	var radii: Array[float] = [0.0]
+	while radii[-1] < 1650.0:
+		radii.append(radii[-1] + maxf(0.6, radii[-1] * 0.075))
+	var points := PackedVector3Array()
+	var faces := PackedInt32Array()
+	for r in radii:
+		for k in AROUND:
+			points.append(Vector3(cos(k * TAU / AROUND) * r, 0, sin(k * TAU / AROUND) * r))
+	for i in radii.size() - 1:
+		for k in AROUND:
+			var a := i * AROUND + k
+			var b := i * AROUND + (k + 1) % AROUND
+			faces.append_array([a, a + AROUND, b, b, a + AROUND, b + AROUND])
+	var normals := PackedVector3Array()
+	normals.resize(points.size())
+	normals.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = faces
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## A coarse height map of the island for shaders (walls darken and green where they meet the ground).

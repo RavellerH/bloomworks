@@ -53,6 +53,8 @@ func _ready() -> void:
 ## Called every step: where her middle is, how fast she goes, and whether she is swimming or wading.
 func follow(at: Vector3, speed: float, swimming: bool, diving: bool, wading: bool, delta: float) -> void:
 	_rings.global_position = Vector3(at.x, Island.SEA_LEVEL + 0.03, at.z)
+	var night := 1.0 - smoothstep(-0.1, 0.2, sin((Town.hour() - 6.0) / 24.0 * TAU))   # by night the sea lights up where she stirs it
+	(_rings.draw_pass_1 as QuadMesh).material.albedo_color = TINT.lerp(Color("58f0dc"), night)
 	_rings.emitting = (swimming and not diving) or (wading and speed > 0.6)
 	_rings.amount_ratio = clampf(0.3 + speed * 0.16, 0.3, 1.0)
 	_wet = DRIPS if swimming else maxf(_wet - delta, 0.0)
