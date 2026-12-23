@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test for Pearlhaven's gardens (white_garden.gd, tide_bells.gd, dark_forest.gd) and Marlow's lost crates.
+## Headless test for Pearlhaven's gardens (white_garden.gd, tide_bells.gd, dark_forest.gd, salt_gate.gd) and Marlow's lost crates.
 ## Run: godot --headless --path . -s res://tests/test_garden.gd
 
 var _failures: Array[String] = []
@@ -128,6 +128,17 @@ func _init() -> void:
 		await create_timer(0.4).timeout
 	_check(w.home(2) and w.done(), "blue follows a lantern")
 	_check(w.dark(mid) == 0.0 and f.totals.get("aether_dust", 0) == 2 and f.totals.glowing_lantern == 1, "the wood is light again, and the lantern still hers")
+
+	var s: Node = main.build.deep.reef.gate
+	f.totals = {"moon_potion": 2, "sweet_elixir": 1, "glowcap_salve": 1, "dew_tonic": 1}
+	s.pour(0, "sweet_elixir")
+	_check(f.totals.sweet_elixir == 1 and not s.melted(0), "the wrong potion is handed back")
+	_check(f.ITEMS.has_all(s.STONES.map(func(one: Array) -> String: return one[0])), "the stones mean real potions")
+	for i in 3:
+		_check(not s.open(), "shut until the last")
+		s.pour(i, s.STONES[i][0])
+	await create_timer(1.5).timeout
+	_check(s.open() and s._bars.disabled and f.totals.moon_potion == 1, "the salt melts and the doors open")
 
 	if _failures.is_empty():
 		print("PASS: garden")

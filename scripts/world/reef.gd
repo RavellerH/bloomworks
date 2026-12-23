@@ -15,6 +15,7 @@ const HOUSES := [["a", 0.2, 14.5], ["b", 1.0, 15.0], ["a", 1.75, 15.5], ["b", 3.
 const HALL := 2.4            # the Pearl Hall stands at the head of the square, against the reef
 
 var player: CharacterBody3D
+var gate: SaltGate
 var _timer := 0.0
 
 
@@ -154,8 +155,12 @@ func _town() -> void:
 			_solid(house, Vector3(w * 0.37, tall, 0.35), Vector3(s * w * 0.315, tall / 2.0, d / 2.0))
 	var head := Vector2.from_angle(HALL)
 	var hall := _stand("pearl_hall", Transform3D(_facing(-head), on_ground(TOWN + head * 17.5)))
-	_drum(hall, 4.35, 6.1, 0.0)
 	_drum(hall, 5.0, 0.45, 5.6)
+	_drum(hall, 4.9, 0.5, 0.0)
+	gate = SaltGate.new()
+	gate.player = player
+	gate.said.connect(func(text: String): said.emit(text))
+	hall.add_child(gate)
 	for k in 6:
 		var p: Vector2 = TOWN + Vector2.from_angle(0.6 + k * TAU / 6.0) * 8.8
 		_stand("shell_lamp", Transform3D(_facing((TOWN - p).normalized()) * Basis(Vector3.BACK, 0.12 * sin(k * 2.3)), on_ground(p)))

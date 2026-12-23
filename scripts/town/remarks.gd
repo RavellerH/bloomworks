@@ -9,6 +9,10 @@ const SHOWN := 3.2           # seconds a passing word hangs in the air
 
 ## What has happened, newest news first: what they say about it.
 const NEWS := {
+	"salt_gate": {
+		"thessaly": "The Pearl Hall is OPEN? There's one drawing of the inside, by somebody who had never been. It has a great many cushions. Were there cushions?",
+		"sorrel": "Three potions, poured out on a doorstep, and the salt simply left. That is the best result I've heard of all year. Write down the doses.",
+		"isolde": "My grandmother said that the doors only ever opened for people who read slowly. I'm glad that somebody still does."},
 	"dark_forest": {
 		"tobin": "You found three in the dark and took them home. I'd have liked to be found like that.",
 		"elowen": "A shy one, a bold one, and one that only wanted a lamp in the window. I think I've met all three. They came up here for soup.",
@@ -139,6 +143,8 @@ static func _happened(what: String) -> bool:
 	match what:
 		"arches_lit":
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
+		"salt_gate":
+			return SaltGate.open()
 		"dark_forest":
 			return DarkForest.done()
 		"first_gloom":

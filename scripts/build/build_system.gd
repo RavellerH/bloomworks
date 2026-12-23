@@ -253,8 +253,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_take_copy()
 	elif event.is_action_pressed("rotate_build") and is_decor(tool):
 		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 90.0), TAU)
-	elif event.is_action_pressed("rotate_build") and tool == "" and aimed_object.begins_with("deep|bed"):
-		deep.garden.swap()
+	elif event.is_action_pressed("rotate_build") and tool == "" and (aimed_object.begins_with("deep|bed") or aimed_object.begins_with("deep|salt")):
+		deep.swap(aimed_object)
 	elif event.is_action_pressed("rotate_build"):
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):

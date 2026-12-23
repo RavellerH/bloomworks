@@ -1413,13 +1413,6 @@ def pearl_hall():
 			R(p, q, 0.20, "7cc8c0" if k % 2 else "5fa8a8", 7, 0.17)
 	S(0.55, "c9b4e6", (0, 0, 9.35), (1, 1, 0.8), 14)
 	S(0.34, "f6eaff*", (0, 0, 9.85), seg=14)
-	for sx in (-1, 1):
-		B((1.12, 0.22, 3.55), "5f8fa0", (sx * 0.58, -3.98, 2.25), bev=0.03)
-		for z in (1.2, 2.3, 3.4):
-			B((0.98, 0.08, 0.12), GOLD, (sx * 0.58, -4.12, z), bev=0.01)
-		for k in range(5):   # half a shell on each leaf
-			a = math.radians(10 + 18 * k)
-			R((sx * 0.06, -4.13, 2.0), (sx * (0.06 + math.sin(a) * 0.62), -4.13, 2.0 + math.cos(a) * 0.62), 0.05, SHELL, 5, 0.07)
 	B((2.9, 0.42, 0.42), "dcd6ea", (0, -4.0, 4.25), bev=0.05)
 	for k in range(3):
 		B((3.2 - 0.3 * k, 0.45, 0.18), GREY, (0, -5.35 + 0.35 * k, 0.05 + 0.15 * k), bev=0.03)
@@ -1591,6 +1584,55 @@ def anemone_petal():
 	S(0.10, WHITE, pts[-1], seg=9)
 
 
+# ---- the Salt Gate (salt_gate.gd) ----
+
+def hall_leaf():
+	"""One leaf of the hall's doors, hung at x = 0 and reaching along +X; it swings about its edge."""
+	B((1.14, 0.22, 3.55), "5f8fa0", (0.58, 0, 1.78), bev=0.03)
+	for z in (0.7, 1.8, 2.9):
+		B((1.0, 0.08, 0.12), GOLD, (0.58, -0.14, z), bev=0.01)
+	for k in range(5):
+		a = math.radians(10 + 18 * k)
+		R((1.12, -0.15, 1.5), (1.12 - math.sin(a) * 0.62, -0.15, 1.5 + math.cos(a) * 0.62), 0.05, SHELL, 5, 0.07)
+	S(0.07, GOLD, (1.0, -0.20, 1.35), seg=8)
+
+
+def salt_stone():
+	B((0.95, 0.75, 0.22), DEEP, (0, 0, 0.08), bev=0.05)
+	B((0.78, 0.26, 1.15), PALE, (0, 0, 0.72), (-9, 0, 0), 0.07)
+	for k in range(5):
+		B((0.50 - 0.07 * (k % 2), 0.03, 0.045), "6a6284", (0, -0.20 + 0.017 * k, 1.05 - k * 0.14), (-9, 0, 0), 0)
+	for k in range(7):
+		a = k * 1.1
+		L([(0, 0), (0.07, 0.02), (0.05, 0.14), (0, 0.24)], "f4f7ff", (math.cos(a) * 0.40, math.sin(a) * 0.30, 0.17), (12 * math.sin(a * 2), 12 * math.cos(a), 0), 5, smooth=False)
+	S(0.12, SEAWEED, (0.36, -0.25, 0.20), (1.4, 1.1, 0.5), 7)
+
+
+def salt_crust():
+	"""A burst of salt, a metre and a half across, growing from the middle."""
+	for k in range(26):
+		a, up = k * 2.4, 0.95 - 1.55 * (k + 0.5) / 26
+		h = 0.62 + 0.34 * ((k * 7) % 5) / 4
+		d = (math.cos(a) * math.sqrt(max(1 - up * up, 0)), -abs(math.sin(a)) * math.sqrt(max(1 - up * up, 0)) * 0.75, up)
+		R((0, 0, 0), (d[0] * h * 0.8, d[1] * h * 0.8, d[2] * h * 0.8), 0.17, ("f4f7ff", "e3e9f7", "d3def2")[k % 3], 6, 0.12)
+		R((d[0] * h * 0.8, d[1] * h * 0.8, d[2] * h * 0.8), (d[0] * h * 1.12, d[1] * h * 1.12, d[2] * h * 1.12), 0.12, "ffffff", 6, 0.01)
+
+
+def sea_cauldron():
+	L([(0, 0.28), (0.9, 0.30), (1.55, 0.72), (1.72, 1.30), (1.52, 1.78), (1.66, 1.96), (1.54, 2.02), (1.34, 1.80), (1.48, 1.30), (1.30, 0.86), (0, 0.55)], "4c5f82", seg=34)
+	T(1.60, 0.075, GOLD, (0, 0, 1.99), seg=44)
+	T(1.735, 0.045, GOLD, (0, 0, 1.28), seg=44)
+	for k in range(3):
+		a = k * TAU / 3 + 0.5
+		L([(0, 0), (0.22, 0), (0.16, 0.16), (0.26, 0.50), (0, 0.62)], GOLD, (math.cos(a) * 1.05, math.sin(a) * 1.05, 0), seg=12)
+	C(1.36, 1.36, 0.05, "2a3a56", (0, 0, 1.62), seg=34)
+	for k in range(8):   # a shell for each colour round its belly, all of them gone grey
+		a = k * TAU / 8
+		for j in range(5):
+			b = math.radians(-50 + 25 * j)
+			R((math.cos(a) * 1.73, math.sin(a) * 1.73, 0.98), (math.cos(a) * 1.70 - math.sin(a) * math.sin(b) * 0.24, math.sin(a) * 1.70 + math.cos(a) * math.sin(b) * 0.24, 0.98 + math.cos(b) * 0.24), 0.035, "c9c4d8", 5, 0.05)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
@@ -1599,7 +1641,8 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest,
 	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall,
 	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods,
-	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal)}
+	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal,
+	hall_leaf, salt_stone, salt_crust, sea_cauldron)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

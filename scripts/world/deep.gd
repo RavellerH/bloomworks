@@ -132,6 +132,7 @@ func _ready() -> void:
 	reef.player = player
 	reef.said.connect(func(text: String): said.emit(text))
 	add_child(reef)
+	reef.gate.page.connect(func(content: Array): page.emit(content))
 	garden = WhiteGarden.new()
 	garden.player = player
 	garden.said.connect(func(text: String): said.emit(text))
@@ -421,7 +422,7 @@ func _taken(p: Vector2) -> bool:
 	if p.distance_to(WhiteGarden.PLACE + Vector2(0, 2)) < 9.5 or p.distance_to(TideBells.PLACE) < 15.5 or p.distance_to(DarkForest.PLACE) < DarkForest.REACH:
 		return true
 	if p.distance_to(Biomes.DROWNED) < 24.0:
-		if p.distance_to(Biomes.DROWNED) < 7.6 or p.distance_to(Biomes.DROWNED + Vector2.from_angle(Reef.HALL) * 17.5) < 6.0:
+		if p.distance_to(Biomes.DROWNED) < 7.6 or p.distance_to(Biomes.DROWNED + Vector2.from_angle(Reef.HALL) * 15.5) < 8.0:
 			return true
 		for house: Array in Reef.HOUSES:
 			if p.distance_to(Biomes.DROWNED + Vector2.from_angle(house[1]) * float(house[2])) < 4.2:
@@ -524,9 +525,17 @@ func hint(what: String) -> String:
 		return tides.hint(what)
 	if what.begins_with("glim"):
 		return forest.hint(what)
+	if what.begins_with("salt"):
+		return reef.gate.hint(what)
 	if what != "chest":
 		return garden.hint(what)
 	return "E  Read the lid again" if StoryState.has_flag("boat_chest") else "E  Open the sea chest"
+
+
+## R over something that takes one thing or another.
+func swap(what: String) -> void:
+	garden.swap()
+	reef.gate.held += 1
 
 
 func use(what: String) -> void:
@@ -537,6 +546,9 @@ func use(what: String) -> void:
 		tides.use(what)
 		return
 	if what.begins_with("glim"):
+		return
+	if what.begins_with("salt"):
+		reef.gate.use(what)
 		return
 	if what != "chest":
 		garden.use(what)
