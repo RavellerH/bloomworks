@@ -874,6 +874,10 @@ def wear(b, *pieces):
 		for p, was in zip(mesh.polygons, kept):
 			p.material_index = was.material_index
 			p.use_smooth = True
+			if name == "bodice" and getattr(b, "back", None) and sum(verts[i].y for i in p.vertices) / len(p.vertices) > b.bone("J_Bip_C_UpperChest").y - 0.01:
+				if len(mesh.materials) == len(src.material_slots):   # a waistcoat is all one cloth behind
+					mesh.materials.append(cloth_material("main", "plain", b.back, b.back))
+				p.material_index = len(mesh.materials) - 1
 			for i, j in zip(p.loop_indices, was.loop_indices):
 				layer.data[i].uv = old[j].uv
 		for i, w in enumerate(weights):
@@ -1071,18 +1075,19 @@ def scrolls(b):
 	belt(b, "6b4a32", GOLD, z, 0.035, 0.03)
 
 
-def outfit(b, top, tops, bottom, bottoms, *more, socks=None, stripe=None, boots=None, strong=0.0, sleeves=True):
+def outfit(b, top, tops, bottom, bottoms, *more, socks=None, stripe=None, boots=None, strong=0.0, sleeves=True, shirt=None):
 	"""A top, a bottom (each a piece and its two colours) and whatever goes over them."""
 	if strong:
 		brawn(b, strong)
 	b.sleeves = sleeves
+	b.back = tops[0] if shirt else None
 	undress(b, bool(boots))
 	if boots:
 		more = (("feet_boots", *boots), *more)
 	if socks:
 		stockings(b, socks, stripe=stripe)
 	whole = any(k in top for k in ("shirt", "tunic", "robe"))
-	under = tops[0] if whole else "fff3e2" if "tails" in top else tops[1]
+	under = shirt or (tops[0] if whole else "fff3e2" if "tails" in top else tops[1])
 	if bottom:
 		wear(b, (bottom, *bottoms))
 	wear(b, ("bodice", under, under), (top, *tops), *more)
@@ -1102,7 +1107,7 @@ def moira(b):
 
 
 def barnaby(b):
-	outfit(b, "top_vest", ("8a3f2c", "f7ead0"), "legs_breeches", ("5a4636", "8a5a3c"), boots=("4a3426", "7a5236"), strong=0.7)
+	outfit(b, "top_vest", ("6e3222", "4a2018"), "legs_breeches", ("5a4636", "8a5a3c"), boots=("4a3426", "7a5236"), strong=0.7, shirt="f2e6cf")
 	collar(b, "5f7a3a", 0.024, 0.012)
 	whiskers(b, "6b3f26")
 
@@ -1125,8 +1130,8 @@ def thessaly(b):
 
 
 def orin(b):
-	outfit(b, "top_vest", ("2f3a78", "e4e8ff"), "legs_breeches", ("2a2f52", "aab6ff"), ("cape_short", "232b5c", "c9d2ff"), boots=("2a2438", "aab6ff"))
-	scarf(b, "aab6ff", "aab6ff")
+	outfit(b, "top_vest", ("27315f", "18204a"), "legs_breeches", ("23284a", "18204a"), ("cape_short", "1d2450", "8f9cc8"), boots=("2a2438", "3a4270"), strong=0.4, shirt="dfe4f4")
+	scarf(b, "44528f", "44528f")
 	glasses(b, "cfd6e8", 0.031)
 
 
@@ -1146,7 +1151,7 @@ def zahra(b):
 
 
 def kito(b):
-	outfit(b, "top_vest", ("b8643f", "efe3c4"), "legs_breeches", ("6a5a44", "4a3426"), boots=("5a3d28", "c8503f"))
+	outfit(b, "top_vest", ("8a4a2e", "5a2e1c"), "legs_breeches", ("5a4c3a", "3a2f24"), boots=("4a3424", "7a4a30"), strong=0.3, shirt="efe3c4")
 	scarf(b, "c8503f", "c8503f")
 	scrolls(b)
 
@@ -1162,14 +1167,14 @@ def pim(b):
 
 
 def marlow(b):
-	outfit(b, "top_vest", ("4f6b3f", "f7ead0"), "legs_breeches", ("7a5a40", "4a3426"), ("cape_short", "8a5a3c", GOLD), boots=("5a3d28", "8a5a3c"))
+	outfit(b, "top_vest", ("3f5a38", "2a3f28"), "legs_breeches", ("5a4433", "3a2a20"), ("cape_short", "6a4630", "4a3020"), boots=("4a3424", "6a4630"), strong=0.4, shirt="efe2c8")
 	scarf(b, "c98a3a", "c98a3a")
 	pouch(b, "8a5a3c", 1, b.bone("J_Bip_C_Hips").z + 0.01)
 
 
 def vesper(b):
-	outfit(b, "top_tails_legs", ("2a2f5c", "8fa6e0"), "legs_breeches", ("dfe4f4", "2a2f5c"), boots=("20233f", "8fa6e0"))
-	chain(b, "c8d4f0", "8dd8ff", 0.09)
+	outfit(b, "top_tails_legs", ("262b4e", "b8964a"), "legs_breeches", ("2f3348", "1f2336"), boots=("20233f", "b8964a"), strong=0.4)
+	scarf(b, "e8e2d2", "e8e2d2")
 
 
 def wren(b):
