@@ -5,6 +5,7 @@ extends Node
 signal item_added(id: int)
 signal item_removed(id: int)
 signal item_changed(id: int)
+signal charmed(id: int)       # a little spell went over it: nothing to keep
 
 const GRID := 0.25
 const STACK_GRID := 0.125
@@ -145,6 +146,9 @@ func to_save() -> Dictionary:
 	for id in items:
 		var it: Dictionary = items[id]
 		out[str(id)] = {"type": it.type, "pos": [it.pos.x, it.pos.y, it.pos.z], "yaw": it.yaw, "paint": it.paint, "parent": it.parent, "born": it.born}
+		for extra: String in ["out", "wet"]:   # a lamp that was put out, the day a plant was watered
+			if it.has(extra):
+				out[str(id)][extra] = it[extra]
 	return {"items": out, "next": _next_id}
 
 
@@ -157,5 +161,9 @@ func from_save(data: Dictionary) -> void:
 		var it: Dictionary = saved[key]
 		var id := int(key)
 		items[id] = {"type": it.type, "pos": Vector3(it.pos[0], it.pos[1], it.pos[2]), "yaw": float(it.yaw), "paint": str(it.paint), "parent": int(it.parent), "born": float(it.get("born", 0.0))}
+		if it.get("out", false):
+			items[id].out = true
+		if it.has("wet"):
+			items[id].wet = int(it.wet)
 		_next_id = maxi(_next_id, id + 1)
 		item_added.emit(id)

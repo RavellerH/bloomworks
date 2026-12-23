@@ -146,6 +146,10 @@ func _chat(npc: Node3D) -> void:
 			thought = Hearts.special_line(id)
 		if thought != "":
 			remark = thought
+	var warm := {}
+	if text == "" and remark == "" and _chats == 0 and Hearts.stage(id) != "married" and not Festival.is_open():
+		warm = Kindness.next(id, player.wardrobe.look)
+		remark = warm.get("say", "")
 	if remark != "":
 		Town.talk(id, outfit.call())   # it is a talk like any other
 		text = remark
@@ -156,7 +160,15 @@ func _chat(npc: Node3D) -> void:
 		elif Hearts.stage(id) != "" and _chats % 2 == 0:
 			text = Hearts.sweet_line(id)
 	_chats += 1
+	for item: String in warm.get("gives", {}):
+		text += "  (%d %s)" % [warm.gives[item], Factory.ITEMS[item].name]
 	dialogue.say(id, text)
+	if warm.has("asks"):
+		_beat = "care"
+		_choices = Kindness.answers(id)
+		camera.waiting = true
+		dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]]))
+		return
 	var kept := Hearts.morning_gift(id)
 	if not kept.is_empty():
 		var item: String = kept.keys()[0]
@@ -186,6 +198,11 @@ func _reply(key: String) -> void:
 		dialogue.say(npc.id, _choices[key.to_int() - 1][1])
 		_choices = []
 		camera.waiting = false
+		if _beat == "care":
+			Kindness.told(npc.id, key.to_int() - 1)
+			_beat = ""
+			dialogue.offer(_replies(npc.id))
+			return
 		if _beat != "":
 			Stories.answer(npc.id, _beat, key.to_int() - 1)
 			if _beat != "talk":

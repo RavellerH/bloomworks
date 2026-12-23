@@ -285,7 +285,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_remake_ghost()
 		tool_changed.emit(tool)
 	elif event.is_action_pressed("place") and tool == "" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_cast("attack")
+		if not EverydayMagic.cast(self):
+			_cast("attack")
 	elif event.is_action_released("place") and _lay_from != Vector2i.MAX:
 		_lay_ribbons()
 	elif event.is_action_released("place") and _drag_from != "":
@@ -964,6 +965,9 @@ func _process(delta: float) -> void:
 	if _message_timer == 0.0:
 		message = ""
 	hint = _aim_hint()
+	var charm := EverydayMagic.hint(self)
+	if charm != "":
+		hint = charm if hint.begins_with("LMB") or hint == "" else "%s   ·   %s" % [charm, hint]
 	if driver and driver.busy():
 		hint = driver.hint()
 		return

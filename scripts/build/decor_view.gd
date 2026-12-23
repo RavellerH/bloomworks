@@ -26,6 +26,7 @@ func _ready() -> void:
 	Decor.item_added.connect(_on_added)
 	Decor.item_removed.connect(_on_removed)
 	Decor.item_changed.connect(_on_changed)
+	Decor.charmed.connect(_hop)
 
 
 ## `id` < 0 builds a ghost: no collider.
@@ -225,7 +226,7 @@ func _process(delta: float) -> void:
 		lights = lights.filter(func(l: Node3D) -> bool: return not l.has_meta("street"))
 	lights.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
 	for i in lights.size():
-		lights[i].visible = i < LIGHT_BUDGET
+		lights[i].visible = i < LIGHT_BUDGET and not lights[i].has_meta("out")
 
 
 func _on_added(id: int) -> void:
@@ -260,3 +261,43 @@ func _on_removed(id: int) -> void:
 func _on_changed(id: int) -> void:
 	var paint: String = Decor.items[id].paint
 	FactoryView._tint(_nodes[id], Color(paint.get_slice(":", 0)) if paint != "" else Color(0, 0, 0, 0))
+	_put_out(_nodes[id], Decor.items[id].get("out", false))
+
+
+## A lamp or a fire that has been put out: no light, and what glowed goes dull.
+static func _put_out(node: Node3D, out: bool) -> void:
+	for light: OmniLight3D in node.find_children("*", "OmniLight3D", true, false):
+		if out:
+			light.set_meta("out", true)
+		else:
+			light.remove_meta("out")
+		light.visible = not out
+	if not out:
+		return
+	for part: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var lit := part.get_active_material(i) as BaseMaterial3D
+			if lit and (lit.emission_enabled or lit.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED) and lit.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				var dull := lit.duplicate() as BaseMaterial3D
+				dull.emission_enabled = false
+				dull.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+				dull.albedo_color = lit.albedo_color.darkened(0.5)
+				part.set_surface_override_material(i, dull)
+
+
+## A skip and a shake, and a few glints.
+func _hop(id: int) -> void:
+	if not _nodes.has(id):
+		return
+	var node: Node3D = _nodes[id]
+	var home: Vector3 = Decor.items[id].pos
+	var floor_bound: bool = Decor.ITEMS[Decor.items[id].type].mount == "floor"
+	var wait := randf() * 0.35 + 0.3
+	var tw := node.create_tween()
+	tw.tween_interval(wait)
+	tw.tween_property(node, "scale", Vector3(1.07, 0.90, 1.07), 0.09)
+	tw.tween_property(node, "scale", Vector3(0.95, 1.10, 0.95), 0.12)
+	if floor_bound:
+		tw.parallel().tween_property(node, "position", home + Vector3(0, 0.16, 0), 0.12)
+		tw.tween_property(node, "position", home, 0.12)
+	tw.tween_property(node, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
