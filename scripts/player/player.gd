@@ -44,6 +44,13 @@ const WAND_STAYS := 2.2     # seconds the wand stays out after its last use
 
 ## A clip to stand in instead of idling, for scenes; "" for none.
 var performing := &""
+var manner := "easy"         # how she holds herself when she stands about: one of Graces.STANDS
+var _bearing: Bearing
+var _poise: Poise
+var _twirl := -1.0           # how far round she is, 0 to 1; -1 when she isn't turning
+var _twirl_from := 0.0
+var _struck := ""            # a way of standing, for a picture
+var _whim := 9.0             # seconds until she does something with her hands of her own accord
 var first_person := false
 var flying := false
 var swimming := false
@@ -161,6 +168,12 @@ func _build_body() -> void:
 	_hand = BoneAttachment3D.new()
 	_hand.bone_name = "RightHand"
 	_skeleton.add_child(_hand)
+	_poise = Poise.new()
+	_skeleton.add_child(_poise)
+	_skeleton.move_child(_poise, 0)
+	_bearing = Bearing.new()
+	_skeleton.add_child(_bearing)
+	_skeleton.move_child(_bearing, 1)
 	_spell = SpellPose.new()
 	_skeleton.add_child(_spell)
 	_skeleton.move_child(_hand, -1)
@@ -447,6 +460,53 @@ func free_her() -> void:
 	set_flying(true)
 
 
+## Something graceful, by its name in Manners.GESTURES; walking off ends it.
+func grace(what: String) -> void:
+	_bearing.start(what)
+	_whim = randf_range(10.0, 18.0)
+	if what == "twirl":
+		_twirl = 0.0
+		_twirl_from = _model.rotation.y
+
+
+## A pose for a picture: a clip to stand in, or "grace/<gesture or way of standing>".
+func strike(pose: String) -> void:
+	var what := pose.trim_prefix("grace/")
+	performing = &"" if pose.begins_with("grace/") else StringName(pose)
+	_bearing.held = what if pose.begins_with("grace/") and Manners.GESTURES.has(what) else ""
+	_struck = what if pose.begins_with("grace/") and Manners.STANCES.has(what) else ""
+	if _bearing.held == "":
+		_bearing._at = 99.0
+
+
+## Her hands, her knees and the way she turns.
+func _be_graceful(delta: float, clip: StringName) -> void:
+	var free := clip in [&"ual/Idle", &"ual/Idle_Talking"] and not _spell.busy() and _wand_for <= 0.0
+	var sat := resting == "sit" and _held == null
+	_bearing.standing = free or sat
+	_bearing.stance = "lap" if sat else _struck if _struck != "" else manner
+	_poise.seated = sat
+	_poise.neat = 1.0 if free and (_bearing._doing != "" or _bearing.stance != "easy") else 0.0
+	_rider_pose.drape = sat
+	var down := 1.0 if _bearing.standing and _bearing._doing == "curtsy" and (_bearing.held != "" or _bearing._at < 1.35) else 0.0
+	_poise.dip = move_toward(_poise.dip, down, delta * 1.9)
+	if _twirl >= 0.0:
+		_twirl += delta / 1.35
+		var k := smoothstep(0.0, 1.0, _twirl)
+		_model.rotation.y = _twirl_from + TAU * k
+		_rider_pose.flare = sin(PI * clampf(_twirl * 0.92, 0.0, 1.0))
+		if _twirl >= 1.0 or not free:
+			_twirl = -1.0
+	elif _bearing.held == "twirl":
+		_rider_pose.flare = lerpf(_rider_pose.flare, 0.7, 1.0 - exp(-6.0 * delta))
+	else:
+		_rider_pose.flare = lerpf(_rider_pose.flare, 0.0, 1.0 - exp(-7.0 * delta))
+	_whim = _whim - delta if free and not controls_locked else maxf(_whim, 5.0)
+	if _whim <= 0.0:
+		_whim = randf_range(11.0, 20.0)
+		_bearing.start(["hair", "skirt", "look", "hair" if wardrobe.look.hat[0] == "none" else "hat"].pick_random())
+
+
 func map_forward() -> Vector3:
 	return -(_yaw.global_basis.z if first_person else _model.global_basis.z)
 
@@ -536,6 +596,7 @@ func _physics_process(delta: float) -> void:
 		if _held == null and not controls_locked and (input.length() > 0.1 or Input.is_action_just_pressed("jump")):
 			stand_up()
 		else:
+			_be_graceful(delta, &"")
 			_update_rider(delta)
 			return
 	var dir := (_yaw.global_basis * Vector3(input.x, 0, input.y))
@@ -607,6 +668,7 @@ func _physics_process(delta: float) -> void:
 		clip = &"ual/Jog_Fwd"
 	elif ground_speed > 0.5:
 		clip = &"ual/Crouch_Fwd" if Input.is_action_pressed("fly_down") else &"ual/Walk"
+	_be_graceful(delta, clip)
 	if _anim.current_animation != clip:
 		_anim.play(clip, 0.45 if swimming else BLEND)
 	_anim.speed_scale = clampf(ground_speed / SWIM, 0.7, 1.35) if clip == &"ual/Swim_Fwd" else 1.0

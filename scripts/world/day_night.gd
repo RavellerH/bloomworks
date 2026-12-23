@@ -116,6 +116,7 @@ func _apply_time() -> void:
 	if above and RenderingServer.get_current_rendering_method() == "gl_compatibility":   # pale stone burns out there
 		_sun.light_energy *= 0.42
 	_sun.light_color = Color("ffbe88").lerp(Color("ffe2b8"), daylight).lerp(Color("ffae78"), sunset * 0.62)
+	_sun.light_color = _sun.light_color.lerp(Season.about().sun, 0.5)
 	_sun.visible = height > -0.18
 
 	_moon.rotation_degrees = Vector3(-maxf(18.0, -height * 55.0), _sun.rotation_degrees.y + 180.0, 0)

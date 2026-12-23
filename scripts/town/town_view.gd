@@ -375,6 +375,12 @@ func set_fountain(on: bool, seconds: float) -> void:
 	_fountain.wake(on, seconds)
 
 
+## The cherry trees in town turn with the season: `to` is the colour, its alpha how far.
+func sakura_season(to: Color) -> void:
+	var plain := to.srgb_to_linear()
+	_sakura_paint.set_shader_parameter("season", Vector4(plain.r, plain.g, plain.b, to.a))
+
+
 ## A cherry tree: leaning trunk, a few limbs and a cloud of blossom, with fallen petals below.
 func _sakura(p: Vector3, index: int, size := 1.0) -> void:
 	var rng := RandomNumberGenerator.new()

@@ -13,6 +13,8 @@ const STANCES := {
 	"behind": [Vector3(-0.20, -0.78, -0.30), Vector3(-0.20, -0.74, -0.30), Vector3(0.7, -0.6, -0.8), Vector3(-0.03, 0, 0)],
 	"clasped": [Vector3(-0.24, -0.70, 0.36), Vector3(-0.24, -0.68, 0.38), Vector3(0.6, -1.0, -0.1), Vector3(0.04, 0, 0)],
 	"chin": [Vector3(-0.24, -0.04, 0.34), Vector3(-0.32, -0.55, 0.27), Vector3(0.5, -1.0, -0.45), Vector3(0.05, 0, 0.10)],
+	"hem": [Vector3(0.36, -0.83, 0.10), Vector3(0.36, -0.83, 0.10), Vector3(1.0, -0.4, -0.5), Vector3(0.02, 0, 0.05)],
+	"lap": [Vector3(-0.20, -0.62, 0.46), Vector3(-0.22, -0.60, 0.48), Vector3(0.8, -0.8, -0.4), Vector3(0.05, 0, 0.05)],
 	"shy": [Vector3(-0.17, -0.42, 0.33), Vector3(-0.17, -0.40, 0.35), Vector3(0.7, -1.0, -0.6), Vector3(0.14, 0, 0.08)],
 }
 ## Something done now and then: [seconds, right hand, left hand, how far they swing and which way, the
@@ -36,6 +38,13 @@ const GESTURES := {
 	"box": [1.6, Vector3(-0.06, -0.12, 0.50), Vector3(-0.02, -0.18, 0.36), Vector3(0, 0, 0.26), 3.4, Vector3(0.7, -1.0, -0.4), Vector3(0.04, 0, 0), 0.06],
 	"hush": [1.8, Vector3(-0.27, 0.06, 0.36), null, Vector3.ZERO, 0.0, Vector3(0.5, -1.0, -0.4), Vector3(0.08, 0.20, 0.0), 0.08],
 	"hammer": [1.6, Vector3(0.06, 0.12, 0.52), null, Vector3(0, 0.30, 0), 2.6, Vector3(0.7, -0.8, 0.0), Vector3(0.08, 0, 0), 0.0],
+	"curtsy": [1.9, Vector3(0.50, -0.70, 0.12), Vector3(0.50, -0.70, 0.12), Vector3.ZERO, 0.0, Vector3(1.0, -0.2, -0.4), Vector3(0.26, 0, 0.06), 0.10],
+	"twirl": [1.5, Vector3(0.66, -0.36, 0.06), Vector3(0.66, -0.36, 0.06), Vector3.ZERO, 0.0, Vector3(0.6, -0.8, -0.3), Vector3(-0.10, 0, 0.08), -0.04],
+	"kiss": [1.8, Vector3(-0.20, -0.02, 0.52), null, Vector3(0.0, 0.06, 0.24), 0.55, Vector3(0.6, -1.0, -0.3), Vector3(0.02, 0, 0.12), 0.02],
+	"hair": [1.7, Vector3(-0.04, 0.24, 0.10), null, Vector3(0.02, -0.03, -0.03), 0.9, Vector3(0.8, -0.8, 0.3), Vector3(0.08, 0.16, 0.16), 0.0],
+	"skirt": [1.6, Vector3(0.12, -0.80, 0.30), Vector3(0.12, -0.80, 0.30), Vector3(0.02, 0.09, 0), 1.3, Vector3(0.9, -0.5, -0.5), Vector3(0.34, 0, 0), 0.10],
+	"sniff": [2.1, Vector3(-0.24, 0.0, 0.34), Vector3(-0.24, -0.03, 0.36), Vector3(0, 0.015, 0), 0.9, Vector3(0.7, -1.0, -0.3), Vector3(0.30, 0, 0.06), 0.04],
+	"brush": [2.4, Vector3(0.06, 0.18, 0.06), null, Vector3(0.0, 0.20, 0.0), 0.85, Vector3(0.9, -0.6, 0.2), Vector3(0.04, 0.10, 0.16), 0.0],
 	"sigh": [1.8, null, null, Vector3.ZERO, 0.0, Vector3(0.5, -1, 0), Vector3(0.26, 0, 0.05), 0.10],
 }
 ## Everybody: how they stand, what they do when nobody is looking, how high the voice is, and what

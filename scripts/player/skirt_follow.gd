@@ -6,6 +6,9 @@ const KNEES_UP := 0.60
 
 var mounted := false
 var swimming := false
+var drape := false          # on a chair: the hem hangs down over her knees
+var _hang := 0.0
+var flare := 0.0            # how far the cloth flies out as she turns
 var _hips := -1
 var _head := -1
 var _chest := -1
@@ -62,6 +65,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_angles = _angles.lerp(angles, 1.0 - exp(-25.0 * delta))
 	_drawn = lerpf(_drawn, clampf(both, 0.0, 1.57) * _afloat, 1.0 - exp(-9.0 * delta))
 	var drawn_in := _afloat * (1.0 - smoothstep(0.12, 0.55, _angles.x))   # only while her legs are straight
+	_hang = move_toward(_hang, 1.0 if drape else 0.0, delta * 2.5)
 	for root in _roots:
 		var i: int = root.bone
 		var rest := skel.get_bone_rest(i)
@@ -79,6 +83,13 @@ func _process_modification_with_delta(delta: float) -> void:
 		radial.y = 0.0
 		if drawn_in > 0.01:   # the water draws it in round her legs
 			_turn(skel, i, hip.basis.z.normalized(), -0.07 * drawn_in * radial.normalized().x)
+		if flare > 0.01:
+			_turn(skel, i, (hip.basis * Vector3.DOWN.cross(radial.normalized())).normalized(), 0.52 * flare)
+		var below := skel.get_bone_children(i)
+		if not below.is_empty():
+			skel.set_bone_pose_rotation(below[0], skel.get_bone_rest(below[0]).basis.get_rotation_quaternion())
+			if _hang > 0.01 and root.part != "Back":
+				_turn(skel, below[0], hip.basis.x.normalized(), (0.34 if root.part == "Front" else 0.55) * _hang)
 		var offset := hip.basis * radial.normalized() * (0.021 + 0.039 * _look + 0.030 * _afloat)
 		if root.part == "Front":
 			offset += hip.basis.y * (0.055 * _look)

@@ -27,6 +27,8 @@ func _init() -> void:
 		for what: String in table:
 			for id: String in table[what]:
 				_check(town.NPCS.has(id), "%s is somebody (%s)" % [id, what])
+	for id: String in town.NPCS:   # the time of year has its own test
+		said.heard["%s|season" % id] = 0
 	_check(said.next("marlow", p) == "", "nothing to remark on yet")
 	story.set_flag("reef_found")
 	_check(said.next("marlow", p) == said.NEWS.reef_found.marlow, "Marlow has heard about Pearlhaven")

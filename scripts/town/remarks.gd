@@ -230,7 +230,7 @@ static func next(id: String, player: Node) -> String:
 		if NEWS[what].has(id) and not heard.has(key) and _happened(what):
 			heard[key] = Town.day()
 			return NEWS[what][id]
-	return ""
+	return Season.word(id)
 
 
 func _process(delta: float) -> void:
@@ -261,4 +261,7 @@ func word(id: String) -> String:
 		about = "rain"
 	elif int(Town.friendship.get(id, 0)) >= 6:
 		about = "dear"
+	elif (hash(id) + Town.day()) % 3 == 0:
+		var lines: Array = Season.PASSING[Season.now()]
+		return StoryState.address(lines[absi(hash(id) + Town.day()) % lines.size()])
 	return StoryState.address(PASSING[about][absi(hash(id) + Town.day()) % PASSING[about].size()])

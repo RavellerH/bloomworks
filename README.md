@@ -8,7 +8,7 @@
 
 Pick a few moonpetals, set out some flying ribbons and a cauldron, and let the potions make themselves. Then build a house, choose a hat, make friends in town, and find out why the island has gone quiet. There is no fighting, no power grid, no hunger and no losing.
 
-*Pre-release: the whole main story is playable. There is no music yet.*
+*Pre-release: the whole main story is playable, in English. There is no music yet. Made with the help of AI tools, for code, writing and models among other things.*
 
 ## What you can do
 
@@ -16,8 +16,10 @@ Pick a few moonpetals, set out some flying ribbons and a cauldron, and let the p
 |---|---|
 | ![A potion factory](docs/img/promo/04b_factory_close.jpg) | **Automate.** Gatherers, ribbons, splitters, glass pipes and 23 machines that gather or make things. Send goods by broom, pumpkin carriage, lily raft or moon train. |
 | ![Moonwell at night](docs/img/promo/05_town_night.jpg) | **Belong somewhere.** A town of makers with their own days, tastes and stories. Shops, festivals, a travelling caravan, and romance if you want it. |
-| ![The sky islands](docs/img/promo/09_sky_islands.jpg) | **Explore.** Ten biomes and five sky islands, on foot or by broom, in first or third person, with secrets for those who go slowly. |
-| ![Mossveil](docs/img/promo/08_mossveil.jpg) | **Make it yours.** Build a house piece by piece, furnish it, paint it, and mix hair, hats, tops, skirts and capes in colours of your own. |
+| ![The sky islands](docs/img/promo/09_sky_islands.jpg) | **Explore.** Ten biomes, five sky islands and a drowned town under the sea, on foot, by broom or swimming, with secrets for those who go slowly. |
+| ![Mossveil](docs/img/promo/08_mossveil.jpg) | **Make it yours.** Choose your witch's face, name and clothes. Build a house piece by piece on a plot of your own, furnish it, and keep a cat. |
+| ![The school above the clouds](docs/img/promo/11_cloudmere.jpg) | **Begin above the clouds.** *(next version)* The last day at a school of magic: a certificate, a letter with a warm key in it, and five rings of light down to Moonwell. |
+| ![Harvest Season in Moonwell](docs/img/promo/12_harvest_season.jpg) | **See the year go round.** *(next version)* Four seasons that change the trees, the doorsteps and what people wear, each ending with a festival. |
 
 ## Install
 
@@ -31,7 +33,7 @@ The keys, a first-potion guide, every recipe and a map are in the [wiki](https:/
 
 ## Bahasa Indonesia
 
-Bloomworks adalah game otomasi alkimia yang santai. Kamu mewarisi bengkel nenek, membuat jalur ramuan yang bekerja sendiri, membangun rumah, berteman dengan warga kota, dan mencari tahu kenapa pulau ini meredup. Tidak ada pertarungan, listrik, rasa lapar, atau kalah.
+Bloomworks adalah game otomasi alkimia yang santai. Kamu mewarisi bengkel nenek, membuat jalur ramuan yang bekerja sendiri, membangun rumah, mendandani penyihirmu, berteman dengan warga kota, dan mencari tahu kenapa pulau ini meredup. Tidak ada pertarungan, listrik, rasa lapar, atau kalah.
 
 [Unduh untuk Windows](https://github.com/RavellerH/bloomworks/releases) · [Wiki bahasa Indonesia](https://ravellerh.github.io/bloomworks/id/index.html)
 
@@ -45,3 +47,4 @@ Made with [Godot 4.8](https://godotengine.org/download) and GDScript. Open `proj
 - The models are built by scripts in `tools/blender`, the sounds by `tools/make_sounds.py`, and the wiki by `tools/make_wiki.py`, straight from the game's own data.
 - Tests: `godot --headless --path . -s res://tests/test_factory.gd`, and the others in `tests/`.
 - Design notes are in [`docs/`](docs/), mostly in Indonesian.
+- The townsfolk's bodies come from VRoid Studio's CC0 sample models. Licences for everything used are in `LICENSES.txt`, inside the download.

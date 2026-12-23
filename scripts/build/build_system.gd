@@ -801,6 +801,7 @@ func _interact() -> void:
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Flowers.pick(patch):
 			var flower: String = Flowers.flower_of(patch)
 			_cast("gather")
+			get_tree().create_timer(1.1).timeout.connect(func(): player.grace("sniff"))
 			if Memories.press(flower):
 				say("%s. One goes in your scrapbook. It means: %s" % [Factory.ITEMS[flower].name, Flowers.LANGUAGE[flower][2]])
 			else:

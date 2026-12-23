@@ -5,8 +5,6 @@ extends CharacterBody3D
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
 const MATERIAL_SLOTS := {"Wear_main": "top", "Wear_trim": "bottom", "Shoes": "shoes"}
 const BODIES := ["Folk_A", "Folk_B", "Folk_C", "Folk_D"]
-const HATS := ["", "", "", "beret", "flower_crown", "straw_hat"]
-const CLOTH := [Color("ffd1e6"), Color("c9b6ff"), Color("9fd8ff"), Color("b8e6a0"), Color("ffe3a3"), Color("ffb38a"), Color("c98a6a"), Color("a7a1c8"), Color("f4a6a6"), Color("8fae7a"), Color("7f9fc4")]
 const CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
 const WALK_SPEED := 1.3
 const GRAVITY := 14.0
@@ -20,6 +18,8 @@ var night_owl := false
 
 var _rng := RandomNumberGenerator.new()
 var _model: Node3D
+var _body: Node3D
+var _hat: Node3D
 var _anim: AnimationPlayer
 var _target := -1
 var _sitting := -1
@@ -55,35 +55,48 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * _rng.randf_range(0.9, 1.04)
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
-	var outfit := {"top": CLOTH[_rng.randi() % CLOTH.size()], "bottom": CLOTH[_rng.randi() % CLOTH.size()], "shoes": Color("6b4f3f").lerp(Color.WHITE, _rng.randf() * 0.5)}
-	var skel: Skeleton3D = body.get_node("GeneralSkeleton")
-	for mi in skel.find_children("*", "MeshInstance3D", false, false):
-		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s) as ShaderMaterial
-			if mat == null:
-				continue
-			for fragment in MATERIAL_SLOTS:
-				if fragment in mat.resource_name:
-					var tint: Color = outfit[MATERIAL_SLOTS[fragment]]
-					mat = mat.duplicate()
-					mat.set_shader_parameter("_Color", mat.get_shader_parameter("_Color") * tint)
-					mat.set_shader_parameter("_ShadeColor", mat.get_shader_parameter("_ShadeColor") * tint)
-					mi.set_surface_override_material(s, mat)
-	var hat_name: String = HATS[_rng.randi() % HATS.size()]
-	if hat_name != "":
-		var hat: Node3D = load("res://assets/characters/hats/%s.glb" % hat_name).instantiate()
-		hat.position = Vector3(0, 0.15, 0)
-		hat.rotation_degrees.x = -8.0
-		for mi in hat.find_children("*", "MeshInstance3D", true, false):
-			for i in mi.mesh.get_surface_count():
-				var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
-				if src:
-					mi.set_surface_override_material(i, Palette.toon(src.albedo_color.lerp(CLOTH[_rng.randi() % CLOTH.size()], 0.5)))
-		body.get_node("GeneralSkeleton/Head").add_child(hat)
+	_body = body
+	dress_for(Season.about())
 	add_to_group("townsfolk")
 	_wait = _rng.randf_range(0.0, 6.0)
 	_anim.play(CLIPS.idle)
 	_anim.seek(_rng.randf() * 2.0)
+
+
+## New clothes for the time of year (see Season.ALL): the same person always picks the same way.
+func dress_for(season: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 5
+	var cloth: Array = season.cloth
+	var outfit := {"top": cloth[rng.randi() % cloth.size()], "bottom": cloth[rng.randi() % cloth.size()], "shoes": Color("6b4f3f").lerp(Color.WHITE, rng.randf() * 0.5)}
+	var skel: Skeleton3D = _body.get_node("GeneralSkeleton")
+	for mi in skel.find_children("*", "MeshInstance3D", false, false):
+		for s in mi.mesh.get_surface_count():
+			var plain := mi.mesh.surface_get_material(s) as ShaderMaterial
+			if plain == null:
+				continue
+			for fragment in MATERIAL_SLOTS:
+				if fragment in plain.resource_name:
+					var tint: Color = outfit[MATERIAL_SLOTS[fragment]]
+					var mat := plain.duplicate() as ShaderMaterial
+					mat.set_shader_parameter("_Color", plain.get_shader_parameter("_Color") * tint)
+					mat.set_shader_parameter("_ShadeColor", plain.get_shader_parameter("_ShadeColor") * tint)
+					mi.set_surface_override_material(s, mat)
+	if _hat:
+		_hat.queue_free()
+		_hat = null
+	var hat_name: String = season.hats[rng.randi() % season.hats.size()]
+	if hat_name == "":
+		return
+	_hat = load("res://assets/characters/hats/%s.glb" % hat_name).instantiate()
+	_hat.position = Vector3(0, 0.15, 0)
+	_hat.rotation_degrees.x = -8.0
+	for mi in _hat.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src:
+				mi.set_surface_override_material(i, Palette.toon(src.albedo_color.lerp(cloth[rng.randi() % cloth.size()], 0.0 if hat_name == "flower_crown" else 0.5)))
+	skel.get_node("Head").add_child(_hat)
 
 
 func _process(delta: float) -> void:

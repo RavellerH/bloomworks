@@ -4,7 +4,8 @@ extends CanvasLayer
 ## what is taken goes into the scrapbook. Drag to go round, scroll to come closer, W A S D to move the frame.
 
 ## What she does -> the clip (see ual_standard.glb). "" leaves her as she was.
-const POSES := {"": "As she was", "ual/Idle": "At ease", "ual/Idle_Talking": "Chatting", "ual/Dance": "Dancing", "ual/Walk_Formal": "A stroll", "ual/Sitting_Idle": "Sitting", "ual/Fixing_Kneeling": "Kneeling", "ual/Spell_Simple_Idle": "Casting", "ual/Idle_Torch": "Holding up a light", "ual/Crouch_Idle": "Peeking"}
+const POSES := {"": "As she was", "ual/Idle": "At ease", "ual/Idle_Talking": "Chatting", "ual/Dance": "Dancing", "ual/Walk_Formal": "A stroll", "ual/Sitting_Idle": "Sitting", "ual/Fixing_Kneeling": "Kneeling", "ual/Spell_Simple_Idle": "Casting", "ual/Idle_Torch": "Holding up a light", "ual/Crouch_Idle": "Peeking",
+	"grace/curtsy": "Curtsy", "grace/twirl": "Arms out", "grace/kiss": "A kiss", "grace/hair": "Hair back", "grace/heart": "Hand on heart", "grace/hem": "Skirt in hand"}
 const FACES := {"": "As she is", "smile": "A small smile", "grin": "Sunny", "joy": "Laughing", "wink": "A wink", "oh": "Oh!", "soft": "Gentle", "sleepy": "Dreaming"}
 const TONES := {"": "Plain", "warm": "Golden", "dream": "Dreamy", "moon": "Moonlit", "old": "Old paper"}
 const TONE := """shader_type canvas_item;
@@ -136,7 +137,7 @@ func close() -> void:
 	visible = false
 	set_process(false)
 	_names(true)
-	player.performing = &""
+	player.strike("")
 	player.wardrobe.face.mood = ""
 	player.wardrobe.face._hold(0.0)
 	player.controls_locked = false
@@ -161,7 +162,7 @@ func _fill() -> void:
 	if not player.flying and not player.swimming and player.resting == "":
 		_row("Pose", POSES, _pose, func(id: String):
 			_pose = id
-			player.performing = StringName(id))
+			player.strike(id))
 	_row("Face", FACES, _face, func(id: String):
 		_face = id
 		player.wardrobe.face.mood = id

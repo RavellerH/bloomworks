@@ -40,6 +40,7 @@ func _ready() -> void:
 	_fall("snow", 2000, {"flake": true, "hole": 0.8, "size": Vector2(0.06, 0.06), "drift": Vector3(-0.5, -1.25, 0.35), "sway": 0.5, "tint": Color(1, 1, 1, 0.95), "tint_b": Color(0.92, 0.96, 1.0, 0.8)})
 	_fall("far_snow", 2000, {"sheltered": false, "flake": true, "box": Vector3(76, 34, 76), "hole": 12.0, "size": Vector2(0.17, 0.17), "drift": Vector3(-0.9, -1.7, 0.6), "sway": 0.8, "tint": Color(1, 1, 1, 0.75), "tint_b": Color(1, 1, 1, 0.5)})
 	_fall("petals", 170, {"hole": 1.2, "petal": true, "size": Vector2(0.085, 0.12), "drift": Vector3(2.3, -0.42, 0.9), "sway": 0.7, "tint": Color("ffc4dc"), "tint_b": Color("fff0f4")})
+	_fall("season", 340, {"hole": 1.0, "petal": true, "size": Vector2(0.095, 0.13), "drift": Vector3(0.7, -0.62, 0.35), "sway": 0.8})
 	_fall("sand", 700, {"size": Vector2(0.010, 0.42), "drift": Vector3(9.0, -0.35, 3.0), "sway": 0.3, "tint": Color(1.0, 0.87, 0.62, 0.5), "tint_b": Color(0.95, 0.78, 0.52, 0.3)})
 	var rings := _sheet(SPLASH, 260)
 	rings.material_override.set_shader_parameter("roofs", _texture)
@@ -102,10 +103,20 @@ func _physics_process(delta: float) -> void:
 	_show("snow", maxf(rain, Weather.amount("cloud") * 0.45) * _cold)
 	_show("far_snow", maxf(rain, Weather.amount("cloud") * 0.45) * _cold)
 	_show("petals", wind * warm)
+	var season: Dictionary = Season.about()
+	var near := smoothstep(150.0, 90.0, Vector2(eye.x, eye.z).distance_to(Vector2(0, -80)))
+	var drifting: float = season.much * near * warm * (1.0 - rain) * (1.0 - wind)
+	if drifting > 0.01:
+		var sheet: ShaderMaterial = _falls.season.material_override
+		sheet.set_shader_parameter("tint", season.falls[0])
+		sheet.set_shader_parameter("tint_b", season.falls[1])
+		sheet.set_shader_parameter("flake", Season.now() == "stars")
+		sheet.set_shader_parameter("petal", Season.now() != "stars")
+	_show("season", drifting)
 	_show("sand", maxf(rain, wind) * _dry_land)
 	_wet = move_toward(_wet, rain * warm, delta / (SOAK if rain > 0.0 else DRY))
 	RenderingServer.global_shader_parameter_set("wet", _wet)
-	if maxf(maxf(rain, wind), Weather.amount("cloud") * _cold) > 0.01:
+	if maxf(maxf(maxf(rain, wind), drifting), Weather.amount("cloud") * _cold) > 0.01:
 		_feel(eye)
 
 

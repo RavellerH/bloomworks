@@ -54,6 +54,7 @@ var _bearing: Bearing
 var _mood := "calm"
 var _felt: Dictionary = {}   # face shape -> how much of it shows
 var _fidget := randf_range(3.0, 12.0)
+var _crown: Node3D         # flowers, in season
 var _pop: Label3D           # what comes up over their head: ! ? ♪
 var _umbrella: Node3D      # floats over them while it rains; nobody has to hold it
 
@@ -134,7 +135,18 @@ func _ready() -> void:
 	_face(Town.place(_place)[1])
 
 
-func _wear(hat_name: String, head: Node3D) -> void:
+## In Blossom Season the women who go bareheaded put flowers in their hair.
+func dress_for(season: String) -> void:
+	if Town.NPCS[id].has("hat") or Manners.MEN.has(id) or id == "tobin":
+		return
+	if _crown:
+		_crown.queue_free()
+		_crown = null
+	if season == "bloom":
+		_crown = _wear("flower_crown", _model.find_child("GeneralSkeleton", true, false).get_node("Head"))
+
+
+func _wear(hat_name: String, head: Node3D) -> Node3D:
 	var hat: Node3D = load("res://assets/characters/hats/%s.glb" % hat_name).instantiate()
 	hat.position = Vector3(0, 0.15, 0)
 	hat.rotation_degrees.x = -8.0
@@ -144,6 +156,7 @@ func _wear(hat_name: String, head: Node3D) -> void:
 			if src:
 				mi.set_surface_override_material(i, Palette.toon(src.albedo_color))
 	head.add_child(hat)
+	return hat
 
 
 ## Stop whatever we're doing and turn to someone who's talking to us, until stop_talk().
@@ -211,6 +224,17 @@ func _show_pop(sign: String) -> void:
 	tw.tween_interval(0.9)
 	tw.tween_property(_pop, "modulate:a", 0.0, 0.3)
 	tw.parallel().tween_property(_pop, "outline_modulate:a", 0.0, 0.3)
+
+
+## Somebody has been gracious to them.
+func answer(from: Vector3, gesture: String, sign: String, words: String) -> void:
+	if _route.is_empty():
+		_talk_face = (from - global_position).slide(Vector3.UP).normalized()
+		_talk_timer = 2.4
+	_bearing.start(gesture)
+	if sign != "":
+		_show_pop(sign)
+	murmur(words, 2.6)
 
 
 func stop_talk() -> void:

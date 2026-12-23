@@ -324,6 +324,56 @@ def rustle():
 	return ring_mix(sec, parts)
 
 
+# ---- the house, and her own things ----
+
+def cloth():
+	"""A skirt going round."""
+	return mix(0.55, (0, 0.8, fade(noise(0.5, 700, 4200, -0.4) * np.sin(np.pi * t_of(0.5) / 0.5) ** 1.5)), (0.16, 0.5, fade(noise(0.3, 1800, 7000, -0.3) * np.sin(np.pi * t_of(0.3) / 0.3) ** 2)))
+
+
+def kiss():
+	return room(mix(0.35, (0, 0.5, fade(noise(0.05, 1800, 5200, -0.1), 0.002, 0.018)), (0.03, 0.4, tone(980, 0.14, 0.035, bend=1.2))), 0.4, 0.12)
+
+
+def hairbrush():
+	"""Two long strokes."""
+	stroke = lambda: noise(0.62, 2200, 8200, -0.25) * np.sin(np.pi * t_of(0.62) / 0.62) ** 1.3 * (0.7 + 0.3 * np.sign(np.sin(2 * np.pi * 46 * t_of(0.62))))
+	return mix(1.7, (0, 0.5, fade(stroke())), (0.85, 0.45, fade(stroke())))
+
+
+def spray():
+	return mix(0.9, (0, 0.35, tone(620, 0.05, 0.012, WOOD, 0.001)), (0.03, 0.7, fade(noise(0.5, 3200, 11000, 0.1), 0.02, 0.16)), (0.3, 0.16, tone(2100, 0.5, 0.16, BELL, 0.002)))
+
+
+def cup():
+	return room(mix(0.7, (0, 0.6, tone(2350, 0.5, 0.09, BELL, 0.001)), (0.012, 0.35, tone(3600, 0.3, 0.05, BELL, 0.001)), (0, 0.2, fade(noise(0.02, 2000, 8000), 0.001, 0.006))), 0.4, 0.15)
+
+
+def pour():
+	sec = 2.2
+	t = t_of(sec)
+	return 0.5 * fade(noise(sec, 500, 2600, -0.5) * np.sin(np.pi * t / sec) ** 0.6) + mix(sec, *[(0.1 + 0.085 * i, 0.14, tone(420 + 26 * i + rng.uniform(-40, 40), 0.12, 0.03, bend=0.5)) for i in range(22)])
+
+
+def bath():
+	sec = 6.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.05, 0.2), tone(rng.uniform(300, 1100), 0.12, 0.028, bend=0.8)) for _ in range(70)]
+	return ring_mix(sec, parts) + 0.10 * noise(sec, 2500, 9000, -0.2) * slow(sec, 2, 0.6, 1.0)
+
+
+def roof_rain():
+	"""Rain, heard from under a roof: dull drumming, and drops on the glass."""
+	sec = 8.0
+	drops = [(rng.uniform(0, sec), rng.uniform(0.03, 0.14), tone(rng.uniform(900, 2400), 0.05, 0.010, WOOD, 0.001)) for _ in range(150)]
+	return 0.55 * noise(sec, 120, 900, -0.7) * slow(sec, 3, 0.75, 1.0) + ring_mix(sec, drops)
+
+
+def hearth():
+	sec = 7.0
+	cracks = [(rng.uniform(0, sec), rng.uniform(0.1, 0.5) ** 1.5, fade(noise(0.03, 900, 5200), 0.0008, 0.006)) for _ in range(52)]
+	return 0.42 * noise(sec, 60, 420, -0.6) * slow(sec, 4, 0.7, 1.0) + ring_mix(sec, cracks)
+
+
 # ---- loops: getting about ----
 
 def flight():
@@ -460,11 +510,11 @@ SHORT |= {
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
 	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
-	"squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4),
+	"squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4), "cloth": (cloth, 0.35), "kiss": (kiss, 0.35), "hairbrush": (hairbrush, 0.35), "spray": (spray, 0.35), "cup": (cup, 0.4), "pour": (pour, 0.4),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }
-LOOPS = {"bubble": (bubble, 0.5), "fire": (fire, 0.5), "loom": (loom, 0.45), "saw": (saw, 0.4), "chip": (chip, 0.35), "drip": (drip, 0.4), "hum": (hum, 0.4), "trickle": (trickle, 0.4), "rustle": (rustle, 0.35),
+LOOPS = {"bath": (bath, 0.35), "air_roof": (roof_rain, 0.45), "hearth": (hearth, 0.45), "bubble": (bubble, 0.5), "fire": (fire, 0.5), "loom": (loom, 0.45), "saw": (saw, 0.4), "chip": (chip, 0.35), "drip": (drip, 0.4), "hum": (hum, 0.4), "trickle": (trickle, 0.4), "rustle": (rustle, 0.35),
 	"flight": (flight, 0.5), "carriage": (carriage, 0.5), "train": (train, 0.5), "paddle": (paddle, 0.45),
 	"air_birds": (birds, 0.4), "air_crickets": (crickets, 0.35), "air_wind": (wind, 0.5), "air_rain": (rain, 0.5), "air_sea": (sea, 0.5), "air_frogs": (frogs, 0.4), "air_grove": (grove, 0.4), "air_crater": (crater, 0.5), "air_deep": (deep, 0.5)}
 

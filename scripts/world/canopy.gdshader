@@ -9,6 +9,7 @@ uniform sampler2D cluster : filter_linear_mipmap, repeat_disable;
 uniform float sway = 0.004;
 uniform bool tint_leaves = true;
 uniform float glow = 0.0;
+uniform vec4 season = vec4(0.0);   // colour the whole crown turns to, and how far
 uniform float calm = 1000.0;   // the wind dies down towards this distance; Foliage uses a still copy past it
 uniform float lit = 0.0;    // light of the crown's own colour, for a tree in magic bloom
 
@@ -26,7 +27,7 @@ void vertex() {
 	// Each card also flutters a little on its own.
 	float flutter = UV2.x * 0.035 * (1.0 - smoothstep(calm * 0.3, calm * 0.55, distance(root, CAMERA_POSITION_WORLD))) * sin(TIME * 2.6 + VERTEX.x * 3.0 + VERTEX.z * 4.0 + UV2.y * 20.0);
 	VERTEX += NORMAL * flutter;
-	tint = INSTANCE_CUSTOM.rgb;
+	tint = mix(INSTANCE_CUSTOM.rgb, season.rgb, season.a);
 	crown_normal = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 

@@ -108,6 +108,10 @@ func _ready() -> void:
 
 	_town_view = TownView.new()
 	add_child(_town_view)
+	var seasons := SeasonView.new()
+	seasons.town = _town_view
+	add_child(seasons)
+	seasons.turned.connect(func(kind: String): if playing and not Festival.is_open(): build.say(Season.ALL[kind].begins))
 	add_child(Foliage.new())
 	add_child(Landmarks.new())
 	add_child(Mist.new())
@@ -395,6 +399,11 @@ func _ready() -> void:
 	photo.player = player
 	photo.build = build
 	add_child(photo)
+	var graces := Graces.new()
+	graces.name = "Graces"
+	graces.player = player
+	graces.build = build
+	add_child(graces)
 	closet.player = player
 	add_child(closet)
 	var menu := GameMenu.new()
@@ -658,7 +667,7 @@ func save_game(note := "Saved") -> bool:
 		"finds": Finds.to_save(),
 		"gloomlings": Gloomlings.to_save(),
 		"cat": build.cat.to_save(),
-		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look, "face": player.wardrobe.face.worn},
+		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look, "face": player.wardrobe.face.worn, "manner": player.manner},
 		"hotbar": build.hotbar,
 	}
 	# Write beside the save, then swap it in, so a crash mid-write never ruins the old save.
@@ -798,6 +807,7 @@ func load_game(slot := "") -> void:
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
 	player.wardrobe.make_up(data.player.get("face", {}))
+	player.manner = str(data.player.get("manner", "easy")) if Graces.STANDS.has(str(data.player.get("manner", ""))) else "easy"
 	if data.player.has("look"):
 		player.wear(data.player.look)
 	else:   # a save from before the wardrobe

@@ -7,6 +7,7 @@ const EASE := 0.28
 
 var stance := "easy"
 var standing := false        # on their feet with their hands free
+var held := ""               # something to go on doing, for a picture
 var _doing := ""
 var _at := 0.0
 var _hold := 0.0
@@ -27,6 +28,9 @@ func _process_modification_with_delta(delta: float) -> void:
 			_bones[b] = skel.find_bone(b)
 	_breath += delta
 	_hold = move_toward(_hold, 1.0 if standing else 0.0, delta / EASE)
+	if held != "":
+		_doing = held
+		_at = minf(_at, float(Manners.GESTURES[held][0]) * 0.5)
 	if _doing != "":
 		_at += delta
 		if _at > Manners.GESTURES[_doing][0] or not standing:
