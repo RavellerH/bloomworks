@@ -581,11 +581,14 @@ func talk(id: String, outfit_name: String) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"minutes": minutes, "friendship": friendship.duplicate(), "warmth": _warmth.duplicate(), "last_talk_day": _last_talk_day.duplicate(), "talk_count": _talk_count.duplicate()}
+	return {"minutes": minutes, "friendship": friendship.duplicate(), "warmth": _warmth.duplicate(), "last_talk_day": _last_talk_day.duplicate(), "talk_count": _talk_count.duplicate(), "heard": Remarks.heard.duplicate()}
 
 
 func from_save(data: Dictionary) -> void:
 	minutes = float(data.get("minutes", START_HOUR * 60.0))
+	Remarks.heard = {}
+	for key in data.get("heard", {}):
+		Remarks.heard[key] = int(data.heard[key])
 	friendship = {}
 	_last_talk_day = {}
 	_talk_count = {}

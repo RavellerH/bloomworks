@@ -9,6 +9,7 @@ uniform bool flat_normals = false;
 uniform float glow = 0.0;
 uniform float calm = 1000.0;   // the wind dies down towards this distance; Foliage uses a still copy past it
 
+global uniform vec4 witch_at;   // where she stands; small growth leans out of her way
 varying vec3 tint;
 varying float petal;
 
@@ -20,6 +21,13 @@ void vertex() {
 	gust *= 1.0 - smoothstep(calm * 0.75, calm, distance(root, CAMERA_POSITION_WORLD));
 	VERTEX.x += sin(phase) * sway * gust * h * h;
 	VERTEX.z += cos(phase * 0.83) * sway * 0.6 * gust * h * h;
+	vec2 off = root.xz - witch_at.xz;
+	if (sway > 0.02 && witch_at.w > 0.5 && dot(off, off) < 1.3 && abs(root.y - witch_at.y) < 1.4) {
+		float push = smoothstep(1.14, 0.2, length(off)) * min(h, 1.0);
+		vec3 lean = vec3(normalize(off + vec2(0.001)) * push * 0.75, -push * 0.42).xzy;
+		mat3 turn = mat3(MODEL_MATRIX);
+		VERTEX += transpose(turn) * lean / dot(turn[0], turn[0]);
+	}
 	if (flat_normals) {
 		NORMAL = vec3(0.0, 1.0, 0.0);
 	}

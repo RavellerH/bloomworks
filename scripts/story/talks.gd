@@ -109,6 +109,10 @@ func _next(npc: Node3D) -> void:
 func _chat(npc: Node3D) -> void:
 	var id: String = npc.id
 	var text := Chapter.news(id) if Town.friendship.get(id, 0) > 0 else ""
+	var remark := Remarks.next(id, player) if text == "" and _chats == 0 and Town.friendship.get(id, 0) > 0 and not Festival.is_open() else ""
+	if remark != "":
+		Town.talk(id, outfit.call())   # it is a talk like any other
+		text = remark
 	if text == "":
 		text = Town.talk(id, outfit.call())
 		if Festival.is_open() and _chats == 0:

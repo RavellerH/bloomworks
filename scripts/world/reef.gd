@@ -175,6 +175,7 @@ func _process(delta: float) -> void:
 
 
 func ring() -> void:
+	StoryState.set_flag("bell_rung")
 	Sound.at("ding", on_ground(TOWN) + Vector3(0, 14.5, 0), 3.0, 0.02, 400)
 	player._light._burst(on_ground(TOWN) + Vector3(0, 14.6, 0), Color("ffe3a0"), 16, 0.5, 1.6, Vector3(0, -0.6, 0), 0.08)
 	said.emit("It carries a long way over the water. Nobody answers yet")

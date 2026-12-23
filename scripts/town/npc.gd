@@ -48,6 +48,8 @@ var _label: Label3D
 var _head: Node3D
 var _marker: Label3D
 var _marker_timer := 0.0
+var _word: Label3D          # something said in passing
+var _word_left := 0.0
 var _umbrella: Node3D      # floats over them while it rains; nobody has to hold it
 
 
@@ -136,6 +138,31 @@ func start_talk(from: Vector3) -> void:
 	_talk_face = from - global_position
 	_label.visible = false
 	_marker.visible = false
+
+
+## Somebody is talking to them, or a scene has them.
+func busy() -> bool:
+	return _in_talk or _posed or not _seen
+
+
+## A word over the shoulder: it hangs over their head for a moment while they look round.
+func murmur(text: String, seconds: float) -> void:
+	if _word == null:
+		_word = Label3D.new()
+		_word.position.y = _marker.position.y + 0.02
+		_word.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_word.pixel_size = 0.0034
+		_word.font_size = 40
+		_word.outline_size = 12
+		_word.modulate = Color("fff8ec")
+		_word.outline_modulate = Color("5a3d5c")
+		_word.no_depth_test = true
+		add_child(_word)
+	_word.text = text
+	_word.visible = true
+	_word_left = seconds
+	speaking = true
+	Sound.speak(id)
 
 
 func stop_talk() -> void:
@@ -239,6 +266,16 @@ func _process(delta: float) -> void:
 		var tall := 1.62 if Town.NPCS[id].has("size") else 1.92
 		_umbrella.position = (_model.basis * Vector3(0.0, 0, 0.05)) + Vector3(0, tall + 0.32 + sin(t * 1.3) * 0.03, 0)
 		_umbrella.rotation = Vector3(sin(t * 0.9) * 0.06, t * 0.12, cos(t * 1.1) * 0.06)
+	if _word_left > 0.0:
+		_word_left -= delta
+		if _word_left < 2.2 and not _in_talk and speaking:
+			speaking = false
+			for ending in MOUTH:
+				_shape(ending, 0.0)
+		_word.modulate.a = smoothstep(0.0, 0.5, _word_left)
+		_word.outline_modulate.a = _word.modulate.a
+		_word.visible = _word_left > 0.0 and not _in_talk
+		_marker.visible = not _word.visible and not _in_talk
 	_marker_timer -= delta
 	if _marker_timer > 0.0:
 		return

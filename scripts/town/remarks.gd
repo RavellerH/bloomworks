@@ -1,0 +1,204 @@
+class_name Remarks
+extends Node
+## What the town notices about the witch. Each thing she has done is mentioned once by whoever would
+## care, the first time she stops to talk after it; how she looks right now, once a day. And people she
+## walks past say a word over their shoulder.
+
+const NEAR := 4.2
+const SHOWN := 3.2           # seconds a passing word hangs in the air
+
+## What has happened, newest news first: what they say about it.
+const NEWS := {
+	"white_garden": {
+		"marlow": "I went out to the point last night, just to look. There's colour under the water, off Pearlhaven. I'd forgotten that I knew what it looked like.",
+		"juniper": "You've been gardening under the SEA? And they came up? What did you say to them? No, tell me exactly. I'll write it down.",
+		"odile": "A lagoon in five colours, they tell me, and mixed by hand. I've been holding up swatches all morning. I'm so jealous that I could hem something.",
+		"isolde": "My grandmother was taken to see that garden once, on a boat with a striped sail. She described it to me so often that I believe I've been there. Thank you, dear.",
+		"lumi": "There's a new note in the tide! No, there's an OLD note in the tide! It's come back!",
+		"kito": "I had that lagoon down as white. I'll have to redraw it. I have never been so happy to waste ink."},
+	"marlow_goods_done": {
+		"nettie": "Marlow's whistling! I've known that man six years and I've never heard him whistle. What did you DO?",
+		"vesper": "I signed for five crates today, salvaged, in good order. I've added a line in the ledger under 'things we thought were gone'. It's a short column. I like it.",
+		"pippa": "Marlow gave me a shell from his crate! He said it was worth a small boat! I'm going to swap it for a boat!"},
+	"bell_rung": {
+		"barnaby": "Did you hear a bell last night? Out over the water? I got up and laid an extra place. I don't know why. It seemed polite.",
+		"thessaly": "There is a bell in the old harbour songs that nobody has been able to place. It rang yesterday. I've had to move a whole shelf.",
+		"rowan": "One bell, from seaward, late in the day. I've logged it as 'friendly'. I'd like to think so.",
+		"tobin": "The bell counted to one. I waited for two. It's all right. One's a good number."},
+	"reef_found": {
+		"marlow": "Pearlhaven? You've been? ...I was a day's row from it when the rain came. It's still there, then. Good. That's good.",
+		"kito": "There's an island on my south-western sheet with a question mark on it. You've a look of somebody who could take off the question mark.",
+		"orin": "I see palm trees through the small telescope, on clear days. I had assumed it was the lens."},
+	"boat_chest": {
+		"marlow": "You've got sea-chest dust on your sleeve. No, no. I know that dust. I packed it. ...What was the weather like?"},
+	"arches_lit": {
+		"tobin": "There's three lights at the bottom of the lake now. I counted them from the bank. They're the same three I counted when I was little, only on.",
+		"elowen": "From up here the lake used to be one dark thing. Now it has three small lights in it, like somebody sitting up late."},
+	"grove_soothed": {
+		"juniper": "The grove's snoring! Have you heard it? All the moonblooms go up and down with it!",
+		"sorrel": "I put my hand on the ground in Moonlight Grove this morning, and it was warm. I have revised three remedies and thrown out a fourth.",
+		"moira": "The Old Hush went off to sleep for you, did it? I sat with that creature two whole nights once, and sang. It asked me to stop.",
+		"garrick": "Ground's quieter, west side. Didn't think there was quieter. There is."},
+	"first_gloom": {
+		"pippa": "You've got a GLOOMLING! Is it soft? Does it bite? Can it RACE?",
+		"bramble": "There's a mushroom following you about. It wiped its feet. It can stay.",
+		"thessaly": "The old ledgers call them 'the small lost'. I'd always read that as a spelling mistake."},
+	"cable_fixed": {
+		"elowen": "The cable car came up by itself this morning, quite empty, and went down again. I waved. It would have been rude not to.",
+		"rowan": "The cable's running. I've ridden it twice. For safety."},
+	"wished": {
+		"nettie": "You've got a wishing well at your place? Does it do refunds?",
+		"lumi": "Your well hums in thirds! Most of them only do fifths!"},
+	"all_secrets": {
+		"thessaly": "Five of nine keepers, and you've read them all where they stood. I'd ask to see your notes. I'd ask very quietly, and with cake.",
+		"elowen": "You found the five. Come up behind the abbey some evening. The other four like company."},
+	"big_factory": {
+		"fennick": "I counted your machines from the hill! I ran out of fingers and used Tobin's! It's BEAUTIFUL and it doesn't even RATTLE!",
+		"vesper": "Your workshop now makes more in a day than the guild did in my first year. I'm not upset. I've had it framed.",
+		"moira": "It's grown, my love. I stood at the gate and couldn't find the old cauldron for all the new ones. Then I heard it. It still sings flat."},
+	"factory": {
+		"fennick": "Your place is up to twenty machines! TWENTY! Do they talk to each other? Mine argue.",
+		"barnaby": "There's a hum from your meadow in the evenings now. The guests ask what it is. I tell them it's company."},
+	"home": {
+		"bramble": "I hear you've a bed of your own now. Good. Somebody who bakes should sleep near an oven. Somebody who doesn't should sleep near mine.",
+		"pim": "You've got a house! With a bed in it! Do you need a table? Everybody needs a table. Where else would the buns go?"},
+	"married": {
+		"isolde": "I signed the book myself, dear, and my hand hardly shook at all. Be very ordinary together. It's the best part.",
+		"nettie": "Married! I've got you a present. I don't know what it is. It's wrapped, and I didn't wrap it."},
+}
+
+## What anybody can see just by looking: once a day each.
+const LOOKS := {
+	"wet": {
+		"pim": "You're soaked! Come by the oven. Stand THERE. Turn round. Now the other side. You're a bun.",
+		"odile": "You are dripping on a hem that took me nine days. I'm not cross. I'm wringing you out.",
+		"marlow": "Been swimming? In this town? Without selling tickets?",
+		"wren": "Your hat! Your poor hat! It's gone all thoughtful!",
+		"juniper": "Oh, you're all wet. Stand by the beds a minute, would you? They'll take whatever falls off.",
+		"isolde": "At your age I came home from the lake in just that state, and told my mother it had rained. On me, I said. Only on me.",
+		"barnaby": "Towel's on the hook, soup's on the stove, and I'll not ask.",
+		"sorrel": "Wet through. Tea, dry socks, and no standing in doorways. That will be nothing. Go.",
+		"fennick": "You're wet! I've got a machine for that! It makes it worse! We're very close!",
+		"thessaly": "Please. Please stop there. Exactly there. The books can smell you.",
+		"nettie": "Is that lake water or sea water? I pay more for sea.",
+		"bramble": "Wipe your feet. All of you is feet.",
+		"rowan": "You're wet. Nothing to report otherwise? Then I'll put 'swimming'.",
+		"pippa": "Did you go UNDER? Did you open your EYES? What was there? Was there a FISH?",
+		"tobin": "You drip in threes. It's nice.",
+		"moira": "You've been in the lake with your hat on. I could always tell when your mother had, too.",
+		"zahra": "On the sand road we would follow you for a week, just for the smell of that.",
+		"garrick": "Wet."},
+	"gloomling": {
+		"pippa": "Can I hold it? I'll be SO careful! I've only dropped four things today!",
+		"odile": "Your small friend has excellent colouring. Whoever does its cap?",
+		"wren": "It's wearing a HAT. It's BORN in a hat. I need to sit down.",
+		"barnaby": "Table for two, then? I've a very low stool.",
+		"isolde": "Good day to you. And good day to you, down there.",
+		"tobin": "It hid behind you just now. It did it really well.",
+		"moira": "Hello, little one. My, you've warmed up."},
+	"hat:frog": {
+		"wren": "The frog! You're wearing the frog! It suits you! It would suit anyone! It's the smile!",
+		"tobin": "Your hat is looking at me. I don't mind. It's got a kind face."},
+	"hat:nightcap": {
+		"barnaby": "Either you're up very late or up very early. Bed's free either way."},
+	"hat:halo": {
+		"orin": "You have seven stars round your head. I only mention it because three of them aren't on my chart."},
+	"hat:acorn": {
+		"juniper": "Oh, an acorn cap! Don't stand still too long in the good soil."},
+}
+
+## A word in passing, by what there is to say it about.
+const PASSING := {
+	"wet": ["Goodness, you're soaked!", "Been in the lake?", "Mind the puddle. Oh, it's you"],
+	"gloomling": ["Oh! There's two of you", "Hello, little one", "It waved at me!"],
+	"rain": ["Lovely weather for moss", "In out of that, if I were you", "It'll blow over"],
+	"morning": ["Morning!", "You're up early", "Good morning, witch"],
+	"day": ["Afternoon!", "Busy day?", "There you are", "Nice hat"],
+	"evening": ["Evening!", "Home soon?", "Lamps are lit"],
+	"dear": ["Oh, good, it's you", "I was just thinking of you", "Come and talk, if you've a minute"],
+}
+
+static var heard: Dictionary = {}       # "id|what" -> the day it was said (news: any day will do)
+
+var main: Node
+var _greeted: Dictionary = {}           # id -> day
+var _timer := 0.0
+
+
+## Everything that has happened so far, as keys of NEWS.
+static func _happened(what: String) -> bool:
+	match what:
+		"arches_lit":
+			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
+		"first_gloom":
+			return not Gloomlings.small_friends().is_empty()
+		"wished":
+			return Shops.granted > 0
+		"all_secrets":
+			return Secrets.all_found()
+		"big_factory":
+			return Factory.machines.size() >= 80
+		"factory":
+			return Factory.machines.size() >= 20
+		"home":
+			return Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed")
+		"married":
+			return Hearts.partner() != "" and Hearts.stage(Hearts.partner()) == "married"
+	return StoryState.has_flag(what)
+
+
+## What can be seen of her right now, as keys of LOOKS.
+static func _showing(player: Node) -> Array[String]:
+	var out: Array[String] = []
+	if player.soaked > 0.45:
+		out.append("wet")
+	if Gloomlings.friends.values().has("with"):
+		out.append("gloomling")
+	out.append("hat:" + str(player.wardrobe.look.hat[0]))
+	return out
+
+
+## The next thing this person has to say about her, or "". It counts as said.
+static func next(id: String, player: Node) -> String:
+	for what in _showing(player):
+		var key := "%s|%s" % [id, what]
+		if LOOKS.get(what, {}).has(id) and int(heard.get(key, 0)) != Town.day():
+			heard[key] = Town.day()
+			return LOOKS[what][id]
+	for what: String in NEWS:
+		var key := "%s|%s" % [id, what]
+		if NEWS[what].has(id) and not heard.has(key) and _happened(what):
+			heard[key] = Town.day()
+			return NEWS[what][id]
+	return ""
+
+
+func _process(delta: float) -> void:
+	_timer -= delta
+	if _timer > 0.0 or not main.playing or main.player.controls_locked or main.player.flying:
+		return
+	_timer = 0.4
+	var here: Vector3 = main.player.global_position
+	for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+		if npc.global_position.distance_to(here) > NEAR or int(_greeted.get(npc.id, 0)) == Town.day() or not npc.is_visible_in_tree() or npc.busy():
+			continue
+		_greeted[npc.id] = Town.day()
+		if int(Town.friendship.get(npc.id, 0)) > 0:
+			npc.murmur(word(npc.id), SHOWN)
+			_timer = 2.5
+		return
+
+
+func word(id: String) -> String:
+	var showing := _showing(main.player)
+	var hour := Town.hour()
+	var about := "morning" if hour < 11.0 else "day" if hour < 17.5 else "evening"
+	if "wet" in showing:
+		about = "wet"
+	elif "gloomling" in showing:
+		about = "gloomling"
+	elif Weather.amount("rain") > 0.4:
+		about = "rain"
+	elif int(Town.friendship.get(id, 0)) >= 6:
+		about = "dear"
+	return PASSING[about][absi(hash(id) + Town.day()) % PASSING[about].size()]

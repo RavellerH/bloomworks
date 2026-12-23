@@ -246,6 +246,9 @@ func _ready() -> void:
 	add_child(build.deep)
 	build.deep.said.connect(func(text: String): build.say(text))
 	build.deep.page.connect(func(content: Array): page_panel.open(content))
+	var remarks := Remarks.new()
+	remarks.main = self
+	add_child(remarks)
 	build.driver = Driver.new()
 	build.driver.player = player
 	build.driver.say = build.say

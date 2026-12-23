@@ -205,12 +205,12 @@ static func _stock() -> void:
 		light = 0.95;
 		second = 0.0;
 	}
-	vec3 dye = mix(_Color.rgb, _Trim.rgb, second);
+	vec3 dye = mix(_Color.rgb, _Trim.rgb, second) * mix(vec3(1.0), vec3(0.60, 0.62, 0.70), soaked);
 	vec4 mainTex = vec4(vec3(light), raw.a);""")
 	code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	code = code.replace("shade *= _ShadeColor;", "shade *= vec4(_ShadeColor.rgb * dye, 1.0);")
 	code = code.replace("lit *= _Color;", "lit *= vec4(dye, _Color.a);")
-	code = code.replace("uniform vec4 _ShadeColor", "uniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform float _Under = 0.0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
+	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform float _Under = 0.0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
 	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
 	var start := code.find("void vertex() {")
@@ -387,6 +387,15 @@ func wear(next: Dictionary) -> void:
 				mat.set_shader_parameter("_Under", under)
 				if under > 0.0:
 					mat.next_pass = null
+
+
+## Darkens the cloth and the hair as water does, 0..1.
+func soak(much: float) -> void:
+	var cloth: Array = [_body, _bodice, _bloomers]
+	for slot: String in _worn:
+		cloth.append_array(_worn[slot].filter(func(n: Node) -> bool: return n is MeshInstance3D))
+	for mi: MeshInstance3D in cloth:
+		mi.set_instance_shader_parameter("soaked", much)
 
 
 func _hat(piece: String) -> Node3D:

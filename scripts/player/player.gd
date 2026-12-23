@@ -47,6 +47,7 @@ var performing := &""
 var first_person := false
 var flying := false
 var swimming := false
+var soaked := 0.0           # how wet her clothes are, 0..1 (Traces)
 var diving := false          # swimming with her head under, any way she looks
 var wardrobe: Wardrobe
 var controls_locked := false
@@ -100,6 +101,9 @@ func _ready() -> void:
 	_build_body()
 	_wake = Wake.new()
 	add_child(_wake)
+	var traces := Traces.new()
+	traces.player = self
+	add_child(traces)
 
 	_yaw = Node3D.new()
 	_yaw.position.y = FOOT_CAMERA_HEIGHT
@@ -583,6 +587,10 @@ func _dive(input: Vector2, delta: float) -> void:
 ## Whether the water carries her yet, and what it does as she goes in, through and out of it.
 func _mind_water(delta: float) -> void:
 	var y := global_position.y
+	if swimming and Island.height(global_position.x, global_position.z) > y + 2.4:   # under the ground, not the water
+		global_position.y = Island.height(global_position.x, global_position.z) + 0.3
+		velocity = Vector3.ZERO
+		swimming = false
 	if flying:
 		swimming = false
 	elif swimming:
