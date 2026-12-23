@@ -14,6 +14,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cloud_sites  # noqa: E402
 import season_sites  # noqa: E402
+import snack_sites  # noqa: E402
 import make_interiors as mi  # noqa: E402
 from make_interiors import (B, C, CLAY, COPPER, CREAM, FIRE, GOLD, HONEY, IRON, L, LEAF, LEAF2, LILAC, LINEN,  # noqa: E402
 	MOSS, NAVY, OAK, PINE, PINK, R, RED, ROSE, S, STONE, T, TAU, TEAL, WALNUT, WARM, light, prism, put)
@@ -2002,7 +2003,7 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut,
 	flower_lavender, flower_sunflower, flower_rose, flower_snowdrop, flower_sea_thrift, flower_forget_me_not, flower_poppy,
 	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
-SITES.update({f.__name__: f for f in cloud_sites.ALL + season_sites.ALL})
+SITES.update({f.__name__: f for f in cloud_sites.ALL + season_sites.ALL + snack_sites.ALL})
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

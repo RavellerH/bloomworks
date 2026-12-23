@@ -22,7 +22,7 @@ KEYS = {
     "Build catalog": "Katalog bangunan", "Hotbar": "Hotbar", "Rotate": "Putar", "Put the tool away": "Simpan alat", "Place, or cast": "Pasang, atau sihir",
     "Take down": "Bongkar", "Use, talk, gather": "Pakai, bicara, petik", "Paint brush  (T colours)": "Kuas cat (T untuk warna)", "Copy a piece of the factory": "Salin sebagian pabrik",
     "Undo, redo": "Batalkan, ulangi", "Bag": "Tas", "Journal and requests": "Jurnal dan permintaan", "World map": "Peta dunia", "Minimap": "Peta mini",
-    "First or third person": "Sudut pandang pertama atau ketiga", "Wardrobe": "Lemari baju", "Take a photograph": "Mengambil foto", "Save, load": "Simpan, muat", "Creative or Survival": "Creative atau Survival",
+    "First or third person": "Sudut pandang pertama atau ketiga", "Wardrobe": "Lemari baju", "Take a photograph": "Mengambil foto", "Curtsy, twirl, wave": "Gestur: membungkuk, berputar, melambai", "Hold: the wheel of small spells": "Tahan: roda mantra kecil", "Save, load": "Simpan, muat", "Creative or Survival": "Creative atau Survival",
     "Picture quality": "Kualitas gambar", "Menu, settings": "Menu, pengaturan",
 }
 

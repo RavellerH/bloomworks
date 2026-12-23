@@ -427,6 +427,12 @@ func _ready() -> void:
 	graces.player = player
 	graces.build = build
 	add_child(graces)
+	var wheel := SpellWheel.new()
+	wheel.name = "SpellWheel"
+	wheel.player = player
+	wheel.build = build
+	wheel.graces = graces
+	add_child(wheel)
 	closet.player = player
 	add_child(closet)
 	var menu := GameMenu.new()

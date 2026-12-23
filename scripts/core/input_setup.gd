@@ -10,7 +10,7 @@ const KEYS := {
 	"hotbar_6": [KEY_6], "hotbar_7": [KEY_7], "hotbar_8": [KEY_8], "hotbar_9": [KEY_9],
 	"wardrobe": [KEY_C], "toggle_broom": [KEY_F], "paint_tool": [KEY_P], "fly_down": [KEY_CTRL], "release_mouse": [KEY_ESCAPE],
 	"toggle_minimap": [KEY_M], "toggle_bag": [KEY_I], "toggle_help": [KEY_H], "debug_readout": [KEY_F3], "quest_log": [KEY_J],
-	"toggle_world_map": [KEY_N], "photo": [KEY_K], "graces": [KEY_G], "skip_guide": [KEY_BACKSPACE], "quick_build": [KEY_B], "copy_tool": [KEY_X], "undo": [KEY_Z], "redo": [KEY_Y],
+	"toggle_world_map": [KEY_N], "photo": [KEY_K], "graces": [KEY_G], "spell_wheel": [KEY_ALT], "skip_guide": [KEY_BACKSPACE], "quick_build": [KEY_B], "copy_tool": [KEY_X], "undo": [KEY_Z], "redo": [KEY_Y],
 	"debug_time_preset": [KEY_F6], "debug_time_freeze": [KEY_F7], "toggle_creative": [KEY_F8], "cycle_graphics": [KEY_F10],
 	"debug_time_back": [KEY_BRACKETLEFT], "debug_time_forward": [KEY_BRACKETRIGHT],
 }
