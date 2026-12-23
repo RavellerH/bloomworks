@@ -14,6 +14,7 @@ var gifts: GiftPanel
 var bouquets: BouquetPanel
 var scene: Cutscene
 var shop: ShopPanel
+var devotion: Devotion
 var outfit: Callable          # the name of what the witch is wearing
 var _lines: Array = []        # a told passage; empty while chatting
 var _told := Callable()       # runs with its last line
@@ -147,6 +148,11 @@ func _chat(npc: Node3D) -> void:
 		if thought != "":
 			remark = thought
 	var warm := {}
+	var helped := Devotion.help_line(id) if _chats == 0 else []
+	if not helped.is_empty():
+		text = ""
+		remark = helped[0]
+		warm = {"gives": helped[1]}
 	if text == "" and remark == "" and _chats == 0 and Hearts.stage(id) != "married" and not Festival.is_open():
 		warm = Kindness.next(id, player.wardrobe.look)
 		remark = warm.get("say", "")
@@ -188,6 +194,8 @@ func _replies(id: String) -> Array:
 		out.append(["R", "Offer the %s" % Factory.ITEMS[Hearts.offering(id)].name])
 	if Hearts.can_date(id):
 		out.append(["T", "Spend the evening together"])
+	if devotion.can_walk(id):
+		out.append(["H", "Walk me home?"])
 	out.append(["Q", "Goodbye"])
 	return out
 
@@ -239,6 +247,9 @@ func _reply(key: String) -> void:
 		Hearts.marry(npc.id)
 		_after = _wedding.bind(npc)
 		_tell(npc, Hearts.ANSWERS[npc.id].promise, func(): pass)
+	elif key == "H" and devotion.can_walk(npc.id):
+		_after = devotion.walk.bind(npc)
+		camera.finish()
 	elif key == "T" and Hearts.can_date(npc.id):
 		_after = _evening.bind(npc, Hearts.go_out(npc.id))
 		camera.finish()

@@ -54,6 +54,8 @@ var _bearing: Bearing
 var _mood := "calm"
 var _felt: Dictionary = {}   # face shape -> how much of it shows
 var _fidget := randf_range(3.0, 12.0)
+var _lantern: OmniLight3D
+var _with: CharacterBody3D   # whom he is walking beside
 var _crown: Node3D         # flowers, in season
 var _pop: Label3D           # what comes up over their head: ! ? ♪
 var _umbrella: Node3D      # floats over them while it rains; nobody has to hold it
@@ -226,6 +228,51 @@ func _show_pop(sign: String) -> void:
 	tw.parallel().tween_property(_pop, "outline_modulate:a", 0.0, 0.3)
 
 
+## Goes along beside her, at her pace, until let_go().
+func keep_company(who: CharacterBody3D) -> void:
+	_with = who
+	_route.clear()
+	if _lantern == null:
+		_lantern = OmniLight3D.new()
+		_lantern.light_color = Color("ffc98a")
+		_lantern.omni_range = 7.5
+		_lantern.position = Vector3(0, 1.3, 0)
+		add_child(_lantern)
+	_settled = false
+	_talk_timer = 0.0
+
+
+func let_go() -> void:
+	_with = null
+	_lantern.queue_free()
+	_lantern = null
+	_settled = false
+	var now: Array = Town.scheduled(id)
+	_place = now[0]
+	_activity = now[1]
+	_route = [] if Town.away(_place) or _away > SHOW_RANGE else Footpaths.round_things(global_position, [Town.place(_place)[0]] as Array[Vector3])
+	if _route.is_empty():
+		global_position = Vector3(Town.place(_place)[0]) + Vector3(0, 0.05, 0)
+
+
+func _accompany(delta: float) -> void:
+	var h := Town.hour()
+	_lantern.light_energy = 1.5 * (1.0 - smoothstep(5.5, 7.0, h) * (1.0 - smoothstep(17.5, 19.0, h)))   # after dark he carries a light
+	var front: Vector3 = -_with._model.global_basis.z
+	var pace := Vector2(_with.velocity.x, _with.velocity.z).length()
+	var goal: Vector3 = _with.global_position + front.cross(Vector3.UP) * 0.82 - front * 0.10
+	var to: Vector3 = (goal - global_position).slide(Vector3.UP)
+	var going: Vector3 = to.normalized() * minf(to.length() * 3.2, pace + 2.4) if to.length() > 0.25 else Vector3.ZERO
+	velocity.x = lerpf(velocity.x, going.x, 1.0 - exp(-9.0 * delta))
+	velocity.z = lerpf(velocity.z, going.z, 1.0 - exp(-9.0 * delta))
+	velocity.y = 0.0
+	move_and_slide()
+	global_position.y = lerpf(global_position.y, _ground_height(), 1.0 - exp(-14.0 * delta))
+	var mine := Vector2(velocity.x, velocity.z).length()
+	_face(velocity.normalized() if mine > 0.6 else front if pace > 0.3 else (_with.global_position - global_position).slide(Vector3.UP).normalized())
+	_play(&"ual/Sprint" if mine > 7.0 else &"ual/Jog_Fwd" if mine > 2.9 else &"ual/Walk" if mine > 0.5 else &"ual/Idle")
+
+
 ## Somebody has been gracious to them.
 func answer(from: Vector3, gesture: String, sign: String, words: String) -> void:
 	if _route.is_empty():
@@ -364,7 +411,9 @@ func _process(delta: float) -> void:
 	if _umbrella and _umbrella.visible:
 		var t := Time.get_ticks_msec() * 0.001 + get_index()
 		var tall := 1.62 if Town.NPCS[id].has("size") else 1.92
-		_umbrella.position = (_model.basis * Vector3(0.0, 0, 0.05)) + Vector3(0, tall + 0.32 + sin(t * 1.3) * 0.03, 0)
+		if _with:   # over both of them, and more over her
+			tall += 0.12
+		_umbrella.position = (((_with.global_position - global_position) * 0.62).slide(Vector3.UP) if _with else _model.basis * Vector3(0.0, 0, 0.05)) + Vector3(0, tall + 0.32 + sin(t * 1.3) * 0.03, 0)
 		_umbrella.rotation = Vector3(sin(t * 0.9) * 0.06, t * 0.12, cos(t * 1.1) * 0.06)
 	if _word_left > 0.0:
 		_word_left -= delta
@@ -401,7 +450,7 @@ func _process(delta: float) -> void:
 
 
 func _shelter() -> void:
-	var out := _seen and Weather.amount("rain") > 0.25 and not Town.away(_place) and not (_route.is_empty() and Town.covered(_place))
+	var out := _seen and Weather.amount("rain") > 0.25 and (_with != null or not Town.away(_place) and not (_route.is_empty() and Town.covered(_place)))
 	if out and _umbrella == null:
 		var colour: String = UMBRELLAS[Town.NPCS.keys().find(id) % UMBRELLAS.size()]
 		_umbrella = ShopInteriors.furnish((load("res://assets/sites/umbrella_%s.glb" % colour) as PackedScene).instantiate(), Transform3D(), 1, true)
@@ -413,7 +462,7 @@ func _shelter() -> void:
 	_umbrella.visible = true
 	_marker.position.y += 0.7 if out else -0.7
 	var tween := create_tween()
-	tween.tween_property(_umbrella, "scale", Vector3.ONE * (1.15 if out else 0.01), 0.45).set_trans(Tween.TRANS_BACK if out else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_umbrella, "scale", Vector3.ONE * ((1.6 if _with else 1.15) if out else 0.01), 0.45).set_trans(Tween.TRANS_BACK if out else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if not out:
 		tween.tween_callback(_umbrella.hide)
 
@@ -422,8 +471,11 @@ func _physics_process(delta: float) -> void:
 	if _posed:
 		_play(_pose_clip if _pose_clip != &"" else (&"ual/Idle_Talking" if speaking else &"ual/Idle"))
 		return
+	if _with and not _in_talk:
+		_accompany(delta)
+		return
 	_look -= delta
-	if _look <= 0.0:
+	if _look <= 0.0 and _with == null:
 		_look = 0.25
 		var now: Array = Town.scheduled(id)
 		if now[0] != _place or now[1] != _activity:

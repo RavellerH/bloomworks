@@ -17,7 +17,10 @@ const MACHINES := {"cauldron": ["bubble", 0.0], "whisking_basin": ["bubble", -3.
 	"dew_collector": ["drip", -5.0], "cloud_spinner": ["loom", -7.0], "gatherer": ["rustle", 0.0], "gatherer_mk2": ["rustle", 0.0], "gatherer_mk3": ["rustle", 0.0], "wishing_well": ["trickle", -9.0]}
 const TRAVEL := {"carriage": "carriage", "raft": "paddle", "rail": "train"}
 ## What is in the air, and how loud at its fullest.
-const AIR := {"birds": -9.0, "crickets": -12.0, "wind": -11.0, "rain": -7.0, "sea": -9.0, "frogs": -8.0, "grove": -11.0, "crater": -8.0, "deep": -7.0}
+const AIR := {"birds": -9.0, "crickets": -12.0, "wind": -11.0, "rain": -7.0, "sea": -9.0, "frogs": -8.0, "grove": -11.0, "crater": -8.0, "deep": -7.0, "roof": -9.0}
+## Furnishings that can be heard close by, while they are lit.
+const HEARTHS := {"fireplace": ["hearth", 1.0], "wood_stove": ["hearth", -2.0], "bread_oven": ["hearth", 0.0], "star_fountain": ["trickle", -2.0]}
+const SKIRTLESS := ["breeches", "wide", "balloon", "shorts"]
 const QUIET := -60.0
 
 var main: Node
@@ -257,6 +260,8 @@ func _walk(delta: float) -> void:
 	if _walked >= STRIDE * (1.25 if speed > 5.0 else 1.0):
 		_walked = 0.0
 		at("step_%s_%d" % [_underfoot(), randi() % 3], player.global_position, -3.0 if speed > 5.0 else -6.0 if speed > 2.9 else -17.0, 0.09)
+		if speed > 2.9 and not player.wardrobe.look.skirt[0] in SKIRTLESS:   # the cloth keeps time
+			at("cloth", player.global_position + Vector3(0, 0.7, 0), -19.0, 0.14)
 
 
 func _underfoot() -> String:
@@ -295,6 +300,10 @@ func _workshop(ear: Vector3) -> void:
 		var far := where.distance_to(ear)
 		if far < HEARD:
 			near.append([far, cell, MACHINES[m.type][0], MACHINES[m.type][1], where])
+	for id: int in Decor.items:
+		var it: Dictionary = Decor.items[id]
+		if HEARTHS.has(it.type) and not it.get("out", false) and it.pos.distance_to(ear) < HEARD * 0.6:
+			near.append([it.pos.distance_to(ear), id, HEARTHS[it.type][0], HEARTHS[it.type][1], it.pos + Vector3(0, 0.6, 0)])
 	for spot: Array in Couriers.moving(ear, HEARD * 1.3):
 		near.append([spot[0].distance_to(ear), spot[1], TRAVEL[spot[2]], 1.0, spot[0]])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -333,6 +342,7 @@ func _weigh_air(ear: Vector3) -> void:
 		"crickets": (1.0 - light) * green * (1.0 - high) * (0.1 if wet else 1.0),
 		"wind": clampf(high + float(here.get("frost", 0.0)) * 0.8 + float(here.get("desert", 0.0)) * 0.6 + (0.6 if kind == "breeze" else 0.12), 0.0, 1.0),
 		"rain": 1.0 if wet else 0.0,
+		"roof": 3.1 if wet and under else 0.0,
 		"sea": maxf(shore, float(here.get("coast", 0.0)) * 0.35 * (1.0 - high)),
 		"frogs": float(here.get("marsh", 0.0)) * (1.0 if light < 0.5 or wet else 0.55) * (1.0 - high),
 		"grove": float(here.get("grove", 0.0)) * (1.0 - high),

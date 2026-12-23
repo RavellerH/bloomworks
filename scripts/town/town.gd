@@ -283,6 +283,8 @@ func scheduled(id: String) -> Array:
 	if Festival.is_open():
 		return Festival.spot(id)
 	var now := _timetable(id)
+	if Devotion.helping(id) and not Stories.due(id):
+		return ["yours:work", "kneel"]
 	if Hearts.stage(id) == "married" and (now[0].begins_with("inside:") or (NPCS[id].home == "" and now[0] == NPCS[id].schedule[0][1] and (hour() < 8.0 or hour() >= 19.0)) or (NPCS[id].get("caravan", false) and not Caravan.here())):
 		return ["yours:0", "idle"]
 	return now
@@ -321,7 +323,7 @@ func place_name(p: String) -> String:
 		"garden":
 			return "in the flower beds"
 		"yours":
-			return "at home, with you"
+			return "in your workshop, being useful" if arg == "work" else "at home, with you"
 		"fest":
 			return "at the festival on the plaza"
 		"isle":
@@ -459,6 +461,8 @@ func place(p: String) -> Array:
 			var ring := Vector3(cos(a), 0, sin(a)) * 6.3
 			return [PLAZA + ring, -ring.normalized()]
 		"yours":
+			if arg == "work":
+				return [Vector3(-3.4, 0, 5.2), Vector3(0.8, 0, -0.6)]
 			for item: Dictionary in Decor.items.values():
 				if item.type == "bed":
 					var side := Basis(Vector3.UP, item.yaw) * Vector3.RIGHT

@@ -15,7 +15,7 @@ const HE := {
 	"marlow": {"coat": ["6a4630", "c98a3a"], "brings": {"sugar_crystal": 12},
 		"umbrella": "In under here, quick. No charge. There's room for two, if you stand close, which I'm told is the whole trick of it.", "along": "I'd have asked, if you hadn't. Mind the puddle. Give me the heavy bag.", "night": "Here we are, then. Go on in, I'll wait till I see your lamp.",
 		"cold": "You're shivering. No, take it. I've got a hat. I'm practically dressed.", "help": "I sorted your crates by what they're worth. Then I thought about it, and sorted them by what you'd reach for first."},
-	"fennick": {"coat": ["7a5236", "8fe0d8"], "brings": {"iron_plate": 6},
+	"fennick": {"coat": ["7a5236", "8fe0d8"], "brings": {"glass_lens": 2},
 		"umbrella": "It's an UMBRELLA! I didn't add ANYTHING to it! I wanted to! I didn't!", "along": "Yes! Walking! I'm good at that! I'll go on the side with the ditch!", "night": "Good night! I'll be quiet all the way back! Listen how quiet! ...Good night.",
 		"cold": "Take my coat! There's a spanner in the left pocket. And a biscuit in the right one. That's for you. The biscuit.", "help": "I oiled everything that squeaked! And I LISTENED first! Your third cauldron says hello!"},
 	"orin": {"coat": ["1d2450", "8f9cc8"], "brings": {"star_ore": 2},
@@ -42,6 +42,7 @@ var _why := ""                   # "rain" or "home"
 var _look := 0.0
 var _coat: Array = []            # what he hung round her, so that it can go back
 var _leaving := 0.0
+var _dry := 0.0                  # seconds she has been under a roof
 
 
 static func helping(id: String) -> bool:
@@ -110,12 +111,13 @@ func _process(delta: float) -> void:
 		if _him:
 			_part()
 		return
+	_dry = _dry + 0.4 if _under_roof() else 0.0
 	if _him:
 		if player.flying or player.swimming or _him.global_position.distance_to(player.global_position) > LOST:
 			_leaving = 0.1
 		elif _why == "home" and _far_from_home() < HOME:
 			_part(HE[id].night)
-		elif _why == "rain" and (Weather.amount("rain") < 0.2 or _under_roof()):
+		elif _why == "rain" and (Weather.amount("rain") < 0.2 or _dry > 6.0):   # an archway is not indoors
 			_leaving = 0.1
 		else:
 			_offer_coat(id)
