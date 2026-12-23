@@ -265,12 +265,17 @@ func _refresh() -> void:
 			ids.sort_custom(func(a, b): return Factory.ITEMS[a].name < Factory.ITEMS[b].name)
 		elif SORTS[_sort] == "amount":
 			ids.sort_custom(func(a, b): return int(items[a]) > int(items[b]) if int(items[a]) != int(items[b]) else a < b)
-		if ids != _orders.get(side):
-			_orders[side] = ids
-			_lay_out(side, ids)
+		var stacks := []      # in the chest a slot holds one stack; in the bag everything lies together
 		for id: String in ids:
-			var t: Dictionary = _tiles[side][id]
-			t.label.text = str(int(items[id]))
+			for k in ceili(int(items[id]) / float(Factory.STACK)) if side == "chest" else 1:
+				stacks.append("%s|%d" % [id, k])
+		if stacks != _orders.get(side):
+			_orders[side] = stacks
+			_lay_out(side, stacks)
+		for stack: String in stacks:
+			var id := stack.get_slice("|", 0)
+			var t: Dictionary = _tiles[side][stack]
+			t.label.text = str(int(items[id]) if side == "bag" else mini(int(items[id]) - stack.get_slice("|", 1).to_int() * Factory.STACK, Factory.STACK))
 			t.tile.modulate.a = 0.45 if side == "bag" and Factory.room_for(_cell, id) == 0 else 1.0
 	_room.queue_redraw()
 
@@ -281,10 +286,11 @@ func _lay_out(side: String, ids: Array) -> void:
 		grid.remove_child(c)
 		c.queue_free()
 	_tiles[side] = {}
-	for id: String in ids:
+	for stack: String in ids:
+		var id := stack.get_slice("|", 0)
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(TILE, TILE)
-		b.tooltip_text = Factory.ITEMS[id].name
+		b.tooltip_text = UiKit.how_to_get(id)
 		b.add_theme_stylebox_override("normal", UiKit.box(Color("fffaf0"), Color("d9bf8e"), 11, 2, 4.0))
 		b.add_theme_stylebox_override("hover", UiKit.box(UiKit.HONEY, UiKit.GOLD, 11, 2, 4.0))
 		b.gui_input.connect(_on_tile.bind(side, id))
@@ -302,8 +308,9 @@ func _lay_out(side: String, ids: Array) -> void:
 		count.offset_bottom = -2
 		b.add_child(count)
 		grid.add_child(b)
-		_tiles[side][id] = {"tile": b, "label": count}
-	for i in range(ids.size(), maxi(CELLS, ceili(ids.size() / float(COLUMNS)) * COLUMNS)):
+		_tiles[side][stack] = {"tile": b, "label": count}
+	var room: int = maxi(CELLS, ceili(ids.size() / float(COLUMNS)) * COLUMNS) if side == "bag" else int(Factory.MACHINES[Factory.machines[_cell].type].slots)
+	for i in range(ids.size(), room):
 		var empty := Panel.new()
 		empty.custom_minimum_size = Vector2(TILE, TILE)
 		empty.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -336,13 +343,13 @@ func _move_all(from: String, matching: bool) -> void:
 func _draw_room() -> void:
 	if not Factory.machines.has(_cell):
 		return
-	var holds := int(Factory.MACHINES[Factory.machines[_cell].type].capacity)
-	var held := Factory.held(_cell)
+	var holds := int(Factory.MACHINES[Factory.machines[_cell].type].slots)
+	var held := Factory.slots_used(_cell)
 	var bar := Rect2(0, 26, _room.size.x, 12)
 	_room.draw_style_box(UiKit.box(UiKit.LILAC_SOFT, UiKit.LILAC, 6, 1, 0.0), bar)
 	if held > 0:
 		_room.draw_style_box(UiKit.box(UiKit.SHORT if held >= holds else UiKit.HONEY, UiKit.GOLD, 6, 1, 0.0), Rect2(bar.position, Vector2(maxf(bar.size.x * held / holds, 12.0), 12)))
-	_room.draw_string(UiKit.body_font(), Vector2(0, 19), "%d / %d" % [held, holds], HORIZONTAL_ALIGNMENT_RIGHT, _room.size.x, 15, UiKit.INK)
+	_room.draw_string(UiKit.body_font(), Vector2(0, 19), "%d / %d slots" % [held, holds], HORIZONTAL_ALIGNMENT_RIGHT, _room.size.x, 15, UiKit.INK)
 
 
 ## Stitches round the leather, and two buckled straps over the top edge.

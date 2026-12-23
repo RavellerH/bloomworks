@@ -297,8 +297,16 @@ func _init() -> void:
 	_check(box.machines[Vector2i(0, 0)].contents == {"wood": 3}, "unfiltered items stay in the chest")
 	var tiny = _new_sim()
 	tiny.place("rain_barrel", Vector2i(0, 0), 0)
-	tiny.machines[Vector2i(0, 0)].contents = {"spring_water": 100}
+	tiny.machines[Vector2i(0, 0)].contents = {"spring_water": 800}
 	_check(not tiny.accept(Vector2i(0, 0), "spring_water", Vector2i(-1, 0)), "full barrel refuses")
+	tiny.place("chest", Vector2i(4, 0), 0)
+	var many := {}
+	for id: String in tiny.ITEMS.keys().slice(0, 24):
+		many[id] = 1
+	tiny.machines[Vector2i(4, 0)].contents = many
+	_check(tiny.slots_used(Vector2i(4, 0)) == 24 and tiny.room_for(Vector2i(4, 0), "wood", 500) == 99 and tiny.room_for(Vector2i(4, 0), "plank", 500) == 0, "a slot holds one stack of one thing")
+	tiny.machines[Vector2i(4, 0)].contents = {"wood": 150}
+	_check(tiny.room_for(Vector2i(4, 0), "wood", 9999) == 2250 and tiny.room_for(Vector2i(4, 0), "stone", 9999) == 2200, "twenty-four slots of a hundred")
 	var moved = _new_sim()
 	moved.from_save(JSON.parse_string(JSON.stringify(box.to_save())))
 	_check(moved.machines[Vector2i(0, 0)].contents.wood == 3 and moved.machines[Vector2i(0, 0)].contents.wood is int, "contents survive JSON as ints")

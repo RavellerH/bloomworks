@@ -490,7 +490,7 @@ static func status_line(cell: Vector2i) -> String:
 		return "%d potions given back" % int(m.get("given", 0))
 	if def.has("capacity"):
 		var out := "everything" if m.out_filter == Factory.FILTER_ANY else filter_name(m.out_filter).to_lower()
-		return "Holds %d/%d · sends out %s" % [Factory.held(cell), int(def.capacity), out]
+		return "%d things, %d of %d slots · sends out %s" % [Factory.held(cell), Factory.slots_used(cell), int(def.slots), out]
 	return ""
 
 
@@ -693,7 +693,7 @@ static func badge_of(cell: Vector2i) -> Array:
 		for id: String in m.contents:
 			if int(m.contents[id]) > 0 and (most == "" or int(m.contents[id]) > int(m.contents[most])):
 				most = id
-		return [most, float(Factory.held(cell)) / float(def.capacity), RESTING] if most != "" else []
+		return [most, float(Factory.slots_used(cell)) / float(def.slots), RESTING] if most != "" else []
 	return []
 
 

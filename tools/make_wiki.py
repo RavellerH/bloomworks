@@ -350,7 +350,7 @@ class Tongue:
 			(t("Mengumpulkan", "Gathers"), (" ".join(self.item(i) for i in m["gathers"]) or t("bahan apa pun", "anything that grows")) if "gathers" in m else ""),
 			(t("Hasil", "Output"), f'{self.n(60 / m["interval"])} {t("per menit", "per minute")}' if "interval" in m else ""),
 			(t("Kecepatan", "Speed"), speed),
-			(t("Muat", "Holds"), f'{m["capacity"]} {t("barang", "things")}' if "capacity" in m else ""),
+			(t("Muat", "Holds"), f'{m["slots"]} {t("slot, 100 tiap slot", "slots, 100 in each")} ({m["capacity"]})' if "capacity" in m else ""),
 			(t("Hanya menerima", "Only takes"), t("cairan", "liquids") if m.get("accepts_kind") == "liquid" else ""),
 			(t("Kurir", "Courier"), t(f'{courier[m["courier"]]}, membawa sampai {m["load"]} barang, {self.n(m["pace"])} meter per detik', f'{courier[m["courier"]]}, up to {m["load"]} things at {self.n(m["pace"])} metres a second') if "courier" in m else ""),
 		])

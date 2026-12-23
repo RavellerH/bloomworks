@@ -197,10 +197,10 @@ const MACHINES := {
 	"ribbon_splitter": {"name": "Ribbon Splitter", "category": "logistics", "cost": {"moonpetal": 4, "wood": 2}, "speed": 1.5, "color": Color("9fffea"), "collider": 0.55, "label_y": 1.0},
 	"ribbon_sorter": {"name": "Smart Splitter", "category": "logistics", "cost": {"moonpetal": 6, "wood": 4, "quartz": 2}, "speed": 1.5, "sorts": true, "color": Color("c9b6ff"), "collider": 0.55, "label_y": 1.1},
 	"waystone": {"name": "Waystone", "category": "logistics", "cost": {"stone": 12, "aether_mote": 2}, "teleport": true, "color": Color("9fe7ff"), "collider": 2.6, "label_y": 3.0},
-	"broom_post": {"name": "Broom Post", "category": "logistics", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "capacity": 60, "courier": "broom", "load": 20, "pace": 14.0, "color": Color("e8c9a0"), "collider": 2.4, "label_y": 2.9},
-	"carriage_stop": {"name": "Carriage Stop", "category": "logistics", "cost": {"wood": 16, "moonpetal": 12, "stone": 10}, "capacity": 240, "courier": "carriage", "load": 120, "pace": 10.0, "anywhere": true, "color": Color("f08a3c"), "collider": 1.5, "label_y": 3.0},
-	"raft_dock": {"name": "Lily Dock", "category": "logistics", "cost": {"wood": 14, "moonpetal": 10, "glowcap": 4}, "capacity": 240, "courier": "raft", "load": 160, "pace": 8.0, "anywhere": true, "color": Color("7fc48a"), "collider": 1.3, "label_y": 2.7},
-	"moonrail_station": {"name": "Moonrail Station", "category": "logistics", "cost": {"plank": 10, "moon_glass": 4, "starmetal_ingot": 2}, "capacity": 400, "courier": "rail", "load": 300, "pace": 22.0, "rails": 4, "anywhere": true, "color": Color("8fa4ff"), "collider": 2.68, "label_y": 6.9},
+	"broom_post": {"name": "Broom Post", "category": "logistics", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "slots": 6, "capacity": 600, "courier": "broom", "load": 20, "pace": 14.0, "color": Color("e8c9a0"), "collider": 2.4, "label_y": 2.9},
+	"carriage_stop": {"name": "Carriage Stop", "category": "logistics", "cost": {"wood": 16, "moonpetal": 12, "stone": 10}, "slots": 24, "capacity": 2400, "courier": "carriage", "load": 120, "pace": 10.0, "anywhere": true, "color": Color("f08a3c"), "collider": 1.5, "label_y": 3.0},
+	"raft_dock": {"name": "Lily Dock", "category": "logistics", "cost": {"wood": 14, "moonpetal": 10, "glowcap": 4}, "slots": 24, "capacity": 2400, "courier": "raft", "load": 160, "pace": 8.0, "anywhere": true, "color": Color("7fc48a"), "collider": 1.3, "label_y": 2.7},
+	"moonrail_station": {"name": "Moonrail Station", "category": "logistics", "cost": {"plank": 10, "moon_glass": 4, "starmetal_ingot": 2}, "slots": 32, "capacity": 3200, "courier": "rail", "load": 300, "pace": 22.0, "rails": 4, "anywhere": true, "color": Color("8fa4ff"), "collider": 2.68, "label_y": 6.9},
 	"moonrail_post": {"name": "Moonrail Post", "category": "logistics", "cost": {"plank": 2, "moon_glass": 1}, "rails": 2, "anywhere": true, "color": Color("b9c4ff"), "collider": 2.2},
 	"ribbon_lift": {"name": "Ribbon Lift", "category": "logistics", "cost": {"moonpetal": 4, "wood": 4}, "speed": 1.2, "lift": true, "color": Color("ffe0f0"), "collider": 3.2},
 	"ribbon_merger": {"name": "Ribbon Merger", "category": "logistics", "cost": {"moonpetal": 4, "stone": 2}, "speed": 1.5, "color": Color("ffd9a8"), "collider": 0.55, "label_y": 1.0},
@@ -226,10 +226,10 @@ const MACHINES := {
 	"transmutation_mirror": {"name": "Transmutation Mirror", "category": "processing", "role": "processor", "cost": {"glass_lens": 2, "moon_glass": 4, "moon_dew": 3}, "color": Color("cfd6ff"), "collider": 1.7, "label_y": 2.0},
 	"enchanting_altar": {"name": "Enchanting Altar", "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0},
 	# --- storage ---
-	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "capacity": 100, "collider": 1.25},
-	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "capacity": 300, "collider": 1.4},
-	"rain_barrel": {"name": "Rain Barrel", "category": "storage", "cost": {"wood": 8, "stone": 4, "moonpetal": 4}, "accepts_kind": "liquid", "color": Color("8fd3ff"), "capacity": 100, "collider": 1.25, "label_y": 1.6},
-	"cistern": {"name": "Cistern", "category": "storage", "cost": {"stone": 12, "clay_brick": 4, "moon_glass": 1}, "accepts_kind": "liquid", "color": Color("bfe9ff"), "capacity": 300, "collider": 1.55, "label_y": 1.95},
+	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "slots": 24, "capacity": 2400, "collider": 1.25},
+	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "slots": 48, "capacity": 4800, "collider": 1.4},
+	"rain_barrel": {"name": "Rain Barrel", "category": "storage", "cost": {"wood": 8, "stone": 4, "moonpetal": 4}, "accepts_kind": "liquid", "color": Color("8fd3ff"), "slots": 8, "capacity": 800, "collider": 1.25, "label_y": 1.6},
+	"cistern": {"name": "Cistern", "category": "storage", "cost": {"stone": 12, "clay_brick": 4, "moon_glass": 1}, "accepts_kind": "liquid", "color": Color("bfe9ff"), "slots": 24, "capacity": 2400, "collider": 1.55, "label_y": 1.95},
 }
 
 ## A new game starts with enough for a gatherer, a few ribbons and a first little room.
@@ -239,7 +239,8 @@ const FILTER_NONE := "none"
 const FILTER_OVERFLOW := "overflow"
 
 ## A chest hands one item to the machine it faces this often (seconds).
-const UNLOAD_TIME := 0.5
+const UNLOAD_TIME := 0.1
+const STACK := 100          # how many of one thing go in a slot of a chest
 ## Couriers (MACHINES: courier, load, pace) take at least this long. A broom comes straight back by
 ## itself; anything with wheels, a hull or rails has to go there and return.
 const ARC_GAP := 0.85   # metres between things on a Soaring Ribbon
@@ -461,6 +462,20 @@ func stored(id: String) -> int:
 	return n
 
 
+## How many slots of a store are taken: each holds a stack of one thing.
+func slots_used(cell: Vector2i) -> int:
+	var n := 0
+	for count in machines[cell].get("contents", {}).values():
+		n += ceili(int(count) / float(STACK))
+	return n
+
+
+## How much more of something fits: what is left of its last stack, and the empty slots.
+func _space(cell: Vector2i, id: String) -> int:
+	var had := int(machines[cell].contents.get(id, 0))
+	return maxi(int(MACHINES[machines[cell].type].slots) - slots_used(cell), 0) * STACK + (STACK - had % STACK) % STACK
+
+
 func held(cell: Vector2i) -> int:
 	var n := 0
 	var contents: Dictionary = machines[cell].get("contents", {})
@@ -476,7 +491,7 @@ func room_for(cell: Vector2i, item: String, count := 1) -> int:
 	var def: Dictionary = MACHINES[machines[cell].type]
 	if def.has("accepts_kind") and (not ITEMS.has(item) or ITEMS[item].get("kind", "") != def.accepts_kind):
 		return 0
-	return mini(count, int(def.capacity) - held(cell))
+	return mini(count, _space(cell, item))
 
 
 ## Moves up to `count` of `id` from a chest into the bag. Returns how many moved.
@@ -885,7 +900,7 @@ func shares(cell: Vector2i) -> bool:
 
 func _has_load(from: Vector2i, to: Vector2i) -> bool:
 	var s: Dictionary = machines[from]
-	return int(MACHINES[machines[to].type].capacity) > held(to) and s.contents.keys().any(func(id: String) -> bool: return s.carries in [FILTER_ANY, id] and _own(s, id) > 0)
+	return s.contents.keys().any(func(id: String) -> bool: return s.carries in [FILTER_ANY, id] and _own(s, id) > 0 and _space(to, id) > 0)
 
 
 ## How much of something at a stop is its own to send: what its partner brought it doesn't go back.
@@ -895,15 +910,20 @@ func _own(s: Dictionary, id: String) -> int:
 
 func _load_up(m: Dictionary, from: Vector2i, to: Vector2i) -> void:
 	var s: Dictionary = machines[from]
-	var n := mini(int(MACHINES[m.type].load), int(MACHINES[machines[to].type].capacity) - held(to))
+	var n := int(MACHINES[m.type].load)
+	var free: int = int(MACHINES[machines[to].type].slots) - slots_used(to)
 	for id in s.contents.keys():
 		if n <= 0:
 			break
 		if s.carries != FILTER_ANY and id != s.carries:
 			continue
 		var k := mini(n, _own(s, id) if link_of(to) == from else int(s.contents[id]))
+		var had := int(machines[to].contents.get(id, 0))
+		var topping := (STACK - had % STACK) % STACK
+		k = mini(k, topping + maxi(free, 0) * STACK)
 		if k <= 0:
 			continue
+		free -= ceili(maxi(k - topping, 0) / float(STACK))
 		m.cargo[id] = int(m.cargo.get(id, 0)) + k
 		var came := int(s.get("came", {}).get(id, 0))
 		_store(from, id, -k)
@@ -914,7 +934,7 @@ func _load_up(m: Dictionary, from: Vector2i, to: Vector2i) -> void:
 
 func _set_down(m: Dictionary, at: Vector2i, from: Vector2i) -> void:
 	for id in m.cargo.keys():
-		var k := mini(int(m.cargo[id]), int(MACHINES[machines[at].type].capacity) - held(at))
+		var k := mini(int(m.cargo[id]), _space(at, id))
 		if k > 0:
 			_store(at, id, k)
 			if from != at and link_of(at) == from:
