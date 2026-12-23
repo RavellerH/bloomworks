@@ -38,7 +38,7 @@ func _init() -> void:
 	var skies: Script = load("res://scripts/world/sky_islands.gd")
 	var out := {}
 	for from: Array in [["Factory", ["ITEMS", "RECIPES", "MACHINES", "SHARD_SPEED", "MOST_SHARDS", "HELPER_SPEED"]], ["Shops", ["LIST", "WORTH", "SERVICES", "DYES", "START_COINS", "FRESH", "PEDLAR_SHARE"]],
-			["Secrets", ["ALL", "LAST_GIFT"]], ["Quests", ["QUESTS"]], ["Decor", ["ITEMS"]], ["Structures", ["PIECES", "MATERIALS"]], ["Gloomlings", ["KINDS"]], ["Hearts", ["CANDIDATES", "KEEPSAKES", "COURTING_CAP"]],
+			["Secrets", ["ALL", "LAST_GIFT"]], ["Quests", ["QUESTS"]], ["Decor", ["ITEMS"]], ["Structures", ["PIECES", "MATERIALS"]], ["Gloomlings", ["KINDS"]], ["Flowers", ["LANGUAGE"]], ["Hearts", ["CANDIDATES", "KEEPSAKES", "COURTING_CAP"]],
 			["Caravan", ["WANTS", "WARES", "ORDERS", "MAPS", "MAP_PRICE", "EVERY", "STAY", "FIRST_DAY", "ARRIVES", "LEAVES", "DEALS_EACH"]], ["Festival", ["FIRST", "EVERY"]], ["Chapter", ["CHAPTERS", "STEPS"]], ["Weather", ["KINDS", "CHANCE"]]]:
 		var all: Dictionary = root.get_node(from[0]).get_script().get_script_constant_map()
 		out[from[0]] = {}

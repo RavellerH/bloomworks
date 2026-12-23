@@ -200,6 +200,7 @@ class Tongue:
 		self.page("building.html", nav["building"], t("Bagian rumah, perabot, dan hiasan.", "House pieces, furniture and decorations."), self.building)
 		for id_, d in DECOR.items():
 			self.seen(d["name"], t("Dekor", "Decor"), "building.html", f"decor_{id_}")
+		self.page("life.html", nav["life"], t("Wajah, kucing, foto, bunga, lahan rumah, dan cara bermain.", "Her face, the cat, photographs, flowers, the home plot and ways to play."), self.life)
 		self.page("wardrobe.html", nav["wardrobe"], t("Semua pakaian dan setelan.", "Every garment and ready-made look."), self.wardrobe)
 		self.page("story.html", nav["story"], t("Langkah cerita utama dan Rahasia Penjaga, tertutup di balik peringatan spoiler.", "The main story's steps and the Keepers' Secrets, behind spoiler warnings."), self.story)
 		(OUT / self.code / "search.json").write_text(json.dumps(self.search, ensure_ascii=False), encoding="utf-8")
@@ -209,7 +210,7 @@ class Tongue:
 		names = {s: self.w(n) for s, n in W.NAV}
 		tiles = [("items", "item_moon_potion", len(ITEMS)), ("machines", "cauldron", len(MACHINES)), ("recipes", "item_astral_elixir", len(RECIPES)), ("factory", "ribbon_sorter", ""), ("calculator", "aether_sieve", ""), ("world", "item_moonbloom", t(f"{len(MAP['biomes'])} bioma", f"{len(MAP['biomes'])} biomes")),
 			("people", "face_juniper", sum(not p["later"] for p in PEOPLE.values())), ("shops", "decor_cake_stand", len(SHOPS)), ("creatures", "gloom_button", ""), ("calendar", "item_glowing_lantern", ""),
-			("building", "decor_bed", len(PIECES) + len(DECOR)), ("wardrobe", "look_0", ""), ("story", "item_moon_gate_key", t("spoiler tertutup", "spoilers hidden"))]
+			("building", "decor_bed", len(PIECES) + len(DECOR)), ("life", "item_sunflower", ""), ("wardrobe", "look_0", ""), ("story", "item_moon_gate_key", t("spoiler tertutup", "spoilers hidden"))]
 		shots = [("04b_factory_close", t("Pabrik ramuan", "A potion factory")), ("02_plaza", t("Plaza Moonwell", "The plaza in Moonwell")), ("05_town_night", t("Kota pada malam hari", "The town at night")),
 			("08_mossveil", "Mossveil Sanctum"), ("09_sky_islands", t("Pulau-pulau langit", "The sky islands")), ("03_talk_mayor", t("Berbicara dengan wali kota", "Talking to the mayor"))]
 		return f"""<div class="hero"><img src="{self.up}shot/01_flight_moonwell.jpg" alt="{t("Penyihir muda terbang naik sapu di atas kota Moonwell", "The young witch on her broom above Moonwell")}">
@@ -275,6 +276,10 @@ class Tongue:
 			tools = t("tangan (E)", "hand (E)") + " " + " ".join(self.machine(m) for m, d in MACHINES.items() if "gathers" in d and (not d["gathers"] or id_ in d["gathers"]))
 		if id_ == "starshard":
 			where = t("Tersebar di seluruh pulau, beberapa di tiap bioma dan di pulau langit", "All over the island: a few in each biome, and some on the sky islands")
+		if it["kind"] == "flower":
+			land = D["Flowers"]["LANGUAGE"][id_][0]
+			where = f'<a href="{self.here}world.html#{land}">{MAP["biomes"][land]["name"]}</a>'
+			tools = t("tangan (E)", "hand (E)")
 		if id_ == "moon_pearl":
 			where = t("Kerang di dasar Starfall Lake dan di dasar laut sekeliling pulau", "Clams at the bottom of Starfall Lake, and on the sea bed all round the island")
 		if id_ == "golden_sprout":
@@ -292,7 +297,7 @@ class Tongue:
 			(t("Dijual di", "Sold at"), ", ".join(sold)),
 			(t("Harga jual", "Sells for"), worth),
 			(t("Sangat disukai", "Loved by"), who("loved")),
-			(t("Disukai", "Liked by"), who("liked") or (t("semua orang", "everybody") if it["kind"] == "treat" else "")),
+			(t("Disukai", "Liked by"), who("liked") or (t("semua orang", "everybody") if it["kind"] in ("treat", "flower") else "")),
 			(t("Kurang disukai", "Unwanted by"), who("unwanted")),
 			(t("Disukai makhluk", "Creatures that like it"), " ".join(f'<a href="{self.here}creatures.html#{g}">{k["name"]}</a>' for g, k in GLOOMS.items() if id_ in k["likes"])),
 		])
@@ -428,7 +433,7 @@ class Tongue:
 		t = self.t
 		pins = "".join(self.pin(uv, "things", ITEMS[i]["name"], self.pic("item_" + i)) for i, spots in SOURCES.items() for r, uv in spots if "biome" in ITEMS[i] or r == "sky")
 		pins += "".join(self.pin(MAP["sights"][k], "sights", self.w(n), dot="#5f8fb0") for k, n in W.SIGHTS.items())
-		pins += "".join(self.pin(uv, "finds", ITEMS[k.split(":")[0]]["name"], self.pic("item_" + k.split(":")[0])) for k, uv in MAP["finds"].items())
+		pins += "".join(self.pin(uv, "finds", ITEMS[k.split(":")[0]]["name"], self.pic("item_" + k.split(":")[0])) for k, uv in MAP["finds"].items() if not k.startswith("diary_page"))
 		pins += "".join(self.pin(uv, "secrets", W.SECRET_NAMES[k] if self.i == 0 else D["Secrets"]["ALL"][k]["name"], dot="#e0668f") for k, uv in MAP["secrets"].items())
 		pins += "".join(self.pin(uv, "glooms", next(g["who"][k][0] for g in GLOOMS.values() if k in g["who"]), self.pic("gloom_" + k)) for k, uv in MAP["gloomlings"].items())
 		marks = [uv for i, spots in SOURCES.items() for r, uv in spots if "biome" in ITEMS[i] or r == "sky"] + list(MAP["sights"].values()) + list(MAP["places"].values())
@@ -605,6 +610,28 @@ class Tongue:
 <h2>{t("Bagian rumah", "House pieces")}</h2>{tiles(PIECES.items(), "")}
 <h2>{t("Perabot dan hiasan", "Furniture and decorations")}</h2>{tiles([(k, v) for k, v in DECOR.items() if k not in sold], "decor_")}
 <h2>{t("Dari toko", "From the shops")}</h2><p>{t("Beli polanya sekali, lalu pasang sebanyak yang kamu mau. Petak bunga tumbuh dari bibit dalam sekitar sehari.", "Buy the pattern once and put down as many as you like. Flower beds come up from seed in about a day.")}</p>{tiles([(k, v) for k, v in DECOR.items() if k in sold], "decor_")}"""
+
+	def life(self):
+		t = self.t
+		mean = {"lavender": "Istirahatlah. Tidak apa-apa.", "sunflower": "Aku bangga padamu.", "rose": "Kamu berarti bagiku.", "snowdrop": "Nanti akan membaik.", "sea_thrift": "Aku tidak akan ke mana-mana.",
+			"forget_me_not": "Aku ingat. Kamu tidak perlu mengulangnya.", "poppy": "Terima kasih. Untuk semuanya.", "blossom": "Mari mulai lagi dari sini.", "moonpetal": "Aku mendengarkan.", "moonbloom": "Rahasiamu aman denganku."}
+		rows = "".join(f'<tr><td>{self.item(f)}</td><td>{esc(mean[f] if self.i == 0 else v[2])}</td></tr>' for f, v in D["Flowers"]["LANGUAGE"].items())
+		return f"""<h1>{t("Keseharian", "Everyday life")}</h1>
+<p class="lead">{t("Semua yang bukan pabrik.", "Everything that isn’t the factory.")}</p>
+<h2 id="ways">{t("Dua cara bermain", "Two ways to play")}</h2>
+<ul><li>{t("<b>At my ease:</b> membangun gratis, dan semua mesin terbuka dari awal.", "<b>At my ease:</b> building is free, and every machine is there from the start.")}</li>
+<li>{t("<b>Step by step:</b> membangun memakai bahan dari tas, dan mesin yang lebih bagus terbuka seiring cerita.", "<b>Step by step:</b> building costs what is in your bag, and finer machines open up as the story goes on.")}</li></ul>
+<h2 id="home">{t("Lahan rumahmu", "Your own plot")}</h2>
+<p>{t("Di antara padang bengkel dan danau ada lahan berpagar dengan namamu di gerbangnya. Rumah boleh dibangun di mana saja, tapi di sini mesin tidak bisa masuk, kecuali peti.", "Between the workshop meadow and the lake there is a plot with a fence round it and your name by the gate. You can build a house anywhere, but no machine can stand here, except for chests.")}</p>
+<h2 id="cat">{t("Kucing", "The cat")}</h2>
+<p>{t("Setelah ramuan pertamamu, seekor kucing muncul di dekat kotak surat. Ulurkan tangan (E) tiga kali, dan ia akan memilihmu. Ia ikut berjalan, naik di depan sapu, dan kadang berhenti menatap sesuatu yang tersembunyi. Nama, bulu, dan pakaiannya diatur lewat lemari (C).", "After your first potion a cat turns up by the letterbox. Hold out your hand (E) three times and it will make up its mind. It walks with you, rides on the front of the broom, and now and then stops to look at something that is hidden. Its name, coat and clothes are in the wardrobe (C).")}</p>
+<h2 id="meetings">{t("Janji bertemu", "Being asked along")}</h2>
+<p>{t("Sembilan warga akan mengajakmu bertemu, pada 3 dan 6 hati. Tempat dan jamnya tertulis di jurnal, dan ajakan itu tidak pernah kedaluwarsa. Tidak ada jawaban yang salah, tapi mereka mengingatnya.", "Nine of the townsfolk will ask you to come and meet them, at 3 and at 6 hearts. The place and the hours are in your journal, and an invitation never runs out. No answer is wrong, but they remember it.")}</p>
+<h2 id="flowers">{t("Bunga dan buket", "Flowers and bouquets")}</h2>
+<p>{t("Bunga liar dipetik dengan tangan dan tumbuh lagi keesokan paginya. Tiga tangkai menjadi buket: bicaralah dengan seseorang, pilih hadiah (G), lalu Tie a bouquet. Tiap warga punya satu kalimat yang paling ingin mereka dengar.", "Wild flowers are picked by hand and are back the next morning. Three stems make a bouquet: talk to somebody, choose a gift (G), then Tie a bouquet. Everybody has one thing they most need to be told.")}</p>
+<table><tr><th>{t("Bunga", "Flower")}</th><th>{t("Artinya", "What it says")}</th></tr>{rows}</table>
+<h2 id="photos">{t("Foto dan buku kenangan", "Photographs and the scrapbook")}</h2>
+<p>{t("Tekan K untuk memotret: pilih pose, ekspresi, dan cahaya. Hasilnya masuk ke Scrapbook di jurnal (J), bersama foto malam-malam penting yang tersimpan sendiri, surat, dan bunga pertama dari tiap jenis.", "Press K for the camera: choose a pose, a face and a light. The pictures go into the Scrapbook in your journal (J), with the evenings that keep themselves, your letters, and the first of every flower.")}</p>"""
 
 	def wardrobe(self):
 		t = self.t
