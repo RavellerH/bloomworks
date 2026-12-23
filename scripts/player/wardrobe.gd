@@ -105,7 +105,7 @@ const BONES := {"C_Hips": "Hips", "C_Spine": "Spine", "C_Chest": "Chest", "C_Upp
 	"Little1": "LittleProximal", "Little2": "LittleIntermediate", "Little3": "LittleDistal"}
 enum { BODY_SKIN, BODY_CAP, BODY_SHOES, BODY_DRESS, BODY_JACKET, BODY_LEGS }
 
-static var _library: Dictionary = {}   # piece -> MeshInstance3D as it came
+static var _library: Dictionary = {}   # piece -> its mesh and skin as they came. Never the nodes: a static outlives the engine's servers, and freeing nodes that late crashes the game as it closes
 static var _measured_body: ArrayMesh
 static var _cloth: Shader
 static var _outline: Shader
@@ -188,8 +188,10 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 static func _stock() -> void:
 	if not _library.is_empty():
 		return
-	for mi: MeshInstance3D in PIECES.instantiate().find_children("*", "MeshInstance3D", true, false):
-		_library[String(mi.name)] = mi
+	var pieces := PIECES.instantiate()
+	for mi: MeshInstance3D in pieces.find_children("*", "MeshInstance3D", true, false):
+		_library[String(mi.name)] = {"mesh": mi.mesh, "skin": mi.skin}
+	pieces.free()
 	var code := TOON.code
 	code = code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 raw = texture(_MainTex, mainUv);
 	float light = raw.r;
@@ -239,13 +241,13 @@ static func _bone(name: String) -> String:
 
 ## Hangs a piece on her skeleton: its own weights, bound to where her bones rest.
 func _hang(piece: String) -> MeshInstance3D:
-	var from: MeshInstance3D = _library[piece]
+	var from: Skin = _library[piece].skin
 	var mi := MeshInstance3D.new()
 	mi.name = piece
 	mi.mesh = _measured(piece)
 	var skin := Skin.new()
-	for i in from.skin.get_bind_count():
-		var at := maxi(_skeleton.find_bone(_bone(from.skin.get_bind_name(i))), 0)   # eye bones have no cloth on them
+	for i in from.get_bind_count():
+		var at := maxi(_skeleton.find_bone(_bone(from.get_bind_name(i))), 0)   # eye bones have no cloth on them
 		skin.add_bind(at, _skeleton.get_bone_global_rest(at).affine_inverse())
 	mi.skin = skin
 	_skeleton.add_child(mi)
@@ -255,12 +257,10 @@ func _hang(piece: String) -> MeshInstance3D:
 
 ## The mesh with each point's height kept beside it (the shader's stripes and hair tips go by it).
 static func _measured(piece: String) -> ArrayMesh:
-	var from: MeshInstance3D = _library[piece]
-	if from.has_meta("measured"):
-		return from.get_meta("measured")
-	var out := with_height(from.mesh)
-	from.set_meta("measured", out)
-	return out
+	var from: Dictionary = _library[piece]
+	if not from.has("measured"):
+		from.measured = with_height(from.mesh)
+	return from.measured
 
 
 static func with_height(mesh: Mesh) -> ArrayMesh:
