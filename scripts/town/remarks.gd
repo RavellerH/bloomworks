@@ -53,6 +53,12 @@ const NEWS := {
 		"orin": "I see palm trees through the small telescope, on clear days. I had assumed it was the lens."},
 	"boat_chest": {
 		"marlow": "You've got sea-chest dust on your sleeve. No, no. I know that dust. I packed it. ...What was the weather like?"},
+	"tide_soothed": {
+		"rowan": "Something surfaced off the north shore at first light. Length, about a street. Bearing, clockwise. I have logged it as 'cheerful'.",
+		"marlow": "I steered by that creature, once. Nobody believed me. You see a back like an island, with flowers on, and you follow it, and you get there. It's back? ...Then I wasn't making it up.",
+		"pippa": "THERE'S A WHALE! WITH A GARDEN! ON ITS BACK! WHY IS NOBODY ELSE SHOUTING?",
+		"kito": "I drew an island last month, and this month it has moved. You might have told me that it was a whale before I inked it.",
+		"moira": "The Long Tide. My, my. We used to ring for it in spring, before there was a mayor to ask. You've your grandmother's way with large things, my love."},
 	"admiral_done": {
 		"tobin": "The Admiral told me that you were very polite about it. He doesn't say that about everybody. He doesn't say anything, mostly.",
 		"nettie": "So THAT'S where the little tricorn went! I had a doll in the window with a cold head. No, no. It's gone to sea. That's a better home than mine.",

@@ -244,10 +244,13 @@ func _ready() -> void:
 	build.deep = Deep.new()
 	build.deep.player = player
 	add_child(build.deep)
+	build.deep.tide.view = build.gloomlings
+	build.deep.tide.woke.connect(_tide_scene)
 	build.deep.said.connect(func(text: String): build.say(text))
 	build.cast.connect(func(point: Vector3, how: String, _glow: Color):
 		if how == "attack":
 			build.deep.forest.spark(point)
+			build.deep.tide.spark(point)
 		if how == "attack" and build.aimed_object == "deep|saltpot":
 			build.deep.reef.gate.cauldron.spark()
 		if how == "attack" and build.aimed_object.begins_with("deep|tide"):
@@ -743,6 +746,18 @@ func _hush_scene() -> void:
 			"text": "Nobody moved for a while. It would have been rude."},
 		{"from": c + Vector3(-7, 5, 10), "to": c + Vector3(-10, 11, 17), "look": c + Vector3(0, 2, 0), "time": 5.5, "fov": 52.0,
 			"text": "Under the whole grove, very slowly, something began to snore."},
+	])
+
+
+## The Long Tide opens its eyes.
+func _tide_scene() -> void:
+	var c: Node3D = build.deep.tide._g.root
+	await get_tree().create_timer(1.0).timeout
+	_scene.play([
+		{"from": c.to_global(Vector3(5.2, 2.6, 8.8)), "to": c.to_global(Vector3(4.4, 2.3, 8.0)), "look": c.to_global(Vector3(0.6, 1.9, 4.2)), "time": 5.0, "fov": 48.0,
+			"text": "It looked at the umbrels first, one after another, and then at you."},
+		{"from": c.to_global(Vector3(12, 5.0, 9)), "to": c.to_global(Vector3(14, 5.6, 6)), "look": c.to_global(Vector3(0, 2.6, 0)), "time": 6.0, "fov": 58.0,
+			"text": "It had waited so long that a garden had taken it for the ground. It got up very carefully, so as not to spill any."},
 	])
 
 

@@ -128,6 +128,10 @@ CREATURES = {
         "Ia mengikuti cahaya. Lempar percikan sihir (klik kiri dengan tangan kosong) sedikit di depannya, berulang-ulang, sampai ia tiba di lenteranya sendiri yang gelap."),
     "old_hush": ("Sudah tidur di bawah hutan ini sejak sebelum menjadi hutan. Saat pulau meredup ia terbangun kedinginan, dan belum bisa tidur lagi.",
         "Terlalu besar untuk dihangatkan satu penyihir. Bawa empat teman Gloomling untuk bersandar padanya. Lalu bernapaslah bersamanya: tekan E saat lingkaran cahaya paling lebar, lima kali."),
+    "umbrel": ("Melayang di laguna Pearlhaven, ikut ke mana pun air mengalir. Ia kehilangan orang-orangnya saat hujan itu, dan sejak saat itu terus terbuka, siapa tahu mereka kembali.",
+        "Tidak bisa ditangkap, dan tidak ada yang diinginkannya. Menyelamlah dan temani dia: melayang di sampingnya tanpa terburu-buru sampai ia percaya."),
+    "long_tide": ("Setiap musim semi ia datang ke Pearlhaven untuk mendengar lonceng. Lalu loncengnya berhenti. Ia berbaring di dasar laut lepas di timur pulau itu untuk menunggu, dan dingin menyelimutinya seperti salju.",
+        "Bertemanlah dengan ketiga umbrel; mereka akan datang menahan kehangatannya. Lalu lempar percikan sihir ke lapisan dingin di punggungnya. Ada lima tempat."),
 }
 
 FESTIVALS = {

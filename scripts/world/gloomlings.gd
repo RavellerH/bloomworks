@@ -9,6 +9,7 @@ signal soothed_one(id: String)
 
 const SEED := 90210
 const BIG := "old_hush"
+const TIDE := "long_tide"    # the big one of the sea; long_tide.gd shows it
 const FRIENDS_FOR_BIG := 4
 const BREATHS := 5
 const HELP := 0.25          # how much quicker a machine is with one of them lending a hand
@@ -30,6 +31,16 @@ const KINDS := {
 		"how": "It's much too big for one witch to warm. Bring four friends to lie against it. Then breathe with it: press E when the ring of light is at its widest, five times.",
 		"after": "Asleep at last. If you put your ear to the ground anywhere in the grove, you can hear it.",
 		"who": {"old_hush": ["The Old Hush", "9a86d8"]}},
+	"umbrel": {"name": "Umbrel", "biome": "reef", "likes": [],
+		"nature": "It hangs in the lagoon at Pearlhaven, and goes wherever the water was going anyway. It lost its people in the rain, and has stayed open ever since, in case.",
+		"how": "It can't be caught, and there's nothing it wants. Dive down and keep it company: drift along beside it, without hurrying, until it's sure of you.",
+		"after": "They've decided that you are going the same way.",
+		"who": {"brolly": ["Brolly", "ff9fc0"], "parasol": ["Parasol", "8fd6f5"], "gamp": ["Gamp", "c3a8ff"]}},
+	"long_tide": {"name": "The Long Tide", "biome": "reef", "likes": [],
+		"nature": "Every spring it came to Pearlhaven to hear the bell. Then the bell stopped. It lay down on the open sea floor, east of the island, to wait; and the cold settled on it like snow.",
+		"how": "Make friends with all three umbrels. They'll come and hold the warmth in. Then throw sparks at the cold on its back, where it lies thickest. There are five places.",
+		"after": "It goes round the whole island now, and comes up to breathe. If you hear something very large being very happy, that's who it is.",
+		"who": {"long_tide": ["The Long Tide", "8fb4ea"]}},
 }
 
 var met: Dictionary = {}        # id -> true, once seen close by
@@ -76,7 +87,7 @@ func is_friend(id: String) -> bool:
 func small_friends() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in friends:
-		if id != BIG:
+		if not id in [BIG, TIDE]:
 			out.append(id)
 	return out
 
@@ -104,13 +115,18 @@ func soothe(id: String) -> void:
 		StoryState.set_flag("grove_soothed")
 		Factory.add_items("golden_sprout", 1)
 		Factory.add_items("starshard", 2)
+	elif id == TIDE:
+		StoryState.set_flag("tide_soothed")
+		Factory.add_items("moon_pearl", 3)
+		Factory.add_items("golden_sprout", 1)
+		Factory.add_items("starshard", 2)
 	soothed_one.emit(id)
 	changed.emit()
 
 
 ## Sends a friend somewhere. Only one goes along with her at a time; the one before it goes home.
 func send(id: String, to: String) -> void:
-	if not friends.has(id) or id == BIG:
+	if not friends.has(id) or id in [BIG, TIDE]:
 		return
 	if to == "with":
 		for other: String in friends:
@@ -169,6 +185,11 @@ func spots() -> Dictionary:
 	for id: String in KINDS.wick.who:
 		var lamp := _level_place(rng, c, 24.0, 84.0, 1.2, 15.0)
 		_spots[id] = [_level_place(rng, Vector2(lamp.x, lamp.z), 16.0, 24.0, 1.2, 7.0), lamp]
+	var angles := [0.55, 1.95, 3.5]
+	for id: String in KINDS.umbrel.who:
+		var p: Vector2 = Biomes.REEF + Vector2.from_angle(angles.pop_front()) * 72.0
+		_spots[id] = [Vector3(p.x, Island.SEA_LEVEL - 1.9, p.y), Vector3.INF]
+	_spots[TIDE] = [Vector3(Biomes.TIDE_BED.x, Island.height(Biomes.TIDE_BED.x, Biomes.TIDE_BED.y), Biomes.TIDE_BED.y), Vector3.INF]
 	return _spots
 
 

@@ -561,8 +561,8 @@ class Tongue:
 			nature, how = W.CREATURES[id_] if self.i == 0 else (k["nature"], k["how"])
 			body += f'<h2 id="{id_}">{k["name"]}</h2><p>{nature}</p>'
 			body += self.facts([(t("Tempat", "Lives in"), f'<a href="world.html#{k["biome"]}">{MAP["biomes"][k["biome"]]["name"]}</a>'), (t("Kesukaan", "Likes"), " ".join(self.item(i) for i in k["likes"]))])
-			if id_ == "old_hush":
-				body += self.spoiler(t("Lihat rupanya setelah tenang", "See it once it has been soothed"), self.photo("old_hush", "", "", False))
+			if id_ in ("old_hush", "long_tide"):
+				body += self.spoiler(t("Lihat rupanya setelah tenang", "See it once it has been soothed"), self.photo(id_, "", "", False))
 			body += self.spoiler(t("Cara menenangkannya", "How to soothe it"), f"<p>{how}</p>")
 			body += '<ul class="tiles">' + "".join(self.still("gloom_" + w, n) for w, (n, _) in k["who"].items()) + "</ul>"
 		return body + f"""<h2>{t("Setelah menjadi teman", "Once you are friends")}</h2>

@@ -117,6 +117,7 @@ var garden: WhiteGarden
 var tides: TideBells
 var forest: DarkForest
 var admiral: Admiral
+var tide: LongTide
 var _gloom := 0.0
 var _timer := 0.0
 var _sorts := {}                 # model name -> [mesh, material]
@@ -154,6 +155,10 @@ func _ready() -> void:
 	admiral.player = player
 	admiral.said.connect(func(text: String): said.emit(text))
 	add_child(admiral)
+	tide = LongTide.new()
+	tide.player = player
+	tide.said.connect(func(text: String): said.emit(text))
+	add_child(tide)
 	_make_veil()
 	_make_arches()
 	_make_boat()
@@ -433,7 +438,7 @@ func _taken(p: Vector2) -> bool:
 		for house: Array in Reef.HOUSES:
 			if p.distance_to(Biomes.DROWNED + Vector2.from_angle(house[1]) * float(house[2])) < 4.2:
 				return true
-	return p.distance_to(BOAT[0]) < 4.0 or p.distance_to(Secrets.ALL.lake.at) < 9.0
+	return p.distance_to(LongTide.PLACE) < 8.0 or p.distance_to(BOAT[0]) < 4.0 or p.distance_to(Secrets.ALL.lake.at) < 9.0
 
 
 # ---- Three arches at the bottom of the lake ----
@@ -527,6 +532,8 @@ func _make_boat() -> void:
 func hint(what: String) -> String:
 	if what == "bell":
 		return "E  Ring the bell"
+	if what == "longtide":
+		return tide.hint()
 	if what.begins_with("tide"):
 		return tides.hint(what)
 	if what.begins_with("glim"):
@@ -548,6 +555,9 @@ func swap(what: String) -> void:
 func use(what: String) -> void:
 	if what == "bell":
 		reef.ring()
+		return
+	if what == "longtide":
+		tide.use()
 		return
 	if what.begins_with("tide"):
 		tides.use(what)

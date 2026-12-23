@@ -1031,6 +1031,116 @@ def old_hush_eyes_shut():
 	eyes_shut(-2.12, 1.04, 0.16, 0.46)
 
 
+def umbrel_body():
+	"""A jellyfish that has taken after an umbrella: what hangs below the bell."""
+	S(0.185, "fff0e6", (0, 0, -0.055), (1.05, 1.0, 0.88), 16)
+	R((0, 0, 0.05), (0, 0, -0.42), 0.016, "e8bd62", 7, 0.013)
+	hook = [(-0.055 + 0.055 * math.cos(a), 0, -0.42 - 0.055 * math.sin(a)) for a in [k * math.pi / 7 for k in range(8)]]
+	for p, q in zip(hook, hook[1:]):   # the crook of the handle
+		R(p, q, 0.013, "e8bd62", 6)
+	for k in range(6):
+		a = k * TAU / 6 + 0.5
+		px, py = math.cos(a), math.sin(a)
+		ruffle = [(px * (0.10 + 0.025 * math.sin(i * 1.7 + k)), py * (0.10 + 0.025 * math.sin(i * 1.7 + k)), -0.04 - i * 0.075) for i in range(7)]
+		for i, (p, q) in enumerate(zip(ruffle, ruffle[1:])):
+			R(p, q, 0.024 - 0.003 * i, WHITE if k % 2 else "fff0e6", 6, 0.021 - 0.003 * i)
+	for sx in (-1, 1):
+		S(0.032, "ffb3c0", (sx * 0.125, -0.140, -0.110), (1, 0.5, 0.7), 8)
+
+
+def umbrel_bell():
+	"""The bell, from its own foot: eight panels, scalloped at the hem."""
+	L([(0.0, 0.0), (0.30, -0.02), (0.345, 0.0), (0.325, 0.09), (0.24, 0.20), (0.12, 0.275), (0, 0.30)], WHITE, seg=24)
+	for k in range(8):
+		a = k * TAU / 8
+		rib = [(0.350, 0.0), (0.330, 0.095), (0.245, 0.207), (0.122, 0.282), (0.0, 0.306)]
+		for (r0, z0), (r1, z1) in zip(rib, rib[1:]):
+			R((math.cos(a) * r0, math.sin(a) * r0, z0), (math.cos(a) * r1, math.sin(a) * r1, z1), 0.008, "fff0d8", 5)
+		S(0.024, "ffe6a8*", (math.cos(a) * 0.352, math.sin(a) * 0.352, -0.012), seg=7)
+		b = a + TAU / 16
+		S(0.085, WHITE, (math.cos(b) * 0.275, math.sin(b) * 0.275, -0.010), (1, 1, 0.45), 9)
+	R((0, 0, 0.29), (0, 0, 0.37), 0.012, "e8bd62", 6, 0.006)
+	S(0.020, "ffe6a8*", (0, 0, 0.375), seg=8)
+
+
+def umbrel_eyes_open():
+	eyes_open(1, -0.176, -0.070, 0.043, 0.070)
+
+
+def umbrel_eyes_shut():
+	eyes_shut(-0.182, -0.085, 0.042, 0.070)
+
+
+def long_tide_body():
+	"""Something like a whale, thirteen metres of it, that has lain so long that a garden took it for ground."""
+	knots = [(0.0, 0.0), (0.30, 0.10), (0.42, 1.0), (0.78, 2.6), (1.35, 4.4), (1.85, 6.2), (2.08, 8.0), (2.02, 9.6), (1.72, 11.0), (1.22, 12.0), (0.62, 12.6), (0, 12.8)]
+	hull = []
+	for i in range(len(knots) - 1):   # a smooth line through them
+		p = [knots[max(i - 1, 0)], knots[i], knots[i + 1], knots[min(i + 2, len(knots) - 1)]]
+		for t in (0, 0.25, 0.5, 0.75):
+			hull.append(tuple(max(0.5 * (2 * p[1][n] + (p[2][n] - p[0][n]) * t + (2 * p[0][n] - 5 * p[1][n] + 4 * p[2][n] - p[3][n]) * t * t + (3 * p[1][n] - p[0][n] - 3 * p[2][n] + p[3][n]) * t ** 3), 0.0) for n in (0, 1)))
+	hull.append(knots[-1])
+	L(hull, WHITE, (0, 6.4, 1.75), (90, 0, 0), 60, (1.08, 0.86, 1))
+	L([(r * 0.93, z) for r, z in hull[9:]], "f3e8dc", (0, 6.05, 1.42), (90, 0, 0), 60, (1.07, 0.80, 1))   # a pale belly
+	for k in range(7):   # the pleats of its throat
+		x = (k - 3) * 0.34
+		pts = [(x * (1.0 - 0.10 * abs(i - 3) / 3), -5.6 + i * 0.75, 0.12 + 0.105 * k0 + (0.55 if i == 0 else 0.0)) for i in range(7) for k0 in (abs(k - 3) ** 1.5 * 0.55,)]
+		for p, q in zip(pts[1:], pts[2:]):
+			R(p, q, 0.030, "d8c8c4", 5)
+	for sx in (-1, 1):
+		smile = []
+		for i in range(9):
+			y, z = -6.02 + 0.22 * i, 1.36 + 0.0065 * i * i
+			out = 0.0
+			for foot, big, high, wide, tall in ((6.4, 1.0, 1.75, 1.08, 0.86), (6.05, 0.93, 1.42, 1.07, 0.80)):   # whichever of back and belly is outside
+				r = big * next((r0 + (r1 - r0) * (foot - y - z0) / max(z1 - z0, 1e-6) for (r0, z0), (r1, z1) in zip(hull[4:], hull[5:]) if z0 <= foot - y <= z1), 0.0)
+				out = max(out, wide * math.sqrt(max(r * r - ((z - high) / tall) ** 2, 0)))
+			smile.append((sx * (out + 0.01), y, z))
+		for p, q in zip(smile, smile[1:]):
+			R(p, q, 0.035, "5a4a78", 6)
+		S(0.20, "ffb3c0", (sx * 1.50, -4.72, 1.38), (0.45, 1.2, 0.7), 10)
+		for k in range(9):   # little lights down its side
+			S(0.075 - 0.004 * k, "fff0b0*", (sx * (1.98 - 0.0035 * (k * 3.3) ** 2), -3.2 + k * 0.85, 2.25 + 0.10 * math.sin(k * 1.4)), seg=8)
+	L([(0, 0), (0.22, 0.0), (0.20, 0.10), (0.10, 0.12), (0.08, 0.04), (0, 0.04)], "5a4a78", (0, -3.6, 3.42), seg=14)   # where it breathes
+	for k in range(20):   # the garden on its back
+		y = -2.4 + (k * 0.61) % 5.6
+		x = 0.95 * math.sin(k * 2.4)
+		z = 1.75 + 1.72 * math.sqrt(max(1 - (x / 2.15) ** 2, 0)) * (1.0 - 0.020 * max(y - 0.4, 0) ** 2)
+		if k % 3 == 0:
+			for j in range(5):
+				R((x, y, z - 0.08), (x + 0.16 * math.sin(j * 1.3 + k), y + 0.16 * math.cos(j * 1.3 + k), z + 0.62), 0.062, ("ff9a8a", "ffb3d1", "c9a6ff")[k % 9 // 3], 5, 0.022)
+		elif k % 3 == 1:
+			S(0.34, "7fae8a", (x, y, z - 0.02), (1.3, 1.1, 0.42), 8)
+		else:
+			for j in range(6):
+				R((x + 0.07 * math.sin(j * 2.1), y + 0.07 * math.cos(j * 2.1), z - 0.06), (x + 0.13 * math.sin(j * 2.1), y + 0.13 * math.cos(j * 2.1), z + 0.55 + 0.05 * j), 0.030, "6fb58a", 4, 0.008)
+
+
+def long_tide_tail():
+	"""The flukes, from the root, behind."""
+	R((0, -0.25, 0), (0, 0.75, 0.02), 0.36, WHITE, 14, 0.20)
+	for sx in (-1, 1):
+		prism([(0.0, -0.05), (sx * 0.75, 0.10), (sx * 1.70, 0.75), (sx * 2.05, 1.35), (sx * 1.35, 1.22), (sx * 0.55, 1.05), (0.0, 0.80)] [::sx], 0.17, WHITE, (0, 0.45, -0.085), (-90, 0, 0))
+
+
+def long_tide_fin():
+	"""The right one, from its root; the game turns it round for the left."""
+	prism([(-0.1, 0.35), (0.9, 0.42), (2.1, -0.10), (2.75, -0.95), (1.9, -0.80), (0.9, -0.55), (-0.1, -0.45)], 0.18, WHITE, (0, 0, -0.09), (90, 0, 0))
+
+
+def long_tide_eyes_open():
+	for s in (-1, 1):
+		S(0.31, "2f2440", (s * 1.66, -4.85, 1.95), (0.36, 0.85, 1.1), 16)
+		S(0.095, "fffdf6*", (s * 1.755, -4.99, 2.09), seg=8)
+
+
+def long_tide_eyes_shut():
+	for s in (-1, 1):
+		for k in range(6):
+			a, b = math.radians(195 + k * 25), math.radians(220 + k * 25)
+			R((s * 1.73, -4.85 + math.cos(a) * 0.32, 1.98 + math.sin(a) * 0.20), (s * 1.73, -4.85 + math.cos(b) * 0.32, 1.98 + math.sin(b) * 0.20), 0.048, "2f2440", 6)
+
+
 # ---- under the water (deep.gd): fish and plants are drawn many at a time, so each is one small mesh -------------
 
 def fish_minnow():
@@ -1642,7 +1752,8 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall,
 	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods,
 	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal,
-	hall_leaf, salt_stone, salt_crust, sea_cauldron)}
+	hall_leaf, salt_stone, salt_crust, sea_cauldron,
+	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -1657,7 +1768,7 @@ def build(name):
 	else:
 		put(SITES[name], solid=False)
 	parts = mi.join(8)
-	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_")):
+	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

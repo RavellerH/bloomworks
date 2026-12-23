@@ -33,8 +33,12 @@ func _init() -> void:
 	story.set_flag("chapter_1")
 	_check(g.awake(), "about once it is")
 	var spots: Dictionary = g.spots()
-	_check(spots.size() == g.everyone().size() and spots.size() == 11, "a place for everybody")
+	_check(spots.size() == g.everyone().size() and spots.size() == 15, "a place for everybody")
 	for id: String in spots:
+		if g.KINDS[g.kind_of(id)].biome == "reef":
+			var at: Vector3 = spots[id][0]
+			_check(Island.height(at.x, at.z) < Island.SEA_LEVEL - 3.0 and at.y < Island.SEA_LEVEL - 1.0, "%s in deep enough water" % id)
+			continue
 		for p: Vector3 in spots[id]:
 			if p != Vector3.INF or g.kind_of(id) == "wick":
 				_check(is_finite(p.y) and p.y > Island.SEA_LEVEL and Biomes.dominant(p.x, p.z) == "grove", "%s on dry ground in the grove" % id)
@@ -85,6 +89,12 @@ func _init() -> void:
 	_check(f.totals.golden_sprout == 1, "once")
 	g.send("old_hush", "with")
 	_check(g.friends.old_hush == "wild", "and stays where it is")
+
+	g.soothe("brolly")
+	_check(g.small_friends().has("brolly") and not g.small_friends().has("old_hush"), "umbrels are small friends")
+	g.soothe("long_tide")
+	g.send("long_tide", "home")
+	_check(story.has_flag("tide_soothed") and f.totals.moon_pearl == 3 and g.friends.long_tide == "wild" and not g.small_friends().has("long_tide"), "the Long Tide wakes, and won't fit by the bed")
 
 	if _failures.is_empty():
 		print("PASS: gloomlings")

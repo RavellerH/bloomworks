@@ -576,15 +576,16 @@ func _fill_creatures() -> void:
 		head.pressed.connect(func():
 			_kind = kind
 			_fill())
-		_left.add_child(head)
+		head.custom_minimum_size = Vector2(118, 40)
+		head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 3)
 		_left.add_child(row)
+		row.add_child(head)
 		for id: String in who:
 			var cell := VBoxContainer.new()
 			cell.add_theme_constant_override("separation", -4)
-			var picture := UiKit.picture(UiKit._icon("gloom_" + id), 72.0 if who.size() > 1 else 118.0)
+			var picture := UiKit.picture(UiKit._icon("gloom_" + id), 62.0 if who.size() > 1 else 92.0)
 			picture.modulate = Color.WHITE if Gloomlings.is_friend(id) else (Color(0.42, 0.44, 0.66) if Gloomlings.met.has(id) else Color(0.25, 0.18, 0.24, 0.35))
 			picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			cell.add_child(picture)
@@ -596,7 +597,7 @@ func _fill_creatures() -> void:
 	var about: Dictionary = Gloomlings.KINDS[_kind]
 	if not about.who.keys().any(func(id): return Gloomlings.met.has(id)):
 		_title(_right, "An empty page")
-		_right.add_child(_hand("Juniper says that things have been moving in Moonlight Grove, west past the lake. Small things. Go softly." if Gloomlings.awake() else "Nothing has come out yet. Perhaps later on.", 26, HORIZONTAL_ALIGNMENT_CENTER))
+		_right.add_child(_hand(("Juniper says that things have been moving in Moonlight Grove, west past the lake. Small things. Go softly." if about.biome == "grove" else "Marlow says there used to be umbrellas in the lagoon at Pearlhaven, south-west over the sea. In the water, not on the beach. And something much bigger, out past them.") if Gloomlings.awake() else "Nothing has come out yet. Perhaps later on.", 26, HORIZONTAL_ALIGNMENT_CENTER))
 		return
 	_title(_right, about.name, Biomes.LIST[about.biome].name)
 	_right.add_child(_hand(about.nature, 25))
@@ -607,9 +608,9 @@ func _fill_creatures() -> void:
 		_right.add_child(UiKit.heading("Friends", 19, UiKit.GOLD_DEEP))
 		if mine.size() == about.who.size():
 			_right.add_child(_hand(about.after, 24))
-		for id: String in mine if _kind != Gloomlings.BIG else []:
+		for id: String in mine if not _kind in [Gloomlings.BIG, Gloomlings.TIDE] else []:
 			var place: String = Gloomlings.friends[id]
-			_right.add_child(_words("%s  ·  %s" % [Gloomlings.name_of(id), {"wild": "in the grove", "home": "at home by your bed", "with": "out with you"}.get(place, "lending a hand in the workshop")], 15, UiKit.INK_SOFT))
+			_right.add_child(_words("%s  ·  %s" % [Gloomlings.name_of(id), {"wild": "in the grove" if about.biome == "grove" else "in the lagoon", "home": "at home by your bed", "with": "out with you"}.get(place, "lending a hand in the workshop")], 15, UiKit.INK_SOFT))
 
 
 func _bookmark(i: int) -> Button:

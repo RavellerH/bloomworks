@@ -12,6 +12,9 @@ const HAND := 3.2            # how near she must be to touch one
 const PATIENCE := 4.5        # seconds of standing still before a hushcap makes up its mind
 const BREATH := 4.4          # seconds to a breath of the Old Hush
 const WIDE := 0.14           # how near its widest the ring must be, as part of a breath
+const COMPANY := 3.6         # how near an umbrel she must keep, how fast is hurrying, and for how long
+const HURRY := 4.8
+const DRIFT := 7.0
 const CAP := 0.385           # how high a hushcap wears its cap, and how far back
 const TILT := -0.3
 const BY_LAMP := Vector3(1.05, 0, 0.35)   # where a wick keeps to beside its lantern
@@ -47,7 +50,8 @@ var _t := 0.0
 
 func _ready() -> void:
 	for id in Gloomlings.everyone():
-		_make(id)
+		if id != Gloomlings.TIDE:
+			_make(id)
 	Gloomlings.changed.connect(_sort_out)
 	build.cast.connect(_on_cast)
 	_ring = MeshInstance3D.new()
@@ -108,6 +112,23 @@ static func figure(id: String) -> Dictionary:
 				wing.position = Vector3(s * 0.05, 0.10, -0.03)
 				body.add_child(wing)
 				out.wings.append(wing)
+		"umbrel":
+			body.add_child(_piece("umbrel_body"))
+			out.bell = _piece("umbrel_bell")
+			out.bell.position.y = 0.09
+			body.add_child(out.bell)
+		"long_tide":
+			body.add_child(_piece("long_tide_body"))
+			out.tail = _piece("long_tide_tail")
+			out.tail.position = Vector3(0, 1.75, -6.2)
+			body.add_child(out.tail)
+			out.fins = []
+			for s: float in [1.0, -1.0]:
+				var fin := _piece("long_tide_fin")
+				fin.scale.x = s
+				fin.position = Vector3(s * 1.75, 1.1, 2.7)
+				body.add_child(fin)
+				out.fins.append(fin)
 	for eyes: String in ["open", "shut"]:
 		var pair := _piece("%s_eyes_%s" % [kind, eyes])
 		body.add_child(pair)
@@ -115,6 +136,11 @@ static func figure(id: String) -> Dictionary:
 	out.shut.visible = false
 	dress(root, Gloomlings.colour_of(id), 0.0)
 	return out
+
+
+## Those that hang in the air rather than hop.
+static func floats(g: Dictionary) -> bool:
+	return g.kind in ["wick", "umbrel"]
 
 
 static func dress(root: Node3D, colour: Color, gloom: float, glow := 0.0) -> void:
@@ -235,6 +261,8 @@ func hint(what: String) -> String:
 			"home":
 				return "E  Pet %s   ·   Shift+E  Ask it along" % name
 		return "%s is helping" % name
+	if g.kind == "umbrel":
+		return "It's out for a drift. Keep it company, and don't hurry"
 	if g.kind == "wick":
 		return "It goes after light. Throw a spark ahead of it (LMB)"
 	if g.hide > 0.0:
@@ -277,7 +305,7 @@ func _soothe(g: Dictionary) -> void:
 	Gloomlings.soothe(g.id)
 	_delight(g)
 	Sound.play("found", -11.0)
-	said.emit("%s, a %s. You have a friend" % [Gloomlings.name_of(g.id), Gloomlings.KINDS[g.kind].name] if g.id != Gloomlings.BIG else "The Old Hush is asleep")
+	said.emit("%s, %s %s. You have a friend" % [Gloomlings.name_of(g.id), "an" if g.kind == "umbrel" else "a", Gloomlings.KINDS[g.kind].name] if g.id != Gloomlings.BIG else "The Old Hush is asleep")
 
 
 func _delight(g: Dictionary) -> void:
@@ -383,24 +411,32 @@ func _process(delta: float) -> void:
 			continue
 		g.root.visible = true
 		if far < 14.0:
+			if g.kind == "umbrel" and not Gloomlings.met.has(id) and not Gloomlings.KINDS.umbrel.who.keys().any(func(other: String) -> bool: return Gloomlings.met.has(other)):
+				said.emit("Something like an umbrella is drifting by under the water. Dive down and keep it company")
 			Gloomlings.meet(id)
 			if not _told and place == "" and g.kind == "hushcap":
 				_told = true
 				said.emit("Something small just turned into a mushroom. Go softly (Ctrl)")
-		g.gloom = move_toward(g.gloom, 0.0 if place != "" else 1.0, delta * 0.7)
+		g.gloom = move_toward(g.gloom, 0.0 if place != "" else (1.0 - 0.8 * g.trust / DRIFT if g.kind == "umbrel" else 1.0), delta * 0.7)
 		g.joy = maxf(g.joy - delta, 0.0)
 		dress(g.root, Gloomlings.colour_of(id), g.gloom, 0.12 + 0.25 * minf(g.joy, 1.0) if place != "" else 0.0)
 		_eyes(g, delta)
 		if id == Gloomlings.BIG:
 			_run_big(g, delta, far)
+		elif g.kind == "umbrel" and g.seat != Vector3.INF:
+			_glide(g, g.seat + Vector3(0, sin(_t * 1.1 + g.home.x) * 0.2, 0), delta, 1.6)
 		elif g.seat != Vector3.INF:
 			_go(g, g.seat, delta, 5.0)
 			_stand(g, _all[Gloomlings.BIG].home, delta)
 		elif place.begins_with("at:"):
 			_run_helper(g, Gloomlings.cell_of(place), delta)
+		elif g.kind == "umbrel" and place == "with" and player.diving:
+			_glide(g, player.global_position + player._model.global_basis * Vector3(0.95, 0, 0.7) + Vector3(0, 1.15 + 0.12 * sin(_t * 1.3), 0), delta, 3.0)
+		elif g.kind == "umbrel" and place in ["", "wild"]:
+			_run_umbrel(g, delta, far, place == "wild")
 		elif place == "with":
 			_run_along(g, delta)
-		elif g.kind == "wick":
+		elif floats(g):
 			_run_wick(g, delta, place)
 		elif place == "":
 			_run_shy(g, delta, far, pace)
@@ -421,11 +457,70 @@ func _eyes(g: Dictionary, delta: float) -> void:
 	g.shut.visible = shut
 
 
+## An umbrel lets the lagoon carry it round. Whoever drifts along with it for a while is a friend.
+func _run_umbrel(g: Dictionary, delta: float, far: float, friend: bool) -> void:
+	var a: float = _t * 0.24 + g.home.x
+	var to: Vector3 = g.home + Vector3(cos(a) * 4.2, sin(_t * 0.4) * 0.35, sin(a) * 4.2)
+	to.y = clampf(to.y, Island.height(to.x, to.z) + 0.8, Deep.SEA - 0.55)
+	if not friend and player.diving and far < COMPANY + 1.2:
+		if player.velocity.length() > HURRY:
+			if g.trust > 0.4:
+				Sound.at("squeak", g.root.global_position, -9.0, 0.2)
+				said.emit("It shuts with a snap, and opens again further off. No hurry")
+			g.trust = 0.0
+			g.hide = 1.2
+		elif far < COMPANY:
+			g.trust += delta
+			if g.trust > DRIFT:
+				_soothe(g)
+	else:
+		g.trust = maxf(g.trust - delta * 0.5, 0.0)
+	g.hide = maxf(g.hide - delta, 0.0)
+	_glide(g, to, delta, 1.0, player.global_position if far < 6.0 and (friend or g.trust > 1.0) else Vector3.INF)
+
+
+## Through the water, straight to a place and as high as that is.
+func _glide(g: Dictionary, to: Vector3, delta: float, eager: float, look := Vector3.INF) -> void:
+	var from: Vector3 = g.root.global_position
+	if from.distance_to(to) > 60.0:
+		from = to + (from - to).normalized() * 9.0
+	var at := from.lerp(to, 1.0 - exp(-eager * delta))
+	g.root.global_position = at
+	g.at = at
+	g.hop = 1.0
+	var way := (look if look != Vector3.INF else to) - at
+	if Vector2(way.x, way.z).length() > 0.05:
+		g.yaw = lerp_angle(g.yaw, atan2(way.x, way.z), 1.0 - exp(-2.0 * delta))
+	g.root.rotation.y = g.yaw
+	_open_and_shut(g)
+
+
+func _open_and_shut(g: Dictionary) -> void:
+	var beat: float = sin(_t * (5.0 if g.joy > 0.0 else 1.9) + g.home.z)
+	var wide := 1.0 + 0.10 * beat
+	if g.hide > 0.0:
+		wide = 0.45
+	g.bell.scale = Vector3(wide, 2.0 - wide, wide)
+	g.body.position.y = 0.05 * beat
+
+
+## Calls the umbrels to three places, or lets them go again ([]).
+func gather(places: Array) -> void:
+	var k := 0
+	for id: String in Gloomlings.KINDS.umbrel.who:
+		_all[id].seat = places[k] if k < places.size() else Vector3.INF
+		if k < places.size() and _all[id].root.global_position.distance_to(places[k]) > 14.0:
+			_all[id].root.global_position = places[k] + Vector3(cos(k * 2.1) * 7.0, 1.0, sin(k * 2.1) * 7.0)
+		if places.is_empty() and Gloomlings.friends.get(id, "") != "wild":
+			_all[id].at = _home_spot(id)
+		k += 1
+
+
 ## Goes toward a place: hops for a hushcap, glides for a wick. True once there.
 func _go(g: Dictionary, to: Vector3, delta: float, speed: float) -> bool:
 	var way: Vector3 = to - g.at
 	way.y = 0.0
-	if g.kind == "wick":
+	if floats(g):
 		if way.length() < 0.25:
 			return true
 		g.at += way.normalized() * minf(speed * delta, way.length())
@@ -446,11 +541,14 @@ func _go(g: Dictionary, to: Vector3, delta: float, speed: float) -> bool:
 ## Draws it where it has got to, looking at `look` when it isn't on its way.
 func _stand(g: Dictionary, look: Vector3, delta: float, sunk := 0.0) -> void:
 	var up := sin(g.hop * PI) * 0.42 if g.hop < 1.0 else 0.0
-	if look != Vector3.INF and (g.hop >= 1.0 or g.kind == "wick"):
+	if look != Vector3.INF and (g.hop >= 1.0 or floats(g)):
 		var d: Vector3 = look - g.at
 		g.yaw = lerp_angle(g.yaw, atan2(d.x, d.z), 1.0 - exp(-6.0 * delta))
-	if g.joy > 0.0 and g.kind != "wick":
+	if g.joy > 0.0 and not floats(g):
 		up += absf(sin(_t * 9.0)) * 0.26 * minf(g.joy, 1.0)
+	if g.kind == "umbrel":
+		up += 1.5 + sin(_t * 1.1 + g.home.x) * 0.14
+		_open_and_shut(g)
 	if g.kind == "wick":
 		up += 1.35 + sin(_t * 2.1 + g.home.x) * 0.16 + absf(sin(_t * 8.0)) * 0.2 * minf(g.joy, 1.0)
 		for i in 2:
@@ -556,13 +654,15 @@ func _run_helper(g: Dictionary, cell: Vector2i, delta: float) -> void:
 	var busy: bool = m.recipe != "" or m.timer > 0.0
 	var a := _t * 0.8 + cell.x
 	var turn := FactoryView.dir_to_yaw(m.dir)
-	var seat := Vector3(cos(a) * 1.4, 1.7, sin(a) * 1.4) if g.kind == "wick" else _perch(m.type)
+	var seat := Vector3(cos(a) * 1.4, 1.7, sin(a) * 1.4) if floats(g) else _perch(m.type)
 	g.at = Factory.cell_to_world(cell) + seat.rotated(Vector3.UP, turn) * Vector3(1, 0, 1)
 	g.root.global_position = g.at + Vector3(0, float(m.h) + seat.y + absf(sin(_t * (5.0 if busy else 1.3))) * (0.16 if busy else 0.03), 0)
-	g.root.rotation.y = turn + (-a + PI if g.kind == "wick" else atan2(seat.x, seat.z) + sin(_t * 0.7) * 0.6)
+	g.root.rotation.y = turn + (-a + PI if floats(g) else atan2(seat.x, seat.z) + sin(_t * 0.7) * 0.6)
 	if g.kind == "wick":
 		for i in 2:
 			g.wings[i].rotation.z = (1.0 if i == 0 else -1.0) * (0.25 + 0.75 * sin(_t * 12.0))
+	elif g.kind == "umbrel":
+		_open_and_shut(g)
 	else:
 		g.body.scale = Vector3.ONE * 0.8
 		g.cap.position.y = CAP

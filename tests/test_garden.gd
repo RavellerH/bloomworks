@@ -158,7 +158,6 @@ func _init() -> void:
 	await create_timer(1.0).timeout
 	_check(pot.done() and shops.coins == had + 300 and f.totals.golden_sprout == 2, "a spark wakes it")
 
-	var shops: Node = root.get_node("Shops")
 	story.set_flag("reef_found")
 	f.totals = {"moon_pearl": 3, "moon_silk": 1}
 	_check(not shops.has("wear:hat:pearl") and quests.accept("wren_pearl_hat") and quests.deliver("wren_pearl_hat"), "Wren takes the pearls")

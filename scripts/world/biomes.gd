@@ -33,6 +33,7 @@ const GARDEN_FLOOR := -5.8
 const BELLS := Vector2(-466, 424)      # and the Tide Bells', to the west
 const BELLS_FLOOR := -6.4
 const FOREST := Vector2(-434, 341)     # and the Dark Forest's, to the north
+const TIDE_BED := Vector2(-190, 412)      # where the Long Tide lay down
 const FOREST_FLOOR := -8.2
 ## Rivers as polylines: from the snowfields down to the lake, the lake out to the marsh, and an
 ## eastern one through Mossveil to the sea.
