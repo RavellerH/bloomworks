@@ -32,10 +32,11 @@ func _init() -> void:
 	factory.source_nodes[Vector2i(0, 5)] = "moonpetal"
 	factory.place("gatherer", Vector2i(0, 5), 1)
 	_check(not guide.best_line().has("next"), "the furthest line counts")
-	var hud: Script = load("res://scripts/ui/hud.gd")
+	var kit: Script = load("res://scripts/ui/ui_kit.gd")
 	for item in factory.ITEMS:
-		_check(hud.how_to_get(item).length() > 10, "how to get %s" % item)
-	_check(hud.how_to_get("sweet_elixir").contains("Sugar Crystal") and hud.how_to_get("ember_coal").contains("Ember Crater"), "how to get things")
+		_check(kit.how_to_get(item).length() > 10, "how to get %s" % item)
+	_check(kit.how_to_get("sweet_elixir").contains("Sugar Crystal") and kit.how_to_get("ember_coal").contains("Ember Crater"), "how to get things")
+	_check(kit.how_to_get("moon_dew").contains("made, not found") and kit.how_to_get("spring_water").contains("Dew Collector"), "Moon Dew is made")
 	for f in _failures:
 		print("FAIL: ", f)
 	print("PASS" if _failures.is_empty() else "FAILED %d" % _failures.size())

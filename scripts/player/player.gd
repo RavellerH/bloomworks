@@ -55,6 +55,7 @@ var controls_locked := false
 var resting := ""
 var _held: CollisionObject3D     # what is carrying her along; she stays sat till it stops
 var _rise := Vector3.ZERO       # which way she gets up, when not straight ahead
+var _came_from := Vector3.ZERO  # where she stood before she sat: there is always a way back to it
 var _rest_seat := Vector3.ZERO  # where her hips go, in model space
 
 var _yaw: Node3D
@@ -80,7 +81,7 @@ var _light: SpellLight
 var _wand: Node3D
 var _wand_for := 0.0
 var _trail: GPUParticles3D
-var _head_surfaces: Array = []  # [mesh, surface, original material override]
+var _head_surfaces: Array = []  # [mesh, surface]
 var _rider_pose: SkeletonModifier3D
 var _flight_wind: GPUParticles3D
 var _wake: Wake
@@ -136,6 +137,7 @@ func _ready() -> void:
 	Graphics.applied.connect(func(): camera.attributes.dof_blur_far_enabled = not first_person and Graphics.detail().blur)
 	camera.attributes.dof_blur_far_enabled = Graphics.detail().blur
 	Settings.changed.connect(func(): if not first_person: camera.fov = Settings.values.view_angle)
+	wardrobe.make_up({})
 	apply_outfit(0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -178,7 +180,7 @@ func _build_body() -> void:
 		for s_idx in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s_idx) as ShaderMaterial
 			if _is_head_surface(mi, mat) and mi.mesh.get_blend_shape_count() > 0:
-				_head_surfaces.append([mi, s_idx, mi.get_surface_override_material(s_idx)])
+				_head_surfaces.append([mi, s_idx])
 	wardrobe = Wardrobe.new(_skeleton, body.get_node("GeneralSkeleton/Head"))
 
 	# Broom (shown while flying): handle points the way she flies, bristles trail behind.
@@ -271,7 +273,6 @@ func _set_fp_head_hidden(hidden: bool) -> void:
 	# Satisfactory-like FP: keep body/hands visible, hide head/face/hair to avoid clipping.
 	for entry in _head_surfaces:
 		var mi: MeshInstance3D = entry[0]
-		mi.set_surface_override_material(entry[1], entry[2])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hidden else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	wardrobe.show_head(not hidden)
 
@@ -311,6 +312,8 @@ func rest(kind: String, at: Vector3, yaw: float, hips: Vector3) -> void:
 	diving = false
 	_model.position = Vector3.ZERO
 	_anim.speed_scale = 1.0
+	if resting == "":
+		_came_from = global_position
 	resting = kind
 	velocity = Vector3.ZERO
 	global_position = at
@@ -335,8 +338,55 @@ func stand_up() -> void:
 		step = _model.global_basis.x * 1.0
 	resting = ""
 	_rider_pose.mounted = false
-	global_position += step + Vector3(0, 0.1, 0)
+	global_position = _room_to_stand(step) + Vector3(0, 0.1, 0)
 	_anim.play(&"ual/Idle", 0.2)
+
+
+## The nearest place round the seat, `step` for choice, with nothing in it and a clear way back to where
+## she came from; else that place itself.
+func _room_to_stand(step: Vector3) -> Vector3:
+	if _came_from.distance_to(global_position) > 12.0:   # carried here
+		return global_position + step
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.36
+	cap.height = 1.3
+	q.shape = cap
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	for far: float in [1.0, 1.35, 1.75]:
+		for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.57, -1.57, 2.1, -2.1, 2.6, -2.6, PI]:
+			var at := global_position + step.rotated(Vector3.UP, turn) * far
+			q.transform = Transform3D(Basis(), at + Vector3(0, 0.9, 0))
+			q.motion = Vector3.ZERO
+			if not space.intersect_shape(q, 1).is_empty():
+				continue
+			q.motion = _came_from - at
+			if space.cast_motion(q)[0] >= 1.0:
+				return at
+	# No straight way: feel round the tables from where she stood, and stop closest to the seat, on this
+	# side of the wall.
+	var eyes := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.2, 0), Vector3.ZERO, collision_mask, [get_rid()])
+	q.motion = Vector3.ZERO
+	var best := _came_from
+	var from := Vector3(_came_from.x, global_position.y, _came_from.z)
+	var next: Array[Vector2i] = [Vector2i.ZERO]
+	var seen := {Vector2i.ZERO: true}
+	var i := 0
+	while i < next.size() and i < 2500:
+		var at := from + Vector3(next[i].x, 0, next[i].y) * 0.2
+		q.transform = Transform3D(Basis(), at + Vector3(0, 0.9, 0))
+		if i == 0 or space.intersect_shape(q, 1).is_empty():
+			eyes.to = at + Vector3(0, 1.2, 0)
+			if i > 0 and at.distance_to(global_position) < best.distance_to(global_position) and space.intersect_ray(eyes).is_empty():
+				best = at
+			for side: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				if not seen.has(next[i] + side) and (at + Vector3(side.x, 0, side.y) * 0.2).distance_to(global_position) < from.distance_to(global_position) + 1.0:
+					seen[next[i] + side] = true
+					next.append(next[i] + side)
+		i += 1
+	return best
 
 
 ## Sits her tight on something that moves, and keeps the camera from bumping into it; null lets go.
@@ -353,6 +403,7 @@ func hold(ride: CollisionObject3D) -> void:
 ## Gets up and out to `to`, facing that way.
 func leave(to: Vector3) -> void:
 	_rise = to - global_position
+	_came_from = Vector3.INF
 	_model.rotation.y = atan2(-_rise.x, -_rise.z)
 	stand_up()
 
@@ -433,6 +484,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	wardrobe.face.blink(delta)
 
 
 func _physics_process(delta: float) -> void:

@@ -495,7 +495,7 @@ func _fill_people() -> void:
 			var mark: Label = tile.get_child(1)
 			mark.add_theme_color_override("font_color", GiftPanel.MARKS[Hearts.taste(_who, item)])
 			mark.add_theme_font_size_override("font_size", 17)
-			tile.tooltip_text += " · " + GiftPanel.WORDS[Hearts.taste(_who, item)]
+			tile.tooltip_text = Factory.ITEMS[item].name + " · " + GiftPanel.WORDS[Hearts.taste(_who, item)]
 			gifts.add_child(tile)
 	_right.add_child(UiKit.heading("A usual day", 18, UiKit.GOLD_DEEP))
 	var day := GridContainer.new()

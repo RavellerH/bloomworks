@@ -245,7 +245,7 @@ const STEPS := [
 	{"chapter": 7, "done": "egg_answered", "object": "egg", "goal": "It is knocking. Be polite: knock back as many times as it does"},
 	{"chapter": 7, "done": "chapter_8", "npc": "moira", "goal": "Somebody has just put down a bucket behind you. Turn round",
 		"lines": [
-			"Don't get up. No. Do get up. Let me look at you.",
+			"Don't get up. No. Do get up{, name}. Let me look at you.",
 			"You've got taller. You've got soot on your nose. And you've turned my Gate round. I saw it from here. I sat down on this bucket and cried like a kettle.",
 			"I ought to have told you. I ought to have told everybody. I thought a secret was a thing you could carry for people. It only gets heavier, and nobody knows to help you with the other end.",
 		],
@@ -264,7 +264,7 @@ const PAGES := {
 	"page_3": ["Third page", "The old stones that travellers use were never made for travelling. The elder books call them speakers, and that is exactly what they were.\n\nWhoever raised this island set one wherever the ground was listening. When the last of them fell silent, the one below had nobody left to talk to.\n\nI sat under the Elder Tree for nine nights. On the ninth I said good evening, out loud, like an old fool. Every leaf on it turned round.\n\nIt is not angry with us. I think it is lonely. Set a stone here if you can. I never had one to spare."],
 	"page_4": ["Fourth page", "There was a star over Moonwell that was never a star. It was the lamp of the Moon Gate, hung high, so that whoever was pouring could see what they were doing.\n\nWhen we put the Gate to sleep, I had to put out its lamp. A boy in the town had named it after his mother. I knew that, and I did it anyway.\n\nA light is no trouble to the one below, if you feed it yourself. So I came here and kept this one burning with my own hands until I left. I wanted there to be one honest light on this island.\n\nIf you have any to spare, put a light back in his sky."],
 	"page_5": ["Last page", "You will have guessed by now. I only want it to have been said.\n\nThe bones on the east ridge are not bones. She is a dragon, and she is not dead. When the old people lifted this island out of the flood, it was with her breath they lifted it, and it rests on her back still.\n\nWe thanked her by building a tap.\n\nThree hundred years of lamps and ovens and pretty fountains, and all of it was hers. She has grown so tired that you can see through her.\n\nI have gone to look after the one thing she asked me to. Don't look for me yet. Look after her.\n\nShare evenly. — Your grandmother, who loves you."],
-	"letter_found": ["A letter under a teacup", "My dear,\n\nIf you have climbed all this way then she is awake, and you know everything, and I needn't have been so mysterious about it.\n\nThis is the thing she asked me to look after. She laid it the year they built the Gate, and it has been waiting ever since for the world to be warm enough. It won't hatch for somebody who only takes. I did try to explain that I was only sitting.\n\nIt knocks, now and then. I knock back. We have become great friends. But it is always cold, and I have the one shawl.\n\nI have gone down for water. I'm slow on the rocks these days. Do make yourself some tea.\n\nAnd if it knocks, be polite.\n\n— M."],
+	"letter_found": ["A letter under a teacup", "My dear{ name},\n\nIf you have climbed all this way then she is awake, and you know everything, and I needn't have been so mysterious about it.\n\nThis is the thing she asked me to look after. She laid it the year they built the Gate, and it has been waiting ever since for the world to be warm enough. It won't hatch for somebody who only takes. I did try to explain that I was only sitting.\n\nIt knocks, now and then. I knock back. We have become great friends. But it is always cold, and I have the one shawl.\n\nI have gone down for water. I'm slow on the rocks these days. Do make yourself some tea.\n\nAnd if it knocks, be polite.\n\n— M."],
 }
 
 ## What townsfolk say once, after a thing has happened: flag -> {npc: line}.
@@ -751,7 +751,7 @@ func pages() -> Array:
 	var out := []
 	for flag in PAGES:
 		if StoryState.has_flag(flag):
-			out.append(PAGES[flag])
+			out.append(PAGES[flag].map(StoryState.address))
 	return out
 
 

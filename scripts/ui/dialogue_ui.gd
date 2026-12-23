@@ -116,7 +116,7 @@ func say(id: String, text: String) -> void:
 	_name.text = "%s  ·  %s" % [npc.name, npc.role]
 	_face.texture = load("res://assets/ui/faces/%s.png" % id)
 	_hearts.queue_redraw()
-	_text.text = text
+	_text.text = StoryState.address(text)
 	_panel.visible = true
 	_shown = 0.0
 	_text.visible_characters = 0

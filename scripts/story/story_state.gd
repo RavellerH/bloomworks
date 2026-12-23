@@ -16,6 +16,7 @@ const DEFAULT_FLAGS := {
 
 var flags: Dictionary = DEFAULT_FLAGS.duplicate(true)
 var active_main_quest := "MQ-01"
+var witch_name := ""             # what she is called; "" until she says
 
 
 func has_flag(id: String) -> bool:
@@ -29,13 +30,21 @@ func set_flag(id: String, value: bool = true) -> void:
 	changed.emit()
 
 
+## Puts her name into what people say: "little witch" gives way to it, and "{, name}" is ", Luna" or nothing.
+func address(text: String) -> String:
+	if witch_name != "":
+		text = text.replace("little witch", witch_name)
+	return text.replace("{, name}", ", " + witch_name if witch_name != "" else "").replace("{ name}", " " + witch_name if witch_name != "" else "")
+
+
 func to_save() -> Dictionary:
-	return {"flags": flags.duplicate(true), "active_main_quest": active_main_quest}
+	return {"flags": flags.duplicate(true), "active_main_quest": active_main_quest, "witch_name": witch_name}
 
 
 func from_save(data: Dictionary) -> void:
 	flags = DEFAULT_FLAGS.duplicate(true)
 	for k in data.get("flags", {}).keys():
 		flags[k] = bool(data.flags[k])
+	witch_name = str(data.get("witch_name", ""))
 	active_main_quest = str(data.get("active_main_quest", "MQ-01"))
 	changed.emit()

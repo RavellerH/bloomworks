@@ -621,7 +621,7 @@ func save_game(note := "Saved") -> bool:
 		"shops": Shops.to_save(),
 		"finds": Finds.to_save(),
 		"gloomlings": Gloomlings.to_save(),
-		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look},
+		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look, "face": player.wardrobe.face.worn},
 		"hotbar": build.hotbar,
 	}
 	# Write beside the save, then swap it in, so a crash mid-write never ruins the old save.
@@ -649,7 +649,7 @@ static func slot_info(slot: String) -> Dictionary:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(slot_path(slot)))
 	if not data is Dictionary:
 		return {}
-	return {"day": int(data.get("day", 1)), "saved_at": str(data.get("saved_at", "")).replace("T", " ")}
+	return {"name": str(data.get("story", {}).get("witch_name", "")), "day": int(data.get("day", 1)), "saved_at": str(data.get("saved_at", "")).replace("T", " ")}
 
 
 ## The most recently saved slot, or "" when there are no saves.
@@ -670,6 +670,12 @@ func start_new_game(slot := "") -> void:
 	if slot == "":
 		current_slot = SLOTS.filter(func(s): return slot_info(s).is_empty())[0]
 	playing = true
+
+
+## Before the first day: who she is.
+func meet_witch(slot := "") -> void:
+	start_new_game(slot)
+	get_node("WardrobePanel").open(true)
 
 
 func load_game(slot := "") -> void:
@@ -710,6 +716,7 @@ func load_game(slot := "") -> void:
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
+	player.wardrobe.make_up(data.player.get("face", {}))
 	if data.player.has("look"):
 		player.wear(data.player.look)
 	else:   # a save from before the wardrobe

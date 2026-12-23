@@ -51,6 +51,6 @@ func fill(replacing := false) -> void:
 		text.add_theme_constant_override("separation", 0)
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(text)
-		text.add_child(UiKit.heading("Slot %s" % slot.right(1) + ("" if info.is_empty() else "  ·  Day %d" % info.day), 21))
+		text.add_child(UiKit.heading("Slot %s" % slot.right(1) + ("" if info.is_empty() else "  ·  %sDay %d" % [info.name + "  ·  " if info.name != "" else "", info.day]), 21))
 		text.add_child(UiKit.label("Empty" if info.is_empty() else info.saved_at.left(16), 14, UiKit.INK_SOFT))
 		row.modulate.a = 0.5 if info.is_empty() else 1.0

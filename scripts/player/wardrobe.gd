@@ -103,7 +103,6 @@ const BONES := {"C_Hips": "Hips", "C_Spine": "Spine", "C_Chest": "Chest", "C_Upp
 	"Thumb1": "ThumbMetacarpal", "Thumb2": "ThumbProximal", "Thumb3": "ThumbDistal", "Index1": "IndexProximal", "Index2": "IndexIntermediate", "Index3": "IndexDistal",
 	"Middle1": "MiddleProximal", "Middle2": "MiddleIntermediate", "Middle3": "MiddleDistal", "Ring1": "RingProximal", "Ring2": "RingIntermediate", "Ring3": "RingDistal",
 	"Little1": "LittleProximal", "Little2": "LittleIntermediate", "Little3": "LittleDistal"}
-const SKIN := Color("ffe9dd")
 enum { BODY_SKIN, BODY_CAP, BODY_SHOES, BODY_DRESS, BODY_JACKET, BODY_LEGS }
 
 static var _library: Dictionary = {}   # piece -> MeshInstance3D as it came
@@ -112,6 +111,7 @@ static var _cloth: Shader
 static var _outline: Shader
 
 var look: Dictionary = {}
+var face: WitchFace
 var _skeleton: Skeleton3D
 var _head: Node3D
 var _body: MeshInstance3D
@@ -179,6 +179,7 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 	_body.set_surface_override_material(BODY_SKIN, _own[BODY_SKIN])
 	_body.set_surface_override_material(BODY_DRESS, _hide)
 	_body.set_surface_override_material(BODY_JACKET, _hide)
+	face = WitchFace.new(skeleton.get_node("Face"), _body)
 	_bodice = _hang("bodice")
 	_bloomers = _hang("bloomers")
 	_paint(_bloomers, COTTON, COTTON)
@@ -372,7 +373,7 @@ func wear(next: Dictionary) -> void:
 			"feet":
 				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1))
 			"legs":
-				var shade: Color = SKIN if item == "bare" else first
+				var shade: Color = Color(face.worn.skin[1]) if item == "bare" else first
 				_body.set_surface_override_material(BODY_LEGS, _dyed(_fabric("plain"), shade, second, 3 if item == "striped" else 4))
 	look = next
 	var full: bool = look.top[0] in FULL
@@ -387,6 +388,15 @@ func wear(next: Dictionary) -> void:
 				mat.set_shader_parameter("_Under", under)
 				if under > 0.0:
 					mat.next_pass = null
+
+
+## Gives her this face; bare legs go with it.
+func make_up(next: Dictionary) -> void:
+	face.put(next, _own[BODY_SKIN])
+	if look.get("legs", [""])[0] == "bare":
+		var kept := look.duplicate(true)
+		look.erase("legs")
+		wear(kept)
 
 
 ## Darkens the cloth and the hair as water does, 0..1.

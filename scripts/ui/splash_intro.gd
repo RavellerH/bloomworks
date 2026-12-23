@@ -85,7 +85,7 @@ func _ready() -> void:
 		_ribbon("Continue", "Day %d" % main.slot_info(latest).day, func(): _begin(main.load_game.bind(latest)))
 	_ribbon("New Game", "", func():
 		if main.SLOTS.any(func(slot): return main.slot_info(slot).is_empty()):
-			_begin(main.start_new_game)
+			_begin(main.meet_witch)
 		else:
 			replacing[0] = true
 			_slots.fill(true)
@@ -97,7 +97,7 @@ func _ready() -> void:
 			_show(_slots))
 	_ribbon("Settings", "", func(): _show(_settings))
 	_ribbon("Quit", "", func(): get_tree().quit())
-	_slots.picked.connect(func(slot: String): _begin((main.start_new_game if replacing[0] else main.load_game).bind(slot)))
+	_slots.picked.connect(func(slot: String): _begin((main.meet_witch if replacing[0] else main.load_game).bind(slot)))
 	_slots.closed.connect(func(): _show(_menu))
 	_settings.closed.connect(func(): _show(_menu))
 	_show(_menu)
@@ -187,9 +187,10 @@ func _dismiss(start := Callable()) -> void:
 		_root.visible = false
 		_veil.visible = false
 		_unstage()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if start.is_valid():
 			start.call()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+		visible = true)
 	fade.tween_interval(0.25)
 	fade.tween_property(veil, "color:a", 0.0, 0.7)
 	fade.tween_callback(queue_free)

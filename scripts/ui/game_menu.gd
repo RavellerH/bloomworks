@@ -66,7 +66,7 @@ func _ready() -> void:
 
 
 func open() -> void:
-	_where.text = "Day %d  ·  Slot %s" % [Town.day(), main.current_slot.right(1)]
+	_where.text = "%sDay %d  ·  Slot %s" % [StoryState.witch_name + "  ·  " if StoryState.witch_name != "" else "", Town.day(), main.current_slot.right(1)]
 	visible = true
 	_show(_buttons)
 	player.controls_locked = true

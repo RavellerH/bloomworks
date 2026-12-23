@@ -42,6 +42,34 @@ func _init() -> void:
 	witch.wear({"hat": ["no such hat", "ffffff", "ffffff"], "hair": ["bob", "ffffff", "ffffff"]})
 	_check(witch.wardrobe.look.hat[0] == "none" and witch.wardrobe.look.hair[0] == "bob", "unknown things are left off")
 	_check(wardrobe.colours("hat", "circlet") == 0 and wardrobe.colours("hat", "moon") == 2 and wardrobe.colours("neck", "moon") == 0, "how many colours")
+	# Her own face: every part goes on, outlasts a look and a save, and nothing unknown gets in.
+	var faces: Script = load("res://scripts/player/witch_face.gd")
+	for id: String in faces.PARTS:
+		for style: String in faces.PARTS[id][1]:
+			var face: Dictionary = faces.PLAIN.duplicate(true)
+			face[id][0] = style
+			if not faces.colours(id).is_empty():
+				face[id][1] = faces.colours(id).back()
+			witch.wardrobe.make_up(face)
+			_check(witch.wardrobe.face.worn == face, "%s %s goes on" % [id, style])
+			_check(style in ["none", "own", "same"] or faces.SHAPES.has(style) or ResourceLoader.exists(faces.MASKS % [id, style]), "%s %s has a mask" % [id, style])
+	var hers: Dictionary = faces.surprise()
+	witch.wardrobe.make_up(hers)
+	witch.apply_outfit(3)
+	_check(witch.wardrobe.face.worn == hers, "a new look leaves her face alone")
+	witch.wardrobe.make_up(JSON.parse_string(JSON.stringify(hers)))
+	_check(witch.wardrobe.face.worn == hers, "a face survives a save")
+	var painted: Material = witch.wardrobe.face._face.get_surface_override_material(3)
+	witch.set_first_person(true)
+	witch.set_first_person(false)
+	_check(witch.wardrobe.face._face.get_surface_override_material(3) == painted, "looking through her eyes leaves her make-up on")
+	witch.wear({"legs": ["bare", "ffffff", "ffffff"], "top": ["puff", "a8324a", "ffffff"]})
+	witch.wardrobe.make_up({"skin": ["own", "74452e"], "nose": ["big", ""]})
+	_check(witch.wardrobe.look.legs[0] == "bare" and witch.wardrobe.look.top[0] == "puff" and not witch.wardrobe.face.worn.has("nose"), "bare legs match, and unknown parts are left off")
+	var story: Node = root.get_node("StoryState")
+	_check(story.address("Hello{, name}. Come in, little witch.") == "Hello. Come in, little witch.", "nobody knows her name yet")
+	story.witch_name = "Luna"
+	_check(story.address("Hello{, name}. Come in, little witch.") == "Hello, Luna. Come in, Luna.", "people use her name")
 	for f in _failures:
 		print("FAIL: ", f)
 	print("PASS" if _failures.is_empty() else "FAILED %d" % _failures.size())

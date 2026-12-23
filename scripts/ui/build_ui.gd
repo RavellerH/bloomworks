@@ -502,6 +502,10 @@ func _show_details(id: String) -> void:
 		for item in price:
 			var have := int(Factory.totals.get(item, 0))
 			cost.add_child(UiKit.item_tile(item, "%d/%d" % [mini(have, 999), price[item]], 44.0, have < int(price[item])))
+		for item: String in Factory.missing(price):
+			var how := UiKit.label(UiKit.how_to_get(item), 13, UiKit.INK_SOFT)
+			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_details.add_child(how)
 
 
 func _about(id: String) -> String:

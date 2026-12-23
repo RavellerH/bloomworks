@@ -392,7 +392,7 @@ func _show_quest() -> void:
 			if need.is_empty() and Quests.QUESTS[id].type != "side" and Quests.is_active(id):
 				need = Quests.QUESTS[id].need
 		for item: String in Factory.bag_missing(need):
-			more = [["", how_to_get(item)]]
+			more = [["", UiKit.how_to_get(item)]]
 			break
 	var has_way := to != Vector3.INF and (guide.on() or not step.is_empty() or _quest_title.text == "Today")
 	_needle.get_parent().visible = has_way
@@ -425,22 +425,6 @@ func _show_quest() -> void:
 				how.custom_minimum_size.x = 272
 				_quest_more.add_child(how)
 		_quest.reset_size()
-
-
-## Where something comes from, in a few words.
-static func how_to_get(item: String) -> String:
-	var name: String = Factory.ITEMS[item].name
-	for id: String in Factory.RECIPES:
-		var recipe: Dictionary = Factory.RECIPES[id]
-		if recipe["out"].has(item):
-			return "%s: %s, in a %s" % [name, FactoryView.inputs_text(recipe["in"]), Factory.MACHINES[recipe.machine].name]
-	for id: String in Factory.RECIPES:
-		if Factory.RECIPES[id].get("byproduct", {}).has(item):
-			return "%s: left over from %s, in a %s" % [name, Factory.ITEMS[Factory.RECIPES[id]["out"].keys()[0]].name, Factory.MACHINES[Factory.RECIPES[id].machine].name]
-	var biome: String = Factory.ITEMS[item].get("biome", "")
-	if biome != "":
-		return "%s grows in %s" % [name, Biomes.LIST[biome].name]
-	return "%s is found on the sky islands" % name if item == "star_ore" else "%s grows round the workshop meadow" % name
 
 
 func _show_prompt() -> void:

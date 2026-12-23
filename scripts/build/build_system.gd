@@ -530,7 +530,7 @@ func _say_missing(cost: Dictionary) -> bool:
 	var parts := []
 	for id in missing:
 		parts.append("%d %s" % [missing[id], Factory.ITEMS[id].name])
-	say("Need %s more" % ", ".join(parts))
+	say("Need %s more\n%s" % [", ".join(parts), UiKit.how_to_get(missing.keys()[0])])
 	return true
 
 

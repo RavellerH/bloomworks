@@ -149,10 +149,10 @@ const PASSING := {
 	"wet": ["Goodness, you're soaked!", "Been in the lake?", "Mind the puddle. Oh, it's you"],
 	"gloomling": ["Oh! There's two of you", "Hello, little one", "It waved at me!"],
 	"rain": ["Lovely weather for moss", "In out of that, if I were you", "It'll blow over"],
-	"morning": ["Morning!", "You're up early", "Good morning, witch"],
+	"morning": ["Morning!", "You're up early", "Good morning{, name}"],
 	"day": ["Afternoon!", "Busy day?", "There you are", "Nice hat"],
 	"evening": ["Evening!", "Home soon?", "Lamps are lit"],
-	"dear": ["Oh, good, it's you", "I was just thinking of you", "Come and talk, if you've a minute"],
+	"dear": ["Oh, good, it's you{, name}", "I was just thinking of you", "Come and talk, if you've a minute"],
 }
 
 static var heard: Dictionary = {}       # "id|what" -> the day it was said (news: any day will do)
@@ -242,4 +242,4 @@ func word(id: String) -> String:
 		about = "rain"
 	elif int(Town.friendship.get(id, 0)) >= 6:
 		about = "dear"
-	return PASSING[about][absi(hash(id) + Town.day()) % PASSING[about].size()]
+	return StoryState.address(PASSING[about][absi(hash(id) + Town.day()) % PASSING[about].size()])

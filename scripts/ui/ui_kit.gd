@@ -215,13 +215,33 @@ static func picture(texture: Texture2D, size: float) -> TextureRect:
 	return r
 
 
+## Where something comes from, in a few words.
+static func how_to_get(item: String) -> String:
+	var name: String = Factory.ITEMS[item].name
+	for id: String in Factory.RECIPES:
+		var recipe: Dictionary = Factory.RECIPES[id]
+		if recipe["out"].has(item):
+			return "%s is made, not found: %s, in a %s" % [name, FactoryView.inputs_text(recipe["in"]), Factory.MACHINES[recipe.machine].name]
+	for id: String in Factory.RECIPES:
+		if Factory.RECIPES[id].get("byproduct", {}).has(item):
+			return "%s: left over from %s, in a %s" % [name, Factory.ITEMS[Factory.RECIPES[id]["out"].keys()[0]].name, Factory.MACHINES[Factory.RECIPES[id].machine].name]
+	if not Factory.ITEMS[item].has("biome"):
+		for id: String in Factory.MACHINES:
+			if item in Factory.MACHINES[id].get("gathers", []):
+				return "%s comes from its source near the workshop, with a %s" % [name, Factory.MACHINES[id].name]
+	var biome: String = Factory.ITEMS[item].get("biome", "")
+	if biome != "":
+		return "%s grows in %s" % [name, Biomes.LIST[biome].name]
+	return "%s is found on the sky islands" % name if item == "star_ore" else "%s grows round the workshop meadow" % name
+
+
 ## An item in a small tile with a count in its corner. `short` paints the count rose.
 static func item_tile(id: String, count: String, size := 48.0, short := false) -> PanelContainer:
 	var tile := PanelContainer.new()
 	tile.add_theme_stylebox_override("panel", box(TILE, Color(SHORT, 0.6) if short else Color("e3cfa6"), 9, 1, 3.0))
 	tile.custom_minimum_size = Vector2(size, size)
 	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tile.tooltip_text = Factory.ITEMS[id].name
+	tile.tooltip_text = how_to_get(id)
 	tile.add_child(picture(item_icon(id), size - 8.0))
 	if count != "":
 		var n := label(count, int(size * 0.27), SHORT if short else INK)

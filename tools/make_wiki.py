@@ -487,7 +487,7 @@ class Tongue:
 <li>{t("Camilan dari toko disukai semua orang.", "Everybody likes a treat from the shops.")}</li>
 <li>{t("Pada 2, 5, dan 8 hati, mereka punya cerita untukmu.", "At 2, 5 and 8 hearts they have something to tell you.")}</li></ul>
 <h2 id="romance">{t("Romansa", "Romance")}</h2>
-<p>{t("Tidak wajib. Enam orang dewasa bisa didekati:", "Entirely up to you. Six grown-ups can be courted:")}</p>{tiles(D["Hearts"]["CANDIDATES"])}
+<p>{t("Tidak wajib. Tiga pria Moonwell bisa didekati:", "Entirely up to you. Three of Moonwell's men can be courted:")}</p>{tiles(D["Hearts"]["CANDIDATES"])}
 <ol><li>{t("Capai 8 hati dan dengarkan cerita ketiganya.", "Reach 8 hearts and hear their third story.")}</li>
 <li>{t("Berikan", "Give them a")} {self.item("moon_ribbon")}{t("untuk mulai berpacaran. Setelah itu kalian bisa pergi berdua sekali sehari, sebelum pukul 21.00.", "to begin courting. After that you can go out together once a day, before 21:00.")}</li>
 <li>{t("Pada 10 hati, berikan", "At 10 hearts, give them a")} {self.item("promise_lantern")}{t("untuk menikah.", "to marry.")}</li>
@@ -611,6 +611,7 @@ class Tongue:
 		sold = {w.split(":", 1)[1]: f"{self.shop(s)}, {self.price(s, p)}" for s, v in SHOPS.items() for w, p, _ in v["sells"] if w.startswith(("wear:", "look:"))}
 		sold["hat:pearl"] = t("dibuat Wren dari Moon Pearl", "made by Wren, from Moon Pearls")
 		body = f"""<h1>{t("Busana", "Wardrobe")}</h1><p class="lead">{t("Tekan C kapan saja. Semua potongan bisa dipadukan, dan tiap potong punya dua warna.", "Press C whenever you like. Everything goes with everything, and each garment is dyed in two colours.")}</p>
+<p>{t("Di sini juga wajahnya diatur: warna kulit, mata, alis, ekspresi, riasan, bintik, dan namanya. Permainan baru dimulai dari sini.", "Her face is here too: skin, eyes, brows, expression, make-up, freckles and her name. A new game begins here.")}</p>
 <h2>{t("Setelan jadi", "Ready-made looks")}</h2><ul class="tiles">{"".join(self.still(f"look_{i}", l[0], sold.get(str(i), "")) for i, l in enumerate(WEAR["looks"]))}</ul>"""
 		for slot, (name, pieces) in WEAR["slots"].items():
 			mine = [self.still(f"wear_{slot}_{p}", v[0], sold.get(f"{slot}:{p}", "")) for p, v in pieces.items() if (HERE / f"assets/ui/icons/wear_{slot}_{p}.png").exists()]
