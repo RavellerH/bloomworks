@@ -145,6 +145,17 @@ const LOOKS := {
 		"tobin": "{Cat} is the only one who always knows where I am. We don't mention it.",
 		"pippa": "I raced {cat}! It won! And then it washed its foot like it wasn't even RACING!",
 		"moira": "There was always a cat at that workshop. It never belonged to me, either."},
+	"brushed": {
+		"odile": "Somebody has given that hair a hundred strokes. It shows. It's catching the light on purpose.", "wren": "Your HAIR! It's all shiny! I almost don't want to put a hat on it! ALMOST!", "marlow": "There's a shine on you today. I'd have to charge people just to walk past.",
+		"isolde": "Your hair looks beautiful, dear. I used to do mine by the window, too.", "orin": "Your hair has the light in it. I beg your pardon. It's a professional remark.", "pim": "You look all... combed! It's so nice! I've got dough in mine!",
+		"rowan": "You look very nice. I've nothing to add to that. I only thought that it ought to be on record.", "lumi": "Your hair goes SWISH! In time!", "moira": "Oh, you've brushed it out. You had just that shine on it when you were three."},
+	"scent": {
+		"juniper": "You smell like a bed that's had a good year.", "marlow": "What is that? No, don't tell me. I'll be thinking about it all afternoon, and I'd like to.", "sorrel": "Good choice. It calms the wearer and everybody downwind.",
+		"odile": "And a scent, too. Now you're finished. A person isn't dressed until she's a little bit in the air.", "thessaly": "You've made the whole of the poetry section smell wonderful. It's never been so popular.", "zahra": "On the road we say that a good scent arrives before you and leaves after you. Yours has manners.",
+		"garrick": "Smells nice. You do. Like outdoors, only... kinder.", "vesper": "There's a very pleasant scent in this office. I have decided not to open the window.", "bramble": "You smell nice. Better than bread, and I don't say that."},
+	"bathed": {
+		"barnaby": "Now there's somebody who's had a proper hot bath. You're glowing like a kettle.", "sorrel": "Hot water, bubbles and nobody knocking. I couldn't have prescribed it better.", "fennick": "You look all new! Did you get REPLACED? You look great!",
+		"nettie": "You're pink as a prawn, pet! Isn't it the best thing in the world?", "elowen": "You're warm all the way through. I can feel it from here.", "tobin": "You smell of bubbles. I like it."},
 	"hat:frog": {
 		"wren": "The frog! You're wearing the frog! It suits you! It would suit anyone! It's the smile!",
 		"tobin": "Your hat is looking at me. I don't mind. It's got a kind face."},
@@ -214,6 +225,9 @@ static func _showing(player: Node) -> Array[String]:
 		out.append("gloomling")
 	if player.get_parent().build.cat.known and player.get_parent().build.cat.along:
 		out.append("cat")
+	for what: String in ["brushed", "scent", "bathed"]:
+		if Rituals.shows(what):
+			out.append(what)
 	out.append("hat:" + str(player.wardrobe.look.hat[0]))
 	return out
 

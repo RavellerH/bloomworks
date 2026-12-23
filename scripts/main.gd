@@ -47,6 +47,7 @@ var _nest: NestProps
 var _guide: Guide
 var _page_panel: CanvasLayer
 var _biome_look := 2.0
+var _rituals: Rituals
 var _scene: Cutscene
 
 
@@ -399,6 +400,12 @@ func _ready() -> void:
 	photo.player = player
 	photo.build = build
 	add_child(photo)
+	_rituals = Rituals.new()
+	_rituals.name = "Rituals"
+	_rituals.player = player
+	_rituals.build = build
+	_rituals.closet = closet
+	add_child(_rituals)
 	var graces := Graces.new()
 	graces.name = "Graces"
 	graces.player = player
@@ -608,6 +615,9 @@ func _use_decor(id: int) -> void:
 	if def.use == "dress":
 		get_node("WardrobePanel").open()
 		return
+	if def.use in ["vanity", "bath"]:
+		_rituals.begin(id)
+		return
 	var turn := Basis(Vector3.UP, it.yaw)
 	player.rest(def.use, it.pos, it.yaw + PI, it.pos + turn * def.seat)
 	if def.use != "sleep":
@@ -667,7 +677,7 @@ func save_game(note := "Saved") -> bool:
 		"finds": Finds.to_save(),
 		"gloomlings": Gloomlings.to_save(),
 		"cat": build.cat.to_save(),
-		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": player.wardrobe.look, "face": player.wardrobe.face.worn, "manner": player.manner},
+		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": _rituals.day_look(), "care": _rituals.to_save(), "face": player.wardrobe.face.worn, "manner": player.manner},
 		"hotbar": build.hotbar,
 	}
 	# Write beside the save, then swap it in, so a crash mid-write never ruins the old save.
@@ -812,6 +822,7 @@ func load_game(slot := "") -> void:
 		player.wear(data.player.look)
 	else:   # a save from before the wardrobe
 		player.apply_outfit(int(data.player.get("outfit", 0)))
+	_rituals.from_save(data.player.get("care", {}))
 	for i in mini(data.hotbar.size(), build.HOTBAR_SIZE):
 		var id: String = data.hotbar[i]
 		build.hotbar[i] = id if build.is_tool(id) else ""

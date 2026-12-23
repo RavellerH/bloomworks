@@ -838,7 +838,82 @@ def wand():
 	starlet(material("WandStar", "fff0a8", emit=1.2), (0, 0, 0.292), 0.021, depth=0.5)
 
 
-GOODS = [tea_set, parasol, cake_stand, bread_oven, dress_form, folding_screen, hat_stand, bed_moonpetal, bed_sunflower, bed_lavender, bed_toadstool,
+def vanity():
+	"""A dressing table with a tall mirror, and the stool to sit on before it. She faces the glass (+Y)."""
+	c = palette()
+	glow = material("BulbGlow", "ffe2a8", emit=1.6)
+	slab("Top", (1.24, 0.46, 0.05), c["cream"], (0, 0.36, 0.78), width=0.02, segments=2)
+	slab("Rim", (1.18, 0.40, 0.05), c["gold"], (0, 0.36, 0.735), width=0.01)
+	for sx in (-1, 1):
+		slab("Drawers", (0.34, 0.40, 0.44), c["cream"], (sx * 0.42, 0.36, 0.50), width=0.02, segments=2)
+		for z in (0.39, 0.60):
+			slab("Front", (0.28, 0.02, 0.17), c["lilac"], (sx * 0.42, 0.155, z), width=0.01)
+			part("Knob", sphere(0.018, 10), c["gold"], loc=(sx * 0.42, 0.135, z))
+		for y in (0.20, 0.52):
+			part("Leg", lathe([(0, 0), (0.022, 0), (0.018, 0.06), (0.036, 0.22), (0.028, 0.30), (0, 0.30)], 12), c["gold"], loc=(sx * 0.42, y, 0), smooth=True)
+	part("Frame", torus(0.40, 0.035, 40, 8), c["gold"], loc=(0, 0.50, 1.32), rot=(90, 0, 0), scale=(0.94, 1.22, 1))
+	part("Back", cyl(0.40, 0.40, 0.02, 40), c["lilac"], loc=(0, 0.53, 1.32), rot=(90, 0, 0), scale=(0.94, 1.22, 1))
+	for sx in (-1, 1):
+		rod("Post", (sx * 0.30, 0.50, 0.78), (sx * 0.27, 0.50, 1.0), 0.020, c["gold"])
+	part("Moon", torus(0.055, 0.016, 20, 8), c["gold"], loc=(0, 0.48, 1.88), rot=(90, 0, 0))
+	for k in range(7):   # little lights round the glass
+		a = math.pi * (0.06 + 0.88 * k / 6)
+		part("Bulb", sphere(0.022, 10), glow, loc=(math.cos(a) * 0.42, 0.455, 1.32 + math.sin(a) * 0.54))
+	for i, (x, col) in enumerate(((-0.50, "pink"), (-0.40, "lilac"), (0.50, "gold"))):   # scent bottles
+		glass = material(f"Scent{i}", ["ff9cc6", "b79cf0", "ffd27a"][i], roughness=0.1)
+		part("Bottle", lathe([(0, 0), (0.030, 0), (0.038, 0.03), (0.030, 0.07), (0.010, 0.085), (0.010, 0.10), (0, 0.10)], 12), glass, loc=(x, 0.40 + 0.05 * (i % 2), 0.805), smooth=True)
+		part("Stopper", sphere(0.016, 10), c["gold"], loc=(x, 0.40 + 0.05 * (i % 2), 0.915))
+	part("Bowl", lathe([(0, 0), (0.05, 0), (0.075, 0.035), (0.068, 0.035), (0, 0.012)], 16), c["pink"], loc=(0.33, 0.30, 0.805), smooth=True)
+	part("Puff", sphere(0.042, 12), c["cream"], loc=(0.33, 0.30, 0.845), scale=(1, 1, 0.7))
+	rod("Handle", (-0.24, 0.22, 0.818), (-0.12, 0.28, 0.818), 0.010, c["gold"])
+	slab("Brush", (0.09, 0.045, 0.025), c["wood"], (-0.075, 0.302, 0.820), rot=(0, 0, 27), width=0.01)
+	part("Seat", cyl(0.22, 0.22, 0.09, 24), c["pink"], loc=(0, -0.34, 0.45), smooth=True)
+	part("Band", torus(0.215, 0.014, 28, 8), c["gold"], loc=(0, -0.34, 0.46))
+	for k in range(4):
+		a = math.pi / 4 + k * TAU / 4
+		rod("Foot", (math.cos(a) * 0.15, -0.34 + math.sin(a) * 0.15, 0.45), (math.cos(a) * 0.19, -0.34 + math.sin(a) * 0.19, 0), 0.022, c["cream"], r2=0.015)
+
+
+def bubble_bath():
+	"""A tub on claw feet, long from side to side, with taps, a tray and a towel."""
+	c = palette()
+	white = material("Enamel", "fdf8f4", roughness=0.2)
+	part("Tub", lathe([(0, 0.10), (0.30, 0.10), (0.42, 0.22), (0.47, 0.46), (0.50, 0.62), (0.53, 0.65), (0.50, 0.68), (0.46, 0.64), (0.42, 0.44), (0.34, 0.26), (0, 0.20)], 32), white, scale=(1.62, 1.0, 1), smooth=True)
+	part("Side", lathe([(0.440, 0.24), (0.478, 0.46), (0.500, 0.57), (0.478, 0.57), (0.440, 0.24)], 32), c["lilac"], scale=(1.62, 1.0, 1), smooth=True)
+	part("Rim", torus(0.515, 0.022, 40, 8), c["gold"], loc=(0, 0, 0.665), scale=(1.60, 1.0, 1))
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			part("Claw", sphere(0.055, 10), c["gold"], loc=(sx * 0.46, sy * 0.24, 0.05))
+			rod("Ankle", (sx * 0.46, sy * 0.24, 0.05), (sx * 0.40, sy * 0.20, 0.20), 0.028, c["gold"])
+	curve("Tap", [(0.90, 0, 0.0), (0.90, 0, 0.86), (0.86, 0, 0.95), (0.78, 0, 0.97), (0.72, 0, 0.92), (0.71, 0, 0.86)], 0.020, c["gold"])
+	for sy in (-1, 1):
+		rod("Turn", (0.90, 0, 0.74), (0.90, sy * 0.10, 0.76), 0.014, c["gold"])
+		part("Knob", sphere(0.026, 10), c["pink"], loc=(0.90, sy * 0.11, 0.76))
+	slab("Tray", (0.20, 1.10, 0.025), c["wood"], (0.44, 0, 0.70), width=0.01)
+	flame = material("TrayFlame", "ffd27a", emit=2.0)
+	part("Candle", cyl(0.032, 0.032, 0.09, 12), c["cream"], loc=(0.44, -0.34, 0.712))
+	part("Flame", sphere(0.016, 8), flame, loc=(0.44, -0.34, 0.825), scale=(1, 1, 1.7))
+	part("Duck", sphere(0.055, 12), c["gold"], loc=(0.44, 0.32, 0.762), scale=(1.2, 0.9, 0.85))
+	part("DuckHead", sphere(0.034, 10), c["gold"], loc=(0.40, 0.32, 0.825))
+	part("Beak", sphere(0.014, 8), c["clay"], loc=(0.362, 0.32, 0.820))
+	slab("Towel", (0.34, 0.05, 0.36), c["pink"], (-0.30, -0.535, 0.52), width=0.02, segments=2)
+	slab("Hem", (0.34, 0.056, 0.03), c["cream"], (-0.30, -0.537, 0.40), width=0.008)
+
+
+def bath_foam():
+	"""Bubbles heaped up to the chin (not in the catalogue: rituals.gd puts it in the tub)."""
+	foam = material("Foam", "ffffff", roughness=0.55)
+	blush = material("FoamBlush", "ffe6f2", roughness=0.55)
+	rng = random.Random(4)
+	for k in range(150):
+		a, d = k * 2.39996, math.sqrt((k + 0.5) / 150)
+		x, y = math.cos(a) * d * 0.70, math.sin(a) * d * 0.41
+		near = max(0.0, 1.0 - math.hypot((x + 0.22) / 0.46, y / 0.40))   # heaped round her, at the high end
+		z = 0.62 + 0.23 * near ** 0.7 + rng.uniform(-0.02, 0.03)
+		part("Foam", sphere(rng.uniform(0.055, 0.105), 10), blush if k % 5 == 0 else foam, loc=(x, y, z), smooth=True)
+
+
+GOODS = [tea_set, vanity, bubble_bath, bath_foam, parasol, cake_stand, bread_oven, dress_form, folding_screen, hat_stand, bed_moonpetal, bed_sunflower, bed_lavender, bed_toadstool,
 	wood_stove, bunting, grandfather_clock, gramophone, snow_globe, writing_desk, globe, orrery, bubble_lamp, guild_banner, guild_lamp, star_tree, moon_arch, star_fountain, gold_cauldron, comet_lamp, moon_swing]
 
 if __name__ == "__main__":

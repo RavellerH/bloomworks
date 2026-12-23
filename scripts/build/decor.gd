@@ -63,6 +63,8 @@ const ITEMS := {
 	"cake_stand": {"name": "Cake Stand", "mount": "floor", "size": Vector3(0.36, 0.5, 0.36), "small": true},
 	"bread_oven": {"name": "Bread Oven", "mount": "floor", "size": Vector3(1.4, 1.7, 1.1), "light": [Vector3(0, 0.75, 0.6), Color("ff9a4d"), 4.0, 1.1], "flicker": true},
 	"dress_form": {"name": "Dress Form", "mount": "floor", "size": Vector3(0.5, 1.55, 0.5)},
+	"vanity": {"name": "Dressing Table", "mount": "floor", "size": Vector3(1.24, 1.9, 1.15), "use": "vanity", "seat": Vector3(0, 0.60, 0.34), "light": [Vector3(0, 1.5, -0.2), Color("ffe2b8"), 3.2, 0.7]},
+	"bubble_bath": {"name": "Bubble Bath", "mount": "floor", "size": Vector3(1.75, 0.7, 1.08), "use": "bath", "seat": Vector3(-0.26, 0.46, 0), "light": [Vector3(0.44, 0.95, 0.34), Color("ffc977"), 2.2, 0.5], "flicker": true},
 	"folding_screen": {"name": "Folding Screen", "mount": "floor", "size": Vector3(1.8, 1.75, 0.4)},
 	"hat_stand": {"name": "Hat Stand", "mount": "floor", "size": Vector3(0.7, 1.85, 0.7)},
 	"bed_moonpetal": {"name": "Moonpetal Bed", "mount": "floor", "size": Vector3(1.5, 0.5, 0.8), "grows": 20.0},
