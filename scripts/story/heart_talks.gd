@@ -94,6 +94,7 @@ const TALKS := {
 
 ## What a friend gives after the last of these.
 const PARTING := {
+	"odile": {"cloud_cloth": 6}, "juniper": {"moonbloom": 6}, "zahra": {"sunstone": 6},
 	"pim": {"sweet_elixir": 4}, "vesper": {"starmetal_ingot": 2}, "wren": {"moon_silk": 2}, "isolde": {"glowing_lantern": 5}, "barnaby": {"faerie_cordial": 4},
 	"sorrel": {"glowcap_salve": 5}, "thessaly": {"moon_dye": 4}, "nettie": {"aether_foam": 3}, "kito": {"wind_charm": 1}, "lumi": {"starlight_tonic": 3},
 	"moira": {"astral_elixir": 2}, "bramble": {"honey": 12}, "garrick": {"starmetal_ingot": 3}, "rowan": {"timber_frame": 4},

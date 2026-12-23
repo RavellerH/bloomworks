@@ -67,8 +67,8 @@ Pabrik jadi inti cerita: dulu sihir hanya diambil, sekarang bengkel pemain menge
 
 ### Romansa (disetujui user 2026-12-22)
 - Opsional, terbuka untuk semua pemain tanpa melihat gender. Semua calon pasangan orang dewasa.
-- Calon awal: **Odile, Marlow, Juniper, Fennick, Orin, Zahra**. Zahra berkeliling, jadi hubungannya
-  lewat surat dan kunjungan karavan.
+- Calon: **Marlow, Fennick, Orin**. Tidak ada calon perempuan (keputusan user 2026-12-23); Odile, Juniper
+  dan Zahra menjadi sahabat dekat, dengan cerita hati 8 dan hadiah sendiri.
 - Alur: teman (hati 1–7) → adegan hati 8 → beri **Pita Bulan** untuk mulai berpacaran → hati 9–10
   lewat kencan → **Lentera Janji** untuk menikah.
 - Kedua benda itu dibuat di pabrik sendiri, dari bahan yang disukai pasangan.

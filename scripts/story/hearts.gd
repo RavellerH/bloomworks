@@ -1,7 +1,7 @@
 extends Node
 ## Gifts, heart talks and romance. Pure data and state; talks.gd puts it into conversations.
 ##
-## Friendship itself lives in Town (0-10 hearts, filled by warmth). Six townsfolk can become more:
+## Friendship itself lives in Town (0-10 hearts, filled by warmth). Three of the men can become more:
 ## at 8 hearts they say what they feel, a Moon Ribbon makes it a courtship, dates bring hearts 9
 ## and 10, and a Lantern Promise makes it a marriage. Saying no, or parting, costs nothing but that.
 
@@ -13,7 +13,7 @@ const FINE := 1
 
 const RIBBON := "moon_ribbon"
 const PROMISE := "promise_lantern"
-const CANDIDATES := ["odile", "marlow", "juniper", "fennick", "orin", "zahra"]
+const CANDIDATES := ["marlow", "fennick", "orin"]
 const COURTING_CAP := 8      # hearts a candidate stops at until courted
 const DATE_UNTIL := 21.0     # too late to set out after this
 
@@ -61,7 +61,7 @@ const TALKS := {
 	"odile": {
 		2: ["Hold this pin. No, the other hand. There, now you're staff.", "People think I make clothes. I make the version of a person they were too shy to ask for.", "You came in with your sleeves rolled and soot on your nose, and I thought, finally, someone I needn't flatter."],
 		5: ["There's a coat in the back. Unfinished. Eleven years unfinished.", "Your grandmother ordered it. Travelling weight, deep pockets. She said, 'line it with something warm, I'll be a long time in the cold'.", "She never came for the fitting. I've kept the pins in. It feels rude to take them out.", "I haven't told anyone that. It must be your terrible posture. It makes a person trust you."],
-		8: ["I've measured everyone in this town. Shoulders, sleeves, all of it. I could sew you in the dark.", "And lately I keep making things in your size, and then pretending they're for the window.", "I'm not shy, so I'll say it plainly. I like you. More than is good for my deadlines.", "There's an old custom here. If someone means it, they weave a Moon Ribbon on a loom, silk and moon dye. No hurry. But I'd know good work if I saw it."],
+		8: ["I finished it. Your grandmother's coat. Eleven years, and it only wanted one hem.", "I took the pins out myself. Forty-one of them. I've kept them in a dish.", "I thought it would feel like giving up. It felt like opening a window. It's on the good hanger, for whenever it's wanted.", "You did that, you know. You and your terrible posture. Here. No friend of mine is ever going to be short of good cloth."],
 	},
 	"marlow": {
 		2: ["Go on, guess what I paid for this hat. Lower. Lower. It was a gift, I just like watching people guess.", "Trading's only listening, really. People tell you what they need while they're telling you what they want.", "You don't haggle. It's unsettling. I've started undercharging you out of nerves."],
@@ -71,7 +71,7 @@ const TALKS := {
 	"juniper": {
 		2: ["Shh. The left bed is sulking. I moved the glowcaps and nobody asked it.", "I talk to them more than to people. They're slower to interrupt.", "You waited for me to finish humming before you said hello. Nobody does that."],
 		5: ["Put your hand here. On the soil. No, flat. Now wait.", "Feel that? It's like a very slow drum. I used to think it was my own heart.", "It got fainter every year. I planted more and more, and I never told anyone why. I thought if I made it pretty enough, it would stay.", "Since you came it's been louder. I don't know what you're doing. Please keep doing it."],
-		8: ["I planted something and didn't label it, and now it's come up, and I have to be honest about it.", "It's a moonbloom. They only open next to someone the gardener is thinking about. It's a very embarrassing flower.", "It's been open all week.", "You don't have to say anything. But if you ever wove a Moon Ribbon, silk and moon dye, on that loom of yours, I'd wear it even in the mud."],
+		8: ["I planted something and didn't label it, and now it's come up, and I know what it is.", "It's a moonbloom. They only open beside somebody the garden trusts. It took mine two years to open for me.", "It opened for you in a week. I was a bit jealous. Then I thought, no, it has very good taste.", "Take some home. They travel well, with a friend."],
 	},
 	"fennick": {
 		2: ["Quick! Hold the blue wire! There is no blue wire! It was a test! You did very well!", "Most people stand by the door when I'm working. You came and looked inside it.", "I've put your name on the good stool. It has all of its legs."],
@@ -86,72 +86,51 @@ const TALKS := {
 	"zahra": {
 		2: ["Sit. Not as a customer. The fire's free, and so is the bad coffee.", "You ask what's over the next hill and then you actually wait for the answer. That's rarer than star ore.", "Every town has someone we look for when we come round the bend. I hadn't had one here before."],
 		5: ["I told you a woman with your eyes rode with us for a season. I didn't tell you what she said when she left.", "'If a young witch ever opens my workshop, be good to her, and don't tell her I asked you to.'", "So I came to be good to you as a favour. I'm telling you now because it stopped being a favour some time ago.", "She walked off toward the mountain in the snow, singing. She was not a sad woman. Remember that, when you find the sad parts."],
-		8: ["Nine years I've led this caravan, and I've never once looked back at a town. It's bad luck. The snails notice.", "Last time, I looked back until the road turned.", "I can't promise you a door that's always lit. I can promise I'll come round the bend. I have never been late in my life.", "Your people have a ribbon for this, silk and moon dye. Mine just say it by the fire. So: I'd like you to be where I'm going."],
+		8: ["Nine years I've led this caravan, and I've never once looked back at a town. It's bad luck. The snails notice.", "Last time, I looked back until the road turned.", "My people have a word for someone who isn't family, and is. It doesn't translate. Kito says it means 'the one who gets the good cup'.", "So. This is the good cup. Drink up, it's the bad coffee. And take these for the road, even if it's only the road home."],
 	},
 }
 
 ## What they answer to the Moon Ribbon, and to the Lantern Promise.
 const ANSWERS := {
-	"odile": {"ribbon": ["You wove this. Yourself. The tension's uneven here, and here.", "I am never, ever going to take it off."], "promise": ["A lantern. For one doorway, with two people in it.", "Yes. Obviously yes. Now hold still, I'm not crying on moon silk."]},
 	"marlow": {"ribbon": ["I had a whole speech about value. It's gone. It's just gone.", "Yes. No charge. That's a joke. I'm very happy."], "promise": ["I'm going to unpack that bag. The one under the counter. Tonight.", "Yes. Yes, for as long as there are market days."]},
-	"juniper": {"ribbon": ["Oh. The moonbloom's going to be unbearable about this.", "Tie it for me? My hands are all soil. ...There. Hello."], "promise": ["We'll hang it by the door, and I'll plant something underneath that climbs.", "Yes. I've been saying yes to the flowers for days, to practise."]},
 	"fennick": {"ribbon": ["It's gone quiet. Do you hear that? Everything's gone completely quiet.", "Yes! Yes. I'm wearing it on the goggles. Nobody touch the goggles."], "promise": ["No moving parts. It just... stays lit. How does it just stay lit?", "Yes. I'd like to find that out with you. It might take a very long time."]},
 	"orin": {"ribbon": ["'Clear night.' I'll write that down. 'Clear night, and then this.'", "Yes. I'd like that very much. Would you mind awfully if I held your hand? It's for warmth. It isn't for warmth."], "promise": ["You've brought me a light that isn't going to go out.", "Yes. Please. Yes."]},
-	"zahra": {"ribbon": ["So you'd tie a ribbon on a woman with wheels. Brave.", "Yes. And I'll be early, next time. Tell no one."], "promise": ["A lantern for the window, so the road knows where it ends.", "Yes. Kito can shout at the snails for a while. I'm coming home."]},
 }
 
 ## Things said now and then once courting, and once married.
 const SWEET := {
-	"odile": {"courting": ["I've let out your cloak a little. You breathe more when you're happy.", "Everyone's asked about the ribbon. I've been insufferable.", "Come by at closing. I'll make you try on something impractical."], "married": ["I hung your work apron next to my shears. They look well together.", "You left your boots in the doorway. I've decided it's a style.", "Morning, love. There's thread on your sleeve. No, leave it, it's mine."]},
 	"marlow": {"courting": ["I told a customer I was taken. They'd only asked about the turnips.", "Saved you the good pears. Don't tell the good customers.", "Every sunset I sell a bit cheaper. Can't be helped."], "married": ["Six years of one more day. Best bargain I ever made.", "I've started a list of things we own. 'We' is on it twice.", "Off to the stall. Kiss for luck? Sales have been excellent since."]},
-	"juniper": {"courting": ["The beds ask about you. I say you're well.", "I've got a leaf in my hair on purpose today. Do you like it?", "I hummed your name to the seedlings. They leaned."], "married": ["There's a vine starting by our door. I didn't plant it. It just wanted to.", "I made tea out of the garden. Most of it's meant to be tea.", "Wake me if it rains. I like to hear it with you."]},
 	"fennick": {"courting": ["I built you something! It's a surprise! It's also mostly put out!", "I hit my thumb thinking about you. Worth it.", "I tried listening first, like you do. The toaster told me everything."], "married": ["I fixed the squeaky board. Then I missed it, so I put it back.", "Good morning! Nothing has exploded and it's nearly eight!", "I drew your gran's cauldron again. I think I got the other half this time."]},
 	"orin": {"courting": ["I moved the second stool nearer the telescope. For science.", "I slept at night, by accident. I dreamed you were pointing at things.", "The Unpaid Bill is very clear this week. I've renamed it. I'll tell you later."], "married": ["I looked for something bright, first thing. You were still asleep.", "I've begun a new chart. It only has the one house on it.", "Come up when you're finished. The whole sky's out and I've nobody to show."]},
-	"zahra": {"courting": ["The snails walked faster this time. I may have bribed them.", "I've a drawer in the wagon with your name on it. It has a sweet in it. That's a contract, where I'm from.", "I told the road I'd be a little late from now on. It understood."], "married": ["I woke up and the walls hadn't moved. I'm getting used to it. I like it.", "Kito wrote. He's lost, he's thrilled, he sends his love.", "I've unpacked everything. Do you know I'd never seen the bottom of that trunk?"]},
 }
 
 ## Where a courting pair can go, and what is said there.
 const DATES := {
 	"springs": {"name": "the hot springs", "opening": "Steam on the west side of Frostpeak, and nobody else for miles.",
-		"odile": ["I'd dress this whole mountain in grey wool and one gold button.", "Come closer. It's cold, and I didn't bring a coat, and I did that on purpose."],
 		"marlow": ["You couldn't sell this. You'd have to sell the walk up, too.", "Funny. I haven't thought about leaving in weeks."],
-		"juniper": ["Look, there's moss that only grows where it's warm. It found the one spot.", "I think that's rather like us."],
 		"fennick": ["No pipes. No boiler. It's just warm, all by itself, from underneath.", "I'm not going to take it apart. I'm just going to stand here with you."],
-		"orin": ["The steam ruins the seeing completely. I can't make out a single star.", "It's odd. I don't seem to mind."],
-		"zahra": ["We used to stop here to thaw the axles. I never stopped for the view.", "Now I've stopped for the view. It has soot on its nose."]},
+		"orin": ["The steam ruins the seeing completely. I can't make out a single star.", "It's odd. I don't seem to mind."]},
 	"lighthouse": {"name": "the lighthouse", "opening": "At the edge of the Azure Coast, the lamp was just waking up.",
-		"odile": ["Red and white stripes. Bold. I'd have gone narrower.", "Stand there. No, there. The light goes right round you."],
 		"marlow": ["That's the way I came in, that gap there, six years ago. In the rain.", "If I'd known, I'd have rowed faster."],
-		"juniper": ["Nothing grows out here but sea thrift. It holds on with everything it has.", "I like that. I like holding on."],
 		"fennick": ["One lamp, one lens, one good idea. I'm so jealous I could cry.", "Every ship out there knows where it is because of that. That's how I feel about you, a bit."],
-		"orin": ["It's a star for people who can't wait for dark.", "I should like to be useful like that. To one person, at least."],
-		"zahra": ["My mother said never love anything that stays in one place.", "She'd have liked you anyway. She'd have overcharged you, but she'd have liked you."]},
+		"orin": ["It's a star for people who can't wait for dark.", "I should like to be useful like that. To one person, at least."]},
 	"stars": {"name": "the citadel overlook", "opening": "From the citadel overlook, the sky came down almost to the rooftops.",
-		"odile": ["All that velvet, and somebody's gone and spilled the sequins.", "Don't tell Orin I said that. He'd want to know which ones."],
 		"marlow": ["How do you put a price on that? No, I'm asking. How?", "You don't. You just bring somebody."],
-		"juniper": ["They look like seeds, from here.", "Imagine whoever's gardening that. I hope they've got someone to sit with."],
 		"fennick": ["I used to think they were rivets. I thought someone had bolted the night on.", "I still think that, honestly. It's a lovely job."],
-		"orin": ["That blue one's new. I found it on the night you wove the ribbon.", "I haven't named it yet. I was hoping you'd be free this evening."],
-		"zahra": ["Out on the sand road there's nothing else to look at. You learn to steer by them.", "I've been steering a little to the left, lately. Toward here."]},
+		"orin": ["That blue one's new. I found it on the night you wove the ribbon.", "I haven't named it yet. I was hoping you'd be free this evening."]},
 	"cablecar": {"name": "the old cable car", "opening": "From the lower station the whole valley lay spread out like a quilt.",
-		"odile": ["Terrible patchwork. Every colour shouting. I wouldn't change a stitch.", "There's your workshop. I can always find it. I look for it from my window."],
 		"marlow": ["See the market from here? That little smudge. My entire empire.", "It looks better with you in front of it."],
-		"juniper": ["You can see which beds I've watered. Oh, no, you can see which ones I haven't.", "Stay a bit. They'll forgive me, if it's for you."],
 		"fennick": ["I'm going to fix this one day. Then we'll ride up, all the way, and I'll only be sick a little.", "Will you come? Say yes. I work better when I've promised someone."],
-		"orin": ["I forget the ground is beautiful as well. I so seldom look.", "Point something out to me. Anything. I'd like to look where you're pointing."],
-		"zahra": ["That's our road, that thread there. I know every stone in it.", "First time I've seen it from up here. First time I've seen where it goes."]},
+		"orin": ["I forget the ground is beautiful as well. I so seldom look.", "Point something out to me. Anything. I'd like to look where you're pointing."]},
 }
 
 const VOWS := {
-	"odile": "I'll mend what tears, and I'll tell you when it's crooked, and I'll love you in every season's colours.",
 	"marlow": "I've nothing to sell you. I've only this, and it was always yours.",
-	"juniper": "I'll wait through your winters. I know how. Things come up.",
 	"fennick": "I'll listen first. Then hammer. Mostly in that order. Always with you.",
 	"orin": "I've looked at everything there is, very carefully. I'd like to go home with you.",
-	"zahra": "All my life I've known the way to everywhere. This is the first time I've known the way back.",
 }
 ## What a spouse has made or found in the morning.
-const KEEPSAKES := {"odile": {"cloud_cloth": 2}, "marlow": {"sea_salt": 4}, "juniper": {"moonbloom": 3}, "fennick": {"glass_lens": 1}, "orin": {"star_ore": 2}, "zahra": {"sunstone": 2}}
+const KEEPSAKES := {"marlow": {"sea_salt": 4}, "fennick": {"glass_lens": 1}, "orin": {"star_ore": 2}}
 
 var stages: Dictionary = {}        # id -> "courting" or "married"
 var known: Dictionary = {}         # id -> [items they have been given]

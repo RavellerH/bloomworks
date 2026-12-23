@@ -70,9 +70,9 @@ func _init() -> void:
 		hearts.heard("orin", at)
 	_check(hearts.talk_ready("orin") == 0 and hearts.offering("orin") == "moon_ribbon", "ribbon can be offered")
 	_check(hearts.court("orin") and hearts.partner() == "orin" and factory.totals.moon_ribbon == 1, "courting")
-	town.warm("odile", 200)
-	hearts.heard("odile", 8)
-	_check(hearts.offering("odile") == "", "one sweetheart at a time")
+	town.warm("marlow", 200)
+	hearts.heard("marlow", 8)
+	_check(hearts.offering("marlow") == "", "one sweetheart at a time")
 
 	# Dates: once a day, a heart each, a new place each time.
 	var first: String = hearts.go_out("orin")
@@ -100,7 +100,7 @@ func _init() -> void:
 	town.from_save(town_saved)
 	_check(hearts.stage("orin") == "married" and hearts.known.pim.size() == 2 and hearts.talk_ready("orin") == 0, "save round trip")
 	hearts.part("orin")
-	_check(hearts.partner() == "" and town.friendship.orin == 8 and hearts.offering("odile") == "moon_ribbon", "parting leaves friends")
+	_check(hearts.partner() == "" and town.friendship.orin == 8 and hearts.offering("marlow") == "moon_ribbon", "parting leaves friends")
 
 	# The keepsakes are never made by an automatic machine.
 	for machine in ["loom", "enchanting_altar"]:
