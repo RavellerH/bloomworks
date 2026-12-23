@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test for Pearlhaven's White Garden and Marlow's lost crates.
+## Headless test for Pearlhaven's gardens (white_garden.gd, tide_bells.gd) and Marlow's lost crates.
 ## Run: godot --headless --path . -s res://tests/test_garden.gd
 
 var _failures: Array[String] = []
@@ -8,6 +8,24 @@ var _failures: Array[String] = []
 func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failures.append(what)
+
+
+## The light's way with the bells hanging as the number says, two bits to a bell.
+func _run(t: Node, n: int) -> Array:
+	var cell: Vector2i = t.SOURCE
+	var going := 1
+	var out := [cell]
+	for i in 60:
+		cell += t.WAYS[going]
+		if not Rect2i(Vector2i.ZERO, t.WIDE).has_point(cell):
+			break
+		out.append(cell)
+		if cell == t.GOAL:
+			break
+		for k in t.BELLS.size():
+			if t.BELLS[k][0] == cell:
+				going = (n >> (k * 2)) & 3
+	return out
 
 
 func _init() -> void:
@@ -51,6 +69,26 @@ func _init() -> void:
 		_check(g.right(i), "coral %d is right" % i)
 	_check(g.done() and f.totals.moon_pearl == 2 and f.totals.starshard == 1, "the garden blooms")
 	_check(f.totals.rose_dye == 1 and f.totals.gold_dye == 1 and f.totals.tide_dye == 2, "for three, three and two dyes")
+
+	var t: Node = main.build.deep.tides
+	_check(t.way()[-1] != t.GOAL and not t.done(), "the light starts out lost")
+	var ways := 0       # every way the bells can hang: is there an answer, and must it be looked for?
+	var bells: int = t.BELLS.size()
+	var seen := {}
+	for n in int(pow(4, bells)):
+		var cells: Array = _run(t, n)
+		if cells[-1] == t.GOAL and t.LAMPS.all(func(l: Vector2i) -> bool: return l in cells):
+			ways += 1
+			seen[str(cells)] = true
+	_check(ways > 0 and seen.size() <= 3, "one road or few: %d ways to hang them, %d roads" % [ways, seen.size()])
+	for plan: Array in [[0, 2], [1, 1], [2, 0], [3, 1], [4, 2], [6, 2]]:
+		for i in 4:
+			if t.facing(plan[0]) != plan[1]:
+				t._strike(plan[0])
+	_check(t.done() and t.way()[-1] == t.GOAL, "seven bells, and the light comes home: %s" % [t.way()])
+	f.totals = {}
+	await create_timer(9.0).timeout
+	_check(f.totals.get("moon_pearl", 0) == 2 and f.totals.get("golden_sprout", 0) == 1, "the anemone opens")
 
 	if _failures.is_empty():
 		print("PASS: garden")

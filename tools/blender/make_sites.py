@@ -1531,6 +1531,66 @@ def find_lost_goods():
 	S(0.09, SEAWEED, (0.30, 0.20, 0.74), (1.5, 1.2, 0.5), 7)
 
 
+# ---- the Tide Bells (tide_bells.gd) ----
+
+def tide_post():
+	C(0.52, 0.46, 0.20, DEEP, seg=16)
+	C(0.38, 0.30, 0.18, GREY, (0, 0, 0.18), seg=16)
+	C(0.085, 0.07, 1.45, "7a6a78", (0, 0, 0.30), seg=10)
+	T(0.10, 0.03, GOLD, (0, 0, 1.70), seg=14)
+	for k in range(5):
+		a = k * 1.4
+		S(0.12, SEAWEED, (math.cos(a) * 0.42, math.sin(a) * 0.42, 0.12 + 0.05 * k), (1.3, 1.1, 0.5), 7)
+
+
+def tide_bell():
+	"""Turns on its post like a weathervane; the fin points toward -Y."""
+	L([(0, 0.50), (0.11, 0.48), (0.21, 0.32), (0.27, 0.08), (0.36, 0), (0.30, 0), (0, 0.10)], "d9b45a", seg=18)
+	T(0.335, 0.025, "f0d68a", (0, 0, 0.03), seg=20)
+	S(0.075, GOLD, (0, 0, 0.54), seg=10)
+	S(0.07, "ffd75e*", (0, 0, -0.03), seg=9)
+	prism([(0.0, 0.16), (0.30, 0.30), (0.62, 0.24), (1.02, 0.12), (0.62, 0.02), (0.30, -0.02)], 0.05, SHELL, (0.025, -0.12, 0.06), (0, 0, -90))
+	prism([(0.62, 0.40), (1.18, 0.12), (0.62, -0.14), (0.74, 0.12)], 0.07, "ff8f7a", (0.035, -0.12, 0.05), (0, 0, -90))
+	for sx in (-1, 0, 1):   # a small tail behind
+		R((0, 0.22, 0.18), (sx * 0.20, 0.58, 0.24 + 0.10 * (sx == 0)), 0.045, SHELL, 6, 0.02)
+
+
+def source_shell():
+	rock(0, 0.25, 0.75, 0.75, GREY)
+	rock(0.4, 0.45, 0.45, 0.5, DEEP)
+	for k in range(11):
+		a = math.radians(-78 + 15.6 * k)
+		R((math.sin(a) * 0.12, 0.10, 1.38), (math.sin(a) * 0.86, 0.32, 1.42 + math.cos(a) * 0.86), 0.075, "c9b4e6" if k % 2 else "b39bd8", 7, 0.10)
+	S(0.62, "f3c6d6", (0, 0.05, 1.42), (1.0, 0.62, 0.34), 16)
+	S(0.26, "ffd75e*", (0, -0.22, 1.72), seg=16)
+
+
+def sea_lamp():
+	for k in range(5):
+		a = k * TAU / 5
+		rock(math.cos(a) * 0.42, math.sin(a) * 0.42, 0.26, 0.22 + 0.06 * (k % 2), GREY if k % 2 else DEEP)
+	for x, y, h, r, tx, ty in ((0, 0, 2.35, 0.23, 0, 0), (0.24, 0.08, 1.45, 0.16, 0, 16), (-0.24, 0.05, 1.25, 0.15, 0, -18), (0.04, -0.24, 1.0, 0.13, 17, 0), (-0.03, 0.26, 1.15, 0.13, -16, 0)):
+		L([(0, 0), (r, 0.05), (r * 0.88, h * 0.74), (0, h)], WHITE, (x, y, 0.05), (tx, ty, 20), 6, smooth=False)
+
+
+def anemone_foot():
+	C(1.05, 0.95, 0.20, DEEP, seg=20)
+	C(0.85, 0.62, 0.30, GREY, (0, 0, 0.18), seg=20)
+	T(0.66, 0.05, GOLD, (0, 0, 0.48), seg=26)
+	S(0.44, "ffd9a8*", (0, 0, 0.72), (1, 1, 0.8), 16)
+	for k in range(6):
+		a = k * 1.1
+		S(0.15, SEAWEED, (math.cos(a) * 0.98, math.sin(a) * 0.98, 0.12), (1.3, 1.1, 0.5), 7)
+
+
+def anemone_petal():
+	pts = [(0, 0.0, 0), (0, -0.05, 0.45), (0, -0.02, 0.95), (0, 0.06, 1.45), (0, 0.16, 1.85)]
+	for k, (p, q) in enumerate(zip(pts, pts[1:])):
+		w = (0.17, 0.22, 0.19, 0.12, 0.05)
+		R(p, q, w[k], WHITE, 9, w[k + 1])
+	S(0.10, WHITE, pts[-1], seg=9)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
@@ -1538,7 +1598,8 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut,
 	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest,
 	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall,
-	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods)}
+	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods,
+	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

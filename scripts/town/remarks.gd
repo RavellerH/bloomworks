@@ -9,6 +9,11 @@ const SHOWN := 3.2           # seconds a passing word hangs in the air
 
 ## What has happened, newest news first: what they say about it.
 const NEWS := {
+	"tide_bells": {
+		"lumi": "Seven bells under the sea, and somebody's tuned them! I heard it through my FEET!",
+		"rowan": "The current's turned, off the south-west. The fishing boats come home by themselves now. I've logged it as 'convenient'.",
+		"fennick": "You steered LIGHT? With BELLS? Under WATER? I'm going to need to sit down, and then I'm going to need seven bells.",
+		"orin": "There's a line of light under the sea at night, with corners in it. I spent an hour looking for the star that had fallen in."},
 	"white_garden": {
 		"marlow": "I went out to the point last night, just to look. There's colour under the water, off Pearlhaven. I'd forgotten that I knew what it looked like.",
 		"juniper": "You've been gardening under the SEA? And they came up? What did you say to them? No, tell me exactly. I'll write it down.",

@@ -30,6 +30,8 @@ const DROWNED := Vector2(-352, 350)
 const DROWNED_FLOOR := -14.0
 const GARDEN := Vector2(-384, 467)     # the White Garden's level floor in the lagoon
 const GARDEN_FLOOR := -5.8
+const BELLS := Vector2(-466, 424)      # and the Tide Bells', to the west
+const BELLS_FLOOR := -6.4
 ## Rivers as polylines: from the snowfields down to the lake, the lake out to the marsh, and an
 ## eastern one through Mossveil to the sea.
 const RIVERS := [
@@ -128,6 +130,7 @@ static func reef_height(x: float, z: float) -> float:
 	h += crest * smoothstep(0.05, 0.35, _mesa.get_noise_2d(x * 3.0 + 90.0, z * 3.0)) * 3.0     # rocks that stand out of the water
 	h -= crest * smoothstep(-0.15, -0.4, _mesa.get_noise_2d(x * 1.6 + 40.0, z * 1.6)) * 2.4    # and ways in between them
 	h = lerpf(GARDEN_FLOOR + _detail.get_noise_2d(x * 1.2, z * 1.2) * 0.12, h, smoothstep(11.5, 19.0, Vector2(x, z).distance_to(GARDEN)))
+	h = lerpf(BELLS_FLOOR + _detail.get_noise_2d(x * 1.2, z * 1.2) * 0.10, h, smoothstep(16.0, 23.0, Vector2(x, z).distance_to(BELLS)))
 	return lerpf(DROWNED_FLOOR + _detail.get_noise_2d(x * 0.8, z * 0.8) * 0.35, h, smoothstep(25.0, 41.0, Vector2(x, z).distance_to(DROWNED) + _detail.get_noise_2d(x * 0.6, z * 0.6) * 4.0))
 
 

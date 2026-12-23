@@ -111,6 +111,7 @@ var _arches: Array[Node3D] = []
 var _rings: Array[Node3D] = []
 var reef: Reef
 var garden: WhiteGarden
+var tides: TideBells
 var _timer := 0.0
 var _sorts := {}                 # model name -> [mesh, material]
 
@@ -131,6 +132,11 @@ func _ready() -> void:
 	garden.said.connect(func(text: String): said.emit(text))
 	garden.bloomed.connect(_colour_runs)
 	reef.add_child(garden)
+	tides = TideBells.new()
+	tides.player = player
+	tides.said.connect(func(text: String): said.emit(text))
+	tides.bloomed.connect(_colour_runs)
+	reef.add_child(tides)
 	_make_veil()
 	_make_arches()
 	_make_boat()
@@ -339,9 +345,11 @@ func _settle(k: int) -> void:
 			stretch[2].append(school)
 
 
-## Whether a stretch by the reef has its colour back. The White Garden's share is the lagoon from the pier round to the south.
+## Whether a stretch by the reef has its colour back. The White Garden's share is the lagoon from the pier
+## round to the south, the Tide Bells' from there round to the west.
 func _coloured(k: int) -> bool:
-	return WhiteGarden.done() and k - SECTORS - 1 in [0, 1]
+	var wedge := k - SECTORS - 1
+	return (WhiteGarden.done() and wedge in [0, 1]) or (TideBells.done() and wedge in [2, 3])
 
 
 ## The colour comes back into the coral, nearest the garden first.
@@ -359,7 +367,7 @@ func _colour_runs() -> void:
 			for i in mm.instance_count:
 				from.append(mm.get_instance_color(i))
 				var at := mm.get_instance_transform(i).origin
-				wait.append(Vector2(at.x, at.z).distance_to(WhiteGarden.PLACE) / 11.0)
+				wait.append(minf(Vector2(at.x, at.z).distance_to(WhiteGarden.PLACE), Vector2(at.x, at.z).distance_to(TideBells.PLACE)) / 11.0)
 			create_tween().tween_method(func(t: float):
 				for i in mm.instance_count:
 					var part := clampf(t - wait[i], 0.0, 1.0)
@@ -396,7 +404,7 @@ func _taken(p: Vector2) -> bool:
 	for id: String in Finds.spots():
 		if Finds.item_of(id) == "moon_pearl" and p.distance_to(Vector2(Finds.spots()[id].x, Finds.spots()[id].z)) < 1.3:
 			return true
-	if p.distance_to(WhiteGarden.PLACE + Vector2(0, 2)) < 9.5:
+	if p.distance_to(WhiteGarden.PLACE + Vector2(0, 2)) < 9.5 or p.distance_to(TideBells.PLACE) < 15.5:
 		return true
 	if p.distance_to(Biomes.DROWNED) < 24.0:
 		if p.distance_to(Biomes.DROWNED) < 7.6 or p.distance_to(Biomes.DROWNED + Vector2.from_angle(Reef.HALL) * 17.5) < 6.0:
@@ -498,6 +506,8 @@ func _make_boat() -> void:
 func hint(what: String) -> String:
 	if what == "bell":
 		return "E  Ring the bell"
+	if what.begins_with("tide"):
+		return tides.hint(what)
 	if what != "chest":
 		return garden.hint(what)
 	return "E  Read the lid again" if StoryState.has_flag("boat_chest") else "E  Open the sea chest"
@@ -506,6 +516,9 @@ func hint(what: String) -> String:
 func use(what: String) -> void:
 	if what == "bell":
 		reef.ring()
+		return
+	if what.begins_with("tide"):
+		tides.use(what)
 		return
 	if what != "chest":
 		garden.use(what)
