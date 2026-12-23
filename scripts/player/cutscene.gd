@@ -16,6 +16,7 @@ var _index := -1
 var _time := 0.0
 var _acted := false
 var _hidden: Array[CanvasLayer] = []
+var kept := ""               # what to write under a picture of it for the scrapbook; "" for none
 
 
 func _ready() -> void:
@@ -52,7 +53,19 @@ func _input(event: InputEvent) -> void:
 				return
 
 
+## A picture for the scrapbook, without the bars and what is written on them.
+func _keep() -> void:
+	var words := kept
+	kept = ""
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	if image:
+		var bar := int(image.get_height() * dialogue.BAR) + 2
+		Memories.keep(image.get_region(Rect2i(0, bar, image.get_width(), int(image.get_height() * 0.80) - bar)), words, Memories.place_at(global_position))
+
+
 func _skip() -> void:
+	kept = ""
 	for i in range(_index, _shots.size()):
 		if _shots[i].has("act") and not (i == _index and _acted):
 			_shots[i].act.call()
@@ -65,6 +78,8 @@ func _process(delta: float) -> void:
 	if shot.has("act") and not _acted and _time >= shot.get("at", 0.0):
 		_acted = true
 		shot.act.call()
+	if kept != "" and _index == mini(1, _shots.size() - 1) and _time >= shot.time * 0.6:
+		_keep()
 	if _time >= shot.time:
 		_index += 1
 		_time = 0.0

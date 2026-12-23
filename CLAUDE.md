@@ -9,7 +9,7 @@
 - Prefer building scenes in code or small `.tscn` files; keep `.tscn` diffs readable.
 - Headless check: `godot --headless --path . --quit` (should print no errors).
 - Sim test: `godot --headless --path . -s res://tests/test_factory.gd`.
-- Other tests: `-s res://tests/test_structures.gd`, `test_town.gd`, `test_decor.gd`, `test_hearts.gd`, `test_guide.gd`, `test_wardrobe.gd`, `test_secrets.gd`, `test_edits.gd`, `test_weather.gd`, `test_shops.gd`, `test_couriers.gd`, `test_brooks.gd`, `test_finds.gd`, `test_gloomlings.gd`, `test_swim.gd`, `test_garden.gd`, `test_remarks.gd`, `test_seats.gd`, `test_stories.gd`, `test_cat.gd`; scenes `res://tests/test_quests.tscn` and `res://tests/test_machine_visuals.tscn` (run as scene, not `-s`).
+- Other tests: `-s res://tests/test_structures.gd`, `test_town.gd`, `test_decor.gd`, `test_hearts.gd`, `test_guide.gd`, `test_wardrobe.gd`, `test_secrets.gd`, `test_edits.gd`, `test_weather.gd`, `test_shops.gd`, `test_couriers.gd`, `test_brooks.gd`, `test_finds.gd`, `test_gloomlings.gd`, `test_swim.gd`, `test_garden.gd`, `test_remarks.gd`, `test_seats.gd`, `test_stories.gd`, `test_cat.gd`, `test_memories.gd`; scenes `res://tests/test_quests.tscn` and `res://tests/test_machine_visuals.tscn` (run as scene, not `-s`).
 - Creative mode (default) makes building free; quests always pay from the bag (`Factory.spend`).
 - Asset budget: total export < 2 GB, aim < 800 MB. 1K textures by default.
 - Wiki (GitHub Pages, Indonesian and English): `python tools/make_wiki.py --publish` rebuilds it from the game data. Words live in `tools/wiki_text.py`; a new machine, biome, role or story step needs a line there.

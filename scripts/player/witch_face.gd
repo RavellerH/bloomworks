@@ -27,6 +27,7 @@ const PLAIN := {"skin": ["own", "ffe9dd"], "eyes": ["own", "2f7ea3"], "other": [
 ## How her face is held, on the shapes it came with.
 const SHAPES := {
 	"soft": {"Fcl_EYE_Sorrow": 0.45, "Fcl_BRW_Sorrow": 0.35}, "sharp": {"Fcl_EYE_Angry": 0.45, "Fcl_BRW_Angry": 0.3}, "wide": {"Fcl_EYE_Spread": 0.6, "Fcl_BRW_Surprised": 0.35},
+	"joy": {"Fcl_EYE_Joy": 1.0, "Fcl_BRW_Joy": 0.6, "Fcl_MTH_Fun": 1.0}, "wink": {"Fcl_EYE_Close_L": 1.0, "Fcl_BRW_Fun": 0.5, "Fcl_MTH_Fun": 0.8}, "oh": {"Fcl_EYE_Surprised": 0.7, "Fcl_BRW_Surprised": 0.8, "Fcl_MTH_O": 0.35},
 	"sleepy": {"Fcl_EYE_Close": 0.3}, "smile": {"Fcl_MTH_Fun": 0.6}, "grin": {"Fcl_MTH_Fun": 1.0, "Fcl_MTH_Large": 0.6}, "pout": {"Fcl_MTH_Small": 0.6, "Fcl_MTH_Down": 0.4}, "fang": {"Fcl_MTH_Fun": 0.5, "Fcl_MTH_SkinFung_R": 1.0},
 }
 
@@ -34,6 +35,7 @@ static var _skin: Shader
 static var _dye: Shader
 
 var worn: Dictionary = {}
+var mood := ""               # a passing look, over her usual one
 var _face: MeshInstance3D
 var _body: MeshInstance3D
 var _own := {}
@@ -157,14 +159,19 @@ func _with(surface: int, shader: Shader) -> ShaderMaterial:
 ## Her usual expression, with her eyes `shut` this far.
 func _hold(shut: float) -> void:
 	var by := {}
-	for id in ["shape", "mouth"]:
-		by.merge(SHAPES.get(worn[id][0], {}))
+	if mood != "":
+		by.merge(SHAPES[mood])
+	else:
+		for id in ["shape", "mouth"]:
+			by.merge(SHAPES.get(worn[id][0], {}))
 	by.Fcl_EYE_Close = maxf(by.get("Fcl_EYE_Close", 0.0), shut)
 	for i in _face.mesh.get_blend_shape_count():
 		_face.set_blend_shape_value(i, by.get(String(_face.mesh.get_blend_shape_name(i)), 0.0))
 
 
 func blink(delta: float) -> void:
+	if mood in ["joy", "wink"]:
+		return
 	_blink -= delta
 	if _blink < 0.16:
 		_hold(1.0 - absf(_blink - 0.08) / 0.08 if _blink > 0.0 else 0.0)

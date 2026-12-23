@@ -301,6 +301,7 @@ func _evening(npc: Node3D, place: String) -> void:
 		_cast = [npc]
 		_place_pair(npc, c, out)
 		var face := c + Vector3(0, 1.35, 0)
+		scene.kept = "An evening with %s, at %s" % [name, date.name]
 		scene.play(_above_ground([
 			{"from": c - out * 6.5 * room + side * 2.2 * room + Vector3(0, 2.3, 0), "to": c - out * 5.0 * room + side * 1.2 * room + Vector3(0, 1.9, 0), "look": c + out * 14.0 + Vector3(0, 1.2, 0), "time": 5.0, "fov": 46.0,
 				"text": date.opening},
@@ -343,6 +344,7 @@ func _dance(npc: Node3D) -> void:
 		player._model.rotation.y = -PI / 2.0
 		player.performing = &"ual/Dance"
 		npc.pose(_on_ground(c + Vector3(0.62, 0, 0)), Vector3.LEFT, &"ual/Dance")
+		scene.kept = "Dancing with %s" % name
 		scene.play([
 			{"from": c + Vector3(-2.6, 1.5, 3.6), "to": c + Vector3(-1.0, 1.7, 4.4), "look": c + Vector3(0, 1.3, 0), "time": 5.5, "fov": 44.0,
 				"text": Festival.about().dance},
@@ -376,6 +378,7 @@ func _wedding(npc: Node3D) -> void:
 			var at := c + Vector3(cos(a) * 4.6, 0, sin(a) * 3.6 + 1.2)
 			guests[i].pose(_on_ground(at), c - at)
 		var face := c + Vector3(0, 1.35, 0)
+		scene.kept = "The day we hung the lantern"
 		scene.play([
 			{"from": c + Vector3(-6.0, 5.0, 11.0), "to": c + Vector3(-2.0, 3.4, 8.6), "look": c + Vector3(0, 1.4, -2), "time": 5.5, "fov": 50.0,
 				"text": "They hung the lantern by the fountain, where the whole town could see it."},

@@ -10,7 +10,7 @@ const LEATHER := Color("5b3f78")
 const PAPER := Color("fbf0d9")
 const SEPIA := Color("6b4a3e")
 const ROSE := Color("e0668f")
-const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")]]
+const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")], ["Scrapbook", Color("f3cf8e")]]
 ## What is drawn under each of Moira's pages.
 const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "dragon", "letter_found": "egg"}
 
@@ -27,6 +27,8 @@ var _page := "journal_found"
 var _who := ""
 var _counts := ""
 var _kind := "hushcap"
+var _leaf_no := 0            # which leaf of the scrapbook
+var _kept := ""              # what lies open on its right: "photo|file", "letter|n" or "flower|item"
 
 
 func _ready() -> void:
@@ -137,6 +139,7 @@ func _fill() -> void:
 		1: _fill_requests()
 		2: _fill_people()
 		3: _fill_creatures()
+		4: _fill_scrapbook()
 
 
 func _title(side: VBoxContainer, text: String, note := "") -> void:
@@ -543,6 +546,153 @@ func _centred(text: String, size: int, color: Color) -> void:
 	var l := _words(text, size, color)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_right.add_child(l)
+
+
+# ---- Scrapbook ----
+
+const TO_A_PAGE := 6
+
+
+func _fill_scrapbook() -> void:
+	var photos: Array = Memories.photos.duplicate()
+	photos.reverse()
+	var leaves := maxi(ceili(photos.size() / float(TO_A_PAGE)), 1)
+	_leaf_no = clampi(_leaf_no, 0, leaves - 1)
+	_title(_left, "Scrapbook", "%d picture%s" % [photos.size(), "" if photos.size() == 1 else "s"] if not photos.is_empty() else "K takes a photograph")
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 10)
+	_left.add_child(grid)
+	for photo: Dictionary in photos.slice(_leaf_no * TO_A_PAGE, (_leaf_no + 1) * TO_A_PAGE):
+		grid.add_child(_print(photo))
+	_spring(_left)
+	if leaves > 1:
+		var turn := HBoxContainer.new()
+		turn.alignment = BoxContainer.ALIGNMENT_CENTER
+		turn.add_theme_constant_override("separation", 14)
+		_left.add_child(turn)
+		for step: int in [-1, 1]:
+			var b := Button.new()
+			b.text = "Newer" if step < 0 else "Older"
+			b.disabled = _leaf_no + step < 0 or _leaf_no + step >= leaves
+			b.add_theme_font_size_override("font_size", 14)
+			b.pressed.connect(func():
+				_leaf_no += step
+				_fill())
+			turn.add_child(b)
+			if step < 0:
+				turn.add_child(UiKit.label("%d of %d" % [_leaf_no + 1, leaves], 14, UiKit.INK_SOFT))
+	var tucked := HFlowContainer.new()
+	tucked.alignment = FlowContainer.ALIGNMENT_CENTER
+	tucked.add_theme_constant_override("h_separation", 6)
+	tucked.add_theme_constant_override("v_separation", 6)
+	_left.add_child(tucked)
+	for flower: String in Memories.pressed:
+		tucked.add_child(_tuck("flower|" + flower, UiKit.item_icon(flower), Factory.ITEMS[flower].name))
+	for i in Letters.read:
+		tucked.add_child(_tuck("letter|%d" % i, UiKit.tool_icon("decor_mailbox"), Letters.FROM_ZAHRA[i][0]))
+	if _kept == "" and not photos.is_empty():
+		_kept = "photo|" + photos[0].file
+	var what := _kept.get_slice("|", 0)
+	var which := _kept.get_slice("|", 1)
+	if what == "letter":
+		_right.add_child(_hand(Letters.FROM_ZAHRA[which.to_int()][0], 34, HORIZONTAL_ALIGNMENT_CENTER))
+		_right.add_child(_hand(Letters.FROM_ZAHRA[which.to_int()][1], 22))
+		return
+	if what == "flower":
+		_fill_flower(which)
+		return
+	var open: Array = photos.filter(func(p: Dictionary) -> bool: return p.file == which)
+	if open.is_empty():
+		_title(_right, "Nothing yet")
+		_right.add_child(_hand("Some evenings keep themselves. For the rest, there's a camera.", 26, HORIZONTAL_ALIGNMENT_CENTER))
+		return
+	var photo: Dictionary = open[0]
+	var big := UiKit.picture(Memories.picture(photo.file), 100.0)
+	big.custom_minimum_size = Vector2(PAGE.x, 330)
+	_right.add_child(big)
+	var words := LineEdit.new()
+	words.text = photo.words
+	words.placeholder_text = "Write something under it"
+	words.max_length = 60
+	words.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.add_theme_font_override("font", UiKit.hand_font())
+	words.add_theme_font_size_override("font_size", 27)
+	words.text_changed.connect(func(text: String): photo.words = text)
+	words.text_submitted.connect(func(_text: String): _fill())
+	_right.add_child(words)
+	_centred("Day %d  ·  %s" % [photo.day, photo.where], 15, UiKit.INK_SOFT)
+	_spring(_right)
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", 12)
+	_right.add_child(foot)
+	var folder := Button.new()
+	folder.text = "Open the folder"
+	folder.add_theme_font_size_override("font_size", 13)
+	folder.pressed.connect(func(): OS.shell_open(ProjectSettings.globalize_path(Memories.DIR)))
+	foot.add_child(folder)
+	var out := Button.new()
+	out.text = "Take it out"
+	out.add_theme_font_size_override("font_size", 13)
+	out.pressed.connect(func():
+		if out.text.begins_with("Take"):
+			out.text = "For good? Press again"
+		else:
+			_kept = ""
+			Memories.remove(photo.file)
+			_fill())
+	foot.add_child(out)
+
+
+## A print stuck to the page, a little crooked, with a strip of paper tape.
+func _print(photo: Dictionary) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(218, 150)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var picture := Memories.picture(photo.file)
+	var lean := (hash(photo.file) % 100 - 50) * 0.0011
+	var words: String = photo.words if photo.words != "" else photo.where
+	b.draw.connect(func():
+		b.draw_set_transform(b.size / 2.0, lean)
+		var card := Rect2(-b.size / 2.0 + Vector2(5, 7), b.size - Vector2(10, 9))
+		b.draw_rect(Rect2(card.position + Vector2(2, 4), card.size), Color(0.3, 0.15, 0.2, 0.22))
+		b.draw_rect(card, Color("fffdf6") if _kept != "photo|" + photo.file else UiKit.HONEY)
+		var hole := Rect2(card.position + Vector2(7, 7), card.size - Vector2(14, 32))
+		if picture:
+			var s := picture.get_size()
+			var k := minf(s.x / hole.size.x, s.y / hole.size.y)
+			b.draw_texture_rect_region(picture, hole, Rect2((s - hole.size * k) / 2.0, hole.size * k))
+		else:
+			b.draw_rect(hole, Color("d8cfc0"))
+		b.draw_string(UiKit.hand_font(), Vector2(card.position.x + 8, card.end.y - 8), words, HORIZONTAL_ALIGNMENT_CENTER, card.size.x - 16, 18, SEPIA)
+		b.draw_rect(Rect2(-26, card.position.y - 7, 52, 15), Color(TABS[hash(photo.file) % 5][1], 0.75)))
+	b.pressed.connect(func():
+		_kept = "photo|" + photo.file
+		_fill())
+	return b
+
+
+func _tuck(id: String, icon: Texture2D, text: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(44, 44)
+	b.tooltip_text = text
+	for state in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if id == _kept else Color("fffaf0"), UiKit.GOLD, 9, 2, 3.0))
+	var picture := UiKit.picture(icon, 34.0)
+	picture.position = Vector2(5, 5)
+	b.add_child(picture)
+	b.pressed.connect(func():
+		_kept = id
+		_fill())
+	return b
+
+
+func _fill_flower(flower: String) -> void:
+	_right.add_child(_hand(Factory.ITEMS[flower].name, 36, HORIZONTAL_ALIGNMENT_CENTER))
 
 
 ## A townsperson in the grid; only a shadow until the witch has met them.

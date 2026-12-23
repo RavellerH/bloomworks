@@ -370,6 +370,11 @@ func _ready() -> void:
 	_update_story_flags()
 	var closet := WardrobePanel.new()
 	closet.name = "WardrobePanel"
+	var photo := PhotoMode.new()
+	photo.name = "PhotoMode"
+	photo.player = player
+	photo.build = build
+	add_child(photo)
 	closet.player = player
 	add_child(closet)
 	var menu := GameMenu.new()
@@ -626,6 +631,7 @@ func save_game(note := "Saved") -> bool:
 		"festival": Festival.to_save(),
 		"letters": Letters.to_save(),
 		"stories": Stories.to_save(),
+		"memories": Memories.to_save(),
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
 		"finds": Finds.to_save(),
@@ -717,6 +723,7 @@ func load_game(slot := "") -> void:
 	Festival.from_save(data.get("festival", {}))
 	Letters.from_save(data.get("letters", {}))
 	Stories.from_save(data.get("stories", {}))
+	Memories.from_save(data.get("memories", {}))
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
 	Finds.from_save(data.get("finds", {}))
@@ -805,7 +812,12 @@ func _pearl_scene() -> void:
 
 
 ## Short scenes in the live world. The fountain's water and the crystal wait for their shot.
+## What is written under the picture a scene leaves in the scrapbook.
+const KEPT := {"fountain": "The day the fountain woke", "chapter_6": "What Isolde said", "chapter_7": "The night we poured it back", "chapter_8": "Everybody, all together"}
+
+
 func _play_scene(id: String) -> void:
+	_scene.kept = KEPT.get(id, "")
 	if id == "fountain":
 		var f := Town.PLAZA
 		_scene.play([
