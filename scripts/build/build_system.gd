@@ -196,6 +196,9 @@ func requires_cost(id: String) -> bool:
 
 
 func set_tool(t: String) -> void:
+	if Unlocks.waits_for(t) != "":
+		say("%s opens with the end of %s" % [name_of(t), Unlocks.waits_for(t)])
+		t = ""
 	tool = t
 	if player:
 		player.set("armed", t != "")
@@ -1045,6 +1048,8 @@ func _placement_problem() -> String:
 	if not free:
 		if is_piece(tool) or Factory.machines.has(aimed_cell):
 			return "Something is already here"
+		if Factory.at_home(aimed_cell):
+			return "This is your home plot. Machines go outside the fence"
 		if Factory.MACHINES[tool].has("gathers"):
 			var wants: Array = Factory.MACHINES[tool].gathers
 			return "Put it on a patch of %s" % " or ".join(wants.map(func(i: String) -> String: return Factory.ITEMS[i].name)) if not wants.is_empty() else "Put it on a resource patch"

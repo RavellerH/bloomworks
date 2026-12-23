@@ -357,7 +357,7 @@ func reaches(from: Vector2i, to: Vector2i) -> bool:
 
 
 func can_place(type: String, cell: Vector2i, on_ground := true) -> bool:
-	if machines.has(cell) or not MACHINES.has(type):
+	if machines.has(cell) or not MACHINES.has(type) or (at_home(cell) and MACHINES[type].category != "storage"):
 		return false
 	if not on_ground:
 		return not MACHINES[type].has("gathers")
@@ -367,6 +367,12 @@ func can_place(type: String, cell: Vector2i, on_ground := true) -> bool:
 		var wanted: Array = MACHINES[type]["gathers"]
 		return wanted.is_empty() or source_nodes[cell] in wanted
 	return not source_nodes.has(cell)
+
+
+## Whether a cell is on the plot kept for her house.
+func at_home(cell: Vector2i) -> bool:
+	var p := cell_to_world(cell)
+	return Vector2(p.x, p.z).distance_to(Island.PEAK_SITES.home[0]) < float(Island.PEAK_SITES.home[1])
 
 
 func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) -> bool:

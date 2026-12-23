@@ -65,6 +65,9 @@ const WHO := {
 	"pippa": {"stance": "hips", "does": ["box", "cheer", "wave"], "voice": 1.62, "glad": "cheer", "shy": "box"},
 	"tobin": {"stance": "shy", "does": ["hush", "look", "shrug"], "voice": 1.48, "glad": "nod", "shy": "hush"},
 }
+## The men, a little taller and wider in the shoulder than the plain bodies are.
+const MEN := {"marlow": 1.05, "vesper": 1.05, "barnaby": 1.07, "fennick": 1.03, "orin": 1.05, "kito": 1.03, "garrick": 1.09, "rowan": 1.08}
+const SHOULDERS := 1.30
 ## A mood on the face: the shapes that make it, what pops up over the head, and the sound that goes with it.
 const MOODS := {
 	"calm": [{}, "", "hm"],

@@ -45,6 +45,8 @@ var _beacon: BeaconProps
 var _gate: GateProps
 var _nest: NestProps
 var _guide: Guide
+var _page_panel: CanvasLayer
+var _biome_look := 2.0
 var _scene: Cutscene
 
 
@@ -226,6 +228,7 @@ func _ready() -> void:
 		festive[0] = Festival.today()
 		festive[1] = Festival.is_open())
 	var page_panel := PAGE_PANEL.new()
+	_page_panel = page_panel
 	page_panel.player = player
 	add_child(page_panel)
 	add_child(Countryside.new())
@@ -243,6 +246,7 @@ func _ready() -> void:
 	build.gloomlings.settled.connect(_hush_scene)
 	add_child(FlowersView.new())
 	add_child(Footpaths.new())
+	add_child(HomePlot.new())
 	build.cat = WitchCat.new()
 	build.cat.player = player
 	add_child(build.cat)
@@ -697,6 +701,32 @@ func start_new_game(slot := "") -> void:
 func meet_witch(slot := "") -> void:
 	start_new_game(slot)
 	get_node("WardrobePanel").open(true)
+	get_node("WardrobePanel").begun.connect(_arrive, CONNECT_ONE_SHOT)
+
+
+## The letter that came with the key in it.
+const ARRIVAL := ["A letter with a key in it", "To our new witch{, name},\n\nCongratulations on your certificate. The School of Practical Magic writes that you passed everything, and set fire to only one of the examiners.\n\nYour grandmother Moira had a workshop here in Moonwell. She went travelling eleven years ago, and she has not come back. The town has been a little dimmer every year since. I have kept a list.\n\nThe council has voted. The workshop is yours, and so is the plot by the lake, with the fence round it. The key is in the envelope. It is warm. We don't know why.\n\nPlease come. We can offer you clean air, a great many moonpetals, and buns.\n\nVesper Vale, Guildmaster\n\nP.S. She always said that somebody would come. I've aired a bed. — Barnaby"]
+
+
+## How she came here: the road, the town, the workshop, and the letter.
+func _arrive() -> void:
+	var gate := Vector3(0, 0, -68)
+	var plot: Array = Island.PEAK_SITES.home
+	var home := Vector3(plot[0].x, plot[2], plot[0].y)
+	var her := player.global_position
+	var front: Vector3 = -player._model.global_basis.z
+	_scene.kept = "The day I came to Moonwell"
+	_scene.play([
+		{"from": Vector3(-150, 62, 150), "to": Vector3(-96, 40, 96), "look": Vector3(0, 6, -60), "time": 6.0, "fov": 50.0,
+			"text": StoryState.address("On the day that you finished at the school of magic{, name}, there was a letter waiting.")},
+		{"from": gate + Vector3(10, 4.0, 26), "to": gate + Vector3(4, 5.5, 18), "look": gate + Vector3(0, 6, -30), "time": 5.5, "fov": 46.0,
+			"text": "It came from Moonwell, a town you only knew from your grandmother's stories."},
+		{"from": home + Vector3(26, 9, -24), "to": home + Vector3(20, 6, -20), "look": home + Vector3(0, 1, 0), "time": 5.0, "fov": 46.0,
+			"text": "There was a key in the envelope, and a bit of ground by a lake."},
+		{"from": her + front * 3.4 + Vector3(1.6, 1.3, 0), "to": her + front * 2.6 + Vector3(0.9, 1.5, 0), "look": her + Vector3(0, 1.25, 0), "time": 5.0, "fov": 38.0,
+			"text": "The key was still warm when you got here."},
+	])
+	_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT)
 
 
 func load_game(slot := "") -> void:
@@ -758,8 +788,20 @@ func _on_storage_changed(_totals: Dictionary) -> void:
 
 
 func _update_story_flags() -> void:
+	_tell_unlocks()
 	if Factory.stored("moon_potion") > 0:
 		StoryState.set_flag("first_potion_brewed")
+
+
+## Something new in the catalogue, when a chapter ends.
+func _tell_unlocks() -> void:
+	for tier: Array in Unlocks.TIERS:
+		var told: String = "told_" + tier[0]
+		if StoryState.has_flag(tier[0]) and not StoryState.has_flag(told):
+			StoryState.set_flag(told)
+			if playing and not Factory.creative and not _scene.playing():
+				build.say("New in the catalogue: %s" % ", ".join(Unlocks.opened_by(tier[0]).slice(0, 5)))
+				build._message_timer = 9.0
 
 
 func _story_objective() -> String:
@@ -1146,12 +1188,37 @@ func _notification(what: int) -> void:
 		save_game()
 
 
+## The first time she sets foot anywhere, what grows there and nowhere else.
+func _name_the_place() -> void:
+	var p := player.global_position
+	if HomePlot.has(Vector2(p.x, p.z)) and not StoryState.has_flag("been_home"):
+		StoryState.set_flag("been_home")
+		build.say("This plot is yours. Build a house on it any way you like: Tab, then House and Decor")
+		build._message_timer = 8.0
+		return
+	var biome := Biomes.dominant(p.x, p.z)
+	if biome == "" or StoryState.has_flag("been_" + biome):
+		return
+	StoryState.set_flag("been_" + biome)
+	var grows := []
+	for id: String in Factory.ITEMS:
+		if Factory.ITEMS[id].get("biome", "") == biome:
+			grows.append(Factory.ITEMS[id].name)
+	if not grows.is_empty():
+		build.say("%s. %s grows here and nowhere else. A gatherer picks it, and a broom, carriage or rail can carry it home" % [Biomes.LIST[biome].name, " and ".join(grows)])
+		build._message_timer = 9.0
+
+
 func _process(delta: float) -> void:
 	if playing and Town.hour() >= 21.0 and not StoryState.has_flag("knows_sleep"):   # once, on the first late evening
 		StoryState.set_flag("knows_sleep")
 		if not Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed"):
 			build.say("It's getting late. There's a Cozy Bed under Decor (Tab), or a room at the Crescent Inn")
 			build._message_timer = 8.0
+	_biome_look -= delta
+	if playing and _biome_look <= 0.0:
+		_biome_look = 1.0
+		_name_the_place()
 	if playing and player.swimming and not StoryState.has_flag("knows_swim"):
 		StoryState.set_flag("knows_swim")
 		build.say("The water's lovely. Ctrl dives, Space hops out onto a bank, F calls your broom")

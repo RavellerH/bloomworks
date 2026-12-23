@@ -76,13 +76,18 @@ func _ready() -> void:
 	var body: Node3D = Baked.body(data.body).instantiate()
 	body.rotation.y = PI  # VRM faces +Z; our forward is -Z
 	_model.add_child(body)
-	_model.scale = Vector3.ONE * float(data.get("size", 1.0))
+	_model.scale = Vector3.ONE * float(data.get("size", Manners.MEN.get(id, 1.0)))
 	_springs = body.find_children("*", "VRMSecondary", true, false)
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
 	_head = body.get_node("GeneralSkeleton/Head")
 	_bearing = Bearing.new()
 	_bearing.stance = Manners.WHO[id].stance
+	if Manners.MEN.has(id):
+		var bones: Skeleton3D = body.get_node("GeneralSkeleton")
+		for side: String in ["Left", "Right"]:
+			var shoulder := bones.find_bone(side + "UpperArm")
+			bones.set_bone_pose_position(shoulder, bones.get_bone_rest(shoulder).origin * Manners.SHOULDERS)
 	body.get_node("GeneralSkeleton").add_child(_bearing)
 	body.get_node("GeneralSkeleton").move_child(_bearing, 0)
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):

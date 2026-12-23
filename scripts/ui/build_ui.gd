@@ -410,7 +410,7 @@ func _matches(id: String) -> bool:
 
 ## Whether she has the pattern: some furnishings are sold in town.
 func _known(id: String) -> bool:
-	return not build.is_decor(id) or Shops.has("decor:" + id)
+	return (not build.is_decor(id) or Shops.has("decor:" + id)) and Unlocks.waits_for(id) == ""
 
 
 func _choose(id: String) -> void:
@@ -515,6 +515,8 @@ func _about(id: String) -> String:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if build.is_piece(id):
 		return "Snaps to the house grid. Hold to drag a row, T changes its material."
+	if Unlocks.waits_for(id) != "":
+		return "Opens with the end of %s." % Unlocks.waits_for(id)
 	if not _known(id):
 		return "%s sold at %s." % ["The seeds are" if Decor.ITEMS[id].has("grows") else "The pattern is", Shops.LIST[Shops.seller("decor:" + id)].name]
 	if build.is_decor(id):
@@ -524,11 +526,13 @@ func _about(id: String) -> String:
 			where += ", tables and shelves"
 		return where + (". Small things can sit on top." if d.get("top", false) else ".")
 	var m: Dictionary = Factory.MACHINES[id]
+	if id in RibbonPath.BANDS:
+		return "Carries %s things a second. Hold and draw it from one machine to another: it finds its way, corners and all." % m.speed
 	if m.has("gathers"):
 		var what: Array = m.gathers
 		return "Gathers %s every %s s. Place it on a patch." % ["whatever the patch grows" if what.is_empty() else ", ".join(what.map(func(i): return Factory.ITEMS[i].name)), m.interval]
 	if m.has("span"):
-		return "Soars from one place to another, over whatever is between. Click where it starts, then where it ends. T sets the height."
+		return "Soars up to %d m from one place to another, bending as it needs to and over whatever is between. Click where it starts, then where it ends. T sets the height." % int(ArcPath.LONGEST)
 	if m.has("well"):
 		return "Lead a ribbon of whatever you have too much of to it. Enough thrown in is a wish, and wishes buy things nobody sells."
 	if m.has("burrow"):

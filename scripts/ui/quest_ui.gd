@@ -600,12 +600,18 @@ func _fill_scrapbook() -> void:
 	_left.add_child(tucked)
 	for flower: String in Memories.pressed:
 		tucked.add_child(_tuck("flower|" + flower, UiKit.item_icon(flower), Factory.ITEMS[flower].name))
+	tucked.add_child(_tuck("arrival|", UiKit.tool_icon("decor_mailbox"), "The letter with the key in it"))
 	for i in Letters.read:
 		tucked.add_child(_tuck("letter|%d" % i, UiKit.tool_icon("decor_mailbox"), Letters.FROM_ZAHRA[i][0]))
 	if _kept == "" and not photos.is_empty():
 		_kept = "photo|" + photos[0].file
 	var what := _kept.get_slice("|", 0)
 	var which := _kept.get_slice("|", 1)
+	if what == "arrival":
+		var first: Array = load("res://scripts/main.gd").ARRIVAL.map(StoryState.address)
+		_right.add_child(_hand(first[0], 34, HORIZONTAL_ALIGNMENT_CENTER))
+		_right.add_child(_hand(first[1], 20))
+		return
 	if what == "letter":
 		_right.add_child(_hand(Letters.FROM_ZAHRA[which.to_int()][0], 34, HORIZONTAL_ALIGNMENT_CENTER))
 		_right.add_child(_hand(Letters.FROM_ZAHRA[which.to_int()][1], 22))

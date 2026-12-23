@@ -25,6 +25,7 @@ var _name: LineEdit
 var _naming: HBoxContainer
 var _back: Button
 var _done: Button
+var _way: VBoxContainer          # a new game: at her ease, or step by step
 var _new := false              # a new game: she is being made
 var _title: Label
 var _look_row: HBoxContainer
@@ -126,6 +127,9 @@ func _ready() -> void:
 	_dyes = VBoxContainer.new()
 	_dyes.add_theme_constant_override("separation", 6)
 	column.add_child(_dyes)
+	_way = VBoxContainer.new()
+	_way.add_theme_constant_override("separation", 6)
+	column.add_child(_way)
 	var tip := UiKit.key_row([["Drag", "Turn her"], ["Scroll", "Closer"]], 14)
 	tip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	tip.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -169,9 +173,14 @@ func open(making := false, page := "") -> void:
 	_open_slot(page if page != "" else "skin" if making else "looks")
 
 
+signal begun
+
+
 func close() -> void:
 	if not visible:
 		return
+	if _new:
+		begun.emit.call_deferred()
 	visible = false
 	set_process(false)
 	_show_hat(true)
@@ -282,6 +291,7 @@ func _fill() -> void:
 	var look: Dictionary = player.wardrobe.look
 	_title.text = "Who are you?" if _new else Wardrobe.name_of(look)
 	_naming.visible = _new or _slot == "skin"
+	_fill_way()
 	if _slot == "cat":
 		_fill_cat()
 		return
@@ -346,6 +356,19 @@ func _fill_cat() -> void:
 	_parts.add_child(_chips({"along": "Comes along", "home": "Stays at home"}, "along" if _cat.along else "home", func(what: String):
 		_cat.along = what == "along"
 		_fill()))
+
+
+func _fill_way() -> void:
+	for c in _way.get_children():
+		_way.remove_child(c)
+		c.queue_free()
+	_way.visible = _new
+	if not _new:
+		return
+	_way.add_child(_chips({"ease": "At my ease", "steps": "Step by step"}, "ease" if Factory.creative else "steps", func(how: String):
+		Factory.creative = how == "ease"
+		_fill_way()))
+	_way.add_child(UiKit.label("Building is free, and everything is there from the start." if Factory.creative else "Building costs what you gather, and finer machines open up as the story goes on.", 14, UiKit.INK_SOFT))
 
 
 func _chips(styles: Dictionary, now: String, pick: Callable) -> Control:
