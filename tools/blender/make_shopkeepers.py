@@ -1173,7 +1173,7 @@ def marlow(b):
 
 
 def vesper(b):
-	outfit(b, "top_tails_legs", ("262b4e", "b8964a"), "legs_breeches", ("2f3348", "1f2336"), boots=("20233f", "b8964a"), strong=0.4)
+	outfit(b, "top_vest", ("262b4e", "1a1f3a"), "legs_breeches", ("2f3348", "1f2336"), ("extra_belt", "1f2336", "b8964a"), boots=("20233f", "b8964a"), strong=0.5, shirt="e6e8f0")
 	scarf(b, "e8e2d2", "e8e2d2")
 
 
@@ -1210,7 +1210,7 @@ def garrick(b):
 
 
 def rowan(b):
-	outfit(b, "top_tails_legs", ("7a2f3a", GOLD), "legs_breeches", ("3a3444", "7a2f3a"), boots=("2a2530", "7a2f3a"), strong=0.7)
+	outfit(b, "top_vest", ("7a2f3a", "4a1c26"), "legs_breeches", ("3a3444", "2a2530"), ("extra_belt", "2a2530", GOLD), boots=("2a2530", "7a2f3a"), strong=0.7, shirt="d8cdbd")
 	scarf(b, "2f3a5c", "2f3a5c")
 	for s in (-1, 1):   # the captain's shoulder plates
 		at = b.bone(f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm")
@@ -1232,6 +1232,13 @@ def pippa(b):
 def tobin(b):
 	outfit(b, "top_vest", ("3f7f8a", "fff0d8"), "legs_breeches", ("7a5a40", "4a3426"), socks="fff0d8", stripe="3f7f8a")
 	scarf(b, "e0a03a", "e0a03a")
+
+
+def celandine(b):
+	outfit(b, "top_robe", ("5a4192", GOLD), None, None, ("cape_short", "f6eee0", GOLD))
+	chain(b)
+	glasses(b, GOLD)
+	elder(b, "b98a80", "f0eef6")
 
 
 def folk_dress(b):
@@ -1276,6 +1283,7 @@ PEOPLE = {
 	"Elowen": ("HairSample_Female", "Sendagaya_Shino", "dcebf2", "6fc8e8", [("Shoes", "8a94ac", None)], elowen),
 	"Pippa": ("Vivi", "HairSample_Female", "e8894a", "6fae5a", [("Shoes", "7a3f36", None)], pippa),
 	"Tobin": ("Vivi", "HairSample_Male", "6a4a34", "5f8fc0", [("Shoes", "5a4030", None)], tobin),
+	"Celandine": ("HairSample_Female", "Sendagaya_Shino", "e2e3ea", "8a6fd0", [("Tops", "5a4192", None), ("Shoes", "3a3350", None)], celandine),
 	"Folk_A": ("HairSample_Female", "Sendagaya_Shibu", "7a5238", "7a6a4a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_dress),
 	"Folk_B": ("HairSample_Female", "Victoria_Rubin", "a8683a", "5f8a6a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_apron),
 	"Folk_C": ("HairSample_Male", "Sakurada_Fumiriya", "4a3a34", "5a7a9a", [("Tops", "f4eee2", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_vest),
@@ -1308,6 +1316,7 @@ LOOKS = {
 	"Tobin": ((0.74, 0.54, 0.41), {"MTH_Fun": 0.8, "BRW_Fun": 0.4}),
 	"Odile": ((1, 0.93, 0.90), {"MTH_Fun": 0.35}),
 	"Juniper": ((0.95, 0.82, 0.72), {"MTH_Fun": 0.7, "EYE_Joy": 0.12}),
+	"Celandine": ((0.95, 0.86, 0.80), {"MTH_Fun": 0.6, "EYE_Joy": 0.1}),
 	"Folk_A": ((0.9, 0.76, 0.66), {"MTH_Fun": 0.4}), "Folk_B": ((0.6, 0.4, 0.29), {"MTH_Fun": 0.5}),
 	"Folk_C": ((0.72, 0.52, 0.4), {"MTH_Fun": 0.4}), "Folk_D": ((0.94, 0.82, 0.74), {"MTH_Fun": 0.3}),
 }

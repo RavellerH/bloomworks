@@ -102,6 +102,21 @@ func _init() -> void:
 	hearts.part("orin")
 	_check(hearts.partner() == "" and town.friendship.orin == 8 and hearts.offering("marlow") == "moon_ribbon", "parting leaves friends")
 
+	# A save from before Vesper and Garrick could be courted: they have something new to say.
+	hearts.from_save({"heard": ["vesper|2", "vesper|5", "vesper|8", "garrick|2", "garrick|5", "garrick|8", "marlow|2", "marlow|5", "marlow|8"]})
+	town.friendship.merge({"vesper": 10, "garrick": 10}, true)
+	_check(hearts.talk_ready("vesper") == 8 and hearts.talk_ready("garrick") == 8 and hearts.talk_ready("marlow") == 0, "an old save hears the new talk")
+	hearts.heard("garrick", 8)
+	hearts.from_save(JSON.parse_string(JSON.stringify(hearts.to_save())))
+	_check(hearts.talk_ready("garrick") == 0 and hearts.talk_ready("vesper") == 8, "and hears it once")
+	factory.add_items("moon_ribbon", 1)
+	factory.add_items("promise_lantern", 1)
+	_check(hearts.court("garrick") and hearts.marry("garrick"), "Garrick can be married")
+	town.minutes = 6.0 * 1440.0 + 6.0 * 60.0
+	_check(town.scheduled("garrick")[0] == "yours:0", "and sleeps at home, not by the mine")
+	town.minutes += 4.0 * 60.0
+	_check(town.scheduled("garrick")[0] == "spot:mine_anvil", "and still goes to his forge")
+
 	# The keepsakes are never made by an automatic machine.
 	for machine in ["loom", "enchanting_altar"]:
 		for rid in factory._candidate_recipes({"type": machine, "selected_recipe": ""}):

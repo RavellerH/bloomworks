@@ -492,7 +492,7 @@ class Tongue:
 <li>{t("Camilan dari toko disukai semua orang.", "Everybody likes a treat from the shops.")}</li>
 <li>{t("Pada 2, 5, dan 8 hati, mereka punya cerita untukmu.", "At 2, 5 and 8 hearts they have something to tell you.")}</li></ul>
 <h2 id="romance">{t("Romansa", "Romance")}</h2>
-<p>{t("Tidak wajib. Empat pria Moonwell bisa didekati:", "Entirely up to you. Four of Moonwell's men can be courted:")}</p>{tiles(D["Hearts"]["CANDIDATES"])}
+<p>{t("Tidak wajib. Enam pria Moonwell bisa didekati:", "Entirely up to you. Six of Moonwell's men can be courted:")}</p>{tiles(D["Hearts"]["CANDIDATES"])}
 <ol><li>{t("Capai 8 hati dan dengarkan cerita ketiganya.", "Reach 8 hearts and hear their third story.")}</li>
 <li>{t("Berikan", "Give them a")} {self.item("moon_ribbon")}{t("untuk mulai berpacaran. Setelah itu kalian bisa pergi berdua sekali sehari, sebelum pukul 21.00.", "to begin courting. After that you can go out together once a day, before 21:00.")}</li>
 <li>{t("Pada 10 hati, berikan", "At 10 hearts, give them a")} {self.item("promise_lantern")}{t("untuk menikah.", "to marry.")}</li>
@@ -626,7 +626,7 @@ class Tongue:
 <h2 id="cat">{t("Kucing", "The cat")}</h2>
 <p>{t("Setelah ramuan pertamamu, seekor kucing muncul di dekat kotak surat. Ulurkan tangan (E) tiga kali, dan ia akan memilihmu. Ia ikut berjalan, naik di depan sapu, dan kadang berhenti menatap sesuatu yang tersembunyi. Nama, bulu, dan pakaiannya diatur lewat lemari (C).", "After your first potion a cat turns up by the letterbox. Hold out your hand (E) three times and it will make up its mind. It walks with you, rides on the front of the broom, and now and then stops to look at something that is hidden. Its name, coat and clothes are in the wardrobe (C).")}</p>
 <h2 id="meetings">{t("Janji bertemu", "Being asked along")}</h2>
-<p>{t("Sembilan warga akan mengajakmu bertemu, pada 3 dan 6 hati. Tempat dan jamnya tertulis di jurnal, dan ajakan itu tidak pernah kedaluwarsa. Tidak ada jawaban yang salah, tapi mereka mengingatnya.", "Nine of the townsfolk will ask you to come and meet them, at 3 and at 6 hearts. The place and the hours are in your journal, and an invitation never runs out. No answer is wrong, but they remember it.")}</p>
+<p>{t("Sepuluh warga akan mengajakmu bertemu, pada 3 dan 6 hati. Tempat dan jamnya tertulis di jurnal, dan ajakan itu tidak pernah kedaluwarsa. Tidak ada jawaban yang salah, tapi mereka mengingatnya.", "Ten of the townsfolk will ask you to come and meet them, at 3 and at 6 hearts. The place and the hours are in your journal, and an invitation never runs out. No answer is wrong, but they remember it.")}</p>
 <h2 id="flowers">{t("Bunga dan buket", "Flowers and bouquets")}</h2>
 <p>{t("Bunga liar dipetik dengan tangan dan tumbuh lagi keesokan paginya. Tiga tangkai menjadi buket: bicaralah dengan seseorang, pilih hadiah (G), lalu Tie a bouquet. Tiap warga punya satu kalimat yang paling ingin mereka dengar.", "Wild flowers are picked by hand and are back the next morning. Three stems make a bouquet: talk to somebody, choose a gift (G), then Tie a bouquet. Everybody has one thing they most need to be told.")}</p>
 <table><tr><th>{t("Bunga", "Flower")}</th><th>{t("Artinya", "What it says")}</th></tr>{rows}</table>

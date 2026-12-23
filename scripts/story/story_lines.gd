@@ -4,7 +4,7 @@ extends RefCounted
 ## matters, and the times they ask her to come and meet them. Whatever she says is right; it is only
 ## remembered. An answer is [what she says, what they say to it, what they come back to days later].
 
-## After the five-heart talk of everybody who has no meetings below.
+## After the five-heart talk of everybody who has no meetings below, and of Garrick.
 const ANSWERS := {
 	"juniper": [
 		["Then we'll listen together.", "Every morning? You'd have to be quiet for ages. ...You would, wouldn't you? All right. I'll bring a second mat.", "I still put the second mat out. Even on the days you're busy. The soil likes the company, and so do I."],
@@ -95,6 +95,20 @@ const MEETINGS := {
 			"choices": [
 				["What if I took one of the eleven?", "Which? They're all... the drain. Would you take the drain? I've just felt it leave. How extraordinary. There are ten.", "The drain is done, and I didn't do it. It isn't how I'd have done it. I have gone back to look at it four times. It's fine. It's still fine."],
 				["Tell me what you like, not what you do.", "Like? I like... pears. And the sound of a door that has been hung properly. And this. I like this. I didn't know the light did that.", "Pears, a door that's hung properly, sunrise. I have had to start a second list. This one's much more pleasant."]]},
+	],
+	"garrick": [
+		{"hearts": 3, "place": "spot:mine_anvil", "hours": [19.0, 24.0], "act": "idle", "goal": "Garrick has the forge lit after hours, by the old mine, any evening after 7. Bring nothing",
+			"ask": ["You ever hit anything? With a hammer. On purpose.", "Forge stays warm after seven. Could show you. If you want. If you don't, it's warm anyway."],
+			"lines": ["You came. Stand there. Sparks go the other way. I checked.", "That's a hinge, that is. For the bakery. They don't know it's coming. Theirs squeaks, and the old lady gets up in the dark to it.", "I do a few. Hinges. Hooks. That rail on the bookshop steps. Leave them on the doorstep and go before it's light.", "Folk think the town mends itself. ...I like that they think it."],
+			"choices": [
+				["(Take the hammer)", "Both hands. Don't fight it. Let it fall, and just say where. ...There. That's a hinge. You made that. Look at it.", "Your hinge is up. On the bakery. Doesn't squeak. Went by at five and listened to it not squeak."],
+				["Somebody ought to thank you.", "No. ...No. But you know, now. That's different. That's one person. One's about right.", "Didn't sign the last one. Nearly did, though. Thought of you, and nearly did."]]},
+		{"hearts": 6, "place": "spot:overlook", "hours": [19.0, 24.0], "act": "idle", "goal": "Garrick has come down to the citadel overlook to see the town, any evening after 7. He'd like not to stand there by himself",
+			"ask": ["Haven't been down of an evening in eleven years. Bar festivals. Thought I might.", "The overlook. After seven. I'll be the one looking as if he's leaving."],
+			"lines": ["Still here. Been about to go for an hour.", "Every lamp down there hangs off a bracket. I made those. Me and my dad. I was sixteen. I did the curly bit on the ends. He said curls don't hold weight. I said no, they don't, they're just nice.", "He's been gone a good while. I shut the mine, and I stopped coming down, and I told myself I was guarding it.", "Think I only didn't want to walk under all those curls by myself."],
+			"choices": [
+				["Show me your favourite one.", "...The tailor's. Third along. It's crooked. He held the lamp, and I was laughing. Come on. Mind the step, take my arm. I'll show you.", "Went by the crooked one again. On my own. It was all right. It was good, in fact. Told him about you."],
+				["Walk under them with me.", "Now? Both of us? ...Aye. Slowly, though. There's forty-odd. I'd like to do them all.", "I come down Tuesdays now. Walk the lot. Thought you'd want to know it stuck."]]},
 	],
 	"odile": [
 		{"hearts": 3, "place": "plaza:2", "hours": [19.0, 24.0], "act": "idle", "goal": "Odile is people-watching by the fountain, any evening after 7. She has saved you a place",

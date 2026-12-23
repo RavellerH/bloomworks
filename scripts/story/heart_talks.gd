@@ -10,11 +10,6 @@ const TALKS := {
 		5: ["Can I tell you something that isn't about buns?", "The bakery isn't mine. It's Nan's. I only ever run the cafe, because at the cafe if it goes wrong it's a small wrong.", "I've had her recipe book under my bed for a year. I haven't opened it. What if it's all in there and I still can't?", "...You'd just open it, wouldn't you? You'd open it and set fire to something and be perfectly cheerful."],
 		8: ["I opened it! The book! I opened it last night!", "There's one page of recipes. ONE. The rest is all names. Everybody she ever fed, and what day, and if they'd been sad.", "I'm the last name in it. 'Pim. Tuesday. Will do.'", "So I've started my own. You're the first one in it. I put down that you came in hungry and went out singing. Here, take these. I made too many, on purpose."],
 	},
-	"vesper": {
-		2: ["Sit, if you like. The other chair is for people who are complaining.", "You haven't got a complaint? How restful. Nobody has used that chair for not complaining in years.", "I'm told I'm hard to read. I'm quite easy. I'm nearly always counting something."],
-		5: ["I was not the guild's first choice. I was the only one who'd read the rules.", "When Moira left, half the machines stopped, and everyone looked at me, and I hadn't the faintest idea. So I made a list. It got us through that week. I've been making it ever since.", "It's a very long list now. Some nights I add things I've already done, so that I can cross them out.", "You may laugh. I'd rather somebody did."],
-		8: ["I've something to show you. It's the list.", "Turn to the back. There. That's everything I was going to fix once there was time. The fountain. The lamps. The road. The gate.", "You've crossed off every one. I never told you about it. You simply went and did them.", "I don't know what I do on a day with nothing on it. I thought I might ask you. In the meantime the guild would like you to have this. So would I."],
-	},
 	"wren": {
 		2: ["Stand still! Don't breathe! ...No, that's an awful hat on you. I'm SO pleased. I love finding out!", "Odile does it with a tape measure. I do it by putting things on people until they laugh.", "You laughed at the mushroom one. I'm writing that down."],
 		5: ["Nobody knows this. I can't draw.", "Odile does those beautiful sketches, and I just sort of... grab at things. I keep a pad on my desk, for when customers come in. It's all circles. I draw circles until they've gone.", "I thought a proper milliner would have grown out of it.", "You're looking at the circles. You're looking at them as if they're good."],
@@ -65,11 +60,6 @@ const TALKS := {
 		5: ["Pim thinks I don't know the book's under the bed. I put it under the bed.", "You can't hand a person a thing like that. They'd only drop it. You leave it where they'll stub a toe on it.", "I was forty before I stopped baking exactly like my own mother. I made one loaf wrong, on a wet Thursday, and it was mine. I ate the whole thing standing up.", "Don't you tell Pim. Everyone's got to have their own wet Thursday."],
 		8: ["Pim's made a loaf with an onion in it. A whole onion. In the middle, like a surprise.", "It's dreadful. I've never been so proud of anything in my life. I've asked to have the shop put in both our names.", "I'm going to sit in the window now and be rude about people's shoes. I've been waiting sixty years for it.", "Here. You brought your grandmother back, and that girl's found her hands. An old woman pays what she owes."],
 	},
-	"garrick": {
-		2: ["Mind the edge. ...You minded it. Good. People don't.", "I don't talk much. There's a mountain in there that does. You get out of the way of it.", "You can stay. You don't fidget."],
-		5: ["They say I shut the mine because it wasn't safe. It was the safest hole I ever dug.", "Then one night, a long way down, I put my hand on the wall, and it was warm, and it went out, and it came back in.", "I've swung a pick since I was twelve. I sat down on the floor and said sorry. Out loud. To a wall. Then I went up and locked the door and told everybody the roof was bad.", "You're the first one I've told who didn't ask what it was worth."],
-		8: ["Went down again. First time in eleven years. Took a lamp and no pick.", "It's stronger. You can hear it from the second gallery now. In, and out. It's like minding a big dog that's asleep.", "I'm going to open her up. Not for ore. I'll put a rail in, and some lamps, and folk can come and stand in the dark and listen. Ought to be free.", "I made you this out of the last bit of metal I ever took. I've been sorry about it for years. It looks better on you."],
-	},
 	"elowen": {
 		2: ["You came up the hard way. There's soup. We don't talk until the bowl's empty. It isn't a rule. It's just nicer.", "...There. Good evening.", "Most visitors want to be told something. You wanted to see where the wind comes in. It's here, by the third stone."],
 		5: ["There were nine of us, once. We looked after the bones. We dusted them. You'd be surprised how much dusting there is in a dragon.", "One by one, the others went down to the towns. They were kind about it. They asked me every time. And I'd say that somebody ought to stay, in case it woke up lonely.", "I've been saying it for so long that I'm not certain which of us I meant.", "The cable car used to come up on Sundays. I still lay a second bowl on Sundays. Today's Sunday, I think. I'd stopped checking."],
@@ -90,9 +80,9 @@ const TALKS := {
 ## What a friend gives after the last of these.
 const PARTING := {
 	"odile": {"cloud_cloth": 6}, "juniper": {"moonbloom": 6}, "zahra": {"sunstone": 6},
-	"pim": {"sweet_elixir": 4}, "vesper": {"starmetal_ingot": 2}, "wren": {"moon_silk": 2}, "isolde": {"glowing_lantern": 5}, "barnaby": {"faerie_cordial": 4},
+	"pim": {"sweet_elixir": 4}, "wren": {"moon_silk": 2}, "isolde": {"glowing_lantern": 5}, "barnaby": {"faerie_cordial": 4},
 	"sorrel": {"glowcap_salve": 5}, "thessaly": {"moon_dye": 4}, "nettie": {"aether_foam": 3}, "kito": {"wind_charm": 1}, "lumi": {"starlight_tonic": 3},
-	"moira": {"astral_elixir": 2}, "bramble": {"honey": 12}, "garrick": {"starmetal_ingot": 3},
+	"moira": {"astral_elixir": 2}, "bramble": {"honey": 12},
 	"elowen": {"frost_crystal": 10}, "pippa": {"star_ore": 3}, "tobin": {"aether_mote": 5},
 }
 

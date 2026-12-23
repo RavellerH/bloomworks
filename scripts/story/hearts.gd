@@ -1,7 +1,7 @@
 extends Node
 ## Gifts, heart talks and romance. Pure data and state; talks.gd puts it into conversations.
 ##
-## Friendship itself lives in Town (0-10 hearts, filled by warmth). Four of the men can become more:
+## Friendship itself lives in Town (0-10 hearts, filled by warmth). Six of the men can become more:
 ## at 8 hearts they say what they feel, a Moon Ribbon makes it a courtship, dates bring hearts 9
 ## and 10, and a Lantern Promise makes it a marriage. Saying no, or parting, costs nothing but that.
 
@@ -13,7 +13,7 @@ const FINE := 1
 
 const RIBBON := "moon_ribbon"
 const PROMISE := "promise_lantern"
-const CANDIDATES := ["marlow", "fennick", "orin", "rowan"]
+const CANDIDATES := ["marlow", "fennick", "orin", "rowan", "vesper", "garrick"]
 const COURTING_CAP := 8      # hearts a candidate stops at until courted
 const DATE_UNTIL := 21.0     # too late to set out after this
 
@@ -83,6 +83,16 @@ const TALKS := {
 		5: ["I saw her go. Moira. I was the one on the gate that night. I was nineteen.", "I said, 'Bit late for a walk.' She said, 'It is, isn't it?' And I opened it for her. I even held the lantern.", "Everyone asked, after. I said I hadn't noticed anything. I've been a very good captain ever since. I notice everything. I've got eleven years of notes on who comes back through that gate.", "I've never written down that I let her out. You're the first person I've reported it to."],
 		8: ["I told her. Moira. Or I wrote it down, at least, in the log, where it ought to have been. 'I held the lantern.' It has been a great weight off the page.", "There's a thing that I ought to report. I've gone about it like a log entry, because I didn't know how else to start. 'Evening. Clear. The witch came home at ten past nine.' I've got two hundred of those. It's only you. I stopped writing down anybody else.", "I am thirty years old, and I'm in charge of a gate, and I straighten my collar when I hear you on the path.", "Juniper told me that there's a ribbon for it. Moon silk and moon dye, off a loom. I'm not asking. The regulations don't... no. There aren't any regulations. I looked. I'm asking."],
 	},
+	"vesper": {
+		2: ["Sit, if you like. The other chair is for people who are complaining.", "You haven't got a complaint? How restful. Nobody has used that chair for not complaining in years.", "I'm told I'm hard to read. I'm quite easy. I'm nearly always counting something."],
+		5: ["I was not the guild's first choice. I was the only one who'd read the rules.", "When Moira left, half the machines stopped, and everyone looked at me, and I hadn't the faintest idea. So I made a list. It got us through that week. I've been making it ever since.", "It's a very long list now. Some nights I add things I've already done, so that I can cross them out.", "You may laugh. I'd rather somebody did."],
+		8: ["I've something to show you. It's the list.", "Turn to the back. There. That's everything I was going to fix once there was time. The fountain. The lamps. The road. The gate.", "You've crossed off every one. I never told you about it. You simply went and did them. There's one line left, and it isn't a repair. It has only your name on it. I couldn't think what to put after it.", "I am told that there's a ribbon. Moon silk and moon dye, off a loom. There's no form for it, and no date by which I should need an answer. I only wanted it to be written down somewhere that I'd be very glad."],
+	},
+	"garrick": {
+		2: ["Mind the edge. ...You minded it. Good. People don't.", "I don't talk much. There's a mountain in there that does. You get out of the way of it.", "You can stay. You don't fidget."],
+		5: ["They say I shut the mine because it wasn't safe. It was the safest hole I ever dug.", "Then one night, a long way down, I put my hand on the wall, and it was warm, and it went out, and it came back in.", "I've swung a pick since I was twelve. I sat down on the floor and said sorry. Out loud. To a wall. Then I went up and locked the door and told everybody the roof was bad.", "You're the first one I've told who didn't ask what it was worth."],
+		8: ["Went down again. First time in eleven years. Took a lamp and no pick.", "It's stronger. You can hear it from the second gallery now. In, and out. I'm going to open her up. Not for ore. A rail, and some lamps, and folk can come and stand in the dark and listen.", "Stood there and thought, she'd like this. Not 'folk'. You. Been thinking it about most things. The kettle. The snow. A good flat stone.", "I'm no hand at saying it. There's a ribbon people give, Barnaby says. Moon silk, moon dye. If you don't, you don't, and there's still a bucket for you to sit on. But I'd wear it. I'd wear it down the shaft."],
+	},
 	"orin": {
 		2: ["You're up late. Or I am up early. We've met in the middle, how nice.", "That one there, that's the Teapot. Those three are the Unpaid Bill. I named that one.", "It's pleasant to point at something and have someone look where I'm pointing."],
 		5: ["I told you a star went out the night Moira left. I didn't tell you which.", "It was the first one I ever found by myself. I was nine. I named it after my mother, because she'd let me stay up.", "People say, 'there are thousands more.' There are. I've counted. It doesn't help at all.", "You didn't say that. You asked what colour it was. It was blue. Thank you for asking."],
@@ -101,6 +111,8 @@ const ANSWERS := {
 	"fennick": {"ribbon": ["It's gone quiet. Do you hear that? Everything's gone completely quiet.", "Yes! Yes. I'm wearing it on the goggles. Nobody touch the goggles."], "promise": ["No moving parts. It just... stays lit. How does it just stay lit?", "Yes. I'd like to find that out with you. It might take a very long time."]},
 	"orin": {"ribbon": ["'Clear night.' I'll write that down. 'Clear night, and then this.'", "Yes. I'd like that very much. Would you mind awfully if I held your hand? It's for warmth. It isn't for warmth."], "promise": ["You've brought me a light that isn't going to go out.", "Yes. Please. Yes."]},
 	"rowan": {"ribbon": ["That's... you made this. For me. I'm on duty. I'm going to put it on anyway.", "Yes. Permission granted. That's not what I meant to say. Yes. Just yes."], "promise": ["It goes in a window. So that somebody's in.", "I've checked forty doors every night for eleven years, and I never once thought that one of them would be mine. Yes."]},
+	"vesper": {"ribbon": ["It's... one moment. I had a sentence ready, in case. I've had it ready since the spring. I can't find it.", "Yes. That was the sentence. It was a good deal longer, but it did come to yes."], "promise": ["I have signed for everything in this town. The bricks. The lamps. A goat, once. I've never been handed anything that was only for me.", "Yes. You needn't write it down. I'm not going to forget."]},
+	"garrick": {"ribbon": ["Small, isn't it? In my hand. ...I'll not break it. I'm careful with things.", "Aye. Yes. Tie it on for me, would you? Mine are shaking. Never do that."], "promise": ["Made a hundred lanterns for other folk's doors. Never needed the one.", "Yes. I'll put the hook up myself. It'll hold. It'll hold when the wall's gone."]},
 }
 
 ## Things said now and then once courting, and once married.
@@ -109,6 +121,8 @@ const SWEET := {
 	"fennick": {"courting": ["I built you something! It's a surprise! It's also mostly put out!", "I hit my thumb thinking about you. Worth it.", "I tried listening first, like you do. The toaster told me everything."], "married": ["I fixed the squeaky board. Then I missed it, so I put it back.", "Good morning! Nothing has exploded and it's nearly eight!", "I drew your gran's cauldron again. I think I got the other half this time."]},
 	"orin": {"courting": ["I moved the second stool nearer the telescope. For science.", "I slept at night, by accident. I dreamed you were pointing at things.", "The Unpaid Bill is very clear this week. I've renamed it. I'll tell you later."], "married": ["I looked for something bright, first thing. You were still asleep.", "I've begun a new chart. It only has the one house on it.", "Come up when you're finished. The whole sky's out and I've nobody to show."]},
 	"rowan": {"courting": ["All quiet. Except me. I hummed on the wall this morning, and Vesper asked if I was unwell.", "I've changed the round. It goes past your road now. It isn't more efficient. I've checked.", "I told the gate about you. It creaked. I think that it's pleased."], "married": ["I came round the corner last night and the window was lit. I stood there for a bit. I just wanted to look at it.", "You sleep on the side by the door. I ought to be by the door. I've decided that I'll allow it.", "Forty-one doors. I do ours last."]},
+	"vesper": {"courting": ["I left the guild at five o'clock. In daylight. Two people asked me if there was a fire.", "I have put you in the diary for Thursday. And for the other days. In pencil, naturally. You may rub any of them out.", "I hummed in a meeting. It has been minuted."], "married": ["I came home, and there was nothing to put right. I walked round twice. Then I sat down.", "You were asleep, so I moved the squeaky chair by carrying it. It's a very heavy chair.", "The list says 'milk', and 'come home'. It's the best one I have ever written."]},
+	"garrick": {"courting": ["Put a rail on the steep bit. For you. ...For anybody. For you.", "Came down to town for bread. Got bread up here. Just came down.", "It's cold on that road at night. I'll walk you as far as you like. You say where."], "married": ["Kettle's on. Door's fixed. Come and sit.", "Woke up, and it was breathing. Thought it was the mountain. It was you. Went back to sleep.", "Folk say I've got chatty. Said nine words to Marlow. He counted."]},
 }
 
 ## Where a courting pair can go, and what is said there.
@@ -117,22 +131,30 @@ const DATES := {
 		"marlow": ["You couldn't sell this. You'd have to sell the walk up, too.", "Funny. I haven't thought about leaving in weeks."],
 		"fennick": ["No pipes. No boiler. It's just warm, all by itself, from underneath.", "I'm not going to take it apart. I'm just going to stand here with you."],
 		"orin": ["The steam ruins the seeing completely. I can't make out a single star.", "It's odd. I don't seem to mind."],
-		"rowan": ["You can't see the gate from here. I've just noticed. I haven't looked for it once.", "It's warm. I keep waiting for somebody to need something. You don't need anything, do you? No. Neither do I."]},
+		"rowan": ["You can't see the gate from here. I've just noticed. I haven't looked for it once.", "It's warm. I keep waiting for somebody to need something. You don't need anything, do you? No. Neither do I."],
+		"vesper": ["I ought to say that I've brought no papers. I mention it because I keep reaching for them.", "My glasses have steamed over. I can't see a single thing that needs doing. Would you stay close? I'd like to go on not seeing it."],
+		"garrick": ["That's the mountain, that is. That's her breath. Keeps your feet warm and asks nothing.", "Sit this side. Wind's on the other. ...That's better. I make a good wall."]},
 	"lighthouse": {"name": "the lighthouse", "opening": "At the edge of the Azure Coast, the lamp was just waking up.",
 		"marlow": ["That's the way I came in, that gap there, six years ago. In the rain.", "If I'd known, I'd have rowed faster."],
 		"fennick": ["One lamp, one lens, one good idea. I'm so jealous I could cry.", "Every ship out there knows where it is because of that. That's how I feel about you, a bit."],
 		"orin": ["It's a star for people who can't wait for dark.", "I should like to be useful like that. To one person, at least."],
-		"rowan": ["It does what I do. It stays put, and it leaves a light on, and it hopes.", "I always thought that was the whole job. I didn't know anybody could come and stand next to you while you did it."]},
+		"rowan": ["It does what I do. It stays put, and it leaves a light on, and it hopes.", "I always thought that was the whole job. I didn't know anybody could come and stand next to you while you did it."],
+		"vesper": ["It was number nine on the list. 'Lighthouse, lens, cost of.' I never once came out to look at it.", "I know what it cost to the penny. I had no idea that it was beautiful. I should like to go round all of them again, with you."],
+		"garrick": ["All that way out there, and all that dark, and one fellow keeps a lamp clean. That's the whole of it. That's a good job.", "I'd do that. For one person. Wouldn't mind the stairs."]},
 	"stars": {"name": "the citadel overlook", "opening": "From the citadel overlook, the sky came down almost to the rooftops.",
 		"marlow": ["How do you put a price on that? No, I'm asking. How?", "You don't. You just bring somebody."],
 		"fennick": ["I used to think they were rivets. I thought someone had bolted the night on.", "I still think that, honestly. It's a lovely job."],
 		"orin": ["That blue one's new. I found it on the night you wove the ribbon.", "I haven't named it yet. I was hoping you'd be free this evening."],
-		"rowan": ["I can see every door I check. Look, that's Pim's. That's the lab. That one's smoking, but it's always smoking.", "They're all in. Everyone's home. And I'm up here with you. That's forty-one."]},
+		"rowan": ["I can see every door I check. Look, that's Pim's. That's the lab. That one's smoking, but it's always smoking.", "They're all in. Everyone's home. And I'm up here with you. That's forty-one."],
+		"vesper": ["I generally count at this point. Lamps, chimneys, tiles. I've just noticed that I haven't begun.", "I was looking at you. I lost my place, and I don't believe that I want it back."],
+		"garrick": ["Don't see much of this, down a hole. Forgot how far up it goes.", "Spent my life with a lot of rock over my head. Thought that was what safe felt like. It isn't. This is."]},
 	"cablecar": {"name": "the old cable car", "opening": "From the lower station the whole valley lay spread out like a quilt.",
 		"marlow": ["See the market from here? That little smudge. My entire empire.", "It looks better with you in front of it."],
 		"fennick": ["I'm going to fix this one day. Then we'll ride up, all the way, and I'll only be sick a little.", "Will you come? Say yes. I work better when I've promised someone."],
 		"orin": ["I forget the ground is beautiful as well. I so seldom look.", "Point something out to me. Anything. I'd like to look where you're pointing."],
-		"rowan": ["There's my wall. It's very small, isn't it? I'd thought that it was the edge of everything.", "Would you show me some of the rest of it? Not all at once. I'd want to be back by... no. I wouldn't want to be back by anything."]},
+		"rowan": ["There's my wall. It's very small, isn't it? I'd thought that it was the edge of everything.", "Would you show me some of the rest of it? Not all at once. I'd want to be back by... no. I wouldn't want to be back by anything."],
+		"vesper": ["From up here it looks as if it runs by itself. The whole town. And do you know, I think that perhaps it does.", "I am surplus to requirements for an entire evening. It's wonderful. Give me your hand, there's a step."],
+		"garrick": ["I set those pylons. Me and my dad. He said, 'Build it as if somebody you love is going to ride in it.'", "Didn't know who he meant. I was fourteen. ...I put in extra bolts anyway. Glad I did."]},
 }
 
 const VOWS := {
@@ -140,9 +162,11 @@ const VOWS := {
 	"fennick": "I'll listen first. Then hammer. Mostly in that order. Always with you.",
 	"orin": "I've looked at everything there is, very carefully. I'd like to go home with you.",
 	"rowan": "I'll leave the light on. I'll come home to yours. I've nothing else to report, only that I love you.",
+	"vesper": "I've kept a list for the whole of my life. You're the only thing on it that I'd never wish to finish.",
+	"garrick": "I'm not much for words. I'll be there. Every day. That's all of them.",
 }
 ## What a spouse has made or found in the morning.
-const KEEPSAKES := {"marlow": {"sea_salt": 4}, "fennick": {"glass_lens": 1}, "orin": {"star_ore": 2}, "rowan": {"timber_frame": 2}}
+const KEEPSAKES := {"marlow": {"sea_salt": 4}, "fennick": {"glass_lens": 1}, "orin": {"star_ore": 2}, "rowan": {"timber_frame": 2}, "vesper": {"glowing_lantern": 1}, "garrick": {"starmetal_ingot": 1}}
 
 ## Every ten days since the ribbon, or since the wedding.
 const EVERY := 10
@@ -151,6 +175,8 @@ const ANNIVERSARY := {
 	"fennick": "It's been %d days! I built a machine to remind me and then I remembered BEFORE the machine! It's sulking! This is for you!",
 	"orin": "%d days, by my reckoning. That's nothing at all, for a star. It's a great deal for me. I kept this back for you.",
 	"rowan": "%d days. I've got it written down. I've got it written down in ink, with a line under it. This was to go with the line.",
+	"vesper": "%d days. I didn't count them. I happened to know, first thing this morning, before I had my glasses on. This is for you. It has no paperwork whatever.",
+	"garrick": "%d days. Scratched them on the door post. Ran out of post. Here. Made it last night.",
 }
 ## When a gift went to one of the others the same day. He minds a little, and makes fun of it.
 const JEALOUS := {
@@ -158,6 +184,8 @@ const JEALOUS := {
 	"fennick": "You gave him a present! That's fine! I'm fine! I've only bent ONE spoon!",
 	"orin": "I understand that you gave somebody a gift this morning. I looked at Saturn for a while. Saturn has rings, and it doesn't make a fuss.",
 	"rowan": "You were seen handing over a parcel at the... it's none of my business. I logged it. I've crossed it out. It's a very neat crossing-out.",
+	"vesper": "I understand that there was a gift this morning, for somebody else. Quite right, too. I have tidied one drawer eleven times. It's an excellent drawer.",
+	"garrick": "Heard you gave a fellow a present. That's kind. ...Hit an anvil for a bit. Anvil's fine.",
 }
 
 var stages: Dictionary = {}        # id -> "courting" or "married"
@@ -345,7 +373,7 @@ func morning_gift(id: String) -> Dictionary:
 
 func to_save() -> Dictionary:
 	return {"stages": stages.duplicate(), "known": known.duplicate(true), "gift_day": _gift_day.duplicate(), "date_day": _date_day,
-		"morning_day": _morning_day, "heard": _heard.keys(), "dates": dates, "since": since.duplicate(), "marked": _marked.keys()}
+		"morning_day": _morning_day, "heard": _heard.keys(), "dates": dates, "since": since.duplicate(), "marked": _marked.keys(), "men": CANDIDATES}
 
 
 func from_save(data: Dictionary) -> void:
@@ -363,6 +391,9 @@ func from_save(data: Dictionary) -> void:
 		_gift_day[id] = int(data.gift_day[id])
 	for key in data.get("heard", []):
 		_heard[key] = true
+	for id in CANDIDATES:   # whoever was only a friend when this was saved has something new to say
+		if not id in data.get("men", CANDIDATES.slice(0, 4)):
+			_heard.erase("%s|8" % id)
 	_date_day = int(data.get("date_day", 0))
 	_morning_day = int(data.get("morning_day", 0))
 	dates = int(data.get("dates", 0))

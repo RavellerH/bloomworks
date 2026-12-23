@@ -283,7 +283,7 @@ func scheduled(id: String) -> Array:
 	if Festival.is_open():
 		return Festival.spot(id)
 	var now := _timetable(id)
-	if Hearts.stage(id) == "married" and (now[0].begins_with("inside:") or (NPCS[id].get("caravan", false) and not Caravan.here())):
+	if Hearts.stage(id) == "married" and (now[0].begins_with("inside:") or (NPCS[id].home == "" and now[0] == NPCS[id].schedule[0][1] and (hour() < 8.0 or hour() >= 19.0)) or (NPCS[id].get("caravan", false) and not Caravan.here())):
 		return ["yours:0", "idle"]
 	return now
 

@@ -21,8 +21,10 @@ func _init() -> void:
 	var factory: Node = root.get_node("Factory")
 	town.debug_clock_frozen = true
 	for id in town.NPCS:
-		_check(StoryLines.ANSWERS.has(id) != StoryLines.MEETINGS.has(id), "%s: answers or meetings" % id)
-		var beats: Array = [StoryLines.ANSWERS[id]] if StoryLines.ANSWERS.has(id) else StoryLines.MEETINGS[id].map(func(m): return m.choices)
+		_check(StoryLines.ANSWERS.has(id) or StoryLines.MEETINGS.has(id), "%s: answers or meetings" % id)
+		var beats: Array = StoryLines.MEETINGS.get(id, []).map(func(m): return m.choices)
+		if StoryLines.ANSWERS.has(id):
+			beats.append(StoryLines.ANSWERS[id])
 		for beat: Array in beats:
 			_check(beat.size() in [2, 3] and beat.all(func(c): return c.size() == 3 and c.all(func(w): return w != "")), "%s: two or three answers, each with what follows" % id)
 	for id in hearts.CANDIDATES:
