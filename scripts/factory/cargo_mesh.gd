@@ -50,6 +50,13 @@ func _shape(id: String, color: Color) -> void:
 			_crystal(Vector3(-0.05, 0.023, 0), 0.108, 0.37, color.darkened(0.13), -0.20)
 			_crystal(Vector3(0.095, 0.019, 0.04), 0.078, 0.23, color, 0.41)
 			_rock(Vector3(0, 0.03, -0.018), Vector3(0.31, 0.085, 0.24), INK.lightened(0.19), 0.25)
+		"lavender", "sunflower", "rose", "snowdrop", "sea_thrift", "forget_me_not", "poppy":
+			var tall := 0.20 + 0.018 * ["lavender", "sunflower", "rose", "snowdrop", "sea_thrift", "forget_me_not", "poppy"].find(id)
+			for i in 3:
+				var a := i * TAU / 3.0
+				var top := Vector3(cos(a) * 0.075, tall + 0.03 * i, sin(a) * 0.075)
+				_cylinder(top * Vector3(0.6, 0.5, 0.6), 0.013, 0.013, tall, LEAF, 5, Vector3(sin(a) * 0.2, 0, -cos(a) * 0.2))
+				_rock(top, Vector3(0.12, 0.10 if id != "lavender" else 0.20, 0.12), color.darkened(i * 0.05), a)
 		"moonpetal", "petal_residue":
 			if id == "moonpetal":
 				_flower(color)

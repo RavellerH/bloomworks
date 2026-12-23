@@ -81,6 +81,14 @@ const ITEMS := {
 	"petal_residue": {"name": "Petal Residue", "color": Color("b68ad9"), "kind": "solid"},
 	"starmetal_ingot": {"name": "Starmetal Ingot", "color": Color("cfd6ff"), "kind": "material"},
 	"aether_dust": {"name": "Aether Dust", "color": Color("f0d5ff"), "kind": "material"},
+	# picked by hand: for bouquets, not for machines (see flowers.gd)
+	"lavender": {"name": "Lavender", "color": Color("9b84d8"), "kind": "flower"},
+	"sunflower": {"name": "Sunflower", "color": Color("ffc83c"), "kind": "flower"},
+	"rose": {"name": "Wild Rose", "color": Color("d8405c"), "kind": "flower"},
+	"snowdrop": {"name": "Snowdrop", "color": Color("f6faff"), "kind": "flower"},
+	"sea_thrift": {"name": "Sea Thrift", "color": Color("f08ab8"), "kind": "flower"},
+	"forget_me_not": {"name": "Forget-me-not", "color": Color("6fa8f0"), "kind": "flower"},
+	"poppy": {"name": "Poppy", "color": Color("f0562e"), "kind": "flower"},
 	# from the shops: for giving, not for machines
 	"moonberry_bun": {"name": "Moonberry Bun", "color": Color("d99a5b"), "kind": "treat"},
 	"honey_cake": {"name": "Honey Cake", "color": Color("f0b64f"), "kind": "treat"},

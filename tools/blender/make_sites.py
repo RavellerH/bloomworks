@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_interiors as mi  # noqa: E402
@@ -1886,6 +1887,106 @@ def cat_basket():
 	S(0.235, "c9b6f2", (0, 0, 0.075), (1, 1, 0.24), 24)
 
 
+# ---- wild flowers (scripts/world/flowers_view.gd): one tuft each ------------------------------------------------
+
+def stems(n, tall, spread, col="6fa05a", seed=3):
+	"""Where the heads of a tuft are, with their stalks drawn: [(x, y, z, turn)]."""
+	r = random.Random(seed)
+	out = []
+	for k in range(n):
+		a = k * TAU / n + r.uniform(-0.3, 0.3)
+		q = spread * (0.35 if k == 0 else r.uniform(0.7, 1.0))
+		h = tall * r.uniform(0.80, 1.08)
+		top = (math.cos(a) * q, math.sin(a) * q, h)
+		R((top[0] * 0.25, top[1] * 0.25, 0), top, 0.0075, col, 6, 0.0055)
+		out.append((*top, a))
+	return out
+
+
+def blades(n, size, col="7fb068", seed=4):
+	r = random.Random(seed)
+	for k in range(n):
+		a = k * TAU / n + r.uniform(-0.3, 0.3)
+		s = size * r.uniform(0.8, 1.15)
+		S(s * 0.5, col, (math.cos(a) * s * 0.42, math.sin(a) * s * 0.42, s * 0.30), (0.85, 0.85, 0.42), 8)
+
+
+def flower_lavender():
+	blades(7, 0.12, "8fae8a")
+	for x, y, z, a in stems(9, 0.40, 0.12, "7f9f78"):
+		for k in range(6):
+			S(0.024 - 0.0022 * k, ("9b84d8", "8a70cc", "b09ae6")[k % 3], (x * (1 + k * 0.05), y * (1 + k * 0.05), z + k * 0.026), (1, 1, 0.85), 8)
+
+
+def flower_sunflower():
+	for x, y, z, a in stems(3, 0.62, 0.15, "6a9a4a"):
+		d = Vector((math.cos(a) * 0.35, -0.80, 0.50)).normalized()
+		side = d.cross(Vector((0, 0, 1))).normalized()
+		up = side.cross(d)
+		c = Vector((x, y, z))
+		for k in range(14):
+			t = k * TAU / 14
+			o = side * math.cos(t) + up * math.sin(t)
+			p, q = c + o * 0.045, c + o * 0.128
+			R(p, q, 0.017, ("ffc83c", "ffb52a")[k % 2], 6, 0.004)
+		R(c - d * 0.012, c + d * 0.020, 0.054, "6a4028", 16, 0.044)
+		S(0.05, "7fb068", (x * 0.6, y * 0.6 + 0.04, z * 0.45), (1.5, 0.9, 0.35), 8)
+
+
+def flower_rose():
+	blades(8, 0.17, "4f8a52")
+	for x, y, z, a in stems(5, 0.34, 0.14, "5a7a48"):
+		for ring, n, r, h in ((0, 5, 0.040, 0.0), (1, 4, 0.026, 0.014), (2, 1, 0.0, 0.026)):
+			for k in range(n):
+				t = k * TAU / n + ring * 0.6
+				S(0.030 - 0.004 * ring, ("d8405c", "e8607a", "b82c4a")[ring], (x + math.cos(t) * r, y + math.sin(t) * r, z + h), (1, 1, 0.85), 10)
+		S(0.020, "4f8a52", (x, y, z - 0.026), (1.2, 1.2, 0.6), 8)
+
+
+def flower_snowdrop():
+	for k in range(8):
+		a = k * TAU / 8
+		R((math.cos(a) * 0.02, math.sin(a) * 0.02, 0), (math.cos(a) * 0.10, math.sin(a) * 0.10, 0.17), 0.012, "7fae86", 5, 0.004)
+	for x, y, z, a in stems(6, 0.24, 0.09, "7fae86"):
+		o = (math.cos(a), math.sin(a))
+		R((x, y, z), (x + o[0] * 0.030, y + o[1] * 0.030, z - 0.012), 0.005, "7fae86", 5)
+		for k in range(3):
+			t = a + k * TAU / 3
+			S(0.021, "f6faff", (x + o[0] * 0.034 + math.cos(t) * 0.012, y + o[1] * 0.034 + math.sin(t) * 0.012, z - 0.044), (0.62, 0.62, 1.35), 8)
+		S(0.010, "a6d08a", (x + o[0] * 0.034, y + o[1] * 0.034, z - 0.066), seg=6)
+
+
+def flower_sea_thrift():
+	blades(12, 0.12, "7aa67a")
+	rock(0.10, 0.06, 0.07, 0.05, "a9a2c0")
+	for x, y, z, a in stems(8, 0.25, 0.12, "9ab07a"):
+		S(0.030, "f08ab8", (x, y, z), (1.1, 1.1, 0.75), 10)
+		for k in range(7):
+			t = k * TAU / 7
+			S(0.0125, ("ffb0d0", "e8709f")[k % 2], (x + math.cos(t) * 0.024, y + math.sin(t) * 0.024, z + 0.012), seg=6)
+
+
+def flower_forget_me_not():
+	blades(9, 0.14, "6fa07a")
+	r = random.Random(8)
+	for x, y, z, a in stems(8, 0.21, 0.13, "6fa07a"):
+		for j in range(3):
+			c = (x + r.uniform(-0.035, 0.035), y + r.uniform(-0.035, 0.035), z + r.uniform(-0.01, 0.022))
+			for k in range(5):
+				t = k * TAU / 5
+				S(0.0115, "6fa8f0", (c[0] + math.cos(t) * 0.0135, c[1] + math.sin(t) * 0.0135, c[2]), (1, 1, 0.5), 7)
+			S(0.0065, "ffe27a", (c[0], c[1], c[2] + 0.005), seg=6)
+
+
+def flower_poppy():
+	blades(7, 0.13, "7a9a5a")
+	for x, y, z, a in stems(6, 0.38, 0.14, "7a9a5a"):
+		for k in range(4):
+			t = k * TAU / 4 + a
+			S(0.042, ("f0562e", "e04424")[k % 2], (x + math.cos(t) * 0.028, y + math.sin(t) * 0.028, z + 0.012 + 0.006 * (k % 2)), (1, 1, 0.42), 10)
+		S(0.017, "2f2632", (x, y, z + 0.026), (1, 1, 0.8), 8)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
@@ -1897,6 +1998,7 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal,
 	hall_leaf, salt_stone, salt_crust, sea_cauldron,
 	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut,
+	flower_lavender, flower_sunflower, flower_rose, flower_snowdrop, flower_sea_thrift, flower_forget_me_not, flower_poppy,
 	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 

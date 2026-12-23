@@ -695,6 +695,16 @@ func _interact() -> void:
 				return
 			say("A %s! That makes %d of %d. %s" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item), {"moon_pearl": "Wren would know what to do with it", "lost_goods": "M.F., it says on the side"}.get(item, "Press E on a machine to put it in")])
 		return
+	if aimed_object.begins_with("bloom|"):
+		var patch := aimed_object.trim_prefix("bloom|")
+		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Flowers.pick(patch):
+			var flower: String = Flowers.flower_of(patch)
+			_cast("gather")
+			if Memories.press(flower):
+				say("%s. One goes in your scrapbook. It means: %s" % [Factory.ITEMS[flower].name, Flowers.LANGUAGE[flower][2]])
+			else:
+				say("%s ×%d. Back in the morning" % [Factory.ITEMS[flower].name, Flowers.A_PATCH])
+		return
 	if aimed_object.begins_with("shop|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			shop_requested.emit(aimed_object.trim_prefix("shop|"))
@@ -800,6 +810,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "deep|" + hit.collider.get_meta("deep")
 	elif hit.collider.has_meta("find"):
 		aimed_object = "find|" + hit.collider.get_meta("find")
+	elif hit.collider.has_meta("bloom"):
+		aimed_object = "bloom|" + hit.collider.get_meta("bloom")
 	elif hit.collider.has_meta("shop"):
 		aimed_object = "shop|" + hit.collider.get_meta("shop")
 	elif hit.collider.has_meta("secret"):
@@ -975,6 +987,8 @@ func _aim_hint() -> String:
 		return gloomlings.hint(aimed_object.trim_prefix("gloomling|"))
 	if aimed_object.begins_with("deep|"):
 		return deep.hint(aimed_object.trim_prefix("deep|"))
+	if aimed_object.begins_with("bloom|"):
+		return "E  Pick the %s" % Factory.ITEMS[Flowers.flower_of(aimed_object.trim_prefix("bloom|"))].name.to_lower()
 	if aimed_object.begins_with("find|"):
 		if "diary_page" in aimed_object:
 			return "E  Read the blue page"

@@ -187,7 +187,7 @@ func taste(id: String, item: String) -> String:
 	for kind in ["loved", "liked", "unwanted"]:
 		if item in tastes(id)[kind]:
 			return kind
-	return "liked" if Factory.ITEMS[item].kind == "treat" else "fine"
+	return "liked" if Factory.ITEMS[item].kind in ["treat", "flower"] else "fine"
 
 
 func can_gift(id: String) -> bool:
@@ -196,6 +196,12 @@ func can_gift(id: String) -> bool:
 
 static func is_gift(item: String) -> bool:
 	return not Factory.ITEMS[item].kind in ["key", "keepsake"]
+
+
+## That was today's gift.
+func gave(id: String) -> void:
+	_gift_day[id] = Town.day()
+	changed.emit()
 
 
 ## Hands over one of `item` from the bag; returns what they say, or "" when it can't be given.

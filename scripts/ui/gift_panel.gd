@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal chosen(item: String)
 signal closed
+signal bouquet       # three flowers, rather
 
 const COLUMNS := 8
 const TILE := 74.0
@@ -14,6 +15,7 @@ const WORDS := {"loved": "loves it", "liked": "likes it", "fine": "thinks it's n
 var _title: Label
 var _grid: GridContainer
 var _who := ""
+var _tie: Button
 
 
 func _ready() -> void:
@@ -34,6 +36,12 @@ func _ready() -> void:
 	_title = UiKit.heading("", 24)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
+	_tie = Button.new()
+	_tie.text = "Tie a bouquet"
+	_tie.pressed.connect(func():
+		visible = false
+		bouquet.emit())
+	head.add_child(_tie)
 	var back := Button.new()
 	back.text = "Not now"
 	back.pressed.connect(close)
@@ -53,6 +61,7 @@ func _ready() -> void:
 func open(id: String) -> void:
 	_who = id
 	_title.text = "A gift for %s" % Town.NPCS[id].name.get_slice(" ", 0)
+	_tie.visible = BouquetPanel.enough()
 	for c in _grid.get_children():
 		_grid.remove_child(c)
 		c.queue_free()

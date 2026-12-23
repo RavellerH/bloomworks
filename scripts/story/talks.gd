@@ -11,6 +11,7 @@ var build: Node
 var dialogue: CanvasLayer
 var camera: TalkCamera
 var gifts: GiftPanel
+var bouquets: BouquetPanel
 var scene: Cutscene
 var shop: ShopPanel
 var outfit: Callable          # the name of what the witch is wearing
@@ -33,6 +34,11 @@ func _ready() -> void:
 		if then.is_valid():
 			then.call())
 	gifts.chosen.connect(_give)
+	gifts.bouquet.connect(func(): bouquets.open(camera.npc.id))
+	bouquets.closed.connect(func(): gifts.closed.emit())
+	bouquets.chosen.connect(func(stems: Array):
+		dialogue.say(camera.npc.id, Flowers.give(camera.npc.id, stems))
+		dialogue.offer(_replies(camera.npc.id)))
 
 
 func begin(npc: Node3D) -> void:

@@ -241,6 +241,7 @@ func _ready() -> void:
 	add_child(build.gloomlings)
 	build.gloomlings.said.connect(func(text: String): build.say(text))
 	build.gloomlings.settled.connect(_hush_scene)
+	add_child(FlowersView.new())
 	build.cat = WitchCat.new()
 	build.cat.player = player
 	add_child(build.cat)
@@ -327,6 +328,8 @@ func _ready() -> void:
 	talks.dialogue = dialogue
 	talks.camera = talk_camera
 	talks.gifts = gifts
+	talks.bouquets = BouquetPanel.new()
+	add_child(talks.bouquets)
 	talks.scene = _scene
 	talks.outfit = func() -> String: return _outfit_name
 	add_child(talks)
@@ -632,6 +635,7 @@ func save_game(note := "Saved") -> bool:
 		"letters": Letters.to_save(),
 		"stories": Stories.to_save(),
 		"memories": Memories.to_save(),
+		"flowers": Flowers.to_save(),
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
 		"finds": Finds.to_save(),
@@ -724,6 +728,7 @@ func load_game(slot := "") -> void:
 	Letters.from_save(data.get("letters", {}))
 	Stories.from_save(data.get("stories", {}))
 	Memories.from_save(data.get("memories", {}))
+	Flowers.from_save(data.get("flowers", {}))
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
 	Finds.from_save(data.get("finds", {}))

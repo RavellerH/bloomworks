@@ -28,7 +28,7 @@ KEYS = {
 
 KINDS = {
     "raw": ("Bahan mentah", "Raw material"), "liquid": ("Cairan", "Liquid"), "potion": ("Ramuan", "Potion"), "material": ("Bahan olahan", "Material"), "solid": ("Hasil sampingan", "By-product"),
-    "treat": ("Camilan", "Treat"), "keepsake": ("Benda berharga", "Keepsake"), "key": ("Kunci", "Key"),
+    "treat": ("Camilan", "Treat"), "flower": ("Bunga", "Flower"), "keepsake": ("Benda berharga", "Keepsake"), "key": ("Kunci", "Key"),
 }
 
 CATEGORIES = {"gathering": ("Pengumpul", "Gathering"), "logistics": ("Pengiriman", "Logistics"), "processing": ("Pengolahan", "Processing"), "storage": ("Penyimpanan", "Storage")}

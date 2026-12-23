@@ -50,7 +50,7 @@ func _init() -> void:
 	for id in decor.ITEMS:
 		jobs.append(["decor_" + id, func() -> Node3D: return decor_view.build_item(id)])
 	for id in factory.ITEMS:
-		jobs.append(["item_" + id, func() -> Node3D: return _cargo(cargo, id, factory.ITEMS[id].color)])
+		jobs.append(["item_" + id, func() -> Node3D: return _cargo(cargo, id, factory.ITEMS[id].color) if factory.ITEMS[id].kind != "flower" else load("res://scripts/world/flowers_view.gd").figure(id)])
 	for id: String in root.get_node("Gloomlings").everyone():
 		jobs.append(["gloom_" + id, func() -> Node3D: return load("res://scripts/world/gloomling_view.gd").figure(id).root])
 	for job: Array in jobs:

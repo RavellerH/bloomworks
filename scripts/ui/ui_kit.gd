@@ -229,6 +229,8 @@ static func how_to_get(item: String) -> String:
 		for id: String in Factory.MACHINES:
 			if item in Factory.MACHINES[id].get("gathers", []):
 				return "%s comes from its source near the workshop, with a %s" % [name, Factory.MACHINES[id].name]
+	if Factory.ITEMS[item].kind == "flower":
+		return "%s grows wild in %s. Pick it by hand" % [name, Biomes.LIST[Flowers.LANGUAGE[item][0]].name]
 	var biome: String = Factory.ITEMS[item].get("biome", "")
 	if biome != "":
 		return "%s grows in %s" % [name, Biomes.LIST[biome].name]

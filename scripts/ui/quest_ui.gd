@@ -693,6 +693,16 @@ func _tuck(id: String, icon: Texture2D, text: String) -> Button:
 
 func _fill_flower(flower: String) -> void:
 	_right.add_child(_hand(Factory.ITEMS[flower].name, 36, HORIZONTAL_ALIGNMENT_CENTER))
+	var big := CenterContainer.new()
+	big.custom_minimum_size.y = 230
+	big.add_child(UiKit.picture(UiKit.item_icon(flower), 220.0))
+	_right.add_child(big)
+	var about: Array = Flowers.LANGUAGE[flower]
+	_right.add_child(_hand("“%s”" % about[2], 29, HORIZONTAL_ALIGNMENT_CENTER))
+	_right.add_child(_hand(about[3], 23))
+	_centred("Grows wild in %s" % Biomes.LIST[about[0]].name if about[0] != "" else "From your own workshop", 15, UiKit.INK_SOFT)
+	_spring(_right)
+	_centred("Three flowers make a bouquet: talk to somebody, and give a gift (G)", 14, UiKit.INK_SOFT)
 
 
 ## A townsperson in the grid; only a shadow until the witch has met them.
