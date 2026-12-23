@@ -13,7 +13,8 @@ const GLIDE := 3.6
 const RETURN_TIME := 0.45
 ## Angles, in turn: [metres back from the face, metres to the side, height over the face, fov, frame].
 ## "shoulder" starts behind the witch; "both" stands beside the pair.
-const ANGLES := [[0.85, 0.62, 0.12, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "face"], [0.0, 2.7, -0.05, 42.0, "both"]]
+const STALL := [0.64, 0.24, 0.04, 54.0, "face"]   # on their side of the shelf
+const ANGLES := [[0.85, 0.80, 0.14, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "face"], [0.0, 2.7, -0.05, 42.0, "both"]]
 
 var player: CharacterBody3D
 var dialogue: CanvasLayer
@@ -184,7 +185,8 @@ func _process(delta: float) -> void:
 		return
 	player.face(npc.global_position, delta)
 	npc.speaking = dialogue.typing()
-	var angle: Array = ANGLES[_line % ANGLES.size()]
+	var angle: Array = ANGLES[_line % ANGLES.size()] if not npc._place.begins_with("stall:") else STALL
+	near = 0.05 if angle != STALL else 0.42
 	var face := _face()
 	if angle[4] == "both" and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.3, 0), _spot(angle), 1, [player.get_rid()])).is_empty():
 		angle = ANGLES[0]

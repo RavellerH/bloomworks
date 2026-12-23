@@ -874,7 +874,7 @@ def wear(b, *pieces):
 		for p, was in zip(mesh.polygons, kept):
 			p.material_index = was.material_index
 			p.use_smooth = True
-			if name == "bodice" and getattr(b, "back", None) and sum(verts[i].y for i in p.vertices) / len(p.vertices) > b.bone("J_Bip_C_UpperChest").y - 0.01:
+			if name == "bodice" and getattr(b, "back", None) and (sum(verts[i].y for i in p.vertices) / len(p.vertices) > b.bone("J_Bip_C_UpperChest").y - 0.01 or abs(sum(verts[i].x for i in p.vertices)) / len(p.vertices) > 0.062):
 				if len(mesh.materials) == len(src.material_slots):   # a waistcoat is all one cloth behind
 					mesh.materials.append(cloth_material("main", "plain", b.back, b.back))
 				p.material_index = len(mesh.materials) - 1
