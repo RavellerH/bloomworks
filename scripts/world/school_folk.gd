@@ -1,0 +1,164 @@
+class_name SchoolFolk
+extends Node3D
+## Who lives at Cloudmere, where they are at what hour, and what they have to say. They tell her one thing
+## each time she visits, ask her something, and remember what she answered. Pure words above, bodies below.
+## Told things are StoryState flags: "school:tansy:0", and "school:tansy:0:1" for the answer she gave.
+
+## Who they are, and by the hour: [from, where, which way they look].
+const WHO := {
+	"tansy": {"name": "Tansy Applewhite", "role": "Housekeeper", "body": "Tansy", "voice": "isolde",
+		"day": [[0, Vector3(-9.6, 0, 0.6), 2.3], [6, Vector3(0, 0, -11.2), 0.4], [9, Vector3(-16.4, 0, -0.6), 1.2], [14, Vector3(-1.7, 0, -3.2), 1.4], [19, Vector3(-9.6, 0, 0.6), 2.3]]},
+	"osbert": {"name": "Osbert Crumb", "role": "Cook", "body": "Osbert", "voice": "garrick",
+		"day": [[0, Vector3(1.4, 0, -11.4), -0.3]]},
+	"hollis": {"name": "Hollis Reed", "role": "Broom-keeper and gardener", "body": "Hollis", "voice": "rowan",
+		"day": [[0, Vector3(-2.7, 0, 3.0), 1.7], [7, Vector3(-2.7, 0, 3.6), 1.7], [19, Vector3(-6.2, 0, -2.9), -2.0]]},
+	"linnet": {"name": "Linnet", "role": "First-year", "body": "Linnet", "voice": "pippa", "small": true,
+		"day": [[0, Vector3(-10.4, 0, -2.2), 0.8], [8, Vector3(2.6, 0, 4.6), 0.0], [19, Vector3(-10.4, 0, -2.2), 0.8]]},
+	"basil": {"name": "Basil", "role": "First-year", "body": "Basil", "voice": "tobin", "small": true,
+		"day": [[0, Vector3(-5.9, 0, 0.3), -2.4], [8, Vector3(8.0, 0, 0.8), 3.0], [15, Vector3(1.6, 0, 1.0), -1.2], [19, Vector3(-5.9, 0, 0.3), -2.4]]},
+	"posy": {"name": "Posy", "role": "First-year", "body": "Posy", "voice": "pippa", "small": true,
+		"day": [[0, Vector3(-8.0, 0, -0.9), 0.2], [8, Vector3(9.8, 0, -4.1), -2.7], [15, Vector3(-9.3, 0, 1.0), 0.9], [19, Vector3(-8.0, 0, -0.9), 0.2]]},
+}
+## In order: "needs" is a flag it waits for, "sets" one it leaves. choices: [what she says, the answer, what they come back to].
+const TALKS := {
+	"tansy": [
+		{"lines": ["Well, now. Well! Look who's come in by the front. Shoes! ...No, no, leave them on. You're not a pupil. You may bring in all the cloud you like.",
+			"Tansy. You'll remember my hands better than my face, I should think. Thirty-one years of sheets.",
+			"Your bed's made. I never gave it to anybody. I told them the mattress was haunted. It isn't. I only like to be ready."],
+			"choices": [["You kept it for me?", "I keep one for everyone who might come back. It's a great many beds. It's the best part of the job.", "I aired your pillow this morning. I'd a feeling. I always have a feeling. Now and then I'm right."],
+				["Is it all right to miss a place?", "It's what they're for, dear. You can't take a place with you, so you leave a bit of yourself behind in it to keep an eye on things. That's all it is.", "I've been thinking of what you asked me. I miss it too, and I live here."]]},
+		{"needs": "school_names", "sets": "school_asked", "lines": ["You've been reading the board by your bed. You've got the look. ...It's the one with a line through it.",
+			"She slept there before you did. Long before. Moira. She put frogs in my linen cupboard. They were very clean frogs.",
+			"Eleven years ago she came up here by herself, one night, very late. She asked if she could have her old bed. In the morning the name was crossed out, and she'd gone.",
+			"She'd done it herself. She said, 'That's so that nobody waits for me, Tansy.' I said that I'd wait for whom I liked.",
+			"There's a bit of panel behind your bed that has never sat straight since. I dust round it. I thought, that isn't for me."]},
+		{"needs": "school_note", "lines": ["So that's what was in there. I did wonder. I'm not going to ask to read it. ...What does she say?",
+			"The bell. Oh. You used to hear it all the way down in your Moonwell, did you know that? She'd ring it on a clear evening, and count, and somebody down there would ring one back.",
+			"It stops at the clouds now. We all pretend that it's the wind."],
+			"choices": [["I'm going to mend it.", "I know you are, dear. You had just the same face about the frogs. No, that was her. You see what you've done? I've mixed you up.", "I've polished the bell rope. It's no use yet. It's ready, that's all."],
+				["Did she say anything about me?", "She said, 'There'll be another one in that bed, some day. Give her the good blanket.' So I did.", "The good blanket's on your bed. It was always on your bed. I thought that you ought to know who it was from."]]},
+		{"needs": "bell_mended", "lines": ["I was in the linen room, and it rang. Properly. Right through the floor. I sat down on the clean sheets. I've never done that in my life.",
+			"And then, dear, from a long way down, somebody rang one back."]},
+	],
+	"linnet": [
+		{"lines": ["Are you HER? You're the one who set fire to the examiner! They've put up a sign!",
+			"I'm Linnet. I'm not looking out of the window. I'm looking at the window. It's different.",
+			"Everybody else can fly already. I get on, and my feet don't come off the ground. My feet are very sensible."],
+			"choices": [["My feet were like that, too.", "Really? YOURS? ...What did you do?  ...You just did it anyway? With the feet? Oh.", "I told my feet about your feet. We went up as high as a chair! I was allowed to scream."],
+				["You don't have to like it yet.", "...Nobody's said 'yet' before. They said 'don't worry', and I wasn't, and then I was.", "I've been saying 'yet' to things. I don't like beetroot, YET. It works on nearly everything."]]},
+		{"needs": "school:linnet:0", "lines": ["I looked OUT of the window today! For a whole minute. There's a cloud down there that looks like a cow.",
+			"Mister Reed says that the brooms are frightened too, the first time. He says that somebody has to be the brave one, and it might as well be the one with hands."]},
+		{"needs": "bell_mended", "lines": ["I flew round the bell! ROUND it! When it rang! I didn't fall off, I only went a bit sideways!"]},
+	],
+	"basil": [
+		{"lines": ["Is it true that there are GLOOMLINGS? Is it true that you just TALK to them? I'd talk to one. I'd talk to a big one.",
+			"I'm Basil. I've been told not to touch anything until Thursday. It's because of Tuesday.",
+			"I mixed the blue one with the other blue one. They weren't the same blue."],
+			"choices": [["What colour did it go?", "Nobody's EVER asked that! They all asked about the ceiling! It went GOLD. It was brilliant. It was only for a second.", "I wrote it down! Which blues! So it wasn't an accident, it was a RESULT. Miss Celandine said that was cheeky. She was smiling."],
+				["Did you listen to it first?", "Listen? To a potion? ...It was sort of growling. Oh. OH.", "I listened to one! It hummed! So I waited, and it stopped, and it was FINISHED! That's all you have to do?!"]]},
+		{"needs": "school:basil:0", "lines": ["When I've passed I'm going to live under a mountain and be friends with something enormous.", "Miss Applewhite says that I've got to finish my peas first. I don't see what they've got to do with it."]},
+		{"needs": "hollow_met", "lines": ["You've BEEN there? Under the mountain? With things made of STONE? And they were soft in the MIDDLE?", "I KNEW it. I've always said that. I've said it about the head cook."]},
+	],
+	"posy": [
+		{"lines": ["Hello. I collect questions. I've four hundred and twelve. I don't mind if there isn't an answer. Those are the good ones.",
+			"Number nine is, 'What does a cloud do on its day off?' Number three hundred is, 'Who decided on Tuesday?'",
+			"May I have one of yours?"],
+			"choices": [["What do you do when you don't know what you want?", "Oh, that's a very good one. That's going in the front. ...I think you try one on. Like a hat. You can always give it back.", "I tried on your question. I've decided I want to be a lighthouse. Only on weekdays."],
+				["Why does it smell of rain before it rains?", "Four hundred and thirteen! I think the rain sends somebody ahead to see if we're in.", "I asked the rain. It didn't say. But it was very polite about it, and it came back the next day."]]},
+		{"needs": "school_names", "lines": ["Did you see the crossed-out one? It's number eighty-eight. 'If you cross your name out, where does it go?'", "I think that it stays underneath. You can feel it with your thumb."]},
+	],
+	"osbert": [
+		{"lines": ["Mm. Sit. You've come a long way, and it's cold in the wind.", "Osbert. I cook. There's nothing to it. You look at who's come in, and you make what they need. People think it's about food.",
+			"You need soup. Everybody who comes back needs soup."],
+			"choices": [["How can you tell?", "It's in the way they hold the door. You held it for the draught, so that it could go out first. That's soup. Soup with bread.", "You held the door differently today. That's pie. I've put one in."],
+				["Is there anything that you need?", "...Well. Do you know, I've cooked for two hundred a day for nineteen years, and I've not been asked that. Somebody to say if there's too much pepper.", "It was too much pepper. You had some on your nose, and you said that it was lovely. I put in less. I've been smiling about it."]]},
+		{"needs": "school:osbert:0", "lines": ["The little one with the feet eats when she's told that it's flying food. It's potatoes. I'm not proud of it.", "You can tell children nearly anything, so long as it's potatoes."]},
+	],
+	"hollis": [
+		{"lines": ["Careful, that one's asleep. The third broom. It had a late night.", "Hollis Reed. I look after the brooms and the glasshouse. It's one job, really. They both want to be left alone, by somebody who's nearby.",
+			"Yours was up on the end peg for two years, before you took it. It used to turn round when you went past. I never told you. I thought that you knew."],
+			"choices": [["Does it still think of here?", "I should say so. It'll have told the others about you. There's a good deal of showing off goes on, after dark.", "Brought yours a new ribbon. Violet. It asked. Don't look like that. You learn to tell."],
+				["What does the glasshouse grow?", "Weather, mostly. You'd best come and see it for yourself. It doesn't do to describe weather to people.", "It's been good weather in the glasshouse. I think it knows when you're about."]]},
+	],
+}
+## When there is nothing new to tell.
+const SMALL := {
+	"tansy": ["If you've any mending, leave it on the chair. I don't sleep much. I like a sock.", "I found a hatpin of yours. From your second year. It was in the ceiling.", "Stay the night, dear. The moon comes right in at that window. You'll remember."],
+	"linnet": ["Watch! ...Did you see? BOTH feet! A bit!", "I'm not frightened of the stairs any more. That's not flying. But it's UP."],
+	"basil": ["I haven't touched anything. Ask anyone. Don't ask Posy.", "What's the biggest thing you've ever made friends with?"],
+	"posy": ["Number four hundred and twenty. 'Do brooms know that they're brooms?'", "I've stopped counting the ones that made people laugh. They're a different sort."],
+	"osbert": ["Take a bun for the road down.", "Too thin. No. Just right. Take a bun anyway."],
+	"hollis": ["Wind's from the east. The brooms like that. They'll be silly all evening.", "Mind the ivy. It's ticklish."],
+}
+
+var _all := {}               # id -> SchoolPerson
+static var _said := {}       # who has told her something this visit
+static var _small := {}
+
+
+static func next(id: String) -> int:
+	for i in TALKS[id].size():
+		if not StoryState.has_flag("school:%s:%d" % [id, i]) and (not TALKS[id][i].has("needs") or StoryState.has_flag(TALKS[id][i].needs)):
+			return i
+	return -1
+
+
+## What somebody says when she comes up to them: {"lines", and "talk" with its number if it is a new one}.
+static func words(id: String) -> Dictionary:
+	var i := next(id)
+	if i >= 0 and (not _said.has(id) or TALKS[id][i].get("needs", "") in ["school_names", "school_note", "bell_mended"]):
+		var lines: Array = []
+		if not _said.has(id):
+			lines.append_array(_remembers(id))
+		lines.append_array(TALKS[id][i].lines)
+		return {"lines": lines, "talk": i}
+	_small[id] = int(_small.get(id, -1)) + 1
+	return {"lines": [SMALL[id][_small[id] % SMALL[id].size()]]}
+
+
+## The last answer she gave them, if they haven't come back to it yet.
+static func _remembers(id: String) -> Array:
+	for i in TALKS[id].size():
+		for k in TALKS[id][i].get("choices", []).size():
+			var flag := "school:%s:%d:%d" % [id, i, k]
+			if StoryState.has_flag(flag) and not StoryState.has_flag(flag + ":back"):
+				StoryState.set_flag(flag + ":back")
+				return [TALKS[id][i].choices[k][2]]
+	return []
+
+
+static func told(id: String, i: int) -> void:
+	_said[id] = true
+	StoryState.set_flag("school:%s:%d" % [id, i])
+	if TALKS[id][i].has("sets"):
+		StoryState.set_flag(TALKS[id][i].sets)
+
+
+static func answered(id: String, i: int, k: int) -> void:
+	StoryState.set_flag("school:%s:%d:%d" % [id, i, k])
+
+
+## She has just come: everybody has something to tell again.
+func arrive() -> void:
+	_said = {}
+	for id: String in WHO:
+		if not _all.has(id):
+			var one := SchoolPerson.new()
+			one.id = id
+			add_child(one)
+			_all[id] = one
+		var at := place(id, Town.hour())
+		_all[id].position = at[1]
+		_all[id].look(at[2])
+
+
+static func place(id: String, hour: float) -> Array:
+	var out: Array = WHO[id].day[0]
+	for stop: Array in WHO[id].day:
+		if hour >= stop[0]:
+			out = stop
+	return out
+
+
+func person(id: String) -> SchoolPerson:
+	return _all.get(id)

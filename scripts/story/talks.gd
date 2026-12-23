@@ -53,6 +53,10 @@ func begin(npc: Node3D) -> void:
 	_lines = []
 	_after = Callable()
 	_chats = 0
+	if SchoolFolk.WHO.has(id):
+		camera.begin(npc)
+		_school(npc)
+		return
 	var quest := Quests.deliverable_for(id)
 	if id == "pim" and welcome.waiting():
 		camera.begin(npc)
@@ -102,6 +106,20 @@ func begin(npc: Node3D) -> void:
 	else:
 		camera.begin(npc)
 		_chat(npc)
+
+
+## Somebody at Cloudmere.
+func _school(npc: Node3D) -> void:
+	var words := SchoolFolk.words(npc.id)
+	_tell(npc, words.lines, func():
+		if not words.has("talk"):
+			return
+		SchoolFolk.told(npc.id, words.talk)
+		_choices = SchoolFolk.TALKS[npc.id][words.talk].get("choices", [])
+		if not _choices.is_empty():
+			_beat = "school:%d" % words.talk
+			camera.waiting = true
+			dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]])))
 
 
 ## What the witch can say to somebody who has just told her something. It is remembered.
@@ -212,6 +230,10 @@ func _reply(key: String) -> void:
 		dialogue.say(npc.id, _choices[key.to_int() - 1][1])
 		_choices = []
 		camera.waiting = false
+		if _beat.begins_with("school"):
+			SchoolFolk.answered(npc.id, _beat.get_slice(":", 1).to_int(), key.to_int() - 1)
+			_beat = ""
+			return
 		if _beat == "care":
 			Kindness.told(npc.id, key.to_int() - 1)
 			_beat = ""

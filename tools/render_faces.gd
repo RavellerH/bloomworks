@@ -55,4 +55,22 @@ func _init() -> void:
 		view.get_texture().get_image().save_png(OUT + id + ".png")
 		npc.queue_free()
 		await process_frame
+	var school: Script = load("res://scripts/world/school_folk.gd")
+	for id: String in school.WHO:
+		if not only.is_empty() and not id in only:
+			continue
+		var one: Node3D = load("res://scripts/world/school_person.gd").new()
+		one.id = id
+		view.add_child(one)
+		one.set_process(false)
+		one._label.visible = false
+		one._model.rotation.y = PI
+		one._shape("ALL_Fun", 0.55)
+		await create_timer(0.6).timeout
+		var head: Vector3 = one.head_position() + Vector3(0, 0.01, 0)
+		cam.look_at_from_position(head + Vector3(0.42, 0.06, 1.6), head)
+		await create_timer(0.3).timeout
+		view.get_texture().get_image().save_png(OUT + id + ".png")
+		one.queue_free()
+		await process_frame
 	quit()

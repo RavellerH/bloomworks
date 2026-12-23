@@ -195,11 +195,11 @@ func _say(name: String, db: float) -> void:
 ## A syllable of somebody talking; everybody has their own voice.
 ## A little sound somebody makes: hello, a laugh, a sigh. Everybody has their own pitch.
 func voice(who: String, what: String) -> void:
-	play("voice_" + what, -13.0, float(Manners.WHO[who].voice) * randf_range(0.96, 1.05))
+	play("voice_" + what, -13.0, float(Manners.WHO.get(who, {"voice": 1.0}).voice) * randf_range(0.96, 1.05))
 
 
 func speak(who: String) -> void:
-	play("blip_%s" % ["a", "o", "e"][randi() % 3], -17.0, float(Manners.WHO[who].voice) * randf_range(0.94, 1.08))
+	play("blip_%s" % ["a", "o", "e"][randi() % 3], -17.0, float(Manners.WHO.get(who, Manners.WHO[SchoolFolk.WHO.get(who, {"voice": "pim"}).voice]).voice) * randf_range(0.94, 1.08))
 
 
 func _process(delta: float) -> void:

@@ -262,6 +262,9 @@ func _ready() -> void:
 	build.cloud.letter = ARRIVAL
 	add_child(build.cloud)
 	build.cloud.said.connect(func(text: String): build.say(text))
+	build.cloud.slept.connect(func(at: Vector3):
+		player.rest("sleep", at, PI, at + Vector3(0, 0.70, 0.1))
+		_sleep())
 	build.cloud.went_down.connect(func(first: bool):
 		if first:
 			_arrive()
@@ -328,7 +331,8 @@ func _ready() -> void:
 			var parts := []
 			for item in letter[2]:
 				parts.append("%d %s" % [letter[2][item], Factory.ITEMS[item].name])
-			build.say("In the envelope: %s" % " and ".join(parts))
+			if not parts.is_empty():
+				build.say("In the envelope: %s" % " and ".join(parts))
 			return
 		var done: String = Chapter.current().get("done", "")
 		if not Chapter.use(object):
@@ -359,6 +363,7 @@ func _ready() -> void:
 	talks.outfit = func() -> String: return _outfit_name
 	add_child(talks)
 	build.talk_requested.connect(talks.begin)
+	build.cloud.talk.connect(talks.begin)
 	_devotion = Devotion.new()
 	_devotion.main = self
 	_devotion.player = player

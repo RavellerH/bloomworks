@@ -1241,6 +1241,62 @@ def celandine(b):
 	elder(b, "b98a80", "f0eef6")
 
 
+def frill(b, colour, band):
+	"""A maid's cap: a band over the hair with a gathered frill standing up from it."""
+	top = max((b.hair.matrix_world @ v.co for v in b.hair.data.vertices), key=lambda q: q.z)
+	head = b.bone("J_Bip_C_Head")
+	verts, faces = [], []
+	n = 72
+	for i in range(n + 1):
+		a = math.pi * (0.10 + 0.80 * i / n)
+		x, z = math.cos(a) * 0.112, head.z + 0.045 + math.sin(a) * (top.z - head.z - 0.036)
+		wave = 0.010 * math.sin(i * 1.9)
+		out = Vector((math.cos(a), 0, math.sin(a)))
+		for r, y in ((0.0, 0.0), (0.020, wave * 0.6), (0.046, wave * 1.5)):
+			verts.append((x + out.x * r, head.y - 0.030 + y, z + out.z * r))
+	for i in range(n):
+		for k in range(2):
+			faces.append((i * 3 + k, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3))
+	b.add("Frill", verts, faces, colour, "J_Bip_C_Head")
+	b.tube("FrillBand", band, [Vector(verts[i * 3]) for i in range(0, n + 1, 3)], 0.007, "J_Bip_C_Head")
+
+
+def tansy(b):
+	outfit(b, "top_puff", ("3a2f4e", "fbf7f2"), "skirt_long", ("3a2f4e", "fbf7f2"))
+	apron(b, "fdfaf5", "d9c6f2", b.bone("J_Bip_L_LowerLeg").z + 0.02, True)
+	collar(b, "fdfaf5", 0.017, 0.006)
+	frill(b, "fdfaf5", "7a5fb8")
+	pouch(b, "8a5a3c", 1)
+
+
+def osbert(b):
+	outfit(b, "top_vest", ("5a4a52", "43363e"), "legs_breeches", ("4a4350", "36303c"), ("extra_belt", "36303c", GOLD), boots=("3a2f2a", "5a4a3a"), strong=1.0, shirt="f0ebe2")
+	apron(b, "f4efe6", "7a5fb8", b.bone("J_Bip_L_LowerLeg").z + 0.10, False)
+	whiskers(b, "5a3a28")
+
+
+def hollis(b):
+	outfit(b, "top_vest", ("4f5f3a", "384528"), "legs_breeches", ("5a4a38", "443828"), ("extra_belt", "443828", "a8885a"), boots=("4a3a28", "6a5538"), strong=0.6, shirt="e0d6bd")
+	scarf(b, "8a4a3a", "8a4a3a")
+	pouch(b, "8a5a3c", 1, b.bone("J_Bip_C_Hips").z + 0.01)
+
+
+def linnet(b):
+	outfit(b, "top_puff", ("7a5fb8", "f6eee0"), "skirt_pleats", ("5a4192", GOLD), ("extra_bow", "f4b6cf", GOLD), socks="f6eee0")
+	collar(b, "f6eee0", 0.017, 0.006)
+
+
+def basil(b):
+	outfit(b, "top_vest", ("6a4fa8", "f6eee0"), "legs_breeches", ("4a3a7a", "382c60"), socks="f6eee0", stripe="7a5fb8")
+	scarf(b, "e8b84a", "e8b84a")
+
+
+def posy(b):
+	outfit(b, "top_puff", ("7a5fb8", "f6eee0"), "skirt_tiers", ("5a4192", "c9b6f2"), socks="c9b6f2")
+	collar(b, "f6eee0", 0.017, 0.006)
+	glasses(b, GOLD)
+
+
 def folk_dress(b):
 	outfit(b, "top_puff", ("efe8da", "fbf6ea"), "skirt_long", ("e4dac8", "a89a86"))
 
@@ -1284,6 +1340,12 @@ PEOPLE = {
 	"Pippa": ("Vivi", "HairSample_Female", "e8894a", "6fae5a", [("Shoes", "7a3f36", None)], pippa),
 	"Tobin": ("Vivi", "HairSample_Male", "6a4a34", "5f8fc0", [("Shoes", "5a4030", None)], tobin),
 	"Celandine": ("HairSample_Female", "Sendagaya_Shino", "e2e3ea", "8a6fd0", [("Tops", "5a4192", None), ("Shoes", "3a3350", None)], celandine),
+	"Tansy": ("HairSample_Female", "Sendagaya_Shibu", "8a4a32", "6a8a5a", [("Shoes", "3a2f3a", None)], tansy),
+	"Osbert": ("Sakurada_Fumiriya", "HairSample_Male", "5a3a28", "7a5a3a", [("Shoes", "3a2f2a", None)], osbert),
+	"Hollis": ("HairSample_Male", "Sakurada_Fumiriya", "b8864a", "5f8a4a", [("Shoes", "4a3a28", None)], hollis),
+	"Linnet": ("Vivi", "Vivi", "d9b06a", "6f9fd0", [("Shoes", "4a3a6a", None)], linnet),
+	"Basil": ("Vivi", "Sakurada_Fumiriya", "2f2830", "6fae5a", [("Shoes", "3a3050", None)], basil),
+	"Posy": ("Vivi", "Sendagaya_Shino", "4a2f28", "a86fc0", [("Shoes", "4a3a6a", None)], posy),
 	"Folk_A": ("HairSample_Female", "Sendagaya_Shibu", "7a5238", "7a6a4a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_dress),
 	"Folk_B": ("HairSample_Female", "Victoria_Rubin", "a8683a", "5f8a6a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_apron),
 	"Folk_C": ("HairSample_Male", "Sakurada_Fumiriya", "4a3a34", "5a7a9a", [("Tops", "f4eee2", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_vest),
@@ -1317,6 +1379,12 @@ LOOKS = {
 	"Odile": ((1, 0.93, 0.90), {"MTH_Fun": 0.35}),
 	"Juniper": ((0.95, 0.82, 0.72), {"MTH_Fun": 0.7, "EYE_Joy": 0.12}),
 	"Celandine": ((0.95, 0.86, 0.80), {"MTH_Fun": 0.6, "EYE_Joy": 0.1}),
+	"Tansy": ((0.93, 0.80, 0.71), {"MTH_Fun": 0.6, "EYE_Joy": 0.1}),
+	"Osbert": ((0.58, 0.38, 0.28), {"MTH_Fun": 0.4}),
+	"Hollis": ((0.90, 0.74, 0.62), {"MTH_Fun": 0.45}),
+	"Linnet": ((0.97, 0.87, 0.80), {"MTH_Fun": 0.5, "EYE_Sorrow": 0.15}),
+	"Basil": ((0.72, 0.52, 0.40), {"MTH_Fun": 1.0, "BRW_Fun": 0.5}),
+	"Posy": ((0.50, 0.32, 0.23), {"MTH_Fun": 0.8, "EYE_Joy": 0.12}),
 	"Folk_A": ((0.9, 0.76, 0.66), {"MTH_Fun": 0.4}), "Folk_B": ((0.6, 0.4, 0.29), {"MTH_Fun": 0.5}),
 	"Folk_C": ((0.72, 0.52, 0.4), {"MTH_Fun": 0.4}), "Folk_D": ((0.94, 0.82, 0.74), {"MTH_Fun": 0.3}),
 }

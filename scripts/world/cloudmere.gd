@@ -7,6 +7,8 @@ extends Node3D
 
 signal said(text: String)
 signal went_down(first: bool)
+signal talk(who: Node3D)         # to somebody indoors
+signal slept(at: Vector3)
 
 const AT := Vector3(520, 520, -560)
 const CLOUDS := -45.0        # where the floor of cloud is, from the court
@@ -22,6 +24,8 @@ const RACK := Vector3(-49.0, -3.5, 22.5)
 ## Each ring: how far out from the terrace, and how high over it.
 const RINGS := [[16.0, 2.5], [40.0, 5.0], [70.0, -7.0], [100.0, -20.0], [130.0, -33.0]]
 const WIDE := 3.7            # of a ring
+const INDOORS := Vector3(0, 170, 0)   # where the rooms are, from the court
+const PORCH := Vector3(1.0, 1.3, -5.3)
 const HOME_RING := Vector3(-47, 44, 81)
 ## Her friends: where they stand, which way they look, who they are, and what they say on the day.
 const FRIENDS := [[Vector3(-7.5, 0, 3.5), 2.2, "Folk_A", "You did it! We ALL did it! Does your hat feel heavier? Mine feels heavier"], [Vector3(-6.4, 0, 2.6), -0.9, "Folk_C", "I'm off to a lighthouse, and she's off to a bakery. You've got a whole workshop! Write to us"],
@@ -33,6 +37,7 @@ var scene: Cutscene
 var pages: CanvasLayer
 var letter: Array = []
 var _isles: CloudIsles
+var _rooms: SchoolRooms
 var _next := 0
 var _going := false              # on the way up or down
 var _home: Node3D
@@ -41,6 +46,15 @@ var _look := 0.0
 
 static func up(p: Vector3) -> bool:
 	return p.y > HIGH
+
+
+static func inside(p: Vector3) -> bool:
+	return p.y > AT.y + 120.0
+
+
+## Whether the school has its doors open to her.
+static func welcome() -> bool:
+	return StoryState.has_flag("chapter_1")
 
 
 ## The way from the terrace to Moonwell, over the ground.
@@ -139,6 +153,34 @@ func visit() -> void:
 		said.emit("Cloudmere. The bell hasn't changed. Dive into the clouds when you want to go home"))
 
 
+func go_in() -> void:
+	Sound.play("door", -8.0)
+	_veil(func():
+		if _rooms == null:
+			_rooms = SchoolRooms.new()
+			_rooms.position = AT + INDOORS
+			add_child(_rooms)
+		_rooms.folk.arrive()
+		_rooms.pin_up()
+		_show_rooms(true)
+		_put(INDOORS + Vector3(0, 0.05, 4.3), 0.0)
+		if not StoryState.has_flag("school_in"):
+			StoryState.set_flag("school_in")
+			said.emit("It smells exactly the same. Floor polish, and toast, and a little bit of lightning"))
+
+
+func go_out() -> void:
+	Sound.play("door", -8.0)
+	_veil(func():
+		_show_rooms(false)
+		_put(PORCH, PI))
+
+
+func _show_rooms(on: bool) -> void:
+	_rooms.visible = on
+	_rooms.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
 func _leave() -> void:
 	if _going:
 		return
@@ -209,6 +251,15 @@ func _physics_process(delta: float) -> void:
 		return
 	if _going or scene.playing():
 		return
+	if inside(p):
+		if _rooms == null or not _rooms.visible:   # a game saved in here
+			go_in()
+		elif player.flying:
+			player.set_flying(false)
+			said.emit("Not indoors. There was a rule about it, and the rule was about you")
+		elif p.y < AT.y + INDOORS.y - 3.0:
+			_put(INDOORS + Vector3(0, 0.05, 4.3), 0.0)
+		return
 	var here := p - AT
 	if player.flying and not StoryState.has_flag("cloud_broom") and on():
 		player.set_flying(false)
@@ -257,6 +308,20 @@ func hint(what: String) -> String:
 			return "E  Say goodbye" if on() else "E  Say hello"
 		"broom":
 			return "E  Take your broom" if _isles.own.visible else ""
+		"door":
+			return "" if on() else "E  Go in"
+		"out":
+			return "E  Go out to the court"
+		"person":
+			return "E  Talk to %s" % SchoolFolk.WHO[what.get_slice(":", 1)].name
+		"names":
+			return "E  Read the names by your bed"
+		"panel":
+			return "E  Pull the loose panel" if StoryState.has_flag("school_asked") else "It has never sat quite straight"
+		"bed":
+			return "E  Sleep in your old bed"
+		"slate":
+			return "E  Read the board"
 	return ""
 
 
@@ -277,6 +342,30 @@ func use(what: String) -> void:
 			said.emit("Your own broom. It hums a little when you pick it up. F gets on, and off again")
 		"head":
 			_talk()
+		"door":
+			if on():
+				return
+			if welcome():
+				go_in()
+			else:
+				said.emit("Lessons. You can hear somebody reciting, and somebody else being right. They'll write when you can come")
+		"out":
+			go_out()
+		"person":
+			talk.emit(_rooms.folk.person(what.get_slice(":", 1)))
+		"names":
+			StoryState.set_flag("school_names")
+			pages.open(Chapter.PAGES.school_names.map(_address))
+		"panel":
+			if StoryState.has_flag("school_asked"):
+				StoryState.set_flag("school_note")
+				pages.open(Chapter.PAGES.school_note.map(_address))
+			else:
+				said.emit("There's something behind it. Tansy would know. Tansy knows everything that's behind anything")
+		"bed":
+			slept.emit(AT + INDOORS + SchoolRooms.BED)
+		"slate":
+			said.emit("“A potion is finished when it stops asking.” Somebody has drawn a frog underneath")
 
 
 func _talk() -> void:

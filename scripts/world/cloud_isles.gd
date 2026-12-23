@@ -453,6 +453,7 @@ func _school() -> void:
 	for box: Array in [[Vector3(34.4, 1.2, 12.6), Vector3(-1, 0.6, -1.0)], [Vector3(9.6, 1.2, 4.0), Vector3(0, 0.6, 5.4)], [Vector3(8.4, 14, 12.6), Vector3(0, 7, 0)], [Vector3(25.6, 10, 8.4), Vector3(-1.2, 5, -1.6)],
 			[Vector3(4.9, 26, 4.9), Vector3(7.0, 13, 2.9)], [Vector3(1.2, 1.6, 1.2), Vector3(4.6, 0.8, 11.3)], [Vector3(1.2, 1.6, 1.2), Vector3(-4.6, 0.8, 11.3)]]:
 		_wall(box[0], SCHOOL + box[1])
+	_wall(Vector3(3.2, 3.4, 0.5), SCHOOL + Vector3(0, 2.9, 7.0), 0.0, "door")
 	_drum(1.9, 14.0, SCHOOL + Vector3(-14.9, 0, 2.3))
 	for t: Vector3 in [Vector3(12.0, 0, 2.5), Vector3(11.9, 0, -5.5), Vector3(-14.4, 0, -5.5)]:
 		_drum(1.1, 11.0, SCHOOL + t)

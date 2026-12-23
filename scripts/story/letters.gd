@@ -16,12 +16,17 @@ const FROM_ZAHRA := [
 	["From the last hill", "Friend,\n\nThis one will hardly beat me to you. I can see your chimneys.\n\nI've been leading this caravan for nine years, and every time, at the top of this hill, I count the wagons. It's a habit. You count what you've brought. Tonight I got to the end and went on counting. There's the lighthouse. There's the inn. There's that ridiculous glowing workshop.\n\nI thought you should know you're in the count.\n\nPut the kettle on. The bad coffee. I've missed it.\n\nZ.", {"starlight_tonic": 2, "moon_dye": 2}],
 ]
 
+const SCHOOL := 100          # not one of Zahra's: from Cloudmere, once the first chapter is over
+
 var waiting := -1            # the one in the box, unread
 var read := 0                # how many have been read
 var _day := 0                # the day the last one came
 
 
 func _process(_delta: float) -> void:
+	if waiting < 0 and StoryState.has_flag("chapter_1") and not StoryState.has_flag("school_letter") and Town.hour() >= HOUR:
+		waiting = SCHOOL
+		changed.emit()
 	if waiting < 0 and read < FROM_ZAHRA.size() and Town.hour() >= HOUR and _gone_since() == 1 and _day != Town.day() and Hearts.stage("zahra") != "married":
 		_day = Town.day()
 		waiting = read
@@ -39,6 +44,11 @@ func _gone_since() -> int:
 func open() -> Array:
 	if waiting < 0:
 		return []
+	if waiting == SCHOOL:
+		waiting = -1
+		StoryState.set_flag("school_letter")
+		changed.emit()
+		return Chapter.PAGES.school_letter.map(StoryState.address) + [{}]
 	var letter: Array = FROM_ZAHRA[waiting]
 	for item in letter[2]:
 		Factory.add_items(item, letter[2][item])

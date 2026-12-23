@@ -112,8 +112,9 @@ func _make_panel() -> void:
 
 
 func say(id: String, text: String) -> void:
-	var npc: Dictionary = Town.NPCS[id]
+	var npc: Dictionary = Town.NPCS.get(id, SchoolFolk.WHO.get(id, {}))
 	_who = id
+	_hearts.visible = Town.NPCS.has(id)
 	offer([])
 	_name.text = "%s  ·  %s" % [npc.name, npc.role]
 	_face.texture = load("res://assets/ui/faces/%s.png" % id)
