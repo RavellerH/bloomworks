@@ -219,8 +219,8 @@ class Tongue:
 <h2>{t("Cari apa?", "What are you looking for?")}</h2>
 <ul class="tiles">{"".join(self.tile(s + ".html", p, names[s], n, "face" if s == "people" else "") for s, p, n in tiles)}</ul>
 <h2>{t("Tentang gamenya", "About the game")}</h2>
-<p>{t("Bloomworks adalah game otomasi tiga dimensi yang santai. Kamu memetik bahan, menyusun pita terbang dan kuali supaya ramuan dibuat sendiri, lalu membangun rumah, berteman dengan warga, dan mencari tahu kenapa pulau ini meredup. Tidak ada pertarungan, listrik, rasa lapar, atau kalah.",
-	"Bloomworks is a cozy 3D automation game. You gather ingredients, set out ribbons and cauldrons until the potions make themselves, build a house, make friends in town and find out why the island has dimmed. There is no fighting, no power grid, no hunger and no losing.")}</p>
+<p>{t("Bloomworks adalah game otomasi tiga dimensi yang santai. Kamu memetik bahan, menyusun pita terbang dan kuali supaya ramuan dibuat sendiri, lalu membangun rumah, berteman dengan warga, dan mencari tahu kenapa pulau ini meredup. Tidak ada listrik, rasa lapar, atau kalah. Pertarungan kecil hanya ada di Hollowhearth, jauh di bawah gunung, dan bisa dimatikan di pengaturan.",
+	"Bloomworks is a cozy 3D automation game. You gather ingredients, set out ribbons and cauldrons until the potions make themselves, build a house, make friends in town and find out why the island has dimmed. There is no power grid, no hunger and no losing. The only scuffles are in Hollowhearth, deep under the mountain, and a setting turns them off.")}</p>
 <div class="shots">{"".join(f'<img src="{self.up}shot/{f}.jpg" alt="{esc(a)}" loading="lazy">' for f, a in shots)}</div>"""
 
 	def start(self):
