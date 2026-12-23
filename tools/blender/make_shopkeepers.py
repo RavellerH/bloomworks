@@ -1145,7 +1145,8 @@ def garrick(b):
 
 
 def rowan(b):
-	outfit(b, "top_tunic_slim", ("7a2f3a", GOLD), "legs_breeches", ("3a3444", "7a2f3a"), ("cape_short", "2f3a5c", GOLD), boots=("2a2530", "7a2f3a"))
+	outfit(b, "top_tails_legs", ("7a2f3a", GOLD), "legs_breeches", ("3a3444", "7a2f3a"), boots=("2a2530", "7a2f3a"))
+	scarf(b, "2f3a5c", "2f3a5c")
 	for s in (-1, 1):   # the captain's shoulder plates
 		at = b.bone(f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm")
 		for k in range(2):
@@ -1206,7 +1207,7 @@ PEOPLE = {
 	"Juniper": ("Sendagaya_Shibu", "Vivi", "8a5f3f", "6fae5a", [("Shoes", "7a5236", None)], juniper),
 	"Bramble": ("HairSample_Female", "Sendagaya_Shibu", "f3ece6", "8a6a4a", [("Shoes", "6a4236", None)], bramble),
 	"Garrick": ("Sakurada_Fumiriya", "HairSample_Male", "4a4650", "8a6a3a", [("Shoes", "2f2624", None)], garrick),
-	"Rowan": ("Victoria_Rubin", "Sakurada_Fumiriya", "9a4a2e", "4f8a6a", [("Shoes", "2a2530", None)], rowan),
+	"Rowan": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "8a3f28", "4f8a6a", [("Shoes", "2a2530", None)], rowan),
 	"Elowen": ("HairSample_Female", "Sendagaya_Shino", "dcebf2", "6fc8e8", [("Shoes", "8a94ac", None)], elowen),
 	"Pippa": ("Vivi", "HairSample_Female", "e8894a", "6fae5a", [("Shoes", "7a3f36", None)], pippa),
 	"Tobin": ("Vivi", "HairSample_Male", "6a4a34", "5f8fc0", [("Shoes", "5a4030", None)], tobin),

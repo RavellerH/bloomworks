@@ -1,6 +1,6 @@
 class_name HeartTalks
 extends RefCounted
-## What the witch's friends tell her at two, five and eight hearts (the six she could marry are in
+## What the witch's friends tell her at two, five and eight hearts (those she could marry are in
 ## hearts.gd), what they press into her hands after the last of these, and what the newer townsfolk
 ## think of gifts.
 
@@ -70,11 +70,6 @@ const TALKS := {
 		5: ["They say I shut the mine because it wasn't safe. It was the safest hole I ever dug.", "Then one night, a long way down, I put my hand on the wall, and it was warm, and it went out, and it came back in.", "I've swung a pick since I was twelve. I sat down on the floor and said sorry. Out loud. To a wall. Then I went up and locked the door and told everybody the roof was bad.", "You're the first one I've told who didn't ask what it was worth."],
 		8: ["Went down again. First time in eleven years. Took a lamp and no pick.", "It's stronger. You can hear it from the second gallery now. In, and out. It's like minding a big dog that's asleep.", "I'm going to open her up. Not for ore. I'll put a rail in, and some lamps, and folk can come and stand in the dark and listen. Ought to be free.", "I made you this out of the last bit of metal I ever took. I've been sorry about it for years. It looks better on you."],
 	},
-	"rowan": {
-		2: ["Name, business, and... oh. It's you. You don't have to stop. You always stop. Why do you stop?", "Nobody says good morning to a gate. You say good morning to it and then to me.", "I've logged it. 'Witch. Cheerful. No cargo.'"],
-		5: ["I saw her go. Moira. I was the one on the gate that night. I was nineteen.", "I said, 'Bit late for a walk.' She said, 'It is, isn't it?' And I opened it for her. I even held the lantern.", "Everyone asked, after. I said I hadn't noticed anything. I've been a very good captain ever since. I notice everything. I've got eleven years of notes on who comes back through that gate.", "I've never written down that I let her out. You're the first person I've reported it to."],
-		8: ["I told her. Moira. I marched up and I said it all at once, with my heels together.", "She said, 'You held the lantern so I could see the step. I'd have broken my neck.' She said she'd thought about it for eleven years. That somebody had held the lantern.", "I'd had it the wrong way round. All that time. I'd got it filed under the wrong thing.", "I'm taking an evening off. My first. I don't know what people do with one. Would you hold on to this for me? It's the key to the small door. It's so you never have to stop."],
-	},
 	"elowen": {
 		2: ["You came up the hard way. There's soup. We don't talk until the bowl's empty. It isn't a rule. It's just nicer.", "...There. Good evening.", "Most visitors want to be told something. You wanted to see where the wind comes in. It's here, by the third stone."],
 		5: ["There were nine of us, once. We looked after the bones. We dusted them. You'd be surprised how much dusting there is in a dragon.", "One by one, the others went down to the towns. They were kind about it. They asked me every time. And I'd say that somebody ought to stay, in case it woke up lonely.", "I've been saying it for so long that I'm not certain which of us I meant.", "The cable car used to come up on Sundays. I still lay a second bowl on Sundays. Today's Sunday, I think. I'd stopped checking."],
@@ -97,7 +92,7 @@ const PARTING := {
 	"odile": {"cloud_cloth": 6}, "juniper": {"moonbloom": 6}, "zahra": {"sunstone": 6},
 	"pim": {"sweet_elixir": 4}, "vesper": {"starmetal_ingot": 2}, "wren": {"moon_silk": 2}, "isolde": {"glowing_lantern": 5}, "barnaby": {"faerie_cordial": 4},
 	"sorrel": {"glowcap_salve": 5}, "thessaly": {"moon_dye": 4}, "nettie": {"aether_foam": 3}, "kito": {"wind_charm": 1}, "lumi": {"starlight_tonic": 3},
-	"moira": {"astral_elixir": 2}, "bramble": {"honey": 12}, "garrick": {"starmetal_ingot": 3}, "rowan": {"timber_frame": 4},
+	"moira": {"astral_elixir": 2}, "bramble": {"honey": 12}, "garrick": {"starmetal_ingot": 3},
 	"elowen": {"frost_crystal": 10}, "pippa": {"star_ore": 3}, "tobin": {"aether_mote": 5},
 }
 

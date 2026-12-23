@@ -184,25 +184,39 @@ func _fill_story() -> void:
 			else:
 				_step(Chapter.goal(), false)
 				break
+	for id: String in StoryLines.MEETINGS:
+		if not Stories.waiting(id).is_empty():
+			_step(Stories.waiting(id).goal, false)
 	if Chapter.current().is_empty() and StoryState.has_flag("chapter_8"):
 		_step("The story is told. The workshop is yours", true)
 	_spring(_left)
-	if not StoryState.has_flag("journal_found"):
+	if StoryState.has_flag("diary_1"):
+		var blue := HBoxContainer.new()
+		blue.alignment = BoxContainer.ALIGNMENT_CENTER
+		blue.add_theme_constant_override("separation", 8)
+		_left.add_child(blue)
+		for i in range(1, 8):
+			blue.add_child(_leaf("diary_%d" % i, str(i), Color("cfe0ff")))
+		var notebook := UiKit.label("%d of 7 pages of the blue notebook" % Finds.count("diary_page", true), 14, UiKit.INK_SOFT)
+		notebook.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_left.add_child(notebook)
+	if not StoryState.has_flag("journal_found") and not _page.begins_with("diary"):
 		_title(_right, "An empty page")
 		_right.add_child(_hand("Nothing written here yet.", 27, HORIZONTAL_ALIGNMENT_CENTER))
 		return
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	_left.add_child(row)
-	for i in 6:
-		row.add_child(_leaf("journal_found" if i == 0 else "page_%d" % i, "M" if i == 0 else str(i)))
-	row.add_child(_leaf("letter_found", "♥"))
-	var found := range(1, 6).filter(func(i): return StoryState.has_flag("page_%d" % i)).size()
-	var count := UiKit.label("%d of 5 pages found" % found, 14, UiKit.INK_SOFT)
-	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_left.add_child(count)
-	var page: Array = Chapter.PAGES[_page]
+	if StoryState.has_flag("journal_found"):
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 12)
+		_left.add_child(row)
+		for i in 6:
+			row.add_child(_leaf("journal_found" if i == 0 else "page_%d" % i, "M" if i == 0 else str(i)))
+		row.add_child(_leaf("letter_found", "♥"))
+		var found := range(1, 6).filter(func(i): return StoryState.has_flag("page_%d" % i)).size()
+		var count := UiKit.label("%d of 5 pages found" % found, 14, UiKit.INK_SOFT)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_left.add_child(count)
+	var page: Array = Chapter.PAGES[_page].map(StoryState.address)
 	_right.add_child(_hand(page[0], 36, HORIZONTAL_ALIGNMENT_CENTER))
 	_right.add_child(_hand(page[1], 23))
 	var sketch := Control.new()
@@ -235,7 +249,7 @@ func _step(text: String, done: bool) -> void:
 
 
 ## One sheet in the row of Moira's pages: a torn blank until it is found.
-func _leaf(flag: String, mark: String) -> Button:
+func _leaf(flag: String, mark: String, paper := Color("fffaf0")) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(54, 70)
 	var found := StoryState.has_flag(flag) and Chapter.PAGES.has(flag)
@@ -247,7 +261,7 @@ func _leaf(flag: String, mark: String) -> Button:
 		var shape := PackedVector2Array([Vector2(2, 4), Vector2(12, 2), Vector2(24, 5), Vector2(38, 2), Vector2(52, 4), Vector2(50, 36), Vector2(52, 68), Vector2(2, 68), Vector2(4, 34)])
 		for i in shape.size():
 			shape[i] += lift
-		b.draw_colored_polygon(shape, (UiKit.HONEY if flag == _page else Color("fffaf0")) if found else Color(SEPIA, 0.12))
+		b.draw_colored_polygon(shape, (UiKit.HONEY if flag == _page else paper) if found else Color(SEPIA, 0.12))
 		shape.append(shape[0])
 		b.draw_polyline(shape, UiKit.GOLD if found else Color(SEPIA, 0.35), 1.5, true)
 		b.draw_string(UiKit.hand_font(), Vector2(2, 45) + lift, mark, HORIZONTAL_ALIGNMENT_CENTER, 50, 30, SEPIA if found else Color(SEPIA, 0.35)))
@@ -478,6 +492,8 @@ func _fill_people() -> void:
 		_centred("On the road with the Lantern Caravan. Back on day %d." % Caravan.next_day(), 16, UiKit.INK)
 		return
 	_centred("Now %s" % Town.whereabouts(_who), 17, UiKit.INK)
+	if not Stories.waiting(_who).is_empty():
+		_centred(Stories.waiting(_who).goal, 15, ROSE)
 	var marker := Quests.npc_marker(_who)
 	if marker != "":
 		_centred("Has something to say to you" if marker == "!" else "Has a request on the guild board", 15, ROSE)

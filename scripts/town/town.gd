@@ -66,6 +66,10 @@ const FLOWER_BEDS: Array[Vector3] = [Vector3(-40, 0, -113), Vector3(-44, 0, -119
 ## Named standing places: [position, facing, tier].
 const SPOTS := {
 	"overlook": [Vector3(-5.6, 6, -146.5), Vector3(0, 0, 1), 2],
+	"overlook_b": [Vector3(-2.4, 6, -146.5), Vector3(0, 0, 1), 2],
+	"overlook_c": [Vector3(-8.6, 6, -146.5), Vector3(0, 0, 1), 2],
+	"pools_far": [Vector3(31, 0, -115.2), Vector3(1, 0, 0), 0],
+	"roses": [Vector3(-44, 0, -120.6), Vector3(0, 0, 1), 0],
 	"citadel_b": [Vector3(7.7, 6, -153.8), Vector3(-0.3, 0, 1), 2],
 	"citadel": [Vector3(6.2, 6, -154), Vector3(0, 0, 1), 2],
 	"stargazing": [Vector3(-19, 6, -157), Vector3(-1, 0, 0.3), 2],
@@ -285,6 +289,8 @@ func scheduled(id: String) -> Array:
 
 
 func _timetable(id: String) -> Array:
+	if Stories.due(id):
+		return [Stories.waiting(id).place, Stories.waiting(id).act]
 	var h := hour()
 	var current: Array = NPCS[id].schedule[0]
 	for entry in NPCS[id].schedule:
@@ -323,7 +329,7 @@ func place_name(p: String) -> String:
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
 	return {"gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "mine_anvil": "at the old mine", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
-		"overlook": "on the citadel overlook", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
+		"overlook": "on the citadel overlook", "overlook_b": "on the citadel overlook", "overlook_c": "on the citadel overlook", "pools_far": "by the pools", "roses": "in the flower beds", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
 		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
 
 

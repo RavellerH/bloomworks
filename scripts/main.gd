@@ -281,6 +281,9 @@ func _ready() -> void:
 			build.say("Behind the tablet: %s  ·  Keepers' secrets %d of %d" % [" and ".join(parts), Secrets.taken.size(), Secrets.ALL.size()])
 			if Secrets.all_found():
 				page_panel.closed.connect(page_panel.open.bind(Secrets.LAST_NOTE), CONNECT_ONE_SHOT | CONNECT_DEFERRED))
+	build.notebook_found.connect(func(id: String):
+		page_panel.open(Chapter.PAGES[id].map(StoryState.address))
+		build.say("A page from a blue notebook. That makes %d of %d" % [Finds.count("diary_page", true), Finds.count("diary_page")]))
 	add_child(LetterBox.new())
 	Letters.changed.connect(func():
 		if Letters.waiting >= 0 and playing:
@@ -300,7 +303,7 @@ func _ready() -> void:
 		if not Chapter.use(object):
 			return
 		if Chapter.PAGES.has(done):
-			page_panel.open(Chapter.PAGES[done])
+			page_panel.open(Chapter.PAGES[done].map(StoryState.address))
 		elif done.begins_with("chapter_") or done == "gate_turned":
 			_play_scene(done)
 		else:
@@ -617,6 +620,7 @@ func save_game(note := "Saved") -> bool:
 		"hearts": Hearts.to_save(),
 		"festival": Festival.to_save(),
 		"letters": Letters.to_save(),
+		"stories": Stories.to_save(),
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
 		"finds": Finds.to_save(),
@@ -706,6 +710,7 @@ func load_game(slot := "") -> void:
 	Hearts.from_save(data.get("hearts", {}))
 	Festival.from_save(data.get("festival", {}))
 	Letters.from_save(data.get("letters", {}))
+	Stories.from_save(data.get("stories", {}))
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
 	Finds.from_save(data.get("finds", {}))

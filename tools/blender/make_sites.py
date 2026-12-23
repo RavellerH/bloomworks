@@ -1618,6 +1618,19 @@ def mosaic_wall():
 		S(0.20, SEAWEED if k % 2 else "8cc46a", (-4.6 + k * 0.62, -0.20 if k % 3 else 0.28, 0.25 + 0.30 * ((k * 3) % 4) * (k % 5 == 0)), (1.3, 0.8, 0.6), 7)
 
 
+def find_diary_page():
+	"""A leaf from a blue notebook, held down by a stone, with a pressed flower on it."""
+	rock(0.0, 0.06, 0.30, 0.16, GREY)
+	B((0.30, 0.40, 0.014), "8fb0ee*", (0.02, -0.02, 0.215), (-34, 6, 14), 0.004)
+	B((0.265, 0.36, 0.010), "f3f6ff*", (0.02, -0.028, 0.226), (-34, 6, 14), 0.003)
+	for k in range(5):
+		B((0.19 - 0.03 * (k % 2), 0.008, 0.004), "6a7fc0", (0.015, -0.115 + k * 0.045, 0.176 + k * 0.030), (-34, 6, 14), 0)
+	S(0.055, "b9b4c9", (0.10, 0.06, 0.315), (1.2, 1, 0.7), 10)
+	for k in range(5):
+		a = k * TAU / 5
+		S(0.022, "ffb3d1*", (-0.07 + math.cos(a) * 0.026, 0.085 + math.sin(a) * 0.022, 0.318 + math.sin(a) * 0.014), (1, 1, 0.5), 8)
+
+
 def find_lost_goods():
 	for z in (0.10, 0.36, 0.62):
 		for y in (-0.36, 0.36):
@@ -1750,7 +1763,7 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut,
 	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest,
 	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall,
-	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods,
+	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods, find_diary_page,
 	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal,
 	hall_leaf, salt_stone, salt_crust, sea_cauldron,
 	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut)}

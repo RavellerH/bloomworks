@@ -7,6 +7,8 @@ signal changed
 
 const SHARDS_EACH := 3      # in every biome, and one on each floating island
 const SEED := 4207
+## Pages of Moira's blue notebook: where they blew to. Whichever is found first is the first.
+const PAGES := [Vector2(27.0, -106.4), Vector2(-10.6, -150.2), Vector2(-46.8, -121.6), Vector2(-107.4, -302.6), Vector2(-305.0, 267.4), Vector2(104.6, -164.6), Vector2(-21.4, -154.6)]
 const PEARLS := {"lake": 5, "sea": 7}
 
 var taken: Dictionary = {}          # id -> true
@@ -39,6 +41,8 @@ func spots() -> Dictionary:
 		var house: Array = Reef.HOUSES[[0, 2, 3, 5, 6][k]]
 		var p: Vector2 = Biomes.DROWNED + Vector2.from_angle(house[1]) * (float(house[2]) + 0.5) + Vector2.from_angle(float(house[1]) + PI / 2.0) * (0.9 if k % 2 else -0.9)
 		_spots["lost_goods:town:%d" % k] = Vector3(p.x, Island.height(p.x, p.y) + 0.10, p.y)
+	for k in PAGES.size():
+		_spots["diary_page:%d" % k] = Vector3(PAGES[k].x, Island.height(PAGES[k].x, PAGES[k].y), PAGES[k].y)
 	return _spots
 
 
@@ -91,7 +95,10 @@ func take(id: String) -> bool:
 	if taken.has(id) or not spots().has(id):
 		return false
 	taken[id] = true
-	Factory.add_items(item_of(id), 1)
+	if item_of(id) == "diary_page":
+		StoryState.set_flag("diary_%d" % count("diary_page", true))
+	else:
+		Factory.add_items(item_of(id), 1)
 	changed.emit()
 	return true
 

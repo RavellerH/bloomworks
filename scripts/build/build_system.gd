@@ -5,6 +5,7 @@ extends Node3D
 ## (Structures.PIECES, snapped to 4 m tiles). Hold the build button and drag to place rows of
 ## house pieces; T switches their material.
 
+signal notebook_found(page: String)
 signal seat_requested(seat: Array)
 signal tool_changed(tool: String)
 signal talk_requested(npc: Node3D)
@@ -683,8 +684,11 @@ func _interact() -> void:
 		var id := aimed_object.trim_prefix("find|")
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Finds.take(id):
 			var item: String = Finds.item_of(id)
-			say("A %s! That makes %d of %d. %s" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item), {"moon_pearl": "Wren would know what to do with it", "lost_goods": "M.F., it says on the side"}.get(item, "Press E on a machine to put it in")])
 			_cast("gather")
+			if item == "diary_page":
+				notebook_found.emit("diary_%d" % Finds.count(item, true))
+				return
+			say("A %s! That makes %d of %d. %s" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item), {"moon_pearl": "Wren would know what to do with it", "lost_goods": "M.F., it says on the side"}.get(item, "Press E on a machine to put it in")])
 		return
 	if aimed_object.begins_with("shop|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
@@ -963,6 +967,8 @@ func _aim_hint() -> String:
 	if aimed_object.begins_with("deep|"):
 		return deep.hint(aimed_object.trim_prefix("deep|"))
 	if aimed_object.begins_with("find|"):
+		if "diary_page" in aimed_object:
+			return "E  Read the blue page"
 		return "E  Pick up the %s" % Factory.ITEMS[Finds.item_of(aimed_object.trim_prefix("find|"))].name
 	if aimed_object.begins_with("shop|"):
 		return "E  Buy and sell at %s" % Shops.LIST[aimed_object.trim_prefix("shop|")].name

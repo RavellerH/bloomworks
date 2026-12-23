@@ -487,7 +487,7 @@ class Tongue:
 <li>{t("Camilan dari toko disukai semua orang.", "Everybody likes a treat from the shops.")}</li>
 <li>{t("Pada 2, 5, dan 8 hati, mereka punya cerita untukmu.", "At 2, 5 and 8 hearts they have something to tell you.")}</li></ul>
 <h2 id="romance">{t("Romansa", "Romance")}</h2>
-<p>{t("Tidak wajib. Tiga pria Moonwell bisa didekati:", "Entirely up to you. Three of Moonwell's men can be courted:")}</p>{tiles(D["Hearts"]["CANDIDATES"])}
+<p>{t("Tidak wajib. Empat pria Moonwell bisa didekati:", "Entirely up to you. Four of Moonwell's men can be courted:")}</p>{tiles(D["Hearts"]["CANDIDATES"])}
 <ol><li>{t("Capai 8 hati dan dengarkan cerita ketiganya.", "Reach 8 hearts and hear their third story.")}</li>
 <li>{t("Berikan", "Give them a")} {self.item("moon_ribbon")}{t("untuk mulai berpacaran. Setelah itu kalian bisa pergi berdua sekali sehari, sebelum pukul 21.00.", "to begin courting. After that you can go out together once a day, before 21:00.")}</li>
 <li>{t("Pada 10 hati, berikan", "At 10 hearts, give them a")} {self.item("promise_lantern")}{t("untuk menikah.", "to marry.")}</li>

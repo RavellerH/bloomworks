@@ -1,7 +1,7 @@
 extends Node
 ## Gifts, heart talks and romance. Pure data and state; talks.gd puts it into conversations.
 ##
-## Friendship itself lives in Town (0-10 hearts, filled by warmth). Three of the men can become more:
+## Friendship itself lives in Town (0-10 hearts, filled by warmth). Four of the men can become more:
 ## at 8 hearts they say what they feel, a Moon Ribbon makes it a courtship, dates bring hearts 9
 ## and 10, and a Lantern Promise makes it a marriage. Saying no, or parting, costs nothing but that.
 
@@ -13,7 +13,7 @@ const FINE := 1
 
 const RIBBON := "moon_ribbon"
 const PROMISE := "promise_lantern"
-const CANDIDATES := ["marlow", "fennick", "orin"]
+const CANDIDATES := ["marlow", "fennick", "orin", "rowan"]
 const COURTING_CAP := 8      # hearts a candidate stops at until courted
 const DATE_UNTIL := 21.0     # too late to set out after this
 
@@ -78,6 +78,11 @@ const TALKS := {
 		5: ["I'm going to show you a drawing, and you're going to not laugh.", "It's one of your gran's cauldrons, from the inside. I copied it when I was fourteen. I've been trying to build it ever since.", "Every machine I make shouts. Hers breathed. I thought I was bad at this. I don't think so any more. I think I've been building the wrong half.", "She told me once, 'Listen first, Fennick, then hammer.' I only ever remembered the hammer."],
 		8: ["Right. I made a machine to say this for me and it caught fire, so.", "When something works, really works, it goes quiet. You know that moment? All the rattling stops, and you just stand there grinning.", "That's what it's like when you walk in.", "I looked up how it's done properly. It's a Moon Ribbon. Silk, moon dye, a loom. I'd build you a better loom, but I think you'd rather have one that survives."],
 	},
+	"rowan": {
+		2: ["Name, business, and... oh. It's you. You don't have to stop. You always stop. Why do you stop?", "Nobody says good morning to a gate. You say good morning to it and then to me.", "I've logged it. 'Witch. Cheerful. No cargo.'"],
+		5: ["I saw her go. Moira. I was the one on the gate that night. I was nineteen.", "I said, 'Bit late for a walk.' She said, 'It is, isn't it?' And I opened it for her. I even held the lantern.", "Everyone asked, after. I said I hadn't noticed anything. I've been a very good captain ever since. I notice everything. I've got eleven years of notes on who comes back through that gate.", "I've never written down that I let her out. You're the first person I've reported it to."],
+		8: ["I told her. Moira. Or I wrote it down, at least, in the log, where it ought to have been. 'I held the lantern.' It has been a great weight off the page.", "There's a thing that I ought to report. I've gone about it like a log entry, because I didn't know how else to start. 'Evening. Clear. The witch came home at ten past nine.' I've got two hundred of those. It's only you. I stopped writing down anybody else.", "I am thirty years old, and I'm in charge of a gate, and I straighten my collar when I hear you on the path.", "Juniper told me that there's a ribbon for it. Moon silk and moon dye, off a loom. I'm not asking. The regulations don't... no. There aren't any regulations. I looked. I'm asking."],
+	},
 	"orin": {
 		2: ["You're up late. Or I am up early. We've met in the middle, how nice.", "That one there, that's the Teapot. Those three are the Unpaid Bill. I named that one.", "It's pleasant to point at something and have someone look where I'm pointing."],
 		5: ["I told you a star went out the night Moira left. I didn't tell you which.", "It was the first one I ever found by myself. I was nine. I named it after my mother, because she'd let me stay up.", "People say, 'there are thousands more.' There are. I've counted. It doesn't help at all.", "You didn't say that. You asked what colour it was. It was blue. Thank you for asking."],
@@ -95,6 +100,7 @@ const ANSWERS := {
 	"marlow": {"ribbon": ["I had a whole speech about value. It's gone. It's just gone.", "Yes. No charge. That's a joke. I'm very happy."], "promise": ["I'm going to unpack that bag. The one under the counter. Tonight.", "Yes. Yes, for as long as there are market days."]},
 	"fennick": {"ribbon": ["It's gone quiet. Do you hear that? Everything's gone completely quiet.", "Yes! Yes. I'm wearing it on the goggles. Nobody touch the goggles."], "promise": ["No moving parts. It just... stays lit. How does it just stay lit?", "Yes. I'd like to find that out with you. It might take a very long time."]},
 	"orin": {"ribbon": ["'Clear night.' I'll write that down. 'Clear night, and then this.'", "Yes. I'd like that very much. Would you mind awfully if I held your hand? It's for warmth. It isn't for warmth."], "promise": ["You've brought me a light that isn't going to go out.", "Yes. Please. Yes."]},
+	"rowan": {"ribbon": ["That's... you made this. For me. I'm on duty. I'm going to put it on anyway.", "Yes. Permission granted. That's not what I meant to say. Yes. Just yes."], "promise": ["It goes in a window. So that somebody's in.", "I've checked forty doors every night for eleven years, and I never once thought that one of them would be mine. Yes."]},
 }
 
 ## Things said now and then once courting, and once married.
@@ -102,6 +108,7 @@ const SWEET := {
 	"marlow": {"courting": ["I told a customer I was taken. They'd only asked about the turnips.", "Saved you the good pears. Don't tell the good customers.", "Every sunset I sell a bit cheaper. Can't be helped."], "married": ["Six years of one more day. Best bargain I ever made.", "I've started a list of things we own. 'We' is on it twice.", "Off to the stall. Kiss for luck? Sales have been excellent since."]},
 	"fennick": {"courting": ["I built you something! It's a surprise! It's also mostly put out!", "I hit my thumb thinking about you. Worth it.", "I tried listening first, like you do. The toaster told me everything."], "married": ["I fixed the squeaky board. Then I missed it, so I put it back.", "Good morning! Nothing has exploded and it's nearly eight!", "I drew your gran's cauldron again. I think I got the other half this time."]},
 	"orin": {"courting": ["I moved the second stool nearer the telescope. For science.", "I slept at night, by accident. I dreamed you were pointing at things.", "The Unpaid Bill is very clear this week. I've renamed it. I'll tell you later."], "married": ["I looked for something bright, first thing. You were still asleep.", "I've begun a new chart. It only has the one house on it.", "Come up when you're finished. The whole sky's out and I've nobody to show."]},
+	"rowan": {"courting": ["All quiet. Except me. I hummed on the wall this morning, and Vesper asked if I was unwell.", "I've changed the round. It goes past your road now. It isn't more efficient. I've checked.", "I told the gate about you. It creaked. I think that it's pleased."], "married": ["I came round the corner last night and the window was lit. I stood there for a bit. I just wanted to look at it.", "You sleep on the side by the door. I ought to be by the door. I've decided that I'll allow it.", "Forty-one doors. I do ours last."]},
 }
 
 ## Where a courting pair can go, and what is said there.
@@ -109,28 +116,49 @@ const DATES := {
 	"springs": {"name": "the hot springs", "opening": "Steam on the west side of Frostpeak, and nobody else for miles.",
 		"marlow": ["You couldn't sell this. You'd have to sell the walk up, too.", "Funny. I haven't thought about leaving in weeks."],
 		"fennick": ["No pipes. No boiler. It's just warm, all by itself, from underneath.", "I'm not going to take it apart. I'm just going to stand here with you."],
-		"orin": ["The steam ruins the seeing completely. I can't make out a single star.", "It's odd. I don't seem to mind."]},
+		"orin": ["The steam ruins the seeing completely. I can't make out a single star.", "It's odd. I don't seem to mind."],
+		"rowan": ["You can't see the gate from here. I've just noticed. I haven't looked for it once.", "It's warm. I keep waiting for somebody to need something. You don't need anything, do you? No. Neither do I."]},
 	"lighthouse": {"name": "the lighthouse", "opening": "At the edge of the Azure Coast, the lamp was just waking up.",
 		"marlow": ["That's the way I came in, that gap there, six years ago. In the rain.", "If I'd known, I'd have rowed faster."],
 		"fennick": ["One lamp, one lens, one good idea. I'm so jealous I could cry.", "Every ship out there knows where it is because of that. That's how I feel about you, a bit."],
-		"orin": ["It's a star for people who can't wait for dark.", "I should like to be useful like that. To one person, at least."]},
+		"orin": ["It's a star for people who can't wait for dark.", "I should like to be useful like that. To one person, at least."],
+		"rowan": ["It does what I do. It stays put, and it leaves a light on, and it hopes.", "I always thought that was the whole job. I didn't know anybody could come and stand next to you while you did it."]},
 	"stars": {"name": "the citadel overlook", "opening": "From the citadel overlook, the sky came down almost to the rooftops.",
 		"marlow": ["How do you put a price on that? No, I'm asking. How?", "You don't. You just bring somebody."],
 		"fennick": ["I used to think they were rivets. I thought someone had bolted the night on.", "I still think that, honestly. It's a lovely job."],
-		"orin": ["That blue one's new. I found it on the night you wove the ribbon.", "I haven't named it yet. I was hoping you'd be free this evening."]},
+		"orin": ["That blue one's new. I found it on the night you wove the ribbon.", "I haven't named it yet. I was hoping you'd be free this evening."],
+		"rowan": ["I can see every door I check. Look, that's Pim's. That's the lab. That one's smoking, but it's always smoking.", "They're all in. Everyone's home. And I'm up here with you. That's forty-one."]},
 	"cablecar": {"name": "the old cable car", "opening": "From the lower station the whole valley lay spread out like a quilt.",
 		"marlow": ["See the market from here? That little smudge. My entire empire.", "It looks better with you in front of it."],
 		"fennick": ["I'm going to fix this one day. Then we'll ride up, all the way, and I'll only be sick a little.", "Will you come? Say yes. I work better when I've promised someone."],
-		"orin": ["I forget the ground is beautiful as well. I so seldom look.", "Point something out to me. Anything. I'd like to look where you're pointing."]},
+		"orin": ["I forget the ground is beautiful as well. I so seldom look.", "Point something out to me. Anything. I'd like to look where you're pointing."],
+		"rowan": ["There's my wall. It's very small, isn't it? I'd thought that it was the edge of everything.", "Would you show me some of the rest of it? Not all at once. I'd want to be back by... no. I wouldn't want to be back by anything."]},
 }
 
 const VOWS := {
 	"marlow": "I've nothing to sell you. I've only this, and it was always yours.",
 	"fennick": "I'll listen first. Then hammer. Mostly in that order. Always with you.",
 	"orin": "I've looked at everything there is, very carefully. I'd like to go home with you.",
+	"rowan": "I'll leave the light on. I'll come home to yours. I've nothing else to report, only that I love you.",
 }
 ## What a spouse has made or found in the morning.
-const KEEPSAKES := {"marlow": {"sea_salt": 4}, "fennick": {"glass_lens": 1}, "orin": {"star_ore": 2}}
+const KEEPSAKES := {"marlow": {"sea_salt": 4}, "fennick": {"glass_lens": 1}, "orin": {"star_ore": 2}, "rowan": {"timber_frame": 2}}
+
+## Every ten days since the ribbon, or since the wedding.
+const EVERY := 10
+const ANNIVERSARY := {
+	"marlow": "Do you know what day it is? It's %d days. I've been keeping a tally on the back of the stall. It's the only sum I've ever liked the look of. Here, and don't you dare pay me.",
+	"fennick": "It's been %d days! I built a machine to remind me and then I remembered BEFORE the machine! It's sulking! This is for you!",
+	"orin": "%d days, by my reckoning. That's nothing at all, for a star. It's a great deal for me. I kept this back for you.",
+	"rowan": "%d days. I've got it written down. I've got it written down in ink, with a line under it. This was to go with the line.",
+}
+## When a gift went to one of the others the same day. He minds a little, and makes fun of it.
+const JEALOUS := {
+	"marlow": "I hear that somebody else had a present today. I'm not jealous. I've simply put up the price of turnips.",
+	"fennick": "You gave him a present! That's fine! I'm fine! I've only bent ONE spoon!",
+	"orin": "I understand that you gave somebody a gift this morning. I looked at Saturn for a while. Saturn has rings, and it doesn't make a fuss.",
+	"rowan": "You were seen handing over a parcel at the... it's none of my business. I logged it. I've crossed it out. It's a very neat crossing-out.",
+}
 
 var stages: Dictionary = {}        # id -> "courting" or "married"
 var known: Dictionary = {}         # id -> [items they have been given]
@@ -139,6 +167,8 @@ var _date_day := 0
 var _morning_day := 0
 var _heard: Dictionary = {}        # "id|hearts" -> true, heart talks already told
 var _sweet_count := 0
+var since: Dictionary = {}         # id -> the day of the ribbon, then of the wedding
+var _marked: Dictionary = {}       # what has been said once: "id|days" or "id|jealous|day"
 var dates := 0
 
 
@@ -237,6 +267,7 @@ func court(id: String) -> bool:
 		return false
 	Factory.spend({RIBBON: 1})
 	stages[id] = "courting"
+	since[id] = Town.day()
 	changed.emit()
 	return true
 
@@ -246,6 +277,7 @@ func marry(id: String) -> bool:
 		return false
 	Factory.spend({PROMISE: 1})
 	stages[id] = "married"
+	since[id] = Town.day()
 	changed.emit()
 	return true
 
@@ -276,6 +308,25 @@ func sweet_line(id: String) -> String:
 	return lines[_sweet_count % lines.size()]
 
 
+## What a sweetheart says on a day that counts (with what goes with it, already in the bag), or when he
+## has heard about a gift; "" on any other day.
+func special_line(id: String) -> String:
+	if stage(id) == "" or not since.has(id):
+		return ""
+	var days: int = Town.day() - int(since[id])
+	var tens := days / EVERY * EVERY
+	if tens > 0 and not _marked.has("%s|%d" % [id, tens]):
+		_marked["%s|%d" % [id, tens]] = true
+		for item in KEEPSAKES[id]:
+			Factory.add_items(item, KEEPSAKES[id][item])
+		return ANNIVERSARY[id] % tens
+	var key := "%s|jealous|%d" % [id, Town.day()]
+	if not _marked.has(key) and CANDIDATES.any(func(other: String) -> bool: return other != id and _gift_day.get(other, 0) == Town.day()):
+		_marked[key] = true
+		return JEALOUS[id]
+	return ""
+
+
 ## Once a day, what a spouse has put aside for the witch: {} or {item: count}, already in the bag.
 func morning_gift(id: String) -> Dictionary:
 	if stage(id) != "married" or _morning_day == Town.day():
@@ -288,7 +339,7 @@ func morning_gift(id: String) -> Dictionary:
 
 func to_save() -> Dictionary:
 	return {"stages": stages.duplicate(), "known": known.duplicate(true), "gift_day": _gift_day.duplicate(), "date_day": _date_day,
-		"morning_day": _morning_day, "heard": _heard.keys(), "dates": dates}
+		"morning_day": _morning_day, "heard": _heard.keys(), "dates": dates, "since": since.duplicate(), "marked": _marked.keys()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -309,4 +360,10 @@ func from_save(data: Dictionary) -> void:
 	_date_day = int(data.get("date_day", 0))
 	_morning_day = int(data.get("morning_day", 0))
 	dates = int(data.get("dates", 0))
+	since = {}
+	_marked = {}
+	for id in stages:
+		since[id] = int(data.get("since", {}).get(id, Town.day()))
+	for key in data.get("marked", []):
+		_marked[key] = true
 	changed.emit()

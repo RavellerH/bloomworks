@@ -21,12 +21,12 @@ var _timer := 0.0
 func _ready() -> void:
 	Finds.changed.connect(_sort_out)
 	var models := {}
-	for what: String in ["starshard", "golden_sprout", "moon_pearl", "lost_goods"]:
+	for what: String in ["starshard", "golden_sprout", "moon_pearl", "lost_goods", "diary_page"]:
 		models[what] = load("res://assets/sites/find_%s.glb" % what)
 		var mat := ShaderMaterial.new()
 		mat.shader = Shader.new()
 		mat.shader.code = RAY
-		mat.set_shader_parameter("tint", {"starshard": Color("9fc4ff"), "golden_sprout": Color("ffd777"), "moon_pearl": Color("f0d0ff"), "lost_goods": Color("ffd98a")}[what])
+		mat.set_shader_parameter("tint", {"starshard": Color("9fc4ff"), "golden_sprout": Color("ffd777"), "moon_pearl": Color("f0d0ff"), "lost_goods": Color("ffd98a"), "diary_page": Color("8fb8ff")}[what])
 		_rays[what] = mat
 	var beam := CylinderMesh.new()
 	beam.top_radius = 0.05
@@ -53,7 +53,7 @@ func _ready() -> void:
 		ray.mesh = beam
 		ray.material_override = _rays[what]
 		ray.position.y = 4.9
-		if what in ["moon_pearl", "lost_goods"]:   # not up out of the water
+		if what in ["moon_pearl", "lost_goods", "diary_page"]:   # not up out of the water; and a page is come upon
 			ray.scale.y = 0.38
 			ray.position.y = 2.0
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

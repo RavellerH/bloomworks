@@ -19,6 +19,7 @@ var _told := Callable()       # runs with its last line
 var _after := Callable()      # runs once they part
 var _chats := 0
 var _choices: Array = []      # [what the witch can say, what they answer]
+var _beat := ""               # which moment of somebody's own story these belong to; "" for the main one
 var _cast: Array = []         # who belongs in the scene that is playing
 var _sent_off: Array = []     # who stepped out of its picture
 
@@ -60,19 +61,39 @@ func begin(npc: Node3D) -> void:
 			Chapter.finish_talk(id)
 			if step.done.begins_with("chapter_"):
 				_after = main._play_scene.bind(step.done))
+	elif Stories.due(id):
+		camera.begin(npc)
+		var beat := str(int(Stories.met.get(id, 0)))
+		_tell(npc, Stories.waiting(id).lines, _offer_answers.bind(id, beat))
 	elif Hearts.talk_ready(id) > 0:
 		var at := Hearts.talk_ready(id)
 		camera.begin(npc)
 		_tell(npc, Hearts.talks(id)[at], func():
 			Hearts.heard(id, at)
+			if at == 5 and StoryLines.ANSWERS.has(id):
+				_offer_answers(id, "talk")
 			if at == 8 and HeartTalks.PARTING.has(id):
 				var parts := []
 				for item in HeartTalks.PARTING[id]:
 					parts.append("%d %s" % [HeartTalks.PARTING[id][item], Factory.ITEMS[item].name])
 				_after = build.say.bind("%s gives you %s" % [Town.NPCS[id].name.get_slice(" ", 0), " and ".join(parts)]))
+	elif not Stories.to_ask(id).is_empty() and not Festival.is_open():
+		camera.begin(npc)
+		var meeting := Stories.to_ask(id)
+		_tell(npc, meeting.ask, func():
+			Stories.ask(id)
+			_after = build.say.bind("In your journal: %s" % meeting.goal))
 	else:
 		camera.begin(npc)
 		_chat(npc)
+
+
+## What the witch can say to somebody who has just told her something. It is remembered.
+func _offer_answers(id: String, beat: String) -> void:
+	_beat = beat
+	_choices = StoryLines.answers(id, beat)
+	camera.waiting = true
+	dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]]))
 
 
 ## Passers-by keep out of the picture during a scene.
@@ -110,6 +131,12 @@ func _chat(npc: Node3D) -> void:
 	var id: String = npc.id
 	var text := Chapter.news(id) if Town.friendship.get(id, 0) > 0 else ""
 	var remark := Remarks.next(id, player) if text == "" and _chats == 0 and Town.friendship.get(id, 0) > 0 and not Festival.is_open() else ""
+	if text == "" and _chats == 0 and not Festival.is_open():
+		var thought := Stories.recall(id)
+		if thought == "":
+			thought = Hearts.special_line(id)
+		if thought != "":
+			remark = thought
 	if remark != "":
 		Town.talk(id, outfit.call())   # it is a talk like any other
 		text = remark
@@ -150,6 +177,12 @@ func _reply(key: String) -> void:
 		dialogue.say(npc.id, _choices[key.to_int() - 1][1])
 		_choices = []
 		camera.waiting = false
+		if _beat != "":
+			Stories.answer(npc.id, _beat, key.to_int() - 1)
+			if _beat != "talk":
+				Stories.finish(npc.id)
+			_beat = ""
+			return
 		var step := Chapter.current()
 		Chapter.finish_talk(npc.id)
 		_after = main._play_scene.bind(step.done)

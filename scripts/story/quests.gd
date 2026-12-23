@@ -219,7 +219,7 @@ func deliverable_for(npc: String) -> String:
 
 ## Quest markers above heads: "!" = can hand in, "?" = open board request for them.
 func npc_marker(npc: String) -> String:
-	if deliverable_for(npc) != "" or not Chapter.lines_for(npc).is_empty():
+	if deliverable_for(npc) != "" or not Chapter.lines_for(npc).is_empty() or Stories.due(npc):
 		return "!"
 	for id in QUESTS:
 		var q: Dictionary = QUESTS[id]
