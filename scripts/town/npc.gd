@@ -50,6 +50,11 @@ var _marker: Label3D
 var _marker_timer := 0.0
 var _word: Label3D          # something said in passing
 var _word_left := 0.0
+var _bearing: Bearing
+var _mood := "calm"
+var _felt: Dictionary = {}   # face shape -> how much of it shows
+var _fidget := randf_range(3.0, 12.0)
+var _pop: Label3D           # what comes up over their head: ! ? ♪
 var _umbrella: Node3D      # floats over them while it rains; nobody has to hold it
 
 
@@ -76,6 +81,10 @@ func _ready() -> void:
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
 	_head = body.get_node("GeneralSkeleton/Head")
+	_bearing = Bearing.new()
+	_bearing.stance = Manners.WHO[id].stance
+	body.get_node("GeneralSkeleton").add_child(_bearing)
+	body.get_node("GeneralSkeleton").move_child(_bearing, 0)
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh.get_blend_shape_count() == 0:
 			_casters.append(mi)
@@ -158,15 +167,50 @@ func murmur(text: String, seconds: float) -> void:
 		_word.outline_modulate = Color("5a3d5c")
 		_word.no_depth_test = true
 		add_child(_word)
+	_bearing.start("wave" if Manners.WHO[id].stance != "behind" else "nod")
 	_word.text = text
 	_word.visible = true
 	_word_left = seconds
 	speaking = true
-	Sound.speak(id)
+	Sound.voice(id, "hello")
+
+
+## How they feel about what they are saying: it shows on the face, in the hands and in the voice.
+func react(text: String) -> void:
+	_mood = Manners.mood_of(text)
+	var how: Array = Manners.MOODS[_mood]
+	_bearing.start(Manners.gesture_for(id, _mood))
+	if _mood != "calm" or randf() < 0.3:
+		Sound.voice(id, "grumble" if id == "garrick" and _mood == "calm" else how[2])
+	if how[1] != "":
+		_show_pop(how[1])
+
+
+## A sign over the head, the way it's done in comics: it springs up and is gone.
+func _show_pop(sign: String) -> void:
+	if _pop == null:
+		_pop = Label3D.new()
+		_pop.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_pop.pixel_size = 0.0036
+		_pop.font_size = 84
+		_pop.outline_size = 18
+		_pop.outline_modulate = Color("fff8ec")
+		add_child(_pop)
+	_pop.text = sign
+	_pop.modulate = {"♥": Color("ff6f9c"), "♪": Color("8a6cff"), "!": Color("ff9a3c"), "?": Color("4aa3d8")}.get(sign, Color("8f88a6"))
+	_pop.outline_modulate.a = 1.0
+	_pop.global_position = head_position() + _model.global_basis.x.normalized() * 0.30 + Vector3(0, 0.24, 0)
+	_pop.scale = Vector3.ONE * 0.2
+	var tw := _pop.create_tween()
+	tw.tween_property(_pop, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.9)
+	tw.tween_property(_pop, "modulate:a", 0.0, 0.3)
+	tw.parallel().tween_property(_pop, "outline_modulate:a", 0.0, 0.3)
 
 
 func stop_talk() -> void:
 	_in_talk = false
+	_mood = "calm"
 	speaking = false
 	for ending in MOUTH:
 		_shape(ending, 0.0)
@@ -214,8 +258,9 @@ func _shape(ending: String, value: float) -> void:
 func _animate_face(delta: float) -> void:
 	if _face_mesh == null:
 		return
+	_feel(delta)
 	_blink -= delta
-	if _blink < 0.0:
+	if _blink < 0.0 and _mood not in ["joy", "love"]:
 		_shape("EYE_Close", sin(clampf(-_blink / 0.16, 0.0, 1.0) * PI))
 		if _blink < -0.16:
 			_blink = randf_range(1.6, 5.0)
@@ -228,6 +273,31 @@ func _animate_face(delta: float) -> void:
 		var shape: int = _shapes.get(MOUTH[i], -1)
 		if shape >= 0:
 			_face_mesh.set_blend_shape_value(shape, lerpf(_face_mesh.get_blend_shape_value(shape), open, 1.0 - exp(-18.0 * delta)))
+
+
+## Eases the face into the mood; while they are talking the mouth is left to the words.
+func _feel(delta: float) -> void:
+	var want: Dictionary = Manners.MOODS[_mood][0]
+	for shape: String in want:
+		_felt.get_or_add(shape, 0.0)
+	for shape: String in _felt.keys():
+		var to: float = want.get(shape, 0.0) if not (speaking and shape.begins_with("MTH")) else 0.0
+		_felt[shape] = move_toward(_felt[shape], to, delta * 4.0)
+		_shape(shape, _felt[shape])
+		if _felt[shape] == 0.0 and not want.has(shape):
+			_felt.erase(shape)
+
+
+## Stands their own way, and now and then does something with their hands.
+func _carry(delta: float) -> void:
+	var clip := _anim.current_animation
+	_bearing.active = _seen and _away < 30.0
+	_bearing.standing = clip in [&"ual/Idle", &"ual/Idle_Talking"]
+	_fidget -= delta
+	if _fidget < 0.0:
+		_fidget = randf_range(5.0, 13.0)
+		if _bearing.standing and not _in_talk and _bearing.active:
+			_bearing.start(Manners.WHO[id].does.pick_random())
 
 
 func _face(direction: Vector3) -> void:
@@ -258,6 +328,7 @@ func _ground_height() -> float:
 
 
 func _process(delta: float) -> void:
+	_carry(delta)
 	if _seen:
 		_animate_face(delta)
 		Graphics.animate(_anim, delta, _away if not _in_talk else 0.0, _saved)
@@ -332,7 +403,7 @@ func _physics_process(delta: float) -> void:
 					_route = []
 					global_position = Vector3(Town.place(now[0])[0]) + Vector3(0, 0.05, 0)
 				else:
-					_route = Town.route(_place, now[0])
+					_route = Footpaths.round_things(global_position, Town.route(_place, now[0]))
 			_place = now[0]
 			_activity = now[1]
 			_stuck_timer = 0.0

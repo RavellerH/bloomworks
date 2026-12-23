@@ -40,6 +40,7 @@ var _aim := Vector3.ZERO         # what she casts at, in the world
 var _grip := 0.0
 var _loose := false              # the spell has left her hand
 var _bones: Dictionary = {}
+var bends := Vector3(0.55, -1.0, -0.15)   # which way the elbow goes: outward, up, forward
 var _last: Array = []            # where the hands were, for a gesture that follows on another
 
 
@@ -141,7 +142,7 @@ func _reach(skel: Skeleton3D, side: String, place: Vector3, point: Vector3, w: f
 	var line := goal - shoulder
 	var d := clampf(line.length(), absf(a - b) + 0.01, a + b - 0.002)
 	line = line.normalized()
-	var out := Vector3(-0.55 if side == "Right" else 0.55, -1.0, -0.15)
+	var out := Vector3(-bends.x if side == "Right" else bends.x, bends.y, bends.z)
 	out = (out - line * out.dot(line)).normalized()
 	var along := (a * a - b * b + d * d) / (2.0 * d)
 	var bend := shoulder + line * along + out * sqrt(maxf(a * a - along * along, 0.0))

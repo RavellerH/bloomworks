@@ -36,7 +36,7 @@ func _init() -> void:
 	town.minutes += 1440.0
 	_check(flowers.in_bloom(patch), "back the next morning")
 	factory.totals = {"rose": 4, "sunflower": 2, "poppy": 1}
-	_check(flowers.message(["rose", "rose", "poppy"]) == "I love you. Thank you. For all of it.", "says each thing once")
+	_check(flowers.message(["rose", "rose", "poppy"]) == "You're dear to me. Thank you. For all of it.", "says each thing once")
 	_check(flowers.give("pim", ["rose", "poppy"]) == "" and flowers.give("pim", ["poppy", "poppy", "rose"]) == "", "three flowers that she has")
 	_check(flowers.give("pim", ["sunflower", "rose", "poppy"]) == flowers.LONGED_FOR.pim[1] and town.friendship.pim >= 3 and factory.totals.rose == 3, "what Pim needed to be told")
 	_check(flowers.give("pim", ["rose", "rose", "rose"]) == "", "one gift a day")

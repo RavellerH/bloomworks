@@ -8,6 +8,8 @@ const BAR := 0.085       # bar height, share of the screen
 const SIZE := Vector2(800, 168)
 const ROSE := Color("e0668f")
 
+signal said(text: String)
+
 var _panel: PanelContainer
 var _face: TextureRect
 var _name: Label
@@ -117,6 +119,7 @@ func say(id: String, text: String) -> void:
 	_face.texture = load("res://assets/ui/faces/%s.png" % id)
 	_hearts.queue_redraw()
 	_text.text = StoryState.address(text)
+	said.emit(_text.text)
 	_panel.visible = true
 	_shown = 0.0
 	_text.visible_characters = 0

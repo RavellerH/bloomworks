@@ -14,7 +14,7 @@ const NEAR_HOME := {"poppy": 2, "sunflower": 2, "lavender": 2, "forget_me_not": 
 const LANGUAGE := {
 	"lavender": ["fields", "Rest", "Rest now. It's all right.", "Lavender says: put it down for a bit. It's for people who are tired and would never tell you."],
 	"sunflower": ["desert", "Pride", "I'm so proud of you.", "A sunflower says: I saw what you did. It turns its whole face to look at you, so there's no use in being modest."],
-	"rose": ["elder", "Love", "I love you.", "Everybody knows what a rose says. That's what makes it so hard to hand one over."],
+	"rose": ["elder", "Dearness", "You're dear to me.", "A rose says: you're dear to me. To a sweetheart, to a grandmother, to a good friend. It only has the one word, and it means it every time."],
 	"snowdrop": ["frost", "Hope", "It will get better.", "A snowdrop comes up through the snow. It says: not yet, but soon."],
 	"sea_thrift": ["coast", "Staying", "I'm not going anywhere.", "Thrift grows on bare rock, in the wind, and holds on. It says: I'm staying."],
 	"forget_me_not": ["marsh", "Remembering", "I remember. You don't have to say it again.", "Forget-me-nots are for people who miss somebody, and for people who are afraid of being missed out."],
@@ -54,7 +54,7 @@ const KINDLY := ["Flowers. For me? They say '%s'. Well, now I've got to sit down
 const ROSES := {
 	"sweetheart": ["A rose. In front of everybody. ...No, don't you dare take it back.", "I know what it says. I'd like you to say it anyway. ...Yes. Me, too.", "I'm going to be useless for the whole rest of the day. Thank you."],
 	"candidate": ["That's a... you do know what those say? ...You do. I'll... I've got to go and stand over there for a minute.", "A rose. I'm going to pretend that it's a very friendly sort of rose. Until you tell me otherwise."],
-	"friend": ["A rose! You love me! Well, of course you do. I love you, too. That's what they're for.", "People think that these are only for sweethearts. People are missing out."],
+	"friend": ["A rose! For a friend! Well, I'm honoured. I'm putting it where everybody has to walk past it.", "My grandmother used to say that you give a rose to whoever has been good to you. I'll try to deserve it."],
 }
 
 var picked: Dictionary = {}        # patch -> the day it was picked

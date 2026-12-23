@@ -1046,7 +1046,6 @@ def moira(b):
 
 def barnaby(b):
 	outfit(b, "top_vest", ("8a3f2c", "f7ead0"), "legs_breeches", ("5a4636", "8a5a3c"), boots=("4a3426", "7a5236"))
-	apron(b, "9a6a44", "5f3d28", b.bone("J_Bip_L_LowerLeg").z + 0.02, False)
 	collar(b, "5f7a3a", 0.024, 0.012)
 	whiskers(b, "6b3f26")
 
@@ -1069,7 +1068,7 @@ def thessaly(b):
 
 
 def orin(b):
-	outfit(b, "top_robe", ("232b5c", "c9d2ff"), None, None, boots=("2a2438", "aab6ff"))
+	outfit(b, "top_vest", ("2f3a78", "e4e8ff"), "legs_breeches", ("2a2f52", "aab6ff"), ("cape_short", "232b5c", "c9d2ff"), boots=("2a2438", "aab6ff"))
 	scarf(b, "aab6ff", "aab6ff")
 	glasses(b, "cfd6e8", 0.031)
 
@@ -1090,7 +1089,7 @@ def zahra(b):
 
 
 def kito(b):
-	outfit(b, "top_tunic_slim", ("efe3c4", "b8643f"), "legs_breeches", ("6a5a44", "4a3426"), boots=("5a3d28", "c8503f"))
+	outfit(b, "top_vest", ("b8643f", "efe3c4"), "legs_breeches", ("6a5a44", "4a3426"), boots=("5a3d28", "c8503f"))
 	scarf(b, "c8503f", "c8503f")
 	scrolls(b)
 
@@ -1139,7 +1138,6 @@ def bramble(b):
 
 def garrick(b):
 	outfit(b, "top_vest", ("4a3a34", "c9b8a0"), "legs_breeches", ("4a4448", "2f2a2e"), ("extra_belt", "3a2a24", "ff9a4d"), boots=("2f2624", "6a5040"))
-	apron(b, "6a4632", "3a2820", b.bone("J_Bip_L_LowerLeg").z + 0.08, False)
 	collar(b, "8a3a2c", 0.024, 0.012)
 	whiskers(b, "4a4650")
 
@@ -1201,7 +1199,7 @@ PEOPLE = {
 	"Lumi": ("HairSample_Female", "Vita", "ffb0c8", "7a6fe0", [("Tops", "efe6ff", None), ("Shoes", "4b3f9a", None)], lumi),
 	"Pim": ("HairSample_Female", "Sendagaya_Shibu", "5a3a30", "c98a3a", [("Tops", "fff0dc", None), ("Shoes", "8a5a3c", None)], pim),
 	"Marlow": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "c79a5a", "5f8fae", [("Tops", "a5653a", "dark"), ("AccessoryNeck", "4f6b3f", None), ("Bottoms", "6a5440", None), ("Shoes", "4a3426", None)], marlow),
-	"Vesper": ("HairSample_Female", "Vita", "e8eef8", "6fc8d8", [("Tops", "3a4478", None), ("Shoes", "2a2f4c", None)], vesper),
+	"Vesper": ("Sakurada_Fumiriya", "HairSample_Male", "dfe6f4", "6fc8d8", [("Shoes", "2a2f4c", None)], vesper),
 	"Wren": ("HairSample_Female", "Sendagaya_Shino", "4a3444", "a86fc0", [("Tops", "f6dde6", None), ("Shoes", "8a4a6a", None)], wren),
 	"Odile": ("Victoria_Rubin", "Victoria_Rubin", "e9c98e", "5f8fc0", [("Shoes", "5a3348", None)], odile),
 	"Juniper": ("Sendagaya_Shibu", "Vivi", "8a5f3f", "6fae5a", [("Shoes", "7a5236", None)], juniper),

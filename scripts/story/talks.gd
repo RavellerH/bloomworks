@@ -34,6 +34,9 @@ func _ready() -> void:
 		if then.is_valid():
 			then.call())
 	gifts.chosen.connect(_give)
+	dialogue.said.connect(func(text: String):
+		if camera.npc:
+			camera.npc.react(text))
 	gifts.bouquet.connect(func(): bouquets.open(camera.npc.id))
 	bouquets.closed.connect(func(): gifts.closed.emit())
 	bouquets.chosen.connect(func(stems: Array):

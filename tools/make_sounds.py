@@ -202,6 +202,44 @@ def groan():
 	return room(fade(low(x, 620) * np.sin(np.pi * t / 2.6) ** 1.2 + 0.12 * noise(2.6, 80, 400, -0.5) * np.sin(np.pi * t / 2.6) ** 2, 0.05), 1.6, 0.4)
 
 
+def throat(sec, pitch, vowels, breath=0.05):
+	"""A small voice: `pitch` and `vowels` are what it passes through, evenly, from start to end."""
+	t = t_of(sec)
+	k = t / sec
+	f = np.interp(k, np.linspace(0, 1, len(pitch)), pitch) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * t))
+	phase = 2 * np.pi * np.cumsum(f) / SR
+	buzz = sum(np.sin(phase * n) / n ** 1.15 for n in range(1, 22))
+	air = noise(sec, 900, 5200, -0.3)
+	shapes = {"a": (780, 1250, 2700), "e": (480, 1950, 2700), "i": (320, 2300, 3000), "o": (480, 880, 2600), "u": (340, 760, 2400), "m": (260, 1000, 2200)}
+	out = np.zeros_like(t)
+	marks = np.linspace(0, 1, len(vowels)) if len(vowels) > 1 else np.array([0.5])
+	for j, v in enumerate(vowels):
+		width = 1.0 / max(len(vowels) - 1, 1)
+		share = np.clip(1 - np.abs(k - marks[j]) / width, 0, 1) if len(vowels) > 1 else np.ones_like(t)
+		for n, c in enumerate(shapes[v]):
+			band = sosfilt(butter(2, [c * 0.86, c * 1.16], "band", output="sos", fs=SR), buzz + breath * 6 * air)
+			out += share * band * (1.0, 0.55, 0.22)[n] * (0.45 if v == "m" else 1.0)
+	return out
+
+
+def voice(what):
+	if what == "hello":
+		x = mix(0.62, (0, 0.8, fade(throat(0.22, (300, 330, 300), "ee", 0.3), 0.03, None, 0.05)), (0.20, 1.0, fade(throat(0.38, (380, 430, 330), "ou"), 0.03, None, 0.16)))
+	elif what == "laugh":
+		x = mix(0.95, *[(0.16 * n, 1.0 - 0.15 * n, fade(throat(0.13, (430 - 22 * n, 400 - 22 * n), "a", 0.35), 0.012, None, 0.06)) for n in range(5)])
+	elif what == "sigh":
+		s = 0.95
+		t = t_of(s)
+		x = fade(throat(s, (310, 280, 220, 190), "aou", 0.5) * (1 - t / s) ** 1.1 + 0.35 * noise(s, 500, 2600, -0.5) * np.sin(np.pi * np.minimum(t / s * 1.2, 1)) ** 2, 0.12, None, 0.25)
+	elif what == "gasp":
+		x = mix(0.5, (0, 0.5, fade(noise(0.16, 900, 4200, -0.2), 0.05, None, 0.05)), (0.12, 1.0, fade(throat(0.30, (420, 520, 470), "oo"), 0.03, None, 0.12)))
+	elif what == "grumble":
+		x = fade(throat(0.75, (190, 170, 200, 160, 150), "mumum", 0.15), 0.05, None, 0.2)
+	else:
+		x = fade(throat(0.42, (270, 260, 340), "mm", 0.05), 0.04, None, 0.14)
+	return room(x, 0.35, 0.10)
+
+
 def purr():
 	sec = 2.8
 	t = t_of(sec)
@@ -422,7 +460,7 @@ SHORT |= {
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
 	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
-	"squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), "mew": (mew, 0.4),
+	"squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }

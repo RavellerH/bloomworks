@@ -242,6 +242,7 @@ func _ready() -> void:
 	build.gloomlings.said.connect(func(text: String): build.say(text))
 	build.gloomlings.settled.connect(_hush_scene)
 	add_child(FlowersView.new())
+	add_child(Footpaths.new())
 	build.cat = WitchCat.new()
 	build.cat.player = player
 	add_child(build.cat)
