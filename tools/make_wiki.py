@@ -224,7 +224,7 @@ class Tongue:
 
 	def start(self):
 		t = self.t
-		keys = "".join(f"<tr><td><kbd>{esc(k)}</kbd></td><td>{esc(W.KEYS[v] if self.i == 0 else v)}</td></tr>" for k, v in D["help"] if not (SOON and v == "Tiptoe"))
+		keys = "".join(f"<tr><td><kbd>{esc(k)}</kbd></td><td>{esc(W.KEYS[v] if self.i == 0 else v)}</td></tr>" for k, v in D["help"] if not (SOON and v.startswith("Tiptoe")))
 		return f"""<h1>{t("Mulai main", "Getting started")}</h1>
 <p class="lead">{t("Dari mengunduh sampai ramuan pertama.", "From the download to your first potion.")}</p>
 <h2 id="install">{t("Memasang", "Installing")}</h2>
@@ -250,7 +250,7 @@ class Tongue:
 <ul><li>{t("<b>Tidur:</b> pasang <b>Cozy Bed</b> di rumahmu, atau sewa kamar di", "<b>Sleeping:</b> put down a <b>Cozy Bed</b> at home, or take a room at the")} {self.shop("inn")} {t("seharga 12 koin.", "for 12 coins.")}</li>
 <li>{t(f"<b>Uang:</b> kamu mulai dengan {D['Shops']['START_COINS']} koin. Jual hasil pabrikmu di", f"<b>Money:</b> you begin with {D['Shops']['START_COINS']} coins. Sell what you make at the")} <a href="shops.html">{t("toko-toko", "shops")}</a>.</li>
 <li>{t("<b>Lebih cepat:</b> tiap", "<b>Quicker machines:</b> each")} {self.item("starshard")}{t("di dalam mesin menambah kecepatan 50%, paling banyak tiga.", "in a machine makes it 50% quicker, up to three.")} {self.item("golden_sprout")}{t("menggandakan hasilnya.", "doubles what it makes.")}</li>
-<li>{t("<b>Berenang:</b> masuk saja ke danau, sungai, atau laut. <kbd>Shift</kbd> lebih cepat, <kbd>Space</kbd> melompat ke tepi, <kbd>F</kbd> memanggil sapu.", "<b>Swimming:</b> just walk into a lake, a river or the sea. <kbd>Shift</kbd> goes faster, <kbd>Space</kbd> hops out onto a bank and <kbd>F</kbd> calls your broom.")}{t(" (versi berikutnya)", " (next version)") if SOON else ""}</li>
+<li>{t("<b>Berenang:</b> masuk saja ke danau, sungai, atau laut. <kbd>Shift</kbd> lebih cepat, <kbd>Ctrl</kbd> menyelam tanpa batas napas, <kbd>Space</kbd> naik atau melompat ke tepi, <kbd>F</kbd> memanggil sapu.", "<b>Swimming:</b> just walk into a lake, a river or the sea. <kbd>Shift</kbd> goes faster, <kbd>Ctrl</kbd> dives for as long as you like, <kbd>Space</kbd> comes up or hops out onto a bank, and <kbd>F</kbd> calls your broom.")}{t(" (versi berikutnya)", " (next version)") if SOON else ""}</li>
 <li>{t("<b>Salah pasang?</b> <kbd>Z</kbd> membatalkan, klik kanan membongkar.", "<b>Put it in the wrong place?</b> <kbd>Z</kbd> undoes it, right click takes it down.")}</li></ul>"""
 
 	def all_items(self):
@@ -275,6 +275,8 @@ class Tongue:
 			tools = t("tangan (E)", "hand (E)") + " " + " ".join(self.machine(m) for m, d in MACHINES.items() if "gathers" in d and (not d["gathers"] or id_ in d["gathers"]))
 		if id_ == "starshard":
 			where = t("Tersebar di seluruh pulau, beberapa di tiap bioma dan di pulau langit", "All over the island: a few in each biome, and some on the sky islands")
+		if id_ == "moon_pearl":
+			where = t("Kerang di dasar Starfall Lake dan di dasar laut sekeliling pulau", "Clams at the bottom of Starfall Lake, and on the sea bed all round the island")
 		if id_ == "golden_sprout":
 			where = t("Tersembunyi, satu di tiap bioma dan satu di pulau langit", "Well hidden: one in each biome and one on a sky island")
 		sold = [f"{self.shop(s)} ({self.price(s, price)}, {n}×)" for s, v in SHOPS.items() for what, price, n in v["sells"] if what == "item:" + id_]
@@ -437,7 +439,7 @@ class Tongue:
 			marks.append([x, y])
 			names += f'<div class="name" data-layer="names" style="left:{x * 100:.2f}%;top:{max(y, 0.03) * 100:.2f}%">{b["name"]}</div>'
 		names += "".join(f'<div class="name" data-layer="names" style="left:{uv[0] * 100:.2f}%;top:{uv[1] * 100:.2f}%">{n}</div>' for n, uv in MAP["places"].items())
-		layers = [("names", t("Nama tempat", "Place names"), 1), ("things", t("Bahan khas bioma", "Biome resources"), 1), ("sights", t("Tempat menarik", "Sights"), 1), ("finds", t("Starshard & Golden Sprout (spoiler)", "Starshards & Golden Sprouts (spoiler)"), 0),
+		layers = [("names", t("Nama tempat", "Place names"), 1), ("things", t("Bahan khas bioma", "Biome resources"), 1), ("sights", t("Tempat menarik", "Sights"), 1), ("finds", t("Starshard, Golden Sprout & Moon Pearl (spoiler)", "Starshards, Golden Sprouts & Moon Pearls (spoiler)"), 0),
 			("glooms", t("Gloomling (spoiler)", "Gloomlings (spoiler)"), 0), ("secrets", t("Rahasia Penjaga (spoiler)", "Keepers' Secrets (spoiler)"), 0)]
 		boxes = "".join(f'<label><input type="checkbox" value="{v}"{" checked" if on else ""}>{n}</label>' for v, n, on in layers)
 		body = f"""<h1>{t("Dunia", "World")}</h1><p class="lead">{t("Arahkan penunjuk ke tanda, atau ketuk, untuk melihat namanya.", "Point at a mark, or tap it, to see what it is.")}</p>
@@ -451,6 +453,10 @@ class Tongue:
 				body += f'<p>{t("Tinggi pulau", "How high they are")}: ' + ", ".join(f'{int(s["y"])} m ({ITEMS[s["resource"]]["name"]})' for s in MAP["sky"].values()) + "</p>"
 			if id_ == "grove":
 				body += f'<p>{t("Makhluk", "Creatures")}: <a href="creatures.html">{", ".join(k["name"] for k in GLOOMS.values())}</a></p>'
+		body += f'''<h2 id="under">{t("Di bawah air", "Under the water")}</h2>{self.photo("under", "Dasar Starfall Lake", "The bottom of Starfall Lake")}
+<p>{t("Starfall Lake dan laut di sekeliling pulau bisa diselami. Ada ikan, kebun karang, rumput laut, dan", "Starfall Lake and the sea round the island can be dived. There are fish, coral gardens, kelp, and")} {self.item("moon_pearl")}{t("di dalam kerang yang terbuka.", "lying in open clams.")}</p>'''
+		body += self.spoiler(t("Spoiler: yang tersembunyi di bawah air", "Spoiler: what is hidden down there"), f'''<ul><li>{t("Ada tiga lengkung batu di dasar Starfall Lake. Berenanglah menembus ketiganya, dan danau memberimu", "Three stone arches stand on the bottom of Starfall Lake. Swim through all three, and the lake gives you")} {self.items({"golden_sprout": 1, "starshard": 2})}</li>
+<li>{t("Di sebelah barat daya, dekat mercusuar Azure Coast, ada perahu yang tenggelam dengan sebuah peti di sampingnya.", "To the south-west, off the lighthouse on the Azure Coast, lies a sunken boat with a chest beside it.")}</li></ul>{self.photo("boat", "", "", False)}''')
 		return body
 
 	def role(self, id_):

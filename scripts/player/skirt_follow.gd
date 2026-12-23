@@ -2,6 +2,8 @@ extends SkeletonModifier3D
 ## Pose the garment around the outside of the animated legs, in the hips' frame.
 ## Flying also twists the torso and head toward the broom's direction of travel.
 
+const KNEES_UP := 0.60
+
 var mounted := false
 var swimming := false
 var _hips := -1
@@ -47,6 +49,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		var segment := skel.get_bone_global_pose(leg.y).origin - skel.get_bone_global_pose(leg.x).origin
 		var local := hip.basis.inverse() * segment
 		var swing := atan2(local.z, -local.y)
+		if _afloat > 0.01 and swing > KNEES_UP:   # a gentler frog kick, so her knees stay under the cloth
+			var back := (swing - KNEES_UP) * _afloat
+			_turn(skel, leg.x, hip.basis.x.normalized(), back)
+			_turn(skel, leg.y, hip.basis.x.normalized(), -back)
+			swing -= back
 		angles.x = maxf(angles.x, swing)
 		angles.y = minf(angles.y, swing)
 		both = minf(both, swing)
@@ -54,22 +61,25 @@ func _process_modification_with_delta(delta: float) -> void:
 	angles.y = clampf(angles.y, -0.96, 0.0)
 	_angles = _angles.lerp(angles, 1.0 - exp(-25.0 * delta))
 	_drawn = lerpf(_drawn, clampf(both, 0.0, 1.57) * _afloat, 1.0 - exp(-9.0 * delta))
+	var drawn_in := _afloat * (1.0 - smoothstep(0.12, 0.55, _angles.x))   # only while her legs are straight
 	for root in _roots:
 		var i: int = root.bone
 		var rest := skel.get_bone_rest(i)
 		skel.set_bone_pose_rotation(i, rest.basis.get_rotation_quaternion())
 		var bend := _angles.x * 0.92 if root.part == "Front" else _angles.y * 0.82
 		if root.part == "Side":
-			bend = _angles.x * (0.34 + 0.22 * _look) + _angles.y * 0.38 + _drawn * 0.4
+			bend = _angles.x * (0.34 + 0.22 * _look) + _angles.y * 0.38 + _drawn * 0.62
 		elif root.part == "Back":
-			bend += _drawn * 0.85 + _afloat * 0.42
+			bend += _drawn * 0.62 + drawn_in * 0.30
 		else:
-			bend -= _afloat * 0.12
+			bend += _drawn * 0.16 - drawn_in * 0.26
 		_turn(skel, i, hip.basis.x.normalized(), -bend)
 		# Push the front and back cloth away from the thigh, especially across the seated lap.
 		var radial := skel.get_bone_global_rest(i).origin - skel.get_bone_global_rest(_hips).origin
 		radial.y = 0.0
-		var offset := hip.basis * radial.normalized() * (0.021 + 0.039 * _look)
+		if drawn_in > 0.01:   # the water draws it in round her legs
+			_turn(skel, i, hip.basis.z.normalized(), -0.07 * drawn_in * radial.normalized().x)
+		var offset := hip.basis * radial.normalized() * (0.021 + 0.039 * _look + 0.030 * _afloat)
 		if root.part == "Front":
 			offset += hip.basis.y * (0.055 * _look)
 		var parent := skel.get_bone_parent(i)

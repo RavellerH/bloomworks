@@ -23,7 +23,7 @@ Itu muncul karena game ini belum ditandatangani secara digital.
 
 TOMBOL
 W A S D  jalan          Shift  lari           Space  lompat / naik
-F  sapu terbang         Ctrl  turun           V  sudut pandang
+F  sapu terbang         Ctrl  turun, selam    V  sudut pandang
 E  bicara / pakai       Tab  menu bangun      Q  simpan alat
 R  putar bangunan       P  cat                I  tas
 J  jurnal               N  peta dunia         H  daftar tombol

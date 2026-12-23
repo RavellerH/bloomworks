@@ -18,7 +18,7 @@ NAV = [
 ]
 
 KEYS = {
-    "Walk": "Jalan", "Run": "Lari", "Tiptoe": "Berjinjit", "Jump": "Lompat", "Broom  (Space / Ctrl up, down)": "Sapu terbang (Space naik, Ctrl turun)",
+    "Walk": "Jalan", "Run": "Lari", "Tiptoe, or dive": "Berjinjit, atau menyelam", "Jump": "Lompat", "Broom  (Space / Ctrl up, down)": "Sapu terbang (Space naik, Ctrl turun)",
     "Build catalog": "Katalog bangunan", "Hotbar": "Hotbar", "Rotate": "Putar", "Put the tool away": "Simpan alat", "Place, or cast": "Pasang, atau sihir",
     "Take down": "Bongkar", "Use, talk, gather": "Pakai, bicara, petik", "Paint brush  (T colours)": "Kuas cat (T untuk warna)", "Copy a piece of the factory": "Salin sebagian pabrik",
     "Undo, redo": "Batalkan, ulangi", "Bag": "Tas", "Journal and requests": "Jurnal dan permintaan", "World map": "Peta dunia", "Minimap": "Peta mini",

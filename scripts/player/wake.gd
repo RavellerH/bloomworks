@@ -8,6 +8,7 @@ const DRIPS := 4.0     # seconds she drips for
 
 var _rings: GPUParticles3D
 var _drips: GPUParticles3D
+var _bubbles: GPUParticles3D
 var _wet := 0.0
 
 
@@ -37,17 +38,35 @@ func _ready() -> void:
 	fall.initial_velocity_max = 0.1
 	fall.initial_velocity_min = 0.0
 	add_child(_drips)
+	_bubbles = _drops(12, 2.4, false)
+	var rise := _bubbles.process_material as ParticleProcessMaterial
+	rise.gravity = Vector3(0, 0.9, 0)
+	rise.initial_velocity_min = 0.15
+	rise.initial_velocity_max = 0.5
+	rise.spread = 60.0
+	rise.scale_min = 0.6
+	rise.scale_max = 1.7
+	rise.color_ramp = _fading([0.0, 0.42, 0.34, 0.0])
+	add_child(_bubbles)
 
 
 ## Called every step: where her middle is, how fast she goes, and whether she is swimming or wading.
-func follow(at: Vector3, speed: float, swimming: bool, wading: bool, delta: float) -> void:
+func follow(at: Vector3, speed: float, swimming: bool, diving: bool, wading: bool, delta: float) -> void:
 	_rings.global_position = Vector3(at.x, Island.SEA_LEVEL + 0.03, at.z)
-	_rings.emitting = swimming or (wading and speed > 0.6)
+	_rings.emitting = (swimming and not diving) or (wading and speed > 0.6)
 	_rings.amount_ratio = clampf(0.3 + speed * 0.16, 0.3, 1.0)
 	_wet = DRIPS if swimming else maxf(_wet - delta, 0.0)
 	_drips.global_position = at + Vector3(0, 0.75, 0)
 	_drips.emitting = _wet > 0.0 and not swimming
 	_drips.amount_ratio = _wet / DRIPS
+
+
+## Bubbles from her nose, a few at a time, while she is under.
+func breathe(at: Vector3, diving: bool) -> void:
+	_bubbles.global_position = at
+	_bubbles.emitting = diving and at.y < Island.SEA_LEVEL - 0.4
+	_bubbles.lifetime = 2.4
+	_bubbles.amount_ratio = 0.25 + 0.75 * maxf(sin(Time.get_ticks_msec() * 0.0016), 0.0)
 
 
 ## Water thrown up at a spot; `size` 0..1.

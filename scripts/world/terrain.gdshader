@@ -512,6 +512,19 @@ void fragment() {
 	ALBEDO = total.rgb / max(total.a, 1e-8) * color_map.rgb;
 	ROUGHNESS = clamp(GROUND_ROUGHNESS - wetness, 0., 1.);
 	SPECULAR = specular;
+	vec3 ground_at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (ground_at.y < -1.1) {   // light through the water, dancing on the bottom
+		vec2 p = ground_at.xz * 0.55, q = p;
+		float net = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float t = TIME * 0.55 + float(i) * 2.1;
+			q = p + vec2(cos(t - q.x) + sin(t + q.y), sin(t - q.y) + cos(t + q.x));
+			net += abs(sin(q.x + t) * cos(q.y + t * 0.7));
+		}
+		net = pow(1.0 - clamp(net / 1.9, 0.0, 1.0), 2.6);
+		ALBEDO = mix(ALBEDO, vec3(0.60, 0.50, 0.33) * (0.72 + 0.8 * dot(ALBEDO, vec3(0.3, 0.55, 0.15))), 0.88 * smoothstep(-2.0, -5.0, ground_at.y));   // sand
+		ALBEDO *= 0.86 + net * 1.15 * smoothstep(-1.1, -2.2, ground_at.y) * exp((ground_at.y + 1.0) * 0.07);
+	}
 	if (wet > 0.0) {   // darker and shinier, with puddles where it is flat
 		vec2 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
 		float level = smoothstep(0.985, 0.998, w_normal.y);

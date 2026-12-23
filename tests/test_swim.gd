@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test for swimming: she floats, swims, leaps out, walks ashore and never sinks on the broom.
+## Headless test for swimming: she floats, swims, dives, leaps out, walks ashore and never sinks on the broom.
 ## Run: godot --headless --path . -s res://tests/test_swim.gd
 
 var _failures: Array[String] = []
@@ -55,7 +55,31 @@ func _init() -> void:
 	_check(not p.swimming and p.is_on_floor(), "and wade ashore: %s" % p.global_position)
 	Input.action_release("move_forward")
 
+	p.global_position = Vector3(-118, -1.8, -9)   # down, and through the arch at the bottom
+	p.velocity = Vector3.ZERO
+	await _steps(120)
+	Input.action_press("fly_down")
+	await _steps(75)
+	Input.action_release("fly_down")
+	_check(p.diving and p.global_position.y < Island.SEA_LEVEL - 2.5, "she dives: %.2f" % p.global_position.y)
+	await _steps(120)
+	_check(p.diving, "and stays under as long as she likes")
+	var arch: Array = main.build.deep.ARCHES[1]
+	var through := Vector3(sin(arch[1]), 0, cos(arch[1]))
+	p.global_position = Vector3(arch[0].x, Island.height(arch[0].x, arch[0].y) + 1.0, arch[0].y) - through * 2.5
+	p._yaw.rotation.y = arch[1] + PI
+	p._pitch.rotation.x = 0.0
+	Input.action_press("move_forward")
+	await _steps(150)
+	Input.action_release("move_forward")
+	_check(root.get_node("StoryState").has_flag("arch_1"), "the arch lights as she goes through")
+	Input.action_press("jump")
+	await _steps(240)
+	Input.action_release("jump")
+	_check(not p.diving, "and Space brings her up")
+
 	p.global_position = Vector3(-80, 4.0, 55)
+	p.velocity = Vector3.ZERO
 	p.set_flying(true)
 	Input.action_press("fly_down")
 	var low := 9.0

@@ -228,6 +228,13 @@ func _shape(id: String, color: Color) -> void:
 			_crystal(Vector3(-0.09, 0.02, -0.03), 0.045, 0.20, Color("d9c6ff"), 0.6)
 			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.03, 0.09, 0.012), Color("fff6d8"))
 			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.09, 0.03, 0.012), Color("fff6d8"))
+		"moon_pearl":
+			for i in 7:
+				var a := (i - 3) * 0.36
+				_crystal(Vector3(sin(a) * 0.04, 0.02, -0.02), 0.038, 0.21, Color("c9b4e6") if i % 2 else Color("b39bd8"), -a)
+			_rock(Vector3(0, 0.06, 0.07), Vector3(0.34, 0.09, 0.22), Color("f3c6d6"))
+			_rock(Vector3(0, 0.15, 0.08), Vector3(0.17, 0.17, 0.17), color)
+			_rock(Vector3(-0.035, 0.195, 0.145), Vector3(0.045, 0.045, 0.03), Color("ffffff"))
 		"golden_sprout":
 			_cylinder(Vector3(0, 0.055, 0), 0.09, 0.13, 0.11, Color("a9643f"), 9)
 			_cylinder(Vector3(0, 0.112, 0), 0.115, 0.115, 0.012, Color("5a3a2c"), 9)

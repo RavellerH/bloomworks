@@ -85,6 +85,7 @@ const ITEMS := {
 	# found about the island (Finds), and put to machines
 	"starshard": {"name": "Starshard", "color": Color("9fc4ff"), "kind": "keepsake"},
 	"golden_sprout": {"name": "Golden Sprout", "color": Color("ffd34d"), "kind": "keepsake"},
+	"moon_pearl": {"name": "Moon Pearl", "color": Color("ecdcff"), "kind": "material"},
 	"moon_gate_key": {"name": "Moon Gate Key", "color": Color("ffe08a"), "kind": "key"},
 	"moon_ribbon": {"name": "Moon Ribbon", "color": Color("8f7bff"), "kind": "keepsake"},
 	"promise_lantern": {"name": "Lantern Promise", "color": Color("ffc4dc"), "kind": "keepsake"},

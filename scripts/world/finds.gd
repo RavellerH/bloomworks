@@ -1,12 +1,13 @@
 extends Node
-## Starshards and Golden Sprouts: things that fell or grew here and there about the island, for whoever
-## goes looking. Put to a machine, a shard makes it quicker and a sprout makes it give double (see
+## Starshards, Golden Sprouts and Moon Pearls: things that fell or grew here and there about the island
+## and under its water, for whoever goes looking. Put to a machine, a shard makes it quicker and a sprout makes it give double (see
 ## Factory.set_charms). Pure data; finds_view.gd shows them.
 
 signal changed
 
 const SHARDS_EACH := 3      # in every biome, and one on each floating island
 const SEED := 4207
+const PEARLS := {"lake": 5, "sea": 7}
 
 var taken: Dictionary = {}          # id -> true
 var _spots: Dictionary = {}         # id -> where it lies
@@ -28,7 +29,30 @@ func spots() -> Dictionary:
 		var isle: Dictionary = SkyIslands.LIST[sky]
 		var p: Vector2 = isle.center + Vector2(-0.5, 0.62).normalized() * isle.radius * 0.62
 		_spots["%s:%s:0" % ["golden_sprout" if isle.resource == "cloudcotton" else "starshard", sky]] = Vector3(p.x, SkyIslands.top(p.x, p.y), p.y)
+	for water: String in PEARLS:
+		for k: int in PEARLS[water]:
+			rng.seed = hash("pearl%s%d" % [water, k]) + SEED
+			var at := _underwater(water, k, rng)
+			if at != Vector3.INF:
+				_spots["moon_pearl:%s:%d" % [water, k]] = at
 	return _spots
+
+
+## A level bit of the lake's bed or the sea's, well under; those in the sea lie all round the island.
+func _underwater(water: String, k: int, rng: RandomNumberGenerator) -> Vector3:
+	for i in 600:
+		var p := Vector2.from_angle((k + rng.randf_range(0.15, 0.85)) * TAU / PEARLS.sea) * rng.randf_range(440.0, 458.0)
+		if water == "lake":
+			p = Vector2(Island.LAKE[0]) + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * 58.0
+		var y := Island.height(p.x, p.y)
+		if y > Island.SEA_LEVEL - 4.6 or absf(Island.height(p.x + 1.0, p.y) - y) > 0.4 or absf(Island.height(p.x, p.y + 1.0) - y) > 0.4:
+			continue
+		if p.distance_to(Secrets.ALL.lake.at) < 12.0 or Deep.ARCHES.any(func(a: Array) -> bool: return p.distance_to(a[0]) < 6.0) or p.distance_to(Deep.BOAT[0]) < 8.0:
+			continue
+		if _spots.keys().any(func(id: String) -> bool: return item_of(id) == "moon_pearl" and Vector2(_spots[id].x, _spots[id].z).distance_to(p) < 16.0):
+			continue
+		return Vector3(p.x, y, p.y)
+	return Vector3.INF
 
 
 ## A quiet, level place in a biome, away from anything built and from what is already hidden near.

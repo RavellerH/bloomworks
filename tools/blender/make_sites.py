@@ -1031,11 +1031,175 @@ def old_hush_eyes_shut():
 	eyes_shut(-2.12, 1.04, 0.16, 0.46)
 
 
+# ---- under the water (deep.gd): fish and plants are drawn many at a time, so each is one small mesh -------------
+
+def fish_minnow():
+	S(0.10, WHITE, (0, 0, 0), (0.42, 1.45, 0.85), 10)
+	prism([(0.0, -0.02), (0.10, -0.085), (0.075, 0.0), (0.10, 0.085)], 0.012, "ffe3b0", (0, 0.13, 0), (0, 0, 90))
+	prism([(-0.05, 0), (0.05, 0), (0.025, 0.06)], 0.01, "ffe3b0", (0, 0.0, 0.075), (0, 0, 90))
+	for sx in (-1, 1):
+		S(0.018, "2f2440", (sx * 0.037, -0.10, 0.018), seg=6)
+
+
+def fish_round():
+	S(0.17, WHITE, (0, 0, 0), (0.42, 1.0, 1.0), 14)
+	S(0.172, "fff3dc", (0, -0.035, 0), (0.44, 0.22, 0.96), 12)
+	prism([(0.0, -0.03), (0.15, -0.13), (0.11, 0.0), (0.15, 0.13)], 0.018, "ffd27a", (0, 0.15, 0), (0, 0, 90))
+	prism([(-0.10, 0), (0.12, 0), (0.15, 0.14), (0.02, 0.09)], 0.014, "ffd27a", (0, 0.0, 0.14), (0, 0, 90))
+	prism([(-0.06, 0), (0.09, 0), (0.11, -0.10)], 0.014, "ffd27a", (0, 0.02, -0.14), (0, 0, 90))
+	for sx in (-1, 1):
+		S(0.030, "2f2440", (sx * 0.055, -0.115, 0.035), (0.6, 1, 1), 8)
+		S(0.024, "ffb3c0", (sx * 0.060, -0.10, -0.03), (0.4, 1, 0.8), 7)
+
+
+def fish_ribbon():
+	for k in range(7):
+		S(0.085 - 0.008 * k, WHITE, (0, -0.22 + k * 0.10, 0.02 * math.sin(k * 1.1)), (0.55, 1.1, 1.0), 9)
+	for k in range(5):
+		prism([(-0.05, 0), (0.05, 0), (0.05, 0.08), (0.0, 0.10)], 0.010, "bfe4ff", (0, -0.12 + k * 0.10, 0.07 - 0.006 * k), (0, 0, 90))
+	prism([(0.0, -0.02), (0.20, -0.12), (0.12, 0.0), (0.20, 0.12)], 0.012, "bfe4ff", (0, 0.40, 0), (0, 0, 90))
+	for sx in (-1, 1):
+		S(0.020, "2f2440", (sx * 0.040, -0.27, 0.025), seg=7)
+		R((sx * 0.02, -0.29, -0.02), (sx * 0.07, -0.33, -0.10), 0.006, "bfe4ff", 4)
+
+
+def kelp():
+	pts = [(0, 0, 0)] + [(0.05 * math.sin(k * 1.3), 0.04 * math.cos(k * 1.7), k * 0.5) for k in range(1, 9)]
+	for p, q in zip(pts, pts[1:]):
+		R(p, q, 0.022, "4f8a5a", 5, 0.018)
+	for k in range(1, 9):
+		x, y, z = pts[k]
+		for s in (-1, 1):
+			S(0.17, "6fae5e" if (k + s) % 3 else "8cc46a", (x + s * 0.17, y + 0.03 * s, z - 0.12), (1.15, 0.16, 0.42), 8)
+	S(0.10, "a7d873", (pts[8][0], pts[8][1], 4.12), (0.5, 0.3, 1.5), 8)
+
+
+def seagrass():
+	for k in range(9):
+		a, r = k * 2.4, 0.05 + 0.028 * k
+		x, y, h = math.cos(a) * r, math.sin(a) * r, 0.55 + 0.35 * ((k * 7) % 5) / 4
+		L([(0, 0), (0.030, 0.0), (0.026, h * 0.6), (0, h)], "5fa873" if k % 2 else "7cc08a", (x, y, 0), (8 * math.sin(a), 8 * math.cos(a), 0), 4, (1, 0.35, 1), smooth=False)
+
+
+def coral_branch():
+	def arm(p, d, n, r):
+		q = (p[0] + d[0], p[1] + d[1], p[2] + d[2])
+		R(p, q, r, WHITE, 7, r * 0.8)
+		S(r * 0.84, WHITE, q, seg=8)
+		if n:
+			for s in (-1, 1):
+				arm(q, (d[0] * 0.55 + s * 0.13, d[1] * 0.55 + (0.10 if n % 2 else -0.10) * s, d[2] * 0.80), n - 1, r * 0.76)
+	for k in range(4):
+		a = k * TAU / 4 + 0.4
+		arm((0.06 * math.cos(a), 0.06 * math.sin(a), 0), (0.15 * math.cos(a), 0.15 * math.sin(a), 0.30), 2, 0.055)
+	rock(0, 0, 0.20, 0.10, GREY)
+
+
+def coral_fan():
+	rock(0, 0, 0.18, 0.12, DEEP)
+	for k in range(11):
+		a = math.pi * (0.10 + 0.80 * k / 10)
+		R((0, 0, 0.05), (math.cos(a) * 0.78, 0.02 * (k % 2), 0.10 + math.sin(a) * 0.95), 0.020, WHITE, 5, 0.011)
+	for ring in (0.35, 0.58, 0.78):
+		for k in range(10):
+			a, b = math.pi * (0.10 + 0.08 * k), math.pi * (0.18 + 0.08 * k)
+			R((math.cos(a) * 0.78 * ring, 0, 0.10 + math.sin(a) * 0.95 * ring), (math.cos(b) * 0.78 * ring, 0, 0.10 + math.sin(b) * 0.95 * ring), 0.012, WHITE, 4)
+
+
+def coral_cups():
+	for x, y, r, h in ((0, 0, 0.24, 0.42), (0.34, 0.08, 0.17, 0.28), (-0.27, 0.17, 0.19, 0.33), (0.08, -0.30, 0.15, 0.24)):
+		L([(0, 0), (r * 0.45, 0), (r * 0.60, h * 0.5), (r, h), (r * 0.86, h * 1.02), (r * 0.45, h * 0.62), (0, h * 0.55)], WHITE, (x, y, 0), seg=12)
+
+
+def starfish():
+	for k in range(5):
+		a = k * TAU / 5
+		R((0, 0, 0.03), (math.cos(a) * 0.20, math.sin(a) * 0.20, 0.018), 0.055, WHITE, 8, 0.018)
+		for j in range(3):
+			S(0.011, "fff6dc", (math.cos(a) * (0.05 + 0.05 * j), math.sin(a) * (0.05 + 0.05 * j), 0.078 - 0.013 * j), seg=5)
+	S(0.075, WHITE, (0, 0, 0.03), (1, 1, 0.7), 10)
+
+
+def find_moon_pearl():
+	rock(0.05, 0.1, 0.42, 0.16, GREY)
+	S(0.12, "e9dcff*", (0, -0.10, 0.36), seg=16)   # the pearl, on a bed of its own
+	S(0.30, "f3c6d6", (0, -0.03, 0.25), (1.15, 0.9, 0.30), 16)
+	for part, tilt in ((-1, 6), (1, -58)):   # the two halves, the upper one open
+		for k in range(9):
+			a = math.radians(-64 + 16 * k)
+			c, s = math.sin(a), -math.cos(a)
+			t = math.radians(tilt)
+			reach = 0.52
+			tip = (c * reach, 0.24 + s * reach * math.cos(t), 0.20 - s * reach * math.sin(-t) * (1 if part > 0 else 0.2))
+			R((c * 0.05, 0.24, 0.20), tip, 0.052, "c9b4e6" if k % 2 else "b39bd8", 7, 0.075)
+	for k in range(4):
+		a = 0.7 + k * 1.5
+		S(0.07, "6fae8a", (math.cos(a) * 0.46, math.sin(a) * 0.42, 0.08), (1.4, 1.2, 0.5), 7)
+
+
+def drowned_arch():
+	for sx in (-1, 1):
+		for k in range(5):
+			w = 0.50 - 0.02 * k
+			B((w, 0.52, 0.52), PALE if k % 2 else GREY, (sx * (1.75 + 0.015 * k * (-1) ** k), 0, 0.26 + 0.53 * k), (0, 0, 4 * (-1) ** k * sx), bev=0.05)
+		B((0.86, 0.86, 0.22), DEEP, (sx * 1.75, 0, 0.06), bev=0.05)
+	for k in range(9):
+		a = math.pi * (k + 0.5) / 9
+		B((0.62, 0.54, 0.50), PALE if k % 2 else GREY, (math.cos(a) * 1.75, 0, 2.70 + math.sin(a) * 1.55), (0, 90 - math.degrees(a), 0), bev=0.05)
+	for k in range(7):
+		a = 0.5 + k * 0.9
+		S(0.16, "6fae8a" if k % 2 else "7cc08a", (math.copysign(1.75, math.cos(a)) + 0.18 * math.sin(k), 0.26 * math.sin(a * 2), 0.5 + 0.42 * k), (1.2, 1.0, 0.5), 7)
+
+
+def arch_light():
+	T(1.36, 0.045, "ffffff*", (0, 0, 2.45), (90, 0, 0), 44)
+	for k in range(9):
+		a = k * TAU / 9
+		S(0.085, "ffffff*", (math.cos(a) * 1.36, 0, 2.45 + math.sin(a) * 1.36), seg=8)
+
+
+def sunken_boat():
+	hull = [(-0.02, -2.1), (0.42, -1.55), (0.66, -0.6), (0.68, 0.5), (0.56, 1.5), (0.44, 1.9)]
+	for z, w in ((0.10, 0.62), (0.30, 0.80), (0.50, 0.95), (0.70, 1.04)):   # planks from keel to rim
+		for sx in (-1, 1):
+			for p, q in zip(hull, hull[1:]):
+				if sx > 0 and z == 0.50 and p[1] == -0.6:
+					continue   # where the water came in
+				R((sx * p[0] * w, p[1], z + 0.10 * (p[1] / 2.1) ** 2), (sx * q[0] * w, q[1], z + 0.10 * (q[1] / 2.1) ** 2), 0.085, WALNUT if z in (0.10, 0.50) else OAK, 6)
+	B((0.95, 3.4, 0.07), WALNUT, (0, -0.05, 0.10), bev=0.01)
+	B((0.95, 0.10, 0.62), OAK, (0, 1.88, 0.45), bev=0.02)
+	for y in (-0.5, 0.75):
+		B((1.25, 0.26, 0.06), OAK, (0, y, 0.62), bev=0.015)
+	R((0, -1.0, 0.1), (0.75, -1.35, 2.35), 0.055, WALNUT, 8, 0.045)   # the mast, leaning
+	R((0.32, -1.62, 1.55), (0.98, -0.72, 1.75), 0.030, WALNUT, 6)
+	prism([(0, 0), (0.95, 0.12), (0.72, -0.62), (0.40, -0.40), (0.18, -0.78)], 0.02, "e9dcc4", (0.30, -1.55, 1.52), (0, 0, 52))
+	R((-0.9, 0.9, 0.12), (-1.65, -0.9, 0.05), 0.030, OAK, 6)   # an oar that fell out
+	B((0.16, 0.42, 0.03), OAK, (-1.72, -1.08, 0.05), (0, 0, 22), bev=0.01)
+	T(0.045, 0.012, IRON, (0, 2.0, 0.95), (90, 0, 0), 10)
+	S(0.085, "ffe3a0*", (0, 2.0, 0.80), (1, 1, 1.3), 10)   # its lantern, which nobody told
+	C(0.075, 0.05, 0.05, IRON, (0, 2.0, 0.89), seg=8)
+	for k in range(8):
+		a = k * 0.8
+		S(0.14, "6fae8a" if k % 2 else "8cc46a", (0.72 * math.cos(a), 1.7 * math.sin(a), 0.30), (1.3, 1.1, 0.5), 7)
+
+
+def sea_chest():
+	B((0.62, 0.42, 0.30), OAK, (0, 0, 0.17), bev=0.03)
+	L([(0, -0.31), (0.205, -0.31), (0.205, 0.31), (0, 0.31)], WALNUT, (0, 0, 0.32), (0, 90, 0), 14)
+	B((0.60, 0.40, 0.06), WALNUT, (0, 0, 0.33), bev=0)
+	for x in (-0.22, 0.22):
+		T(0.215, 0.018, GOLD, (x, 0, 0.32), (0, 90, 0), 18)
+		B((0.05, 0.44, 0.31), GOLD, (x, 0, 0.17), bev=0.01)
+	B((0.11, 0.04, 0.13), GOLD, (0, -0.215, 0.30), bev=0.015)
+	S(0.05, "e07a5f", (0.24, -0.15, 0.50), (1.2, 1.2, 0.4), 7)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
 	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well,
-	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut)}
+	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut,
+	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -1050,7 +1214,7 @@ def build(name):
 	else:
 		put(SITES[name], solid=False)
 	parts = mi.join(8)
-	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush")):
+	if "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

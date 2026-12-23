@@ -384,6 +384,12 @@ def grove():
 	return room(ring_mix(sec, parts), 2.0, 0.6, True) + pad * 0.6
 
 
+def deep():
+	sec = 14.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.03, 0.10), tone(rng.uniform(260, 620), 0.12, 0.035, bend=-0.35)) for _ in range(34)]
+	return ring_mix(sec, parts) + 0.5 * noise(sec, 40, 190, -0.7) * slow(sec, 1, 0.6, 1.0) + 0.09 * noise(sec, 300, 900, -0.5) * slow(sec, 2, 0.2, 1.0)
+
+
 def crater():
 	sec = 18.0
 	pops = [(rng.uniform(0, sec), rng.uniform(0.1, 0.4), tone(rng.uniform(55, 110), 0.4, 0.09, bend=-0.3, a=0.02)) for _ in range(22)]
@@ -402,7 +408,7 @@ SHORT |= {
 }
 LOOPS = {"bubble": (bubble, 0.5), "fire": (fire, 0.5), "loom": (loom, 0.45), "saw": (saw, 0.4), "chip": (chip, 0.35), "drip": (drip, 0.4), "hum": (hum, 0.4), "trickle": (trickle, 0.4), "rustle": (rustle, 0.35),
 	"flight": (flight, 0.5), "carriage": (carriage, 0.5), "train": (train, 0.5), "paddle": (paddle, 0.45),
-	"air_birds": (birds, 0.4), "air_crickets": (crickets, 0.35), "air_wind": (wind, 0.5), "air_rain": (rain, 0.5), "air_sea": (sea, 0.5), "air_frogs": (frogs, 0.4), "air_grove": (grove, 0.4), "air_crater": (crater, 0.5)}
+	"air_birds": (birds, 0.4), "air_crickets": (crickets, 0.35), "air_wind": (wind, 0.5), "air_rain": (rain, 0.5), "air_sea": (sea, 0.5), "air_frogs": (frogs, 0.4), "air_grove": (grove, 0.4), "air_crater": (crater, 0.5), "air_deep": (deep, 0.5)}
 
 if __name__ == "__main__":
 	OUT.mkdir(parents=True, exist_ok=True)

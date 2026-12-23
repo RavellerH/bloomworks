@@ -241,6 +241,11 @@ func _ready() -> void:
 	add_child(build.gloomlings)
 	build.gloomlings.said.connect(func(text: String): build.say(text))
 	build.gloomlings.settled.connect(_hush_scene)
+	build.deep = Deep.new()
+	build.deep.player = player
+	add_child(build.deep)
+	build.deep.said.connect(func(text: String): build.say(text))
+	build.deep.page.connect(func(content: Array): page_panel.open(content))
 	build.driver = Driver.new()
 	build.driver.player = player
 	build.driver.say = build.say
@@ -1062,7 +1067,7 @@ func _process(delta: float) -> void:
 			build._message_timer = 8.0
 	if playing and player.swimming and not StoryState.has_flag("knows_swim"):
 		StoryState.set_flag("knows_swim")
-		build.say("The water's lovely. Space hops out onto a bank, F calls your broom")
+		build.say("The water's lovely. Ctrl dives, Space hops out onto a bank, F calls your broom")
 		build._message_timer = 7.0
 	if _autosave_on and playing:
 		_autosave_left -= delta

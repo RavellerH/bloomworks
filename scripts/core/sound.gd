@@ -17,7 +17,7 @@ const MACHINES := {"cauldron": ["bubble", 0.0], "whisking_basin": ["bubble", -3.
 	"dew_collector": ["drip", -5.0], "cloud_spinner": ["loom", -7.0], "gatherer": ["rustle", 0.0], "gatherer_mk2": ["rustle", 0.0], "gatherer_mk3": ["rustle", 0.0], "wishing_well": ["trickle", -9.0]}
 const TRAVEL := {"carriage": "carriage", "raft": "paddle", "rail": "train"}
 ## What is in the air, and how loud at its fullest.
-const AIR := {"birds": -9.0, "crickets": -12.0, "wind": -11.0, "rain": -7.0, "sea": -9.0, "frogs": -8.0, "grove": -11.0, "crater": -8.0}
+const AIR := {"birds": -9.0, "crickets": -12.0, "wind": -11.0, "rain": -7.0, "sea": -9.0, "frogs": -8.0, "grove": -11.0, "crater": -8.0, "deep": -7.0}
 const QUIET := -60.0
 
 var main: Node
@@ -334,6 +334,10 @@ func _weigh_air(ear: Vector3) -> void:
 		"grove": float(here.get("grove", 0.0)) * (1.0 - high),
 		"crater": float(here.get("ember", 0.0)),
 	}
+	for name: String in loud:
+		if Deep.under:
+			loud[name] = 0.0
+	loud["deep"] = 1.0 if Deep.under else 0.0
 	for name: String in loud:
 		var k: float = clampf(loud[name], 0.0, 1.0) * (0.32 if under else 1.0)
 		_air[name].set_meta("goal", AIR[name] + linear_to_db(k) if k > 0.02 else QUIET)

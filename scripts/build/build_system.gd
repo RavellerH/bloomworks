@@ -43,6 +43,7 @@ var secrets: SecretSites
 var cable: CableCar
 var driver: Driver
 var gloomlings: GloomlingView
+var deep: Deep
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -672,11 +673,15 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			gloomlings.use(aimed_object.trim_prefix("gloomling|"))
 		return
+	if aimed_object.begins_with("deep|"):
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			deep.use(aimed_object.trim_prefix("deep|"))
+		return
 	if aimed_object.begins_with("find|"):
 		var id := aimed_object.trim_prefix("find|")
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Finds.take(id):
 			var item: String = Finds.item_of(id)
-			say("A %s! That makes %d of %d. Press E on a machine to put it in" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item)])
+			say("A %s! That makes %d of %d. %s" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item), "Wren would know what to do with it" if item == "moon_pearl" else "Press E on a machine to put it in"])
 			_cast("gather")
 		return
 	if aimed_object.begins_with("shop|"):
@@ -778,6 +783,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "caravan|"
 	elif hit.collider.has_meta("gloomling"):
 		aimed_object = "gloomling|" + hit.collider.get_meta("gloomling")
+	elif hit.collider.has_meta("deep"):
+		aimed_object = "deep|" + hit.collider.get_meta("deep")
 	elif hit.collider.has_meta("find"):
 		aimed_object = "find|" + hit.collider.get_meta("find")
 	elif hit.collider.has_meta("shop"):
@@ -951,6 +958,8 @@ func _aim_hint() -> String:
 		return "E  Sit"
 	if aimed_object.begins_with("gloomling|"):
 		return gloomlings.hint(aimed_object.trim_prefix("gloomling|"))
+	if aimed_object.begins_with("deep|"):
+		return deep.hint(aimed_object.trim_prefix("deep|"))
 	if aimed_object.begins_with("find|"):
 		return "E  Pick up the %s" % Factory.ITEMS[Finds.item_of(aimed_object.trim_prefix("find|"))].name
 	if aimed_object.begins_with("shop|"):
