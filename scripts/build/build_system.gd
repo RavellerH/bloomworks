@@ -253,6 +253,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_take_copy()
 	elif event.is_action_pressed("rotate_build") and is_decor(tool):
 		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 90.0), TAU)
+	elif event.is_action_pressed("rotate_build") and tool == "" and aimed_object.begins_with("deep|bed"):
+		deep.garden.swap()
 	elif event.is_action_pressed("rotate_build"):
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):
@@ -681,7 +683,7 @@ func _interact() -> void:
 		var id := aimed_object.trim_prefix("find|")
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Finds.take(id):
 			var item: String = Finds.item_of(id)
-			say("A %s! That makes %d of %d. %s" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item), "Wren would know what to do with it" if item == "moon_pearl" else "Press E on a machine to put it in"])
+			say("A %s! That makes %d of %d. %s" % [Factory.ITEMS[item].name, Finds.count(item, true), Finds.count(item), {"moon_pearl": "Wren would know what to do with it", "lost_goods": "M.F., it says on the side"}.get(item, "Press E on a machine to put it in")])
 			_cast("gather")
 		return
 	if aimed_object.begins_with("shop|"):

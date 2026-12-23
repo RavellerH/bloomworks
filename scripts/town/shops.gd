@@ -34,7 +34,7 @@ const LIST := {
 		"away": "At a fitting. Coins in the thimble. The big one.",
 		"sells": [["item:cloud_thread", 32, 5], ["item:cloud_cloth", 62, 4], ["item:moon_silk", 60, 2], ["dyes:sunset", 80, 1], ["dyes:lagoon", 80, 1],
 			["look:18", 120, 1], ["look:19", 120, 1], ["look:20", 120, 1], ["decor:dress_form", 75, 1], ["decor:folding_screen", 110, 1]],
-		"buys": ["cloudcotton", "cloud_thread", "cloud_cloth", "moon_silk", "moon_dye"]},
+		"buys": ["cloudcotton", "cloud_thread", "cloud_cloth", "moon_silk", "moon_dye", "rose_dye", "gold_dye", "tide_dye"]},
 	"hats": {"name": "Pepperpot Hats", "keeper": "wren", "cloth": "8a6aa8",
 		"says": ["Try it on! If it sulks, try another.", "Every one of these was somebody's idea. Mostly mine."],
 		"away": "Chasing a hat. Coins in the brim of the blue one!",
@@ -90,7 +90,7 @@ const WORTH := {
 	"frost_crystal": 2, "ember_coal": 1, "sunstone": 2, "moonbloom": 2, "bamboo": 1, "blossom": 1, "bog_peat": 1, "sea_salt": 1, "elder_sap": 2, "star_ore": 4,
 	"moon_potion": 3, "sweet_elixir": 3, "starlight_tonic": 10, "faerie_cordial": 8, "glowcap_salve": 5, "moon_dew": 4, "dew_tonic": 7, "dew_jar": 6, "aether_foam": 28, "astral_elixir": 32,
 	"moon_glass": 4, "glass_lens": 9, "glass_jar": 2, "plank": 2, "timber_frame": 6, "clay_brick": 3, "glowing_lantern": 15, "cloud_thread": 3, "cloud_cloth": 8, "moon_silk": 15,
-	"moon_dye": 6, "wind_charm": 16, "moon_pearl": 18, "petal_residue": 1, "starmetal_ingot": 26, "aether_dust": 48,
+	"moon_dye": 6, "wind_charm": 16, "moon_pearl": 18, "tideglass": 2, "rose_dye": 5, "gold_dye": 5, "tide_dye": 5, "petal_residue": 1, "starmetal_ingot": 26, "aether_dust": 48,
 	"petal_tea": 4, "moonberry_bun": 4, "honey_cake": 7, "star_biscuit": 2,
 }
 const SERVICES := {

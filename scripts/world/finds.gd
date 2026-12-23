@@ -35,6 +35,10 @@ func spots() -> Dictionary:
 			var at := _underwater(water, k, rng)
 			if at != Vector3.INF:
 				_spots["moon_pearl:%s:%d" % [water, k]] = at
+	for k in 5:   # what Marlow lost, washed into the houses of the drowned town
+		var house: Array = Reef.HOUSES[[0, 2, 3, 5, 6][k]]
+		var p: Vector2 = Biomes.DROWNED + Vector2.from_angle(house[1]) * (float(house[2]) + 0.5) + Vector2.from_angle(float(house[1]) + PI / 2.0) * (0.9 if k % 2 else -0.9)
+		_spots["lost_goods:town:%d" % k] = Vector3(p.x, Island.height(p.x, p.y) + 0.10, p.y)
 	return _spots
 
 

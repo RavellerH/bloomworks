@@ -1428,13 +1428,117 @@ def pearl_hall():
 		S(0.24, SEAWEED if k % 2 else "8cc46a", (math.cos(a) * 4.35, math.sin(a) * 4.35, 0.6 + (k * 0.61) % 4.6), (1.3, 1.2, 0.6), 7)
 
 
+# ---- the White Garden (white_garden.gd) ----
+
+def coral_brain():
+	S(0.92, WHITE, (0, 0, 0.42), (1, 1, 0.80), 22)
+	for ring in range(6):   # winding ridges
+		z = 0.20 + ring * 0.19
+		r = 0.96 * math.sqrt(max(1 - ((z - 0.42) / 0.76) ** 2, 0.02))
+		n = max(int(26 * r), 7)
+		for k in range(n):
+			a, b = k * TAU / n, (k + 1) * TAU / n
+			wob = lambda t: r + 0.035 * math.sin(t * 5 + ring * 1.7)
+			R((math.cos(a) * wob(a), math.sin(a) * wob(a), z + 0.045 * math.sin(a * 7 + ring)), (math.cos(b) * wob(b), math.sin(b) * wob(b), z + 0.045 * math.sin(b * 7 + ring)), 0.062, WHITE, 6)
+
+
+def coral_tubes():
+	for k in range(15):
+		a, d = k * 2.4, 0.10 + 0.052 * k
+		x, y, h = math.cos(a) * d, math.sin(a) * d, 2.05 - d * 1.35 + 0.22 * ((k * 5) % 4)
+		L([(0, 0), (0.12, 0), (0.105, h * 0.5), (0.155, h), (0.115, h * 1.0), (0.09, h * 0.86), (0, h * 0.84)], WHITE, (x, y, 0), (math.sin(a) * -9 * d, math.cos(a) * 9 * d, 0), 11)
+
+
+def coral_bed():
+	C(1.32, 1.22, 0.22, DEEP, seg=22)
+	C(1.16, 1.08, 0.24, GREY, (0, 0, 0.20), seg=22)
+	T(1.09, 0.045, GOLD, (0, 0, 0.44), seg=30)
+	for k in range(9):
+		a = k * TAU / 9
+		S(0.075, SHELL if k % 2 else "fff3e0", (math.cos(a) * 1.25, math.sin(a) * 1.25, 0.22), (1, 1, 0.6), 8)
+	for k in range(4):
+		a = 0.6 + k * 1.7
+		S(0.15, SEAWEED, (math.cos(a) * 1.28, math.sin(a) * 1.28, 0.10), (1.4, 1.2, 0.5), 7)
+
+
+def mosaic_wall():
+	"""Five medallions in a row. Each is laid in the colours its coral had: two halves, the same or not. Read from the front (-Y), left to right."""
+	ROSE_, GOLD_, TIDE_ = "ff5c92*", "ffc53a*", "2fa4ea*"
+	for k in range(9):
+		for row in range(6):
+			B((0.98, 0.42, 0.53), (PALE, GREY, "b8b2cc")[(k * 5 + row * 2) % 3], (-3.96 + k * 0.99, 0.05, 0.27 + row * 0.55), (0, 0, 0), 0.04)
+	B((9.4, 0.75, 0.28), DEEP, (0, 0.05, 0.06), bev=0.05)
+	B((9.3, 0.62, 0.22), DEEP, (0, 0.05, 3.42), bev=0.05)
+	for s in (-1, 1):
+		C(0.30, 0.26, 3.5, "dcd6ea", (s * 4.65, 0.05, 0.05), seg=14)
+		S(0.30, "c9b4e6", (s * 4.65, 0.05, 3.72), seg=14)
+	for i, (shape, one, two) in enumerate((("fan", GOLD_, ROSE_), ("cups", TIDE_, ROSE_), ("branch", GOLD_, GOLD_), ("tubes", GOLD_, TIDE_), ("brain", ROSE_, ROSE_))):
+		x = -3.5 + i * 1.75
+		T(0.80, 0.055, GOLD, (x, -0.18, 1.80), (90, 0, 0), 34)
+		C(0.78, 0.78, 0.05, "f3eee6", (x, -0.14, 1.80), (90, 0, 0), seg=30)
+		for j in range(-6, 7):   # small square tiles, one half in one colour and one in the other
+			for k in range(-6, 7):
+				u, v = j * 0.118, k * 0.118
+				if u * u + v * v > 0.50:
+					continue
+				B((0.105, 0.05, 0.105), one if u + v * 0.0 < 0.0 or (j == 0 and k % 2) else two, (x + u, -0.19, 1.80 + v), (0, 0, 0), 0)
+		ink = "fffaf0*"
+		front = -0.245
+		if shape == "fan":
+			for k in range(9):
+				a = math.pi * (0.12 + 0.76 * k / 8)
+				R((x, front, 1.42), (x + math.cos(a) * 0.52, front, 1.42 + math.sin(a) * 0.66), 0.026, ink, 5)
+			for ring in (0.5, 0.95):
+				for k in range(8):
+					a, b = math.pi * (0.12 + 0.095 * k), math.pi * (0.215 + 0.095 * k)
+					R((x + math.cos(a) * 0.52 * ring, front, 1.42 + math.sin(a) * 0.66 * ring), (x + math.cos(b) * 0.52 * ring, front, 1.42 + math.sin(b) * 0.66 * ring), 0.020, ink, 5)
+		if shape == "cups":
+			for dx, s, dz in ((0, 1.0, 0), (-0.36, 0.62, -0.04), (0.36, 0.7, -0.02)):
+				prism([(-0.10 * s, 0), (0.10 * s, 0), (0.26 * s, 0.62 * s), (-0.26 * s, 0.62 * s)], 0.05, ink, (x + dx, front + 0.03, 1.42 + dz))
+		if shape == "branch":
+			for sx in (-1, 0, 1):
+				R((x, front, 1.36), (x + sx * 0.24, front, 1.80), 0.040, ink, 6)
+				for t in (-1, 1):
+					R((x + sx * 0.24, front, 1.80), (x + sx * 0.36 + t * 0.11, front, 2.18 - 0.05 * abs(sx)), 0.030, ink, 6)
+		if shape == "tubes":
+			for k, h in enumerate((0.42, 0.66, 0.86, 0.72, 0.48)):
+				prism([(-0.055, 0), (0.055, 0), (0.085, h), (-0.085, h)], 0.05, ink, (x + (k - 2) * 0.20, front + 0.03, 1.38))
+		if shape == "brain":
+			for ring in range(4):
+				rr = 0.14 + ring * 0.125
+				for k in range(12):
+					a, b = math.pi * k / 12, math.pi * (k + 1) / 12
+					w = lambda t: rr + 0.022 * math.sin(t * 9 + ring)
+					R((x + math.cos(a) * w(a), front, 1.52 + math.sin(a) * w(a)), (x + math.cos(b) * w(b), front, 1.52 + math.sin(b) * w(b)), 0.026, ink, 5)
+			R((x - 0.54, front, 1.50), (x + 0.54, front, 1.50), 0.026, ink, 5)
+	for k in range(16):
+		S(0.20, SEAWEED if k % 2 else "8cc46a", (-4.6 + k * 0.62, -0.20 if k % 3 else 0.28, 0.25 + 0.30 * ((k * 3) % 4) * (k % 5 == 0)), (1.3, 0.8, 0.6), 7)
+
+
+def find_lost_goods():
+	for z in (0.10, 0.36, 0.62):
+		for y in (-0.36, 0.36):
+			B((0.86, 0.06, 0.20), OAK if z != 0.36 else PINE, (0, y, z), bev=0.015)
+		for x in (-0.40, 0.40):
+			B((0.06, 0.72, 0.20), PINE if z != 0.36 else OAK, (x, 0, z), bev=0.015)
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			B((0.09, 0.09, 0.76), WALNUT, (sx * 0.41, sy * 0.36, 0.38), bev=0.02)
+	B((0.80, 0.70, 0.05), OAK, (0, 0, 0.70), bev=0.01)
+	R((-0.44, -0.40, 0.05), (0.44, -0.40, 0.68), 0.028, LINEN, 6)
+	R((-0.44, 0.40, 0.68), (0.44, 0.40, 0.05), 0.028, LINEN, 6)
+	T(0.13, 0.03, "ffc53a*", (0, -0.41, 0.38), (90, 0, 0), 16)   # M.F., more or less
+	S(0.09, SEAWEED, (0.30, 0.20, 0.74), (1.5, 1.2, 0.5), 7)
+
+
 SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
 	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well,
 	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut,
 	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest,
-	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall)}
+	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall,
+	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods)}
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

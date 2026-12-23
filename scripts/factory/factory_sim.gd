@@ -49,6 +49,7 @@ const ITEMS := {
 	"bog_peat": {"name": "Bog Peat", "color": Color("6b5a3e"), "kind": "solid", "biome": "marsh"},
 	"sea_salt": {"name": "Sea Salt", "color": Color("f4f7ff"), "kind": "solid", "biome": "coast"},
 	"elder_sap": {"name": "Elder Sap", "color": Color("d99a4a"), "kind": "liquid", "biome": "elder"},
+	"tideglass": {"name": "Tideglass", "color": Color("86e4d6"), "kind": "solid", "biome": "reef"},
 	"star_ore": {"name": "Star Ore", "color": Color("b9c4ff"), "kind": "solid"},
 	# potions & liquids
 	"moon_potion": {"name": "Moon Potion", "color": Color("7b5cff"), "kind": "potion"},
@@ -73,6 +74,9 @@ const ITEMS := {
 	"cloud_cloth": {"name": "Cloud Cloth", "color": Color("e6dfff"), "kind": "material"},
 	"moon_silk": {"name": "Moon Silk", "color": Color("b7a6ff"), "kind": "material"},
 	"moon_dye": {"name": "Moon Dye", "color": Color("6f8dff"), "kind": "material"},
+	"rose_dye": {"name": "Rose Dye", "color": Color("ff5c92"), "kind": "material"},
+	"gold_dye": {"name": "Gold Dye", "color": Color("ffc53a"), "kind": "material"},
+	"tide_dye": {"name": "Tide Dye", "color": Color("2fa4ea"), "kind": "material"},
 	"wind_charm": {"name": "Wind Charm", "color": Color("b8f5e0"), "kind": "material"},
 	"petal_residue": {"name": "Petal Residue", "color": Color("b68ad9"), "kind": "solid"},
 	"starmetal_ingot": {"name": "Starmetal Ingot", "color": Color("cfd6ff"), "kind": "material"},
@@ -86,6 +90,7 @@ const ITEMS := {
 	"starshard": {"name": "Starshard", "color": Color("9fc4ff"), "kind": "keepsake"},
 	"golden_sprout": {"name": "Golden Sprout", "color": Color("ffd34d"), "kind": "keepsake"},
 	"moon_pearl": {"name": "Moon Pearl", "color": Color("ecdcff"), "kind": "material"},
+	"lost_goods": {"name": "Lost Crate", "color": Color("c98b5a"), "kind": "keepsake"},
 	"moon_gate_key": {"name": "Moon Gate Key", "color": Color("ffe08a"), "kind": "key"},
 	"moon_ribbon": {"name": "Moon Ribbon", "color": Color("8f7bff"), "kind": "keepsake"},
 	"promise_lantern": {"name": "Lantern Promise", "color": Color("ffc4dc"), "kind": "keepsake"},
@@ -138,6 +143,9 @@ const RECIPES := {
 	"rough_weave_cloth": {"machine": "loom", "in": {"cloudcotton": 4}, "out": {"cloud_cloth": 1}, "time": 5.0, "tier": 3, "tags": ["cloth", "alternate"]},
 	# --- Dye Vat ---
 	"moon_dye": {"machine": "dye_vat", "in": {"moon_dew": 1, "moonpetal": 2}, "out": {"moon_dye": 2}, "time": 4.0, "tier": 3, "tags": ["dye"]},
+	"rose_dye": {"machine": "dye_vat", "in": {"blossom": 2, "spring_water": 1}, "out": {"rose_dye": 2}, "time": 4.0, "tier": 2, "tags": ["dye"]},
+	"gold_dye": {"machine": "dye_vat", "in": {"sunstone": 1, "honey": 1}, "out": {"gold_dye": 2}, "time": 4.0, "tier": 2, "tags": ["dye"]},
+	"tide_dye": {"machine": "dye_vat", "in": {"tideglass": 2, "spring_water": 1}, "out": {"tide_dye": 2}, "time": 4.0, "tier": 2, "tags": ["dye"]},
 	# --- Grand Alembic: liquid + solid -> primary + by-product ---
 	"moon_dew": {"machine": "grand_alembic", "in": {"moon_potion": 1, "spring_water": 2}, "out": {"moon_dew": 2}, "byproduct": {"petal_residue": 1}, "time": 6.0, "tier": 4, "tags": ["liquid", "byproduct"]},
 	# --- Jarring Table ---

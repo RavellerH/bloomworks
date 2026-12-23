@@ -110,6 +110,7 @@ var _stretches: Array = []       # [middle, its node or null, schools]
 var _arches: Array[Node3D] = []
 var _rings: Array[Node3D] = []
 var reef: Reef
+var garden: WhiteGarden
 var _timer := 0.0
 var _sorts := {}                 # model name -> [mesh, material]
 
@@ -125,6 +126,11 @@ func _ready() -> void:
 	reef.player = player
 	reef.said.connect(func(text: String): said.emit(text))
 	add_child(reef)
+	garden = WhiteGarden.new()
+	garden.player = player
+	garden.said.connect(func(text: String): said.emit(text))
+	garden.bloomed.connect(_colour_runs)
+	reef.add_child(garden)
 	_make_veil()
 	_make_arches()
 	_make_boat()
@@ -265,8 +271,9 @@ func _settle(k: int) -> void:
 	stretch[1] = home
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6011 + k * 97
-	var pale := k > SECTORS
-	var many := 4 if k == 0 else 3 if pale else 1
+	var by_reef := k > SECTORS
+	var pale := by_reef and not _coloured(k)
+	var many := 4 if k == 0 else 3 if by_reef else 1
 	var sights: Array[Vector2] = []     # gardens grow round whatever there is to find
 	for arch: Array in ARCHES:
 		sights.append(arch[0])
@@ -274,12 +281,13 @@ func _settle(k: int) -> void:
 	for id: String in Finds.spots():
 		if Finds.item_of(id) == "moon_pearl":
 			sights.append(Vector2(Finds.spots()[id].x, Finds.spots()[id].z))
-	sights = sights.filter(func(p: Vector2) -> bool: return p.distance_to(stretch[0]) < LAKE_REACH if k == 0 else not pale and p.length() > 400.0 and absf(angle_difference(p.angle(), stretch[0].angle())) < PI / SECTORS)
+	sights = sights.filter(func(p: Vector2) -> bool: return p.distance_to(stretch[0]) < LAKE_REACH if k == 0 else not by_reef and p.length() > 400.0 and absf(angle_difference(p.angle(), stretch[0].angle())) < PI / SECTORS)
 	for plan: Array in [["kelp", 44, 4.2, 1.5], ["seagrass", 130, 1.2, 2.2], ["coral_branch", 20, 2.4, 1.6], ["coral_fan", 20, 2.4, 1.8], ["coral_cups", 22, 2.0, 1.6], ["starfish", 9, 1.5, 3.0]]:
 		var stands: Array[Transform3D] = []
 		var tints: Array[Color] = []
+		var brights: Array[Color] = []
 		var clump := Vector2.ZERO
-		for i in int(plan[1]) * many * (2 if pale and String(plan[0]).begins_with("coral") else 1):
+		for i in int(plan[1]) * many * (2 if by_reef and String(plan[0]).begins_with("coral") else 1):
 			if i % 7 == 0:
 				clump = _spot(k, rng) if sights.is_empty() or rng.randf() < 0.45 else sights[rng.randi() % sights.size()] + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(3.5, 8.0)
 			var p := clump + Vector2(rng.randfn(0.0, plan[3]), rng.randfn(0.0, plan[3]))   # model, how many, water it needs, how far a clump spreads
@@ -291,12 +299,15 @@ func _settle(k: int) -> void:
 				size = minf(size, (SEA - y - 0.9) / 4.3)
 			stands.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, y - 0.03, p.y)))
 			var bright: Color = CORALS[rng.randi() % CORALS.size()]
+			brights.append(bright)
 			tints.append((BONE[rng.randi() % BONE.size()] if pale else bright) if String(plan[0]).begins_with("coral") or plan[0] == "starfish" else Color.WHITE.darkened(rng.randf() * 0.18))
 		if not stands.is_empty():
 			var mm := _crowd(plan[0], stands.size(), false)
 			for i in stands.size():
 				mm.multimesh.set_instance_transform(i, stands[i])
 				mm.multimesh.set_instance_color(i, tints[i])
+			if pale and (String(plan[0]).begins_with("coral") or plan[0] == "starfish"):
+				mm.set_meta("brights", brights)
 			home.add_child(mm)
 	for sort: String in FISH:
 		for n in (2 if sort == "minnow" else 1) * many:
@@ -328,6 +339,34 @@ func _settle(k: int) -> void:
 			stretch[2].append(school)
 
 
+## Whether a stretch by the reef has its colour back. The White Garden's share is the lagoon from the pier round to the south.
+func _coloured(k: int) -> bool:
+	return WhiteGarden.done() and k - SECTORS - 1 in [0, 1]
+
+
+## The colour comes back into the coral, nearest the garden first.
+func _colour_runs() -> void:
+	for k in _stretches.size():
+		if k <= SECTORS or not _coloured(k) or _stretches[k][1] == null:
+			continue
+		for stand: Node in _stretches[k][1].get_children():
+			if not stand.has_meta("brights"):
+				continue
+			var brights: Array = stand.get_meta("brights")
+			var mm: MultiMesh = stand.multimesh
+			var from: Array[Color] = []
+			var wait: Array[float] = []
+			for i in mm.instance_count:
+				from.append(mm.get_instance_color(i))
+				var at := mm.get_instance_transform(i).origin
+				wait.append(Vector2(at.x, at.z).distance_to(WhiteGarden.PLACE) / 11.0)
+			create_tween().tween_method(func(t: float):
+				for i in mm.instance_count:
+					var part := clampf(t - wait[i], 0.0, 1.0)
+					if part > 0.0:
+						mm.set_instance_color(i, from[i].lerp(brights[i], part)), 0.0, 9.0, 9.0)
+
+
 func _crowd(model: String, count: int, swims: bool) -> MultiMeshInstance3D:
 	if not _sorts.has(model):
 		var scene: Node = (load(MODELS % model) as PackedScene).instantiate()
@@ -357,6 +396,8 @@ func _taken(p: Vector2) -> bool:
 	for id: String in Finds.spots():
 		if Finds.item_of(id) == "moon_pearl" and p.distance_to(Vector2(Finds.spots()[id].x, Finds.spots()[id].z)) < 1.3:
 			return true
+	if p.distance_to(WhiteGarden.PLACE + Vector2(0, 2)) < 9.5:
+		return true
 	if p.distance_to(Biomes.DROWNED) < 24.0:
 		if p.distance_to(Biomes.DROWNED) < 7.6 or p.distance_to(Biomes.DROWNED + Vector2.from_angle(Reef.HALL) * 17.5) < 6.0:
 			return true
@@ -457,12 +498,17 @@ func _make_boat() -> void:
 func hint(what: String) -> String:
 	if what == "bell":
 		return "E  Ring the bell"
+	if what != "chest":
+		return garden.hint(what)
 	return "E  Read the lid again" if StoryState.has_flag("boat_chest") else "E  Open the sea chest"
 
 
 func use(what: String) -> void:
 	if what == "bell":
 		reef.ring()
+		return
+	if what != "chest":
+		garden.use(what)
 		return
 	if not StoryState.has_flag("boat_chest"):
 		StoryState.set_flag("boat_chest")

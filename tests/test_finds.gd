@@ -31,7 +31,7 @@ func _init() -> void:
 	var spots: Dictionary = finds.spots()
 	_check(finds.count("starshard") >= 30 and finds.count("golden_sprout") >= 10, "enough to look for: %d and %d" % [finds.count("starshard"), finds.count("golden_sprout")])
 	for id: String in spots:
-		_check(f.ITEMS.has(finds.item_of(id)) and not is_nan(spots[id].y) and (spots[id].y > Island.SEA_LEVEL) != (finds.item_of(id) == "moon_pearl"), "%s lies where it should" % id)
+		_check(f.ITEMS.has(finds.item_of(id)) and not is_nan(spots[id].y) and (spots[id].y > Island.SEA_LEVEL) != (finds.item_of(id) in ["moon_pearl", "lost_goods"]), "%s lies where it should" % id)
 	var one: String = spots.keys()[0]
 	_check(finds.take(one) and not finds.take(one) and f.totals.starshard == 1, "taken once")
 	finds.from_save(JSON.parse_string(JSON.stringify(finds.to_save())))

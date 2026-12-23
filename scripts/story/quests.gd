@@ -62,6 +62,16 @@ const QUESTS := {
 		"board": true, "repeatable": true,
 		"thanks": "Moonpetals along the whole bed! The garden will hum tonight.",
 	},
+	"marlow_lost_goods": {
+		"type": "side", "giver": "marlow", "title": "What the Sea Kept",
+		"summary": "Five crates went down with Marlow's boat and drifted into the drowned town beside Pearlhaven, south-west over the sea. Marlow says it's all in the past. Marlow says so rather often.",
+		"need": {"lost_goods": 5},
+		"prereq": ["boat_chest"],
+		"sets": ["marlow_goods_done"],
+		"gives": {"rose_dye": 1, "gold_dye": 1}, "coins": 120,
+		"board": true, "repeatable": false,
+		"thanks": "All five. And dry! I was bound for Pearlhaven when the rain came, you know. They had a garden there, under the water. People crossed three seas to look at it. Every colour was poured on by hand. These two were meant for it. I think they still are.",
+	},
 	"fennick_cable_car": {
 		"type": "side", "giver": "fennick", "title": "The Sunday Cable",
 		"summary": "The cable car up Frostpeak came off its wheel years ago. Fennick is sure it only wants eight planks, something to drink and some encouragement.",
@@ -146,6 +156,11 @@ func deliver(id: String) -> bool:
 		return false
 	var q: Dictionary = QUESTS[id]
 	Factory.spend(q.need)
+	for item: String in q.get("gives", {}):
+		Factory.add_items(item, q.gives[item])
+	if q.has("coins"):
+		Shops.coins += int(q.coins)
+		Shops.changed.emit()
 	delivered[id] = delivered.get(id, 0) + 1
 	if not is_repeatable(id):
 		accepted.erase(id)

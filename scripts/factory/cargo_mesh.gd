@@ -74,7 +74,7 @@ func _shape(id: String, color: Color) -> void:
 			_box(Vector3(0, 0.026, 0), Vector3(0.22, 0.053, 0.05), LEAF)
 		"spring_water", "honey", "moon_dew", "dew_jar", "glowcap_salve", "glass_jar":
 			_jar(id, color)
-		"moon_potion", "sweet_elixir", "starlight_tonic", "faerie_cordial", "dew_tonic", "aether_foam", "astral_elixir", "moon_dye":
+		"moon_potion", "sweet_elixir", "starlight_tonic", "faerie_cordial", "dew_tonic", "aether_foam", "astral_elixir", "moon_dye", "rose_dye", "gold_dye", "tide_dye":
 			_bottle(id, color)
 		"plank":
 			for i in 3:
@@ -228,6 +228,15 @@ func _shape(id: String, color: Color) -> void:
 			_crystal(Vector3(-0.09, 0.02, -0.03), 0.045, 0.20, Color("d9c6ff"), 0.6)
 			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.03, 0.09, 0.012), Color("fff6d8"))
 			_box(Vector3(-0.02, 0.24, 0.085), Vector3(0.09, 0.03, 0.012), Color("fff6d8"))
+		"tideglass":
+			_rock(Vector3(0, 0.055, 0), Vector3(0.24, 0.10, 0.17), color, 0.3)
+			_rock(Vector3(0.10, 0.045, 0.10), Vector3(0.14, 0.08, 0.12), Color("bdf3e6"), -0.6)
+			_rock(Vector3(-0.11, 0.045, 0.07), Vector3(0.13, 0.08, 0.15), Color("7cc8ea"), 0.9)
+			_rock(Vector3(-0.01, 0.13, 0.01), Vector3(0.14, 0.08, 0.11), Color("d6fff4"), 1.4)
+		"lost_goods":
+			_box(Vector3(0, 0.13, 0), Vector3(0.34, 0.24, 0.28), color)
+			_box(Vector3(0, 0.265, 0), Vector3(0.37, 0.035, 0.31), WOOD)
+			_box(Vector3(0, 0.13, 0.145), Vector3(0.09, 0.09, 0.012), Color("ffc53a"), PI / 4)
 		"moon_pearl":
 			for i in 7:
 				var a := (i - 3) * 0.36

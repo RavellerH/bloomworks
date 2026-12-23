@@ -28,6 +28,8 @@ const REEF_REACH := 114.0
 const REEF_SLOPE := [[0.0, 9.0], [13.0, 8.0], [25.0, 4.2], [36.0, 1.1], [45.0, -0.7], [53.0, -2.6], [62.0, -4.6], [73.0, -4.7], [81.0, -2.2], [86.0, -3.2], [96.0, -8.6], [106.0, -10.0], [200.0, -10.0]]
 const DROWNED := Vector2(-352, 350)
 const DROWNED_FLOOR := -14.0
+const GARDEN := Vector2(-384, 467)     # the White Garden's level floor in the lagoon
+const GARDEN_FLOOR := -5.8
 ## Rivers as polylines: from the snowfields down to the lake, the lake out to the marsh, and an
 ## eastern one through Mossveil to the sea.
 const RIVERS := [
@@ -125,6 +127,7 @@ static func reef_height(x: float, z: float) -> float:
 	var crest := smoothstep(72.0, 80.0, d) * smoothstep(90.0, 83.0, d)
 	h += crest * smoothstep(0.05, 0.35, _mesa.get_noise_2d(x * 3.0 + 90.0, z * 3.0)) * 3.0     # rocks that stand out of the water
 	h -= crest * smoothstep(-0.15, -0.4, _mesa.get_noise_2d(x * 1.6 + 40.0, z * 1.6)) * 2.4    # and ways in between them
+	h = lerpf(GARDEN_FLOOR + _detail.get_noise_2d(x * 1.2, z * 1.2) * 0.12, h, smoothstep(11.5, 19.0, Vector2(x, z).distance_to(GARDEN)))
 	return lerpf(DROWNED_FLOOR + _detail.get_noise_2d(x * 0.8, z * 0.8) * 0.35, h, smoothstep(25.0, 41.0, Vector2(x, z).distance_to(DROWNED) + _detail.get_noise_2d(x * 0.6, z * 0.6) * 4.0))
 
 
