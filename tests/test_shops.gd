@@ -59,7 +59,7 @@ func _init() -> void:
 	for item: String in factory.ITEMS:
 		_check(s.WORTH.has(item) or factory.ITEMS[item].kind in ["key", "keepsake"], "%s is worth something" % item)
 	for id: String in decor.ITEMS.keys().slice(decor.ITEMS.keys().find("tea_set")):
-		_check(s.seller("decor:" + id) != "", "somebody sells the %s" % id)
+		_check(s.seller("decor:" + id) != "" or s.EARNED.has("decor:" + id), "somebody sells or makes the %s" % id)
 	_check(s.has("decor:table") and not s.has("decor:orrery"), "old furniture is free, the orrery isn't hers yet")
 
 	town.minutes = 14.0 * 60.0

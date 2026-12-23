@@ -1,6 +1,8 @@
 # Rencana: kembali ke Cloudmere, dan dunia di bawah gunung
 
-Status: usulan, 2026-12-23. Belum ada yang dibangun. Berisi bocoran cerita utama.
+Status: selesai dibangun, 2026-12-24 (belum dirilis). Berisi bocoran cerita utama.
+
+Yang berbeda dari rencana di bawah: Stormglass hanya dipetik tangan; bijih dari bawah ditambang mesin di halaman tambang tua, bukan di dalam gua; mantra ketuk dipakai untuk menambang, tidak untuk bertarung.
 
 Dua wilayah, satu di atas awan dan satu di bawah gunung. Keduanya saling membutuhkan: **lampu untuk turun ke bawah dibuat dari bahan awan, dan lonceng sekolah diperbaiki dengan logam dari bawah.**
 

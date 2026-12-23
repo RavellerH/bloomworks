@@ -121,6 +121,14 @@ PLACES = {
 SERVES = {"cocoa": ("Cokelat panas (jalan 25% lebih cepat selama 6 jam game)", "Hot cocoa (walk 25% faster for 6 game hours)"), "bed": ("Kamar semalam (tidur sampai pukul 06.00)", "A bed for the night (sleep until 06:00)")}
 MAP_WARE = ("Peta rahasia (menandai satu Rahasia Penjaga)", "Secret map (marks one Keeper's Secret)")
 
+# found where no gatherer stands: (where, how)
+FAR = {
+	"stormglass": (("Rumah kaca di Cloudmere, sekolah di atas awan, empat batang sehari", "The glasshouse at Cloudmere, the school above the clouds: four strokes a day"), ("tangan (E)", "hand (E)")),
+	"copperbloom": (("Hollowhearth, lantai pertama. Setelah relnya jalan, juga di tambang tua di atas", "Hollowhearth, the first floor. Once the rails run, at the old mine up top as well"), ("ketuk di bagian yang bernyanyi (E)", "knock where it sings (E)")),
+	"moonsilver": (("Hollowhearth, lantai kedua. Setelah relnya jalan, juga di tambang tua di atas", "Hollowhearth, the second floor. Once the rails run, at the old mine up top as well"), ("ketuk di bagian yang bernyanyi (E)", "knock where it sings (E)")),
+	"echo_crystal": (("Hollowhearth, lantai ketiga, di tepi air", "Hollowhearth, the third floor, by the water"), ("ketuk di bagian yang bernyanyi (E)", "knock where it sings (E)")),
+	"hearthgem": (("Dasar Hollowhearth. Tidak bisa diambil, hanya diberikan", "The bottom of Hollowhearth. It can't be taken, only given"), ("dengan tangan kosong", "with your hands empty")),
+}
 CREATURES = {
     "hushcap": ("Kecil, bulat, dan sangat pemalu. Begitu ada langkah cepat, topinya ditarik menutupi telinga dan ia menjadi jamur. Tidak ada yang bisa membuktikan sebaliknya.",
         "Berjinjitlah (Ctrl), lalu berdiri diam dan biarkan ia mendekat. Atau ulurkan sesuatu yang disukainya."),

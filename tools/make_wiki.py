@@ -162,7 +162,7 @@ class Tongue:
 	# ---- the pages ----
 
 	def kind(self, id_):
-		return "raw" if id_ in SOURCES else ITEMS[id_]["kind"]
+		return "raw" if id_ in SOURCES or id_ in W.FAR else ITEMS[id_]["kind"]
 
 	def write(self):
 		t = self.t
@@ -282,6 +282,11 @@ class Tongue:
 			tools = t("tangan (E)", "hand (E)")
 		if id_ == "moon_pearl":
 			where = t("Kerang di dasar Starfall Lake dan di dasar laut sekeliling pulau", "Clams at the bottom of Starfall Lake, and on the sea bed all round the island")
+		if id_ in W.FAR:
+			where = self.w(W.FAR[id_][0])
+			tools = self.w(W.FAR[id_][1])
+			if id_ in ("copperbloom", "moonsilver"):
+				tools += " " + self.machine("crystal_chipper")
 		if id_ == "golden_sprout":
 			where = t("Tersembunyi, satu di tiap bioma dan satu di pulau langit", "Well hidden: one in each biome and one on a sky island")
 		sold = [f"{self.shop(s)} ({self.price(s, price)}, {n}×)" for s, v in SHOPS.items() for what, price, n in v["sells"] if what == "item:" + id_]
@@ -470,6 +475,22 @@ class Tongue:
 		body += self.spoiler(t("Spoiler: Kuali Laut", "Spoiler: the Sea Cauldron"), f'''<p>{t("Setelah ketiga taman berwarna lagi, tuangkan tiga takar dari tiap pewarna ke kuali di dalam Pearl Hall, lalu lempar percikan sihir.", "Once all three gardens have their colour back, pour three measures of each dye into the cauldron inside the Pearl Hall, then throw it a spark.")} {self.item("rose_dye", 3)}{self.item("gold_dye", 3)}{self.item("tide_dye", 3)}</p><p>{t("Sesudahnya kamu berenang 35% lebih cepat, di mana pun.", "After that you swim 35% faster, anywhere.")}</p>''')
 		body += self.spoiler(t("Spoiler: Taman Putih di Pearlhaven", "Spoiler: the White Garden at Pearlhaven"), f'''<p>{t("Di laguna sebelah selatan dermaga ada lima karang besar dan sebuah mosaik. Tuangkan pewarna sesuai mosaik. Dua pewarna di satu karang menjadi warna ketiga. Salah tuang tidak apa-apa: Shift+E membilasnya dan mengembalikan pewarnanya.", "In the lagoon south of the pier stand five great corals and a mosaic. Pour the dyes the mosaic shows. Two in one coral make a third colour. A wrong one is no matter: Shift+E rinses it and gives the dye back.")}</p>
 {self.table([t("Karang", "Coral"), t("Pewarna", "Dyes")], [[t("Kubah", "The dome"), self.item("rose_dye")], [t("Ranting", "The branches"), self.item("gold_dye")], [t("Pipa", "The pipes"), self.item("gold_dye") + self.item("tide_dye")], [t("Kipas", "The fan"), self.item("rose_dye") + self.item("gold_dye")], [t("Cawan", "The cups"), self.item("rose_dye") + self.item("tide_dye")]])}''')
+		body += f'''<h2 id="hollowhearth">{t("Hollowhearth, di bawah gunung", "Hollowhearth, under the mountain")}</h2>
+<p>{t("Di balik tambang tua Garrick ada empat lantai. Kuncinya didapat setelah punya", "Behind Garrick's old mine there are four floors. He hands over the key once you have a")} {self.item("storm_lamp")}. {t("Tidak ada yang bisa hilang di bawah sana: kalau lampumu padam, kamu terbangun di lentera terakhir.", "Nothing can be lost down there: if your lamp goes out, you wake by the last lantern.")}</p>
+<ul><li>{t("<b>Klik kiri</b> melempar percikan. <b>Tahan klik kanan</b> membuat gelembung.", "<b>Left click</b> throws a spark. <b>Hold right click</b> for a bubble.")}</li>
+<li>{t("<b>Pebbler</b> menggelinding. Pantulkan dengan gelembung, atau percik sampai retak.", "<b>Pebblers</b> roll. Bounce them off a bubble, or spark them till they crack.")}</li>
+<li>{t("<b>Shellback</b> kebal di punggung. Biarkan menabrak tiang, lalu percik perutnya.", "<b>Shellbacks</b> are hard on top. Let one run into a pillar, then spark it underneath.")}</li>
+<li>{t("<b>Drip</b> memadamkan lentera. Nyalakan lagi, dan mereka menghangat.", "<b>Drips</b> put lanterns out. Light them again, and the drips warm up.")}</li>
+<li>{t("Di Pengaturan, <b>Quiet caves</b> membuat semuanya jinak.", "In Settings, <b>Quiet caves</b> makes everybody down there friendly.")}</li></ul>'''
+		body += self.spoiler(t("Spoiler: kembali ke Cloudmere", "Spoiler: back to Cloudmere"), f'''<ol><li>{t("Setelah Bab Satu, pintu besar sekolah terbuka. Baca nama di samping ranjang lamamu, tanya Tansy, lalu tarik panel yang longgar.", "After Chapter One the great doors open. Read the names by your old bed, ask Tansy, then pull the loose panel.")}</li>
+<li>{t("Tanya Hollis, lalu pergi ke rumah kaca. Berdiri di belakang tiap awan dan percik ke arah potnya: abu-abu ke pakis, putih ke lili, kuning ke bunga matahari.", "Ask Hollis, then go to the glasshouse. Stand behind each cloud and spark it toward its pot: grey to the fern, white to the lily, yellow to the sunflowers.")}</li>
+<li>{t("Di kelas ramuan, masukkan", "In the potions room, put in")} {self.item("stormglass", 2)}{self.item("moon_dew")}{self.item("moonpetal")}{self.item("glass_jar")}{t(", dengan urutan itu.", ", in that order.")}</li></ol>''')
+		body += self.spoiler(t("Spoiler: teka-teki Hollowhearth", "Spoiler: the puzzles of Hollowhearth"), f'''<ol><li>{t("Batu besar berlumut: tuang", "The mossy stone: pour out a")} {self.item("glowcap_salve")}.</li>
+<li>{t("Dua lensa: yang pertama diputar tiga kali, yang kedua lima kali.", "The two lenses: turn the first three times, and the second five.")}</li>
+<li>{t("Lonceng di depan pintu bundar, dari kiri: 3, 1, 5, 2, 4.", "The bells before the round door, from the left: 3, 1, 5, 2, 4.")}</li>
+<li>{t("Batu di tepi air: bicara ke salah satunya, lalu selalu pergi ke batu yang menjawab.", "The stones by the water: speak to any one, then always go to the one that answers.")}</li>
+<li>{t("Old Stubborn: percik retakan yang menyala dan lompati gelombangnya, lalu biarkan menabrak dinding, lalu nyalakan keempat tungku.", "The Old Stubborn: spark the glowing cracks and jump its waves, then let it roll into a wall, then light all four braziers.")}</li>
+<li>{t("Lantai terakhir baru terbuka setelah halaman terakhir jurnal Moira dibacakan.", "The last floor only opens once the last page of Moira's journal has been read out.")}</li></ol>''')
 		return body
 
 	def role(self, id_):
