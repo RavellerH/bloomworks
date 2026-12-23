@@ -48,6 +48,7 @@ var _guide: Guide
 var _page_panel: CanvasLayer
 var _biome_look := 2.0
 var _rituals: Rituals
+var _tea: TeaParty
 var _scene: Cutscene
 
 
@@ -356,6 +357,14 @@ func _ready() -> void:
 	talks.outfit = func() -> String: return _outfit_name
 	add_child(talks)
 	build.talk_requested.connect(talks.begin)
+	_tea = TeaParty.new()
+	_tea.name = "TeaParty"
+	_tea.main = self
+	_tea.player = player
+	_tea.build = build
+	_tea.talks = talks
+	_tea.scene = _scene
+	add_child(_tea)
 	Chapter.raised.connect(func(done: String):
 		if talk_camera.active():
 			await talk_camera.ended
@@ -614,6 +623,9 @@ func _use_decor(id: int) -> void:
 	var def: Dictionary = Decor.ITEMS[it.type]
 	if def.use == "dress":
 		get_node("WardrobePanel").open()
+		return
+	if def.use == "tea":
+		_tea.open(id)
 		return
 	if def.use in ["vanity", "bath"]:
 		_rituals.begin(id)

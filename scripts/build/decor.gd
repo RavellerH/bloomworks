@@ -58,7 +58,7 @@ const ITEMS := {
 	"fence": {"name": "Picket Fence", "mount": "floor", "size": Vector3(2.0, 1.05, 0.12)},
 	"market_cart": {"name": "Market Cart", "mount": "floor", "size": Vector3(2.8, 2.1, 1.1)},
 	# patterns and seeds from the town's shops (Shops.LIST); grows: hours from seed to flower
-	"tea_set": {"name": "Tea for Two", "mount": "floor", "size": Vector3(0.44, 0.24, 0.32), "small": true},
+	"tea_set": {"name": "Tea for Two", "mount": "floor", "size": Vector3(0.44, 0.24, 0.32), "small": true, "use": "tea"},
 	"parasol": {"name": "Cafe Parasol", "mount": "floor", "size": Vector3(2.2, 2.4, 2.2)},
 	"cake_stand": {"name": "Cake Stand", "mount": "floor", "size": Vector3(0.36, 0.5, 0.36), "small": true},
 	"bread_oven": {"name": "Bread Oven", "mount": "floor", "size": Vector3(1.4, 1.7, 1.1), "light": [Vector3(0, 0.75, 0.6), Color("ff9a4d"), 4.0, 1.1], "flicker": true},
