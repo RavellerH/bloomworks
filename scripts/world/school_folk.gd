@@ -16,9 +16,11 @@ const WHO := {
 		"day": [[0, Vector3(-10.4, 0, -2.2), 0.8], [8, Vector3(2.6, 0, 4.6), 0.0], [19, Vector3(-10.4, 0, -2.2), 0.8]]},
 	"basil": {"name": "Basil", "role": "First-year", "body": "Basil", "voice": "tobin", "small": true,
 		"day": [[0, Vector3(-5.9, 0, 0.3), -2.4], [8, Vector3(8.0, 0, 0.8), 3.0], [15, Vector3(1.6, 0, 1.0), -1.2], [19, Vector3(-5.9, 0, 0.3), -2.4]]},
+	"garrick_below": {"name": "Garrick Slate", "role": "Miner", "body": "Garrick", "voice": "garrick", "face": "garrick", "day": []},
 	"posy": {"name": "Posy", "role": "First-year", "body": "Posy", "voice": "pippa", "small": true,
 		"day": [[0, Vector3(-8.0, 0, -0.9), 0.2], [8, Vector3(9.8, 0, -4.1), -2.7], [15, Vector3(-9.3, 0, 1.0), 0.9], [19, Vector3(-8.0, 0, -0.9), 0.2]]},
 }
+const BELOW := ["garrick_below"]   # not at the school: under the mountain
 ## In order: "needs" is a flag it waits for, "sets" one it leaves. choices: [what she says, the answer, what they come back to].
 const TALKS := {
 	"tansy": [
@@ -67,6 +69,16 @@ const TALKS := {
 				["Why does it smell of rain before it rains?", "Four hundred and thirteen! I think the rain sends somebody ahead to see if we're in.", "I asked the rain. It didn't say. But it was very polite about it, and it came back the next day."]]},
 		{"needs": "school_names", "lines": ["Did you see the crossed-out one? It's number eighty-eight. 'If you cross your name out, where does it go?'", "I think that it stays underneath. You can feel it with your thumb."]},
 	],
+	"garrick_below": [
+		{"lines": ["Mind your head. No. You're all right. I'm the one who minds his head.", "I made those brackets. The curly ones. Eleven years in the dark, and not a spot of rust. It's too warm for rust.",
+			"There's things about that look like stones. They aren't. I used to step round them, and say good morning.", "They'll come at you, if you're new. They're not being nasty. It's the crust that's cross. Crack the crust, and there's somebody in there."],
+			"choices": [["You're not afraid of them?", "...I was, once. Then one sat on my foot, all one winter. It was the warmest foot I ever had.", "That one that sat on my foot came by. Brought a friend. I've two warm feet."],
+				["What's at the bottom?", "Don't know. I went as far as the wall, and I heard it, and I came up. Thought, that's not mine to go and look at. Might be yours.", "Been thinking about you going down there. I'm not worried. I put the kettle on a good deal. But I'm not worried."]]},
+		{"needs": "rails_run", "lines": ["You got the cart up. By yourself. ...I've been looking at that cart for eleven years.", "They're tipping out up top, now. Beside the smithy. It sounds like it used to. My dad would whistle, when he heard the first one."]},
+		{"needs": "hollow_gate", "lines": ["The round door. It opened. For you.", "We used to eat our bread in front of it. Dad and me. He said it was only shy."]},
+		{"needs": "hollow_done", "lines": ["You put your hand on it. ...Aye. I can tell. You've gone quiet in the same place that I did.", "It gave you something? It never gave anybody anything. We always asked for what we could carry.",
+			"I'm going to hang the lamps. All the way down. A rail, and some lamps, and a bench at the bottom. It won't be for digging. It'll be for sitting."]},
+	],
 	"osbert": [
 		{"lines": ["Mm. Sit. You've come a long way, and it's cold in the wind.", "Osbert. I cook. There's nothing to it. You look at who's come in, and you make what they need. People think it's about food.",
 			"You need soup. Everybody who comes back needs soup."],
@@ -95,6 +107,7 @@ const SMALL := {
 	"basil": ["I haven't touched anything. Ask anyone. Don't ask Posy.", "What's the biggest thing you've ever made friends with?"],
 	"posy": ["Number four hundred and twenty. 'Do brooms know that they're brooms?'", "I've stopped counting the ones that made people laugh. They're a different sort."],
 	"osbert": ["Take a bun for the road down.", "Too thin. No. Just right. Take a bun anyway."],
+	"garrick_below": ["Listen. ...There. In. And out.", "Kettle's on, if you want it. It's always on.", "A lantern puts your lamp right. Stand by it a minute. Nobody's counting."],
 	"hollis": ["Wind's from the east. The brooms like that. They'll be silly all evening.", "Mind the ivy. It's ticklish."],
 }
 
@@ -114,7 +127,7 @@ static func next(id: String) -> int:
 ## What somebody says when she comes up to them: {"lines", and "talk" with its number if it is a new one}.
 static func words(id: String) -> Dictionary:
 	var i := next(id)
-	if i >= 0 and (not _said.has(id) or TALKS[id][i].get("needs", "") in ["school_names", "school_note", "glass_done", "bell_mended"]):
+	if i >= 0 and (not _said.has(id) or TALKS[id][i].get("needs", "") in ["school_names", "school_note", "glass_done", "rails_run", "hollow_gate", "hollow_done", "bell_mended"]):
 		var lines: Array = []
 		if not _said.has(id):
 			lines.append_array(_remembers(id))
@@ -150,6 +163,8 @@ static func answered(id: String, i: int, k: int) -> void:
 func arrive() -> void:
 	_said = {}
 	for id: String in WHO:
+		if id in BELOW:
+			continue
 		var out: bool = WHO[id].has("glass") and StoryState.has_flag("glass_open")   # over there, then
 		if out != (only == "glass"):
 			if _all.has(id):

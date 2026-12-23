@@ -47,6 +47,7 @@ var gloomlings: GloomlingView
 var cat: WitchCat
 var deep: Deep
 var cloud: Cloudmere
+var hollow: Hollow
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -272,6 +273,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 90.0), TAU)
 	elif event.is_action_pressed("rotate_build") and tool == "" and (aimed_object.begins_with("deep|bed") or aimed_object.begins_with("deep|salt")):
 		deep.swap(aimed_object)
+	elif event.is_action_pressed("rotate_build") and tool == "" and (aimed_object.begins_with("hollow|lift") or aimed_object == "hollow|door"):
+		hollow.swap()
 	elif event.is_action_pressed("rotate_build"):
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):
@@ -782,6 +785,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			cloud.use(aimed_object.trim_prefix("cloud|"))
 		return
+	if aimed_object.begins_with("hollow|"):
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			hollow.use(aimed_object.trim_prefix("hollow|"))
+		return
 	if aimed_object.begins_with("deep|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			deep.use(aimed_object.trim_prefix("deep|"))
@@ -930,6 +937,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "gloomling|" + hit.collider.get_meta("gloomling")
 	elif hit.collider.has_meta("cloud"):
 		aimed_object = "cloud|" + hit.collider.get_meta("cloud")
+	elif hit.collider.has_meta("hollow"):
+		aimed_object = "hollow|" + hit.collider.get_meta("hollow")
 	elif hit.collider.has_meta("deep"):
 		aimed_object = "deep|" + hit.collider.get_meta("deep")
 	elif hit.collider.has_meta("find"):
@@ -1136,6 +1145,8 @@ func _aim_hint() -> String:
 		return gloomlings.hint(aimed_object.trim_prefix("gloomling|"))
 	if aimed_object.begins_with("cloud|"):
 		return cloud.hint(aimed_object.trim_prefix("cloud|"))
+	if aimed_object.begins_with("hollow|"):
+		return hollow.hint(aimed_object.trim_prefix("hollow|"))
 	if aimed_object.begins_with("deep|"):
 		return deep.hint(aimed_object.trim_prefix("deep|"))
 	if aimed_object.begins_with("bloom|"):

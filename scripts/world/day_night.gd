@@ -9,6 +9,7 @@ var _sky_material: ShaderMaterial
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _last_minute := -1
+var _below := false          # under the mountain
 ## Whose roof decides "indoors": under one, ambient light turns warm.
 var follow: Node3D
 var _indoors := 0.0
@@ -82,7 +83,9 @@ func _fit_picture() -> void:
 
 func _process(delta: float) -> void:
 	var minute := int(Town.minutes)
-	if minute != _last_minute:
+	var below := follow != null and Hollow.within(follow.global_position)
+	if minute != _last_minute or below != _below or (below and environment.fog_light_color != Hollow.haze):
+		_below = below
 		_apply_time()
 	if follow == null:
 		return
@@ -97,6 +100,11 @@ func _process(delta: float) -> void:
 
 
 func _apply_indoors() -> void:
+	if _below:   # no day down there: what light there is comes from lanterns
+		environment.ambient_light_color = Hollow.haze.lightened(0.55)
+		environment.ambient_light_energy = 0.34
+		environment.tonemap_exposure = 1.0
+		return
 	environment.ambient_light_color = _ambient.lerp(Color("ffcf9e"), _indoors * 0.7)
 	environment.ambient_light_energy = lerpf(_ambient_energy, maxf(_ambient_energy, 0.42), _indoors)
 	environment.tonemap_exposure = lerpf(0.88, 1.08, _indoors)
@@ -145,11 +153,17 @@ func _apply_time() -> void:
 		_ambient_energy *= 0.55
 	environment.fog_density = 0.0015 + gloom * 0.0012 + mist * 0.0075 if not above else 0.0005
 	environment.adjustment_saturation = 1.2 - gloom * 0.12
+	if _below:
+		_sun.visible = false
+		_moon.visible = false
 	_apply_indoors()
 	var cloudy := 1.0 - gloom * 0.24 * daylight
 	_sky_material.set_shader_parameter("cloud_light", Color("475978").lerp(Color("fff1da") * cloudy, daylight))
 	_sky_material.set_shader_parameter("cloud_shadow", Color("263956").lerp(Color("92b1c9") * cloudy, daylight))
 	environment.fog_light_color = Color("536795").lerp(Color("c4d5e4"), daylight).lerp(Color("9fb0c2"), gloom * 0.6 * daylight).lerp(horizon, sunset * 0.44)
+	if _below:
+		environment.fog_light_color = Hollow.haze
+		environment.fog_density = 0.011
 	if Mist.tint:
 		Mist.tint.set_shader_parameter("light", Color("52648a").lerp(Color("fffaf2"), daylight).lerp(Color("ffd0b0"), sunset * 0.5))
 		Mist.tint.set_shader_parameter("shade", Color("2f4163").lerp(Color("b4cbe0"), daylight).lerp(horizon, sunset * 0.4))

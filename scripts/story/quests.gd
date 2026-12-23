@@ -94,6 +94,40 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "You found him FIVE TIMES? Tobin! TOBIN! She found him five times! ...Tobin says that means it's the Admiral's turn to count. He can only count to two. We'll be hiding for AGES. Here, this is our whole treasure. You can have the shiny one.",
 	},
+	"garrick_below": {
+		"type": "side", "giver": "garrick", "title": "The Warm Dark",
+		"summary": "Garrick has opened the old mine again. He doesn't want ore. He wants somebody who listens to go all the way down, and tell him who's there.",
+		"need": {}, "after": "hollow_done", "marks": ["hollow_boulder", "hollow_bridge", "hollow_gate", "hollow_water", "hollow_stubborn", "page_5_read"],
+		"clues": ["Past the gallery there's a stone across the way, with pale green caps growing on it. It might be fond of its own kind.", "The Lantern Roads are broken in two. There's a niche for a lamp, and two lenses that turn.",
+			"The round door hums. Five bells hang in front of it, and the frogs in the marsh would know the tune.", "By the still water the stones answer one another. Go to the one that answered.",
+			"Somebody very large is asleep across the road. Sparks, then walls, then warmth.", "The lift won't go to the bottom yet. Moira's last page will say whose bones the mountain is.", "It's warm at the bottom. Put your hand on it."],
+		"prereq": ["hollow_met"],
+		"sets": ["garrick_heard"],
+		"gives": {"moonsilver_bar": 1}, "coins": 80,
+		"board": false, "repeatable": false,
+		"thanks": "All the way down. ...And it was only asleep. I thought so. I've thought so for eleven years, and never said it to a soul who'd been. Sit down a bit. You don't have to tell me the rest of it. I can see it.",
+	},
+	"garrick_lamps": {
+		"type": "side", "giver": "garrick", "title": "The Curly Bit",
+		"summary": "Garrick would like to make a lamp bracket again, the way he did at sixteen, with the curl that holds no weight. He needs four Copper Leaf. Copperbloom grows in Hollowhearth, and an Ember Hearth beats it flat.",
+		"need": {"copper_leaf": 4}, "prereq": ["hollow_met"], "sets": ["copper_lamp"], "wears": ["decor:copper_lamp"],
+		"board": true, "repeatable": false,
+		"thanks": "Hold that end. ...There. It doesn't do anything, the curl. It's just nice. I'd forgotten that I liked that. Hang it by your door, so I can see it from the road.",
+	},
+	"fennick_music_box": {
+		"type": "side", "giver": "fennick", "title": "It Sings Back",
+		"summary": "Fennick has an idea for a box that remembers tunes. He's had it four times today. It needs a Singing Lens, from the Echo Crystal by the still water in Hollowhearth.",
+		"need": {"singing_lens": 1}, "prereq": ["hollow_met"], "sets": ["music_box"], "wears": ["decor:music_box"],
+		"board": true, "repeatable": false,
+		"thanks": "It's DOING it! I hummed at it, and it hummed BACK, and it was BETTER than me! It's yours! Take it before I put wheels on it!",
+	},
+	"odile_moonsilver": {
+		"type": "side", "giver": "odile", "title": "Something for the Evening",
+		"summary": "Odile has drawn a diadem that nobody could afford and nothing could be made from. Then somebody showed her Moonsilver. Two bars, she says, and an evening without interruptions.",
+		"need": {"moonsilver_bar": 2}, "prereq": ["hollow_met"], "sets": ["moonsilver_hat"], "wears": ["wear:hat:moonsilver"],
+		"board": true, "repeatable": false,
+		"thanks": "Stand still. No, stand as you like. ...There. I wouldn't change a thing, and I've been trying to for a full minute. Wear it to something important. Wear it to buy bread.",
+	},
 	"fennick_cable_car": {
 		"type": "side", "giver": "fennick", "title": "The Sunday Cable",
 		"summary": "The cable car up Frostpeak came off its wheel years ago. Fennick is sure it only wants eight planks, something to drink and some encouragement.",
@@ -156,7 +190,8 @@ func can_deliver(id: String) -> bool:
 ## What there is to go on so far, for a request that is looked for rather than gathered.
 func clue(id: String) -> String:
 	var clues: Array = QUESTS[id].get("clues", [])
-	return clues[mini(Admiral.found(), clues.size() - 1)] if not clues.is_empty() else ""
+	var got: int = QUESTS[id].marks.filter(StoryState.has_flag).size() if QUESTS[id].has("marks") else Admiral.found()
+	return clues[mini(got, clues.size() - 1)] if not clues.is_empty() else ""
 
 
 ## Auto-accept main quests whose prerequisite flags are set.

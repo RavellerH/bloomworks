@@ -8,6 +8,7 @@ const MOUTH := ["MTH_A", "MTH_I", "MTH_O", "MTH_E", "MTH_U"]
 
 var id := ""
 var who: Dictionary = {}
+var tag := "cloud"          # whose hint and use it is
 var speaking := false
 var clip := &"ual/Idle"
 var _place := "school"
@@ -26,7 +27,7 @@ var _label := Label3D.new()
 func _ready() -> void:
 	if who.is_empty():
 		who = SchoolFolk.WHO[id]
-	set_meta("cloud", "person:" + id)
+	set_meta(tag, "person:" + id)
 	collision_layer = 3
 	var shape := CollisionShape3D.new()
 	shape.shape = CapsuleShape3D.new()

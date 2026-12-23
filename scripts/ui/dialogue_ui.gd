@@ -117,7 +117,7 @@ func say(id: String, text: String) -> void:
 	_hearts.visible = Town.NPCS.has(id)
 	offer([])
 	_name.text = "%s  ·  %s" % [npc.name, npc.role]
-	_face.texture = load("res://assets/ui/faces/%s.png" % id)
+	_face.texture = load("res://assets/ui/faces/%s.png" % npc.get("face", id))
 	_hearts.queue_redraw()
 	_text.text = StoryState.address(text)
 	said.emit(_text.text)

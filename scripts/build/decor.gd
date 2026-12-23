@@ -87,6 +87,9 @@ const ITEMS := {
 	"gold_cauldron": {"name": "Golden Cauldron", "mount": "floor", "size": Vector3(1.0, 1.5, 1.0)},
 	"comet_lamp": {"name": "Comet Lamp", "mount": "ceiling", "size": Vector3(1.1, 0.9, 0.5), "light": [Vector3(0.2, -0.55, 0), Color("ffe9b0"), 7.0, 1.3]},
 	"moon_swing": {"name": "Moon Seat", "mount": "floor", "size": Vector3(1.5, 1.9, 0.7), "use": "sit", "seat": Vector3(-0.05, 0.62, 0.06)},
+	"ever_hearth": {"name": "Everwarm Hearth", "mount": "floor", "size": Vector3(1.6, 1.28, 0.72), "top": true, "light": [Vector3(0, 0.5, 0.45), Color("ffa05a"), 8.0, 1.9], "flicker": true},
+	"copper_lamp": {"name": "Curled Copper Lamp", "mount": "wall", "size": Vector3(0.2, 0.5, 0.34), "light": [Vector3(0, -0.08, 0.24), Color("ffc88a"), 6.0, 1.1]},
+	"music_box": {"name": "Singing Music Box", "mount": "floor", "size": Vector3(0.36, 0.4, 0.3), "small": true, "light": [Vector3(0, 0.25, 0), Color("a6f2ec"), 1.8, 0.35]},
 	"guild_lamp": {"name": "Guild Lamp", "mount": "floor", "size": Vector3(0.5, 1.9, 0.5), "light": [Vector3(0, 1.6, 0), Color("c9b6ff"), 6.0, 1.2]},
 }
 

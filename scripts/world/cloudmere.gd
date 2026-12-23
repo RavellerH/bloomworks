@@ -25,6 +25,7 @@ const RACK := Vector3(-49.0, -3.5, 22.5)
 const RINGS := [[16.0, 2.5], [40.0, 5.0], [70.0, -7.0], [100.0, -20.0], [130.0, -33.0]]
 const WIDE := 3.7            # of a ring
 const INDOORS := Vector3(0, 170, 0)   # where the rooms are, from the court
+const BARS := 4              # of Moonsilver, to keep the given piece company
 const PORCH := Vector3(1.0, 1.3, -5.3)
 const HOME_RING := Vector3(-47, 44, 81)
 ## Her friends: where they stand, which way they look, who they are, and what they say on the day.
@@ -43,6 +44,7 @@ var _next := 0
 var _going := false              # on the way up or down
 var _home: Node3D
 var _look := 0.0
+var _hour := 24.0
 
 
 static func up(p: Vector3) -> bool:
@@ -274,12 +276,16 @@ func _put(at: Vector3, yaw: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var p := player.global_position
-	var high := up(p)
+	var hour := Town.hour()
+	if _hour < 18.0 and hour >= 18.0 and hour < 18.5 and StoryState.has_flag("bell_mended") and not scene.playing():
+		Sound.play("great_bell", -6.0 if up(p) else -17.0)
+	_hour = hour
+	var high := up(p) and not Hollow.within(p)
 	if high:
 		_raise()
 	var eye := get_viewport().get_camera_3d()
 	if _isles:
-		_isles.show_up(up(eye.global_position) if eye else high)
+		_isles.show_up(up(eye.global_position) and not Hollow.within(eye.global_position) if eye else high)
 	if not high:
 		_home.visible = StoryState.has_flag("cloud_down") or StoryState.has_flag("first_potion_brewed")
 		if eye and _home.visible:
@@ -430,7 +436,48 @@ func use(what: String) -> void:
 			_rooms.lesson.use(what)
 
 
+## The bell: the piece that was given, and enough of its own kind to hold it.
+func _bell() -> void:
+	var missing: int = BARS - Factory.stored("moonsilver_bar")
+	var c := AT + HEAD
+	var h := c + Vector3(0, 1.36, 0)
+	var over := {"from": c + Vector3(1.25, 1.72, 3.2), "to": c + Vector3(1.05, 1.62, 2.9), "look": h, "fov": 38.0}
+	var close := {"from": c + Vector3(-0.85, 1.42, 1.85), "to": c + Vector3(-0.70, 1.40, 1.75), "look": h - Vector3(0, 0.10, 0), "fov": 34.0}
+	_put(HEAD + Vector3(0.2, 0.1, 1.9), 0.0)
+	_isles.head_talks(true)
+	if missing > 0:
+		scene.play([[over, "Headmistress Celandine: “Is that… Give it here. No, don't. Let me look at it in your hand. It's humming.”"],
+			[close, "“She did find somebody to ask, then. It's too small to mend a bell by itself, dear. It'll want company of its own kind. Moonsilver, %s.”" % ("%d bars" % BARS if missing == BARS else "%d more" % missing)],
+		].map(func(l: Array) -> Dictionary: return l[0].merged({"time": clampf(l[1].length() * 0.058, 4.5, 8.0), "text": l[1]})))
+		scene.ended.connect(func(): _isles.head_talks(false), CONNECT_ONE_SHOT)
+		return
+	Factory.spend({"moonsilver_bar": BARS})
+	var bell := AT + CloudIsles.SCHOOL + Vector3(7.0, 16.6, 2.9)
+	var town := Town.PLAZA
+	scene.kept = "The evening the bell was heard"
+	scene.play([
+		{"from": over.from, "to": over.to, "look": h, "fov": 38.0, "time": 6.5, "text": "Headmistress Celandine: “All right. Everybody out of the tower. Basil, OUT of the tower.”"},
+		{"from": bell + Vector3(-9, -3, 13), "to": bell + Vector3(-6, -1, 9), "look": bell, "fov": 46.0, "time": 7.0, "at": 0.4, "act": func(): Sound.play("wish", -6.0),
+			"text": "It took one night and most of the kitchen. The small piece went in last. Nobody poured it. It went by itself."},
+		{"from": bell + Vector3(4, 2, 16), "to": bell + Vector3(9, 6, 30), "look": bell, "fov": 50.0, "time": 7.0, "at": 0.8, "act": func(): Sound.play("great_bell", -3.0),
+			"text": "And in the morning, somebody small was allowed to pull the rope."},
+		{"from": town + Vector3(-13, 5.5, 19), "to": town + Vector3(-9, 4.5, 15), "look": town + Vector3(0, 2.5, 0), "fov": 50.0, "time": 7.0, "at": 0.6, "act": func(): Sound.play("great_bell", -12.0),
+			"text": "A long way down, in Moonwell, everybody in the square stopped, and looked up."},
+		{"from": close.from, "to": close.to, "look": close.look, "fov": 34.0, "time": 8.0, "at": 1.2, "act": func(): Sound.play("ding", -9.0, 0.5),
+			"text": "Headmistress Celandine: “Listen. No, wait. ...There. Do you hear? Somebody's ringing one back.”"},
+	])
+	scene.ended.connect(func():
+		_isles.head_talks(false)
+		StoryState.set_flag("bell_mended")
+		Shops.coins += 200
+		Shops.changed.emit()
+		said.emit("The bell carries again. You'll hear it at home now, at six of an evening"), CONNECT_ONE_SHOT)
+
+
 func _talk() -> void:
+	if not on() and StoryState.has_flag("bell_silver") and not StoryState.has_flag("bell_mended"):
+		_bell()
+		return
 	var first := on() and not StoryState.has_flag("cloud_met")
 	var c := AT + HEAD
 	var h := c + Vector3(0, 1.36, 0)

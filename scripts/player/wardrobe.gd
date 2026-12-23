@@ -22,7 +22,7 @@ const SLOTS := {
 		"circlet": ["Star circlet", ["hat_circlet"]], "ears": ["Cat-ear band", ["hat_ears"]], "beret": ["Beret", ["hat:beret"]], "bonnet": ["Bonnet", ["hat:bonnet"]],
 		"flowers": ["Flower crown", ["hat:flower_crown"]], "straw": ["Straw hat", ["hat:straw_hat"]], "top": ["Top hat", ["hat:top_hat"]],
 		"tricorn": ["Captain's tricorn", ["hat:tricorn"]], "acorn": ["Acorn cap", ["hat:acorn"]], "nightcap": ["Sleepy nightcap", ["hat:nightcap"]], "frog": ["Frog hat", ["hat:frog"]],
-		"halo": ["Ring of stars", ["hat:halo"]], "crescent": ["Crescent crown", ["hat:crescent"]], "pearl": ["Moon Pearl tiara", ["hat:pearl"]],
+		"halo": ["Ring of stars", ["hat:halo"]], "crescent": ["Crescent crown", ["hat:crescent"]], "pearl": ["Moon Pearl tiara", ["hat:pearl"]], "moonsilver": ["Moonsilver diadem", ["hat:moonsilver"]],
 	}],
 	"top": ["Top", {
 		"tied": ["Tied jacket", ["top_tied"]], "puff": ["Puff sleeves and corset", ["top_puff"]], "bell": ["Stargazer mantle", ["top_bell"]],

@@ -95,6 +95,7 @@ func show_tab(index: int) -> void:
 		"Controls":
 			_row("Mouse speed", _slider("mouse_speed", 0.3, 2.5, 0.05, func(v: float): return "%.2f×" % v))
 			_row("Flip up and down", _toggle("invert_y"))
+			_row("Quiet caves: nobody in Hollowhearth is cross", _toggle("quiet_caves"))
 			_page.add_child(HSeparator.new())
 			var grid := GridContainer.new()
 			grid.columns = 2

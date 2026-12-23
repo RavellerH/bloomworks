@@ -202,6 +202,30 @@ def groan():
 	return room(fade(low(x, 620) * np.sin(np.pi * t / 2.6) ** 1.2 + 0.12 * noise(2.6, 80, 400, -0.5) * np.sin(np.pi * t / 2.6) ** 2, 0.05), 1.6, 0.4)
 
 
+def crack():
+	parts = [(0, 0.9, fade(noise(0.09, 500, 5200, -0.2), 0.0005, 0.02)), (0.02, 0.5, tone(170, 0.2, 0.04, WOOD, 0.001, -0.3))]
+	parts += [(0.04 + 0.03 * k, 0.32 - 0.04 * k, fade(noise(0.03, 1500, 7000), 0.0005, 0.008)) for k in range(6)]
+	return room(mix(0.45, *parts), 0.9, 0.3)
+
+
+def roll():
+	t = t_of(1.1)
+	x = noise(1.1, 45, 420, -0.5) * (0.6 + 0.4 * np.sin(2 * np.pi * (6 + 5 * t) * t)) * np.sin(np.pi * t / 1.1) ** 0.7
+	return room(fade(x, 0.05), 1.2, 0.3)
+
+
+def breath():
+	t = t_of(5.0)
+	swell = np.sin(np.pi * np.minimum(t / 2.4, 1)) ** 1.5 * (t < 2.4) + 0.8 * np.sin(np.pi * np.clip((t - 2.7) / 2.3, 0, 1)) ** 1.5
+	return room(fade(noise(5.0, 60, 520, -0.6) * swell + 0.25 * np.sin(2 * np.pi * 46 * t) * swell, 0.1), 2.0, 0.5)
+
+
+def great_bell():
+	t = t_of(6.0)
+	x = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, a, d in ((98, 0.5, 3.2), (196, 0.9, 2.6), (233, 0.45, 1.9), (294, 0.5, 1.6), (392, 0.55, 1.3), (523, 0.25, 0.8), (784, 0.16, 0.5)))
+	return room(fade(x + 0.2 * fade(noise(6.0, 900, 5000), 0.0005, 0.03), 0.001), 2.2, 0.45)
+
+
 def throat(sec, pitch, vowels, breath=0.05):
 	"""A small voice: `pitch` and `vowels` are what it passes through, evenly, from start to end."""
 	t = t_of(sec)
@@ -510,7 +534,7 @@ SHORT |= {
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
 	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
-	"squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4), "cloth": (cloth, 0.35), "kiss": (kiss, 0.35), "hairbrush": (hairbrush, 0.35), "spray": (spray, 0.35), "cup": (cup, 0.4), "pour": (pour, 0.4),
+	"great_bell": (great_bell, 0.6), "crack": (crack, 0.5), "roll": (roll, 0.55), "breath": (breath, 0.5), "squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4), "cloth": (cloth, 0.35), "kiss": (kiss, 0.35), "hairbrush": (hairbrush, 0.35), "spray": (spray, 0.35), "cup": (cup, 0.4), "pour": (pour, 0.4),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }

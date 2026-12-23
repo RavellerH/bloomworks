@@ -913,12 +913,93 @@ def bath_foam():
 		part("Foam", sphere(rng.uniform(0.055, 0.105), 10), blush if k % 5 == 0 else foam, loc=(x, y, z), smooth=True)
 
 
-GOODS = [tea_set, vanity, bubble_bath, bath_foam, parasol, cake_stand, bread_oven, dress_form, folding_screen, hat_stand, bed_moonpetal, bed_sunflower, bed_lavender, bed_toadstool,
+def ever_hearth():
+	"""A fire of its own: old stone round a Hearthgem that never goes out."""
+	c = palette()
+	stone, pale = material("OldStone", "a199b4"), material("OldStone2", "bdb5cc")
+	inlay, ember, gem = material("Inlay", "d8b36a", roughness=0.35), material("Ember", "ff9a4a", emit=2.2), material("Hearthgem", "ffb070", emit=2.6)
+	slab("Base", (1.60, 0.72, 0.14), stone, (0, 0, 0.07), width=0.03, segments=2)
+	for s in (-1, 1):
+		for k in range(4):
+			slab("Side", (0.30, 0.52, 0.245), pale if (k + (s > 0)) % 2 else stone, (s * 0.60, 0.06, 0.265 + 0.25 * k), width=0.03, segments=2)
+		part("Curl", torus(0.10, 0.018, 24, 8), inlay, loc=(s * 0.60, -0.22, 0.86), rot=(90, 0, 0))
+	slab("Back", (0.95, 0.08, 1.0), material("Soot", "4a3a44"), (0, 0.28, 0.64), width=0.0)
+	slab("Mantel", (1.66, 0.66, 0.13), pale, (0, 0.02, 1.21), width=0.03, segments=2)
+	slab("Line", (1.52, 0.02, 0.03), inlay, (0, -0.31, 1.21), width=0.005)
+	part("Bowl", lathe([(0, 0), (0.20, 0.02), (0.30, 0.13), (0.27, 0.13), (0, 0.06)], 20), inlay, loc=(0, 0.0, 0.14), smooth=True)
+	for k in range(9):
+		a = k * 2.4
+		part("Coal", sphere(0.055, 8), ember if k % 2 else material("Coal", "5a3a3c"), loc=(math.cos(a) * 0.15, math.sin(a) * 0.15, 0.27))
+	part("Gem", lathe([(0, 0), (0.10, 0.12), (0.07, 0.26), (0, 0.36)], 6), gem, loc=(0, 0, 0.26), smooth=False)
+	for s in (-1, 1):
+		part("GemSide", lathe([(0, 0), (0.05, 0.06), (0.03, 0.15), (0, 0.20)], 6), gem, loc=(s * 0.11, 0.02, 0.27), rot=(0, s * 24, 0), smooth=False)
+
+
+def copper_lamp():
+	"""A bracket for the wall by Garrick, with the curl that holds no weight."""
+	copper, dark = material("Copper", "d8764a", roughness=0.35), material("CopperDark", "9a4a32")
+	glow = material("LampGlow", "ffd08a", emit=1.8)
+	slab("Plate", (0.09, 0.03, 0.42), dark, (0, 0.13, 0.0), width=0.01)
+	curve("Arm", [(0, 0.12, -0.10), (0, 0.02, 0.02), (0, -0.10, 0.10), (0, -0.22, 0.12)], 0.013, copper)
+	pts = []
+	for k in range(22):
+		t = k / 21
+		a = math.pi * (0.9 - 2.7 * t)
+		r = 0.10 * (1 - 0.68 * t)
+		pts.append((0, -0.14 - math.cos(a) * r, 0.22 + math.sin(a) * r))
+	curve("Curl", pts, 0.009, copper)
+	part("End", sphere(0.017, 10), copper, loc=pts[-1])
+	rod("Hang", (0, -0.22, 0.12), (0, -0.22, 0.04), 0.005, dark)
+	part("Cap", lathe([(0, 0.05), (0.03, 0.04), (0.085, 0), (0, 0)], 10), copper, loc=(0, -0.22, 0.0))
+	part("Light", cyl(0.055, 0.045, 0.14, 12), glow, loc=(0, -0.22, -0.14))
+	for k in range(4):
+		a = math.pi / 4 + k * TAU / 4
+		rod("Bar", (math.cos(a) * 0.068, -0.22 + math.sin(a) * 0.068, 0), (math.cos(a) * 0.060, -0.22 + math.sin(a) * 0.060, -0.15), 0.006, copper)
+	part("Foot", cyl(0.07, 0.05, 0.02, 12), copper, loc=(0, -0.22, -0.17))
+
+
+def music_box():
+	"""It hums back. Its lid is up, and a small witch turns on a Singing Lens."""
+	c = palette()
+	lens = material("SingingLens", "a6f2ec", emit=0.9)
+	slab("Box", (0.34, 0.26, 0.14), c["lilac"], (0, 0, 0.07), width=0.02, segments=2)
+	slab("Edge", (0.36, 0.28, 0.02), c["gold"], (0, 0, 0.145), width=0.006)
+	slab("Lid", (0.34, 0.03, 0.24), c["lilac"], (0, 0.15, 0.26), rot=(-14, 0, 0), width=0.015, segments=2)
+	slab("Glass", (0.26, 0.012, 0.17), c["cream"], (0, 0.128, 0.265), rot=(-14, 0, 0), width=0.004)
+	part("Lens", cyl(0.075, 0.075, 0.012, 24), lens, loc=(0, -0.01, 0.155))
+	part("Ring", torus(0.078, 0.008, 24, 6), c["gold"], loc=(0, -0.01, 0.162))
+	part("Skirt", lathe([(0, 0), (0.040, 0), (0.016, 0.055), (0, 0.055)], 14), c["pink"], loc=(0, -0.01, 0.166))
+	part("Bodice", sphere(0.016, 10), c["cream"], loc=(0, -0.01, 0.228))
+	part("Head", sphere(0.015, 10), c["cream"], loc=(0, -0.01, 0.254))
+	part("Hat", lathe([(0, 0), (0.030, 0), (0.028, 0.004), (0.013, 0.007), (0, 0.045)], 12), material("SmallHat", "5b3f86"), loc=(0, -0.01, 0.262))
+	rod("Crank", (0.17, 0, 0.07), (0.215, 0, 0.07), 0.007, c["gold"])
+	rod("Crank2", (0.215, 0, 0.07), (0.215, 0, 0.11), 0.007, c["gold"])
+	part("Knob", sphere(0.012, 8), c["gold"], loc=(0.215, 0, 0.115))
+
+
+def moonsilver():
+	"""Odile's diadem: three fine arcs that cross over the brow, a drop of light, and leaves to either side."""
+	silver, pale = material("Trim", "e4e9fa", roughness=0.16), material("Main", "c3cdf0", roughness=0.2)
+	drop = material("Drop", "bfe0ff", emit=0.5, roughness=0.1)
+	arc = [-math.pi / 2 + math.radians(-106 + 8 * k) for k in range(28)]
+	curve("Band", [(0.139 * math.cos(a), 0.139 * math.sin(a), 0) for a in arc], 0.0055, silver)
+	for s in (-1, 1):
+		curve("Arc", [(0.140 * math.cos(-math.pi / 2 + s * t), 0.140 * math.sin(-math.pi / 2 + s * t), 0.052 * math.sin(max(0.0, 1 - abs(t - 0.10) / 1.05) * math.pi / 2)) for t in [-0.30 + 0.09 * k for k in range(17)]], 0.004, silver)
+		for k in range(6):   # leaves
+			a = -math.pi / 2 + s * (0.46 + 0.20 * k)
+			h = 0.058 - 0.007 * k
+			part("Leaf", lathe([(0, 0), (0.008, h * 0.45), (0, h)], 6), pale if k % 2 else silver, loc=(0.140 * math.cos(a), 0.140 * math.sin(a), 0.006), rot=(0, s * 26, math.degrees(a) + 90), scale=(1.3, 0.5, 1), smooth=False)
+	part("Star", lathe([(0, -0.028), (0.013, 0), (0, 0.040)], 4), silver, loc=(0, -0.146, 0.066), smooth=False)
+	part("Drop", lathe([(0, -0.030), (0.012, -0.010), (0.007, 0.006), (0, 0.018)], 12), drop, loc=(0, -0.150, 0.018), smooth=True)
+	rod("Thread", (0, -0.147, 0.045), (0, -0.150, 0.034), 0.002, silver, seg=5)
+
+
+GOODS = [ever_hearth, copper_lamp, music_box, tea_set, vanity, bubble_bath, bath_foam, parasol, cake_stand, bread_oven, dress_form, folding_screen, hat_stand, bed_moonpetal, bed_sunflower, bed_lavender, bed_toadstool,
 	wood_stove, bunting, grandfather_clock, gramophone, snow_globe, writing_desk, globe, orrery, bubble_lamp, guild_banner, guild_lamp, star_tree, moon_arch, star_fountain, gold_cauldron, comet_lamp, moon_swing]
 
 if __name__ == "__main__":
 	only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-	for make in GOODS + [tricorn, acorn, nightcap, frog, halo, crescent, pearl, wand]:
+	for make in GOODS + [tricorn, acorn, nightcap, frog, halo, crescent, pearl, moonsilver, wand]:
 		if only and make.__name__ not in only:
 			continue
 		reset()

@@ -58,6 +58,13 @@ func begin(npc: Node3D) -> void:
 		_school(npc)
 		return
 	var quest := Quests.deliverable_for(id)
+	if id == "garrick" and StoryState.has_flag("storm_lamp") and not StoryState.has_flag("hollow_met"):
+		camera.begin(npc)
+		_tell(npc, Hollow.KEY, func():
+			StoryState.set_flag("hollow_met")
+			Quests.accept("garrick_below")
+			_after = build.say.bind("The door is beside the smithy. LMB sparks, and holding RMB makes a bubble"))
+		return
 	if id == "pim" and welcome.waiting():
 		camera.begin(npc)
 		_tell(npc, Welcome.PIM, func():

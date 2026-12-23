@@ -446,6 +446,10 @@ func _show_quest() -> void:
 		_quest_text.text = guide.words()
 		to = guide.target()
 		more = guide.keys() + [["Backspace", "Put these tips away" if guide == self.guide else "Go straight to Moonwell"]]
+	elif Hollow.within(player.global_position):
+		_quest_title.text = "The Warm Dark"
+		_quest_text.text = Quests.clue("garrick_below") if not StoryState.has_flag("hollow_done") else "It's asleep, and so might you be. Garrick would like to hear about it"
+		to = Vector3.INF
 	elif step.is_empty():
 		_quest_title.text = "Today"
 		_quest_text.text = Quests.next_objective().trim_prefix("Objective: ")
@@ -455,7 +459,8 @@ func _show_quest() -> void:
 	else:
 		_quest_title.text = Chapter.title()
 		_quest_text.text = Chapter.goal()
-	if not guide.on():
+	var under := Hollow.within(player.global_position)
+	if not guide.on() and not under:
 		var need: Dictionary = step.get("need", {})
 		for id in Quests.QUESTS:
 			if need.is_empty() and Quests.QUESTS[id].type != "side" and Quests.is_active(id):
@@ -468,7 +473,7 @@ func _show_quest() -> void:
 		if step.is_empty() and Quests.QUESTS[id].type == "main" and Quests.is_active(id):
 			who = Quests.QUESTS[id].giver
 	var asked: String = Quests.followed
-	if guide.on():
+	if guide.on() or under:
 		who = ""
 	elif asked != "" and Quests.is_active(asked) and Quests.can_deliver(asked):
 		who = Quests.QUESTS[asked].giver
@@ -476,7 +481,7 @@ func _show_quest() -> void:
 		_quest_title.text = Quests.QUESTS[asked].title
 		_quest_text.text = "Take it to %s, %s" % [Town.NPCS[who].name.get_slice(" ", 0), Town.whereabouts(who)]
 		more = []
-	for id: String in StoryLines.MEETINGS:
+	for id: String in StoryLines.MEETINGS if not under else []:
 		if who == "" and to == Vector3.INF and Stories.due(id):
 			who = id
 			to = Town.place(Town.scheduled(id)[0])[0]

@@ -284,6 +284,7 @@ func _ready() -> void:
 	build.cast.connect(func(point: Vector3, how: String, _glow: Color):
 		if how == "attack":
 			build.cloud.spark(point)
+			build.hollow.spark(point)
 			build.deep.forest.spark(point)
 			build.deep.tide.spark(point)
 		if how == "attack" and build.aimed_object == "deep|saltpot":
@@ -365,6 +366,14 @@ func _ready() -> void:
 	add_child(talks)
 	build.talk_requested.connect(talks.begin)
 	build.cloud.talk.connect(talks.begin)
+	build.hollow = Hollow.new()
+	build.hollow.player = player
+	build.hollow.build = build
+	build.hollow.scene = _scene
+	add_child(build.hollow)
+	build.hollow.said.connect(func(text: String): build.say(text))
+	build.hollow.talk.connect(talks.begin)
+	add_child(preload("res://scripts/world/mine_yard.gd").new())
 	_devotion = Devotion.new()
 	_devotion.main = self
 	_devotion.player = player

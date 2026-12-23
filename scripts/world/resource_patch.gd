@@ -82,7 +82,7 @@ static func make(source: String, offsets: Array[Vector2], yaw: float) -> Node3D:
 			"bog_peat":
 				_solid(patch, "peat clod", p, Vector3(0.3 - i * 0.03, 0.12, 0.24), Factory.ITEMS[source].color)
 				_stalk(patch, p + Vector3(0.12, 0, 0.05), 0.4 + i * 0.1, Color("8a8a50"), 0.018)
-			"frost_crystal", "ember_coal", "sunstone", "sea_salt", "elder_sap", "star_ore", "tideglass":
+			"frost_crystal", "ember_coal", "sunstone", "sea_salt", "elder_sap", "star_ore", "tideglass", "copperbloom", "moonsilver":
 				var glow: bool = source in ["frost_crystal", "ember_coal", "sunstone", "star_ore"]
 				_crystal(patch, p + Vector3.UP * 0.1, 0.11, 0.3 + i * 0.1, Factory.ITEMS[source].color, angle)
 				if glow:
