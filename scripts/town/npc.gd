@@ -519,8 +519,12 @@ func _process(delta: float) -> void:
 		_marker.modulate = Color("ff8fb3")
 
 
+func _under_roof() -> bool:
+	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.9, 0), global_position + Vector3(0, 7.0, 0), 1)).is_empty()
+
+
 func _shelter() -> void:
-	var out := _seen and Weather.amount("rain") > 0.25 and (_with != null or not Town.away(_place) and not (_route.is_empty() and Town.covered(_place)))
+	var out := _seen and Weather.amount("rain") > 0.25 and (_with != null or not Town.away(_place) and not (_route.is_empty() and (Town.covered(_place) or _under_roof())))
 	if out and _umbrella == null:
 		_umbrella = Umbrella.give(_skeleton, UMBRELLAS[Town.NPCS.keys().find(id) % UMBRELLAS.size()])
 	if _umbrella == null or out == _umbrella.up:

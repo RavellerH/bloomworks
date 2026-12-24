@@ -33,6 +33,7 @@ var _pointer: Control            # shows the way on the screen itself
 var _way := Vector3.INF          # where to
 var _way_name := ""
 var _bag_mouse := false          # the mouse was let go for the bag
+var _bag_owes := false
 var _prompt: PanelContainer
 var _prompt_text := ""
 var _card: PanelContainer
@@ -305,10 +306,11 @@ func _make_help() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_bag"):
+	var busy: bool = player.controls_locked or build.menu_open
+	if event.is_action_pressed("toggle_bag") and not busy:
 		_show_bag(not _bag.visible)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("toggle_help"):
+	elif event.is_action_pressed("toggle_help") and not busy:
 		_help.visible = not _help.visible
 	elif event.is_action_pressed("debug_readout"):
 		_debug.visible = not _debug.visible
@@ -456,6 +458,17 @@ func _process(delta: float) -> void:
 	_show_quest()
 	_show_card()
 	_show_prompt()
+	if player.controls_locked or build.menu_open:   # something else has been opened over them
+		_help.visible = false
+		if _bag.visible:   # whatever it is wants the mouse now; the bag lets go of it when that is shut
+			_bag_owes = _bag_mouse
+			_bag_mouse = false
+			_show_bag(false)
+	elif _bag_owes:
+		_bag_owes = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_side.visible = not _help.visible
+	_prompt.modulate.a = 0.0 if _help.visible else 1.0
 	_say.visible = build.message != ""
 	_say_label.text = build.message
 	var aside := 335.0 if build.menu_open and _catalog().visible else 0.0   # clear of the catalog

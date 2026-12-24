@@ -79,8 +79,9 @@ func _wedge(body: StaticBody3D, outline: Array, dir: Vector3, side: Vector3, fro
 		for x: float in [from, to]:
 			points.append(dir * float(p[0]) + side * x + Vector3(0, p[1], 0))
 	var shape := CollisionShape3D.new()
-	shape.shape = ConvexPolygonShape3D.new()
-	shape.shape.points = points
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	shape.shape = hull
 	body.add_child(shape)
 
 

@@ -487,7 +487,9 @@ func _show_details(id: String) -> void:
 		var more: int = Factory.recipes_for(id).size() - 4
 		if more > 0:
 			recipes.add_child(UiKit.label("+%d more" % more, 14, UiKit.INK_SOFT))
-		if recipes.get_child_count() > 0:
+		if recipes.get_child_count() == 0:
+			recipes.free()
+		else:
 			_details.add_child(recipes)
 	var cost := HBoxContainer.new()
 	cost.add_theme_constant_override("separation", 6)
@@ -511,7 +513,7 @@ func _show_details(id: String) -> void:
 func _about(id: String) -> String:
 	if id == build.PAINT:
 		return "Colours pieces and machines. RMB clears, T picks the colour."
-	if id == build.COPY:
+	if id in [build.COPY, build.PASTE]:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if build.is_piece(id):
 		return "Snaps to the house grid. Hold to drag a row, T changes its material."

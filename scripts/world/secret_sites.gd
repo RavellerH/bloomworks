@@ -524,7 +524,7 @@ func _make_marsh(root: Node3D, c: Vector2) -> void:
 		_tint(frog, CAPS[i].lerp(Color("7fae5a"), 0.15))
 		frog.scale = Vector3.ONE * _frog_size(i)
 		_frogs.append(frog)
-		var note := Palette.cyl(0.0, 0.0, 0.0, CAPS[i], Vector3.ZERO, true)
+		var note := Palette.cyl(0.1, 0.1, 0.1, CAPS[i], Vector3.ZERO, true)
 		note.mesh = SphereMesh.new()
 		note.mesh.radius = 0.14
 		note.mesh.height = 0.28

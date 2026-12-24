@@ -372,7 +372,7 @@ func _add_face(count: int, ring: float, height: float, lean: float, tints: Array
 	_faces.append(faces)
 	_light(tints[0], 2.2, 17.0, Vector3(0, 3.0, 0), faces)
 	for k in count:
-		var tall := height - k * 0.2
+		var tall := maxf(height - k * 0.2, 0.6)
 		var a := TAU * k / count + ring
 		var out := Vector3(cos(a), 0, sin(a))
 		var gem := _group(out * ring - Vector3(0, 0.2, 0), faces)

@@ -152,7 +152,9 @@ func _windows() -> Control:
 			list.add_item("%d × %d" % [size.x, size.y])
 			list.set_item_metadata(list.item_count - 1, size)
 	list.item_selected.connect(func(i: int): Settings.put("window", list.get_item_metadata(i)))
-	Settings.changed.connect(func(): list.disabled = Settings.values.full_screen)
+	var follow := func(): list.disabled = Settings.values.full_screen
+	Settings.changed.connect(follow)
+	list.tree_exiting.connect(func(): Settings.changed.disconnect(follow))
 	return list
 
 
