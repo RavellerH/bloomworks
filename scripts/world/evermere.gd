@@ -89,7 +89,7 @@ func way_home() -> Array:
 
 
 func doorstep() -> Array:
-	return [DOOR + Vector3(0, 0.1, -2.0), 0.0]
+	return [DOOR + Vector3(0, 0.3, -9.0), 0.0]
 
 
 # ---- raising it ----
@@ -920,7 +920,7 @@ func mind(delta: float) -> void:
 	if _roof.visible:
 		_roof.rotation.y += delta * 0.02
 	if here().y < -4.0:
-		put(DOOR + Vector3(0, 0.2, -2), 0.0)
+		put(DOOR + Vector3(0, 0.3, -9.0), 0.0)
 
 
 func _process(_delta: float) -> void:
