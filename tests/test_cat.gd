@@ -29,7 +29,7 @@ func _init() -> void:
 		cat.use()
 	_check(cat.known and heard.size() >= 3, "three strokes and it decides")
 	story.cat_name = "Miso"
-	_check(cat.hint() == "E  Stroke Miso" and story.address("{Cat}, and {cat}") == "Miso, and Miso", "it has a name")
+	_check(cat.hint().ends_with(" Miso up") and story.address("{Cat}, and {cat}") == "Miso, and Miso", "it has a name")
 	cat.wear({"coat": "e39a4e", "wears": "no such thing"})
 	_check(cat.look.coat == "e39a4e" and cat.look.wears == "none", "unknown clothes are left off")
 	player.flying = false

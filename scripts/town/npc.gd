@@ -561,6 +561,11 @@ func _process(delta: float) -> void:
 	if _marker.text == "" and Hearts.talk_ready(id) > 0:
 		_marker.text = "♥"
 		_marker.modulate = Color("ff8fb3")
+	if Comfort.is_sad(id) and not Festival.is_open():
+		_marker.text = "…"
+		_marker.modulate = Color("a9b8dc")
+		if not _in_talk:
+			_mood = "sad"
 	if _marker.text == "" and Company.asks(id):
 		_marker.text = "?"
 		_marker.modulate = Color("8fe0d8")

@@ -102,6 +102,13 @@ func begin(npc: Node3D) -> void:
 		camera.begin(npc)
 		var beat := str(int(Stories.met.get(id, 0)))
 		_tell(npc, Stories.waiting(id).lines, _offer_answers.bind(id, beat))
+	elif Comfort.is_sad(id) and not Festival.is_open():
+		camera.begin(npc)
+		_tell(npc, Comfort.BAD[id][0], func():
+			_beat = "sad"
+			_choices = Comfort.answers(id)
+			camera.waiting = true
+			dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]])))
 	elif Company.asks(id):
 		_company(npc)
 	elif Hearts.talk_ready(id) > 0:
@@ -204,6 +211,8 @@ func _chat(npc: Node3D) -> void:
 	if text == "" and _chats == 0 and not Festival.is_open():
 		var thought := Stories.recall(id)
 		if thought == "":
+			thought = Comfort.after(id)
+		if thought == "":
 			thought = Hearts.special_line(id)
 		if thought != "":
 			remark = thought
@@ -254,6 +263,8 @@ func _replies(id: String) -> Array:
 		out.append(["F", "Dance together"])
 	if Hearts.can_gift(id):
 		out.append(["G", "Give a gift"])
+	if Comfort.can_hug(id):
+		out.append(["U", "A hug"])
 	if Hearts.offering(id) != "":
 		out.append(["R", "Offer the %s" % Factory.ITEMS[Hearts.offering(id)].name])
 	if Hearts.can_date(id):
@@ -268,6 +279,18 @@ func _replies(id: String) -> Array:
 
 func _reply(key: String) -> void:
 	var npc := camera.npc
+	if _beat == "sad" and key.to_int() in range(1, _choices.size() + 1):
+		var said: String = _choices[key.to_int() - 1][1]
+		_choices = []
+		_beat = ""
+		camera.waiting = false
+		Comfort.comforted(npc.id)
+		if key == "3":
+			_after = _embrace.bind(npc, said)
+			camera.finish()
+		else:
+			_tell(npc, [said], func(): pass)
+		return
 	if _beat == "where" and key.to_int() in range(1, _choices.size() + 1):
 		var place: String = _choices[key.to_int() - 1][1]
 		_choices = []
@@ -320,6 +343,10 @@ func _reply(key: String) -> void:
 		return
 	if key == "F" and Festival.can_dance(npc.id):
 		_after = _dance.bind(npc)
+		camera.finish()
+		return
+	if key == "U" and Comfort.can_hug(npc.id):
+		_after = _embrace.bind(npc, Comfort.hugged(npc.id))
 		camera.finish()
 		return
 	if key == "G" and Hearts.can_gift(npc.id):
@@ -503,6 +530,41 @@ func _home_again(npc: Node3D, back: Vector3, words: String) -> void:
 		player.global_position = back
 		player.controls_locked = false
 		build.say(words), 0.0)
+
+
+## Arms round somebody, for as long as it takes to say one thing.
+func _embrace(npc: Node3D, words: String) -> void:
+	var was := npc.global_position
+	var front: Vector3 = (npc.global_position - player.global_position).slide(Vector3.UP).normalized()
+	var small: bool = Town.NPCS[npc.id].has("size")
+	player.velocity = Vector3.ZERO
+	player._model.rotation.y = atan2(-front.x, -front.z)
+	_cast = [npc]
+	npc.smile_for(player.global_position + front * (0.36 if small else 0.33) + front.cross(Vector3.UP) * 0.07, -front, "hug_down" if Manners.MEN.has(npc.id) else "hug")
+	npc.react(words)
+	npc._mood = "love" if Hearts.partner() == npc.id else "glad"
+	player.strike("grace/hug_down" if small else "grace/hug")
+	player.wardrobe.face.mood = "soft"
+	player.wardrobe.face._hold(0.0)
+	Sound.at("cloth", player.global_position + Vector3(0, 1, 0), -10.0, 0.05)
+	Sound.play("heart", -14.0)
+	var c := player.global_position + front * 0.16
+	var side := front.cross(Vector3.UP)
+	var space := player.get_world_3d().direct_space_state
+	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, 1.3, 0), c + side * 2.6 + Vector3(0, 1.4, 0), 1, [player.get_rid()])).is_empty():
+		side = -side
+	var name: String = Town.NPCS[npc.id].name.get_slice(" ", 0) if npc.id != "bramble" else "Oma Bramble"
+	scene.play([{"from": c + side * 2.1 - front * 0.8 + Vector3(0, 1.45, 0), "to": c + side * 1.55 - front * 0.95 + Vector3(0, 1.42, 0), "look": c + Vector3(0, 1.10 if small else 1.36 if Manners.MEN.has(npc.id) else 1.26, 0), "time": maxf(4.5, 1.6 + words.length() * 0.055), "fov": 38.0,
+		"text": "%s: “%s”" % [name, words]}])
+	scene.ended.connect(func():
+		_cast = []
+		for n: Node3D in _sent_off:
+			n.visible = true
+		_sent_off = []
+		player.strike("")
+		player.wardrobe.face.mood = ""
+		player.wardrobe.face._hold(0.0)
+		npc.step_out(was), CONNECT_ONE_SHOT)
 
 
 ## One dance under the lanterns, with whoever was asked.

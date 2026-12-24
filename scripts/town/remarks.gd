@@ -264,6 +264,8 @@ func _process(delta: float) -> void:
 
 
 func word(id: String) -> String:
+	if Comfort.is_sad(id):
+		return "...oh. Hello"
 	var showing := _showing(main.player)
 	var hour := Town.hour()
 	var about := "morning" if hour < 11.0 else "day" if hour < 17.5 else "evening"

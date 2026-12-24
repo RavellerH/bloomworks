@@ -43,6 +43,8 @@ void fragment() {
 	SPECULAR = 0.2;
 }"""
 
+const CUDDLE := 14.0
+
 static var _skin: ShaderMaterial
 
 var player: CharacterBody3D
@@ -61,6 +63,7 @@ var _change := 1.0           # 0 as it settles into a new pose, 1 once it has
 var _still := 0.0
 var _stuck := 0.0
 var _joy := 0.0
+var _held := 0.0             # seconds left in her arms
 var _blink := 3.0
 var _t := 0.0
 var _sniff := 4.0
@@ -162,10 +165,37 @@ func at() -> Vector3:
 
 
 func hint() -> String:
+	if known and _joy > 0.0 and _held <= 0.0 and _can_be_held():
+		return "E  Pick %s up" % StoryState.cat()
 	return "E  Hold out your hand" if not known else "E  Stroke %s" % StoryState.cat()
 
 
+func _can_be_held() -> bool:
+	return player.resting == "" and not player.flying and not player.swimming and player.velocity.length() < 0.5
+
+
+## Up into her arms, until she walks off or it has had enough.
+func _pick_up() -> void:
+	_held = CUDDLE
+	Sound.at("mew", at(), -10.0, 0.1)
+	player.strike("grace/cradle")
+	player.wardrobe.face.mood = "soft"
+	player.wardrobe.face._hold(0.0)
+	_hearts()
+
+
+func _put_down() -> void:
+	_held = 0.0
+	player.strike("")
+	player.wardrobe.face.mood = ""
+	player.wardrobe.face._hold(0.0)
+	_place(_ground(player._model.to_global(Vector3(0.5, 0, -0.35)), player.global_position.y))
+
+
 func use() -> void:
+	if known and _joy > 0.0 and _held <= 0.0 and _can_be_held():
+		_pick_up()
+		return
 	_joy = 2.4
 	_still = 0.0
 	_keen = 0.0
@@ -240,7 +270,17 @@ func _process(delta: float) -> void:
 	_joy = maxf(_joy - delta, 0.0)
 	_change = minf(_change + delta * 4.0, 1.0)
 	var here: Vector3 = player.global_position
-	if posed != Vector3.INF:
+	if _held > 0.0:
+		_held -= delta
+		_joy = 1.0
+		_settle("curl")
+		_place(player._model.to_global(Vector3(0.02, 1.02, -0.27)))
+		_yaw = player._model.rotation.y + PI * 0.5
+		if fmod(_held, 3.0) < delta:
+			Sound.at("purr", at(), -7.0, 0.04)
+		if _held <= 0.0 or player.velocity.length() > 0.6 or not player.is_on_floor() or player.controls_locked:
+			_put_down()
+	elif posed != Vector3.INF:
 		_place(posed)
 		_turn(player.get_viewport().get_camera_3d().global_position, delta * 3.0)
 		_settle("sit")

@@ -165,6 +165,7 @@ func _input(event: InputEvent) -> void:
 			KEY_K: reply.emit("K")
 			KEY_R: reply.emit("R")
 			KEY_T: reply.emit("T")
+			KEY_U: reply.emit("U")
 			KEY_Q:
 				if not waiting:
 					finish()
