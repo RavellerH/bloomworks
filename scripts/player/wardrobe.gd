@@ -380,7 +380,16 @@ func wear(next: Dictionary) -> void:
 	for node: Node3D in _worn.skirt:
 		node.visible = not full
 	_bloomers.visible = full or look.skirt[0] not in NO_BLOOMERS
-	var under := 0.09 if full or look.skirt[0] in ["long", "gown", "kain"] else 0.0
+	# And a full skirt never shows through the coat over it.
+	var tucked := 0.0 if look.top[0] not in LONG_TOPS else 0.08 if look.skirt[0] == "gown" else 0.05 if look.top[0] != "tails" and look.skirt[0] not in LEGGED else 0.0
+	for mi: Node in _worn.skirt:
+		_paint(mi, Color(look.skirt[1]), Color(look.skirt[2]))
+		for s in mi.mesh.get_surface_count():
+			var cloth: Material = mi.get_surface_override_material(s)
+			if tucked > 0.0 and cloth is ShaderMaterial and cloth.shader == _cloth:
+				cloth.set_shader_parameter("_Under", tucked)
+				cloth.next_pass = null
+	var under := 0.09 + tucked if full or look.skirt[0] in ["long", "gown", "kain", "wide", "balloon"] else 0.0   # wide trousers hide tall boots too
 	for mi: Node in [_body, _bloomers] + _worn.feet + _worn.legs:
 		for s in mi.mesh.get_surface_count():
 			var mat: Material = mi.get_surface_override_material(s)

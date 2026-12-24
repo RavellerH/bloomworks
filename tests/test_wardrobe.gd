@@ -28,6 +28,9 @@ func _init() -> void:
 		for skirt: String in ["plain", "long", "wide"]:
 			witch.wear({"top": [top, "a8324a", "ffd56b"], "skirt": [skirt, "a8324a", "ffd56b"]})
 			_check(String(witch.wardrobe._worn.top[0].name).ends_with("_legs") or String(witch.wardrobe._worn.top[0].name).ends_with("_slim") == (skirt != "plain"), "%s is cut to go over %s" % [top, skirt])
+	for top: String in ["coat", "puff"]:
+		witch.wear({"top": [top, "a8324a", "ffd56b"], "skirt": ["gown", "a8324a", "ffd56b"]})
+		_check((witch.wardrobe._worn.skirt[0].get_surface_override_material(0).get_shader_parameter("_Under") != null) == (top == "coat"), "a ball gown stays under a coat, not under a blouse (%s)" % top)
 	witch.wear({"top": ["robe", "a8324a", "ffd56b"], "skirt": ["gown", "a8324a", "ffd56b"]})
 	_check(not witch.wardrobe._worn.skirt[0].visible, "nothing pokes out of a robe")
 	for i in wardrobe.LOOKS.size():

@@ -773,6 +773,67 @@ def brawn(b, much=1.0):
 	b.verts = np.array([world @ v.co for v in mesh.vertices])
 
 
+# The grown men. Their clothes are cut on the witch, and the samples under them are slight.
+MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Folk_C", "Folk_D")
+
+
+def manly(b, objects):
+	"""A handsome leading man, tall and neat: broad above, slim at the waist and hip, straight in the leg. Everything they wear and the skin under it is
+	bent by the same rule, by where it is, so nothing comes through anything else."""
+	ease = lambda x, lo, hi: (lambda t: t * t * (3 - 2 * t))(min(max((x - lo) / (hi - lo), 0.0), 1.0))
+
+	def along(z, marks):
+		if z <= marks[0][0]:
+			return marks[0][1]
+		for (z0, k0), (z1, k1) in zip(marks, marks[1:]):
+			if z <= z1:
+				return k0 + (k1 - k0) * ease(z, z0, z1)
+		return marks[-1][1]
+
+	at = lambda n: b.bone("J_Bip_" + n)
+	hip, knee, ankle = at("L_UpperLeg"), at("L_LowerLeg"), at("L_Foot")
+	hips, chest, arm, neck, hand, elbow = at("C_Hips"), at("C_UpperChest"), at("L_UpperArm"), at("C_Neck"), at("L_Hand"), at("L_LowerArm")
+	thigh, shin = hip.z - knee.z, knee.z - ankle.z
+	leg = [(0.0, 1.05), (ankle.z, 1.06), (ankle.z + shin * 0.55, 1.05), (knee.z - shin * 0.34, 0.97), (knee.z - shin * 0.20, 0.90), (knee.z - shin * 0.02, 0.93), (knee.z + thigh * 0.18, 1.02), (knee.z + thigh * 0.50, 0.93), (hip.z - thigh * 0.18, 0.84), (hip.z, 0.86)]
+	wide = [(hip.z - 0.05, 0.86), (hips.z, 0.87), (hips.z + (chest.z - hips.z) * 0.42, 0.97), (chest.z, 1.09), (arm.z - 0.03, 1.13), (arm.z + 0.05, 1.08)]
+	deep = [(hips.z, 0.92), (hips.z + (chest.z - hips.z) * 0.42, 0.97), (chest.z + 0.03, 1.09), (arm.z + 0.03, 1.05)]
+	front = [(hips.z, 0.92), (hips.z + (chest.z - hips.z) * 0.45, 0.98), (chest.z - 0.02, 0.88), (chest.z + 0.06, 0.86), (arm.z + 0.02, 1.0)]   # a man's chest, under a waistcoat cut for a woman
+	middle = lambda z: hips.y + (chest.y - hips.y) * min(max((z - hips.z) / (chest.z - hips.z), 0), 1)
+	# The waist sits lower: jacket hem, belt and trouser top all come down together, and the seat with them.
+	drop = lambda z: 0.080 * min(1.0 - ease(z, hips.z + (chest.z - hips.z) * 0.30, chest.z), ease(z, knee.z + thigh * 0.45, hip.z - 0.02))
+	for o in objects:
+		world, back = o.matrix_world, o.matrix_world.inverted()
+		for v in o.data.vertices:
+			q = world @ v.co
+			side = 1 if q.x >= 0 else -1
+			out = abs(q.x)
+			new = q.copy()
+			if out > arm.x * 0.98 and q.z > hips.z + 0.15:   # the arms, held straight out: stouter toward the hand
+				k = 1.0 + 0.10 * ease(out, elbow.x * 0.9, elbow.x + 0.08) + 0.02 * ease(out, hand.x - 0.02, hand.x + 0.03)
+				t = min(max((out - arm.x) / (hand.x - arm.x), 0), 1)
+				axis = arm.lerp(hand, t)
+				new.y, new.z = axis.y + (q.y - axis.y) * k, axis.z + (q.z - axis.z) * k
+			elif q.z < neck.z + 0.02:
+				low = 1.0 - ease(q.z, hip.z - 0.12, hip.z + 0.02)   # 1 in the legs, 0 in the trunk
+				t = min(max((hip.z - q.z) / (hip.z - knee.z), 0), 1)
+				axis = hip.lerp(knee, t) if q.z > knee.z else knee.lerp(ankle, min(max((knee.z - q.z) / shin, 0), 1))
+				k = along(q.z, leg)
+				limb = Vector((side * (axis.x + (out - axis.x) * k), axis.y + (q.y - axis.y) * k, q.z))
+				if out < 0.02:   # where the legs meet stays where it is
+					limb.x = q.x
+				near = 1.0 - ease(out, arm.x * 0.80, arm.x * 1.02) if q.z > chest.z else 1.0
+				m = middle(q.z)
+				trunk = Vector((q.x * (1 + (along(q.z, wide) - 1) * near), m + (q.y - m) * (1 + (along(q.z, front if q.y < m else deep) - 1) * near), q.z))
+				new = trunk.lerp(limb, low)
+			elif q.z < neck.z + 0.10 and out < 0.09:   # the neck
+				k = 1.0 + 0.10 * (1.0 - ease(q.z, neck.z + 0.03, neck.z + 0.09))
+				new.x, new.y = q.x * k, neck.y + (q.y - neck.y) * k
+			if out < arm.x * 1.02 or q.z < hips.z + 0.15:
+				new.z -= drop(q.z)
+			v.co = back @ new
+		o.data.update()
+
+
 def fit_of(b, bone):
 	"""Scale of a bone's flesh, theirs over hers, as x, y, z."""
 	W = WITCH
@@ -804,6 +865,8 @@ def wear(b, *pieces):
 		b.rack = [o for o in bpy.data.objects if o not in before]
 		b.scale_of = {}
 	for name, first, second in pieces:
+		if name == "feet_boots" and getattr(b, "man", False):   # tall boots of one leather, no coloured cuff
+			second = first
 		src = next(o for o in b.rack if o.type == "MESH" and o.name.split(".")[0] == name)
 		groups = {g.index: g.name for g in src.vertex_groups}
 		world = src.matrix_world
@@ -856,6 +919,9 @@ def wear(b, *pieces):
 				push = [(p * 2 + sum((push[j] for j in near[i]), Vector((0, 0, 0)))) / (2 + len(near[i])) if p.length < 0.001 and near[i] else p for i, p in enumerate(push)]
 			verts = [q + p for q, p in zip(verts, push)]
 		kept = list(src.data.polygons)
+		if name == "legs_breeches" and getattr(b, "man", False):   # plain trousers, no gilt buttons down the side
+			gilt = {i for i, sl in enumerate(src.material_slots) if sl.material.name.startswith("gold")}
+			kept = [p for p in kept if p.material_index not in gilt]
 		if not getattr(b, "sleeves", True):   # cut off at the shoulder
 			arm = lambda i: sum(k for bone, k in weights[i].items() if kind_of(bone) in ("UpperArm", "LowerArm", "Hand")) / (sum(weights[i].values()) or 1)
 			bare = [arm(i) > 0.16 for i in range(len(verts))]
@@ -1494,6 +1560,7 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 			vertex.co += d
 	for fragment, colour, part in paints:
 		colour_materials(b.body, fragment, colour, 0.5, part)
+	b.man = name in MEN
 	dress(b)
 	tuck_lining(b)
 	tuck(b)
@@ -1506,6 +1573,8 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	bpy.ops.object.join()
 	gear = b.gear[0]
 	gear.name = "Gear"
+	if name in MEN:
+		manly(b, [b.body, gear])
 	attach(b, gear)
 	shrink()
 	meta = b.arm.data.vrm_addon_extension

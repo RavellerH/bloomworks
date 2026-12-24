@@ -675,7 +675,7 @@ def round_leg(p, s, z0, z1, gap, role, bulge=0.004):
 
 
 p = Piece("legs_breeches")
-trousers(p, 0.372, 26, lambda z, a: 0.0045 + 0.020 * math.sin(math.pi * min(max((z - 0.43) / 0.50, 0), 1)) ** 1.2, "main:plain")
+trousers(p, 0.372, 26, lambda z, a: 0.0045 + 0.008 * math.sin(math.pi * min(max((z - 0.43) / 0.50, 0), 1)) ** 1.2, "main:plain")
 for s in (1, -1):
 	round_leg(p, s, 0.392, 0.366, 0.0035, "trim:plain", 0.002)
 	for k in range(3):
@@ -1382,7 +1382,8 @@ def picture(name, light, pattern=None, n=512, alpha=None):
 
 edge = lambda d, w=0.012: np.clip(0.5 - d / w, 0, 1)
 cell = lambda x: (x % 1.0) - 0.5
-folded = lambda u, v: 0.93 - 0.20 * np.clip(np.sin(u * TAU * 5 + np.sin(v * 3) * 0.5), 0, 1) ** 3 * (0.45 + 0.55 * (1 - v)) + 0.07 * np.sin(u * TAU * 5 + 2.6) - 0.05 * (1 - v)
+# Two broad soft folds that wander as they fall, not a row of ribs: cloth is read by its colour first.
+folded = lambda u, v: 0.95 - 0.10 * np.clip(np.sin(u * TAU * 2 + np.sin(v * 4.2) * 0.9), 0, 1) ** 2 * (0.35 + 0.65 * (1 - v)) + 0.03 * np.sin(u * TAU + 1.1 + v * 2.0) - 0.05 * (1 - v)
 
 
 def star5(x, y, r):
