@@ -28,7 +28,7 @@ void vertex() {
 	tall = abs(w.y - 640.0);
 }
 void fragment() {
-	vec3 own = pow(COLOR.rgb, vec3(2.2));
+	vec3 own = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2))   /* smoothed edges can go below nothing */;
 	float grey = dot(own, vec3(0.30, 0.59, 0.11));
 	vec3 asleep = mix(vec3(0.40, 0.39, 0.50), vec3(0.70, 0.685, 0.755), smoothstep(0.10, 0.85, grey));
 	own *= 0.80;
@@ -69,7 +69,7 @@ void vertex() {
 }
 vec2 spot(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5); }
 void fragment() {
-	vec3 own = pow(COLOR.rgb, vec3(2.2));
+	vec3 own = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2))   /* smoothed edges can go below nothing */;
 	float grey = dot(own, vec3(0.30, 0.59, 0.11));
 	float bar = 0.0;
 	if (lead > 0.0) {                 // every pane cut into petals, no two of quite the same colour
@@ -89,7 +89,7 @@ void fragment() {
 		bar = smoothstep(0.075, 0.035, near.y - near.x) * lead;
 	}
 	vec3 pane = mix(vec3(0.86, 0.86, 0.93) * (0.72 + 0.28 * grey), mix(own, vec3(1.0), 0.16), life);
-	float edge = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.6);
+	float edge = pow(clamp(1.0 - abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.6);
 	float drift = 0.88 + 0.12 * sin(at.x * 0.9 + at.y * 1.7 + at.z * 0.8 + TIME * 0.7);
 	vec3 c = mix(pane * drift, vec3(1.0, 0.99, 0.97), edge * 0.45);
 	c *= mix(1.0, 1.7, night * life);
@@ -158,7 +158,7 @@ void vertex() {
 }
 void fragment() {
 	if (UV.x > grow) { discard; }
-	float turn = abs(dot(normalize(NORMAL), VIEW));
+	float turn = clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0);
 	float fold = 0.5 + 0.5 * sin(UV.y * 9.0 + sin(UV.x * 31.0) * 1.3);
 	vec3 c = mix(tint * 0.70, mix(tint, vec3(1.0), 0.50), pow(turn, 0.7) * 0.75 + fold * 0.25);
 	c += pow(turn, 9.0) * 0.18;

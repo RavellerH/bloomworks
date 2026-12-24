@@ -111,7 +111,7 @@ void fragment() {
 	vec4 there = INV_PROJECTION_MATRIX * vec4(to * 2.0 - 1.0, textureLod(deep, to, 0.0).r, 1.0);
 	if (-there.z / there.w < -VERTEX.z) { to = SCREEN_UV; }     // something stands in front of it
 	vec3 below = textureLod(seen, to, 0.0).rgb;
-	float flat_ = pow(1.0 - abs(look.y), 5.0);
+	float flat_ = pow(clamp(1.0 - abs(look.y), 0.0, 1.0), 5.0);
 	ALBEDO = mix(mix(below * mix(vec3(1.0), tint, 0.16), tint, veil * (0.35 + 0.65 * flat_)), glint, clamp(line * 0.55, 0.0, 0.8));
 	ALPHA = smoothstep(300.0, 200.0, away);
 }"""
@@ -452,6 +452,7 @@ func petals(at: Vector3, many: int, on: Node = null) -> void:
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	paint.albedo_texture = _petal()
 	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	paint.billboard_keep_scale = true  # or the ones not yet in the air hang there, black
 	leaf.material = paint
 	p.mesh = leaf
 	var tints := Gradient.new()
