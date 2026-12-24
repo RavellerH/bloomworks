@@ -194,14 +194,15 @@ func _chat(npc: Node3D) -> void:
 		warm = Kindness.next(id, player.wardrobe.look)
 		remark = warm.get("say", "")
 	if remark != "":
-		Town.talk(id, outfit.call())   # it is a talk like any other
 		text = remark
+	elif text == "" and Festival.is_open() and _chats == 0:
+		text = Festival.about().says.get(id, "")
+	elif text == "" and Hearts.stage(id) != "" and _chats % 2 == 0:
+		text = Hearts.sweet_line(id)
 	if text == "":
 		text = Town.talk(id, outfit.call())
-		if Festival.is_open() and _chats == 0:
-			text = Festival.about().says.get(id, text)
-		elif Hearts.stage(id) != "" and _chats % 2 == 0:
-			text = Hearts.sweet_line(id)
+	else:
+		Town.spoke(id)
 	_chats += 1
 	for item: String in warm.get("gives", {}):
 		text += "  (%d %s)" % [warm.gives[item], Factory.ITEMS[item].name]

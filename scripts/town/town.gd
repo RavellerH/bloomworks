@@ -589,16 +589,22 @@ func met(id: String) -> bool:
 	return _talk_count.get(id, 0) > 0
 
 
-## Talking: a greeting, then the NPC's own lines in turn. Friendship grows once per day.
-func talk(id: String, outfit_name: String) -> String:
-	var npc: Dictionary = NPCS[id]
-	if npc.has("later") and _talk_count.get(id, 0) == 0:
+## They have talked, whatever about: friendship grows once per day. Returns how often they had before.
+func spoke(id: String) -> int:
+	if NPCS[id].has("later") and _talk_count.get(id, 0) == 0:
 		_talk_count[id] = 1   # no need to introduce her
 	if _last_talk_day.get(id, 0) != day():
 		_last_talk_day[id] = day()
 		warm(id, 1)
-	var n: int = _talk_count.get(id, 0)
-	_talk_count[id] = n + 1
+	var before: int = _talk_count.get(id, 0)
+	_talk_count[id] = before + 1
+	return before
+
+
+## Talking: a greeting, then whatever they have to say on a day like this (chatter.gd).
+func talk(id: String, outfit_name: String) -> String:
+	var npc: Dictionary = NPCS[id]
+	var n := spoke(id)
 	var h := hour()
 	var hello := "Good morning" if h < 12.0 else ("Good afternoon" if h < 18.0 else "Good evening")
 	if n == 0 and npc.has("hello"):
@@ -606,18 +612,25 @@ func talk(id: String, outfit_name: String) -> String:
 	if n == 0:
 		var welcome := "Welcome to our fire" if npc.get("caravan", false) else "Welcome to town"
 		return "%s! I'm %s, the %s. %s, little witch." % [hello, npc.name.get_slice(" ", 0), npc.role.to_lower(), welcome]
-	if npc.get("fashion", false) and n % 3 == 1:
+	var look := "%s|look:%s" % [id, outfit_name]
+	if npc.get("fashion", false) and not Remarks.heard.has(look):
+		Remarks.heard[look] = day()
 		return "Is that the %s look? The colours really suit you." % outfit_name
-	return npc.lines[(n - 1) % npc.lines.size()]
+	return Chatter.next(id)
 
 
 func to_save() -> Dictionary:
-	return {"minutes": minutes, "friendship": friendship.duplicate(), "warmth": _warmth.duplicate(), "last_talk_day": _last_talk_day.duplicate(), "talk_count": _talk_count.duplicate(), "heard": Remarks.heard.duplicate(), "kind": Kindness.to_save()}
+	return {"minutes": minutes, "friendship": friendship.duplicate(), "warmth": _warmth.duplicate(), "last_talk_day": _last_talk_day.duplicate(), "talk_count": _talk_count.duplicate(), "heard": Remarks.heard.duplicate(), "kind": Kindness.to_save(), "said": Chatter.heard.duplicate(true)}
 
 
 func from_save(data: Dictionary) -> void:
 	minutes = float(data.get("minutes", START_HOUR * 60.0))
 	Kindness.from_save(data.get("kind", {}))
+	Chatter.heard = {}
+	for id: String in data.get("said", {}):
+		Chatter.heard[id] = {}
+		for key: String in data.said[id]:
+			Chatter.heard[id][key] = int(data.said[id][key])
 	Remarks.heard = {}
 	for key in data.get("heard", {}):
 		Remarks.heard[key] = int(data.heard[key])
