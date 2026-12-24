@@ -2,8 +2,6 @@ extends CharacterBody3D
 ## A townsperson: their own body (a CC0 VRoid sample, or one dressed by
 ## tools/blender/make_shopkeepers.py), an optional role hat from make_npc_hats.py, and a walk between the places on their Town schedule.
 
-const ANIMS := preload("res://assets/animations/ual_standard.glb")
-const WALK_SPEED := 1.7
 const ARRIVE := 0.25
 const GRAVITY := 14.0
 const BLEND := 0.25
@@ -57,6 +55,8 @@ var _marker_timer := 0.0
 var _word: Label3D          # something said in passing
 var _word_left := 0.0
 var _bearing: Bearing
+var _stride := 1.0          # metres a second at which their feet stay put
+var _pace := 1.5
 var _mood := "calm"
 var _felt: Dictionary = {}   # face shape -> how much of it shows
 var _fidget := randf_range(3.0, 12.0)
@@ -64,7 +64,7 @@ var _lantern: OmniLight3D
 var _with: CharacterBody3D   # whom he is walking beside
 var _crown: Node3D         # flowers, in season
 var _pop: Label3D           # what comes up over their head: ! ? ♪
-var _umbrella: Node3D      # floats over them while it rains; nobody has to hold it
+var _umbrella: Umbrella    # while it rains
 
 
 func _ready() -> void:
@@ -88,9 +88,11 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * float(data.get("size", Manners.MEN.get(id, 1.0)))
 	_springs = body.find_children("*", "VRMSecondary", true, false)
 	_anim = body.get_node("AnimationPlayer")
-	_anim.add_animation_library(&"ual", ANIMS)
 	_head = body.get_node("GeneralSkeleton/Head")
 	_skeleton = body.get_node("GeneralSkeleton")
+	_anim.add_animation_library(&"ual", Gait.clips(_skeleton, data.body in Gait.MEN))
+	_stride = Gait.stride(_anim, _skeleton) * _model.scale.x
+	_pace = Gait.pace(_anim, _skeleton, _model.scale.x)
 	_hips = _skeleton.find_bone("Hips")
 	_bearing = Bearing.new()
 	_bearing.stance = Manners.WHO[id].stance
@@ -284,6 +286,8 @@ func _accompany(delta: float) -> void:
 	var mine := Vector2(velocity.x, velocity.z).length()
 	_face(velocity.normalized() if mine > 0.6 else front if pace > 0.3 else (_with.global_position - global_position).slide(Vector3.UP).normalized())
 	_play(&"ual/Sprint" if mine > 7.0 else &"ual/Jog_Fwd" if mine > 2.9 else &"ual/Walk" if mine > 0.5 else &"ual/Idle")
+	if mine > 0.5 and mine <= 2.9:
+		_anim.speed_scale = clampf(mine / _stride, 0.8, 1.7)
 
 
 ## Somebody has been gracious to them.
@@ -418,7 +422,7 @@ func _carry(delta: float) -> void:
 	_fidget -= delta
 	if _fidget < 0.0:
 		_fidget = randf_range(5.0, 13.0)
-		if _bearing.standing and not _in_talk and _bearing.active:
+		if _bearing.standing and not _in_talk and _bearing.active and not (_umbrella and _umbrella.up):
 			_bearing.start(Manners.WHO[id].does.pick_random())
 
 
@@ -430,6 +434,7 @@ func _face(direction: Vector3) -> void:
 func _play(clip: StringName) -> void:
 	if _anim.current_animation != clip:
 		_anim.play(clip, BLEND)
+		_anim.speed_scale = 1.0
 
 
 ## Terrain/built-floor height at a world position: raycast down first (built floors, terrain),
@@ -478,13 +483,8 @@ func _process(delta: float) -> void:
 		_sit(delta)
 		_animate_face(delta)
 		Graphics.animate(_anim, delta, _away if not _in_talk else 0.0, _saved)
-	if _umbrella and _umbrella.visible:
-		var t := Time.get_ticks_msec() * 0.001 + get_index()
-		var tall := 1.62 if Town.NPCS[id].has("size") else 1.92
-		if _with:   # over both of them, and more over her
-			tall += 0.12
-		_umbrella.position = (((_with.global_position - global_position) * 0.62).slide(Vector3.UP) if _with else _model.basis * Vector3(0.0, 0, 0.05)) + Vector3(0, tall + 0.32 + sin(t * 1.3) * 0.03, 0)
-		_umbrella.rotation = Vector3(sin(t * 0.9) * 0.06, t * 0.12, cos(t * 1.1) * 0.06)
+	if _umbrella and _umbrella.up:   # over both of them, when there are two
+		_umbrella.lean = ((_with.global_position - global_position) * 0.55).slide(Vector3.UP) if _with else Vector3.ZERO
 	if _word_left > 0.0:
 		_word_left -= delta
 		if _word_left < 2.2 and not _in_talk and speaking:
@@ -522,19 +522,11 @@ func _process(delta: float) -> void:
 func _shelter() -> void:
 	var out := _seen and Weather.amount("rain") > 0.25 and (_with != null or not Town.away(_place) and not (_route.is_empty() and Town.covered(_place)))
 	if out and _umbrella == null:
-		var colour: String = UMBRELLAS[Town.NPCS.keys().find(id) % UMBRELLAS.size()]
-		_umbrella = ShopInteriors.furnish((load("res://assets/sites/umbrella_%s.glb" % colour) as PackedScene).instantiate(), Transform3D(), 1, true)
-		_umbrella.scale = Vector3.ONE * 0.01
-		add_child(_umbrella)
-	if _umbrella == null or out == _umbrella.get_meta("open", false):
+		_umbrella = Umbrella.give(_skeleton, UMBRELLAS[Town.NPCS.keys().find(id) % UMBRELLAS.size()])
+	if _umbrella == null or out == _umbrella.up:
 		return
-	_umbrella.set_meta("open", out)
-	_umbrella.visible = true
+	_umbrella.up = out
 	_marker.position.y += 0.7 if out else -0.7
-	var tween := create_tween()
-	tween.tween_property(_umbrella, "scale", Vector3.ONE * ((1.6 if _with else 1.15) if out else 0.01), 0.45).set_trans(Tween.TRANS_BACK if out else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if not out:
-		tween.tween_callback(_umbrella.hide)
 
 
 func _physics_process(delta: float) -> void:
@@ -625,14 +617,15 @@ func _physics_process(delta: float) -> void:
 	if not _near.is_empty() and to.length() > 0.6:
 		dir = _heading.lerp(ElbowRoom.round_them(global_position, dir, _near), 1.0 - exp(-7.0 * delta)).normalized()
 	_heading = dir
-	velocity.x = dir.x * WALK_SPEED * steps
-	velocity.z = dir.z * WALK_SPEED * steps
+	velocity.x = dir.x * _pace * steps
+	velocity.z = dir.z * _pace * steps
 	var before := global_position
 	move_and_slide()
 	_face(dir)
 	_play(&"ual/Walk")
+	_anim.speed_scale = _pace / _stride
 	# Bumped into something and not getting anywhere: hop to the next waypoint.
-	_stuck_timer = _stuck_timer + delta if before.distance_to(global_position) < WALK_SPEED * delta * 0.3 else 0.0
+	_stuck_timer = _stuck_timer + delta if before.distance_to(global_position) < _pace * delta * 0.3 else 0.0
 	if _stuck_timer > STUCK_TIME:
 		var hop: Vector3 = _route.pop_front()
 		hop.y = _ground_at(hop.x, hop.z, hop.y)

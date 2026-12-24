@@ -26,7 +26,7 @@ var _pick := -1
 var _open := 0.0
 var _left: BoneAttachment3D      # her other hand
 var _orb: Node3D
-var _shade: Node3D
+var _shade: Umbrella
 var _things: Array = []          # [node, how long is left, what to do each frame]
 var _fancy := ""                 # what she would like today; "" for nothing in particular
 var _fancy_day := 0
@@ -163,14 +163,11 @@ func do(what: String) -> void:
 			_orb = _star(Color("ffd873"), 0.16, 11.0, 1.6)
 		"umbrella":
 			if _shade:
-				_shade.queue_free()
+				_shade.put_away()
 				_shade = null
 				return
 			player.cast(over + Vector3(0, 1.0, 0), "trace", Color(COLOURS.umbrella))
-			_shade = ShopInteriors.furnish((load("res://assets/sites/umbrella_rose.glb") as PackedScene).instantiate(), Transform3D(), 1, true)
-			_shade.scale = Vector3.ONE * 0.01
-			player.get_parent().add_child(_shade)
-			_shade.create_tween().tween_property(_shade, "scale", Vector3.ONE * 1.25, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_shade = Umbrella.give(player._skeleton, "rose")
 		"petals":
 			player.cast(over + ahead * 1.2 + Vector3(0, 1.4, 0), "place", Color(COLOURS.petals))
 			_petals()
@@ -412,9 +409,7 @@ func _process(delta: float) -> void:
 		var side: Vector3 = player._model.global_basis.x
 		_orb.global_position = _orb.global_position.lerp(player.global_position + side * 0.55 + Vector3(0, 1.95 + 0.06 * sin(t * 2.0), 0), 1.0 - exp(-5.0 * delta))
 	if _shade:
-		_shade.visible = not player.first_person and not player.flying and not player.swimming
-		_shade.global_position = player.global_position + Vector3(0, 2.42 + 0.02 * sin(t * 1.3), 0)
-		_shade.rotation = Vector3(sin(t * 0.9) * 0.05, t * 0.1, cos(t * 1.1) * 0.05)
+		_shade.up = not player.first_person and not player.flying and not player.swimming
 	if _thought:
 		_thought.global_position = player.global_position + player._model.global_basis.x * 0.42 + Vector3(0, 1.95 + 0.04 * sin(t * 2.2), 0)
 		_thought.global_basis = Basis(Vector3.UP, t * 0.8).scaled(Vector3.ONE * 1.7)

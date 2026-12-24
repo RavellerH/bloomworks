@@ -156,7 +156,7 @@ func _build_body() -> void:
 	_model.add_child(body)
 
 	_anim = body.get_node("AnimationPlayer")
-	_anim.add_animation_library(&"ual", ANIMS)
+	_anim.add_animation_library(&"ual", Gait.clips(body.get_node("GeneralSkeleton"), false))
 	_anim.play(&"ual/Idle")
 
 	_skeleton = body.get_node("GeneralSkeleton")

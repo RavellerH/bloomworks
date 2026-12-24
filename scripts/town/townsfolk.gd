@@ -2,11 +2,9 @@ extends CharacterBody3D
 ## An unnamed townsperson who drifts between spots on one tier of town: strolling, chatting,
 ## browsing stalls, sitting on benches. One of four plain Folk bodies, their cloth recoloured.
 
-const ANIMS := preload("res://assets/animations/ual_standard.glb")
 const MATERIAL_SLOTS := {"Wear_main": "top", "Wear_trim": "bottom", "Shoes": "shoes"}
 const BODIES := ["Folk_A", "Folk_B", "Folk_C", "Folk_D"]
 const CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
-const WALK_SPEED := 1.3
 const GRAVITY := 14.0
 const SHOW_RANGE := 40.0
 const FAR_STEPS := 4        # out of sight they walk in steps this many ticks long
@@ -29,6 +27,8 @@ var _near: Array = []
 var _near_look := randf() * 0.2
 var _heading := Vector3.FORWARD
 var _skeleton: Skeleton3D
+var _pace := 1.3
+var _step := 1.0             # how quick the walk is played, for the feet to stay where they are put
 var _hips := -1
 var _cull_timer := 0.0
 var _away := 0.0
@@ -50,7 +50,8 @@ func _ready() -> void:
 	add_child(col)
 	_model = Node3D.new()
 	add_child(_model)
-	var body: Node3D = Baked.body(BODIES[_rng.randi() % BODIES.size()]).instantiate()
+	var who: String = BODIES[_rng.randi() % BODIES.size()]
+	var body: Node3D = Baked.body(who).instantiate()
 	body.rotation.y = PI
 	_model.add_child(body)
 	for spring in body.find_children("*", "VRMSecondary", true, false):
@@ -59,9 +60,11 @@ func _ready() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_model.scale = Vector3.ONE * _rng.randf_range(0.9, 1.04)
 	_anim = body.get_node("AnimationPlayer")
-	_anim.add_animation_library(&"ual", ANIMS)
 	_body = body
 	_skeleton = body.get_node("GeneralSkeleton")
+	_anim.add_animation_library(&"ual", Gait.clips(_skeleton, who in Gait.MEN, true))
+	_pace = Gait.pace(_anim, _skeleton, _model.scale.x)
+	_step = _pace / (Gait.stride(_anim, _skeleton) * _model.scale.x)
 	_hips = _skeleton.find_bone("Hips")
 	dress_for(Season.about())
 	add_to_group("townsfolk")
@@ -177,13 +180,14 @@ func _physics_process(delta: float) -> void:
 	if not _near.is_empty() and to.length() > 0.6:
 		dir = _heading.lerp(ElbowRoom.round_them(global_position, dir, _near), 1.0 - exp(-7.0 * delta)).normalized()
 	_heading = dir
-	velocity.x = dir.x * WALK_SPEED * steps
-	velocity.z = dir.z * WALK_SPEED * steps
+	velocity.x = dir.x * _pace * steps
+	velocity.z = dir.z * _pace * steps
 	var before := global_position
 	move_and_slide()
 	_face(dir)
 	_play(&"ual/Walk")
-	_stuck = _stuck + delta if before.distance_to(global_position) < WALK_SPEED * delta * 0.3 else 0.0
+	_anim.speed_scale = _step
+	_stuck = _stuck + delta if before.distance_to(global_position) < _pace * delta * 0.3 else 0.0
 	if _stuck > 2.0:
 		_stuck = 0.0
 		_target = _pick()
@@ -219,6 +223,7 @@ func _face(direction: Vector3) -> void:
 func _play(clip: StringName) -> void:
 	if not _far and _anim.current_animation != clip:
 		_anim.play(clip, 0.25)
+		_anim.speed_scale = 1.0
 
 
 func _ground() -> float:
