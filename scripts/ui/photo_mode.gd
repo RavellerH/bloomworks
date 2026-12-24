@@ -215,7 +215,7 @@ func shoot() -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
-	Sound.play("tap", -4.0)
+	Sound.play("shutter", -4.0)
 	_flash.color.a = 0.9
 	create_tween().tween_property(_flash, "color:a", 0.0, 0.5)
 	if image:

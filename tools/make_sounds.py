@@ -610,9 +610,192 @@ def crater():
 	pops = [(rng.uniform(0, sec), rng.uniform(0.1, 0.4), tone(rng.uniform(55, 110), 0.4, 0.09, bend=-0.3, a=0.02)) for _ in range(22)]
 	return 0.32 * noise(sec, 35, 170, -0.4) * slow(sec, 2, 0.6, 1.0) + ring_mix(sec, pops) * 0.6 + 0.02 * noise(sec, 700, 3000, -0.4)
 
+# ---- so that nothing in the island is mute ----
+
+def glass_step():
+	"""A foot on water that holds: a soft touch, and a ring going out."""
+	v = rng.choice([1.0, 1.122, 1.335])
+	return room(mix(0.9, (0, 0.35, tone(110, 0.14, 0.03, bend=0.4)), (0, 0.12, fade(noise(0.16, 500, 2600, -0.4), 0.02, 0.05)), (0.015, 0.22, tone(587 * v, 0.85, 0.22, CELESTA, 0.006)), (0.06, 0.08, tone(1174 * v, 0.6, 0.16, CELESTA, 0.01))), 1.2, 0.4)
+
+
+def done():
+	return room(mix(0.5, (0, 0.5, tone(520, 0.1, 0.03, bend=-0.35, a=0.004)), (0.05, 0.4, tone(1046, 0.4, 0.11, CELESTA)), (0.11, 0.3, tone(1568, 0.4, 0.12, CELESTA))), 0.5, 0.2)
+
+
+def shutter():
+	return mix(0.5, (0, 0.6, fade(noise(0.03, 1500, 7000), 0.0005, 0.005)), (0.07, 0.5, fade(noise(0.04, 900, 5000), 0.0005, 0.008)), (0.07, 0.4, tone(260, 0.07, 0.015, WOOD, 0.001)), (0.12, 0.12, tone(1975, 0.35, 0.10, BELL)))
+
+
+def umbrella():
+	return mix(0.45, (0, 0.45, fade(noise(0.18, 400, 3000, -0.4) * np.linspace(0, 1, int(0.18 * SR)) ** 2, 0.02)), (0.17, 0.8, tone(150, 0.14, 0.03, bend=0.8)), (0.17, 0.45, fade(noise(0.2, 700, 4500, -0.3), 0.001, 0.035)), (0.20, 0.25, tone(1300, 0.05, 0.008, WOOD, 0.001)))
+
+
+def shop_bell():
+	return room(mix(1.4, *[(at, amp, tone(f, 1.1, 0.24, BELL, 0.001)) for at, amp, f in ((0, 0.5, 1760), (0.11, 0.35, 2217), (0.23, 0.4, 1760), (0.38, 0.2, 2217), (0.55, 0.1, 1760))]), 0.5, 0.18)
+
+
+def chest():
+	t = t_of(0.4)
+	creak = sosfilt(butter(2, [300, 1200], "band", output="sos", fs=SR), np.sign(np.sin(2 * np.pi * np.cumsum(30 + 34 * t / 0.4) / SR))) * np.sin(np.pi * t / 0.4)
+	return room(mix(0.65, (0, 0.6, tone(210, 0.1, 0.02, WOOD, 0.001)), (0.05, 0.3, fade(creak)), (0.45, 0.6, tone(105, 0.16, 0.04, WOOD, 0.001))), 0.4, 0.15)
+
+
+def whistle():
+	"""A small train that is pleased to see somebody: two notes, mostly air."""
+	def toot(sec, up):
+		t = t_of(sec)
+		shape = np.minimum(t / 0.05, 1) * np.minimum((sec - t) / 0.12, 1)
+		x = sum(a * np.sin(2 * np.pi * np.cumsum(f * up * (1 - 0.03 * np.exp(-t / 0.06))) / SR + k) for k, (f, a) in enumerate(((587.3, 0.4), (740.0, 0.35), (880.0, 0.3), (1174.7, 0.08))))
+		return (x + 0.16 * noise(sec, 900, 4000, -0.4)) * shape
+	return room(mix(1.35, (0, 0.5, toot(0.28, 1.0)), (0.38, 0.6, toot(0.85, 1.0))), 1.8, 0.45)
+
+
+def mount():
+	t = t_of(0.7)
+	air = noise(0.7, 260, 2600, -0.5) * np.sin(np.pi * (t / 0.7) ** 0.7) ** 2
+	return room(mix(1.1, (0, 0.45, fade(air)), *[(0.10 + 0.07 * i, 0.16, tone(440 * 2 ** (n / 12), 0.6, 0.18, CELESTA)) for i, n in enumerate((5, 9, 12, 17))]), 0.8, 0.25)
+
+
+def chirp():
+	"""The young dragon, saying whatever it is that she says."""
+	def one(sec, a, b, c):
+		t = t_of(sec)
+		k = t / sec
+		f = a + (b - a) * np.sin(np.pi * k * 0.5) + c * np.sin(np.pi * k) + 14 * np.sin(2 * np.pi * 31 * t)
+		p = 2 * np.pi * np.cumsum(f) / SR
+		return (np.sin(p) + 0.35 * np.sin(2 * p) + 0.15 * np.sin(3 * p) + 0.10 * noise(sec, 900, 4000, -0.3)) * np.sin(np.pi * k) ** 0.8
+	return room(mix(0.9, (0, 0.5, one(0.16, 620, 820, 90)), (0.21, 0.6, one(0.34, 760, 560, 330))), 1.4, 0.4)
+
+
+def swell():
+	"""Something large coming awake, and light with it."""
+	sec = 4.2
+	t = t_of(sec)
+	k = t / sec
+	rise = k ** 2.2 * np.minimum((sec - t) / 1.0, 1)
+	x = sum(a * np.sin(2 * np.pi * f * t + i) for i, (f, a) in enumerate(((146.8, 0.4), (220, 0.35), (293.7, 0.3), (440, 0.22), (587.3, 0.14), (880, 0.07)))) * rise
+	parts = [(rng.uniform(0.8, 3.6), rng.uniform(0.04, 0.12), tone(587.3 * 2 ** (rng.choice([0, 4, 7, 12, 16, 19]) / 12), 1.4, 0.4, CELESTA)) for _ in range(26)]
+	return room(mix(sec + 1.2, (0, 0.5, x), (0, 0.10, noise(sec, 400, 5000, -0.4) * rise), *parts), 2.2, 0.55)
+
+
+def stone():
+	"""A very large wheel, turning on a very old floor."""
+	sec = 7.0
+	t = t_of(sec)
+	shape = np.minimum(t / 0.8, 1) * np.minimum((sec - t) / 0.9, 1)
+	grit = [(rng.uniform(0.3, 6.2), rng.uniform(0.05, 0.22), fade(noise(0.08, 200, 1800, -0.4), 0.002, 0.02)) for _ in range(90)]
+	return room(mix(sec + 0.6, (0, 0.5, noise(sec, 35, 230, -0.5) * shape * (0.7 + 0.3 * np.sin(2 * np.pi * 2.3 * t))), (0, 0.16, noise(sec, 200, 900, -0.5) * shape * (0.6 + 0.4 * np.sin(2 * np.pi * 3.1 * t))), (6.1, 1.6, tone(48, 0.9, 0.22, bend=0.4)), *grit), 2.0, 0.4)
+
+
+def heart():
+	beat = lambda: mix(0.6, (0, 0.9, tone(52, 0.35, 0.09, bend=0.5, a=0.012)), (0.24, 0.6, tone(46, 0.35, 0.08, bend=0.4, a=0.012)))
+	return room(mix(5.6, (0, 0.5, beat()), (1.6, 0.8, beat()), (3.2, 1.0, beat())), 1.6, 0.35)
+
+
+def dragon():
+	"""One word, from somebody who has not said one for three hundred years."""
+	sec = 3.4
+	t = t_of(sec)
+	k = t / sec
+	f = 62 + 26 * np.sin(np.pi * k) + 1.2 * np.sin(2 * np.pi * 4.2 * t)
+	x = sum(np.sin(2 * np.pi * np.cumsum(f * n) / SR) / n for n in range(1, 16))
+	a, b = low(x, 380), sosfilt(butter(2, [420, 900], "band", output="sos", fs=SR), x)
+	return room(fade((a + b * np.sin(np.pi * k) ** 2 + 0.22 * noise(sec, 70, 600, -0.6)) * np.sin(np.pi * k) ** 0.9, 0.15, None, 0.4), 2.6, 0.55)
+
+
+def thunder():
+	"""A long way off, over the sea, and not cross with anybody."""
+	sec = 5.0
+	t = t_of(sec)
+	x = sum(a * np.exp(-((t - at) / w) ** 2) for at, a, w in ((0.6, 0.7, 0.35), (1.3, 1.0, 0.5), (2.3, 0.6, 0.6), (3.2, 0.3, 0.7)))
+	return room(fade(noise(sec, 28, 170, -0.6) * x, 0.1, None, 0.5), 2.4, 0.5)
+
+
+def anvil():
+	return room(mix(1.6, *[(at, amp, mix(0.6, (0, 0.5, tone(1420 * v, 0.55, 0.10, BELL, 0.001)), (0, 0.3, fade(noise(0.03, 1500, 6000), 0.0005, 0.005)))) for at, amp, v in ((0, 1.0, 1.0), (0.34, 0.35, 1.06), (0.62, 0.95, 0.99), (0.96, 0.3, 1.06))]), 1.0, 0.35)
+
+
+def _people(sec, many, laughs):
+	"""Folk talking all at once, too far off for any of the words."""
+	parts = []
+	for _ in range(many):
+		at, base = rng.uniform(0, sec), rng.choice([rng.uniform(105, 150), rng.uniform(190, 270)])
+		amp = rng.uniform(0.05, 0.22)
+		for _ in range(rng.integers(3, 8)):
+			long = rng.uniform(0.11, 0.26)
+			parts.append((at, amp, fade(throat(long, base * rng.uniform(0.88, 1.2, 2), "".join(rng.choice(list("aeiou"), 2)), 0.2), 0.03, None, 0.05)))
+			at += long + rng.uniform(0.0, 0.07)
+	for _ in range(laughs):
+		at, base = rng.uniform(0, sec), rng.uniform(230, 400)
+		parts += [(at + 0.16 * n, 0.12 - 0.015 * n, fade(throat(0.13, (base - 12 * n, base - 26 * n), "a", 0.35), 0.012, None, 0.06)) for n in range(5)]
+	return parts
+
+
+def cheer():
+	sec = 3.0
+	t = t_of(sec)
+	calls = [(rng.uniform(0, 0.7), rng.uniform(0.1, 0.3), fade(throat(rng.uniform(0.7, 1.3), np.array([1.0, 1.35, 1.1]) * rng.uniform(170, 420), rng.choice(["ae", "eia", "oa"]), 0.3), 0.08, None, 0.4)) for _ in range(20)]
+	claps = [(rng.uniform(0.2, 2.6), rng.uniform(0.05, 0.2) , fade(noise(0.03, 800, 3800), 0.0005, 0.007)) for _ in range(150)]
+	return room(fade(mix(sec, *calls, *claps) * np.minimum((sec - t) / 1.4, 1), 0.02), 1.4, 0.4)
+
+
+def town():
+	sec = 24.0
+	parts = _people(sec, 46, 3)
+	parts += [(rng.uniform(0, sec), rng.uniform(0.03, 0.09), tone(rng.uniform(1900, 2900), 0.3, 0.05, BELL, 0.001)) for _ in range(9)]
+	parts += [(rng.uniform(0, sec), rng.uniform(0.05, 0.14), tone(rng.uniform(140, 260), 0.14, 0.03, WOOD, 0.001)) for _ in range(16)]
+	return low(room(ring_mix(sec, parts), 1.6, 0.6, True), 2600) + 0.02 * noise(sec, 150, 900, -0.5)
+
+
+def feast():
+	sec = 24.0
+	parts = _people(sec, 120, 14)
+	parts += [(rng.uniform(0, sec), rng.uniform(0.03, 0.10), fade(noise(0.03, 900, 3500), 0.0005, 0.007)) for _ in range(60)]
+	parts += [(rng.uniform(0, sec), rng.uniform(0.03, 0.09), tone(rng.uniform(1700, 2900), 0.4, 0.07, BELL, 0.001)) for _ in range(22)]
+	return low(room(ring_mix(sec, parts), 1.6, 0.6, True), 3200)
+
+
+def river():
+	sec = 12.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.03, 0.15), tone(rng.uniform(320, 1300), 0.1, rng.uniform(0.014, 0.035), bend=-0.3, a=0.005)) for _ in range(300)]
+	return ring_mix(sec, parts) + 0.22 * noise(sec, 250, 2400, -0.5) * slow(sec, 3, 0.75, 1.0) + 0.06 * noise(sec, 1800, 6000, -0.3) * slow(sec, 5, 0.5, 1.0, 0.3)
+
+
+def cave():
+	sec = 22.0
+	parts = [(rng.uniform(0, sec), rng.uniform(0.05, 0.2), tone(rng.uniform(620, 1500), 0.3, 0.05, bend=-0.3, a=0.004)) for _ in range(13)]
+	parts += [(rng.uniform(0, sec), 0.10, tone(rng.uniform(60, 90), 1.2, 0.3, bend=-0.2, a=0.05)) for _ in range(3)]
+	return room(ring_mix(sec, parts), 2.6, 0.9, True) + 0.10 * noise(sec, 40, 240, -0.6) * slow(sec, 2, 0.4, 1.0) + 0.02 * noise(sec, 300, 900, -0.4) * slow(sec, 3, 0.1, 1.0, 0.4)
+
+
+def mere():
+	"""A sea with nothing in it but the sky: glass, humming, and a very slow breath."""
+	sec = 26.0
+	t = t_of(sec)
+	pad = sum(a * np.sin(2 * np.pi * round(f * (1 + d) * sec) / sec * t) * slow(sec, c, 0.15, 1.0, c * 0.21) for f, a, c in ((293.7, 0.10, 2), (440, 0.08, 3), (587.3, 0.05, 5), (880, 0.02, 4)) for d in (0.0, 0.0012))
+	parts = [(rng.uniform(0, sec), rng.uniform(0.02, 0.07), tone(1174.7 * 2 ** (rng.choice([0, 2, 4, 7, 9, 12]) / 12), 2.4, 0.6, CELESTA, 0.02)) for _ in range(12)]
+	return room(ring_mix(sec, parts), 2.6, 0.8, True) + 0.7 * pad + 0.05 * noise(sec, 150, 900, -0.6) * slow(sec, 2, 0.1, 1.0)
+
+
+def silk():
+	"""A ribbon carrying things along, a hand's breadth over the grass."""
+	sec = 6.0
+	parts = [(i * 0.75 + rng.uniform(0, 0.2), 0.10, tone(rng.choice([880, 987.8, 1174.7, 1318.5]), 0.6, 0.15, CELESTA)) for i in range(8)]
+	return ring_mix(sec, parts) + 0.10 * noise(sec, 700, 3800, -0.4) * slow(sec, 4, 0.4, 1.0)
+
+
+def cable():
+	sec = 4.0
+	t = t_of(sec)
+	parts = [(i * 1.0, 0.3, mix(0.16, (0, 0.8, tone(210, 0.14, 0.025, WOOD, 0.001)), (0.07, 0.5, tone(180, 0.08, 0.02, WOOD, 0.001)))) for i in range(4)]
+	return ring_mix(sec, parts) + 0.12 * noise(sec, 120, 900, -0.5) * slow(sec, 4, 0.6, 1.0) + 0.05 * np.sin(2 * np.pi * 98 * t) + 0.03 * np.sin(2 * np.pi * 147 * t)
+
 
 SHORT = {f"step_{k}_{i}": (lambda k=k: step(k), 0.42) for k in ("grass", "stone", "wood", "snow", "sand", "water") for i in range(3)}
+SHORT |= {f"step_glass_{i}": (glass_step, 0.42) for i in range(3)}
 SHORT |= {
+	"done": (done, 0.4), "shutter": (shutter, 0.5), "umbrella": (umbrella, 0.45), "shop_bell": (shop_bell, 0.4), "chest": (chest, 0.45), "whistle": (whistle, 0.45), "mount": (mount, 0.45), "chirp": (chirp, 0.45),
+	"swell": (swell, 0.6), "stone": (stone, 0.6), "heart": (heart, 0.65), "dragon": (dragon, 0.65), "thunder": (thunder, 0.55), "anvil": (anvil, 0.4), "cheer": (cheer, 0.5),
 	"pick": (pick, 0.55), "place": (place, 0.7), "remove": (remove, 0.55), "brush": (brush, 0.35), "spell": (spell, 0.5), "bolt": (bolt, 0.45),
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
@@ -622,7 +805,8 @@ SHORT |= {
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }
 LOOPS = {**{f"song_{k}": (v, 0.42) for k, v in (("box", song_box), ("harp", song_harp), ("strings", song_strings), ("voice", song_voice), ("floor", song_floor))}, "bath": (bath, 0.35), "air_roof": (roof_rain, 0.45), "hearth": (hearth, 0.45), "bubble": (bubble, 0.5), "fire": (fire, 0.5), "loom": (loom, 0.45), "saw": (saw, 0.4), "chip": (chip, 0.35), "drip": (drip, 0.4), "hum": (hum, 0.4), "trickle": (trickle, 0.4), "rustle": (rustle, 0.35),
-	"flight": (flight, 0.5), "carriage": (carriage, 0.5), "train": (train, 0.5), "paddle": (paddle, 0.45),
+	"flight": (flight, 0.5), "silk": (silk, 0.35), "cable": (cable, 0.45), "carriage": (carriage, 0.5), "train": (train, 0.5), "paddle": (paddle, 0.45),
+	"air_town": (town, 0.4), "air_feast": (feast, 0.45), "air_river": (river, 0.45), "air_cave": (cave, 0.45), "air_mere": (mere, 0.4),
 	"air_birds": (birds, 0.4), "air_crickets": (crickets, 0.35), "air_wind": (wind, 0.5), "air_rain": (rain, 0.5), "air_sea": (sea, 0.5), "air_frogs": (frogs, 0.4), "air_grove": (grove, 0.4), "air_crater": (crater, 0.5), "air_deep": (deep, 0.5)}
 
 if __name__ == "__main__":

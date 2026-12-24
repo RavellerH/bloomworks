@@ -469,6 +469,7 @@ func start_wisps() -> void:
 	for w in _out():
 		_scatter(w)
 		w.visible = true
+	Sound.play("ding", -8.0)
 	told.emit(Festival.about().game.start)
 
 
@@ -570,6 +571,7 @@ func _play(delta: float, t: float) -> void:
 						_scatter(w)
 		if got:
 			_count += 1
+			Sound.play("done", -5.0, 0.9 + mini(_count, 20) * 0.03)
 			_scatter(w)
 	told.emit("%s  %d   ·   %d s left" % [Festival.about().game.word, _count, ceili(_left)])
 	if _left <= 0.0:
@@ -586,6 +588,7 @@ func _finish() -> void:
 			if w.has_node("Mark"):
 				w.get_node("Mark").visible = false
 	var got := Festival.caught(_count)
+	Sound.play("cheer", -9.0)
 	var words: String = Festival.about().game.end % _count
 	if not got.is_empty():
 		var parts := []

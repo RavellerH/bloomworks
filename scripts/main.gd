@@ -177,6 +177,7 @@ func _ready() -> void:
 		land.y = maxf(Factory.height_of(cell), SkyIslands.ground(land.x, land.z)) + 0.3
 		player.global_position = land
 		player.velocity = Vector3.ZERO
+		Sound.play("mount", -6.0, 0.8)
 		build.say("Whoosh!"))
 	travel.visibility_changed.connect(func(): if not travel.visible: Input.mouse_mode = mouse_before[0])
 	var talk_camera := TalkCamera.new()
@@ -990,6 +991,7 @@ const KEPT := {"fountain": "The day the fountain woke", "chapter_6": "What Isold
 
 func _play_scene(id: String) -> void:
 	_scene.kept = KEPT.get(id, "")
+	Sound.scene(id)
 	if id in Music.GREAT:
 		Music.moment("gate", 75.0)
 	if id == "fountain":

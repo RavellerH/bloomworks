@@ -19,6 +19,7 @@ static func give(skel: Skeleton3D, colour: String) -> Umbrella:
 	it._cloth.visible = false
 	skel.add_child(it._cloth)
 	skel.add_child(it)
+	it.add_to_group("umbrella")
 	return it
 
 
@@ -28,6 +29,10 @@ func put_away() -> void:
 
 
 func _process_modification_with_delta(delta: float) -> void:
+	if up and _open == 0.0:
+		Sound.at("umbrella", _cloth.global_position, -6.0)
+	elif not up and _open == 1.0:
+		Sound.at("cloth", _cloth.global_position, -9.0)
 	_open = move_toward(_open, 1.0 if up else 0.0, delta / OPENS)
 	_cloth.visible = _open > 0.0
 	if _open <= 0.0:

@@ -117,6 +117,7 @@ func set_open(open: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		Input.mouse_mode = _old_mouse_mode
+	Sound.play("page" if open else "page_back", -8.0)
 	_panel.visible = open
 	build.menu_open = open
 	player.controls_locked = open
