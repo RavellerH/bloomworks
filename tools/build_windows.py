@@ -49,7 +49,7 @@ Kalau masih, buka "Bloomworks (DirectX 12).bat", lalu "Bloomworks (ringan).bat".
 
 Kalau ada masalah, kirim file terbaru di folder "logs" di sebelah folder saves itu,
 bersama nama kartu grafis dan FPS-mu (tekan F3).
-Game ini belum punya musik.
+Musik terlalu keras atau pelan? Settings > Sound.
 """
 
 

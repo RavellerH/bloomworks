@@ -72,7 +72,7 @@ func _init() -> void:
 	_shape.exclude = [player.get_rid()]
 	_minutes = town.minutes
 	physics_frame.connect(_sense)
-	var errands := {_visit: 5, _follow_arrow: 4, _panels: 3, _mash: 4, _build: 4, _roam: 3, _fly: 3, _spell: 2, _sit: 2, _sleep: 1, _swim: 1, _stairs: 2, _save_load: 1, _shop: 3, _cable: 1, _school: 1, _under: 1, _train: 1, _poke: 3}
+	var errands := {_visit: 5, _follow_arrow: 4, _panels: 3, _mash: 4, _build: 4, _roam: 3, _fly: 3, _spell: 2, _sit: 2, _sleep: 1, _swim: 1, _stairs: 2, _save_load: 1, _shop: 3, _cable: 1, _school: 1, _under: 1, _train: 1, _poke: 3, _mere: 1}
 	var bag: Array = []
 	for errand: Callable in errands:
 		for i in errands[errand]:
@@ -513,6 +513,27 @@ func _under() -> void:
 	if player.global_position.y > 60.0:
 		main.build.hollow.ride(-1)
 		await wait(4.0)
+
+
+func _mere() -> void:
+	var state: Node = root.get_node("StoryState")
+	state.set_flag("mere:in")
+	main.build.mere.arrive()
+	await wait(1.0)
+	for k in 10:
+		if rng.randf() < 0.7:
+			await _use("mere", 260.0)
+			await _press_on(5)
+			await wait(3.0)
+			if main._scene.playing():
+				await wait(20.0)
+		else:
+			var a := rng.randf() * TAU
+			await go(player.global_position + Vector3(cos(a), 0, sin(a)) * 14.0, 1.0, 5.0)
+		if player.global_position.y < 60.0:
+			return
+	main.build.mere.depart()
+	await wait(2.0)
 
 
 func _train() -> void:

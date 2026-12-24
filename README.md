@@ -8,7 +8,7 @@
 
 Pick a few moonpetals, set out some flying ribbons and a cauldron, and let the potions make themselves. Then build a house, choose a hat, make friends in town, and find out why the island has gone quiet. There is no power grid, no hunger and no losing. The only scuffles are deep under the mountain, with creatures who turn friendly once their stone crust cracks, and a setting turns even those off.
 
-*Pre-release: the whole main story is playable, in English. There is no music yet. Made with the help of AI tools, for code, writing and models among other things.*
+*Pre-release: the whole main story is playable, in English. Made with the help of AI tools, for code, writing, models and music among other things.*
 
 ## What you can do
 

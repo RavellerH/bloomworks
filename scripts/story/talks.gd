@@ -366,6 +366,7 @@ func _turn_to_each_other(npc: Node3D) -> void:
 func _evening(npc: Node3D, place: String) -> void:
 	if place == "":
 		return
+	Music.moment("heart", 55.0)
 	var back := player.global_position
 	var name: String = Town.NPCS[npc.id].name.get_slice(" ", 0)
 	var date: Dictionary = Hearts.DATES[place]
@@ -438,6 +439,7 @@ func _dance(npc: Node3D) -> void:
 
 ## The Lantern Promise, by the fountain with everyone there.
 func _wedding(npc: Node3D) -> void:
+	Music.moment("heart", 70.0)
 	var back := player.global_position
 	var id: String = npc.id
 	var name: String = Town.NPCS[id].name.get_slice(" ", 0)

@@ -320,6 +320,7 @@ func _ready() -> void:
 			if Secrets.all_found():
 				page_panel.closed.connect(page_panel.open.bind(Secrets.LAST_NOTE), CONNECT_ONE_SHOT | CONNECT_DEFERRED))
 	build.notebook_found.connect(func(id: String):
+		Music.moment("mystery", 42.0)
 		page_panel.open(Chapter.PAGES[id].map(StoryState.address))
 		build.say("A page from a blue notebook. That makes %d of %d" % [Finds.count("diary_page", true), Finds.count("diary_page")]))
 	add_child(LetterBox.new())
@@ -477,6 +478,7 @@ func _ready() -> void:
 	add_child(menu)
 	player.menu_requested.connect(menu.open)
 	Sound.attend(self)
+	Music.attend(self)
 	splash.stage(_autosave_on)
 
 	# Dev flags: `godot --path . -- --demo [--shot=out.png]`
@@ -988,6 +990,8 @@ const KEPT := {"fountain": "The day the fountain woke", "chapter_6": "What Isold
 
 func _play_scene(id: String) -> void:
 	_scene.kept = KEPT.get(id, "")
+	if id in Music.GREAT:
+		Music.moment("gate", 75.0)
 	if id == "fountain":
 		var f := Town.PLAZA
 		_scene.play([
