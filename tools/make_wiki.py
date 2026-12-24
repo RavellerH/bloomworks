@@ -117,7 +117,7 @@ class Tongue:
 		at = path.split("/")[0].removesuffix(".html")
 		nav = "".join(f'<a href="{self.here}{s}.html"{" aria-current=page" if s == at else ""}>{self.w(n)}</a>' for s, n in W.NAV)
 		other = ["en", "id"][self.i]
-		full = f"{title} · Bloomworks Wiki" if path != "index.html" else "Bloomworks Wiki"
+		full = f"{title} · Bloomworks Wiki" if path != "index.html" else "Bloomworks: Witch of Moonwell · Wiki"
 		text = f"""<!DOCTYPE html>
 <html lang="{self.code}" data-root="{self.up}">
 <head>
@@ -167,7 +167,7 @@ class Tongue:
 	def write(self):
 		t = self.t
 		nav = {s: self.w(n) for s, n in W.NAV}
-		self.page("index.html", "Bloomworks", t("Panduan lengkap Bloomworks, game otomasi alkimia yang santai: barang, resep, mesin, peta, dan warga kota.", "The full guide to Bloomworks, a cozy alchemy automation game: items, recipes, machines, the map and the townsfolk."), self.home)
+		self.page("index.html", "Bloomworks: Witch of Moonwell", t("Panduan lengkap Bloomworks, game otomasi alkimia yang santai: barang, resep, mesin, peta, dan warga kota.", "The full guide to Bloomworks, a cozy alchemy automation game: items, recipes, machines, the map and the townsfolk."), self.home)
 		self.page("start.html", nav["start"], t("Pasang gamenya, kenali tombolnya, dan buat ramuan pertamamu.", "Install the game, learn the keys and brew your first potion."), self.start)
 		self.page("items.html", nav["items"], t("Semua barang di Bloomworks.", "Every item in Bloomworks."), self.all_items)
 		for id_, d in ITEMS.items():
@@ -214,13 +214,13 @@ class Tongue:
 		shots = [("04b_factory_close", t("Pabrik ramuan", "A potion factory")), ("02_plaza", t("Plaza Moonwell", "The plaza in Moonwell")), ("05_town_night", t("Kota pada malam hari", "The town at night")),
 			("08_mossveil", "Mossveil Sanctum"), ("09_sky_islands", t("Pulau-pulau langit", "The sky islands")), ("03_talk_mayor", t("Berbicara dengan wali kota", "Talking to the mayor"))]
 		return f"""<div class="hero"><img src="{self.up}shot/01_flight_moonwell.jpg" alt="{t("Penyihir muda terbang naik sapu di atas kota Moonwell", "The young witch on her broom above Moonwell")}">
-<div><h1>Bloomworks</h1><p>{t("Bengkel alkimia nenek, sebuah pulau yang meredup, dan sapu terbang.", "Your grandmother's alchemy workshop, an island that has dimmed, and a broom.")}</p>
+<div><h1>Bloomworks: Witch of Moonwell</h1><p>{t("Bengkel alkimia nenek, sebuah pulau yang meredup, dan sapu terbang.", "Your grandmother's alchemy workshop, an island that has dimmed, and a broom.")}</p>
 <a class="go" href="{REPO}/releases">{t("Unduh untuk Windows", "Download for Windows")}</a><a class="go quiet" href="start.html">{t("Mulai main", "Getting started")}</a></div></div>
 <h2>{t("Cari apa?", "What are you looking for?")}</h2>
 <ul class="tiles">{"".join(self.tile(s + ".html", p, names[s], n, "face" if s == "people" else "") for s, p, n in tiles)}</ul>
 <h2>{t("Tentang gamenya", "About the game")}</h2>
-<p>{t("Bloomworks adalah game otomasi tiga dimensi yang santai. Kamu memetik bahan, menyusun pita terbang dan kuali supaya ramuan dibuat sendiri, lalu membangun rumah, berteman dengan warga, dan mencari tahu kenapa pulau ini meredup. Tidak ada listrik, rasa lapar, atau kalah. Pertarungan kecil hanya ada di Hollowhearth, jauh di bawah gunung, dan bisa dimatikan di pengaturan.",
-	"Bloomworks is a cozy 3D automation game. You gather ingredients, set out ribbons and cauldrons until the potions make themselves, build a house, make friends in town and find out why the island has dimmed. There is no power grid, no hunger and no losing. The only scuffles are in Hollowhearth, deep under the mountain, and a setting turns them off.")}</p>
+<p>{t("Bloomworks: Witch of Moonwell adalah game otomasi tiga dimensi yang santai. Kamu memetik bahan, menyusun pita terbang dan kuali supaya ramuan dibuat sendiri, lalu membangun rumah, berteman dengan warga, dan mencari tahu kenapa pulau ini meredup. Tidak ada listrik, rasa lapar, atau kalah. Pertarungan kecil hanya ada di Hollowhearth, jauh di bawah gunung, dan bisa dimatikan di pengaturan.",
+	"Bloomworks: Witch of Moonwell is a cozy 3D automation game. You gather ingredients, set out ribbons and cauldrons until the potions make themselves, build a house, make friends in town and find out why the island has dimmed. There is no power grid, no hunger and no losing. The only scuffles are in Hollowhearth, deep under the mountain, and a setting turns them off.")}</p>
 <div class="shots">{"".join(f'<img src="{self.up}shot/{f}.jpg" alt="{esc(a)}" loading="lazy">' for f, a in shots)}</div>"""
 
 	def start(self):

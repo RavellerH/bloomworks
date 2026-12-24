@@ -29,6 +29,7 @@ var _place := Vector3.ZERO
 
 func _ready() -> void:
 	layer = 100
+	get_window().title = "Bloomworks: Witch of Moonwell"   # the project's own name stays short: the saves folder goes by it
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -48,22 +49,20 @@ func _ready() -> void:
 	_root.add_child(_petals())
 
 	_logo = VBoxContainer.new()
-	_logo.position = Vector2(96, 118)
-	_logo.add_theme_constant_override("separation", 0)
+	_logo.position = Vector2(78, 44)
+	_logo.add_theme_constant_override("separation", 6)
 	_root.add_child(_logo)
-	var title := UiKit.heading("Bloomworks", 104, Color("fff6e4"))
-	title.add_theme_color_override("font_outline_color", PLUM)
-	title.add_theme_constant_override("outline_size", 16)
-	title.add_theme_color_override("font_shadow_color", Color(0.25, 0.12, 0.35, 0.45))
-	title.add_theme_constant_override("shadow_offset_y", 6)
-	_logo.add_child(title)
-	var line := Control.new()
-	line.custom_minimum_size.y = 26
-	line.draw.connect(_draw_flourish.bind(line))
-	_logo.add_child(line)
+	var name_in_lights := TextureRect.new()   # drawn by tools/make_logo.py
+	name_in_lights.texture = load("res://assets/ui/logo.png")
+	name_in_lights.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	name_in_lights.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	name_in_lights.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	name_in_lights.custom_minimum_size = Vector2(664, 284)
+	_logo.add_child(name_in_lights)
 	var subtitle := UiKit.label("A little magic makes everything grow", 22, Color("fff6e4"))
 	subtitle.add_theme_color_override("font_outline_color", PLUM)
 	subtitle.add_theme_constant_override("outline_size", 8)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_logo.add_child(subtitle)
 
 	_menu = VBoxContainer.new()
@@ -259,15 +258,6 @@ func _ribbon(text: String, note: String, on_press: Callable) -> void:
 		b.add_child(l)
 	b.pressed.connect(on_press)
 	_menu.add_child(b)
-
-
-func _draw_flourish(on: Control) -> void:
-	var w := 560.0
-	var y := 13.0
-	on.draw_line(Vector2(4, y), Vector2(w * 0.5 - 22.0, y), UiKit.HONEY, 2.0, true)
-	on.draw_line(Vector2(w * 0.5 + 22.0, y), Vector2(w, y), UiKit.HONEY, 2.0, true)
-	UiKit.star(on, Vector2(w * 0.5, y), 11.0, PLUM)
-	UiKit.star(on, Vector2(w * 0.5, y), 8.0, UiKit.HONEY)
 
 
 func _petals() -> CPUParticles2D:

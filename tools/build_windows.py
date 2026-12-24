@@ -12,7 +12,7 @@ OUT = ROOT / "export" / "Bloomworks"
 GODOT = Path(os.environ["LOCALAPPDATA"]) / "Programs/Godot/4.8/Godot_v4.8-stable_win64_console.exe"
 VERSION = re.search(r'config/version="(.+?)"', (ROOT / "project.godot").read_text(encoding="utf-8")).group(1)
 
-README = f"""BLOOMWORKS {VERSION} (Windows 64-bit)
+README = f"""BLOOMWORKS: WITCH OF MOONWELL {VERSION} (Windows 64-bit)
 
 CARA MAIN
 1. Ekstrak seluruh isi zip ke satu folder. Jangan jalankan dari dalam zip.
