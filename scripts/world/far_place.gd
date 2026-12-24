@@ -325,6 +325,33 @@ func play(shots: Array, c: Vector3, acts := {}, words := "", then := Callable())
 			then.call(), CONNECT_ONE_SHOT)
 
 
+## The dragon flies along a line (from the middle), and the camera with her.
+func _along(points: Array, shots: Array, acts := {}, words := "", then := Callable()) -> void:
+	var ride: DragonRide = build.dragon
+	var total := 0.0
+	for s: Array in shots:
+		total += s[2]
+	var curve := Curve3D.new()
+	for i in points.size():
+		var a: Vector3 = points[maxi(i - 1, 0)]
+		var b: Vector3 = points[mini(i + 1, points.size() - 1)]
+		curve.add_point(points[i], (a - b) / 6.0, (b - a) / 6.0)
+	var long := curve.get_baked_length()
+	var out := []
+	var t := 0.0
+	for s: Array in shots:
+		var a := curve.sample_baked(t / total * long, true)
+		var b := curve.sample_baked((t + s[2]) / total * long, true)
+		out.append([a + s[0], b + s[1], a, b, s[2], s[3], s[4]])
+		t += s[2]
+	ride.follow(points.map(func(p: Vector3) -> Vector3: return middle + p), total)
+	play(out, Vector3.ZERO, acts, words, func():
+		ride.move(ride.where(), ride.mount.yaw)
+		ride.mount.speed = 20.0
+		if then.is_valid():
+			then.call())
+
+
 ## Nobody's name hangs over them in a scene.
 func _name_them(on: bool) -> void:
 	for one in find_children("*", "StaticBody3D", true, false):

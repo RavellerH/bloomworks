@@ -19,7 +19,7 @@ const RUN := {
 	true: {"Chest": [0.35, 1.0], "UpperChest": [0.35, 1.0], "Neck": [0.5, 0.6], "Head": [0.5, 0.5]},
 	false: {"Hips": [0.25, 1.0], "Chest": [0.55, 0.85], "UpperChest": [0.55, 0.85], "Neck": [0.6, 0.6], "Head": [0.6, 0.5], "UpperArm": [0.0, 0.8], "LowerArm": [0.12, 0.85]},
 }
-const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tobin", "Folk_C", "Folk_D"]
+const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Tobin", "Folk_C", "Folk_D"]
 const TREAD := {true: 0.012, false: -0.045}   # his feet a little apart, hers nearly on one line
 
 static var _made := {}

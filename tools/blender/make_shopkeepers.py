@@ -774,7 +774,7 @@ def brawn(b, much=1.0):
 
 
 # The grown men. Their clothes are cut on the witch, and the samples under them are slight.
-MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Folk_C", "Folk_D")
+MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Folk_C", "Folk_D")
 
 
 def manly(b, objects):
@@ -1376,6 +1376,50 @@ def posy(b):
 	glasses(b, GOLD)
 
 
+def ears(b, long=1.0):
+	"""The ears she was born with, drawn out to a point: up, and back. Every face she can make keeps them."""
+	eye = b.arm.matrix_world @ b.arm.data.bones["J_Adj_L_FaceEye"].head_local
+	step = lambda x, lo, hi: (lambda t: t * t * (3 - 2 * t))(min(max((x - lo) / (hi - lo), 0.0), 1.0))
+	mesh = b.face.data
+	world, back = b.face.matrix_world, b.face.matrix_world.inverted()
+	skin = {v for p in mesh.polygons if "SKIN" in b.face.material_slots[p.material_index].name for v in p.vertices}
+	moves = {}
+	for i in skin:
+		q = world @ mesh.vertices[i].co
+		if q.y < eye.y + 0.012:
+			continue
+		much = step(abs(q.x), 0.082, 0.100) * (0.10 + 0.90 * step(q.z, eye.z - 0.030, eye.z + 0.034)) * 0.94
+		if much > 0:
+			side = 1 if q.x > 0 else -1
+			tip = Vector((side * (0.103 + 0.040 * long), eye.y + 0.050 + 0.034 * long, eye.z + 0.036 + 0.048 * long))
+			moves[i] = (back.to_3x3() @ (tip - q)) * much
+	for i, d in moves.items():
+		mesh.vertices[i].co += d
+	if mesh.shape_keys:
+		for block in mesh.shape_keys.key_blocks:
+			for i, d in moves.items():
+				block.data[i].co += d
+
+
+def maelis(b):
+	ears(b, 1.15)
+	outfit(b, "top_robe", ("4c6547", "d9b86a"), None, None, ("cape_leaves", "7c9448", "c9b46a"))
+	circlet(b, GOLD, "8fe0a0")
+
+
+def tavren(b):
+	ears(b, 1.0)
+	outfit(b, "top_vest", ("2f4a5e", "c9b07a"), "legs_breeches", ("6a5a44", "4a3e30"), ("extra_belt", "4a3426", GOLD), boots=("4a3426", "6a5038"), strong=0.6, shirt="d8ccb0")
+	scarf(b, "3f8a94", "3f8a94")
+
+
+def fenna(b):
+	ears(b, 1.2)
+	outfit(b, "top_puff", ("8aa05a", "f1e6cc"), "skirt_petals", ("5f7a4a", "d9c07a"), socks="f1e6cc")
+	collar(b, "c8683a", 0.019, 0.006)
+	pouch(b, "8a5a3c", 1)
+
+
 def folk_dress(b):
 	outfit(b, "top_puff", ("efe8da", "fbf6ea"), "skirt_long", ("e4dac8", "a89a86"))
 
@@ -1427,6 +1471,9 @@ PEOPLE = {
 	"Linnet": ("Vivi", "Vivi", "d9b06a", "6f9fd0", [("Shoes", "4a3a6a", None)], linnet),
 	"Basil": ("Vivi", "Sakurada_Fumiriya", "2f2830", "6fae5a", [("Shoes", "3a3050", None)], basil),
 	"Posy": ("Vivi", "Sendagaya_Shino", "4a2f28", "a86fc0", [("Shoes", "4a3a6a", None)], posy),
+	"Maelis": ("HairSample_Female", "Sendagaya_Shino", "b9c0a4", "6fae5a", [("Shoes", "5a4632", None)], maelis),
+	"Tavren": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "4a4038", "4f9fae", [("Shoes", "4a3426", None)], tavren),
+	"Fenna": ("Vivi", "Sendagaya_Shino", "b5603a", "5f9fb0", [("Shoes", "5a4030", None)], fenna),
 	"Folk_A": ("HairSample_Female", "Sendagaya_Shibu", "7a5238", "7a6a4a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_dress),
 	"Folk_B": ("HairSample_Female", "Victoria_Rubin", "a8683a", "5f8a6a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_apron),
 	"Folk_C": ("HairSample_Male", "Sakurada_Fumiriya", "4a3a34", "5a7a9a", [("Tops", "f4eee2", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_vest),
@@ -1468,6 +1515,9 @@ LOOKS = {
 	"Linnet": ((0.97, 0.87, 0.80), {"MTH_Fun": 0.5, "EYE_Sorrow": 0.15}),
 	"Basil": ((0.72, 0.52, 0.40), {"MTH_Fun": 1.0, "BRW_Fun": 0.5}),
 	"Posy": ((0.50, 0.32, 0.23), {"MTH_Fun": 0.8, "EYE_Joy": 0.12}),
+	"Maelis": ((0.80, 0.62, 0.50), {"MTH_Fun": 0.2, "EYE_Sorrow": 0.2}),
+	"Tavren": ((0.62, 0.43, 0.32), {"MTH_Fun": 0.45}),
+	"Fenna": ((0.95, 0.82, 0.72), {"MTH_Fun": 0.9, "EYE_Joy": 0.15}),
 	"Folk_A": ((0.9, 0.76, 0.66), {"MTH_Fun": 0.4}), "Folk_B": ((0.6, 0.4, 0.29), {"MTH_Fun": 0.5}),
 	"Folk_C": ((0.72, 0.52, 0.4), {"MTH_Fun": 0.4}), "Folk_D": ((0.94, 0.82, 0.74), {"MTH_Fun": 0.3}),
 }

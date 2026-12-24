@@ -21,6 +21,13 @@ const NEWS := {
 		"tobin": "I counted seven. Then I counted them again, in case. I've given them all names, but I've only told them.",
 		"pippa": "One of them RACED me! It was in the SKY! That's CHEATING! It waited for me at the end!",
 		"vesper": "I've opened a page for them, under 'Residents'. In the column for 'occupation' I've put 'going round and round'."},
+	"under_home": {
+		"kito": "There's an island WEST of the west? I've got the edge of the map there. I drew a whale on it. I'm going to have to move the whale.",
+		"thessaly": "Thirty-one people, and a history that fits on a bowl. I've got eleven hundred books, and I'm not sure that they say much more. Would she lend me the bowl?",
+		"marlow": "Forty boxes, with a name on every lid. I've carried cargo all my life, and I never once put it down as gently as that.",
+		"orin": "I looked at that cloud through the telescope, last night. I won't tell you what I thought I saw. It had windows.",
+		"wren": "Is that a real FEATHER? From a real... from a what? Nobody will tell me from a WHAT!",
+		"moira": "Somebody up there laid a place for her all that time. Well. I know something about that, my love. I only had the eleven years."},
 	"star_home": {
 		"moira": "She's back on her ledge, and she's snoring. She hasn't snored since I've known her. That's what a long way and good company will do.",
 		"orin": "Something with a wingspan went across my telescope. I wrote 'cloud'. I've crossed it out. I've written 'you two'.",

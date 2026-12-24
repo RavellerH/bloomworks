@@ -759,6 +759,28 @@ for layer, (count, low, gap, role) in enumerate([(8, 0.215, 0.012, "main:petal")
 		p.ball(q + out * 0.017, 0.008, "gold:plain", strided, seg=7)
 p.done()
 
+# What the great tree gave: leaves from the waist to the ground, each with a gold vein.
+p = Piece("skirt_leaf")
+at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.066 - WAIST) * t), 0)
+rows = skirt_rows(WAIST, 0.066, 22, 144, 0.004, lambda a, t: at(t) + 0.016 * t * t * (math.sin(a * 10) + 0.4 * math.sin(a * 17 + 1)) + 0.012 * t)
+p.sheet(rows, "trim:folds", strided, True, 5, 2)
+hem_band(p, rows[-1], "gold:plain", 0.012, 0.003, True, strided)
+for layer in range(6):
+	count, low = 11 + layer, 0.80 - 0.125 * layer
+	for c in range(count):
+		mid = TAU * (c + 0.5 * (layer % 2)) / count
+		rows, vein = [], []
+		for i in range(11):
+			t = i / 10
+			wide = 0.40 * math.sin(math.pi * (0.10 + 0.90 * t) ** 0.75) * (11 / count) + 0.004
+			z = min(low + 0.185 - 0.245 * t, WAIST)
+			r = flare(mid % TAU, max(z, 0.42)) - 0.11 * max(HEM + 0.02 - z, 0) + 0.010 + 0.004 * (5 - layer) + 0.030 * t * t
+			rows.append([polar(mid + u * wide, r + 0.012 * (1 - u * u), z + 0.018 * u * u * t) for u in (-1, -0.6, -0.25, 0, 0.25, 0.6, 1)])
+			vein.append(polar(mid, r + 0.0145, z))
+		p.sheet(rows, "main:petal" if (c + layer) % 3 else "trim:petal", strided, False, 1, 1)
+		p.tube(vein[1:], 0.0022, "gold:plain", strided, sides=5)
+p.done()
+
 # A night gown in the old sense: a sky, from the waist to the ground, cut in points and hung with small lights.
 p = Piece("skirt_dusk")
 at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.066 - WAIST) * t), 0)
@@ -1139,6 +1161,27 @@ grid = cape(p, lambda u: 0.60 - 0.20 * abs(abs(u) - 0.52) ** 0.8 + 0.26 * max(0.
 p.tube(grid[-1], 0.0046, "gold:plain", draped, sides=6)
 for c in (5, 14, 23, 33, 42, 51):
 	p.tube([r[c] for r in grid[2:]], 0.0042, "trim:plain", draped, sides=6)
+yoke(p, "trim:plain")
+p.done()
+
+# Feathers, laid from the shoulder down, each row a little longer: as if somebody had lent her theirs.
+p = Piece("cape_feather")
+for layer in range(5):
+	low, count = 1.135 - 0.112 * layer, 5 + layer
+	for c in range(count):
+		mid = (c + 0.5) / count * 2 - 1
+		half = 0.112 + 0.026 * layer
+		rows, quill = [], []
+		for i in range(10):
+			t = i / 9
+			w = 0.054 * math.sin(math.pi * (0.16 + 0.84 * (1 - t)) ** 0.8) + 0.002
+			z = low + 0.145 - (0.215 + 0.012 * layer) * t - 0.030 * (1 - abs(mid)) * t
+			x = mid * half * (0.88 + 0.12 * t)
+			back = lambda q: behind(q, max(z, 0.86), 0.022) + 0.16 * max(0.86 - z, 0) + 0.008 * (4 - layer) + 0.010 * t
+			rows.append([(x + u * w, back(x + u * w) + 0.007 * (1 - u * u), z + 0.006 * abs(u)) for u in (-1, -0.5, 0, 0.5, 1)])
+			quill.append((x, back(x) + 0.0085, z))
+		p.sheet(rows, "main:petal", draped, False, 1, 1)
+		p.tube(quill[1:], 0.0017, "gold:plain", draped, sides=5)
 yoke(p, "trim:plain")
 p.done()
 

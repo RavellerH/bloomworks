@@ -135,6 +135,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "I was on the plaza. I know. I don't sing. I sang. ...I had the telescope out, and I didn't look through it once. Nineteen years of looking up, and they came down, and one of them put its nose in my scarf. I've had to begin a new page. It's headed 'Neighbours'.",
 	},
+	"rowan_cloud": {
+		"type": "side", "giver": "rowan", "title": "The Wrong Way About",
+		"summary": "Rowan logs what goes past the gate. For eleven evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",
+		"need": {}, "after": "under:home", "marks": ["under:in", "under:hello", "under:tavren", "under:fenna", "under:asked", "under:hold", "under:box", "under:given", "under:stone:flat", "under:stone:thin", "under:stone:ring"],
+		"clues": ["Call the old dragon, and fly west. Keep on going when the island stops.", "There's a tree, by the near end of it, and somebody under the tree.", "Ask Tavren about the ship.", "Ask Fenna about the ship.", "Now ask Maelis.", "Nobody's ever asked to see the front of the ship.", "Read the book, and then the lids.", "There was a leaf by the name. Take it to Maelis.", "Say good morning to the stone on the great flat tower.", "And to the one on the thin tower. The leaves are going up beside it.", "Fly through the ring in the river.", "Maelis ought to hear it."],
+		"prereq": ["star_home"], "sets": ["under_heard"], "gives": {"cloud_thread": 8, "moon_silk": 4}, "coins": 260,
+		"board": true, "repeatable": false,
+		"thanks": "So it was looking for somebody. ...I had it down as 'inconvenient'. Eleven evenings. I'd like to put that right. Give me a moment, I want to get the spelling. There. 'Cloud, one. From the west. Expected.' I'll leave the lamp on the gate a bit later, I think. In case any more of them have got the wrong island.",
+	},
 	"moira_star": {
 		"type": "side", "giver": "moira", "title": "One of Them",
 		"summary": "There's a great chart that you've seen on a floor, and every arrow on it points at nothing. Moira sat up with the old dragon for eleven years. She says that she used to talk in her sleep, and that it was always the same place. Somebody ought to ask her.",

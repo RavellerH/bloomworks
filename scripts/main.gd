@@ -394,7 +394,8 @@ func _ready() -> void:
 	build.still = Stillgarden.new()
 	build.ever = Evermere.new()
 	build.star = FirstStar.new()
-	for place: FarPlace in [build.still, build.ever, build.star]:
+	build.under = Undercloud.new()
+	for place: FarPlace in [build.still, build.ever, build.star, build.under]:
 		place.main = self
 		place.player = player
 		place.build = build

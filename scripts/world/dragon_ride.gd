@@ -267,7 +267,7 @@ func come() -> void:
 		said.emit("She stretches, every bit of her, one bit at a time, and goes home")
 		return
 	var far := FarPlace.at(player.global_position)
-	if (far != null and far != place) or (far == null and Cloudmere.up(player.global_position)) or Deep.under:
+	if (far != null and not far.has_method("keep")) or (far == null and Cloudmere.up(player.global_position)) or Deep.under:
 		said.emit("She hears you. It's only that there's a good deal in the way")
 		return
 	var p := player.global_position
@@ -336,8 +336,8 @@ func vanish() -> void:
 
 func _limit(p: Vector3) -> Vector3:
 	var far := FarPlace.at(p)
-	if far == place:
-		return place.keep(p)
+	if far != null and far.has_method("keep"):
+		return far.call("keep", p)
 	p.x = clampf(p.x, -EDGE, EDGE)
 	p.z = clampf(p.z, -EDGE, EDGE)
 	p.y = clampf(p.y, maxf(SkyIslands.ground(p.x, p.z) if p.y > 60.0 else Island.height(p.x, p.z), Island.SEA_LEVEL) + 3.4, CEILING + 8.0)

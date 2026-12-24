@@ -18,11 +18,14 @@ const WHO := {
 		"day": [[0, Vector3(-5.9, 0, 0.3), -2.4], [8, Vector3(8.0, 0, 0.8), 3.0], [15, Vector3(1.6, 0, 1.0), -1.2], [19, Vector3(-5.9, 0, 0.3), -2.4]]},
 	"hesper": {"name": "Hesper Yarrow", "role": "Apothecary, before", "body": "Hesper", "voice": "moira", "day": []},
 	"ottoline": {"name": "Ottoline Vane", "role": "Headmistress of the night school", "body": "Ottoline", "voice": "odile", "day": []},
+	"maelis": {"name": "Maelis", "role": "Keeper of the tree", "body": "Maelis", "voice": "elowen", "day": []},
+	"tavren": {"name": "Tavren", "role": "Boatbuilder", "body": "Tavren", "voice": "marlow", "day": []},
+	"fenna": {"name": "Fenna", "role": "Does the messages", "body": "Fenna", "voice": "pippa", "small": true, "day": []},
 	"garrick_below": {"name": "Garrick Slate", "role": "Miner", "body": "Garrick", "voice": "garrick", "face": "garrick", "day": []},
 	"posy": {"name": "Posy", "role": "First-year", "body": "Posy", "voice": "pippa", "small": true,
 		"day": [[0, Vector3(-8.0, 0, -0.9), 0.2], [8, Vector3(9.8, 0, -4.1), -2.7], [15, Vector3(-9.3, 0, 1.0), 0.9], [19, Vector3(-8.0, 0, -0.9), 0.2]]},
 }
-const BELOW := ["garrick_below", "hesper", "ottoline"]   # not at the school: under the mountain, and further off
+const BELOW := ["garrick_below", "hesper", "ottoline", "maelis", "tavren", "fenna"]   # not at the school: under the mountain, and further off
 ## In order: "needs" is a flag it waits for, "sets" one it leaves. choices: [what she says, the answer, what they come back to].
 const TALKS := {
 	"tansy": [
