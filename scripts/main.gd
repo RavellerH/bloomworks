@@ -377,6 +377,10 @@ func _ready() -> void:
 	build.hollow.talk.connect(talks.begin)
 	build.mere = Mirrormere.new()
 	build.mere.player = player
+	build.mere.build = build
+	build.mere.scene = _scene
+	build.mere.dialogue = dialogue
+	build.mere.pages = _page_panel
 	add_child(build.mere)
 	build.mere.said.connect(func(text: String): build.say(text))
 	add_child(preload("res://scripts/world/mine_yard.gd").new())

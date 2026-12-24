@@ -5,7 +5,7 @@ extends Camera3D
 ## E, Space, click or Esc skips to the end; every shot's action still happens.
 ##
 ## A shot: {from, to: camera positions, look, look_to: what it faces, time: seconds, fov, text,
-## at: when `act` (a Callable) runs, in seconds}.
+## at: when `act` (a Callable) runs, in seconds, roll, roll_to: how far over the camera is, in degrees}.
 
 signal ended
 
@@ -97,7 +97,9 @@ func _frame() -> void:
 	if not current:
 		make_current()  # a conversation camera may still be gliding home
 	fov = shot.get("fov", 45.0)
-	look_at_from_position(shot.from.lerp(shot.to, t), shot.look.lerp(shot.get("look_to", shot.look), t))
+	var eye: Vector3 = shot.from.lerp(shot.to, t)
+	var at: Vector3 = shot.look.lerp(shot.get("look_to", shot.look), t)
+	look_at_from_position(eye, at, Vector3.UP.rotated((at - eye).normalized(), deg_to_rad(lerpf(shot.get("roll", 0.0), shot.get("roll_to", shot.get("roll", 0.0)), t))))
 
 
 func _stop() -> void:

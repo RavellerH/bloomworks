@@ -292,7 +292,7 @@ def mere_spool():
 
 def mere_box():
 	"""A music box one walks up into. The lid stands open behind, and the floor turns by itself (see mirrormere_music.gd)."""
-	L([(0, 0), (9.0, 0), (9.1, 0.35), (8.6, 0.6), (8.5, 0.62), (8.4, 1.75), (8.7, 1.85), (8.8, 2.05), (8.5, 2.18), (7.05, 2.2), (7.05, 1.9), (0, 1.9)], PEARL, seg=64)
+	L([(0, 0), (9.0, 0), (9.1, 0.35), (8.6, 0.6), (8.5, 0.62), (8.4, 1.75), (8.7, 1.85), (8.8, 2.05), (8.5, 2.18), (7.05, 2.2), (7.0, 1.9), (7.0, 0.1), (8.9, 0.0)], PEARL, seg=64)
 	scallops(8.95, 0.30, 60, 0.30, SHELL, 0.6)
 	for k in range(24):   # little pointed windows round the side
 		a = k * TAU / 24 + TAU / 48
@@ -332,7 +332,7 @@ def mere_box():
 
 def mere_stage():
 	"""Where the moon lies on the water: a floor for dancing, inlaid with it."""
-	L([(0, 0), (9.6, 0), (9.7, 0.10), (9.4, 0.20), (0, 0.22)], PEARL, seg=72)
+	L([(6.6, 0), (9.6, 0), (9.7, 0.10), (9.4, 0.20), (6.6, 0.22), (6.5, 0.11), (6.6, 0)], PEARL, seg=72)
 	scallops(9.6, 0.10, 72, 0.30, SHELL, 0.4)
 	for r, w, col in ((8.6, 0.07, TRIM), (6.4, 0.05, TRIM), (2.6, 0.07, TRIM)):
 		T(r, w, col, (0, 0, 0.21), seg=72)
@@ -421,7 +421,7 @@ def mere_gown():
 		S(0.17 if k % 2 else 0.25, WARM, (cos(a) * 1.4, sin(a) * 1.4, high + 7.4 + 0.35 * (k % 2)), seg=10)
 	T(1.4, 0.05, TRIM, (0, 0, high + 7.3), seg=32)
 	# Inside: a floor, and lights hung from the waist.
-	L([(0, 0), (10.6, 0), (10.6, 0.14), (0, 0.16)], SHELL, seg=48)
+	L([(6.0, 0), (10.6, 0), (10.6, 0.14), (6.0, 0.16), (5.9, 0.08), (6.0, 0)], SHELL, seg=48)
 	for r, col in ((9.4, TRIM), (6.0, TRIM), (2.4, ROSE)):
 		T(r, 0.06, col, (0, 0, 0.16), seg=60)
 	R((0, 0, high), (0, 0, 9.6), 0.05, TRIM, 6)
@@ -449,6 +449,18 @@ def quad(pts, thick, col):
 	mi.keep(bm, col, smooth=False)
 
 
+def mere_bow():
+	"""A ribbon for somebody's hair."""
+	bow(0, 0, 0, 0.11, ROSE)
+
+
+def mere_pad():
+	"""A round of pearl to stand on, up on its own stalk."""
+	L([(0, 0.0), (1.5, 0.0), (1.62, -0.08), (1.45, -0.20), (0.5, -0.42), (0.16, -0.8), (0.12, -3.2), (0, -3.2)], PEARL, seg=30)
+	scallops(1.55, -0.06, 22, 0.13, SHELL, 0.5)
+	T(1.15, 0.03, TRIM, (0, 0, 0.0), seg=36)
+
+
 def mere_form():
 	"""A dressmaker's form, for the last dress."""
 	L([(0, 0), (0.42, 0), (0.44, 0.05), (0.12, 0.12), (0.05, 0.3), (0.05, 0.85), (0, 0.85)], TRIM, seg=20)
@@ -465,4 +477,4 @@ def mere_wheel():
 	S(0.10, TRIM, (0, -0.10, 1.75), seg=10)
 
 
-ALL = (mere_lamp, mere_nest, mere_door, mere_boat, mere_arch, mere_rose, mere_lily, mere_tulip, mere_bells, mere_willow, mere_spool, mere_box, mere_stage, mere_gown, mere_form, mere_wheel)
+ALL = (mere_lamp, mere_nest, mere_door, mere_boat, mere_arch, mere_rose, mere_lily, mere_tulip, mere_bells, mere_willow, mere_spool, mere_box, mere_stage, mere_gown, mere_form, mere_wheel, mere_bow, mere_pad)

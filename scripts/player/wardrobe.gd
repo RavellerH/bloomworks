@@ -95,6 +95,7 @@ const LOOKS := [
 	["Harbour Dusk", {"hair": ["side", "8c2f5b", "ffb066"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["shirt", "ffe08f", "c23a6e"], "skirt": ["long", "c23a6e", "ffb066"], "back": ["short", "8c2f5b", "ffe08f"], "feet": ["boots", "4a342e", "c23a6e"]}],
 	["Tidepool Scholar", {"hair": ["bob", "1f8f9a", "8ff0d0"], "hat": ["moon", "1d5f8a", "d6fff0"], "top": ["tunic", "d6fff0", "1f8f9a"], "skirt": ["wide", "1d5f8a", "3fc9b0"], "feet": ["flats", "2b3a6b", "2b3a6b"], "extra": ["glasses", "ffffff", "ffffff"]}],
 	["First Snow", {"hair": ["straight", "ffffff", "b0c8ff"], "hat": ["none", "ffffff", "ffffff"], "top": ["coat", "b0c8ff", "ffffff"], "skirt": ["gown", "ffffff", "b0c8ff"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "6fa0ff", "ffffff"], "neck": ["scarf", "6fa0ff", "ffffff"]}],
+	["The Dress That Waited", {"hair": ["straight", "8a6c78", "c9aebb"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "ffb3cc", "fff3f7"], "skirt": ["gown", "fff3f7", "ffb3cc"], "back": ["bow", "ff9cbc", "ff9cbc"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "f3d9e4", "f3d9e4"]}],
 ]
 
 ## VRoid's bone names and what they are called on the imported skeleton.

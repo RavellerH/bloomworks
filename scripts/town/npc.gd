@@ -112,6 +112,8 @@ func _ready() -> void:
 		_face_mesh = mi
 		for i in mi.mesh.get_blend_shape_count():
 			_shapes[String(mi.mesh.get_blend_shape_name(i)).get_slice("Fcl_", 1)] = i
+	if id == "isolde" and StoryState.has_flag("mere:home"):
+		wear_ribbon()
 	if data.has("hat"):
 		_wear(data.hat, body.get_node("GeneralSkeleton/Head"))
 
@@ -521,6 +523,12 @@ func _process(delta: float) -> void:
 
 func _under_roof() -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.9, 0), global_position + Vector3(0, 7.0, 0), 1)).is_empty()
+
+
+## Isolde, since the morning she came across the square with it.
+func wear_ribbon() -> void:
+	if not has_meta("ribbon"):
+		set_meta("ribbon", MirrorGirl.hair_bow(_head, 1.05, Vector3(0.0, 0.225, 0.075), 0.0))
 
 
 func _shelter() -> void:

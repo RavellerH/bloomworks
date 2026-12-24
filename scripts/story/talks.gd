@@ -65,6 +65,12 @@ func begin(npc: Node3D) -> void:
 			Quests.accept("garrick_below")
 			_after = build.say.bind("The door is beside the smithy. LMB sparks, and holding RMB makes a bubble"))
 		return
+	if MereStory.wanted_by(id):
+		camera.begin(npc)
+		_tell(npc, MereWords.TOLD, func():
+			StoryState.set_flag("mere:told")
+			_after = main.build.mere.bring_isolde)
+		return
 	if id == "pim" and welcome.waiting():
 		camera.begin(npc)
 		_tell(npc, Welcome.PIM, func():

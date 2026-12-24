@@ -500,6 +500,10 @@ func _show_quest() -> void:
 		_quest_title.text = "The Warm Dark"
 		_quest_text.text = Quests.clue("garrick_below") if not StoryState.has_flag("hollow_done") else "It's asleep, and so might you be. Garrick would like to hear about it"
 		to = Vector3.INF
+	elif Mirrormere.within(player.global_position):
+		_quest_title.text = "The Mirrormere"
+		_quest_text.text = build.mere.story.clue() if build.mere.story else ""
+		to = build.mere.story.target() if build.mere.story else Vector3.INF
 	elif step.is_empty():
 		_quest_title.text = "Today"
 		_quest_text.text = Quests.next_objective().trim_prefix("Objective: ")
@@ -509,7 +513,7 @@ func _show_quest() -> void:
 	else:
 		_quest_title.text = Chapter.title()
 		_quest_text.text = Chapter.goal()
-	var under := Hollow.within(player.global_position)
+	var under := Hollow.within(player.global_position) or Mirrormere.within(player.global_position)
 	var wild := Vector3.INF      # where the first thing she is short of grows
 	var wild_name := ""
 	if not guide.on() and not under:

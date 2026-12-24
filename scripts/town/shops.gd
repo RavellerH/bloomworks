@@ -102,7 +102,7 @@ const DYES := {"sunset": ["Sunset dyes", "Seven warm colours for the wardrobe"],
 
 ## What nobody sells: made for the witch once she has done something -> what the wardrobe says until then.
 const EARNED := {"wear:hat:pearl": "Wren would make it, for Moon Pearls", "wear:hat:moonsilver": "Odile would make it, for Moonsilver", "decor:copper_lamp": "Garrick would make it, for Copper Leaf", "decor:music_box": "Fennick would make it, for a Singing Lens",
-	"decor:ever_hearth": "It takes a Hearthgem, and those are only ever given"}
+	"look:21": "It's waiting for somebody", "decor:ever_hearth": "It takes a Hearthgem, and those are only ever given"}
 
 var coins := START_COINS
 var wishes := 0

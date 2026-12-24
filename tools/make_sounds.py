@@ -441,6 +441,89 @@ def paddle():
 	return ring_mix(sec, parts) + 0.3 * trickle()[:int(sec * SR)] * slow(sec, 1, 0.8, 0.8)
 
 
+# ---- the waltz behind the looking glass: one song in five coats, all the same length ----
+
+BEAT = 60 / 92
+BARS = 16
+SONG = BEAT * 3 * BARS
+CHORDS = "D Bm G A D F#m G A Bm G D A G A D D".split()
+ROOTS = {"D": (-19, 4, 7), "Bm": (-22, 3, 7), "G": (-26, 4, 7), "A": (-24, 4, 7), "F#m": (-27, 3, 7)}
+TUNE = [(9, 2), (7, 1), (5, 2), (2, 1), (2, 1), (5, 1), (10, 1), (9, 2), (7, 1), (9, 2), (12, 1), (16, 1), (14, 1), (12, 1), (14, 2), (10, 1), (7, 3),
+	(14, 2), (12, 1), (10, 1), (9, 1), (7, 1), (9, 2), (5, 1), (4, 2), (7, 1), (10, 1), (9, 1), (5, 1), (7, 2), (4, 1), (5, 3), (0, 1), (2, 1), (4, 1)]
+UNDER = [(5, 3), (2, 3), (-2, 3), (4, 3), (5, 3), (4, 3), (2, 3), (0, 3), (2, 3), (-2, 3), (5, 3), (0, 3), (-2, 3), (0, 3), (-3, 3), (-3, 3)]
+pitch = lambda n: 440 * 2 ** (n / 12)
+
+
+def song_box():
+	"""The comb of a music box, never quite even."""
+	parts, at = [], 0.0
+	for n, beats in TUNE:
+		wait = rng.uniform(-0.008, 0.012)
+		loud = rng.uniform(0.85, 1.0)
+		parts.append((at + 0.02 + wait, 0.55 * loud, tone(pitch(n + 12), 3.4, 1.25, ((1, 1.0), (3.01, 0.24), (6.1, 0.10), (9.7, 0.03)))))
+		parts.append((at + 0.02 + wait, 0.05, fade(noise(0.05, 2500, 9000), 0.001, 0.008)))
+		if beats >= 2:
+			parts.append((at + 0.02 + BEAT, 0.16, tone(pitch(n), 2.6, 0.9, CELESTA)))
+		at += beats * BEAT
+	return room(ring_mix(SONG, parts), 1.3, 0.34, True)
+
+
+def song_harp():
+	parts = []
+	for bar, name in enumerate(CHORDS):
+		root, third, fifth = ROOTS[name]
+		for k, up in enumerate((12, 12 + third, 12 + fifth, 24, 24 + third, 12 + fifth)):
+			n = root + up
+			parts.append((bar * 3 * BEAT + k * BEAT / 2 + 0.02, 0.42 if k == 0 else 0.30, tone(pitch(n), 2.8, 0.85, ((1, 1.0), (2, 0.42), (3, 0.17), (4, 0.07)), 0.002)))
+	return room(ring_mix(SONG, parts), 1.4, 0.32, True)
+
+
+def song_strings():
+	parts = []
+	for bar, name in enumerate(CHORDS):
+		root, third, fifth = ROOTS[name]
+		sec = 3 * BEAT + 1.1
+		t = t_of(sec)
+		swell = np.minimum(t / 0.75, 1) * np.minimum((sec - t) / 1.0, 1)
+		for n in (root + 12, root + 12 + third, root + 12 + fifth, root + 24):
+			x = np.zeros_like(t)
+			for off in (-0.05, 0.0, 0.06):
+				f = pitch(n + off) * (1 + 0.0022 * np.sin(2 * np.pi * (4.7 + off) * t + bar))
+				phase = 2 * np.pi * np.cumsum(f) / SR
+				x += sum(np.sin(phase * h) / h ** 1.75 for h in range(1, 7))
+			parts.append((bar * 3 * BEAT, 0.075, low(x, 2100) * swell ** 1.4))
+	return room(ring_mix(SONG, parts), 1.6, 0.36, True)
+
+
+def song_voice():
+	"""Somebody humming the other part, a long way off."""
+	parts, at = [], 0.0
+	for n, beats in UNDER:
+		sec = beats * BEAT + 0.45
+		t = t_of(sec)
+		f = pitch(n) * (1 + 0.006 * np.sin(2 * np.pi * 5.1 * t) * np.minimum(t / 0.8, 1))
+		phase = 2 * np.pi * np.cumsum(f) / SR
+		x = np.sin(phase) + 0.30 * np.sin(2 * phase) + 0.10 * np.sin(3 * phase) + 0.05 * low(rng.normal(size=len(t)), 1800)
+		parts.append((at, 0.34, x * np.minimum(t / 0.28, 1) * np.minimum((sec - t) / 0.5, 1)))
+		at += beats * BEAT
+	return room(ring_mix(SONG, parts), 1.7, 0.45, True)
+
+
+def song_floor():
+	"""The one, two, three of it: a soft bass, and glass on the off beats."""
+	parts = []
+	for bar, name in enumerate(CHORDS):
+		root, third, fifth = ROOTS[name]
+		parts.append((bar * 3 * BEAT + 0.01, 0.75, tone(pitch(root), 2.0, 0.75, ((1, 1.0), (2, 0.22)), 0.012)))
+		for k in (1, 2):
+			for n in (root + 24 + third, root + 24 + fifth):
+				parts.append(((bar * 3 + k) * BEAT + 0.01, 0.16, tone(pitch(n), 0.9, 0.22, CELESTA)))
+		if bar % 4 == 3:
+			for k in range(5):
+				parts.append(((bar * 3 + 1 + k * 0.4) * BEAT, 0.07, tone(pitch(root + 36 + (0, third, fifth, 12, 12 + third)[k]), 2.2, 0.8, BELL)))
+	return room(ring_mix(SONG, parts), 1.3, 0.28, True)
+
+
 # ---- loops: what is in the air ----
 
 def birds():
@@ -538,7 +621,7 @@ SHORT |= {
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }
-LOOPS = {"bath": (bath, 0.35), "air_roof": (roof_rain, 0.45), "hearth": (hearth, 0.45), "bubble": (bubble, 0.5), "fire": (fire, 0.5), "loom": (loom, 0.45), "saw": (saw, 0.4), "chip": (chip, 0.35), "drip": (drip, 0.4), "hum": (hum, 0.4), "trickle": (trickle, 0.4), "rustle": (rustle, 0.35),
+LOOPS = {**{f"song_{k}": (v, 0.42) for k, v in (("box", song_box), ("harp", song_harp), ("strings", song_strings), ("voice", song_voice), ("floor", song_floor))}, "bath": (bath, 0.35), "air_roof": (roof_rain, 0.45), "hearth": (hearth, 0.45), "bubble": (bubble, 0.5), "fire": (fire, 0.5), "loom": (loom, 0.45), "saw": (saw, 0.4), "chip": (chip, 0.35), "drip": (drip, 0.4), "hum": (hum, 0.4), "trickle": (trickle, 0.4), "rustle": (rustle, 0.35),
 	"flight": (flight, 0.5), "carriage": (carriage, 0.5), "train": (train, 0.5), "paddle": (paddle, 0.45),
 	"air_birds": (birds, 0.4), "air_crickets": (crickets, 0.35), "air_wind": (wind, 0.5), "air_rain": (rain, 0.5), "air_sea": (sea, 0.5), "air_frogs": (frogs, 0.4), "air_grove": (grove, 0.4), "air_crater": (crater, 0.5), "air_deep": (deep, 0.5)}
 

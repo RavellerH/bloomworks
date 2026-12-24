@@ -107,6 +107,16 @@ const QUESTS := {
 		"board": false, "repeatable": false,
 		"thanks": "All the way down. ...And it was only asleep. I thought so. I've thought so for eleven years, and never said it to a soul who'd been. Sit down a bit. You don't have to tell me the rest of it. I can see it.",
 	},
+	"odile_mirror": {
+		"type": "side", "giver": "odile", "title": "The Glass That Runs Late",
+		"summary": "One of the tall mirrors at Thimble & Thread has somebody else's evening in it. Odile has turned it to the wall twice, and felt rude both times. She'd like a witch to look into it.",
+		"need": {}, "after": "mere:home", "marks": ["mere:seen", "mere:mended", "mere:ribbon", "mere:music", "mere:letters", "mere:dress", "mere:sat", "mere:dance"],
+		"clues": ["Look into the tall glass on the right-hand wall at Thimble & Thread.", "The crack wants glass, dew, and silk to hold it: 2 Glass Lenses, 4 Moon Dew and 1 Moon Silk.", "Step through the glass, and follow the lamps.", "There's more to see on the water. Follow the lamps.",
+			"There's one more light to follow, out on the water.", "The great dress has a light on in it.", "She's gone out to the middle of the water. She might not want to talk.", "Take the ribbon to somebody who has her tea at four, and says 'henceforth'.", "The glass will take you home."],
+		"prereq": ["chapter_6"], "sets": ["mirror_heard"], "gives": {"moon_silk": 3}, "coins": 120,
+		"board": true, "repeatable": false,
+		"thanks": "My aunt made that dress. She made it for a girl who never came to fetch it, and she'd never let anybody sell it, and she never would say why. …Pink, you say. With the ribbon. Oh, I'm going to have to sit down. No, I'm not crying, I'm measuring.",
+	},
 	"garrick_lamps": {
 		"type": "side", "giver": "garrick", "title": "The Curly Bit",
 		"summary": "Garrick would like to make a lamp bracket again, the way he did at sixteen, with the curl that holds no weight. He needs four Copper Leaf. Copperbloom grows in Hollowhearth, and an Ember Hearth beats it flat.",
