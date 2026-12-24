@@ -34,7 +34,7 @@ func _init() -> void:
 		anim.add_animation_library(&"ual", Gait.clips(skel, who in Gait.MEN))
 		var step := Gait.stride(anim, skel)
 		_check(step > 0.8 and step < 1.7 and Gait.pace(anim, skel, 1.0) / step < 1.4, "%s walks at a pace that fits (%.2f)" % [who, step])
-		var brolly := Umbrella.give(skel, "rose")
+		var brolly: Node = load("res://scripts/town/umbrella.gd").give(skel, "rose")
 		brolly.up = true
 		for i in 60:
 			await process_frame
