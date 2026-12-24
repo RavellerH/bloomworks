@@ -224,6 +224,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not made:        # a game that was saved here
 		raise()
+		visible = false
 	if not visible:
 		wear(true)
 		came()

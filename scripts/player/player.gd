@@ -586,7 +586,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_zoom = clampf(_zoom + (ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -ZOOM_STEP), ZOOM_MIN, 26.0 if aloft > 0.0 else ZOOM_MAX)
 	elif event.is_action_pressed("toggle_view"):
 		set_first_person(not first_person)
-	elif event.is_action_pressed("toggle_broom"):
+	elif event.is_action_pressed("toggle_broom") and not _held is Mount:
 		set_flying(not flying)
 	elif event.is_action_pressed("release_mouse"):
 		menu_requested.emit()

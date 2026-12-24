@@ -666,6 +666,7 @@ class Tongue:
 <ul><li>{t("Tanpa alat di tangan, klik kiri ke lampu atau perapian untuk memadamkan dan menyalakannya.", "With no tool in hand, left-click a lamp or a fire to put it out or light it.")}</li><li>{t("Klik kiri ke petak bunga untuk menyiramnya. Sekali sehari, tanamannya tumbuh enam jam lebih cepat.", "Left-click a flower bed to water it. Once a day it gets six hours ahead.")}</li><li>{t("Klik kiri ke tempat tidur, dan seluruh kamar merapikan diri.", "Left-click the bed, and the whole room tidies itself.")}</li></ul>
 <h2 id="wheel">{t("Roda sihir", "The wheel of small spells")}</h2>
 <p>{t("Tahan <kbd>Alt</kbd>, arahkan mouse, lalu lepas: cahaya, camilan, hujan kelopak, kembang api, kupu-kupu, lagu, payung, atau memanggil kucing. Tidak ada yang wajib. Sesekali ia ingin sesuatu yang hangat atau manis; kalau dituruti, langkahnya jadi ringan, dan kalau tidak, tidak apa-apa.", "Hold <kbd>Alt</kbd>, lean the mouse, let go: a light, a snack, petals, a firework, butterflies, a tune, an umbrella, or the cat. None of it is needed. Now and then she fancies something warm or sweet; see to it and her feet feel light, or don’t, and nothing comes of it.")}</p>
+<p>{t("Mantra besar dipelajari di tempat-tempat yang jauh. Begitu dikuasai, ia muncul sendiri di roda ini.", "The great spells are learned in places a long way off. Once she has one, it joins the wheel by itself.")}</p>
 <h2 id="graces">{t("Gestur dan waktu untuk diri sendiri", "Graces, and time to herself")}</h2>
 <p>{t("<kbd>G</kbd> membuka gestur: membungkuk anggun, berputar, melambai, meniup ciuman, dan cara berdiri. Warga di dekatnya membalas. Meja rias (sisir, riasan, parfum, baju malam) dan bak busa ada di bagian Decor, begitu juga teko teh untuk mengundang sampai tiga teman, sekali sehari.", "<kbd>G</kbd> opens the graces: a curtsy, a twirl, a wave, a kiss blown, and how she stands. Whoever is near answers. The dressing table (brush, make-up, scent, night things) and the bubble bath are under Decor, and so is the tea set, for asking up to three friends, once a day.")}</p>
 <h2 id="seasons">{t("Musim", "Seasons")}</h2>
@@ -682,9 +683,9 @@ class Tongue:
 		sold["hat:pearl"] = t("dibuat Wren dari Moon Pearl", "made by Wren, from Moon Pearls")
 		body = f"""<h1>{t("Busana", "Wardrobe")}</h1><p class="lead">{t("Tekan C kapan saja. Semua potongan bisa dipadukan, dan tiap potong punya dua warna.", "Press C whenever you like. Everything goes with everything, and each garment is dyed in two colours.")}</p>
 <p>{t("Di sini juga wajahnya diatur: warna kulit, mata, alis, ekspresi, riasan, bintik, dan namanya. Permainan baru dimulai dari sini.", "Her face is here too: skin, eyes, brows, expression, make-up, freckles and her name. A new game begins here.")}</p>
-<h2>{t("Setelan jadi", "Ready-made looks")}</h2><ul class="tiles">{"".join(self.still(f"look_{i}", l[0], sold.get(str(i), "")) for i, l in enumerate(WEAR["looks"]) if i != 21)}</ul>"""   # 21 is the end of a story
+<h2>{t("Setelan jadi", "Ready-made looks")}</h2><ul class="tiles">{"".join(self.still(f"look_{i}", l[0], sold.get(str(i), "")) for i, l in enumerate(WEAR["looks"][:21]))}</ul>"""   # from 21 on, each is the end of a story
 		for slot, (name, pieces) in WEAR["slots"].items():
-			mine = [self.still(f"wear_{slot}_{p}", v[0], sold.get(f"{slot}:{p}", "")) for p, v in pieces.items() if (HERE / f"assets/ui/icons/wear_{slot}_{p}.png").exists()]
+			mine = [self.still(f"wear_{slot}_{p}", v[0], sold.get(f"{slot}:{p}", "")) for p, v in pieces.items() if p not in ("bloom", "dusk", "shawl", "fall", "rider") and (HERE / f"assets/ui/icons/wear_{slot}_{p}.png").exists()]
 			body += f'<h2>{esc(W.SLOTS[slot] if self.i == 0 else name)}</h2><ul class="tiles">{"".join(mine)}</ul>'
 		return body
 
