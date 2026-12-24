@@ -90,6 +90,12 @@ func _init() -> void:
 	_check(g.has("home") and shops.has("look:23") and quests.can_deliver("orin_bell"), "and it's hers")
 	_check(g.target() == g.CHARTS, "one room more")
 	g.use("chart")
+	story.set_flag("star:letter")
+	main._page_panel._shade.visible = false
+	main.player.controls_locked = false
+	g._choice = null
+	g.use("person:ottoline")
+	_check(g.has("told") and main.get_node("Talks").camera.active(), "a letter, rather late")
 
 	var isle: GDScript = load("res://scripts/world/echo_spots.gd")
 	for id: String in isle.ALL:
