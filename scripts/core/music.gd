@@ -64,6 +64,9 @@ func wanted() -> String:
 	var p := player.global_position
 	if Mirrormere.within(p):      # it has a waltz of its own
 		return ""
+	var far := FarPlace.at(p)
+	if far and _moment_left <= 0.0:
+		return far.song()
 	if _moment_left > 0.0:
 		return _moment
 	if Hollow.within(p):

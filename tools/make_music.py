@@ -568,6 +568,18 @@ S = {
 		**{"with": [("piano", "arp", -1, .62, .05), ("strings", "pad", 0, .5, 0), ("cello", "long", -1, .4, .25)]}, room=2.8, wet=.75, loud=-21),
 	"gate": dict(bpm=88, root=62, mode="minor", a=[I, VI, III, VII], b=[IV, VI, VII, V], form="AABBCC", lead=[("celesta", 1, .8, .1), ("cello", 0, .8, -.15), ("horn", 0, 1.1, .2), ("violin", 1, 1.0, -.2), ("horn", 1, 1.0, .2), ("celesta", 1, .9, .1)], second=("horn", 0, .8, .3), legato=1.1,
 		**{"with": [("strings", "pad", 0, 1.0, 0), ("strings", "pad", -1, .8, 0), ("choir", "pad", 0, .85, 0), ("harp", "fast", 0, .35, -.35), ("bass", "oom", -1, .7, 0), ("bell", "sparkle", 0, .4, .4)]}, drums=[("taiko", "X.......o.......", .55, 0)], room=3.8, wet=.85, loud=-19),
+	"stillgarden": dict(bpm=70, meter=3, root=65, mode="major", a=[I, VI, II, V], b=[IV, III, II, V], form="AABCAC", lead=[("musicbox", 1, .8, .1), ("flute", 0, .7, -.2), ("musicbox", 1, .8, .1), ("celesta", 1, .75, .15)], legato=1.15,
+		**{"with": [("harp", "arp", 0, .55, -.3), ("strings", "pad", 0, .6, 0), ("chime", "sparkle", 1, .4, .45), ("cello", "long", -1, .4, .2)]}, room=3.2, wet=.85, loud=-22),
+	"spring_ride": dict(bpm=132, meter=3, root=67, mode="lydian", a=[I, II, I, V], b=[VI, II, IV, V], form="AABCAABC", lead=[("flute", 0, .9, -.2), ("violin", 1, .9, .2), ("whistle", 0, .8, .1), ("violin", 1, .9, .2)], second=("horn", 0, .7, -.1), lively=.4, grace=.25,
+		**{"with": [("harp", "fast", 0, .4, .35), ("strings", "pad", 0, .8, 0), ("bass", "oom", -1, .7, 0), ("celesta", "sparkle", 1, .4, -.4)]}, drums=[("hand", "x...o.x...o.", .45, 0), ("tamb", "....x...x...", .35, .3), ("sleigh", "x...........", .3, -.2)], room=2.4, wet=.65),
+	"evermere": dict(bpm=62, root=57, mode="dorian", a=[I, IV, VII, I], b=[III, VII, IV, V], lead=[("glass", 1, .85, .1), ("celesta", 1, .7, -.15), ("violin", 1, .7, -.25), ("glass", 1, .85, .1)], legato=1.25,
+		**{"with": [("choir", "pad", 0, .85, 0), ("harp", "arp", 0, .5, .35), ("bell", "sparkle", 0, .35, -.4), ("cello", "drone", -1, .6, 0)]}, room=4.4, wet=1.0, loud=-22),
+	"night_ball": dict(bpm=104, meter=3, root=61, mode="major", a=[I, VI, IV, V], b=[II, V, III, VI], form="AABCAABC", lead=[("violin", 1, .9, -.25), ("celesta", 1, .85, .15), ("violin", 1, .9, -.25), ("flute", 1, .85, .2)], second=("cello", 0, .6, .25), legato=1.05, grace=.2, lively=.2,
+		**{"with": [("strings", "pad", 0, .8, 0), ("harp", "arp", 0, .5, .35), ("bass", "oom", -1, .75, 0), ("choir", "open", 0, .5, 0), ("chime", "sparkle", 1, .3, .5)]}, room=3.0, wet=.8, loud=-20),
+	"first_star": dict(bpm=112, root=62, mode="lydian", a=[I, II, VI, V], b=[IV, I, II, V], form="AABCAABC", lead=[("horn", 0, 1.0, -.15), ("violin", 1, 1.0, .2), ("horn", 0, 1.1, -.15), ("choir", 1, .8, 0)], second=("strings", 1, .9, .2), legato=1.1,
+		**{"with": [("strings", "pad", 0, 1.0, 0), ("strings", "pad", -1, .7, 0), ("harp", "fast", 0, .4, -.35), ("cello", "pulse", -1, .7, .15), ("bass", "oom", -1, .7, 0), ("celesta", "sparkle", 1, .4, .4)]}, drums=[("taiko", "X...o...x.o.....", .55, 0), ("tamb", "....x.......x...", .3, -.3)], room=3.6, wet=.8, loud=-19),
+	"long_song": dict(bpm=66, root=62, mode="major", a=[I, V, VI, IV], b=[II, IV, I, V], form="AABBCCC", lead=[("flute", 0, .6, 0), ("celesta", 1, .7, .15), ("violin", 1, .85, -.2), ("choir", 0, 1.0, 0), ("horn", 0, 1.0, .2), ("choir", 1, 1.1, 0), ("celesta", 1, .7, .1)], second=("strings", 0, .8, .2), legato=1.2,
+		**{"with": [("harp", "arp", 0, .55, -.3), ("strings", "pad", 0, .9, 0), ("choir", "pad", 0, .8, 0), ("cello", "long", -1, .6, .2), ("bell", "sparkle", 0, .4, .4)]}, drums=[("taiko", "o...............................", .5, 0)], room=4.2, wet=.95, loud=-20),
 }
 
 

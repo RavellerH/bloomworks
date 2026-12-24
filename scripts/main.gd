@@ -388,6 +388,16 @@ func _ready() -> void:
 	build.mere.pages = _page_panel
 	add_child(build.mere)
 	build.mere.said.connect(func(text: String): build.say(text))
+	build.still = Stillgarden.new()
+	for place: FarPlace in [build.still]:
+		place.main = self
+		place.player = player
+		place.build = build
+		place.scene = _scene
+		place.dialogue = dialogue
+		place.pages = _page_panel
+		add_child(place)
+		place.said.connect(func(text: String): build.say(text))
 	add_child(preload("res://scripts/world/mine_yard.gd").new())
 	_devotion = Devotion.new()
 	_devotion.main = self
@@ -470,6 +480,7 @@ func _ready() -> void:
 	var stages := Stages.new()
 	stages.player = player
 	stages.said.connect(build.say)
+	add_child(WearyGround.new())
 	add_child(stages)
 	graces.did.connect(func(id: String):
 		if id in ["twirl", "curtsy"]:

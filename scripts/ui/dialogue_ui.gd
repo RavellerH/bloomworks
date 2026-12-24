@@ -39,8 +39,12 @@ func _ready() -> void:
 	_caption.add_theme_color_override("font_outline_color", Color("1c1428"))
 	_caption.add_theme_constant_override("outline_size", 10)
 	_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_caption.offset_top = -150
-	_caption.offset_bottom = -100
+	_caption.offset_left = 120
+	_caption.offset_right = -120
+	_caption.offset_top = -190
+	_caption.offset_bottom = -96
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_caption)
 	_make_panel()

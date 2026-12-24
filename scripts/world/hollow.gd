@@ -47,7 +47,7 @@ var _charging := 0.0
 
 
 static func within(p: Vector3) -> bool:
-	return p.y > HIGH
+	return p.y > HIGH and p.x < 0.0 and p.z > 0.0 and p.x > -1000.0
 
 
 static func open() -> bool:

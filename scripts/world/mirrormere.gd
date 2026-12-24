@@ -175,7 +175,7 @@ void fragment() {
 
 
 static func within(p: Vector3) -> bool:
-	return p.y > HIGH and p.y < LOW_TOP
+	return p.y > HIGH and p.y < LOW_TOP and p.x < 0.0 and p.z < 0.0
 
 
 # ---- the place itself ----

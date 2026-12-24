@@ -22,6 +22,8 @@ var _talking := false
 var _to := Vector3.ZERO
 var _blink := 2.0
 var _label := Label3D.new()
+var _seat := INF             # how high her hips are, when she sits
+var _skeleton: Skeleton3D
 
 
 func _ready() -> void:
@@ -42,6 +44,7 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * (0.86 if who.get("small", false) else 1.0)
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", Gait.clips(body.get_node("GeneralSkeleton"), who.body in Gait.MEN, true))
+	_skeleton = body.get_node("GeneralSkeleton")
 	_head = body.get_node("GeneralSkeleton/Head")
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if part.mesh.get_blend_shape_count() > 0:
@@ -66,6 +69,12 @@ func _ready() -> void:
 func look(yaw: float) -> void:
 	_own = yaw + PI
 	_model.rotation.y = _own
+
+
+## Sits down where they are, hips this high; INF gets them up again.
+func sit(hips: float) -> void:
+	_seat = hips
+	clip = &"ual/Sitting_Idle" if hips != INF else &"ual/Idle"
 
 
 func head_position() -> Vector3:
@@ -109,7 +118,10 @@ func _process(delta: float) -> void:
 		if not _talking:   # a glance, no more
 			yaw = _own + clampf(angle_difference(_own, yaw), -0.6, 0.6)
 	_model.rotation.y = lerp_angle(_model.rotation.y, yaw, 1.0 - exp(-4.0 * delta))
-	var now := &"ual/Idle_Talking" if speaking else clip
+	ElbowRoom.settle_down(_model.get_child(0), _skeleton, _skeleton.find_bone("Hips"), Vector3(0, minf(_seat, 9.0), 0), _seat != INF, delta)
+	if _seat != INF:
+		_model.rotation.y = _own
+	var now := &"ual/Idle_Talking" if speaking and _seat == INF else clip
 	if _anim.current_animation != now:
 		_anim.play(now, 0.3)
 	_blink -= delta

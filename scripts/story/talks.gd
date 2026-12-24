@@ -69,6 +69,10 @@ func begin(npc: Node3D) -> void:
 			Quests.accept("garrick_below")
 			_after = build.say.bind("The door is beside the smithy. LMB sparks, and holding RMB makes a bubble"))
 		return
+	if id == "sorrel" and StoryState.has_flag("still:rue_told") and not StoryState.has_flag("still:met"):
+		camera.begin(npc)
+		_tell(npc, StillWords.TOLD, func(): _after = main.build.still.bring)
+		return
 	if MereStory.wanted_by(id):
 		camera.begin(npc)
 		_tell(npc, MereWords.TOLD, func():
@@ -181,6 +185,17 @@ func _process(_delta: float) -> void:
 		if npc.visible and not npc in _cast and npc.global_position.distance_to(player.global_position) < 12.0:
 			npc.visible = false
 			_sent_off.append(npc)
+
+
+## Somebody a long way off has something to say; `told` runs with the last of it.
+func tell(who: Node3D, lines: Array, told := func(): pass) -> void:
+	if camera.active() or scene.playing():
+		return
+	_after = Callable()
+	_beat = ""
+	_choices = []
+	camera.begin(who)
+	_tell(who, lines, told)
 
 
 ## Runs through `lines`, one per press; `told` runs as the last one shows.

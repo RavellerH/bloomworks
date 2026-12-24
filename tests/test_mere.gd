@@ -37,7 +37,7 @@ func _init() -> void:
 	_check(root.get_node("Quests").QUESTS.odile_mirror.marks.size() + 1 == root.get_node("Quests").QUESTS.odile_mirror.clues.size(), "a clue for every step")
 	var wardrobe: Script = load("res://scripts/player/wardrobe.gd")
 	var shops: Node = root.get_node("Shops")
-	_check(wardrobe.LOOKS[-1][0] == "The Dress That Waited" and not shops.has("look:%d" % (wardrobe.LOOKS.size() - 1)), "the dress waits")
+	_check(wardrobe.LOOKS[21][0] == "The Dress That Waited" and not shops.has("look:21"), "the dress waits")
 
 	# The place itself, step by step.
 	var main := Node3D.new()

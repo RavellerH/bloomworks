@@ -49,6 +49,7 @@ var deep: Deep
 var cloud: Cloudmere
 var hollow: Hollow
 var mere: Mirrormere
+var still: Stillgarden
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -199,6 +200,11 @@ func cost_of(id: String) -> Dictionary:
 
 func requires_cost(id: String) -> bool:
 	return not is_piece(id) and not is_decor(id)
+
+
+## Which of the far places the thing she is looking at belongs to.
+func far_place() -> FarPlace:
+	return FarPlace.all.filter(func(f: FarPlace) -> bool: return f.id == aimed_object.get_slice("|", 1))[0]
 
 
 func set_tool(t: String) -> void:
@@ -820,6 +826,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			hollow.use(aimed_object.trim_prefix("hollow|"))
 		return
+	if aimed_object.begins_with("far|"):
+		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.5:
+			far_place().use(aimed_object.get_slice("|", 2))
+		return
 	if aimed_object.begins_with("mere|"):
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0:
 			mere.use(aimed_object.trim_prefix("mere|"))
@@ -974,6 +984,8 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "cloud|" + hit.collider.get_meta("cloud")
 	elif hit.collider.has_meta("hollow"):
 		aimed_object = "hollow|" + hit.collider.get_meta("hollow")
+	elif hit.collider.has_meta("far"):
+		aimed_object = "far|" + hit.collider.get_meta("far")
 	elif hit.collider.has_meta("mere"):
 		aimed_object = "mere|" + hit.collider.get_meta("mere")
 	elif hit.collider.has_meta("deep"):
@@ -1186,6 +1198,8 @@ func _aim_hint() -> String:
 		return cloud.hint(aimed_object.trim_prefix("cloud|"))
 	if aimed_object.begins_with("hollow|"):
 		return hollow.hint(aimed_object.trim_prefix("hollow|"))
+	if aimed_object.begins_with("far|"):
+		return far_place().hint(aimed_object.get_slice("|", 2))
 	if aimed_object.begins_with("mere|"):
 		return mere.hint(aimed_object.trim_prefix("mere|"))
 	if aimed_object.begins_with("deep|"):

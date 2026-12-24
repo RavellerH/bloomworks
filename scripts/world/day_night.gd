@@ -85,7 +85,7 @@ func _fit_picture() -> void:
 func _process(delta: float) -> void:
 	var minute := int(Town.minutes)
 	var below := follow != null and Hollow.within(follow.global_position)
-	var beyond := follow != null and Mirrormere.within(follow.global_position)
+	var beyond := follow != null and (Mirrormere.within(follow.global_position) or FarPlace.at(follow.global_position) != null)
 	if minute != _last_minute or below != _below or beyond != _beyond or (below and environment.fog_light_color != Hollow.haze):
 		_below = below
 		_beyond = beyond

@@ -6,7 +6,9 @@ extends CanvasLayer
 
 const SPELLS := [["light", "A light to go by"], ["snack", "Something nice to eat"], ["petals", "A shower of petals"], ["star", "Send up a star"],
 	["butterflies", "Butterflies of light"], ["melody", "A tune out of the air"], ["umbrella", "An umbrella"], ["cat", "Call the cat"]]
-const COLOURS := {"light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
+## The great spells, each learned somewhere a long way off. They join the wheel as they come.
+const GREAT := {"bloom": "Bloom, from the feet up"}
+const COLOURS := {"bloom": "9fd87a", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
 const RADIUS := 168.0
 const LEAN := 34.0           # how far the mouse has to go before it means anything
 ## what -> [its name, what sort of thing it is, what she thinks when she fancies it].
@@ -27,6 +29,7 @@ var _open := 0.0
 var _left: BoneAttachment3D      # her other hand
 var _orb: Node3D
 var _shade: Umbrella
+var _bloom: BloomWalk
 var _things: Array = []          # [node, how long is left, what to do each frame]
 var _fancy := ""                 # what she would like today; "" for nothing in particular
 var _fancy_day := 0
@@ -55,7 +58,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_lean = (_lean + event.relative).limit_length(LEAN * 3.0)
-		var at := -1 if _lean.length() < LEAN else posmod(roundi((_lean.angle() + PI / 2.0) / (TAU / SPELLS.size())), SPELLS.size())
+		var at := -1 if _lean.length() < LEAN else posmod(roundi((_lean.angle() + PI / 2.0) / (TAU / known().size())), known().size())
 		if at != _pick:
 			_pick = at
 			Sound.play("tap", -18.0, 1.4)
@@ -84,11 +87,21 @@ func _notification(what: int) -> void:
 		_shut(false)
 
 
+## The eight she always had, and whichever of the great ones she has learned.
+static func known() -> Array:
+	return SPELLS + GREAT.keys().filter(func(s: String) -> bool: return StoryState.has_flag("spell:" + s)).map(func(s: String) -> Array: return [s, GREAT[s]])
+
+
+## Whether flowers are coming up where she steps.
+func blooming() -> bool:
+	return _bloom != null
+
+
 func _shut(cast: bool) -> void:
 	_wheel.visible = false
 	player.controls_locked = false
 	if cast and _pick >= 0:
-		do(SPELLS[_pick][0])
+		do(known()[_pick][0])
 
 
 func _draw_wheel() -> void:
@@ -96,15 +109,16 @@ func _draw_wheel() -> void:
 	var k := smoothstep(0.0, 1.0, _open)
 	_wheel.draw_circle(c, RADIUS * 1.42 * k, Color(0.16, 0.10, 0.22, 0.45), true, -1.0, true)
 	_wheel.draw_arc(c, RADIUS * 1.42 * k, 0.0, TAU, 96, UiKit.GOLD, 2.0, true)
-	for i in SPELLS.size():
-		var a := i * TAU / SPELLS.size() - PI / 2.0
+	var spells := known()
+	for i in spells.size():
+		var a := i * TAU / spells.size() - PI / 2.0
 		var on := i == _pick
 		var at := c + Vector2.from_angle(a) * RADIUS * k
-		var tint := Color(COLOURS[SPELLS[i][0]])
+		var tint := Color(COLOURS[spells[i][0]])
 		_wheel.draw_circle(at, (44.0 if on else 36.0) * k, UiKit.CREAM if on else Color(UiKit.CREAM, 0.86), true, -1.0, true)
 		_wheel.draw_arc(at, (44.0 if on else 36.0) * k, 0.0, TAU, 40, UiKit.GOLD if on else tint, 3.0, true)
-		_sign(SPELLS[i][0], at, tint.darkened(0.12), (1.2 if on else 1.0) * k)
-	var words: String = SPELLS[_pick][1] if _pick >= 0 else "Lean toward one, and let go"
+		_sign(spells[i][0], at, tint.darkened(0.12), (1.2 if on else 1.0) * k)
+	var words: String = spells[_pick][1] if _pick >= 0 else "Lean toward one, and let go"
 	var font := UiKit.heading_font()
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 	_wheel.draw_string_outline(font, c + Vector2(-wide.x / 2.0, 7), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 8, Color("2b1c38"))
@@ -127,6 +141,13 @@ func _sign(what: String, at: Vector2, ink: Color, s: float) -> void:
 			for k in 5:
 				_wheel.draw_circle(at + Vector2.from_angle(k * TAU / 5.0 - PI / 2.0) * 10.0 * s, 7.0 * s, ink, true, -1.0, true)
 			_wheel.draw_circle(at, 5.0 * s, UiKit.HONEY, true, -1.0, true)
+		"bloom":
+			_wheel.draw_line(at + Vector2(0, 18) * s, at + Vector2(0, -4) * s, ink, 3.0 * s, true)
+			for x: float in [-1.0, 1.0]:
+				_wheel.draw_circle(at + Vector2(x * 7, 8) * s, 5.0 * s, ink, true, -1.0, true)
+			for k in 6:
+				_wheel.draw_circle(at + Vector2(0, -8) * s + Vector2.from_angle(k * TAU / 6.0) * 6.5 * s, 4.6 * s, ink, true, -1.0, true)
+			_wheel.draw_circle(at + Vector2(0, -8) * s, 3.6 * s, UiKit.HONEY, true, -1.0, true)
 		"star":
 			UiKit.star(_wheel, at, 19.0 * s, ink)
 		"butterflies":
@@ -195,6 +216,17 @@ func do(what: String) -> void:
 			build.say(StoryState.address("{Cat} is on the way. In its own time"))
 		"snack":
 			_snack()
+		"bloom":
+			if _bloom:
+				_bloom.stop()
+				return
+			player.cast(player.global_position + ahead * 0.6, "trace", Color(COLOURS.bloom))
+			_bloom = BloomWalk.new()
+			_bloom.player = player
+			get_parent().add_child(_bloom)
+			_bloom.woke.connect(build.say)
+			_bloom.tree_exited.connect(func(): _bloom = null)
+			player.grace("clap")
 
 
 func _delight(how: String) -> void:
@@ -411,7 +443,7 @@ func _process(delta: float) -> void:
 	if _shade:
 		_shade.up = not player.first_person and not player.flying and not player.swimming
 	if _thought:
-		_thought.visible = not Mirrormere.within(player.global_position)
+		_thought.visible = not Mirrormere.within(player.global_position) and FarPlace.at(player.global_position) == null
 		_thought.global_position = player.global_position + player._model.global_basis.x * 0.42 + Vector3(0, 1.95 + 0.04 * sin(t * 2.2), 0)
 		_thought.global_basis = Basis(Vector3.UP, t * 0.8).scaled(Vector3.ONE * 1.7)
 	_look -= delta

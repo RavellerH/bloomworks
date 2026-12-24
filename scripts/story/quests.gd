@@ -117,6 +117,16 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "My aunt made that dress. She made it for a girl who never came to fetch it, and she'd never let anybody sell it, and she never would say why. …Pink, you say. With the ribbon. Oh, I'm going to have to sit down. No, I'm not crying, I'm measuring.",
 	},
+	"sorrel_stillroom": {
+		"type": "side", "giver": "sorrel", "title": "Behind the Good Jars",
+		"summary": "There's a draught in the apothecary, and it comes from the tall shelf of jars by the side wall. Sorrel doesn't open that one. It was her teacher's. She'd rather that somebody else put a hand in.",
+		"need": {}, "after": "still:home", "marks": ["still:in", "still:hello", "still:up", "still:stag", "still:green", "still:rue_told", "still:met"],
+		"clues": ["Reach in behind the good jars, on the side wall of the apothecary.", "Somebody is keeping supper warm.", "The herbs are asleep, and each of them wants something different.", "There's a snowdrift by the north wall that breathes.", "The spring runs where the stag runs.",
+			"One bit of white is left, by the thyme.", "Tell Sorrel who's in there.", "Kettle, basin, brush."],
+		"prereq": ["chapter_3"], "sets": ["still_heard"], "gives": {"glowcap_salve": 4, "moonbloom": 2}, "coins": 120,
+		"board": true, "repeatable": false,
+		"thanks": "I go on Sundays. She's got opinions about my shelves. ...I've had a nineteen-year-old headache, and I didn't know that it was a headache. I thought that it was just what my head was like. Here. Don't say anything. I'm perfectly all right. That's what's so odd.",
+	},
 	"garrick_lamps": {
 		"type": "side", "giver": "garrick", "title": "The Curly Bit",
 		"summary": "Garrick would like to make a lamp bracket again, the way he did at sixteen, with the curl that holds no weight. He needs four Copper Leaf. Copperbloom grows in Hollowhearth, and an Ember Hearth beats it flat.",

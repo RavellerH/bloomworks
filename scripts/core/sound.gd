@@ -333,6 +333,9 @@ func _wet_out() -> bool:
 
 
 func _underfoot(p: Vector3) -> String:
+	var far := FarPlace.at(p)
+	if far:
+		return far.underfoot(p)
 	if Mirrormere.within(p):
 		return "glass" if p.y < Mirrormere.AT.y + 0.4 else "stone"
 	if Hollow.within(p):
@@ -415,7 +418,7 @@ func _notice(delta: float) -> void:
 	var driver: Driver = main.build.driver
 	if _turned("train", driver.busy() and driver.kind == "rail") and _was.train:
 		play("whistle", -10.0)
-	if not main.playing or Mirrormere.within(p) or Hollow.within(p) or Cloudmere.up(p) or Deep.under:
+	if not main.playing or FarPlace.at(p) or Mirrormere.within(p) or Hollow.within(p) or Cloudmere.up(p) or Deep.under:
 		return
 	_rumble -= delta
 	if _turned("kind", Weather.kind()) and _was.kind == "rain":
@@ -548,7 +551,7 @@ func _weigh_air(ear: Vector3) -> void:
 	var feast := Festival.is_open()
 	loud["town"] = 0.0 if feast else bustle * smoothstep(6.5, 8.5, hour) * lerpf(1.0, 0.15, smoothstep(18.5, 21.5, hour)) * (0.4 if wet else 1.0)
 	loud["feast"] = bustle if feast else 0.0
-	var room := "deep" if Deep.under else "mere" if Mirrormere.within(ear) else "cave" if Hollow.within(ear) else "hall" if Cloudmere.inside(ear) else "roof" if under else ""
+	var room := "deep" if Deep.under else "mere" if Mirrormere.within(ear) or FarPlace.at(ear) else "cave" if Hollow.within(ear) else "hall" if Cloudmere.inside(ear) else "roof" if under else ""
 	if wet and not under:
 		for shade: Node3D in get_tree().get_nodes_in_group("umbrella"):
 			if shade.up and shade.global_position.distance_to(player.global_position) < 1.6:

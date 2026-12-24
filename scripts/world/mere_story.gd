@@ -776,7 +776,7 @@ func _join() -> void:
 	mere.stars_rise()
 	_play(MereWords.DANCE, c, {2: [0.5, func(): mere.petals(c + Vector3(0, 5, 0), 160)]}, "The dance on the water", func():
 		player.wear(_look())
-		Shops.owned["look:%d" % (Wardrobe.LOOKS.size() - 1)] = true
+		Shops.owned["look:21"] = true
 		said.emit("The dress is yours as well: she made you try it on. You may fly here now   (F)   Nobody is in any hurry")
 		build._message_timer = 12.0)
 

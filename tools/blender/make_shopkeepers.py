@@ -1335,6 +1335,19 @@ def tansy(b):
 	pouch(b, "8a5a3c", 1)
 
 
+def hesper(b):
+	outfit(b, "top_shirt", ("efe3cf", "6f8a5a"), "skirt_long", ("5f7a5a", "e8c98a"), ("cape_short", "8a5a6a", "e8c98a"))
+	apron(b, "f3ead6", "8fae7a", b.bone("J_Bip_L_LowerLeg").z + 0.02, False)
+	elder(b, "b98a80", "e9dccb")
+	pouch(b, "8a6a42", 1)
+
+
+def ottoline(b):
+	outfit(b, "top_robe", ("232a5e", "c9d4ff"), None, None, ("cape_stars", "2b2d5c", "dfe6ff"))
+	chain(b, "dfe6ff", "bdf3ff", 0.10)
+	circlet(b, "dfe6ff", "bdf3ff")
+
+
 def osbert(b):
 	outfit(b, "top_vest", ("5a4a52", "43363e"), "legs_breeches", ("4a4350", "36303c"), ("extra_belt", "36303c", GOLD), boots=("3a2f2a", "5a4a3a"), strong=1.0, shirt="f0ebe2")
 	apron(b, "f4efe6", "7a5fb8", b.bone("J_Bip_L_LowerLeg").z + 0.10, False)
@@ -1407,6 +1420,8 @@ PEOPLE = {
 	"Tobin": ("Vivi", "HairSample_Male", "6a4a34", "5f8fc0", [("Shoes", "5a4030", None)], tobin),
 	"Celandine": ("HairSample_Female", "Sendagaya_Shino", "e2e3ea", "8a6fd0", [("Tops", "5a4192", None), ("Shoes", "3a3350", None)], celandine),
 	"Tansy": ("HairSample_Female", "Sendagaya_Shibu", "8a4a32", "6a8a5a", [("Shoes", "3a2f3a", None)], tansy),
+	"Hesper": ("HairSample_Female", "Sendagaya_Shibu", "d9cbb8", "7a8a4a", [("Shoes", "5a4236", None)], hesper),
+	"Ottoline": ("HairSample_Female", "Sendagaya_Shino", "565c92", "a8c8ff", [("Shoes", "2a2f52", None)], ottoline),
 	"Osbert": ("Sakurada_Fumiriya", "HairSample_Male", "5a3a28", "7a5a3a", [("Shoes", "3a2f2a", None)], osbert),
 	"Hollis": ("HairSample_Male", "Sakurada_Fumiriya", "b8864a", "5f8a4a", [("Shoes", "4a3a28", None)], hollis),
 	"Linnet": ("Vivi", "Vivi", "d9b06a", "6f9fd0", [("Shoes", "4a3a6a", None)], linnet),
@@ -1446,6 +1461,8 @@ LOOKS = {
 	"Juniper": ((0.95, 0.82, 0.72), {"MTH_Fun": 0.7, "EYE_Joy": 0.12}),
 	"Celandine": ((0.95, 0.86, 0.80), {"MTH_Fun": 0.6, "EYE_Joy": 0.1}),
 	"Tansy": ((0.93, 0.80, 0.71), {"MTH_Fun": 0.6, "EYE_Joy": 0.1}),
+	"Hesper": ((0.88, 0.73, 0.63), {"MTH_Fun": 0.55, "EYE_Joy": 0.12, "EYE_Sorrow": 0.15}),
+	"Ottoline": ((0.97, 0.93, 0.96), {"MTH_Fun": 0.35, "EYE_Sorrow": 0.2}),
 	"Osbert": ((0.58, 0.38, 0.28), {"MTH_Fun": 0.4}),
 	"Hollis": ((0.90, 0.74, 0.62), {"MTH_Fun": 0.45}),
 	"Linnet": ((0.97, 0.87, 0.80), {"MTH_Fun": 0.5, "EYE_Sorrow": 0.15}),
