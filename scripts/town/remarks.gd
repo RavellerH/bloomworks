@@ -254,7 +254,7 @@ func _process(delta: float) -> void:
 	_timer = 0.4
 	var here: Vector3 = main.player.global_position
 	for npc: Node3D in get_tree().get_nodes_in_group("npc"):
-		if npc.global_position.distance_to(here) > NEAR or int(_greeted.get(npc.id, 0)) == Town.day() or not npc.is_visible_in_tree() or npc.busy():
+		if npc.global_position.distance_to(here) > NEAR or int(_greeted.get(npc.id, 0)) == Town.day() or not npc.is_visible_in_tree() or npc.busy() or npc.id in Company.engaged or Company.asks(npc.id):
 			continue
 		_greeted[npc.id] = Town.day()
 		if int(Town.friendship.get(npc.id, 0)) > 0:

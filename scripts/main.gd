@@ -298,6 +298,9 @@ func _ready() -> void:
 	var remarks := Remarks.new()
 	remarks.main = self
 	add_child(remarks)
+	var company := Company.new()
+	company.main = self
+	add_child(company)
 	build.deep.reef.gate.cauldron.woke.connect(_pearl_scene)
 	build.driver = Driver.new()
 	build.driver.player = player

@@ -202,6 +202,9 @@ func murmur(text: String, seconds: float) -> void:
 		_word.modulate = Color("fff8ec")
 		_word.outline_modulate = Color("5a3d5c")
 		_word.no_depth_test = true
+		_word.width = 860
+		_word.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_word.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		add_child(_word)
 	_bearing.start("wave" if Manners.WHO[id].stance != "behind" else "nod")
 	_word.text = text
@@ -209,6 +212,27 @@ func murmur(text: String, seconds: float) -> void:
 	_word_left = seconds
 	speaking = true
 	Sound.voice(id, "hello")
+
+
+## Says something to somebody beside them, for whoever cares to listen.
+func tell(text: String, seconds: float, to: Vector3) -> void:
+	murmur(text, seconds)
+	react(text)
+	if _activity != "sit":
+		_talk_face = (to - global_position).slide(Vector3.UP).normalized()
+		_talk_timer = seconds
+
+
+## Lets somebody else speak.
+func hush() -> void:
+	_word_left = minf(_word_left, 0.25)
+	_talk_timer = 0.0
+	_mood = "calm"
+
+
+## Standing or sitting where the day has them, with nothing else to do.
+func arrived() -> bool:
+	return visible and _seen and _route.is_empty() and not _in_talk and not _posed and _with == null
 
 
 ## How they feel about what they are saying: it shows on the face, in the hands and in the voice.
@@ -455,7 +479,7 @@ func _ground_at(x: float, z: float, from_y: float) -> float:
 ## Their place, or beside it if somebody has it already. Chairs, counters and stalls are nobody else's.
 func _own_spot() -> Vector3:
 	var at := Vector3(Town.place(_place)[0])
-	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or Town.away(_place):
+	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or _place.begins_with("meet:") or _place.begins_with("by:") or Town.away(_place):
 		return at
 	return ElbowRoom.beside(at, self)
 
@@ -519,6 +543,9 @@ func _process(delta: float) -> void:
 	if _marker.text == "" and Hearts.talk_ready(id) > 0:
 		_marker.text = "♥"
 		_marker.modulate = Color("ff8fb3")
+	if _marker.text == "" and Company.asks(id):
+		_marker.text = "?"
+		_marker.modulate = Color("8fe0d8")
 
 
 func _under_roof() -> bool:

@@ -98,6 +98,8 @@ func begin(npc: Node3D) -> void:
 		camera.begin(npc)
 		var beat := str(int(Stories.met.get(id, 0)))
 		_tell(npc, Stories.waiting(id).lines, _offer_answers.bind(id, beat))
+	elif Company.asks(id):
+		_company(npc)
 	elif Hearts.talk_ready(id) > 0:
 		var at := Hearts.talk_ready(id)
 		camera.begin(npc)
@@ -119,6 +121,20 @@ func begin(npc: Node3D) -> void:
 	else:
 		camera.begin(npc)
 		_chat(npc)
+
+
+## Two people who have been talking to one another would like to know what the witch thinks.
+func _company(npc: Node3D) -> void:
+	var two: Array = Company.asking.who.map(func(id: String) -> Node3D: return get_tree().get_nodes_in_group("npc").filter(func(n: Node3D) -> bool: return n.id == id)[0])
+	var first: Node3D = two[Company.asking.ask[0]]
+	var second: Node3D = two[1 - int(Company.asking.ask[0])]
+	camera.begin(npc)
+	camera.turn(first)
+	dialogue.say(first.id, Company.asking.ask[1])
+	_beat = "company"
+	_choices = Company.asking.answers.map(func(a: Array) -> Array: return [a[0], [[first, a[1]], [second, a[2]]]])
+	camera.waiting = true
+	dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]]))
 
 
 ## Somebody at Cloudmere.
@@ -169,7 +185,10 @@ func _next(npc: Node3D) -> void:
 		_chat(npc)
 		return
 	var i := camera.line()
-	dialogue.say(npc.id, _lines[i])
+	if _lines[i] is Array:   # one of two people
+		npc = _lines[i][0]
+		camera.turn(npc)
+	dialogue.say(npc.id, _lines[i] if _lines[i] is String else _lines[i][1])
 	if i == _lines.size() - 1:
 		_told.call()
 
@@ -240,6 +259,14 @@ func _replies(id: String) -> Array:
 
 func _reply(key: String) -> void:
 	var npc := camera.npc
+	if _beat == "company" and key.to_int() in range(1, _choices.size() + 1):
+		var words: Array = _choices[key.to_int() - 1][1]
+		_choices = []
+		_beat = ""
+		camera.waiting = false
+		Company.answered()
+		_tell(npc, words, func(): pass)
+		return
 	if not _choices.is_empty() and key.to_int() in range(1, _choices.size() + 1):
 		dialogue.say(npc.id, _choices[key.to_int() - 1][1])
 		_choices = []

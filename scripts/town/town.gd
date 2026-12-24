@@ -302,6 +302,9 @@ func scheduled(id: String) -> Array:
 	var now := _timetable(id)
 	if Devotion.helping(id) and not Stories.due(id):
 		return ["yours:work", "kneel"]
+	var company := Company.spot(id)
+	if not company.is_empty():
+		return company
 	if Hearts.stage(id) == "married" and (now[0].begins_with("inside:") or (NPCS[id].home == "" and now[0] == NPCS[id].schedule[0][1] and (hour() < 8.0 or hour() >= 19.0)) or (NPCS[id].get("caravan", false) and not Caravan.here())):
 		return ["yours:0", "idle"]
 	return now
@@ -325,6 +328,8 @@ func whereabouts(id: String) -> String:
 
 ## A schedule place in words.
 func place_name(p: String) -> String:
+	if p.begins_with("meet:") or p.begins_with("by:"):
+		p = Company.base_of(p)
 	var arg := p.get_slice(":", 1)
 	match p.get_slice(":", 0):
 		"front", "inside", "counter":
@@ -439,6 +444,8 @@ func place(p: String) -> Array:
 	var kind := p.get_slice(":", 0)
 	var arg := p.get_slice(":", 1)
 	match kind:
+		"meet", "by":
+			return Company.place(p)
 		"front":
 			var d: Array = door(arg)
 			var pos: Vector3 = d[0] + d[1] * 2.0
@@ -502,6 +509,8 @@ static func covered(p: String) -> bool:
 
 
 func _tier_of_place(p: String) -> int:
+	if p.begins_with("meet:") or p.begins_with("by:"):
+		p = Company.base_of(p)
 	if p.begins_with("front:") or indoors(p):
 		return building_tier(p.get_slice(":", 1))
 	if p.begins_with("seat:"):

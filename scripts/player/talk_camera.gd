@@ -29,6 +29,7 @@ var _returning := 0.0
 var _from := Transform3D()
 var _hidden: Array[CanvasLayer] = []
 var _player_head_hidden := false
+var _others: Array[Node3D] = []   # who else has been part of it
 
 
 func _ready() -> void:
@@ -96,6 +97,17 @@ func begin(who: Node3D, lines := CHAT) -> void:
 	set_process(true)
 
 
+## Somebody else in the same conversation speaks.
+func turn(who: Node3D) -> void:
+	if who == npc:
+		return
+	npc.speaking = false
+	_others.append(npc)
+	_others.erase(who)
+	npc = who
+	npc.start_talk(player.global_position)
+
+
 ## Starts counting again, for a passage of `lines` lines.
 func restart(lines: int) -> void:
 	_lines = lines
@@ -108,6 +120,9 @@ func finish() -> void:
 	waiting = false
 	npc.stop_talk()
 	npc = null
+	for who in _others:
+		who.stop_talk()
+	_others.clear()
 	dialogue.close()
 	_from = global_transform
 	_returning = RETURN_TIME
