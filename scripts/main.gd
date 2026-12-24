@@ -467,6 +467,16 @@ func _ready() -> void:
 	graces.player = player
 	graces.build = build
 	add_child(graces)
+	var stages := Stages.new()
+	stages.player = player
+	stages.said.connect(build.say)
+	add_child(stages)
+	graces.did.connect(func(id: String):
+		if id in ["twirl", "curtsy"]:
+			stages.turn())
+	photo.struck.connect(func(pose: String):
+		if pose in ["grace/twirl", "grace/curtsy", "ual/Dance"]:
+			stages.turn())
 	var wheel := SpellWheel.new()
 	wheel.name = "SpellWheel"
 	wheel.player = player

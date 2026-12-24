@@ -208,12 +208,15 @@ func _chat(npc: Node3D) -> void:
 		if thought != "":
 			remark = thought
 	var warm := {}
+	if text == "" and remark == "" and _chats == 0 and not Festival.is_open():
+		warm = Wishes.next(id, player.wardrobe.look)
+		remark = warm.get("say", "")
 	var helped := Devotion.help_line(id) if _chats == 0 else []
 	if not helped.is_empty():
 		text = ""
 		remark = helped[0]
 		warm = {"gives": helped[1]}
-	if text == "" and remark == "" and _chats == 0 and Hearts.stage(id) != "married" and not Festival.is_open():
+	if text == "" and remark == "" and warm.is_empty() and _chats == 0 and Hearts.stage(id) != "married" and not Festival.is_open():
 		warm = Kindness.next(id, player.wardrobe.look)
 		remark = warm.get("say", "")
 	if remark != "":

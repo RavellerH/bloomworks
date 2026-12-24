@@ -23,6 +23,7 @@ var _dyes: VBoxContainer
 var _parts: VBoxContainer
 var _name: LineEdit
 var _naming: HBoxContainer
+var _wish: Label               # what Odile would like to see
 var _back: Button
 var _done: Button
 var _way: VBoxContainer          # a new game: at her ease, or step by step
@@ -95,6 +96,8 @@ func _ready() -> void:
 		_name.text = NAMES.filter(func(n: String) -> bool: return n != _name.text).pick_random()
 		StoryState.witch_name = _name.text)
 	_naming.add_child(pick)
+	_wish = UiKit.label("", 15, UiKit.GOLD_DEEP)
+	column.add_child(_wish)
 	for row: Array in [FACE.keys(), ["looks"] + Wardrobe.SLOTS.keys()]:
 		var tabs := HFlowContainer.new()
 		tabs.add_theme_constant_override("h_separation", 6)
@@ -146,6 +149,8 @@ func _ready() -> void:
 func open(making := false, page := "") -> void:
 	if visible or player.controls_locked:
 		return
+	_wish.text = "Odile would like to see “%s”" % Wishes.open_now()
+	_wish.visible = Wishes.open_now() != "" and not making
 	_cat = player.get_parent().build.cat
 	_tabs.cat.visible = _cat.known
 	_before_cat = _cat.to_save()

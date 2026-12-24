@@ -353,6 +353,24 @@ func pose(at: Vector3, facing: Vector3, clip := &"") -> void:
 	_face(facing)
 
 
+## Stands in a picture: `how` is a gesture held (see Manners), a clip, or "" for only being there.
+func smile_for(at: Vector3, facing: Vector3, how: String) -> void:
+	pose(at, facing, StringName(how) if how.begins_with("ual/") else &"")
+	_bearing.held = how if Manners.GESTURES.has(how) else ""
+	_mood = "joy" if how in ["giggle", "cheer", "ual/Dance"] else "glad"
+
+
+## Out of the picture, and back to whatever they were doing, from where they were.
+func step_out(was: Vector3) -> void:
+	_bearing.held = ""
+	stop_talk()
+	global_position = was
+	if Town.away(_place) or Vector3(Town.place(Town.scheduled(id)[0])[0]).distance_to(was) < 1.5:
+		unpose()
+	else:
+		walk_off([was] as Array[Vector3])
+
+
 ## Stands and waits for somebody, who can come and talk.
 func wait_for(at: Vector3, facing: Vector3) -> void:
 	pose(at, facing)

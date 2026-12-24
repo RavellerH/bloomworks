@@ -37,8 +37,19 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }"""
 
+signal struck(pose: String)
+
+## Who can come into the picture: friends who are near by. Then what they do in it.
+const FRIEND := 4            # hearts
+const ABOUT := 45.0
+const MOST := 3
+const THEY := {"": "At ease", "wave": "Waving", "giggle": "Giggling", "heart": "Hand on heart", "cheer": "Hurrah!", "bow": "A bow", "look": "Looking away", "ual/Dance": "Dancing"}
+const PLACES := [Vector3(0.74, 0, 0.10), Vector3(-0.74, 0, 0.10), Vector3(1.42, 0, 0.34)]   # to her side, and a little behind
+
 var player: CharacterBody3D
 var build: Node
+var _beside := {}            # id -> where they were
+var _they := ""
 var _camera: Camera3D
 var _tone: ColorRect
 var _panel: PanelContainer
@@ -117,6 +128,7 @@ func open() -> void:
 	_shift = Vector3.ZERO
 	_pose = ""
 	_face = ""
+	_they = ""
 	player.controls_locked = true
 	player.velocity = Vector3.ZERO
 	_hidden = TalkCamera.hide_layers(get_parent(), self)
@@ -137,6 +149,8 @@ func close() -> void:
 	visible = false
 	set_process(false)
 	_names(true)
+	for id: String in _beside.keys():
+		_send_back(id)
 	player.strike("")
 	player.wardrobe.face.mood = ""
 	player.wardrobe.face._hold(0.0)
@@ -162,11 +176,31 @@ func _fill() -> void:
 	if not player.flying and not player.swimming and player.resting == "":
 		_row("Pose", POSES, _pose, func(id: String):
 			_pose = id
-			player.strike(id))
+			player.strike(id)
+			struck.emit(id))
 	_row("Face", FACES, _face, func(id: String):
 		_face = id
 		player.wardrobe.face.mood = id
 		player.wardrobe.face._hold(0.0))
+	var friends := _friends()
+	if not friends.is_empty() and not player.flying and not player.swimming and player.resting == "":
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		_rows.add_child(row)
+		var l := UiKit.label("With", 14, UiKit.INK_SOFT)
+		l.custom_minimum_size.x = 44
+		row.add_child(l)
+		for npc: Node3D in friends:
+			row.add_child(_chip(Town.NPCS[npc.id].name.get_slice(" ", 0) if npc.id != "bramble" else "Oma Bramble", _beside.has(npc.id), func():
+				if _beside.has(npc.id):
+					_send_back(npc.id)
+				elif _beside.size() < MOST:
+					_beside[npc.id] = npc.global_position
+				_arrange()))
+	if not _beside.is_empty():
+		_row("They", THEY, _they, func(id: String):
+			_they = id
+			_arrange())
 	_row("Light", TONES, _now_tone(), _set_tone)
 	var take := Button.new()
 	take.text = "Take the picture"
@@ -184,16 +218,51 @@ func _row(text: String, styles: Dictionary, now: String, pick: Callable) -> void
 	l.custom_minimum_size.x = 44
 	row.add_child(l)
 	for id: String in styles:
-		var b := Button.new()
-		b.text = styles[id]
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 14)
-		for state in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if id == now else (UiKit.CREAM if state == "hover" else UiKit.TILE), UiKit.GOLD if id == now or state == "hover" else Color("e3cfa6"), 10, 2, 7.0))
-		b.pressed.connect(func():
-			pick.call(id)
-			_fill())
-		row.add_child(b)
+		row.add_child(_chip(styles[id], id == now, pick.bind(id)))
+
+
+func _chip(text: String, on: bool, pick: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 14)
+	for state in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if on else (UiKit.CREAM if state == "hover" else UiKit.TILE), UiKit.GOLD if on or state == "hover" else Color("e3cfa6"), 10, 2, 7.0))
+	b.pressed.connect(func():
+		pick.call()
+		_fill())
+	return b
+
+
+## Friends near enough to be called over, the nearest first, and whoever is in the picture already.
+func _friends() -> Array:
+	var out := get_tree().get_nodes_in_group("npc").filter(func(n: Node3D) -> bool: return _beside.has(n.id) or (int(Town.friendship.get(n.id, 0)) >= FRIEND and n.arrived() and not Town.indoors(n._place) and n.global_position.distance_to(player.global_position) < ABOUT))
+	out.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return _beside.get(a.id, a.global_position).distance_to(player.global_position) < _beside.get(b.id, b.global_position).distance_to(player.global_position))
+	return out.slice(0, 6)
+
+
+func _person(id: String) -> Node3D:
+	return get_tree().get_nodes_in_group("npc").filter(func(n: Node3D) -> bool: return n.id == id)[0]
+
+
+## Everybody in the picture on either side of her, turned a little towards her.
+func _arrange() -> void:
+	var front: Vector3 = -player._model.global_basis.z.slide(Vector3.UP).normalized()
+	var right := front.cross(Vector3.UP)
+	var i := 0
+	for id: String in _beside:
+		var at: Vector3 = player.global_position + right * PLACES[i].x * (0.85 if Town.NPCS[id].has("size") else 1.0) - front * PLACES[i].z
+		var npc := _person(id)
+		at.y = npc._ground_at(at.x, at.z, player.global_position.y + 0.3)
+		npc.smile_for(at, front - right * signf(PLACES[i].x) * 0.22, _they)
+		npc._label.transparency = 1.0
+		i += 1
+
+
+func _send_back(id: String) -> void:
+	_person(id).step_out(_beside[id])
+	_beside.erase(id)
 
 
 func _set_tone(id: String) -> void:

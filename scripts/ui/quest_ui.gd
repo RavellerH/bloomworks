@@ -506,6 +506,8 @@ func _fill_people() -> void:
 	_centred("Now %s" % Town.whereabouts(_who), 17, UiKit.INK)
 	if not Stories.waiting(_who).is_empty():
 		_centred(Stories.waiting(_who).goal, 15, ROSE)
+	if _who == "odile" and Wishes.open_now() != "":
+		_centred("Would like to see you as “%s”" % Wishes.open_now(), 15, ROSE)
 	var marker := Quests.npc_marker(_who)
 	if marker != "":
 		_centred("Has something to say to you" if marker == "!" else "Has a request on the guild board", 15, ROSE)

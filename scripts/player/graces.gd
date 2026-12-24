@@ -3,6 +3,8 @@ extends CanvasLayer
 ## What she can do just because she feels like it (G): curtsy, turn round so that her skirt flies out,
 ## blow a kiss. Whoever is near answers in their own way. Also how she holds herself when she stands about.
 
+signal did(id: String)
+
 const NEAR := 6.0
 const FREE := 7.0            # seconds before the same person answers again
 ## what -> [its name, what it's called in Manners.GESTURES, a sound].
@@ -81,6 +83,11 @@ func _fill() -> void:
 			player.manner = id
 			_fill()))
 	_rows.add_child(row)
+	var here := Stages.at(player.global_position)
+	if here != "":
+		var note := UiKit.label("%s would like to see you turn round" % Stages.ALL[here][0], 14, UiKit.INK_SOFT)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_rows.add_child(note)
 
 
 func _button(text: String, on: bool, pressed: Callable) -> Button:
@@ -113,6 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func do(id: String) -> void:
 	player.grace(ALL[id][1])
+	did.emit(id)
 	if ALL[id][2] != "":
 		Sound.at(ALL[id][2], player.global_position + Vector3(0, 1, 0), -9.0, 0.05)
 	if id == "kiss":
