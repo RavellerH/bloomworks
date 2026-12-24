@@ -33,12 +33,12 @@ const SLOTS := {
 	"skirt": ["Skirt & trousers", {
 		"plain": ["Plain skirt", ["skirt_plain"]], "stars": ["Star-stitched skirt", ["skirt_stars"]], "tiers": ["Three tiers", ["skirt_tiers"]],
 		"petals": ["Petal skirt", ["skirt_petals"]], "pleats": ["Pleated skirt", ["skirt_pleats"]], "train": ["Trailing overskirt", ["skirt_train"]],
-		"long": ["Long embroidered skirt", ["skirt_long"]], "gown": ["Ball gown", ["skirt_gown"]], "kain": ["Batik wrap", ["skirt_kain"]],
+		"long": ["Long embroidered skirt", ["skirt_long"]], "gown": ["Ball gown", ["skirt_gown"]], "bloom": ["Gown of petals", ["skirt_bloom"]], "dusk": ["Gown of dusk", ["skirt_dusk"]], "kain": ["Batik wrap", ["skirt_kain"]],
 		"breeches": ["Riding breeches", ["legs_breeches"]], "wide": ["Wide trousers", ["legs_wide"]], "balloon": ["Balloon trousers", ["legs_balloon"]], "shorts": ["Pumpkin shorts", ["legs_shorts"]],
 	}],
 	"back": ["Cape", {
 		"none": ["Nothing", []], "short": ["Travelling capelet", ["cape_short"]], "stars": ["Starfall cape", ["cape_stars"]], "leaves": ["Leaf mantle", ["cape_leaves"]],
-		"hood": ["Hooded winter cloak", ["cape_hood"]], "bow": ["Great bow", ["extra_bow"]], "wings": ["Lantern-fly wings", ["extra_wings"]],
+		"hood": ["Hooded winter cloak", ["cape_hood"]], "shawl": ["Star shawl", ["cape_shawl"]], "bow": ["Great bow", ["extra_bow"]], "wings": ["Lantern-fly wings", ["extra_wings"]],
 	}],
 	"legs": ["Stockings", {
 		"tights": ["Stockings", []], "striped": ["Striped stockings", []], "garters": ["Stockings and garters", ["legs_garters"]], "bare": ["Bare legs", []],
@@ -59,9 +59,9 @@ const NO_BLOOMERS := ["breeches", "wide", "balloon", "shorts", "kain"]
 ## Long tops are cut twice: one hangs like a short skirt, "<piece>_legs" follows her legs over these.
 ## The tunic has a narrower cut again for trousers.
 const LONG_TOPS := ["coat", "tunic", "kebaya", "tails"]
-const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown"]
+const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown", "bloom", "dusk"]
 ## Long hems open towards you as she runs; the drawn outline would show black inside them.
-const UNLINED := [&"skirt_long", &"skirt_gown", &"skirt_kain", &"top_robe"]
+const UNLINED := [&"skirt_long", &"skirt_gown", &"skirt_bloom", &"skirt_dusk", &"skirt_kain", &"top_robe"]
 ## Tops whose cloth runs right up over the shoulders.
 const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
 
@@ -96,7 +96,8 @@ const LOOKS := [
 	["Tidepool Scholar", {"hair": ["bob", "1f8f9a", "8ff0d0"], "hat": ["moon", "1d5f8a", "d6fff0"], "top": ["tunic", "d6fff0", "1f8f9a"], "skirt": ["wide", "1d5f8a", "3fc9b0"], "feet": ["flats", "2b3a6b", "2b3a6b"], "extra": ["glasses", "ffffff", "ffffff"]}],
 	["First Snow", {"hair": ["straight", "ffffff", "b0c8ff"], "hat": ["none", "ffffff", "ffffff"], "top": ["coat", "b0c8ff", "ffffff"], "skirt": ["gown", "ffffff", "b0c8ff"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "6fa0ff", "ffffff"], "neck": ["scarf", "6fa0ff", "ffffff"]}],
 	["The Dress That Waited", {"hair": ["straight", "8a6c78", "c9aebb"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "ffb3cc", "fff3f7"], "skirt": ["gown", "fff3f7", "ffb3cc"], "back": ["bow", "ff9cbc", "ff9cbc"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "f3d9e4", "f3d9e4"]}],
-	["The Stillroom Gown", {"hair": ["long", "c9a27a", "ffd1e6"], "hat": ["flowers", "ffffff", "ffffff"], "top": ["puff", "fff0dc", "8fb96a"], "skirt": ["gown", "cfe6a4", "ffb3cc"], "back": ["leaves", "8fb96a", "ffd56b"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"]}],
+	["The Stillroom Gown", {"hair": ["long", "c9a27a", "ffd1e6"], "hat": ["flowers", "ffffff", "ffffff"], "top": ["puff", "fff0dc", "8fb96a"], "skirt": ["bloom", "ffc4d6", "fff3e6"], "back": ["leaves", "b7d48f", "8fb96a"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"]}],
+	["Evermere Evening", {"hair": ["straight", "2b3a6b", "9a7fe0"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["bell", "2b2d5c", "bff5dc"], "skirt": ["dusk", "2b2d5c", "7a5cc9"], "back": ["shawl", "8fe6d0", "c9b6f2"], "legs": ["tights", "2f2444", "2f2444"], "feet": ["flats", "c9b6f2", "c9b6f2"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["gloves", "c9b6f2", "c9b6f2"]}],
 ]
 
 ## VRoid's bone names and what they are called on the imported skeleton.

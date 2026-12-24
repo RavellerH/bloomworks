@@ -34,6 +34,7 @@ func _init() -> void:
 	var witch: CharacterBody3D = load("res://scripts/player/player.gd").new()
 	view.add_child(witch)
 	witch.set_physics_process(false)
+	witch._wand.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	for i in wardrobe.LOOKS.size():
 		witch.apply_outfit(i)

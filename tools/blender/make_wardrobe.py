@@ -727,6 +727,62 @@ for k, (z0, z1, role) in enumerate([(0.34, 0.070, "trim:folds"), (0.52, 0.225, "
 	hem_band(p, rows[-1], "gold:plain" if k == 3 else ("main:lace" if k % 2 == 0 else "trim:lace"), 0.016, 0.003, True, strided)
 p.done()
 
+# One long fall of cloth to the ground, with petals laid over it from the waist, and flowers where they end.
+p = Piece("skirt_bloom")
+at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.070 - WAIST) * t), 0)
+rows = skirt_rows(WAIST, 0.070, 22, 144, 0.004, lambda a, t: at(t) + 0.016 * t * t * (math.sin(a * 13) + 0.4 * math.sin(a * 21 + 1)) + 0.012 * t)
+p.sheet(rows, "trim:folds", strided, True, 5, 2)
+hem_band(p, rows[-1], "main:lace", 0.022, 0.003, True, strided)
+for layer, (count, low, gap, role) in enumerate([(8, 0.215, 0.012, "main:petal"), (8, 0.330, 0.026, "trim:petal"), (8, 0.470, 0.040, "main:petal")]):
+	for c in range(count):
+		mid = TAU * (c + 0.5 * layer) / count
+		rows = []
+		for i in range(15):
+			t = i / 14
+			wide = (0.42 + 0.10 * math.sin(t * math.pi)) * (1 - max(t - 0.62, 0) ** 2 * 6.6)
+			z = WAIST + (low - WAIST) * t
+			row = []
+			for s in range(9):
+				u = s / 8 * 2 - 1
+				a = mid + u * wide
+				zz = z + 0.034 * abs(u) ** 2 * t
+				r = flare(a % TAU, max(zz, 0.42)) - 0.11 * max(HEM + 0.02 - zz, 0) + gap + 0.012 * (1 - u * u) + 0.026 * t * t
+				row.append(polar(a, r, zz))
+			rows.append(row)
+		p.sheet(rows, role, strided, False, 1, 1)
+		q = Vector(rows[-1][4])
+		out = Vector((q.x, q.y, 0)).normalized()
+		for k in range(5):
+			b = TAU * k / 5
+			side = out.cross(Vector((0, 0, 1)))
+			p.ball(q + out * 0.010 + (side * math.cos(b) + Vector((0, 0, 1)) * math.sin(b)) * 0.013, 0.010, "trim:plain" if layer != 1 else "main:plain", strided, (1, 1, 1), 7)
+		p.ball(q + out * 0.017, 0.008, "gold:plain", strided, seg=7)
+p.done()
+
+# A night gown in the old sense: a sky, from the waist to the ground, cut in points and hung with small lights.
+p = Piece("skirt_dusk")
+at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.066 - WAIST) * t), 0)
+rows = skirt_rows(WAIST, 0.066, 22, 144, 0.004, lambda a, t: at(t) + 0.018 * t * t * (math.sin(a * 11) + 0.4 * math.sin(a * 19 + 1)) + 0.012 * t)
+p.sheet(rows, "main:stars", strided, True, 4, 3)
+hem_band(p, rows[-1], "glow:plain", 0.012, 0.003, True, strided)
+rows = []
+for i in range(17):
+	t = i / 16
+	row = []
+	for c in range(144):
+		a = TAU * c / 144
+		low = 0.40 + 0.085 * abs(((a * 9 / TAU) % 1) * 2 - 1)
+		z = WAIST + (low - WAIST) * t
+		r = flare(a, max(z, 0.42)) - 0.11 * max(HEM + 0.02 - z, 0) + 0.018 + 0.010 * t * math.sin(a * 9 + 1.5) + 0.020 * t * t
+		row.append(polar(a, r, z))
+	rows.append(row)
+p.sheet(rows, "trim:folds", strided, True, 4, 1)
+p.tube(rows[-1], 0.0045, "gold:plain", strided, True, 6)
+for k in range(9):
+	q = Vector(rows[-1][int((k + 0.0) * 16 + 8) % 144])
+	p.star(q + Vector((q.x, q.y, 0)).normalized() * 0.006 + Vector((0, 0, -0.020)), 0.019, Vector((q.x, q.y, 0)).normalized(), "glow:plain", strided)
+p.done()
+
 # A length of batik wound close round her, the end folded into narrow pleats down the front.
 p = Piece("skirt_kain")
 
@@ -999,6 +1055,18 @@ for layer in range(4):
 			rows.append(row)
 		p.sheet(rows, "main:petal" if (c + layer) % 2 else "trim:petal", draped, False, 1, 1)
 yoke(p, "main:plain")
+p.done()
+
+# A shawl out of the sky: down the back in one long point, hung with lights.
+p = Piece("cape_shawl")
+grid = cape(p, lambda u: 0.44 + 0.34 * abs(u) ** 1.35 + 0.012 * math.cos(u * 22), "main:stars", 24, 57, 0.122, 0.262, 0.034, 0.012, 3, 1.288, 3)
+p.tube(grid[-1], 0.0050, "trim:plain", draped, sides=6)
+for c in range(2, 57, 4):
+	q = Vector(grid[-1][c])
+	drop = 0.026 + 0.018 * (1 - abs(c / 28 - 1))
+	p.tube([q, q + Vector((0, 0.002, -drop))], 0.0016, "gold:plain", draped, sides=5)
+	p.ball(q + Vector((0, 0.002, -drop - 0.007)), 0.0085, "glow:plain", draped, (0.8, 0.8, 1.4), 8)
+yoke(p, "trim:plain")
 p.done()
 
 p = Piece("cape_hood")

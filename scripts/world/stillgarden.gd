@@ -1330,6 +1330,7 @@ func _morning() -> void:
 		sorrel.unpose()
 		_settle_her()
 		Shops.owned["look:%d" % HERB_LOOK] = true
+		Shops.owned["wear:skirt:bloom"] = true
 		if not _before.is_empty():
 			player.wear(_before)
 		player.wear(Wardrobe.ready_made(HERB_LOOK))

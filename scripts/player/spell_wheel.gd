@@ -7,8 +7,8 @@ extends CanvasLayer
 const SPELLS := [["light", "A light to go by"], ["snack", "Something nice to eat"], ["petals", "A shower of petals"], ["star", "Send up a star"],
 	["butterflies", "Butterflies of light"], ["melody", "A tune out of the air"], ["umbrella", "An umbrella"], ["cat", "Call the cat"]]
 ## The great spells, each learned somewhere a long way off. They join the wheel as they come.
-const GREAT := {"bloom": "Bloom, from the feet up"}
-const COLOURS := {"bloom": "9fd87a", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
+const GREAT := {"bloom": "Bloom, from the feet up", "echo": "Echo: what the air remembers", "nightfall": "Nightfall, for a while"}
+const COLOURS := {"bloom": "9fd87a", "echo": "a8d4ff", "nightfall": "5a5fc0", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
 const RADIUS := 168.0
 const LEAN := 34.0           # how far the mouse has to go before it means anything
 ## what -> [its name, what sort of thing it is, what she thinks when she fancies it].
@@ -148,6 +148,13 @@ func _sign(what: String, at: Vector2, ink: Color, s: float) -> void:
 			for k in 6:
 				_wheel.draw_circle(at + Vector2(0, -8) * s + Vector2.from_angle(k * TAU / 6.0) * 6.5 * s, 4.6 * s, ink, true, -1.0, true)
 			_wheel.draw_circle(at + Vector2(0, -8) * s, 3.6 * s, UiKit.HONEY, true, -1.0, true)
+		"echo":
+			for k in 3:
+				_wheel.draw_arc(at, (6.0 + k * 6.0) * s, 0.0, TAU, 28, Color(ink, 1.0 - k * 0.28), 2.6 * s, true)
+		"nightfall":
+			_wheel.draw_circle(at, 15.0 * s, ink, true, -1.0, true)
+			_wheel.draw_circle(at + Vector2(6, -5) * s, 12.0 * s, UiKit.CREAM, true, -1.0, true)
+			UiKit.star(_wheel, at + Vector2(7, -5) * s, 6.0 * s, ink)
 		"star":
 			UiKit.star(_wheel, at, 19.0 * s, ink)
 		"butterflies":
@@ -216,6 +223,19 @@ func do(what: String) -> void:
 			build.say(StoryState.address("{Cat} is on the way. In its own time"))
 		"snack":
 			_snack()
+		"echo":
+			var there := get_tree().get_first_node_in_group("echoes")
+			player.cast(over + ahead * 1.5, "trace", Color(COLOURS.echo))
+			if FarPlace.at(player.global_position) == null and there:
+				there.ask()
+			else:
+				build.say("The air listens. It's you that it's listening to, just now")
+		"nightfall":
+			player.cast(over + Vector3(0, 2.0, 0), "place", Color(COLOURS.nightfall))
+			_delight("twirl")
+			var sky := get_parent().find_children("*", "DayNightEnvironment", true, false)
+			if FarPlace.at(player.global_position) == null and not sky.is_empty():
+				sky[0].borrow_night()
 		"bloom":
 			if _bloom:
 				_bloom.stop()

@@ -117,6 +117,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "My aunt made that dress. She made it for a girl who never came to fetch it, and she'd never let anybody sell it, and she never would say why. …Pink, you say. With the ribbon. Oh, I'm going to have to sit down. No, I'm not crying, I'm measuring.",
 	},
+	"orin_bell": {
+		"type": "side", "giver": "orin", "title": "An Answer at Six",
+		"summary": "Since the school bell was mended Orin has listened for it every evening. Eleven seconds after it, from the north, where there's only sea, something answers. He has hung up a little bell by the stargazing spot, and he can't bring himself to ring it.",
+		"need": {}, "after": "ever:home", "marks": ["ever:in", "ever:hello", "ever:echo:hall", "ever:song", "ever:shawl", "ever:beds"],
+		"clues": ["Ring the little bell by the stargazing spot, up behind the citadel. After dark.", "All the lamps are lit. Somebody must have lit them.", "Ask the air, wherever it's the shape of somebody.", "Four lines have got out of their books in the library.", "The great loom wants 3 Moon Silk and 6 Cloud Thread, and three ends of the lights.", "Say good night to the girls: a candle by each bed.", "It's the evening of the ball."],
+		"prereq": ["bell_mended"], "sets": ["ever_heard"], "gives": {"star_ore": 4, "moon_dye": 3}, "coins": 150,
+		"board": true, "repeatable": false,
+		"thanks": "A school. With no roof. ...Of course it hasn't got a roof. Nineteen years I've apologised to people for keeping these hours, and there was a whole school. Do they need an astronomer? No. No, I expect they were all astronomers. Would you tell me about the ceiling again? The one with no ceiling?",
+	},
 	"sorrel_stillroom": {
 		"type": "side", "giver": "sorrel", "title": "Behind the Good Jars",
 		"summary": "There's a draught in the apothecary, and it comes from the tall shelf of jars by the side wall. Sorrel doesn't open that one. It was her teacher's. She'd rather that somebody else put a hand in.",

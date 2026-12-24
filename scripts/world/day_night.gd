@@ -9,6 +9,8 @@ var _sky_material: ShaderMaterial
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _last_minute := -1
+var _borrowed := 0.0         # how much of a night she has called down (Nightfall)
+var _borrowing: Tween
 var _below := false          # under the mountain
 var _beyond := false         # behind the looking glass, which has light of its own
 ## Whose roof decides "indoors": under one, ambient light turns warm.
@@ -86,7 +88,7 @@ func _process(delta: float) -> void:
 	var minute := int(Town.minutes)
 	var below := follow != null and Hollow.within(follow.global_position)
 	var beyond := follow != null and (Mirrormere.within(follow.global_position) or FarPlace.at(follow.global_position) != null)
-	if minute != _last_minute or below != _below or beyond != _beyond or (below and environment.fog_light_color != Hollow.haze):
+	if minute != _last_minute or _borrowing or below != _below or beyond != _beyond or (below and environment.fog_light_color != Hollow.haze):
 		_below = below
 		_beyond = beyond
 		_apply_time()
@@ -100,6 +102,22 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(target, _indoors):
 		_indoors = move_toward(_indoors, target, delta * 1.5)
 		_apply_indoors()
+
+
+## The sky runs on to its best part, stays there for a while, and comes back.
+func borrow_night(seconds := 50.0) -> void:
+	if _borrowing:
+		_borrowing.kill()
+	_borrowing = create_tween()
+	if _borrowed > 0.5:      # called again: that's enough of it
+		seconds = 0.0
+	else:
+		_borrowing.tween_property(self, "_borrowed", 1.0, 4.0).set_trans(Tween.TRANS_SINE)
+	_borrowing.tween_interval(maxf(seconds, 0.05))
+	_borrowing.tween_property(self, "_borrowed", 0.0, 5.0).set_trans(Tween.TRANS_SINE)
+	_borrowing.tween_callback(func():
+		_borrowing = null
+		_last_minute = -1)
 
 
 func _apply_indoors() -> void:
@@ -117,6 +135,8 @@ func _apply_time() -> void:
 	_last_minute = int(Town.minutes)
 	var above := follow != null and Cloudmere.up(follow.global_position)
 	var hour := Town.hour()
+	if _borrowed > 0.0 and hour > 5.0:
+		hour = lerpf(hour, maxf(hour, 23.4), _borrowed)
 	var phase := (hour - 6.0) / 24.0 * TAU
 	var height := sin(phase)
 	var daylight := smoothstep(-0.12, 0.25, height)

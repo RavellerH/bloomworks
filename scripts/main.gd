@@ -389,7 +389,8 @@ func _ready() -> void:
 	add_child(build.mere)
 	build.mere.said.connect(func(text: String): build.say(text))
 	build.still = Stillgarden.new()
-	for place: FarPlace in [build.still]:
+	build.ever = Evermere.new()
+	for place: FarPlace in [build.still, build.ever]:
 		place.main = self
 		place.player = player
 		place.build = build
@@ -481,6 +482,11 @@ func _ready() -> void:
 	stages.player = player
 	stages.said.connect(build.say)
 	add_child(WearyGround.new())
+	var echoes := EchoSpots.new()
+	echoes.player = player
+	echoes.scene = _scene
+	echoes.say = build.say
+	add_child(echoes)
 	add_child(stages)
 	graces.did.connect(func(id: String):
 		if id in ["twirl", "curtsy"]:
