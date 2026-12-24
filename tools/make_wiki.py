@@ -682,7 +682,7 @@ class Tongue:
 		sold["hat:pearl"] = t("dibuat Wren dari Moon Pearl", "made by Wren, from Moon Pearls")
 		body = f"""<h1>{t("Busana", "Wardrobe")}</h1><p class="lead">{t("Tekan C kapan saja. Semua potongan bisa dipadukan, dan tiap potong punya dua warna.", "Press C whenever you like. Everything goes with everything, and each garment is dyed in two colours.")}</p>
 <p>{t("Di sini juga wajahnya diatur: warna kulit, mata, alis, ekspresi, riasan, bintik, dan namanya. Permainan baru dimulai dari sini.", "Her face is here too: skin, eyes, brows, expression, make-up, freckles and her name. A new game begins here.")}</p>
-<h2>{t("Setelan jadi", "Ready-made looks")}</h2><ul class="tiles">{"".join(self.still(f"look_{i}", l[0], sold.get(str(i), "")) for i, l in enumerate(WEAR["looks"]))}</ul>"""
+<h2>{t("Setelan jadi", "Ready-made looks")}</h2><ul class="tiles">{"".join(self.still(f"look_{i}", l[0], sold.get(str(i), "")) for i, l in enumerate(WEAR["looks"]) if i != 21)}</ul>"""   # 21 is the end of a story
 		for slot, (name, pieces) in WEAR["slots"].items():
 			mine = [self.still(f"wear_{slot}_{p}", v[0], sold.get(f"{slot}:{p}", "")) for p, v in pieces.items() if (HERE / f"assets/ui/icons/wear_{slot}_{p}.png").exists()]
 			body += f'<h2>{esc(W.SLOTS[slot] if self.i == 0 else name)}</h2><ul class="tiles">{"".join(mine)}</ul>'

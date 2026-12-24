@@ -73,6 +73,15 @@ func _init() -> void:
 	_check(story.address("Hello{, name}. Come in, little witch.") == "Hello. Come in, little witch.", "nobody knows her name yet")
 	story.witch_name = "Luna"
 	_check(story.address("Hello{, name}. Come in, little witch.") == "Hello, Luna. Come in, Luna.", "people use her name")
+	var pictures := range(wardrobe.LOOKS.size()).map(func(i: int): return "look_%d" % i)
+	for slot: String in wardrobe.SLOTS:
+		for item: String in wardrobe.SLOTS[slot][1]:
+			if item != "none":
+				pictures.append("wear_%s_%s" % [slot, item])
+	for id: String in root.get_node("Factory").ITEMS:
+		pictures.append("item_" + id)
+	for picture: String in pictures:
+		_check(ResourceLoader.exists("res://assets/ui/icons/%s.png" % picture), "there is a picture of " + picture)
 	for f in _failures:
 		print("FAIL: ", f)
 	print("PASS" if _failures.is_empty() else "FAILED %d" % _failures.size())
