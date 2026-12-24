@@ -404,6 +404,11 @@ func _room_to_stand(step: Vector3) -> Vector3:
 
 
 ## Sits her tight on something that moves, and keeps the camera from bumping into it; null lets go.
+## Whether something is carrying her along.
+func held() -> bool:
+	return _held != null
+
+
 func hold(ride: CollisionObject3D) -> void:
 	if _held:
 		_arm.remove_excluded_object(_held.get_rid())

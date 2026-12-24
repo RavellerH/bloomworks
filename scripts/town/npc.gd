@@ -30,6 +30,12 @@ var _route: Array[Vector3] = []
 var _talk_timer := 0.0
 var _talk_face := Vector3.ZERO
 var _stuck_timer := 0.0
+var _near: Array = []       # who is about, to be walked round (ElbowRoom)
+var _near_look := randf() * 0.2
+var _heading := Vector3.FORWARD
+var _spot := Vector3.INF    # where they really stop: beside the place when somebody has it
+var _skeleton: Skeleton3D
+var _hips := -1
 var speaking := false
 var _in_talk := false
 var _posed := false
@@ -84,6 +90,8 @@ func _ready() -> void:
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
 	_head = body.get_node("GeneralSkeleton/Head")
+	_skeleton = body.get_node("GeneralSkeleton")
+	_hips = _skeleton.find_bone("Hips")
 	_bearing = Bearing.new()
 	_bearing.stance = Manners.WHO[id].stance
 	if Manners.MEN.has(id):
@@ -436,6 +444,29 @@ func _ground_at(x: float, z: float, from_y: float) -> float:
 	return h if not is_inf(h) else 0.0
 
 
+## Their place, or beside it if somebody has it already. Chairs, counters and stalls are nobody else's.
+func _own_spot() -> Vector3:
+	var at := Vector3(Town.place(_place)[0])
+	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or Town.away(_place):
+		return at
+	return ElbowRoom.beside(at, self)
+
+
+## Where they stand, or are going to stand; INF for somebody out of the way.
+func goal() -> Vector3:
+	if not visible or Town.away(_place):
+		return Vector3.INF
+	if _route.is_empty():
+		return global_position
+	return _spot
+
+
+func _sit(delta: float) -> void:
+	var sitting := _activity == "sit" and _route.is_empty() and not _in_talk and not _posed and _with == null
+	var body: Node3D = _model.get_child(0)
+	ElbowRoom.settle_down(body, _skeleton, _hips, _model.to_local(Town.seat(_place)) if sitting else Vector3.ZERO, sitting, delta)
+
+
 func _ground_height() -> float:
 	return _ground_at(global_position.x, global_position.z, global_position.y)
 
@@ -443,6 +474,7 @@ func _ground_height() -> float:
 func _process(delta: float) -> void:
 	_carry(delta)
 	if _seen:
+		_sit(delta)
 		_animate_face(delta)
 		Graphics.animate(_anim, delta, _away if not _in_talk else 0.0, _saved)
 	if _umbrella and _umbrella.visible:
@@ -524,6 +556,7 @@ func _physics_process(delta: float) -> void:
 					_route = Footpaths.round_things(global_position, Town.route(_place, now[0]))
 			_place = now[0]
 			_activity = now[1]
+			_spot = Vector3.INF
 			_stuck_timer = 0.0
 			_settled = false
 	if _in_talk or _talk_timer > 0.0:
@@ -558,6 +591,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _route.is_empty():
+		if _spot == Vector3.INF:   # put here without a walk, first thing in the morning
+			_spot = _own_spot()
+			global_position = Vector3(_spot.x, global_position.y, _spot.z)
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
@@ -568,14 +604,26 @@ func _physics_process(delta: float) -> void:
 
 	var to := _route[0] - global_position
 	to.y = 0.0
-	if to.length() < ARRIVE:
+	if _route.size() == 1 and _spot == Vector3.INF and to.length() < 3.0:   # nearly there: is it free?
+		_spot = _own_spot()
+		_route[0] = Vector3(_spot.x, _route[0].y, _spot.z)
+		return
+	_near_look -= delta
+	if _near_look <= 0.0:
+		_near_look = ElbowRoom.LOOK
+		_near = ElbowRoom.near(self, Town.witch) if _seen else []
+	# A corner somebody is standing on has been turned well enough from here.
+	if to.length() < ARRIVE or (_route.size() > 1 and to.length() < 1.1 and not _near.is_empty()):
 		_route.pop_front()
 		_stuck_timer = 0.0
 		if _route.is_empty():
-			var spot: Vector3 = Town.place(_place)[0]
+			var spot: Vector3 = _spot if _spot != Vector3.INF else Vector3(Town.place(_place)[0])
 			global_position = Vector3(spot.x, global_position.y, spot.z)
 		return
 	var dir := to.normalized()
+	if not _near.is_empty() and to.length() > 0.6:
+		dir = _heading.lerp(ElbowRoom.round_them(global_position, dir, _near), 1.0 - exp(-7.0 * delta)).normalized()
+	_heading = dir
 	velocity.x = dir.x * WALK_SPEED * steps
 	velocity.z = dir.z * WALK_SPEED * steps
 	var before := global_position

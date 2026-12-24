@@ -7,6 +7,7 @@ const TOP_SPEED := {"carriage": 11.0, "raft": 8.0}
 const REACH := {"carriage": 9.0, "raft": 15.0}     # how near a stop counts as there
 const STEP := 2.0                                  # metres between two remembered places
 const TURN := 1.5
+const SCENIC := 9.0
 
 var player: CharacterBody3D
 var say: Callable
@@ -47,9 +48,29 @@ func drive(cell: Vector2i) -> void:
 	say.call("Drive to another %s" % def.name)
 
 
-## Goes along to the stop this one sends to.
-func ride(cell: Vector2i) -> void:
-	var to := Factory.link_of(cell)
+## Where she could ride to from a stop: of all it has a way to, the one that lies most the way she looks.
+func ride_to(cell: Vector2i) -> Vector2i:
+	var by: String = Factory.MACHINES[Factory.machines[cell].type].get("courier", "")
+	if not Couriers.SEATS.has(by):
+		return Vector2i.MAX
+	var here := Factory.cell_to_world(cell)
+	var ahead: Vector3 = -player.camera.global_basis.z
+	var best := Vector2i.MAX
+	var most := -INF
+	for other: Vector2i in Factory.machines:
+		if other == cell or Factory.MACHINES[Factory.machines[other].type].get("courier", "") != by or Factory.way(cell, other).is_empty():
+			continue
+		var fit := _flat(Factory.cell_to_world(other) - here).normalized().dot(_flat(ahead).normalized())
+		if fit > most:
+			most = fit
+			best = other
+	return best
+
+
+## Goes along to another stop, or to the one this sends to.
+func ride(cell: Vector2i, to := Vector2i.MAX) -> void:
+	if to == Vector2i.MAX:
+		to = Factory.link_of(cell)
 	var there := Factory.way(cell, to) if to != cell else []
 	if there.is_empty():
 		say.call("It doesn't know a way to anywhere yet")
@@ -57,8 +78,9 @@ func ride(cell: Vector2i) -> void:
 	var def: Dictionary = Factory.MACHINES[Factory.machines[cell].type]
 	_curve = Couriers.curve_of(there[0])
 	_to = to
-	_pace = def.pace
+	_pace = minf(def.pace, SCENIC)   # with her aboard nobody is in a hurry
 	_begin(def.courier, cell, there[0][0])
+	Couriers.out_with_her = cell
 	_glide(1.0)
 	_seat()
 

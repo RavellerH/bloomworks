@@ -52,7 +52,7 @@ MACHINES = {
     "broom_post": ("Sapu kurir. Hubungkan dua pos, dan sapu akan bolak-balik membawa barang lewat udara.", "Broom couriers. Link two posts and a broom flies the goods between them."),
     "carriage_stop": ("Halte Kereta Labu. Kendarai keretanya sekali dari satu halte ke halte lain, lalu ia mengulang rute itu sendiri.", "A stop for the Pumpkin Carriage. Drive it once from one stop to another and it repeats the way by itself."),
     "raft_dock": ("Dermaga rakit teratai. Kendarai rakitnya sekali di atas air, lalu ia berjalan sendiri.", "A dock for the lily raft. Steer it once across the water and it goes on by itself."),
-    "moonrail_station": ("Stasiun kereta bulan. Hubungkan dua stasiun dengan tiang, lalu naiki keretanya kalau mau.", "Join two stations with posts for a moon-lit train. You can ride it, too."),
+    "moonrail_station": ("Stasiun kereta bulan. Hubungkan dua stasiun dengan tiang, lalu tekan T di stasiun untuk ikut naik.", "Join two stations with posts for a moon-lit train. You can ride it, too."),
     "moonrail_post": ("Tiang penyangga rel. Jarak antar tiang paling jauh 36 meter.", "Holds up the rail. Posts stand up to 36 metres apart."),
     "ribbon_lift": ("Membawa barang naik atau turun satu lantai.", "Carries things up or down one storey."),
     "ribbon_merger": ("Menyatukan beberapa pita menjadi satu.", "Brings several ribbons together into one."),

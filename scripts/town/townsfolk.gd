@@ -25,6 +25,11 @@ var _target := -1
 var _sitting := -1
 var _wait := 0.0
 var _stuck := 0.0
+var _near: Array = []
+var _near_look := randf() * 0.2
+var _heading := Vector3.FORWARD
+var _skeleton: Skeleton3D
+var _hips := -1
 var _cull_timer := 0.0
 var _away := 0.0
 var _saved := [0.0]
@@ -56,6 +61,8 @@ func _ready() -> void:
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", ANIMS)
 	_body = body
+	_skeleton = body.get_node("GeneralSkeleton")
+	_hips = _skeleton.find_bone("Hips")
 	dress_for(Season.about())
 	add_to_group("townsfolk")
 	_wait = _rng.randf_range(0.0, 6.0)
@@ -101,6 +108,8 @@ func dress_for(season: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	if not _far:
+		var seat := _model.to_local(global_position + _model.global_basis.z.normalized() * 0.14 + Vector3(0, Town.HIPS, 0)) if _sitting >= 0 else Vector3.ZERO
+		ElbowRoom.settle_down(_body, _skeleton, _hips, seat, _sitting >= 0, delta)
 		Graphics.animate(_anim, delta, _away, _saved)
 	_cull_timer -= delta
 	if _cull_timer > 0.0:
@@ -122,6 +131,9 @@ func _physics_process(delta: float) -> void:
 		_wait -= delta
 		if _wait <= 0.0:
 			_target = _pick()
+			if _target < 0:   # everywhere is taken: stay a while longer
+				_wait = 3.0
+				return
 			_sitting = -1
 			_settled = false
 		return
@@ -157,7 +169,14 @@ func _physics_process(delta: float) -> void:
 		_sitting = _target if spot[2] == "sit" else -1
 		_target = -1
 		return
+	_near_look -= delta
+	if _near_look <= 0.0:
+		_near_look = ElbowRoom.LOOK
+		_near = ElbowRoom.near(self, Town.witch) if not _far else []
 	var dir := to.normalized()
+	if not _near.is_empty() and to.length() > 0.6:
+		dir = _heading.lerp(ElbowRoom.round_them(global_position, dir, _near), 1.0 - exp(-7.0 * delta)).normalized()
+	_heading = dir
 	velocity.x = dir.x * WALK_SPEED * steps
 	velocity.z = dir.z * WALK_SPEED * steps
 	var before := global_position
@@ -180,9 +199,16 @@ func _pick() -> int:
 			for other in get_tree().get_nodes_in_group("townsfolk"):
 				if other != self and (other._target == k or other._sitting == k):
 					taken = true
+		elif ElbowRoom.taken(spots[k][0], self):
+			taken = true
 		if not taken:
 			return k
-	return _rng.randi() % spots.size()
+	return -1 if not ElbowRoom.taken(global_position, self) else _rng.randi() % spots.size()
+
+
+## Where they stand, or are going to.
+func goal() -> Vector3:
+	return spots[_target][0] if _target >= 0 else global_position
 
 
 func _face(direction: Vector3) -> void:

@@ -57,6 +57,15 @@ const COUNTERS := {
 }
 const LANE := -2.0
 
+const HIPS := 0.60           # how high somebody's hips are when they sit on a chair, a bench or a log
+
+
+## Where the hips go of somebody sitting at a place.
+func seat(p: String) -> Vector3:
+	var at: Array = place(p)
+	return Vector3(at[0]) + Vector3(0, HIPS, 0) + Vector3(at[1]).normalized() * (0.03 if p.begins_with("seat:") else 0.0)
+
+
 ## A ring of stalls round the fountain, as angles on the plaza (degrees; 90 = south toward the gate).
 const STALL_ANGLES := [-28.0, 35.0, 65.0, 115.0, 145.0, 232.0]
 const STALL_RING := 11.5
@@ -253,6 +262,7 @@ const NPCS := {
 
 var minutes := START_HOUR * 60.0  # game minutes since day 1, 00:00
 var debug_clock_frozen := false
+var witch: CharacterBody3D   # the player, for people to step round
 var waiting := false         # the day stands still while she reads, or is away from the window
 var friendship: Dictionary = {}   # npc id -> hearts
 var _warmth: Dictionary = {}      # npc id -> points toward the next heart

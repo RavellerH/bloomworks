@@ -1331,6 +1331,7 @@ var _away := false
 
 
 func _process(delta: float) -> void:
+	Town.witch = player
 	Town.waiting = _autosave_on and playing and (_away or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE or _hud._help.visible)
 	if playing and Town.hour() >= 21.0 and not StoryState.has_flag("knows_sleep"):   # once, on the first late evening
 		StoryState.set_flag("knows_sleep")

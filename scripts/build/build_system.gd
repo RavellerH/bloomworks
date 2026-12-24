@@ -282,6 +282,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):
 		set_tool("" if tool == PAINT else PAINT)
+	elif event.is_action_pressed("cycle_material") and tool == "" and has_aim and _ride_hint(aimed_cell) != "":
+		driver.ride(aimed_cell, driver.ride_to(aimed_cell))
 	elif event.is_action_pressed("cycle_material") and tool == PAINT:
 		paint_panel_requested.emit()
 	elif event.is_action_pressed("cycle_material"):
@@ -747,6 +749,21 @@ func _most_potions(cell: Vector2i) -> String:
 	return most
 
 
+## Carriages, rafts and trains take her along to any stop they know the way to: the one she looks toward.
+func _ride_hint(cell: Vector2i) -> String:
+	if driver == null or not aimed_object.begins_with("cell|") or not Factory.machines.has(cell) or (player and aim_point.distance_to(player.global_position) > GATHER_REACH + 3.0):
+		return ""
+	var to: Vector2i = driver.ride_to(cell)
+	if to == Vector2i.MAX:
+		return ""
+	var by: String = {"carriage": "carriage", "raft": "raft", "rail": "train"}[Factory.MACHINES[Factory.machines[cell].type].courier]
+	return "T  Take the %s %d m %s   ·   " % [by, int(Factory.way(cell, to)[1]), _compass(Factory.cell_to_world(to) - Factory.cell_to_world(cell))]
+
+
+static func _compass(d: Vector3) -> String:
+	return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][posmod(roundi(atan2(d.x, -d.z) / (PI / 4.0)), 8)]
+
+
 func _parcel_here() -> bool:
 	return aimed_object.begins_with("decor|") and Decor.items.get(aimed_object.trim_prefix("decor|").to_int(), {}).get("type", "") == "bed" and get_tree().get_first_node_in_group("parcel") != null \
 		and (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0)
@@ -1200,7 +1217,7 @@ func _aim_hint() -> String:
 			var potion := _most_potions(aimed_cell)
 			use = "E  Pour in %d %s   ·   " % [mini(10, Factory.totals[potion]), Factory.ITEMS[potion].name] if potion != "" else "Lead a ribbon of potions here   ·   "
 		elif def.has("capacity"):
-			use = "E  Open   ·   " + ("Shift+E  Take all   ·   " if not _movable(aimed_cell) else "")
+			use = _ride_hint(aimed_cell) + "E  Open   ·   " + ("Shift+E  Take all   ·   " if not _movable(aimed_cell) else "")
 		elif def.has("sorts"):
 			use = "E  Set filters   ·   "
 		elif not Factory.recipes_for(type).is_empty():

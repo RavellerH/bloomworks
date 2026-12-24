@@ -260,6 +260,10 @@ func _process(delta: float) -> void:
 			_turn(here, delta)
 	elif player.flying:
 		_ride()
+	elif player.resting == "sit" and player.held():
+		_settle("sit")
+		_place(player._model.to_global(Vector3(0.42, 0.44, -0.10)))
+		_yaw = player._model.rotation.y + PI
 	else:
 		_follow(delta)
 	_animate(delta)
