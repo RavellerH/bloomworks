@@ -375,6 +375,10 @@ func _ready() -> void:
 	add_child(build.hollow)
 	build.hollow.said.connect(func(text: String): build.say(text))
 	build.hollow.talk.connect(talks.begin)
+	build.mere = Mirrormere.new()
+	build.mere.player = player
+	add_child(build.mere)
+	build.mere.said.connect(func(text: String): build.say(text))
 	add_child(preload("res://scripts/world/mine_yard.gd").new())
 	_devotion = Devotion.new()
 	_devotion.main = self

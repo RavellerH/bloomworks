@@ -19,7 +19,7 @@ var story: Array[String] = []
 var doing := "starting"
 var played := 0.0
 var _minutes := 0.0
-var _under := 0.0
+var _sunk := 0.0
 var _falling := 0.0
 var _locked := 0.0
 var _shut_in := 0.0
@@ -72,7 +72,7 @@ func _init() -> void:
 	_shape.exclude = [player.get_rid()]
 	_minutes = town.minutes
 	physics_frame.connect(_sense)
-	var errands := {_visit: 5, _follow_arrow: 4, _panels: 3, _mash: 4, _build: 4, _roam: 3, _fly: 3, _spell: 2, _sit: 2, _sleep: 1, _swim: 1, _stairs: 2, _save_load: 1}
+	var errands := {_visit: 5, _follow_arrow: 4, _panels: 3, _mash: 4, _build: 4, _roam: 3, _fly: 3, _spell: 2, _sit: 2, _sleep: 1, _swim: 1, _stairs: 2, _save_load: 1, _shop: 3, _cable: 1, _school: 1, _under: 1, _train: 1, _poke: 3}
 	var bag: Array = []
 	for errand: Callable in errands:
 		for i in errands[errand]:
@@ -404,6 +404,140 @@ func _save_load() -> void:
 			trouble("saving and loading lost %s" % item)
 
 
+## Points at something with this name on it, from wherever she can see it, and presses E.
+func _use(kind: String, near := 90.0) -> bool:
+	var all: Array = main.find_children("*", "CollisionObject3D", true, false).filter(func(b: CollisionObject3D) -> bool:
+		return b.has_meta(kind) and b.collision_layer != 0 and b.is_visible_in_tree() and b.global_position.distance_to(player.global_position) < near)
+	if all.is_empty():
+		return false
+	var it: CollisionObject3D = all[rng.randi() % all.size()]
+	var middle := it.global_position
+	for c in it.get_children():
+		if c is CollisionShape3D:
+			middle = c.global_position
+			break
+	var turn := rng.randf() * TAU
+	for k in 8:
+		var a := turn + k * TAU / 8.0
+		var at := middle + Vector3(cos(a), 0, sin(a)) * 2.4
+		var hit := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.2, 0), at - Vector3(0, 4.0, 0), 1))
+		if hit.is_empty() or hit.normal.y < 0.6:
+			continue
+		var room := PhysicsShapeQueryParameters3D.new()
+		room.shape = SphereShape3D.new()
+		room.shape.radius = 0.32
+		room.collision_mask = 1
+		room.transform.origin = hit.position + Vector3(0, 0.8, 0)
+		if not player.get_world_3d().direct_space_state.intersect_shape(room, 1).is_empty():
+			continue
+		await put(hit.position + Vector3(0, 0.15, 0))
+		for step in 12:
+			var eye: Camera3D = player.camera
+			var d := (middle - eye.global_position).normalized()
+			var f := -eye.global_basis.z
+			player._yaw.rotation.y += wrapf(atan2(-d.x, -d.z) - atan2(-f.x, -f.z), -PI, PI)
+			player._pitch.rotation.x = clampf(player._pitch.rotation.x + asin(d.y) - asin(f.y), -1.4, 1.2)
+			await process_frame
+		await wait(0.25)
+		if String(main.build.aimed_object).begins_with(kind + "|"):
+			note("uses %s: %s" % [main.build.aimed_object, main.build.hint.left(60)])
+			await tap(KEY_E, 1.0)
+			return true
+	note("could not point at %s %s at %s" % [kind, it.get_meta(kind), middle.snappedf(0.1)])
+	return false
+
+
+func _press_on(times: int) -> void:
+	for k in times:
+		if not player.controls_locked:
+			return
+		var some := _buttons()
+		if not some.is_empty() and rng.randf() < 0.6:
+			some[rng.randi() % some.size()].pressed.emit()
+			await wait(0.8)
+		else:
+			await tap([KEY_E, KEY_1, KEY_2, KEY_3][rng.randi() % 4], 0.6)
+
+
+func _shop() -> void:
+	await put(_ground(Vector3(0, 0, -86)))
+	factory.add_items("moon_potion", 5)
+	root.get_node("Shops").coins += 100
+	if await _use("shop", 200.0):
+		await _press_on(rng.randi_range(3, 12))
+
+
+func _poke() -> void:
+	await _use(["secret", "cat", "bloom", "find", "gloomling", "seat", "deep", "story", "board", "caravan", "decor_id"][rng.randi() % 11], 900.0)
+	await _press_on(6)
+
+
+func _cable() -> void:
+	await put(_ground(Vector3(80, 0, -166)))
+	if await _use("cable", 60.0):
+		await wait(20.0)
+		await tap([KEY_E, KEY_SPACE, KEY_F][rng.randi() % 3], 1.0)
+		await wait(24.0)
+
+
+func _school() -> void:
+	main.build.cloud.visit()
+	await wait(4.0)
+	for k in 8:
+		if rng.randf() < 0.6:
+			await _use("cloud", 260.0)
+			await _press_on(8)
+			await _free_her()
+			await wait(2.5)
+		else:
+			var a := rng.randf() * TAU
+			await go(player.global_position + Vector3(cos(a), 0, sin(a)) * 9.0, 1.0, 4.0)
+	if player.global_position.y > 60.0:
+		main.build.cloud._leave()
+		await wait(4.0)
+
+
+func _under() -> void:
+	root.get_node("StoryState").set_flag("hollow_met")
+	main.build.hollow.ride(rng.randi() % 4)
+	await wait(4.0)
+	for k in 10:
+		if rng.randf() < 0.5:
+			await _use("hollow", 120.0)
+			await _press_on(5)
+			await wait(2.0)
+		else:
+			var a := rng.randf() * TAU
+			await go(player.global_position + Vector3(cos(a), 0, sin(a)) * 12.0, 1.0, 5.0)
+			await click()
+	if player.global_position.y > 60.0:
+		main.build.hollow.ride(-1)
+		await wait(4.0)
+
+
+func _train() -> void:
+	var stops: Array = [Vector2i(2, 8), Vector2i(17, 6), Vector2i(30, 14)]
+	for i in 3:
+		if not factory.machines.has(stops[i]):
+			factory.place("moonrail_station" if i != 1 else "moonrail_post", stops[i], 1, _isle.height(stops[i].x * 2 + 1, stops[i].y * 2 + 1), false)
+	await wait(1.0)
+	var at: Vector3 = factory.cell_to_world(stops[0])
+	await put(at + Vector3(-3.0, 0.5, 1.5))
+	face(at + Vector3(0, 0.8, 0))
+	await wait(0.6)
+	await tap(KEY_T, 1.0)
+	note("train: %s" % ("away" if main.build.driver.busy() else "'%s'" % main.build.hint))
+	for k in 6:
+		await tap(MASH[rng.randi() % MASH.size()], 0.5)
+	await _free_her()   # with the menu open everything waits, the train too
+	for k in 30:
+		if not main.build.driver.busy():
+			break
+		await wait(1.0)
+	if main.build.driver.busy():
+		trouble("the train never arrives")
+
+
 ## Whatever is open is closed the way a player would, and it had better work.
 func _free_her() -> void:
 	for k in 14:
@@ -457,9 +591,9 @@ func _sense() -> void:
 	played += delta
 	var p := player.global_position
 	var there := p.y < 60.0 and absf(p.x) < 500.0 and absf(p.z) < 500.0
-	_under = _under + delta if there and p.y < _isle.height(p.x, p.z) - 1.2 else 0.0
-	if _under > 0.6:
-		_under = -20.0
+	_sunk = _sunk + delta if there and p.y < _isle.height(p.x, p.z) - 1.2 else 0.0
+	if _sunk > 0.6:
+		_sunk = -20.0
 		trouble("under the ground by %.1f m" % (_isle.height(p.x, p.z) - p.y), "under%d,%d" % [int(p.x / 8.0), int(p.z / 8.0)])
 	_falling = _falling + delta if not player.flying and not player.swimming and player.velocity.y < -12.0 else 0.0
 	if _falling > 3.0:

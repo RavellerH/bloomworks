@@ -48,6 +48,7 @@ var cat: WitchCat
 var deep: Deep
 var cloud: Cloudmere
 var hollow: Hollow
+var mere: Mirrormere
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D

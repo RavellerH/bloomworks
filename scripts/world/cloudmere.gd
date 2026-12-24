@@ -280,12 +280,12 @@ func _physics_process(delta: float) -> void:
 	if _hour < 18.0 and hour >= 18.0 and hour < 18.5 and StoryState.has_flag("bell_mended") and not scene.playing():
 		Sound.play("great_bell", -6.0 if up(p) else -17.0)
 	_hour = hour
-	var high := up(p) and not Hollow.within(p)
+	var high := up(p) and not Hollow.within(p) and not Mirrormere.within(p)
 	if high:
 		_raise()
 	var eye := get_viewport().get_camera_3d()
 	if _isles:
-		_isles.show_up(up(eye.global_position) and not Hollow.within(eye.global_position) if eye else high)
+		_isles.show_up(up(eye.global_position) and not Hollow.within(eye.global_position) and not Mirrormere.within(eye.global_position) if eye else high)
 	if not high:
 		_home.visible = StoryState.has_flag("cloud_down") or StoryState.has_flag("first_potion_brewed")
 		if eye and _home.visible:

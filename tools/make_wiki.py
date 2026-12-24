@@ -231,8 +231,10 @@ class Tongue:
 <h2 id="install">{t("Memasang", "Installing")}</h2>
 <ol><li>{t("Unduh berkas zip terbaru dari", "Download the newest zip from the")} <a href="{REPO}/releases">{t("halaman rilis", "releases page")}</a>.</li>
 <li>{t("Ekstrak <b>semua</b> isinya ke folder baru.", "Extract <b>all</b> of it into a new folder.")}</li>
-<li>{t("Buka", "Open")} <b>Bloomworks.exe</b>.</li>
+<li>{t("Buka <b>Bloomworks.exe</b>, lalu klik <b>Main</b>.", "Open <b>Bloomworks.exe</b> and press <b>Play</b>.")}</li>
 <li>{t("Kalau muncul “Windows protected your PC”, pilih <b>More info → Run anyway</b>. Peringatan itu muncul karena gamenya belum ditandatangani secara digital.", "If Windows says “Windows protected your PC”, choose <b>More info → Run anyway</b>. It says so because the game isn't code-signed.")}</li></ol>
+<h3>{t("Memperbarui", "Updating")}</h3>
+<p>{t("Mulai 0.9.9, zip cukup diunduh sekali. Kalau ada versi baru, jendela kecil sebelum game memberi tahu apa yang baru, dan tombol <b>Perbarui</b> hanya mengunduh bagian yang berubah. Tidak wajib, tetap bisa main tanpa internet, dan simpananmu tidak disentuh.", "From 0.9.9 on you download the zip only once. When there is a newer version, the small window before the game tells you what is new, and <b>Update</b> fetches only what changed. You don't have to, you can play without the internet, and your saves are never touched.")}</p>
 <h3>{t("Gamenya langsung menutup?", "It closes at once?")}</h3>
 <p>{t("Perbarui driver kartu grafis dulu. Kalau masih terjadi, coba buka <b>Bloomworks (DirectX 12).bat</b>, lalu <b>Bloomworks (ringan).bat</b>. Keduanya ada di folder yang sama.", "Update your graphics driver first. If it still happens, open <b>Bloomworks (DirectX 12).bat</b>, then <b>Bloomworks (ringan).bat</b>, both in the same folder.")}</p>
 <h3>{t("Terasa berat?", "Running slowly?")}</h3>

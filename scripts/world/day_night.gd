@@ -10,6 +10,7 @@ var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _last_minute := -1
 var _below := false          # under the mountain
+var _beyond := false         # behind the looking glass, which has light of its own
 ## Whose roof decides "indoors": under one, ambient light turns warm.
 var follow: Node3D
 var _indoors := 0.0
@@ -84,8 +85,10 @@ func _fit_picture() -> void:
 func _process(delta: float) -> void:
 	var minute := int(Town.minutes)
 	var below := follow != null and Hollow.within(follow.global_position)
-	if minute != _last_minute or below != _below or (below and environment.fog_light_color != Hollow.haze):
+	var beyond := follow != null and Mirrormere.within(follow.global_position)
+	if minute != _last_minute or below != _below or beyond != _beyond or (below and environment.fog_light_color != Hollow.haze):
 		_below = below
+		_beyond = beyond
 		_apply_time()
 	if follow == null:
 		return
@@ -153,7 +156,7 @@ func _apply_time() -> void:
 		_ambient_energy *= 0.55
 	environment.fog_density = 0.0015 + gloom * 0.0012 + mist * 0.0075 if not above else 0.0005
 	environment.adjustment_saturation = 1.2 - gloom * 0.12
-	if _below:
+	if _below or _beyond:
 		_sun.visible = false
 		_moon.visible = false
 	_apply_indoors()

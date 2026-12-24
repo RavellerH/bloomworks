@@ -25,8 +25,10 @@ Pick a few moonpetals, set out some flying ribbons and a cauldron, and let the p
 ## Install
 
 1. Download the newest zip from [Releases](https://github.com/RavellerH/bloomworks/releases).
-2. Extract **all** of it into a new folder and open `Bloomworks.exe`.
+2. Extract **all** of it into a new folder and open `Bloomworks.exe`. A small window comes up: press **Play**.
 3. If Windows says "Windows protected your PC", choose **More info → Run anyway**. The game isn't code-signed.
+
+From 0.9.9 on you download the zip only once. When there is a newer version, that window says so and fetches only what changed, if you want it. Your saves are never touched.
 
 If it closes at once, update your graphics driver, then try `Bloomworks (DirectX 12).bat` or `Bloomworks (ringan).bat`. If it runs slowly, press **F10** until it says **Light** or **Feather**.
 
@@ -38,7 +40,7 @@ Bloomworks: Witch of Moonwell adalah game otomasi alkimia yang santai. Kamu mewa
 
 [Unduh untuk Windows](https://github.com/RavellerH/bloomworks/releases) · [Wiki bahasa Indonesia](https://ravellerh.github.io/bloomworks/id/index.html)
 
-Ekstrak **semua** isi zip ke folder baru, lalu buka `Bloomworks.exe`. Petunjuk lengkap ada di `BACA DULU.txt`.
+Ekstrak **semua** isi zip ke folder baru, lalu buka `Bloomworks.exe` dan klik **Main**. Mulai 0.9.9 kamu cukup mengunduh zip sekali: kalau ada versi baru, jendela itu memberi tahu dan hanya mengunduh yang berubah. Petunjuk lengkap ada di `BACA DULU.txt`.
 
 ## For developers
 

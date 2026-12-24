@@ -411,6 +411,7 @@ func _process(delta: float) -> void:
 	if _shade:
 		_shade.up = not player.first_person and not player.flying and not player.swimming
 	if _thought:
+		_thought.visible = not Mirrormere.within(player.global_position)
 		_thought.global_position = player.global_position + player._model.global_basis.x * 0.42 + Vector3(0, 1.95 + 0.04 * sin(t * 2.2), 0)
 		_thought.global_basis = Basis(Vector3.UP, t * 0.8).scaled(Vector3.ONE * 1.7)
 	_look -= delta
