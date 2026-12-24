@@ -247,7 +247,7 @@ func say(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if menu_open or (driver and driver.busy()):
+	if menu_open or (driver and driver.busy()) or (player and player.controls_locked):   # asleep, reading, in a scene
 		return
 	for i in HOTBAR_SIZE:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
@@ -747,7 +747,15 @@ func _most_potions(cell: Vector2i) -> String:
 	return most
 
 
+func _parcel_here() -> bool:
+	return aimed_object.begins_with("decor|") and Decor.items.get(aimed_object.trim_prefix("decor|").to_int(), {}).get("type", "") == "bed" and get_tree().get_first_node_in_group("parcel") != null \
+		and (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 1.0)
+
+
 func _interact() -> void:
+	if _parcel_here():   # it lies on the bed: whichever of the two she points at, the parcel comes first
+		story_requested.emit("parcel")
+		return
 	if aimed_object.begins_with("npc|"):
 		if player == null or aimed_npc.global_position.distance_to(player.global_position) <= GATHER_REACH:
 			talk_requested.emit(aimed_npc)
@@ -1134,6 +1142,8 @@ func _aim_hint() -> String:
 		if aimed_object == "story|parcel":
 			return "E  Open the parcel"
 		return Chapter.hint(aimed_object.trim_prefix("story|"))
+	if _parcel_here():
+		return "E  Open the parcel"
 	if aimed_object.begins_with("festival|"):
 		return Festival.hint(aimed_object.trim_prefix("festival|"))
 	if aimed_object.begins_with("secret|"):

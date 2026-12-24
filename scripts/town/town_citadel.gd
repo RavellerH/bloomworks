@@ -11,6 +11,8 @@ const WOOD := Color("9a6a42")
 const DARK_WOOD := Color("6b4630")
 const FLOWERS := [Color("ff9cc6"), Color("c9b6ff"), Color("fff4c2"), Color("ff8a65"), Color("8dd8ff")]
 
+const LIFT := 0.30        # how far the narrow steps stand above the ground's own slope
+
 var _crystal: Node3D
 
 
@@ -21,6 +23,8 @@ func _ready() -> void:
 		var hi: Vector3 = s[1]
 		var dir := Vector3(hi.x - lo.x, 0, hi.z - lo.z).normalized()
 		_stairs(lo - dir * 0.5, hi + dir * 0.5, s[2], 18 if s[3] else 10)
+		if not s[3]:
+			_tread(lo - dir * 0.5, hi + dir * 0.5, s[2])
 	var upper: Vector3 = Island.stair(3)[0]
 	_bridge(upper.z - 1.6, 6.2, 6.4)
 	_citadel(Vector3(0, 6.0, -166.95))
@@ -51,6 +55,35 @@ func _solid(size: Vector3, at: Vector3) -> void:
 	add_child(body)
 
 
+## A smooth slope over the steps of a narrow flight, and its cheeks made solid. The ground there is
+## drawn too coarsely to climb by: she sank into the steps, or slid off beside them.
+func _tread(a: Vector3, b: Vector3, width: float) -> void:
+	var dir := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	var side := dir.cross(Vector3.UP)
+	var along := Vector2(b.x - a.x, b.z - a.z).length()
+	var body := StaticBody3D.new()
+	body.set_meta("piece_key", "town")
+	body.position = a
+	# Seen from the side: [how far along, how high], easing in at the foot and out at the head.
+	var outline := [[-1.0, -0.12], [0.0, LIFT], [along, b.y - a.y + LIFT], [along + 1.0, b.y - a.y - 0.12], [along + 1.0, -2.0], [-1.0, -2.0]]
+	_wedge(body, outline, dir, side, -width / 2.0 - 0.1, width / 2.0 + 0.1)
+	for s: float in [-1.0, 1.0]:
+		var near := s * (width / 2.0 + 0.05)
+		_wedge(body, [[0.0, -1.0], [0.0, 1.8], [along, b.y - a.y + 1.8], [along, b.y - a.y - 1.0]], dir, side, near, near + s * 0.75)
+	add_child(body)
+
+
+func _wedge(body: StaticBody3D, outline: Array, dir: Vector3, side: Vector3, from: float, to: float) -> void:
+	var points := PackedVector3Array()
+	for p: Array in outline:
+		for x: float in [from, to]:
+			points.append(dir * float(p[0]) + side * x + Vector3(0, p[1], 0))
+	var shape := CollisionShape3D.new()
+	shape.shape = ConvexPolygonShape3D.new()
+	shape.shape.points = points
+	body.add_child(shape)
+
+
 ## Broad stone steps up a lane, between cheek walls topped with flower troughs.
 func _stairs(a: Vector3, b: Vector3, width: float, count: int) -> void:
 	var run := (b - a).length() / count
@@ -59,7 +92,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, count: int) -> void:
 	var yaw := atan2(dir.x, dir.z)
 	for i in count:
 		var t := (i + 0.5) / count
-		var top := lerpf(a.y, b.y, t) + 0.08
+		var top := lerpf(a.y, b.y, t) + (0.08 if count > 10 else LIFT)
 		var p := a.lerp(b, t)
 		var step := Palette.box(Vector3(width, top - a.y + 0.4, run + 0.04), Color("d2c2a8"), Vector3(p.x, (top + a.y - 0.4) / 2.0, p.z))
 		step.material_override = Motifs.material("cobble", Color("d2c2a8"), Color("f4e6dc"), 3)

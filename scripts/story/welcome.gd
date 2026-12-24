@@ -237,11 +237,13 @@ func _keep_parcel() -> void:
 	var beds: Array = Decor.items.values().filter(func(it: Dictionary) -> bool: return it.type == "bed")
 	if StoryState.has_flag("parcel_open") or beds.is_empty():
 		if _parcel:
+			_parcel.remove_from_group("parcel")
 			_parcel.queue_free()
 			_parcel = null
 		return
 	if _parcel == null:
 		_parcel = _wrap()
+		_parcel.add_to_group("parcel")
 		add_child(_parcel)
 	var bed: Dictionary = beds[0]
 	_parcel.position = bed.pos + Basis(Vector3.UP, bed.yaw) * Vector3(0.05, 0.54, 0.45)

@@ -42,6 +42,8 @@ var _card_status: Label
 var _card_size := -1
 var _card_drawn := ""
 var _say: PanelContainer
+var _side: VBoxContainer         # beside the crosshair: the card, and under it the choices when there are many
+var _choices: PanelContainer
 var _say_label: Label
 var _toasts: VBoxContainer
 var _toast_of: Dictionary = {}   # item id -> {node, label, count, left}
@@ -230,12 +232,23 @@ func _make_cross() -> void:
 func _make_card() -> void:
 	_card = PanelContainer.new()
 	_card.add_theme_stylebox_override("panel", UiKit.panel(12.0, 14))
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	_card.anchor_left = 0.62
-	_card.anchor_right = 0.62
-	_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_card.visible = false
-	add_child(_card)
+	_side = VBoxContainer.new()
+	_side.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_side.anchor_left = 0.60
+	_side.anchor_right = 0.60
+	_side.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_side.add_theme_constant_override("separation", 8)
+	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_side)
+	_side.add_child(_card)
+	_choices = PanelContainer.new()
+	_choices.add_theme_stylebox_override("panel", UiKit.panel(12.0, 14))
+	_choices.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_choices.visible = false
+	_side.add_child(_choices)
 	_card_box = VBoxContainer.new()
 	_card_box.add_theme_constant_override("separation", 7)
 	_card.add_child(_card_box)
@@ -352,6 +365,27 @@ func _draw_pointer() -> void:
 	_pointer.draw_string(font, spot, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("6b4a3e"))
 
 
+var _near_of := ""             # what it last looked for, and from where
+var _near_from := Vector3.INF
+var _near := Vector3.INF
+
+
+## The nearest wild patch of something, or INF for what is made or grows nowhere.
+func _nearest(item: String) -> Vector3:
+	var at := player.global_position
+	if item != _near_of or at.distance_to(_near_from) > 6.0:
+		_near_of = item
+		_near_from = at
+		_near = Vector3.INF
+		for cell: Vector2i in Factory.source_nodes:
+			if Factory.source_nodes[cell] == item:
+				var p := Factory.cell_to_world(cell)
+				p.y = Island.height(p.x, p.z)
+				if Vector2(p.x - at.x, p.z - at.z).length() < Vector2(_near.x - at.x, _near.z - at.z).length():
+					_near = p
+	return _near
+
+
 ## Where the pointer goes: to the person themselves, if it is somebody.
 func _find_way(to: Vector3, who: String) -> void:
 	_way = to
@@ -420,10 +454,13 @@ func _process(delta: float) -> void:
 		_sky.queue_redraw()
 	_day.text = "Day %d%s" % [Town.day(), "  ·  %s" % Festival.about().name if Festival.today() else ("  ·  %s" % Weather.title() if Weather.title() != "" else ("  ·  %s" % Season.about().name))]
 	_show_quest()
-	_show_prompt()
 	_show_card()
+	_show_prompt()
 	_say.visible = build.message != ""
 	_say_label.text = build.message
+	var aside := 335.0 if build.menu_open and _catalog().visible else 0.0   # clear of the catalog
+	_say.offset_left = aside
+	_say.offset_right = aside
 	for id in _toast_of.keys():
 		var t: Dictionary = _toast_of[id]
 		t.left -= delta
@@ -460,6 +497,8 @@ func _show_quest() -> void:
 		_quest_title.text = Chapter.title()
 		_quest_text.text = Chapter.goal()
 	var under := Hollow.within(player.global_position)
+	var wild := Vector3.INF      # where the first thing she is short of grows
+	var wild_name := ""
 	if not guide.on() and not under:
 		var need: Dictionary = step.get("need", {})
 		for id in Quests.QUESTS:
@@ -467,6 +506,8 @@ func _show_quest() -> void:
 				need = Quests.QUESTS[id].need
 		for item: String in Factory.bag_missing(need):
 			more = [["", UiKit.how_to_get(item)]]
+			wild = _nearest(item)
+			wild_name = Factory.ITEMS[item].name
 			break
 	var who: String = step.get("npc", "") if not step.has("festival") else ""
 	for id in Quests.QUESTS:
@@ -485,7 +526,12 @@ func _show_quest() -> void:
 		if who == "" and to == Vector3.INF and Stories.due(id):
 			who = id
 			to = Town.place(Town.scheduled(id)[0])[0]
+	if wild != Vector3.INF and _quest_text.text.find("Take it to") != 0:
+		to = wild
+		who = ""
 	_find_way(to if to == Vector3.INF else to + Vector3(0, 2.2, 0), who)
+	if to == wild and wild != Vector3.INF:
+		_way_name = wild_name
 	_pointer.queue_redraw()
 	var has_way: bool = to != Vector3.INF and (guide.on() or not step.is_empty() or _quest_title.text == "Today")
 	_needle.get_parent().visible = has_way
@@ -526,15 +572,43 @@ func _show_prompt() -> void:
 		text = "Space  Up   ·   Ctrl  Down, and touch the ground to land   ·   F  Hop off"
 	if text.begins_with("LMB  Cast") or build.menu_open:
 		text = ""
-	if text == _prompt_text:
+	var parts := UiKit.parse_keys(text)
+	var keyed := parts.filter(func(p: Array) -> bool: return p[0] != "")
+	var many: bool = keyed.size() > 2 or (_card.visible and not keyed.is_empty())
+	if text + str(many) == _prompt_text:
 		return
-	_prompt_text = text
-	_prompt.visible = text != ""
-	for c in _prompt.get_children():
-		c.queue_free()
-	if text != "":
-		_prompt.add_child(UiKit.key_row(UiKit.parse_keys(text), 16))
+	_prompt_text = text + str(many)
+	_prompt.visible = text != "" and not many
+	_choices.visible = many
+	for box: PanelContainer in [_prompt, _choices]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	if many:
+		_choices.add_child(_choice_list(parts))
+	elif text != "":
+		_prompt.add_child(UiKit.key_row(parts, 16))
 	_prompt.reset_size()
+	_side.reset_size()
+
+
+## One choice to a line, what E does first.
+func _choice_list(parts: Array) -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 6)
+	var first := parts.filter(func(p: Array) -> bool: return p[0] == "E")
+	for part: Array in first + parts.filter(func(p: Array) -> bool: return p[0] != "E"):
+		var cap: Control = UiKit.key_cap(part[0], 15) if part[0] != "" else Control.new()
+		cap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		grid.add_child(cap)
+		grid.add_child(UiKit.label(part[1], 16 if part[0] != "" else 14, UiKit.INK if part[0] != "" else UiKit.INK_SOFT))
+	return grid
+
+
+func _catalog() -> Control:
+	return get_parent().get_node("BuildMenu")._menu
 
 
 ## Name, picture, recipe and state of the machine under the crosshair.
@@ -572,3 +646,4 @@ func _show_card() -> void:
 		_card_size = size
 		_card_drawn = key
 		_card.reset_size()
+		_side.reset_size()

@@ -128,7 +128,7 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			_box(root, Vector3(T, thick, T), Vector3(0, 0.03 - thick / 2.0, 0), c.floor, key, 1.0, floor_mat)
 			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
 		"floor":
-			_box(root, Vector3(T, 0.2, T), Vector3(0, -0.1, 0), c.floor, key, 1.0, floor_mat)
+			_box(root, Vector3(T, 0.208, T), Vector3(0, -0.096, 0), c.floor, key, 1.0, floor_mat)   # a hair above the tops of the walls under it, or the two flicker
 		"roof_auto", "roof_hip":
 			_build_roof(root, type, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO))
 		"roof_flat":

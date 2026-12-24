@@ -250,9 +250,9 @@ static func item_tile(id: String, count: String, size := 48.0, short := false) -
 	tile.tooltip_text = how_to_get(id)
 	tile.add_child(picture(item_icon(id), size - 8.0))
 	if count != "":
-		var n := label(count, int(size * 0.27), SHORT if short else INK)
+		var n := label(count, int(size * 0.33), SHORT if short else INK)
 		n.add_theme_color_override("font_outline_color", CREAM)
-		n.add_theme_constant_override("outline_size", 6)
+		n.add_theme_constant_override("outline_size", 10)
 		n.size_flags_horizontal = Control.SIZE_SHRINK_END
 		n.size_flags_vertical = Control.SIZE_SHRINK_END
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE

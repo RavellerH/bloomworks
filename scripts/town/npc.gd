@@ -108,7 +108,8 @@ func _ready() -> void:
 	label.text = "%s\n%s" % [data.name, data.role]
 	label.position.y = 2.0 if not data.has("size") else 1.62
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.pixel_size = 0.003
+	label.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS   # or the blur of what is far behind it takes it too
+	label.pixel_size = 0.0036
 	label.font_size = 36
 	label.outline_size = 10
 	label.modulate = Color("5a3d5c")
@@ -121,6 +122,7 @@ func _ready() -> void:
 	_marker = Label3D.new()
 	_marker.position.y = 2.45 if not data.has("size") else 2.05
 	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_marker.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 	_marker.pixel_size = 0.004
 	_marker.font_size = 72
 	_marker.outline_size = 14
@@ -180,6 +182,7 @@ func murmur(text: String, seconds: float) -> void:
 		_word = Label3D.new()
 		_word.position.y = _marker.position.y + 0.02
 		_word.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_word.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 		_word.pixel_size = 0.0034
 		_word.font_size = 40
 		_word.outline_size = 12
@@ -211,6 +214,7 @@ func _show_pop(sign: String) -> void:
 	if _pop == null:
 		_pop = Label3D.new()
 		_pop.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_pop.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 		_pop.pixel_size = 0.0036
 		_pop.font_size = 84
 		_pop.outline_size = 18

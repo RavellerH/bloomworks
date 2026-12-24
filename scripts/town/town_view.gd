@@ -1026,13 +1026,25 @@ func _dress_building(id: String) -> void:
 	for k in [-3.0, -1.0, 1.0, 3.0]:
 		if absf(k - along) < 1.2:
 			continue
-		_prop("fence", base + out * depth + side * k, yaw)
+		_yard("fence", base + out * depth + side * k, yaw)
 	for e in [-half_w, half_w]:
 		for k in [0.95, 2.6]:
-			_prop("fence", base + side * e + out * k, yaw + PI / 2)
-	_prop("mailbox", door + out * (depth + 0.4) + side * 1.25, yaw)
-	_prop("garden_lamp", base + out * (depth - 0.4) + side * (-half_w + 0.4 if along > 0 else half_w - 0.4), yaw)
-	_prop("bench", base + out * 1.6 + side * (-half_w + 1.4 if along > 0 else half_w - 1.4), yaw + PI / 2 * (1 if along > 0 else -1))
+			_yard("fence", base + side * e + out * k, yaw + PI / 2)
+	_yard("mailbox", door + out * (depth + 0.4) + side * 1.25, yaw)
+	_yard("garden_lamp", base + out * (depth - 0.4) + side * (-half_w + 0.4 if along > 0 else half_w - 0.4), yaw)
+	_yard("bench", base + out * 1.6 + side * (-half_w + 1.4 if along > 0 else half_w - 1.4), yaw + PI / 2 * (1 if along > 0 else -1))
+
+
+## Something in a front yard, unless it would stand in the way of a flight of stairs.
+func _yard(type: String, p: Vector3, yaw: float) -> void:
+	for i in Island.STAIRS.size():
+		var s := Island.stair(i)
+		var way := Vector2(s[1].x - s[0].x, s[1].z - s[0].z)
+		var from := Vector2(p.x - s[0].x, p.z - s[0].z)
+		var along := from.dot(way.normalized())
+		if along > -4.0 and along < way.length() + 4.0 and absf(from.cross(way.normalized())) < s[2] / 2.0 + 1.3:
+			return
+	_prop(type, p, yaw)
 
 
 func _planter(p: Vector3) -> void:

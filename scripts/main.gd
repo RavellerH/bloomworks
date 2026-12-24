@@ -676,7 +676,13 @@ func _use_decor(id: int) -> void:
 
 
 ## The night goes by behind a veil: six the next morning, and a save.
+var _sleeping := false
+
+
 func _sleep() -> void:
+	if _sleeping:
+		return
+	_sleeping = true
 	StoryState.set_flag("knows_sleep")
 	player.controls_locked = true
 	var layer := CanvasLayer.new()
@@ -697,6 +703,7 @@ func _sleep() -> void:
 	tw.tween_property(veil, "color:a", 0.0, 1.2)
 	tw.tween_callback(func():
 		layer.queue_free()
+		_sleeping = false
 		player.controls_locked = false
 		player.stand_up()
 		build.say("Good morning! Day %d" % Town.day()))
