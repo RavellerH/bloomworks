@@ -79,10 +79,7 @@ func _ready() -> void:
 	set_process(false)
 	if not _on:
 		return
-	AudioServer.add_bus()
-	var bus := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(bus, "Around")   # what is out in the world; buttons and pages are not
-	AudioServer.set_bus_send(bus, "Effects")
+	var bus := AudioServer.get_bus_index("Around")   # what is out in the world; buttons and pages are not
 	_echo.dry = 1.0
 	_echo.wet = 0.0
 	_muffle.cutoff_hz = 900.0
@@ -95,6 +92,7 @@ func _ready() -> void:
 		_voices.append(_speaker(22.0))
 	for i in WORKING:
 		_works.append(_speaker(HEARD))
+		_works[i].bus = "Works"
 		_worked.append(null)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
@@ -119,7 +117,7 @@ func _speaker(reach: float) -> AudioStreamPlayer3D:
 
 func _looping(name: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
-	p.bus = "Around"
+	p.bus = "Air" if name.begins_with("air_") else "Around"
 	p.stream = stream(name, true)
 	p.volume_db = QUIET
 	add_child(p)
@@ -144,12 +142,13 @@ func _rested(name: String, gap: int) -> bool:
 
 
 ## Plays something that comes from nowhere in particular.
-func play(name: String, db := 0.0, pitch := 1.0) -> void:
+func play(name: String, db := 0.0, pitch := 1.0, bus := "Effects") -> void:
 	if not _on or not _rested(name, 40):
 		return
 	for p in _flat:
 		if not p.playing:
 			p.stream = stream(name)
+			p.bus = bus
 			p.volume_db = db
 			p.pitch_scale = pitch
 			p.play()
@@ -157,13 +156,14 @@ func play(name: String, db := 0.0, pitch := 1.0) -> void:
 
 
 ## Plays something at a place in the world.
-func at(name: String, where: Vector3, db := 0.0, spread := 0.06, gap := 50) -> void:
+func at(name: String, where: Vector3, db := 0.0, spread := 0.06, gap := 50, bus := "Around") -> void:
 	if not _on or not _rested(name, gap):
 		return
 	for p in _voices:
 		if not p.playing:
 			p.stream = stream(name)
 			p.global_position = where
+			p.bus = bus
 			p.volume_db = db
 			p.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
 			p.play()
@@ -182,6 +182,7 @@ func attend(world: Node) -> void:
 	for name: String in AIR:
 		_air[name] = _looping("air_" + name)
 	_fountain = _speaker(26.0)
+	_fountain.bus = "Air"
 	_fountain.stream = stream("trickle", true)
 	_fountain.volume_db = 3.0
 	var build: Node = world.build
@@ -244,11 +245,11 @@ func _say(name: String, db: float) -> void:
 ## A syllable of somebody talking; everybody has their own voice.
 ## A little sound somebody makes: hello, a laugh, a sigh. Everybody has their own pitch.
 func voice(who: String, what: String) -> void:
-	play("voice_" + what, -13.0, float(Manners.WHO.get(who, {"voice": 1.0}).voice) * randf_range(0.96, 1.05))
+	play("voice_" + what, -13.0, float(Manners.WHO.get(who, {"voice": 1.0}).voice) * randf_range(0.96, 1.05), "Voices")
 
 
 func speak(who: String) -> void:
-	play("blip_%s" % ["a", "o", "e"][randi() % 3], -17.0, float(Manners.WHO.get(who, Manners.WHO[SchoolFolk.WHO.get(who, {"voice": "pim"}).voice]).voice) * randf_range(0.94, 1.08))
+	play("blip_%s" % ["a", "o", "e"][randi() % 3], -17.0, float(Manners.WHO.get(who, Manners.WHO[SchoolFolk.WHO.get(who, {"voice": "pim"}).voice]).voice) * randf_range(0.94, 1.08), "Voices")
 
 
 ## The sounds of a scene of the story, to go with its pictures.
@@ -474,7 +475,7 @@ func _workshop(ear: Vector3) -> void:
 		if far < 12.0 and def.get("role", "") == "processor":
 			turns[cell] = m.timer
 			if m.timer < _turns.get(cell, 0.0) - 0.3:   # one more is ready
-				at("done", where, -15.0, 0.08, 350)
+				at("done", where, -19.0, 0.08, 500, "Works")
 		if far < HEARD:
 			near.append([far, cell, MACHINES[m.type][0], MACHINES[m.type][1], where])
 	_turns = turns

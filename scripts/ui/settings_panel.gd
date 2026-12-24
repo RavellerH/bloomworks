@@ -92,6 +92,11 @@ func show_tab(index: int) -> void:
 			_row("Overall", _slider("master", 0.0, 1.0, 0.05, percent))
 			_row("Music", _slider("music", 0.0, 1.0, 0.05, percent))
 			_row("Effects", _slider("effects", 0.0, 1.0, 0.05, percent))
+			_page.add_child(HSeparator.new())
+			_row("Surroundings: weather, crowds", _slider("surroundings", 0.0, 1.0, 0.05, percent))
+			_row("Workshop: machines and ribbons", _slider("workshop", 0.0, 1.0, 0.05, percent))
+			_row("Voices", _slider("voices", 0.0, 1.0, 0.05, percent))
+			_row("Soften sudden loud sounds", _toggle("soften"))
 		"Controls":
 			_row("Mouse speed", _slider("mouse_speed", 0.3, 2.5, 0.05, func(v: float): return "%.2f×" % v))
 			_row("Flip up and down", _toggle("invert_y"))

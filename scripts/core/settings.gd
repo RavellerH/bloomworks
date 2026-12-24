@@ -9,18 +9,31 @@ const DEFAULTS := {
 	"full_screen": false, "window": Vector2i.ZERO, "interface": 1.0, "vsync": true, "view_angle": 50.0,
 	"mouse_speed": 1.0, "invert_y": false,
 	"quiet_caves": false,
-	"master": 0.8, "music": 0.7, "effects": 0.8,
+	"master": 0.8, "music": 0.7, "effects": 0.8, "surroundings": 0.8, "workshop": 0.7, "voices": 0.8, "soften": true,
 }
-const BUSES := {"master": "Master", "music": "Music", "effects": "Effects"}
+const BUSES := {"master": "Master", "music": "Music", "effects": "Effects", "surroundings": "Air", "workshop": "Works", "voices": "Voices"}
+## Every bus but Master, and the one it goes through. Around is the world itself: under water and in caves it changes.
+const THROUGH := {"Music": "Master", "Effects": "Master", "Around": "Effects", "Air": "Around", "Works": "Around", "Voices": "Effects"}
+const TRIM := {"effects": -4.0}   # how far under full the loudest setting is
 
 var values := DEFAULTS.duplicate()
 var _unsaved := false
 
 
 func _ready() -> void:
-	for bus in ["Music", "Effects"]:
+	for bus: String in THROUGH:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, THROUGH[bus])
+	var press := AudioEffectCompressor.new()
+	press.threshold = -24.0
+	press.ratio = 4.0
+	press.attack_us = 2000.0
+	press.release_ms = 220.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Effects"), press)
+	var top := AudioEffectHardLimiter.new()
+	top.ceiling_db = -3.0
+	AudioServer.add_bus_effect(0, top)
 	var file := ConfigFile.new()
 	if file.load(PATH) == OK:
 		for key in DEFAULTS:
@@ -63,7 +76,9 @@ func store() -> void:
 
 func _apply(key: String) -> void:
 	if BUSES.has(key):
-		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUSES[key]), linear_to_db(values[key]))
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUSES[key]), linear_to_db(values[key]) + float(TRIM.get(key, 0.0)))
+	elif key == "soften":
+		AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Effects"), 0, values[key])
 	elif key == "full_screen":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if values[key] else DisplayServer.WINDOW_MODE_WINDOWED)
 		if not values[key]:
