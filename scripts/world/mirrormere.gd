@@ -118,6 +118,7 @@ void fragment() {
 
 var player: CharacterBody3D
 var girl: MirrorGirl
+var isles: MereIsles
 var woken := {}                    # hue -> how far it has come back, 0 to 1
 var night := 0.0
 var _sky: ShaderMaterial
@@ -197,6 +198,8 @@ func _raise() -> void:
 	floor_.add_child(shape)
 	floor_.set_meta("mere", "water")
 	add_child(floor_)
+	isles = MereIsles.new()
+	add_child(isles)
 	girl = MirrorGirl.new()
 	add_child(girl)
 	girl.follow(player)
@@ -216,7 +219,7 @@ func _sun(side: float) -> DirectionalLight3D:
 
 func enter() -> void:
 	_raise()
-	_put(Vector3(0, 0.05, 0), 0.0)
+	_put(MereIsles.DOOR + Vector3(0, 0.3, -2.4), 0.0)
 	_wear(true)
 
 
@@ -283,6 +286,9 @@ func _process(delta: float) -> void:
 	_sky.set_shader_parameter("night", night)
 	_sky.set_shader_parameter("woken", Vector4(woken.get("rose", 0.0), woken.get("honey", 0.0), woken.get("mint", 0.0), woken.get("dress", 0.0)))
 	_sky.set_shader_parameter("dress", HUES.dress)
+	var edge := Color(0.95, 0.94, 0.955).lerp(Color(1.0, 0.92, 0.86), clampf(woken.get("rose", 0.0) * 0.5 + woken.get("honey", 0.0) * 0.5, 0.0, 1.0)).lerp(Color("4a3a86"), night)
+	isles.colour({"ribbon": woken.get("rose", 0.0), "music": woken.get("honey", 0.0), "letters": woken.get("mint", 0.0), "dress": woken.get("dress", 0.0), "bloom": woken.get("dress", 0.0),
+		"sea": (woken.get("rose", 0.0) + woken.get("honey", 0.0) + woken.get("mint", 0.0)) / 3.0}, night, edge)
 	for sun: DirectionalLight3D in [_light, _under]:
 		sun.light_energy = lerpf(0.75, 0.42, night)
 		sun.light_color = Color("fff4ea").lerp(Color("b9c0ff"), night)
