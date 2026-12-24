@@ -47,5 +47,5 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.15;
 	BACKLIGHT = ALBEDO * 0.25 * UV2.x;
-	EMISSION = tint * glow * petal * pow(light * COLOR.r, 3.0) + COLOR.rgb * light * lit;
+	EMISSION = tint * glow * petal * pow(max(light * COLOR.r, 0.0), 3.0) + COLOR.rgb * light * lit;
 }

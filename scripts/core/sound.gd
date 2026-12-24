@@ -57,6 +57,7 @@ func _ready() -> void:
 	for i in 5:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Effects"
+		p.process_mode = PROCESS_MODE_ALWAYS   # buttons click while the game is paused
 		add_child(p)
 		_flat.append(p)
 	get_tree().node_added.connect(func(node: Node):

@@ -78,7 +78,7 @@ varying float along;
 void vertex() { along = 0.5 - VERTEX.y / 70.0; }
 void fragment() {
 	float rim = pow(abs(dot(NORMAL, VIEW)), 1.5);
-	ALBEDO = vec3(1.0, 0.93, 0.72) * 0.45 * rim * pow(1.0 - along, 2.0);
+	ALBEDO = vec3(1.0, 0.93, 0.72) * 0.45 * rim * pow(max(1.0 - along, 0.0), 2.0);
 }
 """
 	ray.material_override = glow

@@ -105,6 +105,9 @@ func _ready() -> void:
 	_grid.material_override = grid_mat
 	_grid.visible = false
 	add_child(_grid)
+	var arrows := FlowArrows.new()
+	arrows.build = self
+	add_child(arrows)
 
 
 static func is_piece(id: String) -> bool:
@@ -1033,7 +1036,7 @@ func _process(delta: float) -> void:
 	elif tool in RibbonPath.BANDS and Factory.machines.has(aimed_cell) and not Factory.machines[aimed_cell].type in RibbonPath.BANDS:
 		hint = "LMB  Hold, and draw a ribbon out of the %s" % name_of(Factory.machines[aimed_cell].type)
 		problem = " "
-	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else ""] if problem == "" else problem
+	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else "   ·   Hats: gold out, lilac in, pink leftovers" if FlowArrows.spares(tool) else "   ·   Hats: gold out, lilac in" if not FlowArrows.ins(tool, dir).is_empty() else "   ·   The gold hat points out" if not FlowArrows.outs(tool, dir).is_empty() else ""] if problem == "" else problem
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = _ghost_ok if problem in ["", " "] else _ghost_bad
 

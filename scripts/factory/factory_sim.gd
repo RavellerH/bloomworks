@@ -1319,13 +1319,14 @@ func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
 
 
 ## By-products and extra outputs leave through the machine's left side. With nothing built
-## there they drop into the bag, so a simple line never stalls on them.
+## there to carry them off (a ribbon that leads in doesn't) they drop into the bag, so a simple
+## line never stalls on them.
 func _flush_side(cell: Vector2i, m: Dictionary) -> void:
 	if m.side.is_empty():
 		return
 	var left: Vector2i = cell + DIRS[(int(m.dir) + 3) % 4]
 	for id in m.side.keys():
-		if not machines.has(left):
+		if not _carries_off(left, id, cell):
 			add_items(id, int(m.side[id]))
 			m.side.erase(id)
 		elif accept(left, id, cell):
@@ -1333,6 +1334,23 @@ func _flush_side(cell: Vector2i, m: Dictionary) -> void:
 			if m.side[id] <= 0:
 				m.side.erase(id)
 		return
+
+
+## Whether what stands at `cell` could ever take `item` from `from`, full or busy as it may be now.
+func _carries_off(cell: Vector2i, item: String, from: Vector2i) -> bool:
+	if not machines.has(cell) or not reaches(from, cell):
+		return false
+	var m: Dictionary = machines[cell]
+	var def: Dictionary = MACHINES[m.type]
+	if m.type == "ribbon_splitter" or def.has("sorts"):
+		return from == cell - DIRS[m.dir]
+	if def.has("speed") or def.has("span"):
+		return from != cell + DIRS[m.dir]
+	if def.get("role", "") == "processor":
+		return _candidate_recipes(m).any(func(rid: String) -> bool: return RECIPES[rid]["in"].has(item))
+	if def.has("capacity"):
+		return not def.has("accepts_kind") or ITEMS[item].kind == def.accepts_kind
+	return def.has("well") or (def.has("gives") and ITEMS[item].kind == def.gives) or (def.has("brook") and ITEMS[item].kind == "liquid")
 
 
 func _finish_recipe(m: Dictionary) -> void:

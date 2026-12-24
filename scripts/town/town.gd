@@ -253,6 +253,7 @@ const NPCS := {
 
 var minutes := START_HOUR * 60.0  # game minutes since day 1, 00:00
 var debug_clock_frozen := false
+var waiting := false         # the day stands still while she reads, or is away from the window
 var friendship: Dictionary = {}   # npc id -> hearts
 var _warmth: Dictionary = {}      # npc id -> points toward the next heart
 var _last_talk_day: Dictionary = {}
@@ -260,7 +261,7 @@ var _talk_count: Dictionary = {}
 
 
 func _process(delta: float) -> void:
-	if not debug_clock_frozen:
+	if not debug_clock_frozen and not waiting:
 		minutes += delta * 60.0 / SECONDS_PER_HOUR
 
 

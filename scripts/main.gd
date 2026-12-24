@@ -1289,6 +1289,10 @@ func _readout() -> String:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_away = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_away = false
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _autosave_on and playing:
 		save_game()
 
@@ -1316,7 +1320,11 @@ func _name_the_place() -> void:
 		build._message_timer = 9.0
 
 
+var _away := false
+
+
 func _process(delta: float) -> void:
+	Town.waiting = _autosave_on and playing and (_away or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE or _hud._help.visible)
 	if playing and Town.hour() >= 21.0 and not StoryState.has_flag("knows_sleep"):   # once, on the first late evening
 		StoryState.set_flag("knows_sleep")
 		if not Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed"):

@@ -174,6 +174,19 @@ func _init() -> void:
 		side.step(1.0)
 	_check(side.machines[Vector2i(0, -1)].contents.get("petal_residue", 0) == 1, "by-product leaves through the left side")
 	_check(side.totals.get("petal_residue", 0) == 0, "routed by-product skips the bag")
+	# A ribbon that leads in on the left can't carry leftovers off: they go in the bag and the line runs on.
+	var led = _new_sim()
+	led.place("grand_alembic", Vector2i(0, 0), 1)
+	led.place("chest", Vector2i(1, 0), 1)
+	led.place("ribbon", Vector2i(0, -1), 2)
+	for round in 2:
+		led.accept(Vector2i(0, 0), "moon_potion", Vector2i(-1, 0))
+		led.accept(Vector2i(0, 0), "spring_water", Vector2i(-1, 0))
+		led.accept(Vector2i(0, 0), "spring_water", Vector2i(-1, 0))
+		for i in 12:
+			led.step(1.0)
+	_check(led.machines[Vector2i(1, 0)].contents.get("moon_dew", 0) == 4, "leftovers don't stop the dew when a ribbon leads in on the left")
+	_check(led.totals.get("petal_residue", 0) == 2, "and they end up in the bag")
 	dew.place("cauldron", Vector2i(0, 5), 1)
 	dew.place("chest", Vector2i(1, 5), 0)
 	dew.accept(Vector2i(0, 5), "petal_residue", Vector2i(-1, 5))

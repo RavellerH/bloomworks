@@ -10,7 +10,7 @@ void fragment() {
 	float up = 1.0 - UV.y;
 
 	ALBEDO = tint.rgb;
-	ALPHA = pow(1.0 - up, 1.6) * 0.34 * (0.8 + 0.2 * sin(TIME * 2.0 + up * 6.0));
+	ALPHA = pow(max(1.0 - up, 0.0), 1.6)   /* with MSAA the edge runs a little past its ends */ * 0.34 * (0.8 + 0.2 * sin(TIME * 2.0 + up * 6.0));
 }"""
 
 var _nodes: Dictionary = {}

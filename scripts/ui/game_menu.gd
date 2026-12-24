@@ -12,6 +12,7 @@ var _where: Label
 
 func _ready() -> void:
 	layer = 60
+	process_mode = PROCESS_MODE_ALWAYS
 	visible = false
 	var shade := ColorRect.new()
 	shade.color = Color(0.2, 0.12, 0.25, 0.5)
@@ -69,7 +70,8 @@ func _ready() -> void:
 
 
 func open() -> void:
-	_where.text = "%sDay %d  ·  Slot %s" % [StoryState.witch_name + "  ·  " if StoryState.witch_name != "" else "", Town.day(), main.current_slot.right(1)]
+	get_tree().paused = true   # the workshop and the day both wait
+	_where.text = "%sDay %d  ·  Slot %s  ·  Paused" % [StoryState.witch_name + "  ·  " if StoryState.witch_name != "" else "", Town.day(), main.current_slot.right(1)]
 	visible = true
 	_show(_buttons)
 	player.controls_locked = true
@@ -77,6 +79,7 @@ func open() -> void:
 
 
 func close() -> void:
+	get_tree().paused = false
 	_show(_buttons)
 	visible = false
 	player.controls_locked = false

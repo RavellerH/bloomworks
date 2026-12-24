@@ -240,7 +240,7 @@ class Tongue:
 <h2 id="first">{t("Ramuan pertama", "Your first potion")}</h2>
 <ol><li>{t("Petik beberapa", "Pick a few")} {self.item("moonpetal")}{t("di dekat bengkel dengan <kbd>E</kbd>.", "near the workshop with <kbd>E</kbd>.")}</li>
 <li>{t("Pasang", "Set a")} {self.machine("gatherer")}{t("tepat di atas petak bunganya. Ia akan memetik sendiri.", "right on the flowers. It does the picking from now on.")}</li>
-<li>{t("Sambungkan dengan", "Lead away from it with")} {self.machine("ribbon")}{t("dan tekan <kbd>R</kbd> untuk memutar arahnya.", "and press <kbd>R</kbd> to turn it.")}</li>
+<li>{t("Sambungkan dengan", "Lead away from it with")} {self.machine("ribbon")}{t("dan tekan <kbd>R</kbd> untuk memutar arahnya. Topi penyihir kecil menunjukkan arahnya: emas keluar, ungu masuk, merah muda sisa.", "and press <kbd>R</kbd> to turn it. Little witch’s hats show the way: gold is out, lilac is in, pink is for leftovers.")}</li>
 <li>{t("Di ujungnya, pasang", "At the end, put a")} {self.machine("cauldron")}{t("yang memilih resepnya sendiri.", "which works out the recipe by itself.")}</li>
 <li>{t("Pasang dua pita lagi, lalu", "Two more ribbons, then a")} {self.machine("chest")}{t("untuk menampung", "to catch the")} {self.item("moon_potion")}</li></ol>
 <h2 id="keys">{t("Tombol", "Keys")}</h2>
@@ -390,7 +390,7 @@ class Tongue:
 <ul><li>{t("Setiap mesin mengeluarkan hasilnya ke arah ia menghadap. Putar dengan <kbd>R</kbd> sebelum dipasang.", "Every machine hands on what it makes in the direction it faces. Turn it with <kbd>R</kbd> before you set it down.")}</li>
 <li>{t("Mesin yang butuh dua bahan boleh diisi dari sisi mana saja. Bahan yang tidak dibutuhkan akan menunggu di pita.", "A machine that needs two ingredients takes them from any side. What it can't use waits on the ribbon.")}</li>
 <li>{t("Peti yang menghadap mesin atau pita mengeluarkan isinya sendiri. Buka petinya dengan <kbd>E</kbd> untuk memilih apa yang boleh keluar.", "A chest facing a machine or a ribbon hands its things on by itself. Open it with <kbd>E</kbd> to choose what may leave.")}</li>
-<li>{t("Hasil sampingan, seperti", "By-products, such as")} {self.item("petal_residue")}{t("keluar lewat sisi kiri mesin.", "leave by the machine's left side.")}</li>
+<li>{t("Hasil sampingan, seperti", "By-products, such as")} {self.item("petal_residue")}{t("keluar lewat sisi kiri mesin. Kalau di sana tidak ada yang bisa membawanya, langsung masuk tasmu.", "leave by the machine's left side. If nothing there can carry them off, they go into your bag.")}</li>
 <li>{t("<kbd>X</kbd> menyalin sebagian pabrik yang sudah jadi.", "<kbd>X</kbd> copies a piece of a factory that already works.")}</li></ul>
 <h2 id="sort">{t("Membagi dan memilah", "Sharing out and sorting")}</h2>
 {self.photo("sorter", "Smart Splitter memilah tiga barang ke tiga peti", "A Smart Splitter sorting three things into three chests")}
