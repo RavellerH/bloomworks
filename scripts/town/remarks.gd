@@ -9,6 +9,24 @@ const SHOWN := 3.2           # seconds a passing word hangs in the air
 
 ## What has happened, newest news first: what they say about it.
 const NEWS := {
+	"long_song": {
+		"bramble": "I said it to the oven this morning, same as always. Something on the roof said it back. ...Flat. I felt quite at home.",
+		"pim": "I sang with my mouth full! It was a bun! One of them came down and looked at the bun! So now I leave one on the sill, on the nights!",
+		"isolde": "I have been told that I can be heard from the harbour. I intend to be heard from the harbour again.",
+		"moira": "I used to be the one who knew how it ended. Do you know, I'd got it wrong? It doesn't. That's the whole point of the last line.",
+		"marlow": "A song, for one copper, forty years ago. It's the best bargain that I ever made, and I'd got it down as a joke.",
+		"garrick": "...Whole town knows it now. I don't have to whisper it going home. ...I still whisper it.",
+		"elowen": "There's one that comes and sits on the abbey roof. I've stopped sweeping up there. It likes the leaves.",
+		"barnaby": "Seven new guests, none of them paying, all of them on the chimney. I've turned the sign to 'Full'. I've never been so proud.",
+		"tobin": "I counted seven. Then I counted them again, in case. I've given them all names, but I've only told them.",
+		"pippa": "One of them RACED me! It was in the SKY! That's CHEATING! It waited for me at the end!",
+		"vesper": "I've opened a page for them, under 'Residents'. In the column for 'occupation' I've put 'going round and round'."},
+	"star_home": {
+		"moira": "She's back on her ledge, and she's snoring. She hasn't snored since I've known her. That's what a long way and good company will do.",
+		"orin": "Something with a wingspan went across my telescope. I wrote 'cloud'. I've crossed it out. I've written 'you two'.",
+		"kito": "I had you down as 'town'. I had her down as 'mountain'. And then the pair of you went straight over my head. I've had to buy a rubber.",
+		"wren": "You were wearing a WING on your BACK! Two of them! Do you know what I could do with a hat that MATCHED?",
+		"fennick": "How does she stay UP? She's THIRTY METRES! I've done the sums! The sums say NO! It's WONDERFUL!"},
 	"pearlhaven": {
 		"marlow": "I rowed for that island for nine days, once. It was dark when I got near it, and I thought I'd missed it. ...It's lit now. You can see it from my stall. I've turned the stall round.",
 		"barnaby": "The bell rang, so I rang ours. I don't know what came over me. It's a dinner bell. But something out there sounded as if it had been waiting for its dinner.",

@@ -53,6 +53,7 @@ var still: Stillgarden
 var ever: Evermere
 var star: FirstStar
 var dragon: DragonRide
+var long_song: LongSong
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -1180,6 +1181,8 @@ func _aim_hint() -> String:
 	if aimed_object == "board|":
 		return "E  Read the request board"
 	if aimed_object.begins_with("story|"):
+		if aimed_object == "story|long_song":
+			return long_song.hint()
 		if aimed_object == "story|letterbox":
 			return "E  Read the letter" if Letters.waiting >= 0 else "Nothing today"
 		if aimed_object == "story|parcel":

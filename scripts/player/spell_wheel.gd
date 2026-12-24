@@ -7,8 +7,8 @@ extends CanvasLayer
 const SPELLS := [["light", "A light to go by"], ["snack", "Something nice to eat"], ["petals", "A shower of petals"], ["star", "Send up a star"],
 	["butterflies", "Butterflies of light"], ["melody", "A tune out of the air"], ["umbrella", "An umbrella"], ["cat", "Call the cat"]]
 ## The great spells, each learned somewhere a long way off. They join the wheel as they come.
-const GREAT := {"bloom": "Bloom, from the feet up", "echo": "Echo: what the air remembers", "nightfall": "Nightfall, for a while", "wing": "Wing, on your own back", "call": "Call her down"}
-const COLOURS := {"bloom": "9fd87a", "echo": "a8d4ff", "nightfall": "5a5fc0", "wing": "ff9ad0", "call": "6b7cc9", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
+const GREAT := {"bloom": "Bloom, from the feet up", "echo": "Echo: what the air remembers", "nightfall": "Nightfall, for a while", "wing": "Wing, on your own back", "call": "Call her down", "lullaby": "Lullaby"}
+const COLOURS := {"bloom": "9fd87a", "echo": "a8d4ff", "nightfall": "5a5fc0", "wing": "ff9ad0", "call": "6b7cc9", "lullaby": "ffcf80", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
 const RADIUS := 168.0
 const LEAN := 34.0           # how far the mouse has to go before it means anything
 ## what -> [its name, what sort of thing it is, what she thinks when she fancies it].
@@ -159,6 +159,12 @@ func _sign(what: String, at: Vector2, ink: Color, s: float) -> void:
 			for x: float in [-1.0, 1.0]:
 				for k in 3:
 					_wheel.draw_line(at + Vector2(x * 2, 6) * s, at + Vector2(x * (19 - k * 3), -13 + k * 10) * s, ink, (5.0 - k) * s, true)
+		"lullaby":
+			_wheel.draw_circle(at + Vector2(-3, 0) * s, 13.0 * s, ink, true, -1.0, true)
+			_wheel.draw_circle(at + Vector2(3, -4) * s, 11.0 * s, UiKit.CREAM, true, -1.0, true)
+			_wheel.draw_circle(at + Vector2(7, 9) * s, 4.0 * s, ink, true, -1.0, true)
+			_wheel.draw_line(at + Vector2(10.5, 9) * s, at + Vector2(10.5, -8) * s, ink, 2.4 * s, true)
+			_wheel.draw_line(at + Vector2(10.5, -8) * s, at + Vector2(16, -4) * s, ink, 2.4 * s, true)
 		"call":
 			_wheel.draw_circle(at + Vector2(-2, 2) * s, 10.0 * s, ink, true, -1.0, true)
 			_wheel.draw_circle(at + Vector2(9, 6) * s, 6.0 * s, ink, true, -1.0, true)
@@ -253,6 +259,9 @@ func do(what: String) -> void:
 			player.cast(over + ahead, "trace", Color(COLOURS.wing))
 			LightWings.give(player)
 			build.say("Jump, and they'll open. Space again to beat them")
+		"lullaby":
+			player.cast(over + Vector3(0, 1.2, 0), "trace", Color(COLOURS.lullaby))
+			build.long_song.hush()
 		"call":
 			player.cast(over + Vector3(0, 2.5, 0), "place", Color(COLOURS.call))
 			build.dragon.come()

@@ -53,7 +53,7 @@ void fragment() {
 	float fleck = step(0.965, hash(floor(g))) * smoothstep(0.30, 0.05, length(f + vec2(0.0, -0.2)));
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	ALBEDO = mix(c, vec3(1.0, 0.80, 0.52) * (0.55 + 0.45 * c.b), star * 0.75);
-	EMISSION = vec3(0.60, 0.75, 1.0) * rim * 0.42 + vec3(1.0, 0.92, 0.70) * fleck * 1.1 + vec3(1.0, 0.78, 0.46) * star * (0.10 + rim * 1.1);
+	EMISSION = c * 0.10 + vec3(0.60, 0.75, 1.0) * rim * 0.42 + vec3(1.0, 0.92, 0.70) * fleck * 1.1 + vec3(1.0, 0.78, 0.46) * star * (0.10 + rim * 1.1);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.4;
 }"""

@@ -332,6 +332,9 @@ func _ready() -> void:
 		if Letters.waiting >= 0 and playing:
 			build.say("There's a letter in the box by the workshop path"))
 	build.story_requested.connect(func(object: String):
+		if object == "long_song":
+			build.long_song.use()
+			return
 		if object == "letterbox":
 			var letter: Array = Letters.open()
 			if letter.is_empty():
@@ -400,6 +403,13 @@ func _ready() -> void:
 		place.pages = _page_panel
 		add_child(place)
 		place.said.connect(func(text: String): build.say(text))
+	build.long_song = LongSong.new()
+	build.long_song.main = self
+	build.long_song.player = player
+	build.long_song.build = build
+	build.long_song.scene = _scene
+	build.long_song.pages = _page_panel
+	add_child(build.long_song)
 	add_child(preload("res://scripts/world/mine_yard.gd").new())
 	_devotion = Devotion.new()
 	_devotion.main = self

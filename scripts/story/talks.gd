@@ -57,6 +57,10 @@ func begin(npc: Node3D) -> void:
 	_lines = []
 	_after = Callable()
 	_chats = 0
+	if LongSong.wanted_by(id):
+		camera.begin(npc)
+		_tell(npc, LongSong.lines(id), func(): _after = build.long_song.learned(id))
+		return
 	if SchoolFolk.WHO.has(id):
 		camera.begin(npc)
 		_school(npc)

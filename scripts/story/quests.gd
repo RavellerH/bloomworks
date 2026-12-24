@@ -126,6 +126,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "A school. With no roof. ...Of course it hasn't got a roof. Nineteen years I've apologised to people for keeping these hours, and there was a whole school. Do they need an astronomer? No. No, I expect they were all astronomers. Would you tell me about the ceiling again? The one with no ceiling?",
 	},
+	"orin_song": {
+		"type": "side", "giver": "orin", "title": "One of Them Stopped",
+		"summary": "Orin has watched the same small star for nineteen years. It twinkles. On the night that you came home it stopped, he says, all at once, as you do when you think that you've heard your name. He'd like to know what it's listening for.",
+		"need": {}, "after": "long_song", "marks": ["verse:cloudmere", "verse:moonwell", "verse:road", "verse:hollowhearth", "verse:abbey", "verse:pearlhaven", "verse:lake", "song_whole"],
+		"clues": ["You've one verse, from the night school. Tansy hums something when she's folding, up at Cloudmere.", "There'll be one in Moonwell. Ask at the ovens: Oma Bramble.", "Moira rode with the Lantern Caravan for a season. She'll have theirs.", "They'd have had one down the old mine. Ask Garrick.", "Elowen has the one from the abbey.", "Marlow was a day's row from Pearlhaven, once.", "Somebody used to hum on the citadel steps at four o'clock. Ask the mayor.", "The last verse.", "It wants somewhere high, and a clear night, after eight: the abbey on Frostpeak, by the railing that looks at the town."],
+		"prereq": ["star_home"], "sets": ["long_heard"], "gives": {"star_ore": 8, "moon_silk": 4}, "coins": 300,
+		"board": true, "repeatable": false,
+		"thanks": "I was on the plaza. I know. I don't sing. I sang. ...I had the telescope out, and I didn't look through it once. Nineteen years of looking up, and they came down, and one of them put its nose in my scarf. I've had to begin a new page. It's headed 'Neighbours'.",
+	},
 	"moira_star": {
 		"type": "side", "giver": "moira", "title": "One of Them",
 		"summary": "There's a great chart that you've seen on a floor, and every arrow on it points at nothing. Moira sat up with the old dragon for eleven years. She says that she used to talk in her sleep, and that it was always the same place. Somebody ought to ask her.",
