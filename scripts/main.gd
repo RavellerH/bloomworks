@@ -55,6 +55,8 @@ var _scene: Cutscene
 
 
 func _ready() -> void:
+	if OS.has_feature("template"):   # once the launcher has gone
+		get_tree().create_timer(12.0).timeout.connect(FreshLauncher.settle_in)
 	UiKit.install(get_tree())
 	# Nothing is clicked through Godot's own picking; its mouse ray costs up to 200 ms on this terrain.
 	get_viewport().physics_object_picking = false
@@ -1332,7 +1334,7 @@ var _away := false
 
 func _process(delta: float) -> void:
 	Town.witch = player
-	Town.waiting = _autosave_on and playing and (_away or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE or _hud._help.visible)
+	Town.waiting = _autosave_on and playing and (_away or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE or (_hud._help.visible and player.velocity.length() < 0.5))
 	if playing and Town.hour() >= 21.0 and not StoryState.has_flag("knows_sleep"):   # once, on the first late evening
 		StoryState.set_flag("knows_sleep")
 		if not Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed"):

@@ -1,5 +1,6 @@
 # Builds the Windows game into export/Bloomworks/ and packs it as export/Bloomworks-<version>-windows.zip.
 # Needs the Godot 4.8 export templates. Run: python tools/build_windows.py
+import json
 import os
 import re
 import shutil
@@ -16,7 +17,8 @@ README = f"""BLOOMWORKS: WITCH OF MOONWELL {VERSION} (Windows 64-bit)
 
 CARA MAIN
 1. Ekstrak seluruh isi zip ke satu folder. Jangan jalankan dari dalam zip.
-2. Buka Bloomworks.exe.
+2. Buka Bloomworks.exe. Jendela kecil muncul: klik Main.
+   Kalau ada versi baru, di situ juga ada tombol Perbarui. Yang diunduh hanya yang berubah.
 Layar judul butuh sekitar 10 sampai 30 detik untuk muncul, paling lama saat pertama kali.
 Kalau muncul "Windows protected your PC": klik More info, lalu Run anyway.
 Itu muncul karena game ini belum ditandatangani secara digital.
@@ -51,8 +53,8 @@ Game ini belum punya musik.
 """
 
 
-def godot(*args, window=False):
-	done = subprocess.run([str(GODOT), *([] if window else ["--headless"]), "--path", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+def godot(*args, window=False, project=ROOT):
+	done = subprocess.run([str(GODOT), *([] if window else ["--headless"]), "--path", str(project), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
 	bad = [line for line in (done.stdout + done.stderr).splitlines() if re.search(r"ERROR|Parse Error", line) and not re.search(r"static string|leaked at exit|PagedAllocator", line)]
 	print("\n".join(bad[:20]))
 	return done.returncode
@@ -60,20 +62,25 @@ def godot(*args, window=False):
 
 if OUT.exists():
 	shutil.rmtree(OUT)
-OUT.mkdir(parents=True)
+(OUT / "game").mkdir(parents=True)
 shutil.rmtree(ROOT / "assets" / "baked", ignore_errors=True)
 godot("-s", "res://tools/bake_world.gd", window=True)
 assert (ROOT / "assets" / "baked" / "world.res").exists() and len(list((ROOT / "assets" / "baked" / "bodies").glob("*.scn"))) == len(list((ROOT / "assets" / "characters" / "npcs").glob("*.vrm"))), "bake failed"
-code = godot("--export-release", "Windows", str(OUT / "Bloomworks.exe"))
-assert (OUT / "Bloomworks.exe").exists() and (OUT / "Bloomworks.pck").exists(), f"export failed ({code})"
+code = godot("--export-release", "Windows", str(OUT / "game" / "Moonwell.exe"))
+assert (OUT / "game" / "Moonwell.exe").exists() and (OUT / "game" / "Moonwell.pck").exists(), f"export failed ({code})"
+(OUT / "game" / "version.json").write_text(json.dumps({"version": VERSION}), encoding="utf-8")
+# What players open: a small project of its own that looks for updates and starts the game (launcher/).
+godot("--import", project=ROOT / "launcher")
+code = godot("--export-release", "Windows", str(OUT / "Bloomworks.exe"), project=ROOT / "launcher")
+assert (OUT / "Bloomworks.exe").exists() and (OUT / "Bloomworks.pck").exists(), f"launcher export failed ({code})"
 godot("-s", "res://tools/write_licences.gd", "--", str(OUT / "LICENSES.txt"))
 (OUT / "BACA DULU.txt").write_text(README, encoding="utf-8-sig")
 # Two other ways in, for graphics drivers that fall over on the first.
 for name, how in {"Bloomworks (DirectX 12)": "--rendering-driver d3d12", "Bloomworks (ringan)": "--rendering-method mobile"}.items():
-	(OUT / f"{name}.bat").write_text(f'@echo off\r\ncd /d "%~dp0"\r\nstart "" Bloomworks.exe {how}\r\n', encoding="ascii", newline="")
+	(OUT / f"{name}.bat").write_text(f'@echo off\r\ncd /d "%~dp0"\r\nstart "" game\\Moonwell.exe {how}\r\n', encoding="ascii", newline="")
 pack = ROOT / "export" / f"Bloomworks-{VERSION}-windows.zip"
 with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-	for f in sorted(OUT.iterdir()):
-		z.write(f, f"Bloomworks/{f.name}")
-for f in [*sorted(OUT.iterdir()), pack]:
+	for f in sorted(p for p in OUT.rglob("*") if p.is_file()):
+		z.write(f, f"Bloomworks/{f.relative_to(OUT).as_posix()}")
+for f in [*sorted(p for p in OUT.rglob("*") if p.is_file()), pack]:
 	print(f"{f.stat().st_size / 1e6:8.1f} MB  {f.name}")
