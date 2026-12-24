@@ -52,6 +52,7 @@ uniform sampler2D _ShadingGradeTexture : hint_default_white;
 uniform float _ShadingGradeRate = 1.0; // "Shading Grade"
 uniform float _ShadeShift : hint_range(-1.0, 1.0) = 0.0;
 uniform float _ShadeToony : hint_range(0.0, 1.0) = 0.9;
+uniform float _LampSoft = 0.0; // Bloomworks: 1.0 lets lamps fall softly on a face whose _ShadeShift is meant for the sun
 uniform float _LightColorAttenuation : hint_range(0.0, 1.0) = 0.0;
 uniform float _IndirectLightIntensity : hint_range(0.0, 1.0) = 0.1;
 uniform sampler2D _RimTexture : source_color, hint_default_white;
@@ -170,6 +171,9 @@ vec3 calculateAddLighting(vec2 mainUv, float dotNL, float dotNV, float shadowAtt
 	float minIntensityThreshold = _ShadeShift;
 	lightAtten = clamp((shadowAttenuation - minIntensityThreshold) / max(EPS_COL, (maxIntensityThreshold - minIntensityThreshold)),0.0,1.0);
 	// End Godot Specific code
+	if (_LampSoft > 0.5) {
+		lightAtten = smoothstep(0.0, 0.08, shadowAttenuation); // as bright as her clothes, without their hard edge
+	}
 
 	lighting *= 0.5; // darken if additional light.
 	lighting *= min(0.0, dotNL) + 1.0; // darken dotNL < 0 area by using float lambert
@@ -381,6 +385,9 @@ void light() {
 		float addTmp;
 		vec3 addLighting = calculateLighting(mainUv, addDotNL, 1.0, vec4(0.0), lit, LIGHT_COLOR, addCol, addTmp);
 		vec3 specLight;
+		if (_LampSoft > 0.5) {
+			addCol = lit.rgb * clamp((addDotNL + 0.6) / 1.6, 0.0, 1.0);
+		}
 		// addLighting *= step(0, addDotNL); // darken if transparent. Because Unity's transparent material can't receive shadowAttenuation.
 		float attenuation_multiplier = pow(length(vec3(ATTENUATION))/length(vec3(1.0)), 0.1); // Godot specific code to prevent clustering artifacts.
 		diffuse_output = attenuation_multiplier * calculateAddLighting(mainUv, addDotNL, dot(viewNormal, VIEW), length(vec3(ATTENUATION))/length(vec3(1.0)), addLighting, addCol, specLight);

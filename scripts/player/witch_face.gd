@@ -72,6 +72,7 @@ func _init(face: MeshInstance3D, body: MeshInstance3D) -> void:
 	_body = body
 	for s in face.mesh.get_surface_count():
 		_own[s] = face.get_active_material(s)
+		_own[s].set_shader_parameter("_LampSoft", 1.0)   # or it stays black under a lamp that lights all the rest of her
 	if _skin == null:
 		var code := TOON.code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 		_skin = Shader.new()
@@ -130,6 +131,7 @@ func put(next: Dictionary, body_skin: Material) -> void:
 	if all == body_skin:
 		all = body_skin.duplicate()
 		_body.set_surface_override_material(0, all)
+	all.set_shader_parameter("_LampSoft", 1.0)
 	all.set_shader_parameter("_Color", tone)
 	all.set_shader_parameter("_ShadeColor", Color(shade.r * tone.r, shade.g * tone.g, shade.b * tone.b))
 	_colour([IRIS], worn.eyes[1], worn.other[1] if worn.other[0] == "own" else worn.eyes[1], PLAIN.eyes[1], 0.15)
