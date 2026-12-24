@@ -316,12 +316,12 @@ func marry(id: String) -> bool:
 	return true
 
 
-## Spends today's date: another heart, and where they go. Places take turns.
-func go_out(id: String) -> String:
+## Spends today's date: another heart, and where they go. Places take turns, unless she has one in mind.
+func go_out(id: String, where := "") -> String:
 	if not can_date(id):
 		return ""
 	_date_day = Town.day()
-	var place: String = DATES.keys()[dates % DATES.size()]
+	var place: String = where if DATES.has(where) else DATES.keys()[dates % DATES.size()]
 	dates += 1
 	Town.befriend(id)
 	changed.emit()
@@ -338,6 +338,8 @@ func part(id: String) -> void:
 
 func sweet_line(id: String) -> String:
 	var lines: Array = SWEET[id][stage(id)]
+	if stage(id) == "married":
+		lines = lines + Evenings.HOME[id]
 	_sweet_count += 1
 	return lines[_sweet_count % lines.size()]
 

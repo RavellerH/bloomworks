@@ -57,6 +57,7 @@ const COUNTERS := {
 }
 const LANE := -2.0
 
+const BREAKFAST_TILL := 8.5   # a married man doesn't leave the house before this
 const HIPS := 0.60           # how high somebody's hips are when they sit on a chair, a bench or a log
 
 
@@ -305,7 +306,7 @@ func scheduled(id: String) -> Array:
 	var company := Company.spot(id)
 	if not company.is_empty():
 		return company
-	if Hearts.stage(id) == "married" and (now[0].begins_with("inside:") or (NPCS[id].home == "" and now[0] == NPCS[id].schedule[0][1] and (hour() < 8.0 or hour() >= 19.0)) or (NPCS[id].get("caravan", false) and not Caravan.here())):
+	if Hearts.stage(id) == "married" and ((hour() >= 5.0 and hour() < BREAKFAST_TILL) or now[0].begins_with("inside:") or (NPCS[id].home == "" and now[0] == NPCS[id].schedule[0][1] and (hour() < 8.0 or hour() >= 19.0)) or (NPCS[id].get("caravan", false) and not Caravan.here())):
 		return ["yours:0", "idle"]
 	return now
 

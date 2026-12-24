@@ -3,6 +3,10 @@ extends Node
 ## What happens when the witch speaks to someone: a delivery, the story, a heart talk or a chat with
 ## its replies (a gift, a ribbon, an evening out), and the small scenes that follow from them.
 
+const WHERE := {
+	"marlow": "An evening out? I'll shut the stall. I've already shut the stall. Where are we going?", "fennick": "YES! Where? No, don't tell me! Do tell me!", "orin": "I should like that. Is there somewhere that you'd care to look at?",
+	"rowan": "I've had my good coat on since four, in case. Where to?", "vesper": "The evening's yours. I've not written anything in it. Where shall we go?", "garrick": "Aye. You pick.",
+}
 const PETALS := [Color("ff9cc4"), Color("ffd2e2")]
 
 var main: Node
@@ -251,6 +255,8 @@ func _replies(id: String) -> Array:
 		out.append(["R", "Offer the %s" % Factory.ITEMS[Hearts.offering(id)].name])
 	if Hearts.can_date(id):
 		out.append(["T", "Spend the evening together"])
+	if Evenings.breakfast(id):
+		out.append(["K", "Have breakfast together"])
 	if devotion.can_walk(id):
 		out.append(["H", "Walk me home?"])
 	out.append(["Q", "Goodbye"])
@@ -259,6 +265,13 @@ func _replies(id: String) -> Array:
 
 func _reply(key: String) -> void:
 	var npc := camera.npc
+	if _beat == "where" and key.to_int() in range(1, _choices.size() + 1):
+		var place: String = _choices[key.to_int() - 1][1]
+		_choices = []
+		_beat = ""
+		_after = _evening.bind(npc, Hearts.go_out(npc.id, place))
+		camera.finish()
+		return
 	if _beat == "company" and key.to_int() in range(1, _choices.size() + 1):
 		var words: Array = _choices[key.to_int() - 1][1]
 		_choices = []
@@ -274,6 +287,12 @@ func _reply(key: String) -> void:
 		if _beat.begins_with("school"):
 			SchoolFolk.answered(npc.id, _beat.get_slice(":", 1).to_int(), key.to_int() - 1)
 			_beat = ""
+			return
+		if _beat in ["breakfast", "evening"]:
+			Town.warm(npc.id, 1)
+			_beat = ""
+			_lines = [""]
+			camera.restart(1)
 			return
 		if _beat == "care":
 			Kindness.told(npc.id, key.to_int() - 1)
@@ -320,8 +339,20 @@ func _reply(key: String) -> void:
 		_after = devotion.walk.bind(npc)
 		camera.finish()
 	elif key == "T" and Hearts.can_date(npc.id):
-		_after = _evening.bind(npc, Hearts.go_out(npc.id))
-		camera.finish()
+		dialogue.say(npc.id, WHERE[npc.id])
+		_beat = "where"
+		_choices = Hearts.DATES.keys().map(func(p: String) -> Array: return [Hearts.DATES[p].name, p])
+		camera.waiting = true
+		dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), "%s%s" % [c[0].left(1).to_upper(), Hearts.DATES[c[1]].name.substr(1)]]))
+	elif key == "K" and Evenings.breakfast(npc.id):
+		Evenings.had_breakfast(npc.id)
+		var meal: Array = Evenings.BREAKFAST[npc.id]
+		Music.moment("heart", 30.0)
+		_tell(npc, [meal[0][Town.day() % 2], meal[1]], func():
+			camera.waiting = true
+			_choices = meal[2]
+			_beat = "breakfast"
+			dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]])))
 
 
 func _give(item: String) -> void:
@@ -331,6 +362,14 @@ func _give(item: String) -> void:
 
 
 # ---- Scenes ----
+
+const AGAIN := {
+	"springs": ["The steam had kept their place for them.", "By now they knew which stone was the warm one."],
+	"lighthouse": ["They took the path more slowly this time. Neither of them was counting.", "The lamp woke up, and found them there already."],
+	"stars": ["Somebody had left a blanket on the wall, just where they'd stood before.", "It was the same sky. It was getting to be theirs."],
+	"cablecar": ["The valley lay below them, with two or three more lamps in it than last time.", "They had stopped pointing things out. They only looked."],
+}
+
 
 ## Closes the picture to plum, runs `then` in the dark, and opens it again.
 func _veil(then: Callable, dark := 0.6) -> void:
@@ -398,6 +437,9 @@ func _evening(npc: Node3D, place: String) -> void:
 	var back := player.global_position
 	var name: String = Town.NPCS[npc.id].name.get_slice(" ", 0)
 	var date: Dictionary = Hearts.DATES[place]
+	var time := Evenings.which(npc.id, place)
+	var words := Evenings.words(npc.id, place, time)
+	Evenings.went(npc.id, place)
 	var spot := date_spot(place)
 	var c: Vector3 = spot[0]
 	var out: Vector3 = spot[1]
@@ -411,17 +453,41 @@ func _evening(npc: Node3D, place: String) -> void:
 		scene.kept = "An evening with %s, at %s" % [name, date.name]
 		scene.play(_above_ground([
 			{"from": c - out * 6.5 * room + side * 2.2 * room + Vector3(0, 2.3, 0), "to": c - out * 5.0 * room + side * 1.2 * room + Vector3(0, 1.9, 0), "look": c + out * 14.0 + Vector3(0, 1.2, 0), "time": 5.0, "fov": 46.0,
-				"text": date.opening},
+				"text": date.opening if time == 1 else AGAIN[place][time - 2]},
 			{"from": c + out * 2.7 + side * 0.9 + Vector3(0, 1.45, 0), "to": c + out * 2.3 + side * 0.5 + Vector3(0, 1.42, 0), "look": face, "time": 5.5, "fov": 38.0,
-				"text": "%s: “%s”" % [name, date[npc.id][0]], "at": 0.0, "act": _turn_to_each_other.bind(npc)},
+				"text": "%s: “%s”" % [name, words[0]], "at": 0.0, "act": _turn_to_each_other.bind(npc)},
 			{"from": c + out * 2.0 - side * 1.7 + Vector3(0, 1.4, 0), "to": c + out * 2.2 - side * 1.3 + Vector3(0, 1.4, 0), "look": face + side * 0.2, "time": 5.5, "fov": 34.0,
-				"text": "%s: “%s”" % [name, date[npc.id][1]]},
+				"text": "%s: “%s”" % [name, words[1]]},
 			{"from": c - out * 5.0 * room - side * 2.0 * room + Vector3(0, 2.0, 0), "to": c - out * 9.0 * room - side * 3.5 * room + Vector3(0, 4.2 * room, 0), "look": c + out * 14.0 + Vector3(0, 1.8, 0), "time": 4.5, "fov": 48.0,
 				"text": "They stayed until the lamps came on in town.", "at": 0.0, "act": func():
 					Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 17.9 * 60.0)
 					_place_pair(npc, c, out, 0.3)},
 		]))
-		scene.ended.connect(_home_again.bind(npc, back, "An evening with %s" % name), CONNECT_ONE_SHOT))
+		scene.ended.connect(func():
+			var said := Evenings.answers(npc.id, place, time)
+			if said.is_empty():
+				_home_again(npc, back, "An evening with %s" % name)
+			else:
+				_answer_him(npc, words[1], said, _home_again.bind(npc, back, "An evening with %s" % name)), CONNECT_ONE_SHOT))
+
+
+## At the end of an evening he has asked something, and she can answer.
+func _answer_him(npc: Node3D, asked: String, said: Array, then: Callable) -> void:
+	_after = then
+	_place_facing(npc)
+	camera.begin(npc)
+	dialogue.say(npc.id, asked)
+	_beat = "evening"
+	_choices = said
+	camera.waiting = true
+	dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]]))
+
+
+func _place_facing(npc: Node3D) -> void:
+	var d: Vector3 = (npc.global_position - player.global_position).slide(Vector3.UP)
+	player.global_position = _on_ground(npc.global_position - d.normalized() * 1.25)
+	npc.pose(npc.global_position, -d)
+	player._model.rotation.y = atan2(-d.x, -d.z)
 
 
 func _home_again(npc: Node3D, back: Vector3, words: String) -> void:
