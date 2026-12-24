@@ -272,7 +272,7 @@ func _process(delta: float) -> void:
 	for name: String in _air:
 		_swell(_air[name], _air[name].get_meta("goal", QUIET), delta)
 	var speed := player.velocity.length()
-	_swell(_flight, lerpf(-20.0, -4.0, clampf(speed / player.BROOM_BOOST, 0.0, 1.0)) if player.flying else QUIET, delta * 2.0)
+	_swell(_flight, lerpf(-20.0, -4.0, clampf(speed / player.BROOM_BOOST, 0.0, 1.0)) if player.flying or player.aloft > 0.0 else QUIET, delta * 2.0)
 	_flight.pitch_scale = lerpf(0.85, 1.2, clampf(speed / player.BROOM_BOOST, 0.0, 1.0))
 	var driver: Driver = main.build.driver
 	if driver.busy():

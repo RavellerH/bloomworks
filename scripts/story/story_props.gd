@@ -19,6 +19,7 @@ var _crystals: Array[MeshInstance3D] = []
 var _slab: Node3D
 var _page: Node3D
 var _bloom: Node3D
+var away := false                # she has gone flying
 var _heart: MeshInstance3D       # the light under the old dragon's ribs
 var _heart_light: OmniLight3D
 var _eyes: Node3D
@@ -88,11 +89,11 @@ func _process(_delta: float) -> void:
 	_door_glow.light_energy = 0.5 + 0.25 * sin(t * 1.9)
 	# She breathes about eight times a minute.
 	var breath := 0.5 + 0.5 * sin(t * 0.85)
-	_heart.visible = _wakes > 0.01
+	_heart.visible = _wakes > 0.01 and not away
 	_heart.scale = Vector3.ONE * _wakes * (0.75 + 0.45 * breath)
 	_heart_light.visible = _heart.visible
 	_heart_light.light_energy = _wakes * (1.5 + 3.5 * breath)
-	_eyes.visible = _wakes > 0.35
+	_eyes.visible = _wakes > 0.35 and not away
 	var lids := smoothstep(0.35, 1.0, _wakes) * (0.15 if fmod(t, 9.0) < 0.22 else 1.0)
 	for eye: Node3D in _eyes.get_children():
 		eye.scale.y = maxf(lids, 0.05)

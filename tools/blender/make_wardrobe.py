@@ -783,6 +783,70 @@ for k in range(9):
 	p.star(q + Vector((q.x, q.y, 0)).normalized() * 0.006 + Vector((0, 0, -0.020)), 0.019, Vector((q.x, q.y, 0)).normalized(), "glow:plain", strided)
 p.done()
 
+# For riding anything at all: a long coat-skirt over breeches, open down the front, laid with scales from
+# the hips to the hem, each a little longer than the last.
+p = Piece("skirt_rider")
+trousers(p, 0.372, 26, lambda z, a: 0.0045 + 0.007 * math.sin(math.pi * min(max((z - 0.43) / 0.50, 0), 1)) ** 1.2, "trim:plain")
+def tail(u, t, more=0.0):
+	open_at = 0.20 + 0.62 * t
+	a = math.pi + u * (math.pi - open_at)
+	low = 0.200 + 0.30 * abs(u) ** 2.6
+	z = WAIST + (low - WAIST) * t
+	r = flare(a % TAU, max(z, 0.42)) - 0.05 * max(HEM + 0.02 - z, 0) + 0.014 + 0.014 * min(t * 5, 1) + 0.016 * t + 0.011 * t * math.sin(a * 9) + more
+	return polar(a, r, z)
+rows = [[tail(c / 80 * 2 - 1, i / 20) for c in range(81)] for i in range(21)]
+p.sheet(rows, "main:folds", strided, False, 4, 1)
+hem_band(p, rows[-1], "gold:plain", 0.012, 0.003, False, strided)
+for c in (0, -1):
+	p.tube([r[c] for r in rows], 0.0048, "gold:plain", strided, sides=6)
+for ring in range(7):
+	t0 = 0.10 + ring * 0.118
+	count = 17 + ring
+	for k in range(count):
+		mid = (k + 0.5 * (ring % 2) + 0.25) / (count - 0.25) * 2 - 1
+		if abs(mid) > 0.97:
+			continue
+		scale = []
+		for i in range(7):
+			t = i / 6
+			wide = 1.08 / count * (1 - max(t - 0.35, 0) ** 2 * 2.25)
+			scale.append([tail(min(max(mid + (s / 4 * 2 - 1) * wide, -0.995), 0.995), t0 + t * 0.165, 0.004 + 0.007 * t * (1 - (s / 4 * 2 - 1) ** 2 * 0.5)) for s in range(5)])
+		p.sheet(scale, "main:petal" if ring % 2 else "trim:petal", strided, False, 1, 1)
+p.done()
+
+# What a falling star would wear, if it were asked out: night at the waist and light at the hem, with three
+# long trails wound round it from hip to ground, and a star at the end of each.
+p = Piece("skirt_fall")
+at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.062 - WAIST) * t), 0)
+rows = skirt_rows(WAIST, 0.062, 24, 144, 0.004, lambda a, t: at(t) + 0.020 * t * t * (math.sin(a * 9) + 0.4 * math.sin(a * 16 + 1)) + 0.016 * t)
+p.sheet(rows[:15], "main:stars", strided, True, 4, 2)
+p.sheet(rows[14:], "trim:stars", strided, True, 5, 1)
+hem_band(p, rows[-1], "glow:plain", 0.014, 0.003, True, strided)
+for k in range(3):
+	path = []
+	for i in range(34):
+		t = i / 33
+		a = TAU * k / 3 + 0.5 + 2.5 * t ** 0.9
+		z = WAIST - 0.02 + (0.17 - WAIST) * t
+		r = flare(a % TAU, max(z, 0.42)) - 0.11 * max(HEM + 0.02 - z, 0) + 0.018 + 0.034 * t
+		path.append((a, r, z))
+	band = []
+	for a, r, z in path:
+		t = (WAIST - 0.02 - z) / (WAIST - 0.17)
+		wide = 0.018 + 0.060 * t
+		band.append([polar(a, r + 0.004 * math.sin(s / 6 * math.pi), z + (s / 6 * 2 - 1) * wide) for s in range(7)])
+	p.sheet(band, "trim:folds", strided, False, 1, 4)
+	p.tube([b[6] for b in band], 0.0036, "gold:plain", strided, sides=6)
+	p.tube([b[0] for b in band], 0.0036, "gold:plain", strided, sides=6)
+	for i in range(6, 33, 5):
+		q = Vector(band[i][3])
+		out = Vector((q.x, q.y, 0)).normalized()
+		p.star(q + out * 0.007, 0.010 + 0.012 * i / 33, out, "glow:plain", strided)
+	q = Vector(band[-1][3])
+	out = Vector((q.x, q.y, 0)).normalized()
+	p.star(q + out * 0.012, 0.046, out, "gold:plain", strided)
+p.done()
+
 # A length of batik wound close round her, the end folded into narrow pleats down the front.
 p = Piece("skirt_kain")
 
@@ -1066,6 +1130,25 @@ for c in range(2, 57, 4):
 	drop = 0.026 + 0.018 * (1 - abs(c / 28 - 1))
 	p.tube([q, q + Vector((0, 0.002, -drop))], 0.0016, "gold:plain", draped, sides=5)
 	p.ball(q + Vector((0, 0.002, -drop - 0.007)), 0.0085, "glow:plain", draped, (0.8, 0.8, 1.4), 8)
+yoke(p, "trim:plain")
+p.done()
+
+# A little cape for the wind to have, cut like a pair of folded wings.
+p = Piece("cape_rider")
+grid = cape(p, lambda u: 0.60 - 0.20 * abs(abs(u) - 0.52) ** 0.8 + 0.26 * max(0.30 - abs(u), 0) + 0.014 * abs(math.sin(u * 17)), "main:folds", 20, 57, 0.120, 0.250, 0.026, 0.010)
+p.tube(grid[-1], 0.0046, "gold:plain", draped, sides=6)
+for c in (5, 14, 23, 33, 42, 51):
+	p.tube([r[c] for r in grid[2:]], 0.0042, "trim:plain", draped, sides=6)
+yoke(p, "trim:plain")
+p.done()
+
+# What the stars gave her: a train of light from the shoulders, in five long points.
+p = Piece("cape_fall")
+grid = cape(p, lambda u: 0.20 + 0.20 * abs(u) ** 1.4 + 0.075 * abs(((u + 1) * 2.5 % 1) * 2 - 1), "main:stars", 26, 81, 0.118, 0.270, 0.036, 0.012, 3, 1.288, 3)
+p.tube(grid[-1], 0.0048, "gold:plain", draped, sides=6)
+for c in range(8, 81, 16):
+	q = Vector(grid[-1][c])
+	p.star(q + Vector((0, 0.006, -0.012)), 0.024, Vector((0, 1, 0)), "glow:plain", draped)
 yoke(p, "trim:plain")
 p.done()
 

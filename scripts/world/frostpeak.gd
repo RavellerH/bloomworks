@@ -18,6 +18,7 @@ const FLAGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a
 static var dragon_head := Transform3D()
 static var dragon_chest := Vector3.ZERO
 static var dragon_body: DragonBody
+static var _bones: Array[Node] = []
 var _beacon: Node3D
 
 
@@ -206,9 +207,17 @@ func _hermitage(p: Vector3) -> void:
 	_string(hall + Vector3(-5.5, 5.4, 4.0), tower + Vector3(-2.0, 7.5, 2.0), 0.8, 10)
 
 
+## Whether she's lying there, or out.
+static func show_dragon(on: bool) -> void:
+	dragon_body.visible = on
+	for bone in _bones:
+		bone.visible = on
+
+
 ## A great dragon, long dead, lying on a high ledge: spine, ribs, skull and horns, with crystals
 ## grown between the bones.
 func _dragon(p: Vector3) -> void:
+	var before := get_child_count()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
 	var heading := Vector2(-0.8, -0.6).normalized()
@@ -264,6 +273,7 @@ func _dragon(p: Vector3) -> void:
 			horn_a = horn_b
 		for k in 5:
 			skull.add_child(Palette.cyl(0.13, 0.0, 0.6, Color("fffaf0"), Vector3(s * (0.8 - k * 0.09), -0.45, 1.4 + k * 0.55)))
+	_bones = get_children().slice(before)
 	for i in 9:
 		var q := Vector2(p.x, p.z) + heading * rng.randf_range(-14, 10) + side * rng.randf_range(-6, 6)
 		var at := Vector3(q.x, _h(q.x, q.y), q.y)

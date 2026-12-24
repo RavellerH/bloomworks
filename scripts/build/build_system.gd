@@ -51,6 +51,8 @@ var hollow: Hollow
 var mere: Mirrormere
 var still: Stillgarden
 var ever: Evermere
+var star: FirstStar
+var dragon: DragonRide
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -1169,6 +1171,8 @@ static func _gatherer_for(item: String) -> String:
 
 ## What the keys do on whatever the crosshair is on, with no tool out.
 func _aim_hint() -> String:
+	if dragon and dragon.state == "ridden":
+		return dragon.hint()
 	if not has_aim:
 		return "LMB  Cast spell"
 	if aimed_object.begins_with("npc|"):

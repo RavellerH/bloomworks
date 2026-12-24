@@ -19,6 +19,8 @@ var yaw := 0.0
 var limit := Callable()          # given where it wants to be, says where it may
 var ground := Callable()         # height of the ground under a point, for runners
 var ridden := false
+var girth := 0.8                 # how large it is, for bumping into things
+var led := false                 # somebody else is saying where it goes, for now
 var hop := 0.0
 
 
@@ -28,8 +30,8 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(55.0)
 	var shape := CollisionShape3D.new()
 	shape.shape = SphereShape3D.new()
-	shape.shape.radius = 0.8
-	shape.position.y = 0.85
+	shape.shape.radius = girth
+	shape.position.y = 0.85 if girth < 1.0 else 0.0
 	add_child(shape)
 	if figure:
 		add_child(figure)
@@ -65,6 +67,9 @@ func _under() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	if not ridden:
+		return
+	if led:
+		_carry()
 		return
 	var steer := Vector2.ZERO
 	if not player.controls_locked:

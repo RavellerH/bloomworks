@@ -108,7 +108,7 @@ func _process(delta: float) -> void:
 	if _look > 0.0:
 		return
 	_look = 0.5
-	_aloft = _aloft + 0.5 if main.playing and main.player.flying and main.player.global_position.y - Island.height(main.player.global_position.x, main.player.global_position.z) > 18.0 else 0.0
+	_aloft = _aloft + 0.5 if main.playing and (main.player.flying or main.player.aloft > 0.0) and main.player.global_position.y - Island.height(main.player.global_position.x, main.player.global_position.z) > 18.0 else 0.0
 	var want := wanted()
 	if want != song and (song != "" or _rest <= 0.0 or want != _next):
 		_sure = _sure + 0.5 if want == _next else 0.0

@@ -175,6 +175,14 @@ def whoosh():
 	return fade(noise(0.4, 300, 2200, -0.5) * np.sin(np.pi * t_of(0.4) / 0.4) ** 2)
 
 
+def wingbeat():
+	"""Something large, being gentle with a lot of air."""
+	sec = 0.9
+	t = t_of(sec)
+	x = noise(sec, 45, 520, -0.8) * np.exp(-((t - 0.26) / 0.13) ** 2) + 0.35 * noise(sec, 300, 1500, -0.6) * np.exp(-((t - 0.38) / 0.16) ** 2)
+	return fade(x, 0.05, None, 0.2)
+
+
 def land():
 	return mix(0.25, (0, 0.8, tone(70, 0.2, 0.05, bend=0.6)), (0, 0.3, fade(noise(0.12, 500, 3500), 0.004, 0.03)))
 
@@ -798,7 +806,7 @@ SHORT |= {
 	"swell": (swell, 0.6), "stone": (stone, 0.6), "heart": (heart, 0.65), "dragon": (dragon, 0.65), "thunder": (thunder, 0.55), "anvil": (anvil, 0.4), "cheer": (cheer, 0.5),
 	"pick": (pick, 0.55), "place": (place, 0.7), "remove": (remove, 0.55), "brush": (brush, 0.35), "spell": (spell, 0.5), "bolt": (bolt, 0.45),
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
-	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
+	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "wingbeat": (wingbeat, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
 	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
 	"great_bell": (great_bell, 0.6), "crack": (crack, 0.5), "roll": (roll, 0.55), "breath": (breath, 0.5), "squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4), "cloth": (cloth, 0.35), "kiss": (kiss, 0.35), "hairbrush": (hairbrush, 0.35), "spray": (spray, 0.35), "cup": (cup, 0.4), "pour": (pour, 0.4),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),

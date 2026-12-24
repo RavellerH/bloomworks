@@ -59,6 +59,8 @@ var soaked := 0.0           # how wet her clothes are, 0..1 (Traces)
 var diving := false          # swimming with her head under, any way she looks
 var wardrobe: Wardrobe
 var controls_locked := false
+var wings: LightWings = null  # of light, on her own back (the spell of Wing)
+var aloft := 0.0             # how fast something with wings is carrying her
 ## Sitting on a chair or lying in bed ("sit" / "sleep"); she stays put until she moves.
 var resting := ""
 var _held: CollisionObject3D     # what is carrying her along; she stays sat till it stops
@@ -581,7 +583,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and not first_person and not event.shift_pressed \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_zoom = clampf(_zoom + (ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -ZOOM_STEP), ZOOM_MIN, ZOOM_MAX)
+		_zoom = clampf(_zoom + (ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -ZOOM_STEP), ZOOM_MIN, 26.0 if aloft > 0.0 else ZOOM_MAX)
 	elif event.is_action_pressed("toggle_view"):
 		set_first_person(not first_person)
 	elif event.is_action_pressed("toggle_broom"):
@@ -636,9 +638,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		if not is_on_floor():
 			velocity.y -= GRAVITY * delta
+			if wings:
+				wings.bear(self, delta)
 		elif not controls_locked and Input.is_action_just_pressed("jump"):
 			velocity.y = JUMP
 		var speed := (TIPTOE if Input.is_action_pressed("fly_down") and not controls_locked else SPRINT if Input.is_action_pressed("sprint") else WALK) * (Shops.LIGHT_FEET if Shops.light_footed() else 1.0)
+		if wings and not is_on_floor():
+			speed = LightWings.PACE
 		velocity.x = lerpf(velocity.x, dir.x * speed, 10.0 * delta)
 		velocity.z = lerpf(velocity.z, dir.z * speed, 10.0 * delta)
 		move_and_slide()

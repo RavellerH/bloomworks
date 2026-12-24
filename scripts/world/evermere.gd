@@ -654,7 +654,10 @@ func use(tag: String) -> void:
 
 func _talk() -> void:
 	var words: Array
-	if has("home"):
+	if has("home") and StoryState.has_flag("star:letter") and not has("told"):
+		mark("told")
+		words = StarWords.TO_OTTOLINE
+	elif has("home"):
 		words = [EverWords.AFTER[Town.day() % EverWords.AFTER.size()]]
 	elif not has("hello"):
 		words = EverWords.HELLO

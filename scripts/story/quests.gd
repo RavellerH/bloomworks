@@ -126,6 +126,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "A school. With no roof. ...Of course it hasn't got a roof. Nineteen years I've apologised to people for keeping these hours, and there was a whole school. Do they need an astronomer? No. No, I expect they were all astronomers. Would you tell me about the ceiling again? The one with no ceiling?",
 	},
+	"moira_star": {
+		"type": "side", "giver": "moira", "title": "One of Them",
+		"summary": "There's a great chart that you've seen on a floor, and every arrow on it points at nothing. Moira sat up with the old dragon for eleven years. She says that she used to talk in her sleep, and that it was always the same place. Somebody ought to ask her.",
+		"need": {}, "after": "star:home", "marks": ["star:asked", "star:in", "star:song", "star:down", "star:under", "star:empty", "star:letter", "star:sung", "star:lit"],
+		"clues": ["Ask her, nicely. She's on the high ledge on Frostpeak, where she always was.", "Up. A good deal further than you'd think.", "She's remembering something. There's a light on it.", "She's remembering something else.", "One more, to the north.", "The middle of it.", "Somebody else has been here.", "Ask the air, by the ring of stones.", "There's a lamp, right up at the top.", "There's only one way down."],
+		"prereq": ["chapter_8", "ever_home"], "sets": ["star_heard"], "gives": {"star_ore": 6, "cloud_thread": 6}, "coins": 200,
+		"board": true, "repeatable": false,
+		"thanks": "So that's what it was. Eleven years, I held her paw and told her that it was only a dream. ...She let you see it. She never let me. No, I'm not hurt, my love. I'd have cried, and she can't bear it. Sit down here. Tell me what colour it was.",
+	},
 	"sorrel_stillroom": {
 		"type": "side", "giver": "sorrel", "title": "Behind the Good Jars",
 		"summary": "There's a draught in the apothecary, and it comes from the tall shelf of jars by the side wall. Sorrel doesn't open that one. It was her teacher's. She'd rather that somebody else put a hand in.",

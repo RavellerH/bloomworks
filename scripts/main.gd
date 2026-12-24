@@ -390,7 +390,8 @@ func _ready() -> void:
 	build.mere.said.connect(func(text: String): build.say(text))
 	build.still = Stillgarden.new()
 	build.ever = Evermere.new()
-	for place: FarPlace in [build.still, build.ever]:
+	build.star = FirstStar.new()
+	for place: FarPlace in [build.still, build.ever, build.star]:
 		place.main = self
 		place.player = player
 		place.build = build

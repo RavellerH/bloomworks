@@ -7,8 +7,8 @@ extends CanvasLayer
 const SPELLS := [["light", "A light to go by"], ["snack", "Something nice to eat"], ["petals", "A shower of petals"], ["star", "Send up a star"],
 	["butterflies", "Butterflies of light"], ["melody", "A tune out of the air"], ["umbrella", "An umbrella"], ["cat", "Call the cat"]]
 ## The great spells, each learned somewhere a long way off. They join the wheel as they come.
-const GREAT := {"bloom": "Bloom, from the feet up", "echo": "Echo: what the air remembers", "nightfall": "Nightfall, for a while"}
-const COLOURS := {"bloom": "9fd87a", "echo": "a8d4ff", "nightfall": "5a5fc0", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
+const GREAT := {"bloom": "Bloom, from the feet up", "echo": "Echo: what the air remembers", "nightfall": "Nightfall, for a while", "wing": "Wing, on your own back", "call": "Call her down"}
+const COLOURS := {"bloom": "9fd87a", "echo": "a8d4ff", "nightfall": "5a5fc0", "wing": "ff9ad0", "call": "6b7cc9", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
 const RADIUS := 168.0
 const LEAN := 34.0           # how far the mouse has to go before it means anything
 ## what -> [its name, what sort of thing it is, what she thinks when she fancies it].
@@ -155,6 +155,16 @@ func _sign(what: String, at: Vector2, ink: Color, s: float) -> void:
 			_wheel.draw_circle(at, 15.0 * s, ink, true, -1.0, true)
 			_wheel.draw_circle(at + Vector2(6, -5) * s, 12.0 * s, UiKit.CREAM, true, -1.0, true)
 			UiKit.star(_wheel, at + Vector2(7, -5) * s, 6.0 * s, ink)
+		"wing":
+			for x: float in [-1.0, 1.0]:
+				for k in 3:
+					_wheel.draw_line(at + Vector2(x * 2, 6) * s, at + Vector2(x * (19 - k * 3), -13 + k * 10) * s, ink, (5.0 - k) * s, true)
+		"call":
+			_wheel.draw_circle(at + Vector2(-2, 2) * s, 10.0 * s, ink, true, -1.0, true)
+			_wheel.draw_circle(at + Vector2(9, 6) * s, 6.0 * s, ink, true, -1.0, true)
+			for x: float in [0.0, 7.0]:
+				_wheel.draw_colored_polygon(PackedVector2Array([at + Vector2(-9 + x, -4) * s, at + Vector2(-16 + x, -19) * s, at + Vector2(-1 + x, -7) * s]), ink)
+			_wheel.draw_circle(at + Vector2(2, 0) * s, 2.4 * s, UiKit.CREAM, true, -1.0, true)
 		"star":
 			UiKit.star(_wheel, at, 19.0 * s, ink)
 		"butterflies":
@@ -236,6 +246,16 @@ func do(what: String) -> void:
 			var sky := get_parent().find_children("*", "DayNightEnvironment", true, false)
 			if FarPlace.at(player.global_position) == null and not sky.is_empty():
 				sky[0].borrow_night()
+		"wing":
+			if player.wings:
+				player.wings.put_away()
+				return
+			player.cast(over + ahead, "trace", Color(COLOURS.wing))
+			LightWings.give(player)
+			build.say("Jump, and they'll open. Space again to beat them")
+		"call":
+			player.cast(over + Vector3(0, 2.5, 0), "place", Color(COLOURS.call))
+			build.dragon.come()
 		"bloom":
 			if _bloom:
 				_bloom.stop()
