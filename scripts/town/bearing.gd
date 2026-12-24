@@ -13,6 +13,10 @@ var _at := 0.0
 var _hold := 0.0
 var _act := 0.0
 var _breath := randf() * 10.0
+var upright := true          # not on a chair
+var knees := 0.0             # how far her legs are doing something else: a curtsy
+var apart := 0.02            # how far their feet are from being together, as an angle at the hip
+var _tall: Array = []        # [bone, how much of its own rest pose it takes]
 
 
 func start(what: String) -> void:
@@ -41,6 +45,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			_act = move_toward(_act, 1.0, delta / EASE)
 	if _hold < 0.01:
 		return
+	if upright:
+		_stand_tall(skel)
 	var rest: Array = Manners.STANCES[stance]
 	var does: Array = Manners.GESTURES[_doing] if _doing != "" else []
 	var k := smoothstep(0.0, 1.0, _act) if _doing != "" else 0.0
@@ -77,3 +83,29 @@ func _process_modification_with_delta(delta: float) -> void:
 		_spin(skel, _bones[bone], Vector3.RIGHT, head.x * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.UP, head.y * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.BACK, head.z * 0.5 * _hold)
+
+
+## The free idle this is laid over stands like somebody about to fight: knees bent, one foot back, hips
+## turned, fists closed. Here most of that is let go: legs nearly straight and side by side, the back
+## up, fingers loose. What is left of it is the breathing.
+func _stand_tall(skel: Skeleton3D) -> void:
+	if _tall.is_empty():
+		for part: Array in [["Hips", 0.85], ["Spine", 0.7], ["Chest", 0.6], ["UpperChest", 0.6], ["RightUpperLeg", 0.86], ["LeftUpperLeg", 0.86], ["RightLowerLeg", 0.86], ["LeftLowerLeg", 0.86], ["RightFoot", 0.9], ["LeftFoot", 0.9]]:
+			_tall.append([skel.find_bone(part[0]), part[1]])
+		for side: String in ["Right", "Left"]:
+			for finger: String in FINGERS + ["Thumb"]:
+				for joint: String in ["Metacarpal", "Proximal", "Intermediate", "Distal"]:
+					var bone := skel.find_bone(side + finger + joint)
+					if bone >= 0:
+						_tall.append([bone, 0.70 if finger != "Little" else 0.62])
+	var legs := _hold * (1.0 - knees)
+	for i in _tall.size():
+		var bone: int = _tall[i][0]
+		if bone >= 0:
+			skel.set_bone_pose_rotation(bone, skel.get_bone_pose_rotation(bone).slerp(skel.get_bone_rest(bone).basis.get_rotation_quaternion(), float(_tall[i][1]) * (legs if i == 0 or i > 3 and i < 10 else _hold)))
+	var hips: int = _tall[0][0]
+	skel.set_bone_pose_position(hips, skel.get_bone_pose_position(hips).lerp(skel.get_bone_rest(hips).origin, 0.9 * legs))
+	for side: float in [1.0, -1.0]:   # feet a little apart, each straight under its own leg
+		var i := 4 if side > 0.0 else 5
+		_spin(skel, _tall[i][0], Vector3.BACK, -side * apart * legs)
+		_spin(skel, _tall[i + 4][0], Vector3.BACK, side * apart * legs)

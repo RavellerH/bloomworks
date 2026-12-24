@@ -172,6 +172,7 @@ func _build_body() -> void:
 	_skeleton.add_child(_poise)
 	_skeleton.move_child(_poise, 0)
 	_bearing = Bearing.new()
+	_bearing.apart = -0.02
 	_skeleton.add_child(_bearing)
 	_skeleton.move_child(_bearing, 1)
 	_spell = SpellPose.new()
@@ -489,12 +490,14 @@ func _be_graceful(delta: float, clip: StringName) -> void:
 	var free := clip in [&"ual/Idle", &"ual/Idle_Talking"] and not _spell.busy() and _wand_for <= 0.0
 	var sat := resting == "sit" and _held == null
 	_bearing.standing = free or sat
+	_bearing.upright = free
 	_bearing.stance = "lap" if sat else _struck if _struck != "" else manner
 	_poise.seated = sat
 	_poise.neat = 1.0 if free and (_bearing._doing != "" or _bearing.stance != "easy") else 0.0
 	_rider_pose.drape = sat
 	var down := 1.0 if _bearing.standing and _bearing._doing == "curtsy" and (_bearing.held != "" or _bearing._at < 1.35) else 0.0
 	_poise.dip = move_toward(_poise.dip, down, delta * 1.9)
+	_bearing.knees = smoothstep(0.0, 0.35, _poise.dip)
 	if _twirl >= 0.0:
 		_twirl += delta / 1.35
 		var k := smoothstep(0.0, 1.0, _twirl)

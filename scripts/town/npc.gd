@@ -95,6 +95,7 @@ func _ready() -> void:
 	_bearing = Bearing.new()
 	_bearing.stance = Manners.WHO[id].stance
 	if Manners.MEN.has(id):
+		_bearing.apart = 0.07
 		var bones: Skeleton3D = body.get_node("GeneralSkeleton")
 		for side: String in ["Left", "Right"]:
 			var shoulder := bones.find_bone(side + "UpperArm")
