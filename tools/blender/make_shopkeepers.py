@@ -595,8 +595,26 @@ def elder(b, crease, hair):
 def scarf(b, colour, tail):
 	collar(b, colour, 0.03, 0.01)
 	z = b.bone("J_Bip_C_Neck").z
-	pts = [(0.05, -(b.radius(0.4, zz, 0.02) * 0.95 + 0.028), zz) for zz in (z - 0.02, z - 0.08, z - 0.15, z - 0.22)]
-	b.tube("ScarfTail", tail, pts, 0.026, "J_Bip_C_UpperChest", sides=8)
+	# The end of it lies on whatever they have on, and goes where that goes.
+	on = np.array([o.matrix_world @ v.co for o in b.gear for v in o.data.vertices] + [Vector(q) for q in b.verts])
+	verts, faces, sides, n = [], [], 10, 10
+	was = None
+	for i in range(n):
+		zz = z - 0.015 - 0.235 * i / (n - 1)
+		near = on[(np.abs(on[:, 0] - 0.05) < 0.032) & (np.abs(on[:, 2] - zz) < 0.022)]
+		y = (near[:, 1].min() if len(near) else was) - 0.013
+		was = y + 0.013
+		y = y if i == 0 else min(y, verts[-sides][1] + 0.016)      # it falls from the chest, it doesn't cling to the waist
+		wide = 0.030 + 0.006 * i / (n - 1)
+		for k in range(sides):
+			a = 2 * math.pi * k / sides
+			verts.append(Vector((0.05 + math.cos(a) * wide, y - math.sin(a) * 0.011, zz)))
+	for i in range(n - 1):
+		for k in range(sides):
+			q = (k + 1) % sides
+			faces.append((i * sides + k, i * sides + q, (i + 1) * sides + q, (i + 1) * sides + k))
+	faces += [tuple(range(sides))[::-1], tuple(range((n - 1) * sides, n * sides))]
+	b.add("ScarfTail", verts, faces, tail, b.cloth)
 
 
 def stars(b, grid, colour="ffe9a0"):
@@ -876,12 +894,23 @@ def wear(b, *pieces):
 			w = {}
 			for g in v.groups:
 				bone = groups[g.group]
-				if bone.startswith("J_Sec"):   # the witch's skirt bones: their thighs carry it instead
+				if "Bust" in bone:      # what lies on the chest stays with it
+					w["J_Bip_C_UpperChest"] = w.get("J_Bip_C_UpperChest", 0) + g.weight
+				elif bone.startswith("J_Sec"):   # the witch's skirt bones: their thighs carry it instead
 					w["J_Bip_C_Hips"] = w.get("J_Bip_C_Hips", 0) + g.weight * 0.4
 					bone = f"J_Bip_{bone.split('_')[2]}_UpperLeg"
 					w[bone] = w.get(bone, 0) + g.weight * 0.6
 				else:
 					w[bone] = w.get(bone, 0) + g.weight
+			# The front of a waistcoat belongs to the chest. An arm that swings may only take what is by the armhole.
+			reach = abs(WITCH["joints"]["J_Bip_L_UpperArm"][0])
+			keep = min(max((abs(q[0]) - reach * 0.66) / (reach * 0.30), 0), 1) if q[2] > WITCH["joints"]["J_Bip_C_Spine"][2] else 1
+			if keep < 1 and abs(q[0]) < reach:
+				given = 0
+				for bone in [k for k in w if kind_of(k) in ("UpperArm", "LowerArm", "Hand")]:
+					given += w[bone] * (1 - keep)
+					w[bone] *= keep
+				w["J_Bip_C_UpperChest"] = w.get("J_Bip_C_UpperChest", 0) + given
 			total = sum(w.values()) or 1
 			out = np.zeros(3)
 			for bone, k in w.items():

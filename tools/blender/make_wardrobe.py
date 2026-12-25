@@ -1317,10 +1317,47 @@ for s in (1, -1):
 p.done()
 
 
+def last(p, role):
+	"""The foot of a boot, made on a last: one smooth shell round the whole foot, with a toe and no toes."""
+	ids = [i for k in (TIGHTS, SHOES) for i in part[k]]
+	for s in (1, -1):
+		foot = np.array([P[i] for i in ids if P[i][0] * s > 0 and P[i][2] < 0.16])
+		y0, y1 = foot[:, 1].max(), foot[:, 1].min()       # heel, toe
+		n, around = 26, 28
+		ys = [y0 + 0.004 + (y1 - 0.012 - y0 - 0.004) * (1 - math.cos(math.pi * i / (n - 1))) / 2 for i in range(n)]
+		left, right, high, low = [], [], [], []
+		for y in ys:
+			q = foot[(np.abs(foot[:, 1] - min(max(y, y1 + 0.012), y0 - 0.010)) < 0.014) & (foot[:, 2] < 0.13)]
+			left.append(q[:, 0].min()), right.append(q[:, 0].max()), high.append(q[:, 2].max()), low.append(max(q[:, 2].min(), 0.0))
+		even = lambda a, k=2: np.convolve(np.pad(np.array(a), k, "edge"), np.ones(2 * k + 1) / (2 * k + 1), "valid")
+		left, right, high, low = even(left), even(right), even(high, 3), even(low)
+		rows = []
+		for i, y in enumerate(ys):
+			t = i / (n - 1)
+			close = min(1.0, math.sin(min(t / 0.12, 1) * math.pi / 2) ** 0.6, math.sin(min((1 - t) / 0.16, 1) * math.pi / 2) ** 0.62)     # rounded off at the heel and the toe
+			cx, wide = (left[i] + right[i]) / 2, (right[i] - left[i]) / 2 + 0.008
+			top_, bottom = high[i] + 0.008, max(low[i] - 0.004, 0.0)
+			cz, tall = (top_ + bottom) / 2, (top_ - bottom) / 2
+			row = []
+			for k in range(around):
+				a = TAU * k / around
+				c, d = math.sin(a), math.cos(a)
+				e = 0.72 if d < 0 else 0.92         # flat underneath, round on top
+				row.append((cx + math.copysign(abs(c) ** e, c) * wide * max(close, 0.05), y, max(cz + math.copysign(abs(d) ** e, d) * tall * (close if d > 0 else 1.0) - (tall * (1 - close) * 0.35 if d > 0 else 0), 0.001)))
+			rows.append(row)
+		p.sheet(rows, role, worn_foot, True, 2, 2)
+
+
+def worn_foot(q):
+	"""The weights of the foot under it."""
+	near = min((i for i in part[TIGHTS]), key=lambda i: (P[i][0] - q[0]) ** 2 + (P[i][1] - q[1]) ** 2 + (P[i][2] - q[2]) ** 2)
+	return W[near]
+
+
 def boots(name, top, turn):
 	p = Piece(name)
-	p.copy(TIGHTS, 0.0075, "main:plain", lambda q: q[2] < top)
-	p.copy(SHOES, 0.006, "main:plain")
+	p.copy(TIGHTS, 0.0075, "main:plain", lambda q: 0.085 < q[2] < top)
+	last(p, "main:plain")
 	for s in (1, -1):
 		ids = [i for i in part[TIGHTS] if P[i][0] * s > 0 and abs(P[i][2] - top + 0.02) < 0.018]
 		c = P[ids].mean(axis=0)
