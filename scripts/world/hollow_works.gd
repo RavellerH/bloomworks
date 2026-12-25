@@ -93,6 +93,7 @@ func _ready() -> void:
 		fill.omni_range = h[1] * 1.9 + 4.0
 		fill.light_color = Color(plan.light[0])
 		fill.light_energy = plan.light[1] * 3.4
+		fill.light_specular = 0.0
 		add_child(fill)
 	[_first, _second, _third, _fourth][hollow.floor_no].call()
 
@@ -294,19 +295,41 @@ func _first() -> void:
 	_boulder.position = Vector3(HollowPlans.BOULDER.x, cave.floor_at(HollowPlans.BOULDER), HollowPlans.BOULDER.y)
 	_boulder.rotation.y = 0.75
 	add_child(_boulder)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var caps := []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
 	for k in 7:
-		var stone := MeshInstance3D.new()
-		stone.mesh = SphereMesh.new()
-		stone.mesh.radial_segments = 8
-		stone.mesh.rings = 4
-		stone.mesh.radius = 1.5 - 0.10 * k
-		stone.mesh.height = 2.7 - 0.2 * k
-		stone.material_override = Palette.toon(Color("6e6478").lightened(0.05 * (k % 3)))
-		stone.position = Vector3([0.0, -1.6, 1.6, -0.8, 0.9, -2.4, 2.4][k], [1.2, 0.9, 0.9, 2.5, 2.5, 0.6, 0.6][k], [0.0, 0.2, -0.2, 0.1, 0.0, 0.0, 0.0][k])
-		stone.rotation = Vector3(k, k * 2.0, k * 0.7)
-		_boulder.add_child(stone)
-	for k in 34:   # moss, in little pale caps
-		_boulder.add_child(Palette.cyl(0.11, 0.02, 0.10, Color("9dffd0"), Vector3(sin(k * 2.4) * 2.0, 0.5 + 0.08 * k, 1.25 + 0.2 * cos(k * 1.7) - 0.012 * k), true))
+		var faces := Rock.cuts(20 + k, 15)
+		var big := Vector3(1.0, 0.9, 1.0) * (1.5 - 0.10 * k)
+		var on := Transform3D(Basis(Vector3.UP, k * 2.0).scaled_local(big), Vector3([0.0, -1.6, 1.6, -0.8, 0.9, -2.4, 2.4][k], [1.2, 0.9, 0.9, 2.5, 2.5, 0.6, 0.6][k], [0.0, 0.2, -0.2, 0.1, 0.0, 0.0, 0.0][k]))
+		Rock.add(st, on, faces, Color("6e6478").lightened(0.05 * (k % 3)), 15)
+		for i in 15:   # they like the sides that look out into the hall
+			var way := Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.15, 1.0), 0.7).normalized()
+			var up := (on.basis.inverse().transposed() * way).normalized()
+			var size := rng.randf_range(0.6, 1.5)
+			caps.append(Transform3D(Basis(Quaternion(Vector3.UP, (up + Vector3(0, 0.5, 0)).normalized())).scaled_local(Vector3.ONE * size), on * (on.basis.orthonormalized().inverse() * way * Rock.reach(faces, on.basis.orthonormalized().inverse() * way))))
+	st.index()
+	st.generate_normals()
+	var stone := MeshInstance3D.new()
+	stone.mesh = st.commit()
+	stone.material_override = Rock.paint(0.30, 1.3, 0.45)
+	_boulder.add_child(stone)
+	for part: Array in [[[[-0.04, 0.03], [0.05, 0.022]], "d8efe0", false], [[[0.035, 0.0], [0.045, 0.085], [0.06, 0.10], [0.085, 0.085], [0.11, 0.045], [0.118, 0.0]], "6fd8ac", true]]:
+		var cap := SurfaceTool.new()
+		cap.begin(Mesh.PRIMITIVE_TRIANGLES)
+		Masonry.lathe(cap, Vector3.ZERO, part[0], Color.WHITE, 9)
+		var all := MultiMeshInstance3D.new()
+		all.multimesh = MultiMesh.new()
+		all.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		all.multimesh.mesh = cap.commit()
+		all.multimesh.instance_count = caps.size()
+		for i in caps.size():
+			all.multimesh.set_instance_transform(i, caps[i])
+		all.material_override = Palette.toon(Color(part[1]), 1.0, part[2])
+		all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_boulder.add_child(all)
 	touch(_boulder, "boulder", Vector3(5.8, 3.8, 3.0), Vector3(0, 1.9, 0), 3)
 
 
@@ -615,6 +638,8 @@ func _fourth() -> void:
 	_wall = thing("warm_wall", Vector3(0, -0.9, -33.0))
 	_wall.scale = Vector3(1.55, 1.12, 0.55)
 	add_child(_wall)
+	for skin in _wall.find_children("*", "MeshInstance3D", true, false):   # there's nothing behind it to be in its shadow
+		skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	touch(self, "wall", Vector3(24.0, 6.0, 5.0), Vector3(0, 2.4, -32.9), 3)
 	for x: float in [-9.0, 0.0, 9.0]:
 		var light := OmniLight3D.new()

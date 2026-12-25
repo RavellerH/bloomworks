@@ -37,6 +37,7 @@ void sky() {
 
 const LAND := """shader_type spatial;
 render_mode diffuse_burley;
+#include "res://scripts/world/rock.gdshaderinc"
 uniform sampler2D drift : filter_linear_mipmap, repeat_enable;
 varying vec3 p;
 varying vec3 n;
@@ -45,9 +46,11 @@ void fragment() {
 	float a = texture(drift, p.xz * 0.011).r;
 	float b = texture(drift, p.xz * 0.073).g;
 	float fine = texture(drift, p.xz * 0.31).r;
-	vec3 side = abs(n);
-	float face = texture(drift, vec2((p.x * side.z + p.z * side.x) * 0.030, p.y * 0.011)).g;
-	float crack = texture(drift, vec2((p.x * side.z + p.z * side.x) * 0.085, p.y * 0.030)).r;
+	vec3 nn = normalize(n);
+	vec3 w = stone_sides(nn);
+	vec4 cut = nn.y < 0.93 ? stone_at(p * vec3(0.055, 0.036, 0.055), w) : vec4(0.0, 0.0, 0.0, 0.6);
+	float face = b * 0.45 + cut.w * 0.5;
+	float crack = cut.w * 0.75 + fine * 0.2 - 0.1;
 	float band = sin(p.y * 0.62 + a * 7.0 + face * 4.0) * 0.5 + 0.5;
 	vec3 rock = mix(vec3(0.20, 0.19, 0.17), vec3(0.47, 0.42, 0.34), clamp(face * 0.9 + band * 0.25 - 0.15, 0.0, 1.0));
 	rock *= 0.55 + 0.75 * smoothstep(0.25, 0.65, crack);
@@ -63,12 +66,15 @@ void fragment() {
 	c = mix(c, sand, shore * smoothstep(0.45, 0.8, n.y));
 	c *= mix(1.0, 0.55, smoothstep(1.0, 0.1, p.y));
 	ALBEDO = c;
+	nn = normalize(nn - cut.xyz * 1.7 * (1.0 - flat_));
+	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.45, smoothstep(0.9, 0.1, p.y));
 	SPECULAR = 0.2;
 }"""
 
 const STONE := """shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
+#include "res://scripts/world/rock.gdshaderinc"
 uniform sampler2D drift : filter_linear_mipmap, repeat_enable;
 uniform float awake = 0.0;
 uniform float green = 1.0;
@@ -81,14 +87,17 @@ void fragment() {
 	vec2 flat_at = vec2(p.x * side.z + p.z * side.x, p.y);
 	float a = texture(drift, p.xz * 0.013 + p.y * 0.007).r;
 	float run = texture(drift, vec2(flat_at.x * 0.16, p.y * 0.010)).g;
-	float fine = texture(drift, mix(flat_at * 0.13, p.xz * 0.11, step(0.7, side.y))).r;
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * (0.66 + 0.55 * fine);
-	c *= mix(1.0, 0.50, smoothstep(0.48, 0.70, run) * (1.0 - side.y));
+	vec4 cut = stone_near(p * 0.17, stone_sides(n));
+	float fine = cut.w;
+	vec3 c = pow(COLOR.rgb, vec3(2.2)) * (0.42 + 0.95 * smoothstep(0.2, 0.95, fine));
+	c *= mix(1.0, 0.62, smoothstep(0.50, 0.74, run) * (1.0 - side.y));
 	float moss = smoothstep(0.50, 0.72, a * 0.45 + run * 0.35 + fine * 0.2 + n.y * 0.42) * green;
 	c = mix(c, mix(vec3(0.050, 0.115, 0.028), vec3(0.17, 0.27, 0.055), fine), moss * 0.92);
 	ALBEDO = c;
 	float vein = smoothstep(0.90, 1.0, sin(p.y * 2.1 + sin(p.x * 0.8) * 2.0 + sin(p.z * 0.7) * 2.0));
 	EMISSION = vec3(0.45, 0.85, 1.0) * awake * (vein * 1.1 + 0.10) * (1.0 - moss * 0.6);
+	n = normalize(n - cut.xyz * 0.9 * smoothstep(160.0, 40.0, -VERTEX.z));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.2;
 }"""
@@ -109,6 +118,7 @@ void fragment() {
 	float run = texture(drift, vec2((p.x + p.z) * 0.12, p.y * 0.012)).r;
 	vec3 face = FRONT_FACING ? way : -way;
 	vec3 c = dye * (0.78 + 0.34 * fine);
+	c = mix(c, mix(c * vec3(0.60, 0.62, 0.78), vec3(0.10, 0.20, 0.16), smoothstep(0.52, 0.72, a * 0.5 + run * 0.5)), gold * (0.45 + 0.4 * fine));
 	c = mix(c, c * vec3(0.52, 0.45, 0.36), smoothstep(0.50, 0.72, run) * 0.75);
 	float seam = smoothstep(0.955, 0.985, abs(fract(at.x * 0.25) * 2.0 - 1.0));
 	c *= 1.0 - seam * 0.45 * (1.0 - gold);

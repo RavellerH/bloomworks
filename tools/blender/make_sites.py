@@ -2009,7 +2009,7 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 SITES.update({f.__name__: f for f in cloud_sites.ALL + hollow_sites.ALL + mere_sites.ALL + school_sites.ALL + season_sites.ALL + snack_sites.ALL})
 # Creatures, petals and the like, which have no grain.
 PLAIN = ("hushcap", "wick_body", "wick_wing", "wick_eyes", "old_hush", "fish_", "umbrel_", "long_tide", "cat_body", "cat_sit", "cat_curl", "cat_leg", "cat_tail", "cat_head", "cat_eyes", "cat_bow", "cat_hat",
-	"crust_", "fluff_", "flower_", "mere_", "big_cap", "bud_petal", "frog", "starfish", "snack_", "anemone", "cloud_pony", "cloud_sun", "cloud_rain", "cloud_snow", "find_", "tablet", "way_flame", "light_eye", "umbrella_")
+	"fluff_", "flower_", "mere_", "big_cap", "bud_petal", "frog", "starfish", "snack_", "anemone", "cloud_pony", "cloud_sun", "cloud_rain", "cloud_snow", "find_", "tablet", "way_flame", "light_eye", "umbrella_")
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 

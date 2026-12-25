@@ -51,6 +51,7 @@ var _windows: ShaderMaterial
 var _leaf: ShaderMaterial
 var _low: ShaderMaterial          # small growth
 var _paint: StandardMaterial3D
+var _bark: ShaderMaterial
 var _sun: DirectionalLight3D
 var _late := 0.0
 var _lie := FastNoiseLite.new()
@@ -157,6 +158,11 @@ func _build() -> void:
 	_low.set_shader_parameter("sway", 0.05)
 	_paint = Palette.vertex_paint().duplicate()
 	_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_bark = ShaderMaterial.new()
+	_bark.shader = load("res://scripts/world/bark.gdshader")
+	_bark.set_shader_parameter("stone_map", load("res://assets/textures/rock.png"))
+	for mat: ShaderMaterial in [_land, _stone, _ring_stone]:
+		mat.set_shader_parameter("stone_map", load("res://assets/textures/rock.png"))
 	_earth()
 	_water()
 	_city()
@@ -386,6 +392,7 @@ func _great_ring() -> void:
 			var a: float = band[0] - band[1]
 			var b: float = band[0] + band[1]
 			var d: float = band[2] / 2.0
+			band[3] = IVORY.lightened(0.06).darkened(0.30 * fposmod(sin((i / 3) * 12.9898 + band[1] * 4.0) * 43758.5, 1.0))
 			Masonry.quad(st, p.call(i, a, d), p.call(i, b, d), p.call(i + 1, b, d), p.call(i + 1, a, d), band[3])
 			Masonry.quad(st, p.call(i + 1, a, -d), p.call(i + 1, b, -d), p.call(i, b, -d), p.call(i, a, -d), band[3])
 			Masonry.quad(st, p.call(i, b, d), p.call(i, b, -d), p.call(i + 1, b, -d), p.call(i + 1, b, d), band[3])
@@ -471,18 +478,23 @@ func _wreck() -> void:
 			Masonry.quad(st, b1 - d, a1 - d, a0 - d, b0 - d, GOLD)
 			Masonry.quad(st, b0 - d, b0 + d, b1 + d, b1 - d, GOLD)
 			Masonry.quad(st, a0 + d, a0 - d, a1 - d, a1 + d, GOLD)
+	var boards := _begin()
 	for i in range(1, rows - 8):       # her floor, from end to end. They've worn it smooth
 		var t := (i + 0.5) / rows
 		var reach := _girth(t).x * sqrt(maxf(1.0 - pow(_keel(t).y / _girth(t).y, 2.0), 0.05)) * 0.93
-		Masonry.box(st, Transform3D(Basis(), Vector3((t - 0.5) * LONG, -0.15, 0)), Vector3(LONG / rows * 0.95, 0.3, reach * 2.0), Color("a58a66").darkened(rng.randf_range(0.0, 0.25)))
-	var body := _mesh(st.commit(), _plate, true, _ship)
-	var shape := body.mesh.create_trimesh_shape()
-	shape.backface_collision = true
+		var shade := rng.randf_range(0.0, 0.25)
+		for k in 4:        # it's built lying on its side, so that the grain runs along the boards
+			Masonry.box(boards, Transform3D(Basis(), Vector3((t - 0.5) * LONG + (k - 1.5) * LONG / rows / 4.0, 0, -0.15 - 0.012 * ((i + k) % 3))), Vector3(LONG / rows / 4.0 - 0.025, reach * 2.0, 0.3), Color("a58a66").darkened(shade + 0.07 * ((i * 3 + k * 5) % 4)))
 	var hold := StaticBody3D.new()
-	var col := CollisionShape3D.new()
-	col.shape = shape
-	hold.add_child(col)
 	_ship.add_child(hold)
+	for part: MeshInstance3D in [_mesh(st.commit(), _plate, true, _ship), _mesh(boards.commit(), _planks(0.30, 0.10), true, _ship)]:
+		var col := CollisionShape3D.new()
+		col.shape = part.mesh.create_trimesh_shape()
+		col.shape.backface_collision = true
+		if hold.get_child_count() == 1:
+			part.rotation.x = -PI / 2.0
+			col.rotation.x = -PI / 2.0
+		hold.add_child(col)
 	# Her wings, in long gold-edged vanes: one down over the edge, one still up.
 	var vanes := _begin()
 	for i in 9:
@@ -534,28 +546,69 @@ func _vane(st: SurfaceTool, root: Vector3, way: Vector3, long: float, droop: flo
 	Loft.skin(st, [[pts[0], 0.62, 0.62, GOLD, GOLD], [pts[3], 0.44, 0.44, GOLD, GOLD], [pts[6], 0.26, 0.26, GOLD, GOLD], [pts[8], 0.04, 0.04, GOLD, GOLD]], 6)
 
 
+## Sawn wood, for what they've built.
+func _planks(size: float, along: float) -> ShaderMaterial:
+	var mat: ShaderMaterial = _bark.duplicate()
+	mat.set_shader_parameter("size", size)
+	mat.set_shader_parameter("along", along)
+	mat.set_shader_parameter("rough", 0.7)
+	mat.set_shader_parameter("moss", 0.0)
+	return mat
+
+
 # ---- where they live ----
 
 func _home() -> void:
 	var st := _begin()
-	var bark := Color("6a5238")
-	var pale := bark.lightened(0.05)
-	Loft.skin(st, [[TREE + Vector3(0, -2, 0), 8.6, 8.6, bark, bark], [TREE + Vector3(0.2, 3, 0), 6.0, 6.0, bark, bark], [TREE + Vector3(0.6, 8, 0.4), 4.9, 4.9, pale, bark], [TREE + Vector3(-0.4, 20, 1.0), 4.2, 4.2, pale, bark], [TREE + Vector3(0.8, 33, 0.2), 3.0, 3.0, bark, bark]], 20)
+	var bark := Color("7a6248")
+	var dark := Color("5c4834")
+	var line := [[Vector3(0, -2, 0), 7.6], [Vector3(0.2, 2.5, 0), 6.0], [Vector3(0.6, 8, 0.4), 4.9], [Vector3(-0.4, 19, 1.0), 4.1], [Vector3(0.5, 28, 0.4), 3.5], [Vector3(1.6, 36, -0.6), 2.0], [Vector3(0.6, 44, 0.8), 0.6]]
+	var rows := []
+	for i in line.size() - 1:
+		for j in 5:
+			var t := j / 5.0
+			var d: Array = line[mini(i + 2, line.size() - 1)]
+			var c: Array = line[maxi(i - 1, 0)]
+			var middle: Vector3 = TREE + line[i][0].cubic_interpolate(line[i + 1][0], c[0], d[0], t)
+			var r := cubic_interpolate(line[i][1], line[i + 1][1], c[1], d[1], t)
+			var row := []
+			for k in 37:      # not quite round: it has grown in ropes
+				var a := k * TAU / 36.0
+				row.append(middle + Vector3(cos(a), 0, sin(a)) * r * (1.0 + 0.05 * sin(a * 7.0 + middle.y * 0.12) + 0.03 * sin(a * 11.0 - middle.y * 0.2)))
+			rows.append(row)
+	var wood := _begin()
+	for i in rows.size() - 1:
+		for k in 36:
+			for q: Vector3 in [rows[i][k], rows[i + 1][k + 1], rows[i][k + 1], rows[i][k], rows[i + 1][k], rows[i + 1][k + 1]]:
+				wood.set_color(bark)
+				wood.add_vertex(q)
+	wood.index()
+	wood.generate_normals()
+	_mesh(wood.commit(), _bark)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 61
 	for i in 11:         # roots, some of them tall enough to walk under
 		var a := i * TAU / 11.0 + rng.randf_range(-0.15, 0.15)
 		var out := Vector3(cos(a), 0, sin(a))
 		var far := rng.randf_range(12.0, 19.0)
-		Loft.skin(st, [[TREE + out * 3.5 + Vector3(0, 7.5, 0), 1.5, 2.2, bark, bark], [TREE + out * 6.6 + Vector3(0, 3.6, 0), 1.2, 1.7, pale, bark], [TREE + out * far * 0.75 + out.cross(Vector3.UP) * rng.randf_range(-2, 2) + Vector3(0, 0.7, 0), 0.8, 1.0, pale, bark], [TREE + out * far + Vector3(0, -0.7, 0), 0.4, 0.4, bark, bark]], 9)
+		var aside := out.cross(Vector3.UP) * rng.randf_range(-2, 2)
+		Loft.skin(st, [[TREE + out * 3.2 + Vector3(0, 11.0, 0), 0.9, 1.0, bark, dark], [TREE + out * 4.6 + Vector3(0, 6.6, 0), 1.45, 1.7, bark, dark], [TREE + out * 7.4 + aside * 0.3 + Vector3(0, 2.7, 0), 1.25, 1.7, bark, dark], [TREE + out * far * 0.76 + aside + Vector3(0, 0.7, 0), 0.85, 1.05, bark, dark], [TREE + out * far + aside * 0.4 + Vector3(0, -0.8, 0), 0.35, 0.4, dark, dark]], 11, false)
 	var limbs := []
-	for i in 9:
+	for i in 9:          # each leaves the trunk where it's still thick, bends up, and forks
 		var a := i * TAU / 9.0 + 0.2
 		var up := rng.randf_range(24.0, 32.0)
 		var tip := TREE + Vector3(cos(a) * rng.randf_range(17, 25), up + rng.randf_range(9, 14), sin(a) * rng.randf_range(17, 25))
-		Loft.skin(st, [[TREE + Vector3(0, up - 5.0, 0), 3.0, 3.0, bark, bark], [TREE.lerp(tip, 0.5) + Vector3(0, up * 0.5 + 3.0, 0), 1.2, 1.2, bark, bark], [tip, 0.4, 0.4, bark, bark]], 8)
+		var out := Vector3(cos(a), 0, sin(a))
+		var from := TREE + out * 1.6 + Vector3(0, up - 8.0 + 3.0 * (i % 3), 0)
+		var elbow := from.lerp(tip, 0.42) + Vector3(0, rng.randf_range(-1.6, 0.4), 0) + out.cross(Vector3.UP) * rng.randf_range(-1.8, 1.8)
+		var fork := from.lerp(tip, 0.72) + Vector3(0, 0.8, 0)
+		Loft.skin(st, [[from, 2.1, 2.3, bark, dark], [from.lerp(elbow, 0.45) + Vector3(0, -0.3, 0), 1.45, 1.55, bark, dark], [elbow, 1.10, 1.15, bark, dark], [fork, 0.72, 0.72, bark, dark], [tip, 0.18, 0.18, dark, dark]], 11, false)
+		for side: float in [-1.0, 1.0]:
+			var end := tip + out.cross(Vector3.UP) * side * rng.randf_range(5.0, 8.0) + Vector3(0, rng.randf_range(-2.0, 2.5), 0) - out * 3.0
+			var root := elbow.lerp(fork, 0.35 if side < 0.0 else 0.8)
+			Loft.skin(st, [[root, 0.62, 0.62, bark, dark], [root.lerp(end, 0.5) + Vector3(0, 0.9, 0), 0.40, 0.40, bark, dark], [end, 0.10, 0.10, dark, dark]], 7, false)
 		limbs.append(tip)
-	_mesh(st.commit(), _paint)
+	_mesh(st.commit(), _bark)
 	var trunk := CylinderShape3D.new()
 	trunk.radius = 5.6
 	trunk.height = 34.0
@@ -576,50 +629,98 @@ static func house(i: int) -> Vector3:
 	return HOME + Vector3(cos(DOORS[i]) * 35.0, 0, sin(DOORS[i]) * 35.0)
 
 
+## A great leaf laid on a roof: arched across, bent over its own weight, with a rib down the middle.
+static func _thatch(st: SurfaceTool, top: Vector3, tip: Vector3, wide: float, up: Vector3, colour: Color) -> void:
+	var way := tip - top
+	var side := way.cross(up).normalized()
+	var rise := side.cross(way).normalized()
+	const LENGTHS := [[0.0, 0.42], [0.28, 0.86], [0.58, 1.0], [0.82, 0.62], [1.0, 0.0]]
+	var on := func(i: int, x: float) -> Array:
+		var u: float = LENGTHS[i][0]
+		var half: float = wide * LENGTHS[i][1]
+		var p := top + way * u + side * x * half + rise * (sin(u * PI) * 0.34 - absf(x) * half * 0.34 + (0.04 if x == 0.0 else 0.0)) - up * u * u * 0.22
+		return [p, (rise + side * x * 0.75 + way.normalized() * (u - 0.4) * 0.5).normalized(), colour.lightened(0.16) if x == 0.0 else colour.darkened((0.20 if (i + int(x * 2.0 + 2.0)) % 2 else 0.05) + absf(x) * 0.12)]
+	for i in 4:
+		for k in 4:
+			var x0 := k * 0.5 - 1.0
+			for q: Array in [on.call(i, x0), on.call(i, x0 + 0.5), on.call(i + 1, x0), on.call(i + 1, x0), on.call(i, x0 + 0.5), on.call(i + 1, x0 + 0.5)]:
+				st.set_normal(q[1])
+				st.set_color(q[2])
+				st.add_vertex(q[0])
+
+
 func _houses() -> void:
 	var st := _begin()
+	var walls := _begin()
+	var roof := _begin()
 	var wood := Color("b89a70")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
 	for i in DOORS.size():
 		var foot := house(i)
 		var r := 3.9 - 0.25 * (i % 3)
 		var toward := (HOME - foot).normalized()
 		var yaw := atan2(toward.x, toward.z)
-		Masonry.lathe(st, foot - Vector3(0, 0.4, 0), [[0.0, r + 0.5], [0.55, r + 0.5], [0.551, r], [3.3, r * 1.04]], wood, 18)
-		for k in 18:
-			var a := k * TAU / 18.0
-			Masonry.box(st, Transform3D(Basis(Vector3.UP, -a), foot + Vector3(cos(a), 0, sin(a)) * (r * 1.02) + Vector3(0, 1.6, 0)), Vector3(0.18, 3.1, 0.20), wood.darkened(0.28))
-		for k in 5:       # a roof of great leaves, laid like scales
-			var y := 2.7 + k * 0.95
-			var out := (r + 1.5) * (1.0 - k * 0.20)
-			var leaves := 13 - k * 2
+		Masonry.lathe(st, foot - Vector3(0, 0.4, 0), [[0.0, r + 0.5], [0.50, r + 0.5], [0.55, r + 0.44], [0.551, r]], IVORY.darkened(0.25), 28)
+		Masonry.lathe(walls, foot, [[0.1, r], [1.7, r * 1.035], [3.3, r * 1.0]], wood, 36)
+		for k in 14:          # posts, but not across a door or a window
+			var a := yaw + (k + 0.5) * TAU / 14.0
+			if absf(wrapf(a - yaw, -PI, PI)) < 0.95:
+				a = yaw + [0.36, -0.36, 0.88, -0.88][[0, 13, 1, 12].find(k)] if k in [0, 1, 12, 13] else a
+			var lean := Basis(Vector3.UP, a)
+			var post := foot + lean * Vector3(0, 0, r + 0.06)
+			Loft.skin(walls, [[post + Vector3(0, 0.05, 0), 0.17, 0.17, wood.darkened(0.42), wood.darkened(0.42)], [post + lean * Vector3(rng.randf_range(-0.05, 0.05), 1.7, 0.09), 0.12, 0.12, wood.darkened(0.36), wood.darkened(0.36)], [post + lean * Vector3(0, 3.35, 0.02), 0.14, 0.14, wood.darkened(0.42), wood.darkened(0.42)]], 7, false, 0.0, 2)
+		for y: float in [0.62, 3.05]:      # withies, bound round it
+			for k in 40:
+				var a := k * TAU / 40.0
+				if y < 2.0 and absf(wrapf(a + 0.08 - yaw, -PI, PI)) < 0.32:
+					continue
+				var p := foot + Vector3(sin(a), 0, cos(a)) * (r * 1.02 + 0.05) + Vector3(0, y + 0.03 * sin(k * 2.0), 0)
+				var q := foot + Vector3(sin(a + TAU / 40.0), 0, cos(a + TAU / 40.0)) * (r * 1.02 + 0.05) + Vector3(0, y + 0.03 * sin(k * 2.0 + 2.0), 0)
+				Masonry.box(walls, Transform3D(Basis.looking_at(q - p, Vector3.UP), (p + q) / 2.0), Vector3(0.09, 0.13, p.distance_to(q) * 1.06), wood.darkened(0.30))
+		Masonry.lathe(roof, foot, [[3.2, r + 0.25], [5.0, r * 0.62], [7.3, 0.15], [7.6, 0.0]], Color("33421f"), 20)
+		for k in 7:       # a roof of great leaves, laid like scales
+			var out := (r + 1.5) * (1.0 - k * 0.142)
+			var y := 2.62 + k * 0.76
+			var leaves := 17 - k * 2
 			for q in leaves:
-				var a := (q + 0.5 * (k % 2)) * TAU / leaves
+				var a := (q + 0.5 * (k % 2)) * TAU / leaves + rng.randf_range(-0.05, 0.05)
 				var o := Vector3(cos(a), 0, sin(a))
-				var side := Vector3(-sin(a), 0, cos(a)) * out * 0.34
-				var c := Color("4a6a34").lerp(Color("7f8a4a"), fposmod(q * 0.37 + k * 0.21, 1.0))
-				var end := foot + o * out + Vector3(0, y, 0)
-				var top := foot + o * out * 0.42 + Vector3(0, y + 1.75, 0)
-				var mid := foot + o * out * 0.80 + Vector3(0, y + 0.95, 0)
-				Masonry.quad(st, end, mid + side, top + side * 0.5, mid + o * 0.12, c)
-				Masonry.quad(st, end, mid + o * 0.12, top - side * 0.5, mid - side, c.darkened(0.08))
-				Masonry.quad(st, mid + o * 0.12, top + side * 0.5, top - side * 0.5, mid + o * 0.12, c)
+				var c := Color("4f6f34").lerp(Color("8c9a4c"), rng.randf()).lerp(Color("9a7c44"), 0.35 if rng.randf() < 0.16 else 0.0)
+				_thatch(roof, foot + o * maxf(out - 1.95, 0.10) + Vector3(0, y + 1.75, 0), foot + o * out + Vector3(0, y - rng.randf_range(0.0, 0.16), 0), TAU * out / leaves * 0.66 + 0.10, (Vector3.UP + o * 0.8).normalized(), c)
+		Loft.skin(walls, [[foot + Vector3(0, 6.9, 0), 0.34, 0.34, wood, wood], [foot + Vector3(0.05, 7.9, 0), 0.16, 0.16, wood, wood], [foot + Vector3(0.22, 8.5, 0.1), 0.02, 0.02, wood, wood]], 8, false, 0.0, 2)
 		var door := Transform3D(Basis(Vector3.UP, yaw), foot + toward * (r + 0.06))
-		Masonry.box(st, door * Transform3D(Basis(), Vector3(0, 1.1, 0.05)), Vector3(1.3, 2.2, 0.16), Color("4a3a2c"))
-		Masonry.rib(st, door * Transform3D(Basis(), Vector3(0, 1.2, 0.1)), Masonry.ogive(1.4, 1.25, 6), 0.20, 0.34, wood.lightened(0.15))
+		for k in 5:        # a door of five boards
+			Masonry.box(walls, door * Transform3D(Basis(), Vector3((k - 2) * 0.262, 1.1, 0.05 + 0.012 * (k % 2))), Vector3(0.25, 2.2, 0.16), Color("7a5a3c").darkened(0.08 * (k % 3)))
+		for y: float in [0.55, 1.65]:
+			Masonry.box(walls, door * Transform3D(Basis(), Vector3(0, y, 0.15)), Vector3(1.2, 0.13, 0.06), Color("4a3a2c"))
+		Masonry.lathe(st, door * Vector3(0.42, 1.08, 0.19), [[-0.05, 0.0], [-0.04, 0.045], [0.04, 0.045], [0.05, 0.0]], GOLD, 8)
+		Masonry.rib(walls, door * Transform3D(Basis(), Vector3(0, 1.2, 0.1)), Masonry.ogive(1.4, 1.25, 8), 0.20, 0.34, wood.darkened(0.12))
 		for s: float in [-1.0, 1.0]:
-			Masonry.box(st, door * Transform3D(Basis(), Vector3(0.80 * s, 0.7, 0.1)), Vector3(0.20, 1.6, 0.34), wood.lightened(0.15))
-			var pane := MeshInstance3D.new()
-			pane.mesh = SphereMesh.new()
-			pane.mesh.radius = 0.42
-			pane.mesh.height = 0.84
-			pane.material_override = Palette.toon(Color("ffd58a"), 1.0, true)
+			Masonry.box(walls, door * Transform3D(Basis(), Vector3(0.80 * s, 0.7, 0.1)), Vector3(0.20, 1.6, 0.34), wood.darkened(0.12))
 			var aside := Basis(Vector3.UP, yaw + s * 0.62)
-			pane.transform = Transform3D(aside.scaled_local(Vector3(1, 1.2, 0.25)), foot + aside * Vector3(0, 1.7, r * 1.02))
+			var middle := Transform3D(aside, foot + aside * Vector3(0, 1.8, r * 1.035 + 0.03))
+			for k in 16:       # a round window, with a cross in it
+				var a := k * TAU / 16.0
+				Masonry.box(walls, middle * Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a) * 0.50, sin(a) * 0.50, 0.04)), Vector3(0.13, 0.215, 0.20), wood.darkened(0.20))
+			Masonry.box(walls, middle * Transform3D(Basis(), Vector3(0, 0, 0.07)), Vector3(0.05, 0.92, 0.06), wood.darkened(0.45))
+			Masonry.box(walls, middle * Transform3D(Basis(), Vector3(0, 0, 0.07)), Vector3(0.92, 0.05, 0.06), wood.darkened(0.45))
+			var pane := MeshInstance3D.new()
+			pane.mesh = CylinderMesh.new()
+			pane.mesh.top_radius = 0.46
+			pane.mesh.bottom_radius = 0.46
+			pane.mesh.height = 0.05
+			pane.mesh.radial_segments = 20
+			pane.mesh.rings = 1
+			pane.material_override = Palette.toon(Color("ffc97a"), 1.0, true)
+			pane.transform = middle * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0, 0.02))
 			add_child(pane)
 		var hull := CylinderShape3D.new()
 		hull.radius = r + 0.1
 		hull.height = 5.0
 		solid(hull, foot + Vector3(0, 2.5, 0))
+	_mesh(walls.commit(), _planks(0.42, 0.12))
+	_mesh(roof.commit(), _paint)
 	# A ring of flat stones in the middle, for whoever comes down on it, and a way to the great wreck.
 	for i in 40:
 		var a := i * TAU / 20.0
@@ -629,7 +730,9 @@ func _houses() -> void:
 	for i in 24:
 		var p := HOME.lerp(Vector3(to.x, LEVEL, to.z), 0.14 + i * 0.037)
 		Masonry.box(st, Transform3D(Basis(Vector3.UP, i * 1.7), p + Vector3(sin(i * 2.1) * 0.7, -0.03, cos(i * 1.3) * 0.7)), Vector3(1.5, 0.16, 1.1), IVORY.darkened(0.12))
-	_mesh(st.commit(), _paint)
+	var trodden: ShaderMaterial = _stone.duplicate()
+	trodden.set_shader_parameter("green", 0.25)
+	_mesh(st.commit(), trodden)
 
 
 # ---- green things ----

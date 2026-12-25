@@ -3,7 +3,9 @@
 # inside. Built by make_sites.py; fronts face -Y.
 import math
 
+import bmesh
 import make_interiors as mi
+from mathutils import Vector
 from make_interiors import B, C, GLASS, GOLD, IRON, L, LEAF, LEAF2, LINEN, MOSS, OAK, PINE, R, S, T, TAU, WALNUT, WARM, prism
 
 OLD, OLD2, OLD3, INLAY = "b9b2c6", "a199b4", "cfc8d8", "d8b36a"
@@ -12,9 +14,53 @@ CRUST = ("8b8496", "9d96a8", "777086")
 BLOOM, SILVER, ECHO = "e08a5a", "d6dcf4", "7fe6e0"
 
 
-def lump(x, y, z, r, col, sq=(1, 1, 1)):
-	o = L([(0, -r * 0.9), (r * 0.75, -r * 0.6), (r, 0), (r * 0.7, r * 0.65), (0, r * 0.92)], col, (x, y, z), (mi.rng.uniform(-25, 25), mi.rng.uniform(-25, 25), mi.rng.uniform(0, 90)), 7, sq, smooth=False)
+def lump(x, y, z, r, col, sq=(1, 1, 1), worn=0.07):
+	"""A broken stone: the hull of a few scattered points, its edges worn."""
+	rng = mi.rng
+	bm = bmesh.new()
+	n = 16
+	for k in range(n):
+		t = 1 - 2 * (k + 0.5) / n
+		a = k * 2.39996 + rng.uniform(-0.45, 0.45)
+		w = math.sqrt(1 - t * t)
+		d = r * rng.uniform(0.80, 1.06)
+		bm.verts.new((math.cos(a) * w * d, math.sin(a) * w * d, t * d))
+	got = bmesh.ops.convex_hull(bm, input=bm.verts)
+	bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+	bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(14), verts=bm.verts, edges=bm.edges)
+	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+	o = mi.keep(bm, col, (x, y, z), (rng.uniform(-25, 25), rng.uniform(-25, 25), rng.uniform(0, 360)), sq, smooth=False)
+	if worn and r > 0.13:
+		m = o.modifiers.new("b", "BEVEL")
+		m.width, m.segments, m.limit_method = r * worn, 1, "ANGLE"
+		m.harden_normals = True
 	return o
+
+
+def drum(r0, r1, h, col, z, flutes=16, chip=0.0):
+	"""One length of a fluted column, with chips out of its rims."""
+	rng = mi.rng
+	n = flutes * 4
+	bm = bmesh.new()
+	rows = []
+	luck = [rng.random() ** 3 * chip for _ in range(n)]
+	luck = [(luck[k - 1] + luck[k] * 2 + luck[(k + 1) % n]) / 4 for k in range(n)]
+	for t, inn in ((0, 0.035), (0.05, 0.0), (0.95, 0.0), (1, 0.035)):
+		row = []
+		for k in range(n):
+			a = k * TAU / n
+			f = (0.0, 0.045, 0.065, 0.045)[k % 4]
+			c = luck[k] if t > 0.5 else 0
+			r = (r0 + (r1 - r0) * t) * (1 - f) - inn - c * (1.0 if t == 1 else 0.15)
+			row.append(bm.verts.new((math.cos(a) * r, math.sin(a) * r, h * t - (c * 0.7 if t == 1 else 0))))
+		rows.append(row)
+	for i in range(3):
+		for k in range(n):
+			j = (k + 1) % n
+			bm.faces.new((rows[i][k], rows[i][j], rows[i + 1][j], rows[i + 1][k]))
+	bm.faces.new(rows[0][::-1])
+	bm.faces.new(rows[-1])
+	return mi.keep(bm, col, (0, 0, z), smooth=False)
 
 
 def curl(x, y, z, s=1.0, side=1):
@@ -123,12 +169,14 @@ def way_flame():
 # ---- what is in the rock -----------------------------------------------------------------------------
 
 def vein(col, col2):
-	for k, (x, y, z, r) in enumerate(((0, 0.35, 0.55, 0.75), (-0.75, 0.25, 0.32, 0.52), (0.78, 0.28, 0.38, 0.56), (0.3, 0.1, 1.15, 0.48), (-0.42, 0.18, 1.05, 0.42))):
+	for k, (x, y, z, r) in enumerate(((0, 0.35, 0.55, 0.80), (-0.75, 0.25, 0.32, 0.56), (0.78, 0.28, 0.38, 0.60), (0.3, 0.1, 1.15, 0.52), (-0.42, 0.18, 1.05, 0.46), (-1.05, -0.1, 0.10, 0.24), (0.98, -0.15, 0.10, 0.28), (0.25, -0.42, 0.06, 0.20))):
 		lump(x, y, z, r, (ROCK, ROCK2, ROCK3)[k % 3])
-	for k in range(12):
-		a = k * 2.4
-		x, z = math.cos(a) * 0.75 * math.sqrt((k + 1) / 12), 0.68 + math.sin(a) * 0.6 * math.sqrt((k + 1) / 12)
-		lump(x, -0.22 + 0.12 * abs(x), z, 0.10, col if k % 3 else col2, (1.5, 0.6, 0.8))
+	for k in range(5):       # seams of it, that come and go
+		a = k * 1.35 + 0.3
+		x, z = math.cos(a) * 0.45, 0.72 + math.sin(a) * 0.42
+		for j in range(7):
+			t = (j - 3) / 3
+			lump(x + t * 0.26, -0.30 + 0.24 * abs(x + t * 0.26) + 0.05 * math.sin(j * 2.1), z + t * 0.16 + 0.05 * math.sin(j * 1.7 + k), 0.085 * (1.15 - abs(t) * 0.6), col if (j + k) % 3 else col2, (1.3, 0.8, 0.9))
 
 
 def vein_copper():
@@ -166,24 +214,41 @@ def knob_echo():
 
 # ---- the Lantern Roads ---------------------------------------------------------------------------------
 
+def foot():
+	L([(0, 0), (0.98, 0), (0.98, 0.16), (0.92, 0.20), (0.84, 0.22), (0.86, 0.30), (0.78, 0.36), (0.70, 0.40), (0, 0.40)], OLD2, seg=32, smooth=False)
+
+
 def road_pillar():
-	C(0.85, 0.80, 0.35, OLD2, seg=8)
-	for k in range(6):
-		C(0.62 - 0.012 * k, 0.60 - 0.012 * k, 0.88, (OLD, OLD3)[k % 2], (0, 0, 0.35 + 0.90 * k), (0, 0, 11 * k), 8)
-	T(0.62, 0.05, INLAY, (0, 0, 1.25), seg=24)
-	T(0.60, 0.05, INLAY, (0, 0, 4.0), seg=24)
-	C(0.62, 0.98, 0.5, OLD2, (0, 0, 5.7), seg=8)
-	for k in range(9):
+	foot()
+	z = 0.38
+	for k in range(5):
+		drum(0.66 - 0.016 * k, 0.645 - 0.016 * k, 1.05, (OLD, OLD3, OLD2)[k % 3], z, chip=0.16)
+		z += 1.055
+	for h in (1.44, 4.60):
+		T(0.645 if h < 2 else 0.60, 0.035, INLAY, (0, 0, h), seg=32)
+	L([(0, 0), (0.56, 0), (0.62, 0.05), (0.58, 0.12), (0.66, 0.24), (0.86, 0.40), (0.90, 0.46), (0, 0.46)], OLD3, (0, 0, z), seg=32, smooth=False)
+	B((1.95, 1.95, 0.22), OLD2, (0, 0, z + 0.57), (0, 0, 8), 0.05)
+	for k in range(5):
+		a = k * 2.4 + 0.4
+		lump(math.cos(a) * 1.05, math.sin(a) * 1.05, 0.06, 0.10 + 0.05 * (k % 3), (OLD, OLD2)[k % 2])
+	for k in range(22):   # moss, in the lee of the foot
 		a = k * 2.4
-		S(0.10, (MOSS, LEAF)[k % 2], (math.cos(a) * 0.62, math.sin(a) * 0.62, 0.35 + 0.12 * (k % 3)), (1.3, 1.3, 0.6), 6)
+		d = 0.80 + 0.14 * (k % 3)
+		S(0.09 + 0.03 * (k % 4), (MOSS, "4f7a40", "6a8f4c")[k % 3], (math.cos(a) * d, math.sin(a) * d, 0.38 - 0.10 * (k % 3)), (1.5, 1.3, 0.30), 8)
 
 
 def broken_pillar():
-	C(0.85, 0.80, 0.35, OLD2, seg=8)
-	for k in range(2):
-		C(0.62, 0.60, 0.80, (OLD, OLD3)[k % 2], (0, 0, 0.35 + 0.82 * k), (0, 0, 11 * k), 8)
-	lump(0.1, 0, 2.0, 0.5, OLD, (1, 1, 0.5))
-	C(0.6, 0.58, 1.0, OLD3, (1.5, 0.3, 0.55), (0, 86, 20), 8)
+	foot()
+	drum(0.66, 0.645, 1.05, OLD, 0.38, chip=0.16)
+	drum(0.645, 0.63, 0.80, OLD3, 1.44, chip=0.9)
+	o = drum(0.62, 0.60, 1.05, OLD3, 0, chip=0.3)
+	o.location, o.rotation_euler = (1.35, 0.3, 0.60), (0, math.radians(88), math.radians(20))
+	for k in range(7):
+		a = k * 2.4 + 0.8
+		lump(math.cos(a) * (1.0 + 0.12 * k), math.sin(a) * (0.9 + 0.1 * k), 0.08, 0.12 + 0.05 * (k % 3), (OLD, OLD2, OLD3)[k % 3])
+	for k in range(14):
+		a = k * 2.4
+		S(0.10 + 0.03 * (k % 3), (MOSS, "4f7a40")[k % 2], (math.cos(a) * 0.82, math.sin(a) * 0.82, 0.36 - 0.12 * (k % 3)), (1.5, 1.3, 0.30), 8)
 
 
 def road_lamp():
@@ -266,12 +331,20 @@ def glow_mushrooms():
 
 
 def still_crystals():
-	for k in range(9):
+	for k in range(17):
 		a = k * 2.4
-		d = 0.12 + 0.10 * k ** 0.6
-		h = 1.7 - 0.13 * k
-		R((math.cos(a) * d, math.sin(a) * d, -0.1), (math.cos(a) * d * 1.9, math.sin(a) * d * 1.9, h), 0.17 - 0.008 * k, ("5fc8cc", "7fe6e0", "4aa8b8")[k % 3], 6, 0.02)
-	lump(0, 0, 0, 0.6, ROCK3, (1.2, 1.2, 0.4))
+		d = 0.10 + 0.10 * k ** 0.6
+		h = (1.75 - 0.10 * k) * mi.rng.uniform(0.85, 1.1)
+		r = 0.17 - 0.0065 * k
+		tip = Vector((math.cos(a) * d * 1.9, math.sin(a) * d * 1.9, h))
+		foot_ = Vector((math.cos(a) * d, math.sin(a) * d, -0.1))
+		way = tip - foot_
+		o = L([(0, 0), (r * 0.80, 0), (r, way.length * 0.55), (r * 0.92, way.length * 0.80), (0.0, way.length)], ("5fc8cc", "8fece4", "3f9aae")[k % 3], tuple(foot_), seg=6, smooth=False)
+		o.rotation_mode = "QUATERNION"
+		o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(way.normalized())
+	for k in range(8):
+		a = k * TAU / 8 + 0.3
+		lump(math.cos(a) * 0.52, math.sin(a) * 0.52, 0.02, 0.20 + 0.07 * (k % 3), (ROCK3, ROCK2)[k % 2], (1.1, 1.1, 0.7))
 
 
 def echo_stone():
@@ -285,21 +358,49 @@ def echo_stone():
 
 # ---- the warm wall ---------------------------------------------------------------------------------------
 
+def shield(col, loc, rot, size):
+	"""Something between a slab of rock and a scale: a ridge down the middle, and rings, a new one every hundred years."""
+	bm = bmesh.new()
+	n = 12
+	rows = []
+	for d, h in ((0.0, 0.235), (0.36, 0.195), (0.39, 0.170), (0.68, 0.120), (0.71, 0.095), (1.0, 0.0)):
+		row = []
+		for k in range(n):
+			a = k * TAU / n
+			x, y = math.cos(a), math.sin(a)
+			x, y = x * 0.66 * (1 - 0.22 * max(-y, 0) ** 2), y * (0.62 if y > 0 else 0.80)
+			ridge = 0.075 * max(1 - abs(x * d) / 0.13, 0) * (1 - 0.6 * d)
+			row.append(bm.verts.new((x * d, y * d, h + ridge + mi.rng.uniform(-0.006, 0.006))))
+			if d == 0.0:
+				break
+		rows.append(row)
+	for k in range(n):
+		bm.faces.new((rows[0][0], rows[1][k], rows[1][(k + 1) % n]))
+		for i in range(1, len(rows) - 1):
+			j = (k + 1) % n
+			bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][j], rows[i][j]))
+	mi.keep(bm, col, loc, rot, size)
+
+
 def warm_wall():
 	"""You would say it was rock, if it didn't go in and out."""
 	r = mi.rng
+	def on(row, t, back=0.0):
+		a = t * 1.9
+		bulge = 3.4 * math.cos(t * math.pi) * math.sin(min(max((row + 2) / 22, 0), 1) * math.pi) ** 0.7
+		return math.sin(a) * 17.0, 17.0 - math.cos(a) * 17.0 - bulge + back, -0.4 + row * 0.74, a
 	for row in range(19):
-		z = -0.4 + row * 0.74
 		n = 34
 		for k in range(n):
-			t = (k + 0.5 * (row % 2)) / n - 0.5
-			a = t * 1.9
-			bulge = 3.4 * math.cos(t * math.pi) * math.sin(min(max((row + 2) / 22, 0), 1) * math.pi) ** 0.7
-			x, y = math.sin(a) * 17.0, 17.0 - math.cos(a) * 17.0 - bulge
-			col = ("c98a72", "d69a7c", "bd7a68", "e0a888")[(k * 7 + row * 3) % 4]
-			o = L([(0, 0), (0.62, 0.02), (0.55, 0.12), (0.25, 0.20), (0, 0.22)], col, (x, y, z), (78, 0, math.degrees(a)), 9, (0.92, 1.12, 1), smooth=True)
-			if (k * 5 + row * 11) % 9 == 0:
-				S(0.10, "ff9a5a*", (x, y - 0.22, z - 0.42), (1.6, 0.4, 0.6), 7)
+			x, y, z, a = on(row, (k + 0.5 * (row % 2)) / n - 0.5)
+			col = ("8a7f7c", "9a8a82", "7b706f", "94786c", "a08d80")[(k * 7 + row * 3 + r.randrange(2)) % 5]
+			shield(col, (x, y, z), (78 + r.uniform(-3, 3), r.uniform(-4, 4), math.degrees(a)), (0.96 * r.uniform(0.95, 1.05), 1.0, r.uniform(0.9, 1.25)))
+	bm = bmesh.new()       # and what is behind it
+	rows = [[bm.verts.new(on(row - 1, k / 24 - 0.5, 0.05)[:3]) for k in range(25)] for row in range(21)]
+	for i in range(20):
+		for k in range(24):
+			bm.faces.new((rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]))
+	mi.keep(bm, "ff8a48*", (0, 0, 0))
 
 
 def offerings():
@@ -324,8 +425,10 @@ def brazier():
 		R((math.cos(a) * 0.42, math.sin(a) * 0.42, 0), (math.cos(a) * 0.22, math.sin(a) * 0.22, 0.85), 0.045, IRON, 6)
 	L([(0, 0.75), (0.30, 0.80), (0.52, 1.05), (0.56, 1.12), (0.48, 1.12), (0, 1.0)], IRON, seg=16)
 	T(0.53, 0.03, INLAY, (0, 0, 1.12), seg=20)
-	for k in range(8):
-		lump(math.cos(k * 2.4) * 0.26, math.sin(k * 2.4) * 0.26, 1.10, 0.12, "4a3a3c")
+	C(0.46, 0.46, 0.02, "e8642c*", (0, 0, 1.03), seg=16)
+	for k in range(15):
+		d = 0.40 * math.sqrt((k + 0.3) / 15)
+		lump(math.cos(k * 2.4) * d, math.sin(k * 2.4) * d, 1.13 - 0.1 * d, 0.135, ("4a4248", "5a5056", "3c363c")[k % 3])
 
 
 # ---- Crustlings ------------------------------------------------------------------------------------------

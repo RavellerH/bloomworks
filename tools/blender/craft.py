@@ -39,7 +39,7 @@ KINDS.update({"DarkWood": WOOD, "Pink": CLOTH, "Lilac": CLOTH, "LeafLight": LEAF
 	"NightBark": WOOD, "OldStone": STONE, "OldStone2": STONE, "PaleStone": STONE, "Pearl": GLAZE, "RichGold": METAL, "Sea": GLAZE,
 	"Tea": GLAZE, "Teal": CLOTH, "Violet": CLOTH, "SmallHat": CLOTH, "WandWood": WOOD, "WandGold": METAL, "Foam": PLAIN, "FoamBlush": PLAIN, "Snow": PLAIN})
 # The colours the sites and shops are painted with (make_interiors.py), and what each stands for.
-COLORS = {"b98552": WOOD, "7a4e36": WOOD, "d6a873": WOOD, "fff4e0": MATTE, "fbf7f2": MATTE, "e8c060": METAL, "4a4458": METAL,
+COLORS = {"d8b36a": METAL, "b98552": WOOD, "7a4e36": WOOD, "d6a873": WOOD, "fff4e0": MATTE, "fbf7f2": MATTE, "e8c060": METAL, "4a4458": METAL,
 	"c9784a": METAL, "bdb7cf": STONE, "6f6a8a": STONE, "7fae63": LEAF, "9cc677": LEAF, "5f8a4a": LEAF, "f4b6cf": CLOTH, "d9668c": CLOTH,
 	"b8a3e3": CLOTH, "6a4a86": CLOTH, "3d3f6b": CLOTH, "a9dcef": GLAZE, "5fa8a0": CLOTH, "c46a4f": MATTE, "a8434a": CLOTH,
 	"ffc45c": GLAZE, "e8b26a": STONE, "b9733a": STONE, "c9c4d8": STONE, "a9a2c0": STONE, "8a84a4": STONE, "ffffff": MATTE,

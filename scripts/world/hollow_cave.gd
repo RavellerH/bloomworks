@@ -47,8 +47,6 @@ func grow(of: Dictionary) -> void:
 	var roof := SurfaceTool.new()
 	ground.begin(Mesh.PRIMITIVE_TRIANGLES)
 	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ground.set_smooth_group(-1)
-	roof.set_smooth_group(-1)
 	var c: Dictionary = plan.paint
 	for j in n.y:
 		for i in n.x:
@@ -71,12 +69,14 @@ func grow(of: Dictionary) -> void:
 					var p := spots[q[k]]
 					roof.set_color(Color(c.roof).lerp(Color(c.wall), tint * 0.6))
 					roof.add_vertex(Vector3(p.x, top[q[k]], p.y))
-	ground.generate_normals()
-	roof.generate_normals()
 	for skin: SurfaceTool in [ground, roof]:
+		skin.index()
+		skin.generate_normals()
 		var node := MeshInstance3D.new()
 		node.mesh = skin.commit()
-		node.material_override = Palette.vertex_paint()
+		node.material_override = Rock.paint()
+		if skin == roof:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		var body := StaticBody3D.new()
 		body.set_meta("piece_key", "town")
@@ -85,6 +85,51 @@ func grow(of: Dictionary) -> void:
 		shape.shape.backface_collision = true
 		body.add_child(shape)
 		add_child(body)
+	_strew()
+
+
+## What has come down along the foot of the walls, and what hangs from the roof. Nobody can trip on any of it.
+func _strew() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = plan.get("seed", 1) + 5
+	var c: Dictionary = plan.paint
+	var stones := [[], [], []]
+	var hung := []
+	for h: Array in plan.halls:
+		for i in int(h[1] * 9.0):
+			var p: Vector2 = h[0] + Vector2.from_angle(rng.randf() * TAU) * h[1] * rng.randf_range(0.8, 1.06)
+			var d := edge(p)
+			if d < -1.3 or d > 0.15:
+				continue
+			var big := rng.randf_range(0.05, 0.17) + 0.22 * smoothstep(-0.7, 0.1, d) * rng.randf()
+			var at := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))).scaled(Vector3(big, big * rng.randf_range(0.55, 0.9), big)), Vector3(p.x, floor_at(p) + _climb(d) + big * 0.15, p.y))
+			stones[i % 3].append(at)
+		for i in int(h[1] * 2.6):
+			var p: Vector2 = h[0] + Vector2.from_angle(rng.randf() * TAU) * h[1] * sqrt(rng.randf()) * 0.95
+			var d := edge(p)
+			if d > -1.0:
+				continue
+			var long := rng.randf_range(0.5, 1.5) * (1.0 + 0.8 * rng.randf() * rng.randf())
+			hung.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(long * 0.24, long, long * 0.24)), Vector3(p.x, level(p) + _roof(p, d) + 0.25, p.y)))
+	for k in 3:
+		_many(Rock.mesh(40 + k, Color(c.wall).lerp(Color(c.wall2), 0.3 * k), 6), stones[k])
+	var icicle := SurfaceTool.new()
+	icicle.begin(Mesh.PRIMITIVE_TRIANGLES)
+	Masonry.lathe(icicle, Vector3.ZERO, [[-1.0, 0.0], [-0.93, 0.07], [-0.72, 0.17], [-0.60, 0.20], [-0.42, 0.34], [-0.26, 0.42], [-0.12, 0.70], [0.0, 1.25]], Color(c.roof), 9)
+	_many(icicle.commit(), hung)
+
+
+func _many(mesh: Mesh, at: Array) -> void:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = MultiMesh.new()
+	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	node.multimesh.mesh = mesh
+	node.multimesh.instance_count = at.size()
+	for i in at.size():
+		node.multimesh.set_instance_transform(i, at[i])
+	node.material_override = Rock.paint(0.5, 1.1, 0.4)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 static func _climb(d: float) -> float:
