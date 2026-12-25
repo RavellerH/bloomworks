@@ -9,6 +9,8 @@ extends Node3D
 const IDLE_BREW := Color("8dffcf")
 const CARGO_MESH := preload("res://scripts/factory/cargo_mesh.gd")
 const BADGE_RANGE := 17.0
+const MOVES_WITHIN := 90.0       # farther off the turning of a wheel can't be seen
+const THINGS_WITHIN := 140.0     # and a thing on a ribbon is less than a pixel or two
 const WORKING := Color("7cc58a")
 const BLOCKED := Color("e0668f")
 const RESTING := Color("c9b6ff")
@@ -37,6 +39,11 @@ var _labels: Dictionary = {}         # Vector2i -> its status badge
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
 var _bends: Dictionary = {}          # ribbon -> the side it is fed from, +1 right or -1 left, where it turns a corner
 static var _bent: Dictionary = {}    # [mesh, where it sat, side] -> the mesh taken round the corner
+static var _joined: Dictionary = {}  # [type, group, side, paint] -> the parts of a machine that keep still, as one mesh
+static var _stripped: Dictionary = {} # type -> a machine with those parts joined already, to make others from
+var _lively: Dictionary = {}         # cell -> {"spin", "bob", "own"}: the parts of it that move
+var _belts: Dictionary = {}          # ribbon -> its machine
+var _lanes: Dictionary = {}          # ribbon -> where things on it are, worked out once: see _lane
 var _arcs: Dictionary = {}           # Soaring Ribbon cell -> its Curve3D
 var _charms: Dictionary = {}         # machine -> the shards going round it and the sprout on top
 var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
@@ -49,7 +56,8 @@ func _ready() -> void:
 	Factory.rails_changed.connect(func(): _face_rails.call_deferred())
 	Factory.machine_painted.connect(func(cell: Vector2i):
 		var paint: String = Factory.machines[cell].get("paint", "")
-		_tint(_machine_nodes[cell], Color(paint.get_slice(":", 0)) if paint != "" else Color(0, 0, 0, 0)))
+		_tint(_machine_nodes[cell], Color(paint.get_slice(":", 0)) if paint != "" else Color(0, 0, 0, 0))
+		_wear(cell))
 	for id in Factory.ITEMS:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -556,7 +564,7 @@ static func dir_to_yaw(dir: int) -> float:
 func _on_added(cell: Vector2i) -> void:
 	var m: Dictionary = Factory.machines[cell]
 	var def: Dictionary = Factory.MACHINES.get(m.type, {})
-	var node := build_machine_mesh(m.type) if not def.has("brook") else Node3D.new()   # pipes are drawn by BrookView
+	var node := _made(m.type) if not def.has("brook") else Node3D.new()   # pipes are drawn by BrookView
 	node.position = Factory.cell_to_world(cell) + Vector3.UP * float(m.h)
 	node.rotation.y = dir_to_yaw(m.dir)
 	var height: float = float(def.get("collider", 1.2))
@@ -581,6 +589,9 @@ func _on_added(cell: Vector2i) -> void:
 	_stones(node, cell, m)
 	add_child(node)
 	_machine_nodes[cell] = node
+	_lively[cell] = _moving_parts(node, m.type)
+	if def.has("speed"):
+		_belts[cell] = m
 	_mind_corners(cell)
 	if m.has("rails"):
 		_face_rails.call_deferred()
@@ -588,6 +599,138 @@ func _on_added(cell: Vector2i) -> void:
 		_show_charms(cell)
 	if m.get("paint", "") != "":
 		_tint(node, Color(String(m.paint).get_slice(":", 0)))
+		_wear(cell)
+
+
+# ---- One mesh for all of a machine that keeps still, shared by every machine like it ----
+
+## Which part of a machine a mesh moves with: "" for what keeps still, or null when it goes its own way.
+static func _group_of(mi: Node, root: Node) -> Variant:
+	var at := mi
+	while at != root:
+		var called := String(at.name)
+		if called.begins_with("Spin") or called.begins_with("Bob") or called in ["Sprout", "Bubbles"]:
+			return called
+		if called.begins_with("TableCrystal") or called == "Brew":
+			return null
+		at = at.get_parent()
+	return ""
+
+
+static func _groups(root: Node3D) -> Dictionary:
+	var out := {}
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var group: Variant = _group_of(mi, root)
+		if group != null and mi.mesh:
+			if not out.has(group):
+				out[group] = []
+			out[group].append(mi)
+	return out
+
+
+static func _join(parts: Array, onto: Node3D) -> ArrayMesh:
+	var plain := []
+	var others := {}
+	for mi: MeshInstance3D in parts:
+		var at := Transform3D()
+		var up: Node = mi
+		while up != onto:
+			at = (up as Node3D).transform * at
+			up = up.get_parent()
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i)
+			if not others.has(mat):
+				others[mat] = SurfaceTool.new()
+			others[mat].append_from(mi.mesh, i, at)
+	for mat: Material in others.keys():
+		if Palette.is_plain(mat):
+			plain.append([others[mat].commit_to_arrays(), mat.albedo_color])
+			others.erase(mat)
+	var mesh := ArrayMesh.new()
+	if not plain.is_empty():
+		Palette.add_plain_surface(mesh, plain)
+	for mat: Material in others:
+		others[mat].set_material(mat)
+		others[mat].commit(mesh)
+	return Palette.with_lods(mesh)
+
+
+static func _joined_mesh(type: String, group: String, side: int, paint: String) -> ArrayMesh:
+	var key := [type, group, side, paint]
+	if not _joined.has(key):
+		var whole := build_machine_mesh(type)
+		if side != 0:
+			bend(whole, side)
+		if paint != "":
+			_tint(whole, Color(paint.get_slice(":", 0)))
+		var groups := _groups(whole)
+		for name: String in groups:
+			_joined[[type, name, side, paint]] = _join(groups[name], whole.get_node(name) if name != "" else whole)
+		whole.free()
+	return _joined[key]
+
+
+## A new machine with its still parts joined.
+static func _made(type: String) -> Node3D:
+	if not _stripped.has(type):
+		var node := build_machine_mesh(type)
+		var from := node.scene_file_path
+		var groups := _groups(node)
+		for name: String in groups:
+			var onto: Node3D = node.get_node(name) if name != "" else node
+			var mesh := _joined_mesh(type, name, 0, "")
+			for i in range(groups[name].size() - 1, -1, -1):
+				var mi: MeshInstance3D = groups[name][i]
+				if mi == onto or mi.get_child_count() > 0:
+					mi.mesh = null
+				else:
+					mi.free()
+			var one: MeshInstance3D = onto as MeshInstance3D
+			if one == null:
+				one = MeshInstance3D.new()
+				one.name = "Joined"
+				onto.add_child(one)
+			one.mesh = mesh
+			one.material_override = null
+			one.set_meta("joined", name)
+		_stripped[type] = [node, from]
+	var made: Node3D = _stripped[type][0].duplicate(0)
+	made.scene_file_path = _stripped[type][1]
+	for part in made.find_children("*", "", true, false):
+		part.owner = made
+	return made
+
+
+## Puts the joined parts of a machine in the paint and round the corner they should be.
+func _wear(cell: Vector2i) -> void:
+	var m: Dictionary = Factory.machines[cell]
+	for mi: MeshInstance3D in _machine_nodes[cell].find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("joined"):
+			mi.mesh = _joined_mesh(m.type, mi.get_meta("joined"), int(_bends.get(cell, 0)), m.get("paint", ""))
+		elif mi.name == "Stones":
+			bend(mi, int(_bends.get(cell, 0)))
+	_lively[cell].erase("held")   # so a cauldron's brew takes its own colour again
+
+
+static func _moving_parts(node: Node3D, type: String) -> Dictionary:
+	var out := {"spin": [], "bob": [], "own": []}
+	for child in node.get_children():
+		if child is Node3D and child.name.begins_with("Spin"):
+			out.spin.append(child)
+		elif child is Node3D and child.name.begins_with("Bob"):
+			child.set_meta("y0", child.position.y)
+			out.bob.append(child)
+	match type:
+		"gatherer":
+			if node.has_node("Sprout"):
+				out.own.append(node.get_node("Sprout"))
+		"cauldron":
+			for part: String in ["Brew", "Bubbles"]:
+				if node.has_node(part):
+					out.own.append(node.get_node(part))
+		"alchemy_table":
+			out.own = node.find_children("TableCrystal*", "MeshInstance3D", true, false)
+	return {} if out.spin.is_empty() and out.bob.is_empty() and out.own.is_empty() else out
 
 
 ## Where the ground falls away under a machine it stands on a few courses of stone.
@@ -601,6 +744,7 @@ func _stones(node: Node3D, cell: Vector2i, m: Dictionary) -> void:
 	var wide := 0.7 if thin else Factory.CELL * 0.96
 	var base := Palette.box(Vector3(wide, deep, wide if not thin else Factory.CELL * 0.98), Color("b9b0c4"), Vector3(0, -deep / 2.0 + 0.01, 0))
 	base.material_override = Motifs.material("brick", Color("b9b0c4"), Color("ece4f0"))
+	base.name = "Stones"
 	node.add_child(base)
 
 
@@ -620,6 +764,8 @@ func _face_rails() -> void:
 ## A transparent colour clears the paint. Each part remembers its own material for that.
 static func _tint(node: Node3D, color: Color) -> void:
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("joined") or mi.mesh == null:
+			continue
 		for i in mi.mesh.get_surface_count():
 			var meta := "unpainted_%d" % i
 			if not mi.has_meta(meta):
@@ -831,11 +977,12 @@ func _mind_corners(cell: Vector2i) -> void:
 	for d in Factory.DIRS:
 		about.append_array(Factory.column(Factory.flat(cell) + d))
 	for c: Vector2i in about:
+		_lanes.erase(c)
 		if Factory.machines.has(c) and Factory.machines[c].type in RibbonPath.BANDS and _machine_nodes.has(c):
 			var side := corner_of(c)
 			if side != int(_bends.get(c, 0)):
 				_bends[c] = side
-				bend(_machine_nodes[c], side)
+				_wear(c)
 
 
 ## Which side a ribbon is fed from when that is the only thing feeding it: +1 right, -1 left, 0 for none.
@@ -897,9 +1044,19 @@ func _on_removed(cell: Vector2i) -> void:
 	_charms.erase(cell)
 	_arcs.erase(cell)
 	_labels.erase(cell)
+	_lively.erase(cell)
+	_belts.erase(cell)
+	_lanes.erase(cell)
 	if _machine_nodes.has(cell):
 		_machine_nodes[cell].queue_free()
 		_machine_nodes.erase(cell)
+
+
+func _exit_tree() -> void:
+	for made: Array in _stripped.values():
+		made[0].free()
+	_stripped.clear()
+	_joined.clear()
 
 
 func _process(delta: float) -> void:
@@ -910,73 +1067,63 @@ func _process(delta: float) -> void:
 	_show_badges(t)
 	for ring: Node3D in _charms.values():
 		ring.rotation.y = t * 0.9
-	for cell in _machine_nodes:
-		if not Factory.machines.has(cell) or not is_instance_valid(_machine_nodes[cell]):
+	var camera := get_viewport().get_camera_3d()
+	var eye := camera.global_position if camera else Vector3.ZERO
+	for cell: Vector2i in _lively:
+		var moving: Dictionary = _lively[cell]
+		if moving.is_empty() or not Factory.machines.has(cell) or _machine_nodes[cell].position.distance_squared_to(eye) > MOVES_WITHIN * MOVES_WITHIN:
 			continue
 		var m: Dictionary = Factory.machines[cell]
-		var node: Node3D = _machine_nodes[cell]
 		var busy: bool = m.recipe != "" or m.item != "" or m.timer > 0.0
 		match m.type:
 			"gatherer":
-				if m.output == "" and node.has_node("Sprout"):
-					node.get_node("Sprout").rotate_y(delta * 2.0)
+				if m.output == "":
+					for sprout: Node3D in moving.own:
+						sprout.rotate_y(delta * 2.0)
 			"cauldron":
 				var held: String = ""
 				if m.recipe != "" and Factory.RECIPES.has(m.recipe):
-					for id in Factory.RECIPES[m.recipe]["in"]:
-						held = id
-						break
+					held = Factory.RECIPES[m.recipe]["in"].keys()[0]
 				elif not m.in_items.is_empty():
 					held = m.in_items.keys()[0]
 				elif m.output != "":
 					held = m.output
-				var brew_color: Color = Factory.ITEMS[held].color if held != "" and Factory.ITEMS.has(held) else IDLE_BREW
-				var brew_mat := Palette.toon(brew_color, 1.0, true)
-				if node.has_node("Brew"):
-					(node.get_node("Brew") as MeshInstance3D).material_override = brew_mat
-				if node.has_node("Bubbles"):
-					for mi in node.get_node("Bubbles").get_children():
-						(mi as MeshInstance3D).material_override = brew_mat
-					node.get_node("Bubbles").position.y = 0.04 * sin(t * 5.0) if (m.recipe != "" or not m.in_items.is_empty()) else 0.0
+				if moving.get("held", "none") != held:
+					moving.held = held
+					var brew_mat := Palette.toon(Factory.ITEMS[held].color if held != "" and Factory.ITEMS.has(held) else IDLE_BREW, 1.0, true)
+					for part: Node3D in moving.own:
+						for mi: MeshInstance3D in ([part] if part is MeshInstance3D else part.get_children()):
+							mi.material_override = brew_mat
+				if moving.own.size() > 1:
+					moving.own[1].position.y = 0.04 * sin(t * 5.0) if (m.recipe != "" or not m.in_items.is_empty()) else 0.0
 			"alchemy_table":
-				var speed := delta * (1.8 if busy else 0.35)
-				for crystal in node.find_children("TableCrystal*", "MeshInstance3D", true, false):
-					crystal.rotate_y(speed)
-		var spin_speed := 1.6 if busy else 0.35
-		for child in node.get_children():
-			var c3d := child as Node3D
-			if c3d == null:
-				continue
-			if c3d.name.begins_with("Spin"):
-				c3d.rotate_y(delta * spin_speed)
-			elif c3d.name.begins_with("Bob"):
-				var y0: float = float(c3d.get_meta("y0", c3d.position.y))
-				c3d.position.y = y0 + (0.05 * sin(t * 3.2 + cell.x + cell.y) if busy else 0.0)
+				for crystal: Node3D in moving.own:
+					crystal.rotate_y(delta * (1.8 if busy else 0.35))
+		for part: Node3D in moving.spin:
+			part.rotate_y(delta * (1.6 if busy else 0.35))
+		for part: Node3D in moving.bob:
+			part.position.y = float(part.get_meta("y0")) + (0.05 * sin(t * 3.2 + cell.x + cell.y) if busy else 0.0)
 	# Collect belt item transforms per type, then write each MultiMesh once.
 	var per_type: Dictionary = {}
-	for cell in Factory.machines:
-		var m: Dictionary = Factory.machines[cell]
-		if m.item == "" or not Factory.MACHINES.get(m.type, {}).has("speed"):
+	for cell: Vector2i in _belts:
+		var m: Dictionary = _belts[cell]
+		if m.item == "":
 			continue
-		var d := Factory.DIRS[m.dir]
-		var fwd := Vector3(d.x, 0, d.y) * Factory.CELL
-		var lift := 0.505 + 0.025 * sin(t * 4.0 + cell.x + cell.y)
-		var h: float = m.h
-		if Factory.MACHINES[m.type].has("lift"):
-			var back := Factory.feeder(cell, (int(m.dir) + 2) % 4)
-			var on := Factory.beside(cell, m.dir)
-			var hb: float = Factory.height_of(back) if Factory.machines.has(back) else h
-			var hf: float = Factory.height_of(on) if Factory.machines.has(on) else h
-			h = lerpf(hb, hf, float(m.progress))
-		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3.UP * (lift + h)
-		var yaw := dir_to_yaw(m.dir)
-		if int(_bends.get(cell, 0)) != 0:
-			var on_bend := round_corner(float(m.progress), 0.0, _bends[cell]).rotated(Vector3.UP, yaw)
-			p = Factory.cell_to_world(cell) + on_bend + Vector3.UP * (lift + h)
-			yaw += (1.0 - float(m.progress)) * PI / 2.0 * _bends[cell]
+		if not _lanes.has(cell):
+			_lanes[cell] = _lane(cell, m)
+		var lane: Array = _lanes[cell]   # [middle, the way it goes, turned so, height in, height out, corner, yaw]
+		if lane[0].distance_squared_to(eye) > THINGS_WITHIN * THINGS_WITHIN:
+			continue
+		var along: float = m.progress
+		var up := Vector3(0, 0.505 + 0.025 * sin(t * 4.0 + lane[0].x + lane[0].z) + lerpf(lane[3], lane[4], along), 0)
+		var there: Transform3D
+		if lane[5] == 0:
+			there = Transform3D(lane[2], lane[0] + lane[1] * (along - 0.5) + up)
+		else:
+			there = Transform3D(Basis(Vector3.UP, lane[6] + (1.0 - along) * PI / 2.0 * lane[5]), lane[0] + round_corner(along, 0.0, lane[5]).rotated(Vector3.UP, lane[6]) + up)
 		if not per_type.has(m.item):
 			per_type[m.item] = []
-		per_type[m.item].append(Transform3D(Basis(Vector3.UP, yaw), p))
+		per_type[m.item].append(there)
 	for cell in _arcs:
 		var curve: Curve3D = _arcs[cell]
 		for load: Array in Factory.machines.get(cell, {}).get("load", []):
@@ -992,3 +1139,17 @@ func _process(delta: float) -> void:
 			mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
+
+
+## Where things on a ribbon are: see where it's used.
+func _lane(cell: Vector2i, m: Dictionary) -> Array:
+	var h: float = m.h
+	var from := h
+	var to := h
+	if Factory.MACHINES[m.type].has("lift"):
+		var back := Factory.feeder(cell, (int(m.dir) + 2) % 4)
+		var on := Factory.beside(cell, m.dir)
+		from = Factory.height_of(back) if Factory.machines.has(back) else h
+		to = Factory.height_of(on) if Factory.machines.has(on) else h
+	var yaw := dir_to_yaw(m.dir)
+	return [Factory.cell_to_world(cell), Vector3(Factory.DIRS[m.dir].x, 0, Factory.DIRS[m.dir].y) * Factory.CELL, Basis(Vector3.UP, yaw), from, to, int(_bends.get(cell, 0)), yaw]
