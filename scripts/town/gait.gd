@@ -23,6 +23,7 @@ const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick
 ## Whoever has a hem at her ankles: smaller, quicker steps, and no heel kicked up through the cloth behind.
 const GOWNS := ["Moira", "Thessaly", "Pim", "Wren", "Juniper", "Bramble", "Tansy", "Hesper", "Amabel", "Mirelle", "Folk_A", "Folk_B"]
 const HEM := {"UpperLeg": [0.18, 0.62], "LowerLeg": [0.85, 0.12]}
+const ASIDE := 0.16                # how far out her arms swing over a skirt, when there's no Bearing to see to it
 const TREAD := {true: 0.012, false: -0.045}   # his feet a little apart, hers nearly on one line
 
 const STEPS := [&"ual/Walk", &"ual/Jog_Fwd", &"ual/Sprint", &"ual/Crouch_Fwd"]
@@ -44,7 +45,7 @@ static func clips(skel: Skeleton3D, man: bool, plain := false, gown := false) ->
 	var out: AnimationLibrary = CLIPS.duplicate()
 	for clip: StringName in [&"Walk", &"Jog_Fwd", &"Sprint"]:
 		out.remove_animation(clip)
-		out.add_animation(clip, _cut(CLIPS.get_animation(clip), skel, (WALK if clip == &"Walk" else RUN)[man].merged(HEM if gown else {}, true), TREAD[man] if clip == &"Walk" else TREAD[man] * 0.4, clip == &"Walk", out))
+		out.add_animation(clip, _cut(CLIPS.get_animation(clip), skel, (WALK if clip == &"Walk" else RUN)[man].merged(HEM if gown else {}, true).merged({"aside": ASIDE} if gown and plain else {}), TREAD[man] if clip == &"Walk" else TREAD[man] * 0.4, clip == &"Walk", out))
 	if plain:
 		for clip: StringName in [&"Idle", &"Idle_Talking"]:
 			out.remove_animation(clip)
@@ -187,6 +188,9 @@ static func _cut(from: Animation, skel: Skeleton3D, how: Dictionary, tread: floa
 		var want := mean.slerp(rest, rule[0])
 		if _part(bone) == "UpperLeg":
 			want = Quaternion(Vector3.BACK, side * tread) * want
+		elif _part(bone) == "UpperArm" and how.has("aside"):
+			var held := skel.get_bone_global_rest(skel.get_bone_parent(turns[t][0])).basis.get_rotation_quaternion()
+			want = held.inverse() * Quaternion(Vector3.BACK, side * how.aside) * held * want
 		for i in keys.size():
 			var moved := keys[i] * mean.inverse()
 			if moved.w < 0.0:

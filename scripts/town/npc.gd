@@ -108,8 +108,13 @@ func _ready() -> void:
 		for side: String in ["Left", "Right"]:
 			var shoulder := bones.find_bone(side + "UpperArm")
 			bones.set_bone_pose_position(shoulder, bones.get_bone_rest(shoulder).origin * Manners.SHOULDERS)
-	body.get_node("GeneralSkeleton").add_child(_bearing)
-	body.get_node("GeneralSkeleton").move_child(_bearing, 0)
+	_bearing.girth = Girth.of(data.body, _skeleton)
+	_skeleton.add_child(_bearing)
+	_skeleton.move_child(_bearing, 0)
+	if data.body in Gait.GOWNS:
+		var drape := Drape.new()
+		_skeleton.add_child(drape)
+		_skeleton.move_child(drape, 0)
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh.get_blend_shape_count() == 0:
 			_casters.append(mi)
@@ -133,6 +138,7 @@ func _ready() -> void:
 	label.outline_size = 10
 	label.modulate = Color("5a3d5c")
 	label.outline_modulate = Color.WHITE
+	label.visibility_range_begin = 1.8      # too near to be read, and it would only be in the way
 	label.visibility_range_end = 12.0
 	add_child(label)
 	_label = label
@@ -412,6 +418,8 @@ func walk_off(way: Array[Vector3]) -> void:
 
 func unpose() -> void:
 	_posed = false
+	_route.clear()
+	_spot = Vector3.INF
 	_settled = false
 	stop_talk()
 	_talk_timer = 0.0
@@ -487,6 +495,7 @@ func _feel(delta: float) -> void:
 func _carry(delta: float) -> void:
 	var clip := _anim.current_animation
 	_bearing.active = _seen and _away < 30.0
+	_bearing.close = _away < 14.0 or _in_talk or _posed
 	_bearing.standing = clip in [&"ual/Idle", &"ual/Idle_Talking"]
 	_bearing.sitting = clip in [&"ual/Sitting_Idle", &"ual/Sitting_Talking"]
 	_fidget -= delta
@@ -606,6 +615,9 @@ func _process(delta: float) -> void:
 	if _marker.text == "" and Waterway.has_reason(id):
 		_marker.text = "?"
 		_marker.modulate = Color("8fc8ff")
+	if _marker.text == "" and Supper.word(id) != "":
+		_marker.text = "?"
+		_marker.modulate = Color("ffc88a")
 	if _marker.text == "" and Company.asks(id):
 		_marker.text = "?"
 		_marker.modulate = Color("8fe0d8")

@@ -206,7 +206,10 @@ func tastes(id: String) -> Dictionary:
 
 
 func talks(id: String) -> Dictionary:
-	return TALKS.get(id, HeartTalks.TALKS.get(id, {}))
+	var out: Dictionary = TALKS.get(id, HeartTalks.TALKS.get(id, {}))
+	if id == "sorrel" and Supper.has("home"):      # she needn't begin at the beginning
+		out = out.merged({5: [HeartTalks.FEVER_KNOWN] + out[5].slice(1)}, true)
+	return out
 
 
 # ---- Gifts ----

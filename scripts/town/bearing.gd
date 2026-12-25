@@ -26,6 +26,21 @@ var _lean := _side
 var _shift := randf_range(5.0, 14.0)          # till they change over
 var _wide := 0.0                              # how broad the shoulders are for the arms
 var _tall: Array = []        # [bone, how much of its own rest pose it takes]
+var girth: Girth             # what their hands are kept out of
+var close := true            # near enough for it to be seen
+var _pushed := {"Left": [Vector3.ZERO, 0.0], "Right": [Vector3.ZERO, 0.0]}
+var _palm := {"Left": Vector3.ZERO, "Right": Vector3.ZERO}   # where each is to look; nothing, as the clip has it
+
+const BENDS := 0.80          # as far as a wrist goes, in radians, without anybody noticing it
+const TURNS := 2.30          # and as far as a forearm turns
+const NEAR := 0.022          # from the middle of a hand to what it lies on
+## Where the palms look: "in" to their own body, "me" to whoever is in front, "up", "each" to the other hand.
+const PALMS := {"wave": "me", "shrug": "up", "conjure": "up", "point_up": "me", "cheer": "me", "stretch": "up", "clap": "each", "box": "each", "curtsy": "down", "twirl": "down", "hem": "in", "hammer": "each", "sip": "each", "hug": "in", "hug_down": "in", "kiss": "in", "hat": "down", "hush": "each"}
+const RAISED := ["wave", "point_up", "cheer"]
+## How far the fingers close, beyond what they do by themselves: the first one, and the other three.
+const SHUT := {"point_up": [0.0, 1.35], "hush": [0.0, 1.35], "box": [1.25, 1.35], "hammer": [1.2, 1.3], "hat": [0.45, 0.5], "glasses": [0.25, 0.9], "curtsy": [0.7, 0.8], "sip": [0.8, 0.85], "brush": [0.9, 1.0], "chin": [0.35, 0.95], "think": [0.35, 0.95], "hem": [0.6, 0.7],
+	"clasped": [0.40, 0.50], "shy": [0.40, 0.50], "lap": [0.40, 0.50], "crossed": [0.40, 0.45], "hips": [0.25, 0.45], "one_hip": [0.25, 0.45]}
+const LAID := {"crossed": 0.055, "clasped": 0.030, "shy": 0.030, "lap": 0.030}      # the right hand lies on the left
 
 
 func start(what: String) -> void:
@@ -56,6 +71,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _seat > 0.01 and _hold < 0.99:
 		_sit_easy(skel)
 	if _hold < 0.01:
+		_keep_clear(skel, delta)
 		return
 	if upright:
 		_stand_tall(skel)
@@ -102,11 +118,127 @@ func _process_modification_with_delta(delta: float) -> void:
 			point = Vector3(-out * MEETING[stance].x, MEETING[stance].y, MEETING[stance].z)
 		if place.z < 0.0 and place.y < 0.0:
 			point = Vector3(-out * 0.9, -0.3, -0.2)
+		var what := _doing if k > 0.5 and moved != null else stance
+		_palm[side] = _looks(what, side, place)
 		_reach(skel, side, Vector3(place.x * out, place.y, place.z), point.normalized(), weight, true)
+		if girth and SHUT.has(what) and not (what == "chin" and side == "Left") and not (what == "think" and side == "Left"):
+			_close(skel, side, SHUT[what], absf(k * 2.0 - 1.0) * weight)
 	for bone: String in ["Neck", "Head"]:
 		_spin(skel, _bones[bone], Vector3.RIGHT, head.x * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.UP, head.y * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.BACK, head.z * 0.5 * _hold)
+	_keep_clear(skel, delta)
+
+
+## Fingers, wrists and elbows, all of them outside of the body and what it has on.
+func _keep_clear(skel: Skeleton3D, delta: float) -> void:
+	if girth == null or not close:
+		return
+	var now := girth.pose(skel)
+	var soft := 1.0 - exp(-16.0 * delta)
+	for side: String in ["Left", "Right"]:
+		var up: int = _bones[side + "UpperArm"]
+		var low: int = _bones[side + "LowerArm"]
+		var hand: int = _bones[side + "Hand"]
+		var over: float = LAID.get(stance, 0.0) * _hold * (1.0 - _act) if side == "Right" else 0.0
+		var shoulder := skel.get_bone_global_pose(up).origin
+		var elbow := skel.get_bone_global_pose(low).origin
+		var held := skel.get_bone_global_pose(hand)
+		var wrist := held.origin
+		var ahead := (held.basis.orthonormalized() * finger_axis(skel, side)).normalized()
+		var long := elbow.distance_to(wrist)
+		var push := Vector3.ZERO
+		for part: Array in [[0.0, 0.012], [0.30, 0.0], [0.62, -0.006]]:      # wrist, palm, fingertips
+			var more := girth.out(wrist + push + ahead * long * float(part[0]), NEAR + over + float(part[1]), now)
+			push += more
+		if _doing in RAISED and _act > 0.2:      # beside the head, not before the face
+			var face := skel.get_bone_global_pose(_bones.Head).origin + Vector3(0, 0.09, 0)
+			var from_it := (wrist + push + ahead * long * 0.35 - face) * Vector3(1, 0, 1)
+			push += (Vector3(1.0 if side == "Left" else -1.0, 0, 0.35)).normalized() * maxf(0.21 - from_it.length(), 0.0) * _act
+		var was: Array = _pushed[side]
+		was[0] = (was[0] as Vector3).lerp(push, soft)
+		var goal: Vector3 = wrist + was[0]
+		var a := shoulder.distance_to(elbow)
+		var line := goal - shoulder
+		var d := clampf(line.length(), absf(a - long) + 0.01, a + long - 0.002)
+		line = line.normalized()
+		var along := (a * a - long * long + d * d) / (2.0 * d)
+		var wide := sqrt(maxf(a * a - along * along, 0.0))
+		var pole := elbow - shoulder
+		pole = pole - line * pole.dot(line)
+		if pole.length() < 0.004:
+			pole = Vector3(0, 0, -1) - line * -line.z
+		pole = pole.normalized()
+		var outward := Vector3(1.0 if side == "Left" else -1.0, 0.15, 0.0)
+		var sign_ := 1.0 if pole.cross(outward).dot(line) > 0.0 else -1.0
+		var swing := 0.0
+		if wide > 0.02:
+			for k in 6:
+				var e := shoulder + line * along + pole.rotated(line, sign_ * k * 0.22) * wide
+				var mid := girth.out(e.lerp(shoulder + line * d, 0.45), 0.034 + over, now).length()
+				swing = k * 0.22
+				if maxf(girth.out(e, 0.030, now).length(), mid) < 0.006:
+					break
+		was[1] = lerpf(was[1], swing * sign_, soft)
+		if (was[0] as Vector3).length() < 0.001 and absf(was[1]) < 0.01:
+			continue
+		var bend := shoulder + line * along + pole.rotated(line, was[1]) * wide
+		var kept := held.basis.get_rotation_quaternion()
+		_swing(skel, up, elbow - shoulder, bend - shoulder)
+		var from := skel.get_bone_global_pose(low).origin
+		_swing(skel, low, skel.get_bone_global_pose(hand).origin - from, shoulder + line * d - from)
+		_turn_by(skel, hand, kept * skel.get_bone_global_pose(hand).basis.get_rotation_quaternion().inverse())
+		_ease_wrist(skel, side, hand, low)
+
+
+## A wrist that would have to bend further than one does lets the fingers point elsewhere instead.
+func _ease_wrist(skel: Skeleton3D, side: String, hand: int, low: int) -> void:
+	var held := skel.get_bone_global_pose(hand)
+	var arm := (held.origin - skel.get_bone_global_pose(low).origin).normalized()
+	var ahead := (held.basis.orthonormalized() * finger_axis(skel, side)).normalized()
+	var bent := arm.angle_to(ahead)
+	if bent > BENDS:
+		_turn_by(skel, hand, Quaternion(ahead.cross(arm).normalized(), bent - BENDS))
+
+
+## The fingers toward `point`, as far as the wrist allows, and the palm where it belongs: most of that turning
+## is done by the forearm, as it is in anybody.
+func _lay_hand(skel: Skeleton3D, side: String, hand: int, point: Vector3, w: float, open: bool) -> void:
+	super(skel, side, hand, point, w, open)
+	if girth == null:
+		return
+	var low: int = _bones[side + "LowerArm"]
+	_ease_wrist(skel, side, hand, low)
+	var look: Vector3 = _palm[side]
+	if look == Vector3.ZERO:
+		return
+	var held := skel.get_bone_global_pose(hand)
+	var ahead := (held.basis.orthonormalized() * finger_axis(skel, side)).normalized()
+	var palm := held.basis.orthonormalized() * (skel.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Vector3.DOWN)
+	look = look - ahead * look.dot(ahead)
+	palm = palm - ahead * palm.dot(ahead)
+	if look.length() < 0.25 or palm.length() < 0.05:
+		return
+	var turn := clampf(palm.signed_angle_to(look, ahead), -TURNS, TURNS) * w
+	var arm := (held.origin - skel.get_bone_global_pose(low).origin).normalized()
+	_turn_by(skel, low, Quaternion(arm, turn * 0.6))
+	ahead = (skel.get_bone_global_pose(hand).basis.orthonormalized() * finger_axis(skel, side)).normalized()
+	_turn_by(skel, hand, Quaternion(ahead, turn * 0.4))
+	_ease_wrist(skel, side, hand, low)
+
+
+func _looks(what: String, side: String, place: Vector3) -> Vector3:
+	var out := -1.0 if side == "Right" else 1.0
+	match PALMS.get(what, "in"):
+		"me":
+			return Vector3(-out * 0.25, 0.0, 1.0).normalized()
+		"up":
+			return Vector3(-out * 0.15, 1.0, 0.25).normalized()
+		"down":
+			return Vector3(-out * 0.5, -1.0, 0.0).normalized()
+		"each":
+			return Vector3(-out, 0.0, -0.15).normalized()
+	return Vector3(-place.x * out if place.x > 0.0 else -out * 0.15, 0.0, -maxf(absf(place.z), 0.12) * signf(place.z)).normalized()
 
 
 ## A finger half open, each closing a little more than the one before it, as a hand does when nobody thinks of it.
@@ -115,6 +247,15 @@ static func loose(skel: Skeleton3D, bone: int, side: String, finger: String, joi
 	var across := skel.get_bone_global_rest(bone).basis.orthonormalized().inverse() * Vector3(0, 0, 1)
 	var curl: float = {"Index": 0.16, "Middle": 0.26, "Ring": 0.34, "Little": 0.40}.get(finger, 0.0) * {"Proximal": 1.0, "Intermediate": 1.35, "Distal": 0.8}.get(joint, 0.0)
 	return rest * Quaternion(across, curl * (1.0 if side == "Right" else -1.0))
+
+
+func _close(skel: Skeleton3D, side: String, much: Array, w: float) -> void:
+	for finger: String in FINGERS:
+		for joint: Array in [["Proximal", 1.0], ["Intermediate", 1.25], ["Distal", 0.8]]:
+			var bone := skel.find_bone(side + finger + joint[0])
+			var across := skel.get_bone_global_rest(bone).basis.orthonormalized().inverse() * Vector3(0, 0, 1)
+			var curl: float = much[0 if finger == "Index" else 1] * joint[1] * (1.0 if side == "Right" else -1.0)
+			skel.set_bone_pose_rotation(bone, skel.get_bone_pose_rotation(bone).slerp(skel.get_bone_rest(bone).basis.get_rotation_quaternion() * Quaternion(across, curl), w))
 
 
 ## On a chair, too, everybody sits their own way: back in it or over their knees, turned a little to whoever is
@@ -144,7 +285,7 @@ func _sit_easy(skel: Skeleton3D) -> void:
 
 
 ## Which way the fingers lie where the hands are at rest on one another, or on the arms.
-const MEETING := {"skirt": Vector3(-0.30, -0.90, 0.22), "crossed": Vector3(0.30, 0.92, -0.05), "clasped": Vector3(0.62, -0.70, 0.18), "shy": Vector3(0.70, 0.45, 0.10), "lap": Vector3(0.70, -0.45, 0.30)}
+const MEETING := {"skirt": Vector3(-0.30, -0.90, 0.22), "crossed": Vector3(0.30, 0.92, -0.05), "clasped": Vector3(0.92, -0.38, 0.10), "shy": Vector3(0.92, 0.22, 0.10), "lap": Vector3(0.92, -0.30, 0.20)}
 
 
 ## Nobody stands on both feet for long. One hip takes the weight and goes up; the shoulders lean the other

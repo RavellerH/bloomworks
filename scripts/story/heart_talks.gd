@@ -4,6 +4,7 @@ extends RefCounted
 ## hearts.gd), what they press into her hands after the last of these, and what the newer townsfolk
 ## think of gifts.
 
+const FEVER_KNOWN := "You know about the fever, the winter before Moira left. You know how it ended. Nobody's ever asked me how it went."
 const TALKS := {
 	"pim": {
 		2: ["Taste this. Don't say anything. Your face is going to tell me.", "...Right. More salt. You've got a very honest face. I'm going to need it most mornings.", "Nan says you can't bake for strangers, only for people you haven't fed yet."],

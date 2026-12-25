@@ -20,6 +20,7 @@ func _init() -> void:
 	town.debug_clock_frozen = true
 	for n in range(1, 9):
 		story.set_flag("chapter_%d" % n)
+	story.set_flag("sup:home")
 	var keys := {}
 	var played := {}
 	for m: Dictionary in company.MEETINGS:

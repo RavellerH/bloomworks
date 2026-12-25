@@ -151,6 +151,11 @@ func _reach(skel: Skeleton3D, side: String, place: Vector3, point: Vector3, w: f
 	_swing(skel, up, elbow - shoulder, bend - shoulder)
 	var pose := skel.get_bone_global_pose(low)
 	_swing(skel, low, skel.get_bone_global_pose(hand).origin - pose.origin, goal - pose.origin)
+	_lay_hand(skel, side, hand, point, w, open)
+
+
+## Which way the hand goes on from the arm.
+func _lay_hand(skel: Skeleton3D, side: String, hand: int, point: Vector3, w: float, open: bool) -> void:
 	var held := skel.get_bone_global_pose(hand).basis.orthonormalized()
 	var axis := held * (wand_axis(skel, side) if not open else finger_axis(skel, side))
 	var turn := Quaternion(axis, point) if axis.dot(point) > -0.99 else Quaternion.IDENTITY

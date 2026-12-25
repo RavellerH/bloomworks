@@ -48,6 +48,7 @@ var _gate: GateProps
 var _nest: NestProps
 var _guide: Guide
 var _page_panel: CanvasLayer
+var musing: Musing
 var _biome_look := 2.0
 var _rituals: Rituals
 var _tea: TeaParty
@@ -354,6 +355,9 @@ func _ready() -> void:
 		if object.begins_with("fount:"):
 			build.fountain.use(object.trim_prefix("fount:"))
 			return
+		if object.begins_with("sup:"):
+			build.supper.use(object.trim_prefix("sup:"))
+			return
 		if object.begins_with("person:"):
 			build.settlers.talk(object.get_slice(":", 1))
 			return
@@ -419,6 +423,19 @@ func _ready() -> void:
 	build.fountain.talks = talks
 	add_child(build.fountain)
 	build.fountain.said.connect(func(text: String): build.say(text))
+	build.supper = Supper.new()
+	build.supper.main = self
+	build.supper.player = player
+	build.supper.build = build
+	build.supper.talks = talks
+	add_child(build.supper)
+	build.supper.said.connect(func(text: String): build.say(text))
+	musing = Musing.new()
+	musing.main = self
+	musing.player = player
+	musing.build = build
+	musing.talks = talks
+	add_child(musing)
 	build.hollow = Hollow.new()
 	build.hollow.player = player
 	build.hollow.build = build
@@ -1102,6 +1119,7 @@ func load_game(slot := "") -> void:
 	_rituals.from_save(data.player.get("care", {}))
 	_devotion.from_save(data.player.get("devotion", {}))
 	_make_good()
+	musing.settle()
 	for i in mini(data.hotbar.size(), build.HOTBAR_SIZE):
 		var id: String = data.hotbar[i]
 		build.hotbar[i] = id if build.is_tool(id) else ""
@@ -1198,7 +1216,7 @@ func _pearl_scene() -> void:
 
 ## Short scenes in the live world. The fountain's water and the crystal wait for their shot.
 ## What is written under the picture a scene leaves in the scrapbook.
-const KEPT := {"fountain": "The day the fountain woke", "chapter_6": "What Isolde said", "chapter_7": "The night we poured it back", "chapter_8": "Everybody, all together"}
+const KEPT := {"fountain": "The day the fountain woke", "supper": "Four places", "chapter_6": "What Isolde said", "chapter_7": "The night we poured it back", "chapter_8": "Everybody, all together"}
 
 
 func _play_scene(id: String) -> void:
@@ -1209,6 +1227,9 @@ func _play_scene(id: String) -> void:
 	if id == "fountain":
 		_scene.keep_at = 4
 		_scene.play(build.fountain.shots(_town_view.set_fountain))
+	elif id == "supper":
+		_scene.keep_at = 9
+		_scene.play(build.supper.shots())
 	elif id == "chapter_1":
 		var s: Array = Island.PEAK_SITES.dragon
 		var d := Vector3(s[0].x, s[2], s[0].y)

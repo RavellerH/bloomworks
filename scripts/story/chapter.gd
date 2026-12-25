@@ -279,6 +279,14 @@ const PAGES := {
 
 ## What townsfolk say once, after a thing has happened: flag -> {npc: line}.
 const NEWS := {
+	"sup:home": {
+		"pim": "Barnaby came in and bought a cake with 'Sunday' written on it. He asked me what day it was. It was a Tuesday. He said that he liked to be ready!",
+		"juniper": "Sorrel asked me if I'd got a slip of an apple tree. For the inn, she said. She'd already chosen where.",
+		"thessaly": "Sorrel has brought me a notebook to shelve. It's all pencil ticks. I asked what I should file it under. She said, 'Correspondence.'",
+		"marlow": "There's something warm under the plaza benches! I put my hand down for a dropped coin and I sat there for an hour. I didn't even find the coin.",
+		"orin": "I'd got used to hearing one knock on that door, at six. Last night I heard it open.",
+		"wren": "Fennick went past my window WALKING! Not running! With clean hands! I thought that he was ill!",
+	},
 	"fountain_fixed": {
 		"pim": "The fountain! I cried into the bun dough. Nobody will notice. It needed salt.",
 		"odile": "I'm hemming everything in water-blue this week. You did that.",

@@ -104,6 +104,19 @@ func begin(npc: Node3D) -> void:
 			Chapter.finish_talk(id)
 			if step.done.begins_with("chapter_"):
 				_after = main._play_scene.bind(step.done))
+	elif Supper.word(id) != "" and not Festival.is_open():
+		camera.begin(npc)
+		_tell(npc, Supper.lines(id), func():
+			if Supper.word(id) != "told":
+				var asks := Supper.word(id) == "ask"
+				Supper.heard(id)
+				if asks:
+					_after = build.say.bind(Supper.AGAIN)
+				return
+			_beat = "supper"
+			_choices = Supper.ANSWERS
+			camera.waiting = true
+			dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]])))
 	elif Stories.due(id):
 		camera.begin(npc)
 		var beat := str(int(Stories.met.get(id, 0)))
@@ -319,6 +332,13 @@ func _reply(key: String) -> void:
 			camera.finish()
 		else:
 			_tell(npc, [said], func(): pass)
+		return
+	if _beat == "supper" and key.to_int() in range(1, _choices.size() + 1):
+		var said: String = _choices[key.to_int() - 1][1]
+		_choices = []
+		_beat = ""
+		camera.waiting = false
+		_tell(npc, [said, Supper.PLATES], Supper.heard.bind(npc.id))
 		return
 	if _beat == "where" and key.to_int() in range(1, _choices.size() + 1):
 		var place: String = _choices[key.to_int() - 1][1]

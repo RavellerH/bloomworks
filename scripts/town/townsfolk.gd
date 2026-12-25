@@ -66,6 +66,8 @@ func _ready() -> void:
 	_pace = Gait.pace(_anim, _skeleton, _model.scale.x)
 	_step = _pace / (Gait.stride(_anim, _skeleton) * _model.scale.x)
 	_hips = _skeleton.find_bone("Hips")
+	if who in Gait.GOWNS:
+		_skeleton.add_child(Drape.new())
 	dress_for(Season.about())
 	add_to_group("townsfolk")
 	_wait = _rng.randf_range(0.0, 6.0)

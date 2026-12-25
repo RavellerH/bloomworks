@@ -9,14 +9,14 @@ const STANCES := {
 	"easy": [],
 	"hips": [Vector3(0.16, -0.70, 0.12), Vector3(0.16, -0.70, 0.12), Vector3(1.0, -0.15, -0.55), Vector3.ZERO],
 	"one_hip": [Vector3(0.16, -0.70, 0.12), null, Vector3(1.0, -0.15, -0.55), Vector3(0, 0, 0.09)],
-	"crossed": [Vector3(-0.40, -0.40, 0.30), Vector3(-0.38, -0.50, 0.24), Vector3(1.0, -0.75, -0.10), Vector3(-0.02, 0, 0)],
+	"crossed": [Vector3(-0.34, -0.40, 0.30), Vector3(-0.32, -0.50, 0.24), Vector3(1.0, -0.75, -0.10), Vector3(-0.02, 0, 0)],
 	"behind": [Vector3(-0.20, -0.78, -0.30), Vector3(-0.20, -0.74, -0.30), Vector3(0.7, -0.6, -0.8), Vector3(-0.03, 0, 0)],
-	"clasped": [Vector3(-0.21, -0.70, 0.37), Vector3(-0.21, -0.67, 0.41), Vector3(0.6, -1.0, -0.1), Vector3(0.04, 0, 0)],
+	"clasped": [Vector3(-0.13, -0.68, 0.41), Vector3(-0.13, -0.70, 0.37), Vector3(0.6, -1.0, -0.1), Vector3(0.04, 0, 0)],
 	"chin": [Vector3(-0.24, -0.04, 0.34), Vector3(-0.32, -0.55, 0.27), Vector3(0.5, -1.0, -0.45), Vector3(0.05, 0, 0.10)],
 	"hem": [Vector3(0.36, -0.83, 0.10), Vector3(0.36, -0.83, 0.10), Vector3(1.0, -0.4, -0.5), Vector3(0.02, 0, 0.05)],
 	"skirt": [Vector3(0.36, -0.88, 0.15), Vector3(0.36, -0.88, 0.15), Vector3(0.8, -0.5, -0.6), Vector3.ZERO],      # clear of whatever she has on
-	"lap": [Vector3(-0.20, -0.62, 0.46), Vector3(-0.22, -0.60, 0.48), Vector3(0.8, -0.8, -0.4), Vector3(0.05, 0, 0.05)],
-	"shy": [Vector3(-0.17, -0.42, 0.33), Vector3(-0.17, -0.40, 0.35), Vector3(0.7, -1.0, -0.6), Vector3(0.14, 0, 0.08)],
+	"lap": [Vector3(-0.13, -0.60, 0.48), Vector3(-0.13, -0.62, 0.46), Vector3(0.8, -0.8, -0.4), Vector3(0.05, 0, 0.05)],
+	"shy": [Vector3(-0.12, -0.42, 0.36), Vector3(-0.12, -0.44, 0.33), Vector3(0.7, -1.0, -0.6), Vector3(0.14, 0, 0.08)],
 }
 ## Something done now and then: [seconds, right hand, left hand, how far they swing and which way, the
 ## swings a second, elbow, head (down, to the side, tilted), how far the back bends].

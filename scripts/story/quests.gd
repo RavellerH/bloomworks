@@ -31,6 +31,14 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "I had a line ready for this. I've had it ready for nine years. ...It's gone.",
 	},
+	"barnaby_soup": {
+		"type": "side", "giver": "barnaby", "title": "Soup on the Step",
+		"summary": "Every evening Barnaby makes a bowl of soup too many, and every evening it goes to the apothecary, and it stops at the step. He says that it's because of the kettle.",
+		"need": {}, "after": "sup:home", "clues": [],
+		"prereq": ["fountain_fixed"], "sets": ["soup_done"], "gives": {"honey": 4}, "coins": 60,
+		"board": false, "repeatable": false,
+		"thanks": "She's coming Sundays. ...She's bringing her own salt. And Fennick's going to make one for every bench round that fountain, and I've ordered them, all four, with money, and he wouldn't let go of my hand. Here. It isn't much. You carried it further than I'd managed.",
+	},
 	"odile_moonlit_hem": {
 		"type": "side", "giver": "odile", "title": "Moonlit Hem",
 		"summary": "Odile wants two Moon Potions for a moonlit-blue dye bath.",
@@ -296,6 +304,8 @@ func can_deliver(id: String) -> bool:
 
 ## What there is to go on so far, for a request that is looked for rather than gathered.
 func clue(id: String) -> String:
+	if id == Supper.ID:
+		return Supper.clue()
 	var clues: Array = QUESTS[id].get("clues", [])
 	var got: int = QUESTS[id].marks.filter(StoryState.has_flag).size() if QUESTS[id].has("marks") else Admiral.found()
 	return clues[mini(got, clues.size() - 1)] if not clues.is_empty() else ""

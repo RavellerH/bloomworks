@@ -34,6 +34,13 @@ const MEETINGS := [
 		{"say": [[0, "Do you ever think of closing for a day?"], [1, "The inn? What would I do?"], [0, "Fish."], [1, "I don't like fish."], [0, "You'd not catch any. I've seen you fish."]],
 			"ask": [1, "If you had a whole day with nothing in it, what would you do with it?"],
 			"answers": [["Sleep till noon.", "Now that's a guest I'd be proud of. I'd do the stairs in my socks.", "I'd charge people to tiptoe."], ["Walk somewhere new.", "Take a pie. I'll wrap you one. You can't go somewhere new on an empty stomach.", "And tell me what they're short of when you get there."]]}]},
+	{"who": ["sorrel", "barnaby"], "hours": [13.1, 14.0], "days": [0, 2], "needs": "sup:home", "at": ["by:front.inn", ""], "talks": [
+		{"say": [[0, "It was better on Sunday."], [1, "You put half the cellar in it."], [0, "I put in what it wanted."], [1, "Nell never once said that it wanted salt."], [0, "She said it to me. Every single week."], [1, "...She never!"]],
+			"ask": [1, "Eleven years I've been under-salting it, and nobody told me. Would you have said?"],
+			"answers": [["Straight away.", "I was being tactful. It's not a thing that I'm used to. I'll stop.", "Then you're a better friend than I've had, and I've had good ones."], ["Never. You looked so pleased.", "That's how it starts. And then it's four thousand bowls.", "There, you see? THAT'S manners."]]},
+		{"say": [[0, "A duck walks into an apothecary's."], [1, "Oh, no."], [0, "She says, 'Have you got anything for my bill?'"], [1, "Sorrel."], [0, "'No,' I said. 'You'll have to pay it like everybody else.'"], [1, "...Heh. Heh heh. Oh, stop it."]],
+			"ask": [0, "That's a professional joke. I'm trying it on the public. Well?"],
+			"answers": [["(Laugh till you have to sit down)", "Good. That's a healthy pair of lungs.", "Don't encourage her! There's one about a goose!"], ["That is a terrible joke.", "Thank you. It was left to me by an expert.", "It's the worst one there is. Tell her the goose."]]}]},
 	{"who": ["isolde", "bramble"], "hours": [18.3, 20.0], "days": [0], "at": ["meet:plaza.1:0", "meet:plaza.1:1"], "talks": [
 		{"say": [[1, "You still owe me a skipping rope."], [0, "That was fifty-eight years ago, Bramble."], [1, "Fifty-nine."], [0, "I was going to give it back."], [1, "When?"], [0, "I was waiting for you to stop asking."]],
 			"ask": [1, "You're young. How long's a person allowed to hold on to a rope?"],

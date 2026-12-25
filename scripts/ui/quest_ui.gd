@@ -383,14 +383,23 @@ func _fill_story() -> void:
 	if not StoryState.has_flag("journal_found") and not _page.begins_with("diary"):
 		_page = "me"
 	if _page == "me":
-		_right.add_child(_hand("What I know so far", 34, HORIZONTAL_ALIGNMENT_CENTER))
+		_right.add_child(_hand("What I'm wondering", 34, HORIZONTAL_ALIGNMENT_CENTER))
 		var paper := ScrollContainer.new()
 		paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		paper.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_right.add_child(paper)
-		var words := _hand("\n\n".join(Before.notes()), 22)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		paper.add_child(words)
+		var sheet := VBoxContainer.new()
+		sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sheet.add_theme_constant_override("separation", 8)
+		paper.add_child(sheet)
+		var open: Array = [Wonders.CHAPTERS[chapter]] if Wonders.question() != "" else []
+		for id: String in Quests.active():
+			if Quests.QUESTS[id].has("clues") and Wonders.QUESTS.has(id):
+				open.insert(0 if id == Quests.followed else open.size(), Wonders.QUESTS[id])
+		for wonder: Dictionary in open:      # what she's wondering first, and what she's sure of after
+			_wonder(sheet, wonder)
+		sheet.add_child(_hand("For certain", 27))
+		sheet.add_child(_hand("\n\n".join(Before.notes()), 21))
 	if StoryState.has_flag("journal_found"):
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -413,6 +422,18 @@ func _fill_story() -> void:
 	sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sketch.draw.connect(_draw_sketch.bind(sketch, SKETCHES.get(_page, "")))
 	_right.add_child(sketch)
+
+
+func _wonder(into: VBoxContainer, wonder: Dictionary) -> void:
+	into.add_child(_hand(wonder.ask, 27))
+	var thoughts := Wonders.thoughts(wonder)
+	for i in thoughts.size():
+		var line := _hand("–  " + StoryState.address(thoughts[i]), 21)
+		line.modulate.a = 1.0 if i == thoughts.size() - 1 else 0.72      # the last one is what it hangs on now
+		into.add_child(line)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 8
+	into.add_child(gap)
 
 
 func _hand(text: String, size: int, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
@@ -615,6 +636,9 @@ func _note(id: String, active: bool) -> PanelContainer:
 	head.add_child(title)
 	head.add_child(UiKit.label("repeatable" if Quests.is_repeatable(id) else String(q.type).replace("_", " "), 13, UiKit.GOLD_DEEP))
 	text.add_child(_words(q.summary, 14))
+	if Wonders.about(id) != "":
+		var known := Wonders.thoughts(Wonders.QUESTS[id])
+		text.add_child(_hand(Wonders.about(id) if known.is_empty() or not active else StoryState.address(known[-1]), 20))
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 6)
 	text.add_child(foot)
@@ -622,7 +646,7 @@ func _note(id: String, active: bool) -> PanelContainer:
 		var have := int(Factory.totals.get(item, 0))
 		foot.add_child(UiKit.item_tile(item, "%d/%d" % [have, q.need[item]], 48.0, have < int(q.need[item])))
 	if active:
-		var where := _words("Take it to %s, %s" % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else (Quests.clue(id) if q.has("clues") else "Still gathering"), 14, UiKit.OK if ready else UiKit.INK_SOFT)
+		var where := _words(("Go and see %s, %s" if q.need.is_empty() else "Take it to %s, %s") % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else (Quests.clue(id) if q.has("clues") else "Still gathering"), 14, UiKit.OK if ready else UiKit.INK_SOFT)
 		where.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		foot.add_child(where)
 		if Quests.followed != id:

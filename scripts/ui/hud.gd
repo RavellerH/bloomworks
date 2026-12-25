@@ -217,6 +217,8 @@ func _make_quest() -> void:
 	text.add_theme_constant_override("separation", 0)
 	row.add_child(text)
 	_quest_title = UiKit.heading("", 15, UiKit.GOLD_DEEP)
+	_quest_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_quest_title.custom_minimum_size.x = 272
 	text.add_child(_quest_title)
 	_quest_text = UiKit.label("", 15)
 	_quest_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -410,7 +412,7 @@ func _request(id: String) -> Array:
 	var q: Dictionary = Quests.quest(id)
 	if Quests.can_deliver(id):
 		return []
-	var out := [["", "%s: %s" % [q.title, Quests.progress_text(id)]]]
+	var out := [["", "%s  %s" % [Wonders.about(id) if q.has("clues") else q.title + ":", Quests.progress_text(id)]]]
 	for item: String in Factory.bag_missing(q.need):
 		out.append(["", UiKit.how_to_get(item)])
 		break
@@ -558,7 +560,7 @@ func _seat(p: Control, preset: Control.LayoutPreset, down: float) -> void:
 ## knows where to find it again.
 func _announce(delta: float) -> void:
 	var step := Chapter.current()
-	var key: String = "%s|%d" % [step.get("done", ""), Waterway.stage()] if not step.is_empty() and not guide.on() and StoryState.has_flag("pim_delivery_done") else ""
+	var key: String = "%s|%d|%s" % [step.get("done", ""), Waterway.stage(), Supper.clue() if _supper() else ""] if not step.is_empty() and not guide.on() and StoryState.has_flag("pim_delivery_done") else ""
 	if _goal_left > 0.0:
 		var was := _goal_left
 		_goal_left -= delta
@@ -591,6 +593,11 @@ func _announce(delta: float) -> void:
 	create_tween().tween_property(_goal, "modulate:a", 1.0, 0.3)
 
 
+## Whether it's the soup that she's following up.
+func _supper() -> bool:
+	return Quests.followed == Supper.ID and Quests.is_active(Supper.ID) and not Quests.can_deliver(Supper.ID)
+
+
 func _show_quest() -> void:
 	var step := Chapter.current()
 	var to := Chapter.target()
@@ -621,12 +628,17 @@ func _show_quest() -> void:
 			if Quests.QUESTS[id].type == "main" and Quests.is_active(id):
 				to = Town.place(Town.scheduled(Quests.QUESTS[id].giver)[0])[0]
 	else:
-		_quest_title.text = Chapter.title()
+		_quest_title.text = Wonders.question()
 		_quest_text.text = Chapter.goal()
+	var soup: bool = _supper() and not guide.on() and not Hollow.within(player.global_position) and not Mirrormere.within(player.global_position) and FarPlace.at(player.global_position) == null
+	if soup:
+		_quest_title.text = Wonders.about(Supper.ID)
+		_quest_text.text = Supper.clue()
+		to = Supper.target(player.global_position)
 	var under := Hollow.within(player.global_position) or Mirrormere.within(player.global_position) or FarPlace.at(player.global_position) != null
 	var wild := Vector3.INF      # where the first thing she is short of grows
 	var wild_name := ""
-	if not guide.on() and not under:
+	if not guide.on() and not under and not soup:
 		var need: Dictionary = step.get("need", {})
 		for id in Quests.QUESTS:
 			if need.is_empty() and Quests.QUESTS[id].type != "side" and Quests.is_active(id):
@@ -638,7 +650,7 @@ func _show_quest() -> void:
 					wild = _nearest(raw)
 					wild_name = Factory.ITEMS[raw].name
 			break
-	_by_puzzle = not guide.on() and not under and Nudges.puzzle() != "" and to.distance_to(player.global_position) < 45.0
+	_by_puzzle = not guide.on() and not under and not soup and Nudges.puzzle() != "" and to.distance_to(player.global_position) < 45.0
 	if _by_puzzle:
 		wild = Vector3.INF
 		more = []
@@ -667,26 +679,26 @@ func _show_quest() -> void:
 		if step.is_empty() and Quests.QUESTS[id].type == "main" and Quests.is_active(id):
 			who = Quests.QUESTS[id].giver
 	var asked: String = Quests.followed
-	if guide.on() or under:
+	if guide.on() or under or soup:
 		who = ""
 	elif asked != "" and Quests.is_active(asked) and Quests.can_deliver(asked):
 		who = Quests.QUESTS[asked].giver
 		to = Town.place(Town.scheduled(who)[0])[0]
 		_quest_title.text = Quests.QUESTS[asked].title
-		_quest_text.text = "Take it to %s, %s" % [Town.NPCS[who].name.get_slice(" ", 0), Town.whereabouts(who)]
+		_quest_text.text = ("Go and see %s, %s" if Quests.QUESTS[asked].need.is_empty() else "Take it to %s, %s") % [Town.NPCS[who].name.get_slice(" ", 0), Town.whereabouts(who)]
 		more = []
 	for id: String in StoryLines.MEETINGS if not under else []:
 		if who == "" and to == Vector3.INF and Stories.due(id):
 			who = id
 			to = Town.place(Town.scheduled(id)[0])[0]
-	if wild != Vector3.INF and _quest_text.text.find("Take it to") != 0:
+	if wild != Vector3.INF and not (_quest_text.text.begins_with("Take it to") or _quest_text.text.begins_with("Go and see")):
 		to = wild
 		who = ""
 	_find_way(to if to == Vector3.INF else to + Vector3(0, 2.2 if _touch == null else 1.4, 0), who)
 	if to == wild and wild != Vector3.INF:
 		_way_name = wild_name
 	_pointer.queue_redraw()
-	var has_way: bool = to != Vector3.INF and (guide.on() or not step.is_empty() or _quest_title.text == "Today")
+	var has_way: bool = to != Vector3.INF and (guide.on() or soup or not step.is_empty() or _quest_title.text == "Today")
 	_needle.get_parent().visible = has_way
 	if has_way:
 		var d := to - player.global_position

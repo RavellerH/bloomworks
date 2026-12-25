@@ -31,6 +31,11 @@ const NOTES := [
 	["chapter_1", "She put the Moon Gate to sleep herself, and Isolde held the lantern. That was the night the star went out. It has been on Isolde's mind for eleven years."],
 	["chapter_2", "Something under this island is warm, and it's what has kept every cauldron going. Moira gave a little back, once. She only had two hands."],
 	["chapter_3", "It isn't angry. She thought that it was lonely."],
+	["chapter_4", "The star was never a star. It was the lamp of the Moon Gate, and Gran put it out. There's one light on this island now that didn't come from below. I made it."],
+	["chapter_5", "The bones on the ridge are a dragon. The island rests on her back, and it has all been hers: the lamps, the ovens, the fountain. Nobody ever thanked her. We built a tap."],
+	["chapter_6", "Isolde told everybody, from the step. Nobody threw anything. She slept until nine."],
+	["chapter_7", "It goes the other way now. We pour, and she drinks. You can't see through her any more."],
+	["chapter_8", "Gran was on the smallest island in the sky with a bucket, a teacup and an egg. She's home. It hatched. Good evening."],
 ]
 
 

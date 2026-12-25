@@ -8,7 +8,7 @@ extends Node
 ##   "counter:<shop>"    behind its counter (COUNTERS)
 ##   "stall:<n>"         behind a market stall      "seat:<n>"           a cafe terrace chair
 ##   "plaza:<n>"         around the fountain        "garden:<n>"         at a flower bed
-##   "bench:<n>"         on a bench by the fountain
+##   "bench:<n>"         on a bench by the fountain  "table:inn:<n>"     at the long table (Supper)
 ##   "spot:<name>"       a named viewpoint (SPOTS)
 
 signal friendship_changed(id: String)
@@ -338,6 +338,8 @@ func scheduled(id: String) -> Array:
 		return ["isle:0", "idle"]
 	if not here(id):
 		return ["inside:" + NPCS[id].home, "idle"]
+	if Supper.sitting and id in Supper.WHO:
+		return Supper.spot(id)
 	if Festival.is_open():
 		return Festival.spot(id)
 	var now := _timetable(id)
@@ -356,6 +358,8 @@ func scheduled(id: String) -> Array:
 func _timetable(id: String) -> Array:
 	if Stories.due(id):
 		return [Stories.waiting(id).place, Stories.waiting(id).act]
+	if Supper.at_table(id):
+		return Supper.spot(id)
 	var h := hour()
 	if UP.has(id) and StoryState.has_flag("town:high"):
 		for one: Array in UP[id]:
@@ -398,6 +402,8 @@ func place_name(p: String) -> String:
 			return "by the fountain"
 		"bench":
 			return "on a bench by the fountain"
+		"table":
+			return "at supper in the Crescent Inn"
 		"garden":
 			return "in the flower beds"
 		"yours":
@@ -533,6 +539,8 @@ func place(p: String) -> Array:
 			var a := arg.to_int() * TAU / 8.0
 			var offset := Vector3(cos(a), 0, sin(a)) * (FOUNTAIN_RADIUS + 3.0)
 			return [PLAZA + offset, -offset.normalized()]
+		"table":
+			return Supper.place(p.get_slice(":", 2).to_int())
 		"bench":
 			var a := arg.to_int() * TAU / 4.0 + PI / 4.0
 			var out := Vector3(cos(a), 0, sin(a))
@@ -566,7 +574,7 @@ static func away(p: String) -> bool:
 
 
 static func indoors(p: String) -> bool:
-	return p.begins_with("inside:") or p.begins_with("counter:")
+	return p.begins_with("inside:") or p.begins_with("counter:") or p.begins_with("table:")
 
 
 ## Whether the rain can't get at somebody standing there.
