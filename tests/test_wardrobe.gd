@@ -56,6 +56,13 @@ func _init() -> void:
 			witch.wardrobe.make_up(face)
 			_check(witch.wardrobe.face.worn == face, "%s %s goes on" % [id, style])
 			_check(style in ["none", "own", "same"] or faces.SHAPES.has(style) or ResourceLoader.exists(faces.MASKS % [id, style]), "%s %s has a mask" % [id, style])
+	# The shape of it: every knob moves her face, and it stops at its ends.
+	var shapes: Mesh = witch.wardrobe.face._face.mesh
+	for id: String in faces.FORMS:
+		witch.wardrobe.face.form(id, 0.5)
+		_check(id == "lips" or is_equal_approx(witch.wardrobe.face._face.get("blend_shapes/Form_" + id), 0.5), "%s can be shaped" % id)
+	_check(shapes.get_blend_shape_count() > 60, "she keeps every expression as well")
+	_check(faces.whole({"form": {"chin": 9.0, "wings": 1.0, "nose": "big"}}).form == {"chin": 1.0}, "a shape stops at its end, and unknown ones are left off")
 	var hers: Dictionary = faces.surprise()
 	witch.wardrobe.make_up(hers)
 	witch.apply_outfit(3)

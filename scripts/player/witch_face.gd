@@ -23,7 +23,13 @@ const PARTS := {
 	"mark": ["Marks", {"none": "None", "eye": "Beauty mark", "lip": "Mark by the mouth", "stars": "Fallen stars", "moon": "Moon on the brow", "tears": "Three dewdrops", "leaf": "Leaf sprig"}, ["4a2a28", "2a2430", "ffd56b", "ffffff", "8fe6ff", "ff9ab8", "9a7fe0", "6fb96a"]],
 }
 const PLAIN := {"skin": ["own", "ffe9dd"], "eyes": ["own", "2f7ea3"], "other": ["same", "e0b03c"], "shape": ["own", ""], "mouth": ["own", ""], "brows": ["own", "8a5230"], "lashes": ["own", "7a4436"],
-	"blush": ["none", "ff8f9c"], "lids": ["none", "e88aa4"], "lips": ["none", "f08a94"], "freckles": ["none", ""], "mark": ["none", "4a2a28"]}
+	"blush": ["none", "ff8f9c"], "lids": ["none", "e88aa4"], "lips": ["none", "f08a94"], "freckles": ["none", ""], "mark": ["none", "4a2a28"], "form": {}}
+## The shape of it -> [name, one end, the other end]; -1 to 1, and 0 is how she came. See FaceLook.FORMS.
+const FORMS := {
+	"eye_size": ["Eyes", "Smaller", "Larger"], "eye_high": ["Eyes, up and down", "Lower", "Higher"], "eye_apart": ["Eyes, apart", "Closer", "Further"], "eye_tilt": ["Corners of the eyes", "Down", "Up"],
+	"nose": ["Nose", "Slighter", "Stronger"], "mouth": ["Mouth", "Smaller", "Wider"], "lips": ["Lips", "Thinner", "Fuller"],
+	"jaw": ["Jaw", "Slender", "Fuller"], "chin": ["Chin", "Pointed", "Round"], "ears": ["Ears", "Smaller", "Larger"],
+}
 ## How her face is held, on the shapes it came with.
 const SHAPES := {
 	"soft": {"Fcl_EYE_Sorrow": 0.45, "Fcl_BRW_Sorrow": 0.35}, "sharp": {"Fcl_EYE_Angry": 0.45, "Fcl_BRW_Angry": 0.3}, "wide": {"Fcl_EYE_Spread": 0.6, "Fcl_BRW_Surprised": 0.35},
@@ -48,6 +54,11 @@ static func whole(part: Dictionary) -> Dictionary:
 		var kept = part.get(id)
 		if kept is Array and kept.size() == 2 and PARTS[id][1].has(str(kept[0])):
 			out[id] = [str(kept[0]), str(kept[1])]
+	var form = part.get("form")
+	if form is Dictionary:
+		for id: String in FORMS:
+			if form.get(id) is float or form.get(id) is int:
+				out.form[id] = snappedf(clampf(form[id], -1.0, 1.0), 0.05)
 	return out
 
 
@@ -60,6 +71,8 @@ static func surprise() -> Dictionary:
 		if not shades.is_empty():
 			out[id][1] = shades.pick_random()
 	out.other[0] = "own" if randf() < 0.12 else "same"
+	for id: String in FORMS:
+		out.form[id] = snappedf(randf_range(-0.6, 0.6), 0.05)
 	return out
 
 
@@ -71,7 +84,7 @@ func _init(face: MeshInstance3D, body: MeshInstance3D) -> void:
 	_face = face
 	_body = body
 	var irises := FaceLook.irises(face.mesh)
-	face.mesh = FaceLook.reshape(face.mesh)
+	face.mesh = FaceLook.reshape(face.mesh, 1.0, FaceLook.FORMS)
 	for s in face.mesh.get_surface_count():
 		_own[s] = FaceLook.part(face.get_active_material(s), s, irises)
 		face.set_surface_override_material(s, _own[s])
@@ -132,6 +145,7 @@ func put(next: Dictionary, body_skin: Material) -> void:
 			skin.set_shader_parameter(id, load(MASKS % [id, worn[id][0]]))
 			if worn[id][1] != "":
 				skin.set_shader_parameter(id + "_dye", Color(worn[id][1]))
+	skin.set_shader_parameter("_Lips", worn.form.get("lips", 0.0))
 	_face.set_surface_override_material(SKIN, skin)
 	var all := _body.get_surface_override_material(0) as ShaderMaterial
 	if all == body_skin:
@@ -163,6 +177,14 @@ func _with(surface: int, shader: Shader) -> ShaderMaterial:
 	return mat
 
 
+## Moves one thing about the shape of her face, there and then.
+func form(id: String, to: float) -> void:
+	worn.form[id] = to
+	if id == "lips":
+		_face.get_surface_override_material(SKIN).set_shader_parameter("_Lips", to)
+	_hold(0.0)
+
+
 ## Her usual expression, with her eyes `shut` this far.
 func _hold(shut: float) -> void:
 	var by := {}
@@ -172,6 +194,9 @@ func _hold(shut: float) -> void:
 		for id in ["shape", "mouth"]:
 			by.merge(SHAPES.get(worn[id][0], {}))
 	by.Fcl_EYE_Close = maxf(by.get("Fcl_EYE_Close", 0.0), shut)
+	var open := 1.0 - clampf(by.Fcl_EYE_Close + by.get("Fcl_EYE_Joy", 0.0) + by.get("Fcl_EYE_Close_L", 0.0), 0.0, 1.0)
+	for id: String in FaceLook.FORMS:   # lids meet where they always did, however large the eyes are
+		by["Form_" + id] = worn.form.get(id, 0.0) * (open if id in ["eye_size", "eye_tilt"] else 1.0)
 	for i in _face.mesh.get_blend_shape_count():
 		_face.set_blend_shape_value(i, by.get(String(_face.mesh.get_blend_shape_name(i)), 0.0))
 

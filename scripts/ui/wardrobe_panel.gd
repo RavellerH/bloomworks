@@ -10,7 +10,7 @@ const NEAR := 1.7
 const FAR := 4.6
 const FACE_NEAR := 0.95
 ## The pages about herself -> [name, the parts of WitchFace on it].
-const FACE := {"skin": ["Skin", ["skin"]], "eyes": ["Eyes", ["eyes", "other", "brows", "lashes"]], "smile": ["Expression", ["shape", "mouth"]], "make_up": ["Make-up", ["lids", "blush", "lips"]], "marks": ["Freckles & marks", ["freckles", "mark"]], "cat": ["Your cat", []]}
+const FACE := {"skin": ["Skin", ["skin"]], "form": ["Shape", []], "eyes": ["Eyes", ["eyes", "other", "brows", "lashes"]], "smile": ["Expression", ["shape", "mouth"]], "make_up": ["Make-up", ["lids", "blush", "lips"]], "marks": ["Freckles & marks", ["freckles", "mark"]], "cat": ["Your cat", []]}
 const CAT_NAMES := ["Miso", "Pepper", "Sable", "Biscuit the Third", "Mochi", "Soot", "Clove", "Tempeh", "Comet", "Button", "Kopi", "Onion", "Professor", "Nimbus", "Thimble"]
 const NAMES := ["Luna", "Hazel", "Ophelia", "Sable", "Clementine", "Noor", "Sekar", "Laras", "Melati", "Mirabel", "Odette", "Ivy", "Saffron", "Yuki", "Thea", "Wulan", "Juno", "Briar", "Rowena", "Anindya"]
 
@@ -316,6 +316,9 @@ func _fill() -> void:
 	if _slot == "cat":
 		_fill_cat()
 		return
+	if _slot == "form":
+		_fill_form()
+		return
 	if FACE.has(_slot):
 		for id: String in FACE[_slot][1]:
 			_parts.add_child(_part(id))
@@ -338,6 +341,44 @@ func _fill() -> void:
 			var next := look.duplicate(true)
 			next[_slot][k + 1] = hex
 			_put(next)))
+
+
+## The shape of her face: she changes as the knob moves.
+func _fill_form() -> void:
+	var face: WitchFace = player.wardrobe.face
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 12)
+	_parts.add_child(grid)
+	for id: String in WitchFace.FORMS:
+		var box := VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 1)
+		grid.add_child(box)
+		box.add_child(UiKit.label(WitchFace.FORMS[id][0], 16))
+		var slider := HSlider.new()
+		slider.min_value = -1.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.custom_minimum_size.y = 26
+		slider.value = face.worn.form.get(id, 0.0)
+		slider.value_changed.connect(func(to: float): face.form(id, to))
+		box.add_child(slider)
+		var ends := HBoxContainer.new()
+		box.add_child(ends)
+		var low := UiKit.label(WitchFace.FORMS[id][1], 13, UiKit.INK_SOFT)
+		low.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ends.add_child(low)
+		ends.add_child(UiKit.label(WitchFace.FORMS[id][2], 13, UiKit.INK_SOFT))
+	var again := Button.new()
+	again.text = "Put it back as it was made"
+	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	again.pressed.connect(func():
+		for id: String in WitchFace.FORMS:
+			face.form(id, 0.0)
+		_fill())
+	_parts.add_child(again)
 
 
 ## The cat's page: its name, its coat, and whether it comes along.

@@ -19,6 +19,7 @@ varying float _grain;
 varying float _gloss;
 varying vec2 _dent;
 uniform float _Pore = 420.0;
+uniform float _Lips = 0.0;
 """
 
 ## A soft turn from light to shade, with a little red in it where the light comes through, and a sheen.
@@ -106,9 +107,9 @@ const PAINT := """
 		c *= mix(vec3(1.0), vec3(1.0, 0.83, 0.80), exp(-dot(q, q)) * 0.50 * k);
 		q = (at - vec2(16.0, 22.05)) / vec2(0.62, 0.17);
 		c *= mix(vec3(1.0), vec3(0.72, 0.48, 0.46), exp(-dot(q, q)) * 0.42 * k);
-		q = (at - vec2(16.0, 24.05)) / vec2(1.50, 0.46);
+		q = (at - vec2(16.0, 24.05)) / (vec2(1.50, 0.46) * (1.0 + vec2(0.12, 0.40) * _Lips));
 		float lip = exp(-pow(dot(q, q), 1.6));
-		c = mix(c, c * mix(vec3(0.86, 0.40, 0.42), vec3(1.0, 0.56, 0.55), smoothstep(23.8, 24.4, at.y)), lip * 0.50 * k);
+		c = mix(c, c * mix(vec3(0.86, 0.40, 0.42), vec3(1.0, 0.56, 0.55), smoothstep(23.8, 24.4, at.y)), lip * (0.50 + 0.16 * _Lips) * k);
 		q = (at - vec2(16.0, 24.42)) / vec2(0.55, 0.10);
 		c += vec3(0.09, 0.07, 0.07) * exp(-dot(q, q)) * k;
 		q = (at - vec2(16.0, 25.05)) / vec2(0.85, 0.22);
@@ -273,15 +274,63 @@ static func _moved(v: Vector3, k: float, s: int) -> Vector3:
 	return out
 
 
+## What a player may change about the shape of her own: each is a shape of the mesh, from -1 to 1.
+const FORMS := ["eye_size", "eye_high", "eye_apart", "eye_tilt", "nose", "mouth", "jaw", "chin", "ears"]
+
+
+static func _formed(v: Vector3, form: String, s: int) -> Vector3:
+	var side := signf(v.x)
+	var ax := absf(v.x)
+	var down := (EYES - v.y) / (APART * 2.0)
+	var front := smoothstep(-0.02, 0.03, v.z)
+	var out := v
+	if form.begins_with("eye"):
+		var off := Vector2(ax - APART, v.y - EYES)
+		var near := (1.0 - smoothstep(1.0, 1.9, Vector2(off.x / 0.040, off.y / 0.026).length())) * smoothstep(0.0, 0.014, ax) * front
+		match form:
+			"eye_size":
+				out += Vector3(off.x * side * 0.17, off.y * 0.20, 0.0) * near
+			"eye_high":
+				out.y += 0.0045 * near
+			"eye_apart":
+				out.x += 0.0032 * side * near
+			"eye_tilt":
+				out.y += off.x * 0.16 * near
+		return out
+	match form:
+		"nose":
+			var here := exp(-pow(v.x / 0.012, 2.0)) * smoothstep(0.02, 0.36, down) * (1.0 - smoothstep(0.42, 0.60, down)) * front
+			out.z += 0.0042 * here
+			out.x *= 1.0 + 0.22 * here
+		"mouth":
+			var off := Vector2(v.x, v.y - 1.3905)
+			var near := 1.0 if s == MOUTH else (1.0 - smoothstep(1.0, 2.0, Vector2(off.x / 0.024, off.y / 0.010).length())) * front
+			out += Vector3(off.x * 0.24, off.y * 0.12, 0.0) * near
+		"jaw":
+			if s == SKIN:
+				out.x *= 1.0 + 0.11 * smoothstep(0.30, 0.85, down) * front
+		"chin":
+			if s == SKIN:
+				out.y += 0.0042 * exp(-pow(v.x / 0.014, 2.0)) * smoothstep(0.98, 1.25, down) * front
+				out.x *= 1.0 + 0.10 * exp(-pow((down - 1.12) / 0.11, 2.0)) * front
+		"ears":
+			if s == SKIN:
+				var held := smoothstep(0.083, 0.094, ax) * smoothstep(0.0, -0.012, v.z) * smoothstep(1.395, 1.41, v.y) * smoothstep(1.485, 1.47, v.y)
+				out += Vector3((ax - 0.083) * side * 0.35, (v.y - 1.442) * 0.24, (v.z + 0.02) * 0.20) * held
+	return out
+
+
 ## The same face, a little less like a drawing: with a bridge to its nose, and lips, and a softer point to the chin, and deeper eyes. Every
 ## expression it knows comes along.
-static func reshape(mesh: ArrayMesh, k := 1.0) -> ArrayMesh:
+static func reshape(mesh: ArrayMesh, k := 1.0, forms := []) -> ArrayMesh:
 	if _shaped.has(mesh):
 		return _shaped[mesh]
 	var out := ArrayMesh.new()
 	out.blend_shape_mode = mesh.blend_shape_mode
 	for i in mesh.get_blend_shape_count():
 		out.add_blend_shape(mesh.get_blend_shape_name(i))
+	for form: String in forms:
+		out.add_blend_shape("Form_" + form)
 	for s in mesh.get_surface_count():
 		var base := mesh.surface_get_arrays(s)
 		var shapes := mesh.surface_get_blend_shape_arrays(s)
@@ -296,6 +345,15 @@ static func reshape(mesh: ArrayMesh, k := 1.0) -> ArrayMesh:
 				at[i] = _moved(v, k, s)
 			arrays[Mesh.ARRAY_VERTEX] = at
 			arrays[Mesh.ARRAY_NORMAL] = facing
+		for form: String in forms:
+			var with: Array = shapes[0].duplicate()
+			var to: PackedVector3Array = base[Mesh.ARRAY_VERTEX].duplicate()
+			for i in to.size():
+				to[i] = _formed(to[i], form, s)
+			with[Mesh.ARRAY_VERTEX] = to
+			with[Mesh.ARRAY_NORMAL] = base[Mesh.ARRAY_NORMAL]
+			with[Mesh.ARRAY_TANGENT] = base[Mesh.ARRAY_TANGENT]
+			shapes.append(with)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, base, shapes, {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if base[Mesh.ARRAY_BONES].size() / base[Mesh.ARRAY_VERTEX].size() == 8 else 0)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 		out.surface_set_name(s, mesh.surface_get_name(s))
