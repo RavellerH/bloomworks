@@ -43,19 +43,28 @@ def matrix(n):
 
 
 def islands(v, tri):
+    """Which piece each triangle belongs to: those that share an edge with one other are one piece. Boxes
+    that only touch at a corner, or stand edge to edge, are two."""
     _, same = np.unique(np.round(v * 20000).astype(np.int64), axis=0, return_inverse=True)
-    root = np.arange(same.max() + 1)
-    t = same.reshape(-1)[tri]
+    t = same.reshape(-1)[tri].astype(np.int64)
+    edge = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
+    who = np.tile(np.arange(len(t)), 3)
+    key = edge[:, 0] * (int(t.max()) + 1) + edge[:, 1]
+    order = np.argsort(key, kind="stable")
+    key, who = key[order], who[order]
+    _, first, count = np.unique(key, return_index=True, return_counts=True)
+    first = first[count == 2]
+    one, two = who[first], who[first + 1]
+    root = np.arange(len(t))
     while True:
-        low = root[t].min(1)
+        low = np.minimum(root[one], root[two])
         new = root.copy()
-        for k in range(3):
-            np.minimum.at(new, t[:, k], low)
+        np.minimum.at(new, root[one], low)
+        np.minimum.at(new, root[two], low)
         new = new[new]
         if (new == root).all():
-            break
+            return root
         root = new
-    return root[t[:, 0]]
 
 
 def fights(P, C, isle):
@@ -159,12 +168,12 @@ def mend(path, dry):
     before = sum(e[0] for e in first.values())
     left, now = before, first
     push = np.zeros((many, 3))
-    for _ in range(6):
+    for _ in range(12):
         if not now or dry:
             break
         for (a, b), e in sorted(now.items()):
             small = a if (size_of[a], a) < (size_of[b], b) else b
-            if abs(push[small] @ e[1]) < STEP * 5:
+            if abs(push[small] @ e[1]) < STEP * 8:
                 push[small] += e[1] * STEP * (1 + small % 3 * 0.4)
         now = fights(P + push[I][:, None], C, I)
         left = sum(e[0] for e in now.values())
