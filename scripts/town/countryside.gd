@@ -201,7 +201,7 @@ void fragment() {
 			var way := (line[i + 1] - line[i])
 			for s: float in [-1.0, 1.0]:
 				var at := (line[i] + line[i + 1]) / 2.0 + way.normalized().orthogonal() * s * (RILL_WIDE / 2.0 + 0.12)
-				var curb := Palette.box(Vector3(way.length() + 0.06, 0.30, 0.26), [Color("c9c4d8"), Color("b5aec8"), Color("bdb7cf")][(i + int(s)) % 3], Vector3(at.x, 0.12, at.y))
+				var curb := Palette.box(Vector3(way.length() + 0.06, 0.30, 0.26), [Color("c9c4d8"), Color("b5aec8"), Color("bdb7cf")][(i + int(s)) % 3], Vector3(at.x, 0.12 + 0.006 * (i % 2), at.y))
 				curb.rotation.y = -way.angle()
 				add_child(curb)
 	for p: Array in [[Vector2(42.0, -126.2), 1.62], [Vector2(39.6, -97.0), 1.42]]:

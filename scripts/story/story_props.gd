@@ -139,6 +139,17 @@ func _room() -> void:
 		wall.material_override = Motifs.material("halftimber", plaster, Color("6b4a3a"), 3)
 		r.add_child(wall)
 		_solid(part[0], part[1], r)
+		var tall: float = part[0].y     # the inn's side of it is papered like the rest of the inn
+		var foot: float = part[1].y - tall / 2.0
+		for strip: Array in [[0, maxf(foot, 0.98), foot + tall, 0.012], [1, foot, 0.98, 0.022]]:
+			if strip[2] - strip[1] < 0.05:
+				continue
+			var paper := Palette.box(Vector3(strip[3], strip[2] - strip[1], part[0].z), plaster, Vector3(0.07 + strip[3] / 2.0, (strip[1] + strip[2]) / 2.0, part[1].z))
+			paper.material_override = StructureView.surface(ShopInteriors.ROOMS.inn[strip[0]], "inn", Color.WHITE, 3)
+			paper.layers = ShopInteriors.LAMPLIT
+			r.add_child(paper)
+	for z: float in [-2.25, 2.25]:
+		r.add_child(Palette.box(Vector3(0.05, 0.08, 3.3), WOOD, Vector3(0.095, 0.98, z)))
 	for z: float in [-0.62, 0.62]:
 		r.add_child(Palette.box(Vector3(0.24, 2.1, 0.1), DARK, Vector3(0, 1.05, z)))
 	_door = _group(Vector3(0, 0, -0.57), r)
@@ -198,7 +209,7 @@ func _desk(d: Node3D) -> void:
 	d.add_child(Palette.box(Vector3(0.34, 0.01, 0.42), Color("f3e3bd"), Vector3(0.08, 0.82, 0.04)))
 	# A star chart above the desk, one star rubbed out.
 	d.add_child(Palette.box(Vector3(1.3, 0.8, 0.04), GOLD, Vector3(0, 1.75, -0.36)))
-	d.add_child(Palette.box(Vector3(1.2, 0.7, 0.05), Color("232b5c"), Vector3(0, 1.75, -0.355)))
+	d.add_child(Palette.box(Vector3(1.2, 0.7, 0.045), Color("232b5c"), Vector3(0, 1.75, -0.3525)))
 	for k in 9:
 		if k == 5:
 			d.add_child(Palette.cyl(0.05, 0.05, 0.01, Color("4a5080"), Vector3(0.2, 1.86, -0.32)))
