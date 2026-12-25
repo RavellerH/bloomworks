@@ -68,6 +68,7 @@ godot("-s", "res://tools/bake_world.gd", window=True)
 assert (ROOT / "assets" / "baked" / "world.res").exists() and len(list((ROOT / "assets" / "baked" / "bodies").glob("*.scn"))) == len(list((ROOT / "assets" / "characters" / "npcs").glob("*.vrm"))), "bake failed"
 code = godot("--export-release", "Windows", str(OUT / "game" / "Moonwell.exe"))
 assert (OUT / "game" / "Moonwell.exe").exists() and (OUT / "game" / "Moonwell.pck").exists(), f"export failed ({code})"
+assert b"private/" not in (OUT / "game" / "Moonwell.pck").read_bytes(), "something from private/ is in the package"
 (OUT / "game" / "version.json").write_text(json.dumps({"version": VERSION}), encoding="utf-8")
 # What players open: a small project of its own that looks for updates and starts the game (launcher/).
 godot("--import", project=ROOT / "launcher")
