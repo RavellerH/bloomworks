@@ -477,33 +477,40 @@ func _plant(kind: String, buffer: PackedFloat32Array, mat: ShaderMaterial) -> vo
 		_windy.append([mmi, mat, mat.get_meta("still"), calm * calm, mm.get_aabb()])
 
 
-## One tapered, bent blade from `base` toward `dir`, coloured dark at the root and light at the tip.
-func _blade(st: SurfaceTool, base: Vector3, dir: Vector3, h: float, w: float, root: Color, tip: Color) -> void:
+## One slender blade from `base`, bending over toward `dir` as it goes up, coloured dark at the root and light
+## at the tip.
+static func _blade(st: SurfaceTool, base: Vector3, dir: Vector3, h: float, w: float, root: Color, tip: Color, steps := 2) -> void:
 	var side := dir.cross(Vector3.UP).normalized() * w
-	var mid := base + dir * h * 0.18 + Vector3(0, h * 0.55, 0)
-	var top := base + dir * h * 0.45 + Vector3(0, h, 0)
-	var mc := root.lerp(tip, 0.55)
-	var quad := [[base - side, root], [base + side, root], [mid + side * 0.6, mc], [mid - side * 0.6, mc]]
-	for idx in [0, 1, 2, 0, 2, 3]:
-		st.set_color(quad[idx][1])
-		st.add_vertex(quad[idx][0])
-	st.set_color(mc)
-	st.add_vertex(mid - side * 0.6)
-	st.add_vertex(mid + side * 0.6)
-	st.set_color(tip)
-	st.add_vertex(top)
+	var at := []
+	for i in steps + 1:
+		var t := float(i) / steps
+		var broad := side * (1.0 - t * t * 0.85) if i < steps else Vector3.ZERO
+		at.append([base + dir * h * 0.45 * t * t + Vector3(0, h * (t - 0.12 * t * t * dir.length()), 0), broad, root.lerp(tip, pow(t, 0.8))])
+	for i in steps:
+		var low: Array = at[i]
+		var high: Array = at[i + 1]
+		var corners := [[low, -1.0], [low, 1.0], [high, 1.0], [low, -1.0], [high, 1.0], [high, -1.0]]
+		for k in 6 if i < steps - 1 else 3:
+			st.set_color(corners[k][0][2])
+			st.add_vertex(corners[k][0][0] + corners[k][0][1] * corners[k][1])
 
 
 func _grass_mesh() -> ArrayMesh:
+	return tuft(18, 3, 1.0)
+
+
+## A tuft: a few tall blades in the middle and shorter ones leaning out round them.
+static func tuft(blades: int, steps: int, stout: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for i in 11:
-		var a := rng.randf() * TAU
+	for i in blades:
+		var a := i * 2.4 + rng.randf_range(-0.4, 0.4)
+		var out := sqrt(float(i) / blades)
 		var dir := Vector3(cos(a), 0, sin(a))
-		_blade(st, dir * rng.randf_range(0.0, 0.16), dir * rng.randf_range(0.25, 0.6), rng.randf_range(0.35, 0.7), 0.045, Color("4f8a3c"), Color("c6e887"))
+		_blade(st, dir * out * 0.34, dir.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7)) * lerpf(0.35, 1.25, out) * rng.randf_range(0.7, 1.2), lerpf(0.6, 0.3, out) * rng.randf_range(0.8, 1.15), rng.randf_range(0.016, 0.025) * stout, Color("6fa354"), Color("b9d983"), steps)
 	return st.commit()
 
 

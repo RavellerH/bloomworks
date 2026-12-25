@@ -42,7 +42,14 @@ void vertex() {
 
 void fragment() {
 	vec3 leaf = tint_leaves ? COLOR.rgb * tint : COLOR.rgb;
+	if (flat_normals) {
+		leaf = pow(leaf, vec3(2.2));   // the colours are written down as they look
+	}
 	ALBEDO = mix(leaf, tint, step(0.5, petal));
+	if (flat_normals) {   // a blade is lit the same from either side, and the light comes through it
+		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		BACKLIGHT = leaf * 0.25;
+	}
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
 	EMISSION = tint * glow * step(0.5, petal);

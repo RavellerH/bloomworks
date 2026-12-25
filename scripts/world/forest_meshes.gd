@@ -13,6 +13,10 @@ static func plant(parent: Node3D, placements: Array[Transform3D]) -> void:
 			return
 		var tree := scene.instantiate()
 		for mesh: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.mesh.get_surface_count():   # some of the bark is wound the other way round
+				var mat := mesh.mesh.surface_get_material(i) as BaseMaterial3D
+				if mat != null:
+					mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 			_trees.append(mesh.mesh)
 		tree.free()
 	if _trees.is_empty():

@@ -324,36 +324,26 @@ func _plant_meadow_edges() -> void:
 		if Countryside.taken(Vector2(x, z)):
 			continue
 		groups[i % groups.size()].append(Transform3D(basis, Vector3(x, y - 0.04, z)))
-	var colors := [Color("86b46a"), Color("9cc677"), Color("74a45f")]
+	var blades := ShaderMaterial.new()
+	blades.shader = Foliage.SHADER
+	blades.set_shader_parameter("sway", 0.2)
+	blades.set_shader_parameter("flat_normals", true)
+	blades.set_shader_parameter("calm", 55.0)
 	for i in groups.size():
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for blade in 6:
-			var angle := blade * TAU / 6.0
-			var side := Vector3(cos(angle), 0.0, sin(angle))
-			var forward := Vector3(-side.z, 0.0, side.x)
-			var base := forward * (0.04 + 0.022 * blade)
-			var middle := base + Vector3.UP * 0.17 + forward * 0.045
-			var tip := base + Vector3.UP * (0.30 + 0.024 * blade) + forward * 0.13
-			for vertex: Vector3 in [base - side * 0.047, middle + side * 0.034, base + side * 0.047,
-					base - side * 0.047, middle - side * 0.034, middle + side * 0.034,
-					middle - side * 0.034, tip, middle + side * 0.034]:
-				tool.set_normal(Vector3.UP)
-				tool.add_vertex(vertex)
-		var grass := Palette.toon(colors[i]).duplicate() as StandardMaterial3D
-		grass.cull_mode = BaseMaterial3D.CULL_DISABLED
-		tool.set_material(grass)
-		var batch := _multimesh(tool.commit(), groups[i])
+		var batch := _multimesh(Foliage.tuft(7, 2, 1.25), groups[i], Color(0.92 + 0.08 * i, 1.0, 0.86 + 0.05 * i))
+		batch.material_override = blades
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(batch)
 
 
-func _multimesh(mesh: Mesh, xforms: Array) -> MultiMeshInstance3D:
+func _multimesh(mesh: Mesh, xforms: Array, tint := Color.WHITE) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
 	mm.mesh = mesh
 	mm.instance_count = xforms.size()
 	for i in xforms.size():
+		mm.set_instance_custom_data(i, tint)
 		mm.set_instance_transform(i, xforms[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
