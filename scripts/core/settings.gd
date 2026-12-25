@@ -7,7 +7,7 @@ signal changed
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"full_screen": false, "window": Vector2i.ZERO, "interface": 1.0, "vsync": true, "view_angle": 50.0,
-	"mouse_speed": 1.0, "invert_y": false,
+	"mouse_speed": 1.0, "invert_y": false, "camera_ease": 0.35,
 	"quiet_caves": false,
 	"master": 0.8, "music": 0.7, "effects": 0.8, "surroundings": 0.8, "workshop": 0.7, "voices": 0.8, "soften": true,
 }

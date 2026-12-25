@@ -10,6 +10,7 @@ const BODY := preload("res://assets/characters/witch.vrm")
 const ANIMS := preload("res://assets/animations/ual_standard.glb")
 const SKIRT := preload("res://scripts/player/skirt_follow.gd")
 const BLEND := 0.2
+const SKIRT_STIFF := 9.0         # against the springs that came with her, which leave the cloth behind
 ## On the broom she sits side-saddle: the body turns a quarter left of the flight direction.
 const SIDE_SADDLE := PI / 2.0
 ## Under her thighs in the Sitting_Idle pose (she faces -X while side-saddle).
@@ -82,6 +83,10 @@ var _head_bone := -1
 var _anim: AnimationPlayer
 var _hand: Node3D
 var _zoom := TP_DISTANCE
+var _eye := Vector3.INF        # what the camera follows: where she's drawn, and a little behind her on steps
+var _height := FOOT_CAMERA_HEIGHT
+var _reach := TP_DISTANCE     # how far back it is just now, on its way to where the arm says
+var _was_at := Vector3.ZERO
 var armed := false              # a building tool is out, so the wand is too
 var _cast_left := 0.0
 var _cast_how := ""
@@ -120,6 +125,7 @@ func _ready() -> void:
 
 	_yaw = Node3D.new()
 	_yaw.position.y = FOOT_CAMERA_HEIGHT
+	_yaw.top_level = true
 	add_child(_yaw)
 	_pitch = Node3D.new()
 	_pitch.rotation.x = -0.36
@@ -151,6 +157,7 @@ func _ready() -> void:
 	Settings.changed.connect(func(): if not first_person: camera.fov = Settings.values.view_angle)
 	wardrobe.make_up({})
 	apply_outfit(0)
+	_draw_between()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -166,6 +173,12 @@ func _build_body() -> void:
 	_skeleton = body.get_node("GeneralSkeleton")
 	_hips = _skeleton.find_bone("Hips")
 	_head_bone = _skeleton.find_bone("Head")
+	# Her skirt answers her knees at once. The rest of what hangs on her takes its time.
+	var springs: Node = body.get_node_or_null("secondary")
+	for group: Resource in springs.spring_bones if springs else []:
+		if group.comment == "Skirt":
+			group.stiffness_scale = SKIRT_STIFF
+			group.drag_force_scale = 0.9
 	_rider_pose = SKIRT.new()
 	_skeleton.add_child(_rider_pose)
 	_body = body
@@ -501,6 +514,7 @@ func _be_graceful(delta: float, clip: StringName) -> void:
 	_poise.seated = sat
 	_poise.neat = 1.0 if free and (_bearing._doing != "" or _bearing.stance != "easy") else 0.0
 	_rider_pose.drape = sat
+	_rider_pose.gown = wardrobe.long_hem
 	var down := 1.0 if _bearing.standing and _bearing._doing == "curtsy" and (_bearing.held != "" or _bearing._at < 1.35) else 0.0
 	_poise.dip = move_toward(_poise.dip, down, delta * 1.9)
 	_bearing.knees = smoothstep(0.0, 0.35, _poise.dip)
@@ -549,7 +563,7 @@ func _update_rider(delta: float) -> void:
 		camera_height = Island.SEA_LEVEL - global_position.y + (0.34 if first_person else 0.95)
 		if not first_person:
 			_pitch.rotation.x = minf(_pitch.rotation.x, lerpf(_pitch.rotation.x, asin(clampf(0.6 / _zoom, 0.0, 1.0)), 1.0 - exp(-10.0 * delta)))
-	_yaw.position.y = lerpf(_yaw.position.y, camera_height, 1.0 - exp(-9.0 * delta))
+	_height = lerpf(_height, camera_height, 1.0 - exp(-9.0 * delta))
 
 
 ## Casts toward `point`: `how` is one of SpellPose.GESTURES. She turns to it when she stands still, and
@@ -599,11 +613,46 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## She moves sixty times a second, whatever the screen does: between two of those she's drawn on her way from
+## the one to the other, and so is whatever carries her. Everything else moves as it's drawn already.
+func _draw_between() -> void:
+	get_tree().physics_interpolation = true
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	for one in get_children():
+		if one != _model:
+			one.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
+## The camera goes with her, as she's drawn: over steps smoothly, in from a wall quickly, and out again slowly.
+func _follow(delta: float) -> void:
+	var at := get_global_transform_interpolated().origin
+	if _eye.distance_to(at) > 4.0 or delta > 0.2:
+		_eye = at
+	else:
+		var soft: float = lerpf(60.0, 9.0, Settings.values.camera_ease)
+		var k := 1.0 - exp(-soft * delta) if not first_person and _held == null else 1.0
+		_eye.x = lerpf(_eye.x, at.x, k)
+		_eye.z = lerpf(_eye.z, at.z, k)
+		_eye.y = lerpf(_eye.y, at.y, 1.0 - exp(-minf(soft, 16.0) * delta) if not first_person and _held == null else 1.0)
+	_yaw.global_position = _eye + Vector3(0, _height, 0)
+	if first_person:
+		_reach = 0.0
+		return
+	var there := _arm.get_hit_length()
+	_reach = lerpf(_reach, there, 1.0 - exp((-26.0 if there < _reach else -4.5) * delta))
+	camera.position = Vector3(0, 0, _reach - there)
+
+
 func _process(delta: float) -> void:
 	wardrobe.face.blink(delta)
+	_follow(delta)
 
 
 func _physics_process(delta: float) -> void:
+	if global_position.distance_to(_was_at) > 3.0:       # put somewhere else, not walked there
+		reset_physics_interpolation()
+	_was_at = global_position
 	_hold_wand(delta)
 	var input := Vector2.ZERO if controls_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if resting != "":

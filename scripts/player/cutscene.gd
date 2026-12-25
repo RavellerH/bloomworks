@@ -9,6 +9,8 @@ extends Camera3D
 
 signal ended
 
+const GO_BACK := 0.9
+
 var player: CharacterBody3D
 var dialogue: CanvasLayer
 var _shots: Array = []
@@ -16,6 +18,8 @@ var _index := -1
 var _time := 0.0
 var _acted := false
 var _hidden: Array[CanvasLayer] = []
+var _leaving := 0.0          # a last moment of it, on the way back to her
+var _left_at := Transform3D()
 var kept := ""               # what to write under a picture of it for the scrapbook; "" for none
 
 
@@ -31,6 +35,7 @@ func playing() -> bool:
 func play(shots: Array) -> void:
 	_shots = shots
 	_index = 0
+	_leaving = 0.0
 	_time = 0.0
 	_acted = false
 	player.controls_locked = true
@@ -74,6 +79,9 @@ func _skip() -> void:
 
 
 func _process(delta: float) -> void:
+	if _index < 0:
+		_go_back(delta)
+		return
 	_time += delta
 	var shot: Dictionary = _shots[_index]
 	if shot.has("act") and not _acted and _time >= shot.get("at", 0.0):
@@ -109,12 +117,46 @@ func _name_them(on: bool) -> void:
 		one._label.transparency = 0.0 if on else 1.0
 
 
+## From wherever it was to over her shoulder, if that's near enough to go; else the light comes up on her.
+func _go_back(delta: float) -> void:
+	_leaving -= delta
+	if _leaving > 0.0 and current:
+		var t := smoothstep(0.0, 1.0, 1.0 - _leaving / GO_BACK)
+		global_transform = _left_at.interpolate_with(player.camera.global_transform, t)
+		fov = lerpf(fov, player.camera.fov, t)
+		return
+	if current:
+		player.camera.make_current()
+	_leaving = 0.0
+	set_process(false)
+
+
+func _lift_the_dark() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	var dark := ColorRect.new()
+	dark.color = Color(0.09, 0.07, 0.15)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(dark)
+	get_parent().add_child(layer)
+	var tw := layer.create_tween()
+	tw.tween_property(dark, "color:a", 0.0, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(layer.queue_free)
+
+
 func _stop() -> void:
 	_index = -1
 	set_process(false)
 	dialogue.caption("")
 	TalkCamera.show_layers(_hidden)
 	_name_them(true)
-	player.camera.make_current()
+	if current and global_position.distance_to(player.camera.global_position) < 45.0:
+		_left_at = global_transform
+		_leaving = GO_BACK
+		set_process(true)
+	else:
+		player.camera.make_current()
+		_lift_the_dark()
 	player.controls_locked = false
 	ended.emit()

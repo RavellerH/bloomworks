@@ -38,6 +38,7 @@ var _settled := false      # standing on the ground with nowhere to go: nothing 
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	_rng.seed = seed_value
 	collision_layer = 4
 	collision_mask = 1

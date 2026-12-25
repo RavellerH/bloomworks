@@ -340,6 +340,22 @@ def skirt_rows(z0, z1, rows, n=96, gap=0.004, shape=lambda a, t: 0.0, a0=0.0, a1
 	return out
 
 
+def above(rows):   # how far out a lower skirt is at (a, z), so that nothing of it comes through the one over it
+	under = [[(math.hypot(q[0], q[1] - 0.004), q[2]) for q in row] for row in rows]
+	n = len(rows[0])
+
+	def over(a, z):
+		c = (a % TAU) / TAU * n
+		best = []
+		for k in (int(c) % n, (int(c) + 1) % n):
+			line = [row[k] for row in under]
+			at_ = next((m for m in range(len(line) - 1) if line[m + 1][1] <= z), len(line) - 2)
+			(r0, z0), (r1, z1) = line[at_], line[at_ + 1]
+			best.append(r0 + (r1 - r0) * min(max((z0 - z) / max(z0 - z1, 1e-6), 0), 1))
+		return max(best)
+	return over
+
+
 def hem_band(p, row, role, tall=0.018, out=0.004, closed=True, weights=hung):
 	def shift(q, dz):
 		k = 1 + out / max(math.hypot(q[0], q[1]), 1e-6)
@@ -788,20 +804,7 @@ at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.068 - WAIST) * t), 0)
 rows = skirt_rows(WAIST, 0.068, 22, 144, 0.004, lambda a, t: at(t) + 0.015 * t * t * (math.sin(a * 12) + 0.4 * math.sin(a * 19 + 1)) + 0.012 * t)
 p.sheet(rows, "trim:folds", strided, True, 5, 2)
 hem_band(p, rows[-1], "main:lace", 0.020, 0.003, True, strided)
-under = [[(math.hypot(q[0], q[1] - 0.004), q[2]) for q in row] for row in rows]
-
-
-def over(a, z):   # how far out the lower skirt is just there, so that nothing of it comes through
-	c = (a % TAU) / TAU * 144
-	best = []
-	for k in (int(c) % 144, (int(c) + 1) % 144):
-		line = [row[k] for row in under]
-		at_ = next((n for n in range(len(line) - 1) if line[n + 1][1] <= z), len(line) - 2)
-		(r0, z0), (r1, z1) = line[at_], line[at_ + 1]
-		best.append(r0 + (r1 - r0) * min(max((z0 - z) / max(z0 - z1, 1e-6), 0), 1))
-	return max(best)
-
-
+over = above(rows)
 rows = []
 for i in range(19):
 	t = i / 18
@@ -848,6 +851,7 @@ at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.066 - WAIST) * t), 0)
 rows = skirt_rows(WAIST, 0.066, 22, 144, 0.004, lambda a, t: at(t) + 0.018 * t * t * (math.sin(a * 11) + 0.4 * math.sin(a * 19 + 1)) + 0.012 * t)
 p.sheet(rows, "main:stars", strided, True, 4, 3)
 hem_band(p, rows[-1], "glow:plain", 0.012, 0.003, True, strided)
+over = above(rows)
 rows = []
 for i in range(17):
 	t = i / 16
@@ -856,7 +860,7 @@ for i in range(17):
 		a = TAU * c / 144
 		low = 0.40 + 0.085 * abs(((a * 9 / TAU) % 1) * 2 - 1)
 		z = WAIST + (low - WAIST) * t
-		r = flare(a, max(z, 0.42)) - 0.11 * max(HEM + 0.02 - z, 0) + 0.018 + 0.010 * t * math.sin(a * 9 + 1.5) + 0.020 * t * t
+		r = over(a, z) + 0.006 + 0.012 * min(t * 4, 1) + 0.007 * t * (1 + math.sin(a * 9 + 1.5)) + 0.016 * t * t
 		row.append(polar(a, r, z))
 	rows.append(row)
 p.sheet(rows, "trim:folds", strided, True, 4, 1)

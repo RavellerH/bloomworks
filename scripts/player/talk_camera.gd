@@ -11,7 +11,7 @@ signal reply(key: String)
 const CHAT := 3         # lines in one idle chat before they part
 const GLIDE := 3.6
 const CLOSEST := 1.25
-const RETURN_TIME := 0.45
+const RETURN_TIME := 0.7
 ## Angles, in turn: [metres back from the face, metres to the side, height over the face, fov, frame].
 ## "shoulder" starts behind the witch; "both" stands beside the pair.
 const STALL := [0.64, 0.24, 0.04, 54.0, "face"]   # on their side of the shelf
@@ -25,6 +25,8 @@ var paused := false      # while a panel is open over the conversation
 var _line := 0
 var _lines := CHAT
 var _side := 1.0
+var _since := 0.0        # how long it has been on its way to where it's going
+var _bound := []
 var _returning := 0.0
 var _from := Transform3D()
 var _hidden: Array[CanvasLayer] = []
@@ -73,6 +75,7 @@ func begin(who: Node3D, lines := CHAT) -> void:
 	npc = who
 	_lines = lines
 	_line = 0
+	_since = 0.0
 	_returning = 0.0
 	global_transform = player.camera.global_transform
 	fov = player.camera.fov
@@ -234,7 +237,11 @@ func _process(delta: float) -> void:
 	if angle[4] == "both":
 		aim = Vector3((face.x + player.global_position.x) / 2.0, face.y - 0.3, (face.z + player.global_position.z) / 2.0)
 	var goal := Transform3D(Basis(), spot).looking_at(aim)
-	var k := 1.0 - exp(-GLIDE * delta)
+	if [angle, npc] != _bound:            # somewhere new: it sets off gently, as one does
+		_bound = [angle, npc]
+		_since = 0.0
+	_since += delta
+	var k := 1.0 - exp(-GLIDE * 1.3 * smoothstep(0.0, 0.65, _since) * delta)
 	global_transform = global_transform.interpolate_with(goal, k)
 	fov = lerpf(fov, angle[3], k)
 	attributes.dof_blur_far_distance = global_position.distance_to(face) + 1.0

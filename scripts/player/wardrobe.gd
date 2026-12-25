@@ -129,6 +129,7 @@ var _worn: Dictionary = {}             # slot -> [nodes]
 var _bodice: MeshInstance3D
 var _bloomers: MeshInstance3D
 var _cut := ""
+var long_hem := false                  # whether it comes to the ground
 var _hide: ShaderMaterial
 
 
@@ -398,7 +399,9 @@ func wear(next: Dictionary) -> void:
 			if tucked > 0.0 and cloth is ShaderMaterial and cloth.shader == _cloth:
 				cloth.set_shader_parameter("_Under", tucked)
 				cloth.next_pass = null
-	var under := 0.09 + tucked if full or look.skirt[0] in ["long", "gown", "kain", "wide", "balloon"] else 0.0   # wide trousers hide tall boots too
+	var gown: bool = full or (look.skirt[0] in LEGGED and look.skirt[0] not in NO_BLOOMERS) or look.skirt[0] == "kain"
+	var under := 0.16 + tucked if gown else 0.09 + tucked if look.skirt[0] in ["wide", "balloon"] else 0.0 if look.skirt[0] in NO_BLOOMERS else 0.10   # wide trousers hide tall boots too
+	long_hem = gown
 	for mi: Node in [_body, _bloomers] + _worn.feet + _worn.legs:
 		for s in mi.mesh.get_surface_count():
 			var mat: Material = mi.get_surface_override_material(s)
