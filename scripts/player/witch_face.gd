@@ -32,7 +32,7 @@ const SHAPES := {
 }
 
 static var _skin: Shader
-static var _dye: Shader
+static var _dye := {}
 
 var worn: Dictionary = {}
 var mood := ""               # a passing look, over her usual one
@@ -70,9 +70,11 @@ static func colours(id: String) -> Array:
 func _init(face: MeshInstance3D, body: MeshInstance3D) -> void:
 	_face = face
 	_body = body
+	var irises := FaceLook.irises(face.mesh)
+	face.mesh = FaceLook.reshape(face.mesh)
 	for s in face.mesh.get_surface_count():
-		_own[s] = face.get_active_material(s)
-		_own[s].set_shader_parameter("_LampSoft", 1.0)   # or it stays black under a lamp that lights all the rest of her
+		_own[s] = FaceLook.part(face.get_active_material(s), s, irises)
+		face.set_surface_override_material(s, _own[s])
 	if _skin == null:
 		var code := TOON.code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 		_skin = Shader.new()
@@ -93,13 +95,17 @@ uniform vec3 lids_dye : source_color;
 uniform vec3 lips_dye : source_color;
 uniform vec3 mark_dye : source_color;
 uniform vec4 _ShadeColor""")
-		_dye = Shader.new()   # eyes, brows and lashes: only the light and dark of their own picture
-		_dye.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_BLEND\n" + code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 mainTex = texture(_MainTex, mainUv);
+		_skin.code = FaceLook.over(_skin.code, FaceLook.EXTRA[SKIN])
+		# eyes, brows and lashes: only the light and dark of their own picture
+		var dye := "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_BLEND\n" + code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 mainTex = texture(_MainTex, mainUv);
 	float light = dot(mainTex.rgb, vec3(0.30, 0.59, 0.11)) / bright;
 	mainTex.rgb = mix((mainUv.x < 0.5 ? second_dye : first_dye) * min(light, 1.25), vec3(1.0), smoothstep(2.2, 6.0, light));""").replace("uniform vec4 _ShadeColor", """uniform vec3 first_dye : source_color;
 uniform vec3 second_dye : source_color;
 uniform float bright = 0.15;
 uniform vec4 _ShadeColor""")
+		for s: int in [IRIS, BROW, LASH, LINE]:
+			_dye[s] = Shader.new()
+			_dye[s].code = FaceLook.over(dye, FaceLook.EXTRA.get(s, ""), FaceLook.WHERE)
 
 
 ## How much paler or darker than the skin she came with. The toon light deepens colours, so deep tones
@@ -115,7 +121,7 @@ static func tint(hex: String) -> Color:
 func put(next: Dictionary, body_skin: Material) -> void:
 	worn = whole(next)
 	var tone := tint(worn.skin[1])
-	var was: Color = body_skin.get_shader_parameter("_ShadeColor")
+	var was: Color = (body_skin.get_shader_parameter("_ShadeColor") as Color).lerp(Color(0.90, 0.76, 0.77), 0.75)
 	# Her own skin goes rosy in the shade; on other tones that much pink would burn.
 	var shade := was.lerp(Color(0.80, 0.71, 0.74), clampf((3.0 - tone.r - tone.g - tone.b) * 1.4, 0.0, 1.0))
 	var skin := _with(SKIN, _skin)
@@ -131,7 +137,6 @@ func put(next: Dictionary, body_skin: Material) -> void:
 	if all == body_skin:
 		all = body_skin.duplicate()
 		_body.set_surface_override_material(0, all)
-	all.set_shader_parameter("_LampSoft", 1.0)
 	all.set_shader_parameter("_Color", tone)
 	all.set_shader_parameter("_ShadeColor", Color(shade.r * tone.r, shade.g * tone.g, shade.b * tone.b))
 	_colour([IRIS], worn.eyes[1], worn.other[1] if worn.other[0] == "own" else worn.eyes[1], PLAIN.eyes[1], 0.15)
@@ -144,7 +149,7 @@ func _colour(surfaces: Array, first: String, second: String, plain: String, brig
 	for s: int in surfaces:
 		var mat: ShaderMaterial = _own[s]
 		if first != plain or second != plain:
-			mat = _with(s, _dye)
+			mat = _with(s, _dye[s])
 			mat.render_priority = _own[s].render_priority
 			mat.set_shader_parameter("first_dye", Color(first))
 			mat.set_shader_parameter("second_dye", Color(second))

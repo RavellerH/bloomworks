@@ -62,8 +62,6 @@ const NO_BLOOMERS := ["rider", "breeches", "wide", "balloon", "shorts", "kain"]
 ## The tunic has a narrower cut again for trousers.
 const LONG_TOPS := ["coat", "tunic", "kebaya", "tails"]
 const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown", "bloom", "dusk", "fall", "leaf", "quince", "rider"]
-## Long hems open towards you as she runs; the drawn outline would show black inside them.
-const UNLINED := [&"skirt_long", &"skirt_gown", &"skirt_bloom", &"skirt_dusk", &"skirt_fall", &"skirt_leaf", &"skirt_quince", &"skirt_rider", &"skirt_kain", &"top_robe"]
 ## Tops whose cloth runs right up over the shoulders.
 const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
 
@@ -117,7 +115,6 @@ enum { BODY_SKIN, BODY_CAP, BODY_SHOES, BODY_DRESS, BODY_JACKET, BODY_LEGS }
 static var _library: Dictionary = {}   # piece -> its mesh and skin as they came. Never the nodes: a static outlives the engine's servers, and freeing nodes that late crashes the game as it closes
 static var _measured_body: ArrayMesh
 static var _cloth: Shader
-static var _outline: Shader
 
 var look: Dictionary = {}
 var face: WitchFace
@@ -183,6 +180,7 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 			mi.visible = false   # her own hair; "Long waves" is the same, dyed
 	for s in 6:
 		_own[s] = _body.get_active_material(s)
+	_own[BODY_SKIN] = FaceLook.skin(_own[BODY_SKIN])
 	if _measured_body == null:
 		_measured_body = with_height(_body.mesh)
 	_body.mesh = _measured_body
@@ -211,6 +209,7 @@ static func _stock() -> void:
 		second = 0.0;
 	} else if (_Mode == 2) {   // hair: the second colour gathers at the tips
 		second = smoothstep(_Tips.x, _Tips.y, tall);
+		light = mix(light, 0.88, 0.45);
 	} else if (_Mode == 3) {   // stripes round the legs
 		light = 0.95;
 		second = step(0.5, fract(tall * 17.0));
@@ -236,8 +235,7 @@ static func _stock() -> void:
 			break
 	code = code.insert(end, "	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under / max(length(VERTEX), 0.1)), 1.0);\n")
 	_cloth = Shader.new()
-	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + code
-	_outline = load("res://addons/Godot-MToon-Shader/mtoon_outline_cutout.gdshader")
+	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.STRANDS)
 
 
 static func _bone(name: String) -> String:
@@ -287,8 +285,8 @@ static func with_height(mesh: Mesh) -> ArrayMesh:
 	return out
 
 
-## Cloth in two colours. mode: see the shader; line: whether it gets the drawn outline.
-func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, line := true) -> ShaderMaterial:
+## Cloth in two colours. mode: see the shader.
+func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, hair := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = _cloth
 	var like: ShaderMaterial = _own[BODY_JACKET]
@@ -300,10 +298,7 @@ func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, line := t
 	mat.set_shader_parameter("_ShadeColor", Color(0.70, 0.66, 0.86))
 	mat.set_shader_parameter("_EmissionColor", Color.BLACK)
 	mat.set_shader_parameter("_Mode", mode)
-	if line and like.next_pass:
-		var pen: ShaderMaterial = like.next_pass.duplicate()
-		pen.set_shader_parameter("_MainTex", picture)
-		mat.next_pass = pen
+	FaceLook.cloth(mat, hair)
 	return mat
 
 
@@ -332,13 +327,11 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 					mat = mat.duplicate()
 					mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 			"hair":
-				mat = _dyed(_fabric(picture), first, second, 2, false)
+				mat = _dyed(_fabric(picture), first, second, 2, true)
 			"trim":
 				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0)
 			_:
 				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0)
-		if mi.name in UNLINED:
-			mat.next_pass = null
 		mi.set_surface_override_material(s, mat)
 
 
@@ -373,7 +366,7 @@ func wear(next: Dictionary) -> void:
 				node.get_node("Band").material_override = Palette.toon(first.darkened(0.5))
 		match slot:
 			"hair":
-				_body.set_surface_override_material(BODY_CAP, _dyed(_own[BODY_CAP].get_shader_parameter("_MainTex"), first, first, 1, false))
+				_body.set_surface_override_material(BODY_CAP, _dyed(_own[BODY_CAP].get_shader_parameter("_MainTex"), first, first, 1, true))
 			"top":
 				_paint(_bodice, first, first if item in WHOLE_CLOTH else COTTON if item == "tails" else second)
 				if item in LONG_TOPS:   # the waistband under a long top is of the same cloth
@@ -398,7 +391,6 @@ func wear(next: Dictionary) -> void:
 			var cloth: Material = mi.get_surface_override_material(s)
 			if tucked > 0.0 and cloth is ShaderMaterial and cloth.shader == _cloth:
 				cloth.set_shader_parameter("_Under", tucked)
-				cloth.next_pass = null
 	var gown: bool = full or (look.skirt[0] in LEGGED and look.skirt[0] not in NO_BLOOMERS) or look.skirt[0] == "kain"
 	var under := 0.16 + tucked if gown else 0.09 + tucked if look.skirt[0] in ["wide", "balloon"] else 0.0 if look.skirt[0] in NO_BLOOMERS else 0.10   # wide trousers hide tall boots too
 	long_hem = gown
@@ -407,8 +399,6 @@ func wear(next: Dictionary) -> void:
 			var mat: Material = mi.get_surface_override_material(s)
 			if mat is ShaderMaterial and mat.shader == _cloth and (mi != _body or s in [BODY_LEGS, BODY_SHOES]):
 				mat.set_shader_parameter("_Under", under)
-				if under > 0.0:
-					mat.next_pass = null
 
 
 ## Gives her this face; bare legs go with it.
