@@ -32,6 +32,7 @@ var _new_rank := 0               # what the town has just become, till it's been
 var current_slot := "slot_1"
 var playing := false
 var player: CharacterBody3D
+var foliage: Foliage
 var build: Node3D
 var _hud: Hud
 var _outfit_name := ""
@@ -119,7 +120,8 @@ func _ready() -> void:
 	seasons.town = _town_view
 	add_child(seasons)
 	seasons.turned.connect(func(kind: String): if playing and not Festival.is_open(): build.say(Season.ALL[kind].begins))
-	add_child(Foliage.new())
+	foliage = Foliage.new()
+	add_child(foliage)
 	add_child(Landmarks.new())
 	add_child(Mist.new())
 	add_child(SkyIslands.new())
@@ -338,6 +340,9 @@ func _ready() -> void:
 			return
 		if object.begins_with("person:"):
 			build.settlers.talk(object.get_slice(":", 1))
+			return
+		if object.begins_with("tram:"):
+			build.skyworks.tram.use(object.get_slice(":", 1))
 			return
 		if object.begins_with("sky:"):
 			build.skyworks.use(object.get_slice(":", 1))

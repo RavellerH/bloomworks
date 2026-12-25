@@ -153,6 +153,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "I had my hands over my eyes. ...It flew? It FLEW. It didn't crash or report anything to anybody? Where I'm from, they'd have asked me what it's for. I had an answer ready. I had a card with it written on. And nobody here's asked! Pim only asked what it's called. ...I hadn't thought. Can it be called Tuesday?",
 	},
+	"amabel_tram": {
+		"type": "side", "giver": "amabel", "title": "No Front, and No Back",
+		"summary": "In the white city, where Amabel grew up, the trams have got a front and a back, and it matters a great deal which end you get in at. She drew one without, when she was nineteen. She's had the drawing in her sleeve ever since. Oma Bramble's knees have never once been up to the overlook, and it's given Amabel an idea.",
+		"need": {}, "after": "town:tram", "marks": ["tram:made", "tram:tie0", "tram:tie1", "tram:tie2"],
+		"clues": ["8 Copper Leaf, 8 Moon Silk, 4 Glowing Lanterns and 6 Starmetal, on her drawing table.", "Tie the ribbon on by the plaza. It's on the grass, below the inn.", "Tie it at the overlook, by the Guild Hall, where the knees don't go.", "And by the old cable car, north of the walls.", "Tell Amabel that it holds."],
+		"prereq": ["town:birds_told", "town:rank3"], "sets": ["town:tram_told"], "gives": {"moon_silk": 4}, "coins": 320,
+		"board": true, "repeatable": false,
+		"thanks": "She went ROUND. Oma Bramble. She went round four times, and she wouldn't get out, and she said that she'd never seen the roof of her own bakery, and that it wanted sweeping. ...Nobody asked which end was the good end. I stood there waiting for it. I'd been waiting for it for ten years, I think. And they just got in, and budged up.",
+	},
 	"rowan_cloud": {
 		"type": "side", "giver": "rowan", "title": "The Wrong Way About",
 		"summary": "Rowan logs what goes past the gate. For eleven evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",

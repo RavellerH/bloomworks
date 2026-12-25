@@ -127,7 +127,7 @@ static func kind(st: SurfaceTool, what: float) -> void:
 
 
 static func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, dye: Color) -> void:
-	for v: Vector3 in [a, b, c]:
+	for v: Vector3 in [a, b, c] if (b - a).cross(c - a).dot(n) <= 0.0 else [a, c, b]:      # so that the light falls on the right side of it
 		st.set_normal(n)
 		st.set_color(dye)
 		st.add_vertex(v)

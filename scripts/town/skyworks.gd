@@ -51,11 +51,16 @@ void fragment() {
 	EMISSION = ALBEDO * 0.12;
 }"""
 
+## Where the ribbon is tied: the two stops, and the overlook, that it goes above.
+const TIES := [Vector3(-28.5, 0.0, -82.4), Vector3(-8.6, 6.0, -143.2), Vector3(88.0, 10.2, -166.0)]
+
 var main: Node
+var tram := PetalTram.new()
 var _paint: ShaderMaterial
 var _table: Node3D
 var _work := {}                  # job -> what of it lies about on the table
 var _flock: MultiMeshInstance3D
+var _ties: Array[Node3D] = []
 var _look := 0.0
 
 
@@ -63,6 +68,10 @@ func _ready() -> void:
 	_paint = TownGrowth._material(TownKit.PAINT)
 	_make_table()
 	_make_flock()
+	for i in TIES.size():
+		_ties.append(_make_tie(i))
+	tram.main = main
+	add_child(tram)
 
 
 func _process(delta: float) -> void:
@@ -80,6 +89,11 @@ func _catch_up() -> void:
 	for what: String in _work:
 		_work[what].visible = StoryState.has_flag(what + ":made") and not StoryState.has_flag("town:" + {"bird": "birds", "tram": "tram", "dock": "dock", "sky": "high"}[what])
 	_flock.visible = StoryState.has_flag("town:birds")
+	for i in _ties.size():
+		var on := StoryState.has_flag("tram:made") and not StoryState.has_flag("town:tram")
+		_ties[i].visible = on
+		_ties[i].get_node("Touch").collision_layer = 3 if on else 0
+		_ties[i].get_node("Bow").visible = StoryState.has_flag("tram:tie%d" % i)
 	var h := Town.hour()
 	_flock.material_override.set_shader_parameter("awake", smoothstep(5.4, 6.4, h) * (1.0 - smoothstep(20.4, 21.4, h)))
 
@@ -95,6 +109,8 @@ static func job() -> String:
 
 
 func hint(what: String) -> String:
+	if what.begins_with("tie"):
+		return "It holds" if StoryState.has_flag("tram:" + what) else "E  Tie the ribbon of light, in a bow"
 	if what != "table":
 		return ""
 	var one := job()
@@ -112,6 +128,17 @@ func hint(what: String) -> String:
 
 
 func use(what: String) -> void:
+	if what.begins_with("tie"):
+		if StoryState.has_flag("tram:" + what):
+			return
+		StoryState.set_flag("tram:" + what)
+		Sound.at("ding", TIES[what.trim_prefix("tie").to_int()] + Vector3(0, 1.2, 0), -4.0)
+		var left := 3 - range(3).filter(func(i: int) -> bool: return StoryState.has_flag("tram:tie%d" % i)).size()
+		if left > 0:
+			main.build.say("It pulls, just a little, like somebody holding your hand. %s to go" % ["", "One", "Two"][left])
+		else:
+			_first_tram()
+		return
 	if what != "table":
 		return
 	var one := job()
@@ -155,7 +182,58 @@ func _let_go() -> void:
 	])
 
 
+func _first_tram() -> void:
+	StoryState.set_flag("town:tram")
+	tram._clock = tram._round() - 9.0                # one of them's on its way in to the plaza
+	tram._show_what_is()
+	_catch_up()
+	var car := func(k: float) -> Vector3: return tram.where(tram._round() - 9.0 + k)[0]
+	var a: Vector3 = PetalTram.STOPS[0]
+	Sound.play("swell", -7.0)
+	main._scene.environment = null
+	main._scene.kept = "The first tram, coming in over the roofs"
+	main._scene.play([
+		{"from": Vector3(-14, 13, -70), "to": Vector3(-15, 9, -73), "look": car.call(1.5) + Vector3(0, 1, 0), "look_to": car.call(5.5) + Vector3(0, 1, 0), "time": 5.5, "fov": 58.0, "text": "There's nothing up there to hold it. There's a bow at each end, and one in the middle."},
+		{"from": a + Vector3(7.5, 1.9, 6.5), "to": a + Vector3(5.8, 1.9, 5.4), "look": a + Vector3(0, 2.2, 0), "time": 5.0, "fov": 55.0, "text": "By four o'clock there's a queue. It's the sort where everybody says, 'No, you first.'"},
+		{"from": Vector3(10, 47, -70), "to": Vector3(26, 46, -84), "look": Vector3(4, 22, -124), "look_to": Vector3(24, 22, -132), "time": 6.0, "fov": 60.0, "text": "And none of them had ever seen their own roofs."},
+	])
+
+
 # ---- what it looks like ----
+
+## A brass hook in the ground, with a bow on it once it's been tied.
+func _make_tie(i: int) -> Node3D:
+	var on := Node3D.new()
+	on.position = TIES[i]
+	add_child(on)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	TownKit.kind(st, TownKit.BRASS)
+	Masonry.lathe(st, Vector3(0, -0.4, 0), [[0.0, 0.24], [0.44, 0.24], [0.52, 0.08], [1.3, 0.05], [1.36, 0.09], [1.42, 0.0]], TownKit.GOLD, 14)
+	TownKit.ring(st, Vector3(0, 1.16, 0), 0.15, 0.03, Vector3.BACK, TownKit.GOLD, 20)
+	TownKit.kind(st, TownKit.GLOW)
+	TownKit.ball(st, Vector3(0, 1.16, 0), Vector3.ONE * 0.05, Color("ffc4de"), 8)
+	_piece(st, on)
+	var bow := SurfaceTool.new()
+	bow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	TownKit.kind(bow, TownKit.GLOW)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-0.05, 0.05]:
+			TownKit.tri(bow, Vector3(0, 1.16, z), Vector3(0.42 * s, 1.36, z), Vector3(0.44 * s, 1.02, z), Vector3(0, 0, signf(z)), Color("ffb0d2"))
+			TownKit.tri(bow, Vector3(0, 1.14, z), Vector3(0.24 * s, 0.62, z * 2.0), Vector3(0.10 * s, 0.58, z * 2.0), Vector3(0, 0, signf(z)), Color("ffc8e0"))
+	TownKit.tube(bow, Vector3(0, 1.2, 0), Vector3(0, 44.0, 0), 0.025, 0.0, Color("ffc4de"), 5)
+	_piece(bow, on).name = "Bow"
+	var body := StaticBody3D.new()
+	body.name = "Touch"
+	body.set_meta("story", "sky:tie%d" % i)
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(0.9, 1.7, 0.9)
+	shape.position.y = 0.85
+	body.add_child(shape)
+	on.add_child(body)
+	return on
+
 
 func _make_table() -> void:
 	_table = Node3D.new()
