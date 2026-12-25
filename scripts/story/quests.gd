@@ -462,7 +462,7 @@ func next_objective() -> String:
 
 
 func to_save() -> Dictionary:
-	return {"accepted": accepted.duplicate(), "delivered": delivered.duplicate()}
+	return {"accepted": accepted.duplicate(), "delivered": delivered.duplicate(), "followed": followed}
 
 
 func from_save(data: Dictionary) -> void:
@@ -474,5 +474,6 @@ func from_save(data: Dictionary) -> void:
 	for id in data.get("delivered", {}):
 		if QUESTS.has(id):
 			delivered[id] = int(data.delivered[id])
+	followed = data.get("followed", "") if accepted.has(data.get("followed", "")) else ""
 	sync()
 	changed.emit()

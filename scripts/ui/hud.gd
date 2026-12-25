@@ -8,7 +8,7 @@ const HELP := [
 	["W A S D", "Walk"], ["Shift", "Run"], ["Ctrl", "Tiptoe, or dive"], ["Space", "Jump"], ["F", "Broom  (Space / Ctrl up, down)"],
 	["Tab", "Build catalog"], ["1–9", "Hotbar"], ["R", "Rotate"], ["Q", "Put the tool away"],
 	["LMB", "Place, or cast"], ["RMB", "Take down"], ["E", "Use, talk, gather"], ["P", "Paint brush  (T colours)"], ["X", "Copy a piece of the factory"], ["Z  Y", "Undo, redo"],
-	["I", "Bag"], ["J", "Journal and requests"], ["N", "World map"], ["M", "Minimap"],
+	["I", "Bag"], ["J", "Journal and requests"], ["N", "World map"], ["M", "Minimap"], ["L", "A hint, at a puzzle of the story"],
 	["V", "First or third person"], ["C", "Wardrobe"], ["K", "Take a photograph"], ["G", "Curtsy, twirl, wave"], ["Alt", "Hold: the wheel of small spells"], ["F5  F9", "Save, load"], ["F8", "Creative or Survival"],
 	["F10", "Picture quality"], ["Esc", "Menu, settings"],
 ]
@@ -33,6 +33,9 @@ var _pointer: Control            # shows the way on the screen itself
 var _way := Vector3.INF          # where to
 var _way_name := ""
 var _bag_mouse := false          # the mouse was let go for the bag
+var _by_puzzle := false          # near enough to a puzzle of the story to ask for a hint
+var _touch_of := ""              # what a hint points at, and its node
+var _touch: Node3D
 var _bag_owes := false
 var _prompt: PanelContainer
 var _prompt_text := ""
@@ -312,6 +315,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_help") and not busy:
 		_help.visible = not _help.visible
+	elif event.is_action_pressed("nudge") and not busy and _by_puzzle:
+		Nudges.ask()
 	elif event.is_action_pressed("debug_readout"):
 		_debug.visible = not _debug.visible
 	elif event.is_action_pressed("release_mouse") and (_bag.visible or _help.visible):
@@ -335,7 +340,7 @@ func _show_bag(on: bool) -> void:
 ## An arrow over the one she is to go to, or at the edge of the screen on the side they are.
 func _draw_pointer() -> void:
 	var cam := get_viewport().get_camera_3d()
-	if _way == Vector3.INF or cam == null or player.controls_locked or _way.distance_to(player.global_position) < 4.0:
+	if _way == Vector3.INF or cam == null or player.controls_locked or _way.distance_to(player.global_position) < (4.0 if _touch == null else 0.0):
 		return
 	var room := _pointer.size
 	var at := cam.unproject_position(_way)
@@ -386,6 +391,31 @@ func _nearest(item: String) -> Vector3:
 				if Vector2(p.x - at.x, p.z - at.z).length() < Vector2(_near.x - at.x, _near.z - at.z).length():
 					_near = p
 	return _near
+
+
+## A request she has taken on, for as long as something is wanting: what for, and how to come by it.
+func _request(id: String) -> Array:
+	var q: Dictionary = Quests.quest(id)
+	if Quests.can_deliver(id):
+		return []
+	var out := [["", "%s: %s" % [q.title, Quests.progress_text(id)]]]
+	for item: String in Factory.bag_missing(q.need):
+		out.append(["", UiKit.how_to_get(item)])
+		break
+	return out
+
+
+## The thing in the world that a hint is about.
+func _story_thing(tag: String) -> Node3D:
+	if tag != _touch_of or (tag != "" and not is_instance_valid(_touch)):
+		_touch_of = tag
+		_touch = null
+		if tag != "":
+			for body: Node3D in get_tree().root.find_children("*", "StaticBody3D", true, false):
+				if body.get_meta("story", "") == tag:
+					_touch = body
+					break
+	return _touch
 
 
 ## Where the pointer goes: to the person themselves, if it is somebody.
@@ -533,6 +563,19 @@ func _show_quest() -> void:
 					wild = _nearest(raw)
 					wild_name = Factory.ITEMS[raw].name
 			break
+	_by_puzzle = not guide.on() and not under and Nudges.puzzle() != "" and to.distance_to(player.global_position) < 45.0
+	if _by_puzzle:
+		wild = Vector3.INF
+		more = []
+		if Nudges.words() != "":
+			more = [["", Nudges.words()]]
+		if Nudges.more():
+			more.append(["L", "Ask for a hint" if Nudges.asked == 0 else "And a little more"])
+		var touch := _story_thing(Nudges.pointed())
+		if touch:
+			to = touch.global_position
+	elif more.is_empty() and Quests.followed != "" and Quests.is_active(Quests.followed) and not guide.on() and not under:
+		more = _request(Quests.followed)
 	var asked_for := Quests.looking_for
 	if asked_for != "" and not under and not guide.on():
 		var there := _nearest(asked_for)
@@ -564,7 +607,7 @@ func _show_quest() -> void:
 	if wild != Vector3.INF and _quest_text.text.find("Take it to") != 0:
 		to = wild
 		who = ""
-	_find_way(to if to == Vector3.INF else to + Vector3(0, 2.2, 0), who)
+	_find_way(to if to == Vector3.INF else to + Vector3(0, 2.2 if _touch == null else 1.4, 0), who)
 	if to == wild and wild != Vector3.INF:
 		_way_name = wild_name
 	_pointer.queue_redraw()
