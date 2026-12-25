@@ -637,7 +637,9 @@ class Tongue:
 		return f"""<h1>{t("Rumah & dekor", "House & decor")}</h1><p class="lead">{t("Semua bagian rumah dan hiasan gratis dipasang, juga di Survival. Buka katalog dengan Tab.", "House pieces and decorations are free to put down, in Survival as well. Open the catalog with Tab.")}</p>
 <ul><li>{t(f"Bahan dinding: {mats}. Warna dan motifnya bisa dicat dengan <kbd>P</kbd>.", f"Walls come in {mats}. Paint them, and give them patterns, with <kbd>P</kbd>.")}</li>
 <li>{t("<kbd>X</kbd> menyalin sebagian pabrik, <kbd>Z</kbd> membatalkan.", "<kbd>X</kbd> copies a piece of a factory, and <kbd>Z</kbd> undoes.")}</li>
-<li>{t("Kursi bisa diduduki, dan Cozy Bed bisa dipakai tidur.", "Chairs are for sitting on, and the Cozy Bed is for sleeping in.")}</li></ul>
+<li>{t("Kursi bisa diduduki, dan Cozy Bed bisa dipakai tidur.", "Chairs are for sitting on, and the Cozy Bed is for sleeping in.")}</li>
+<li>{t("Banyak benda lain bisa dipakai dengan <kbd>E</kbd>: baca buku, putar piringan hitam, hangatkan tangan, buat minuman hangat. <kbd>Shift</kbd>+<kbd>E</kbd> untuk memindahkan.", "A good many other things can be used with <kbd>E</kbd>: read a book, put a record on, warm your hands, make something hot. <kbd>Shift</kbd>+<kbd>E</kbd> moves them.")}</li>
+<li>{t("Teman dengan 3 hati atau lebih bisa bertamu. Ajak saat mengobrol dengan <kbd>V</kbd>, atau undang beberapa sekaligus lewat Mailbox. Cukup sediakan kursi atau sofa.", "Friends with 3 hearts or more will come over. Ask them while you talk, with <kbd>V</kbd>, or write to a few at once from a Mailbox. All they need is a chair or a sofa.")}</li></ul>
 <h2>{t("Bagian rumah", "House pieces")}</h2>{tiles(PIECES.items(), "")}
 <h2>{t("Perabot dan hiasan", "Furniture and decorations")}</h2>{tiles([(k, v) for k, v in DECOR.items() if k not in sold], "decor_")}
 <h2>{t("Dari toko", "From the shops")}</h2><p>{t("Beli polanya sekali, lalu pasang sebanyak yang kamu mau. Petak bunga tumbuh dari bibit dalam sekitar sehari.", "Buy the pattern once and put down as many as you like. Flower beds come up from seed in about a day.")}</p>{tiles([(k, v) for k, v in DECOR.items() if k in sold], "decor_")}"""
@@ -755,7 +757,7 @@ def publish():
 	remote, name, mail = ask("remote", "get-url", "origin"), ask("config", "user.name"), ask("config", "user.email")
 	run("init", "-q", "-b", "gh-pages")
 	run("add", "-A")
-	run("-c", f"user.name={name}", "-c", f"user.email={mail}", "commit", "-qm", f"Wiki for {D['version']}\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>")
+	run("-c", f"user.name={name}", "-c", f"user.email={mail}", "commit", "-qm", f"Wiki for {D['version']}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
 	run("push", "-qf", remote, "gh-pages")
 
 

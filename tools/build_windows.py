@@ -33,6 +33,7 @@ X  salin bangunan       Z  batalkan           Y  ulangi
 F5  simpan              F9  muat              F8  Creative / Survival
 F10  kualitas gambar    C  lemari baju        Esc  menu
 G  gestur               K  mode foto          Alt  tahan: mantra kecil
+L  petunjuk cerita
 
 SPEK (perkiraan)
 Minimum     Windows 10 64-bit, CPU 4 core, RAM 8 GB, GTX 1050 Ti / RX 570 (4 GB)
