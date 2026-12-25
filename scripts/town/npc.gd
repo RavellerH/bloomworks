@@ -82,7 +82,7 @@ func _ready() -> void:
 
 	_model = Node3D.new()
 	add_child(_model)
-	var body: Node3D = Baked.body(data.body).instantiate()
+	var body: Node3D = Baked.person(data.body)
 	body.rotation.y = PI  # VRM faces +Z; our forward is -Z
 	_model.add_child(body)
 	_model.scale = Vector3.ONE * float(data.get("size", Manners.MEN.get(id, 1.0)))

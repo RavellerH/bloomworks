@@ -22,7 +22,7 @@ func _init() -> void:
 	quit()
 
 
-## Saves a copy of a townsperson with their pictures in the graphics card's own compressed format.
+## Saves a copy of a townsperson with their face shaped, and their pictures in the graphics card's own compressed format.
 func _shrink(who: String, folder: String) -> void:
 	var body: PackedScene = ResourceLoader.load("res://assets/characters/npcs/%s.vrm" % who, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
 	var node := body.instantiate()
@@ -39,5 +39,10 @@ func _shrink(who: String, folder: String) -> void:
 						img.compress(Image.COMPRESS_BPTC)
 						picture.set_image(img)
 				mat = mat.next_pass
+		if part.mesh.get_blend_shape_count() > 0:
+			part.mesh = load("res://scripts/core/face_look.gd").fitted(part.mesh, who in load("res://scripts/town/gait.gd").MEN)
+	node.scene_file_path = ""
+	body = PackedScene.new()
+	body.pack(node)
 	node.free()
 	print("body ", who, " ", done.size(), " pictures ", error_string(ResourceSaver.save(body, folder + who + ".scn", ResourceSaver.FLAG_COMPRESS)))

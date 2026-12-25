@@ -33,6 +33,13 @@ static func body(who: String) -> PackedScene:
 	return load(small if _wanted() and ResourceLoader.exists(small) else "res://assets/characters/npcs/%s.vrm" % who)
 
 
+## One of them, standing here, in the light everybody is in (see FaceLook).
+static func person(who: String) -> Node3D:
+	var it: Node3D = body(who).instantiate()
+	FaceLook.person(it, who in Gait.MEN)
+	return it
+
+
 static func keep(id: String, value: Variant) -> void:
 	if recording:
 		made[id] = value

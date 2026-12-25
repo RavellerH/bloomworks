@@ -184,6 +184,7 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 	for s in 6:
 		_own[s] = _body.get_active_material(s)
 	_own[BODY_SKIN] = FaceLook.skin(_own[BODY_SKIN])
+	FaceLook.bends(_own[BODY_SKIN], skeleton)
 	if _measured_body == null:
 		_measured_body = with_height(_body.mesh)
 	_body.mesh = _measured_body
@@ -216,7 +217,7 @@ static func _stock() -> void:
 	} else if (_Mode == 3) {   // stripes round the legs
 		light = 0.95;
 		second = step(0.5, fract(tall * 17.0));
-	} else if (_Mode == 4) {
+	} else if (_Mode >= 4) {
 		light = 0.95;
 		second = 0.0;
 	}
@@ -236,9 +237,9 @@ static func _stock() -> void:
 		if code[i] == "}" and depth == 0:
 			end = i
 			break
-	code = code.insert(end, "	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under / max(length(VERTEX), 0.1)), 1.0);\n")
+	code = code.insert(end, "	float off_ground = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;   // or the ground would have her shoes\n	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under * smoothstep(0.02, 0.13, off_ground) / max(length(VERTEX), 0.1)), 1.0);\n")
 	_cloth = Shader.new()
-	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.STRANDS)
+	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS)
 	_veil = Shader.new()
 	_veil.code = FaceLook.veil(_cloth.code)
 
@@ -282,9 +283,9 @@ static func with_height(mesh: Mesh) -> ArrayMesh:
 		var arrays := mesh.surface_get_arrays(s)
 		var heights := PackedFloat32Array()
 		for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-			heights.append(v.y)
+			heights.append_array([v.y, v.x, v.z])
 		arrays[Mesh.ARRAY_CUSTOM0] = heights
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var was := mesh.surface_get_material(s)
 		out.surface_set_name(s, was.resource_name if was else "")
 	return out
@@ -388,8 +389,12 @@ func wear(next: Dictionary) -> void:
 			"feet":
 				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1))
 			"legs":
-				var shade: Color = Color(face.worn.skin[1]) if item == "bare" else first
-				_body.set_surface_override_material(BODY_LEGS, _dyed(_fabric("plain"), shade, second, 3 if item == "striped" else 4))
+				var hose := _dyed(_fabric("plain"), first, second, 3 if item == "striped" else 4)
+				if item == "bare":
+					hose = _dyed(_fabric("plain"), WitchFace.tint(face.worn.skin[1]) * Color(WitchFace.PLAIN.skin[1]), second, 5)
+					FaceLook.bare(hose)
+					FaceLook.bends(hose, _skeleton)
+				_body.set_surface_override_material(BODY_LEGS, hose)
 	look = next
 	var full: bool = look.top[0] in FULL
 	for node: Node3D in _worn.skirt:

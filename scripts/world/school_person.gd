@@ -38,7 +38,7 @@ func _ready() -> void:
 	shape.position.y = shape.shape.height / 2.0
 	add_child(shape)
 	add_child(_model)
-	var body: Node3D = Baked.body(who.body).instantiate()
+	var body: Node3D = Baked.person(who.body)
 	body.rotation.y = PI
 	_model.add_child(body)
 	_model.scale = Vector3.ONE * (0.86 if who.get("small", false) else 1.0)

@@ -51,7 +51,7 @@ func _ready() -> void:
 	_model = Node3D.new()
 	add_child(_model)
 	var who: String = BODIES[_rng.randi() % BODIES.size()]
-	var body: Node3D = Baked.body(who).instantiate()
+	var body: Node3D = Baked.person(who)
 	body.rotation.y = PI
 	_model.add_child(body)
 	for spring in body.find_children("*", "VRMSecondary", true, false):

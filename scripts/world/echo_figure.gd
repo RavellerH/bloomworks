@@ -44,7 +44,7 @@ var _body: Node3D
 
 static func of(body: String, clip: String, tint := Color("b4dcff")) -> EchoFigure:
 	var it := EchoFigure.new()
-	it._body = Baked.body(body).instantiate()
+	it._body = Baked.person(body)
 	it._body.rotation.y = PI
 	it.add_child(it._body)
 	it._anim = it._body.get_node("AnimationPlayer")

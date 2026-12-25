@@ -20,6 +20,7 @@ varying float _gloss;
 varying vec2 _dent;
 uniform float _Pore = 420.0;
 uniform float _Lips = 0.0;
+uniform float _Rouge = 1.0;
 uniform float _Wisp = 0.0;
 """
 
@@ -46,6 +47,50 @@ float _point(float x, float end, float row) {
 }
 float _pores(vec2 p) {
 	return _cloud(p) * 0.6 + _cloud(p * 2.1 + 7.0) * 0.4;
+}
+"""
+## Where a body bends: knees, elbows, knuckles, and the blood near the ends of the fingers. `rest` is where a place
+## lies when she stands with her arms out, and the joints are the ones on her left.
+const BENDS := """
+uniform vec3 _Knee;
+uniform vec3 _Elbow;
+uniform vec3 _Wrist;
+uniform vec3 _Ankle;
+uniform vec3 _Knuckles[9];
+varying vec3 rest;
+vec3 _bent(vec3 c) {
+	vec3 m = vec3(abs(rest.x), rest.yz);
+	vec3 rose = vec3(1.0, 0.66, 0.62);
+	vec3 deep = vec3(0.70, 0.42, 0.40);
+	vec3 d = m - _Knee;
+	float leg = step(m.y, _Knee.y + 0.25) * step(m.x, _Elbow.x * 0.8);
+	float front = smoothstep(-0.010, 0.030, d.z) * leg;
+	vec2 q = vec2(d.x, d.y - 0.004) / vec2(0.032, 0.040);
+	float cap = exp(-pow(dot(q, q), 1.4)) * front;
+	c *= mix(vec3(1.0), rose, cap * 0.72);
+	c *= 1.0 + 0.08 * exp(-dot(q, q) * 5.0) * front;
+	float under = d.y + 0.050 - d.x * d.x * 9.0;
+	c *= mix(vec3(1.0), deep, exp(-pow(under / 0.011, 2.0)) * smoothstep(0.045, 0.015, abs(d.x)) * front * 0.50);
+	float over = d.y - 0.052 + d.x * d.x * 9.0;
+	c *= mix(vec3(1.0), deep, exp(-pow(over / 0.013, 2.0)) * smoothstep(0.045, 0.015, abs(d.x)) * front * 0.28);
+	c *= mix(vec3(1.0), deep, exp(-pow((abs(d.x) - 0.040) / 0.011, 2.0)) * exp(-pow(d.y / 0.045, 2.0)) * front * 0.42);
+	float back = smoothstep(0.005, -0.030, d.z) * leg;
+	c *= mix(vec3(1.0), deep, (exp(-pow((d.y - 0.006 - d.x * d.x * 4.0) / 0.0045, 2.0)) * smoothstep(0.050, 0.010, abs(d.x)) * 0.26 + exp(-pow(d.y / 0.030, 2.0)) * 0.22) * back);
+	c *= 1.0 + 0.08 * exp(-pow(d.x / 0.013, 2.0)) * front * smoothstep(-0.07, -0.12, d.y) * smoothstep(_Ankle.y, _Ankle.y + 0.08, m.y);
+	d = (m - _Ankle) / vec3(0.045, 0.030, 0.050);
+	c *= mix(vec3(1.0), rose, exp(-dot(d, d)) * leg * 0.4);
+	d = m - _Elbow;
+	float bend = exp(-pow(d.x / 0.030, 2.0));
+	c *= mix(vec3(1.0), rose, bend * smoothstep(0.004, -0.022, d.z) * 0.60);
+	c *= mix(vec3(1.0), deep, exp(-pow(d.x / 0.005, 2.0)) * smoothstep(0.004, 0.022, d.z) * 0.32);
+	d = m - _Wrist;
+	c *= mix(vec3(1.0), deep, (exp(-pow((d.x - 0.004) / 0.0030, 2.0)) + 0.6 * exp(-pow((d.x + 0.007) / 0.0026, 2.0))) * smoothstep(0.004, -0.010, d.y) * 0.26);
+	for (int i = 0; i < 9; i++) {
+		vec3 k = (m - _Knuckles[i] - vec3(0.0, 0.004, 0.0)) / 0.0095;
+		c *= mix(vec3(1.0), rose, exp(-dot(k, k)) * 0.62);
+	}
+	c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.79), smoothstep(0.125, 0.185, d.x) * 0.60);
+	return c;
 }
 """
 const SKINNED := """
@@ -103,7 +148,7 @@ const PAINT := """
 		float k = _Much;
 		vec3 c = mainTex.rgb;
 		vec2 q = (m - vec2(10.5, 20.5)) / vec2(2.1, 1.15);
-		c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.78), exp(-dot(q, q)) * 0.42 * k);
+		c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.78), exp(-dot(q, q)) * 0.42 * k * _Rouge);
 		q = (m - vec2(11.0, 16.3)) / vec2(2.7, 1.35);
 		c *= mix(vec3(1.0), vec3(0.97, 0.84, 0.84), exp(-dot(q, q)) * 0.30 * k);
 		float over = 15.8 - 0.95 + pow(abs(m.x - 11.3) / 2.9, 2.0) * 1.15;
@@ -119,7 +164,7 @@ const PAINT := """
 		c *= mix(vec3(1.0), vec3(0.72, 0.48, 0.46), exp(-dot(q, q)) * 0.42 * k);
 		q = (at - vec2(16.0, 24.05)) / (vec2(1.50, 0.46) * (1.0 + vec2(0.12, 0.40) * _Lips));
 		float lip = exp(-pow(dot(q, q), 1.6));
-		c = mix(c, c * mix(vec3(0.86, 0.40, 0.42), vec3(1.0, 0.56, 0.55), smoothstep(23.8, 24.4, at.y)), lip * (0.50 + 0.16 * _Lips) * k);
+		c = mix(c, c * mix(vec3(0.86, 0.40, 0.42), vec3(1.0, 0.56, 0.55), smoothstep(23.8, 24.4, at.y)), lip * (0.50 + 0.16 * _Lips) * k * _Rouge);
 		q = (at - vec2(16.0, 24.42)) / vec2(0.55, 0.10);
 		c += vec3(0.09, 0.07, 0.07) * exp(-dot(q, q)) * k;
 		q = (at - vec2(16.0, 25.05)) / vec2(0.85, 0.22);
@@ -134,7 +179,7 @@ const PAINT := """
 		c *= mix(vec3(1.0), vec3(0.84, 0.66, 0.68), smoothstep(14.6, 10.5, at.y) * 0.24 * k);
 		mainTex.rgb = c;
 		q = (at - vec2(16.0, 24.40)) / vec2(1.05, 0.26);
-		_gloss = exp(-dot(q, q)) * k * 0.5;
+		_gloss = exp(-dot(q, q)) * k * 0.5 * _Rouge;
 		q = (at - vec2(16.0, 20.9)) / vec2(0.42, 0.42);
 		_gloss += exp(-dot(q, q)) * k * 0.28;
 	}
@@ -192,6 +237,7 @@ const STRANDS := """
 const WHERE := "uniform vec4 iris_a;\nuniform vec4 iris_b;\n"
 const EXTRA := {SKIN: SKINNED + PAINT, IRIS: DEPTH, WHITE: LID, LASH: DARK, LINE: DARK}
 const MUCH := 2.0
+const ROLES := {"FaceMouth": MOUTH, "EyeIris": IRIS, "EyeHighlight": SHINE, "Face_00_SKIN": SKIN, "EyeWhite": WHITE, "FaceBrow": BROW, "FaceEyelash": LASH, "FaceEyeline": LINE}
 
 static var _made := {}
 static var _shaped := {}
@@ -199,6 +245,8 @@ static var _shaped := {}
 
 ## Any toon shader's code, with our light in it, and `extra` done to the picture first.
 static func over(code: String, extra := "", more := "") -> String:
+	if more == BENDS:
+		code = code.replace("void vertex() {", "void vertex() {\n	rest = CUSTOM0.yxz;")
 	var i := code.find("void light() {")
 	code = code.substr(0, i) + LIGHT
 	if extra != "" and extra != STRANDS:
@@ -215,26 +263,40 @@ static func veil(code: String) -> String:
 
 ## The same material, in the new light.
 static func redo(mat: ShaderMaterial, extra := "", more := "") -> ShaderMaterial:
+	var out: ShaderMaterial = mat.duplicate()
+	_recode(out, extra, more)
+	return out
+
+
+static func _recode(mat: ShaderMaterial, extra := "", more := "") -> void:
 	var code: String = mat.shader.code
 	if "#include" in code:
-		var head := code.substr(0, code.find("#include"))
-		code = head + TOON.code
+		code = code.substr(0, code.find("#include")) + TOON.code
 	if "_Blood" in code:
-		return mat
+		return
 	var key := str(hash(code + extra))
 	if not _made.has(key):
 		var shader := Shader.new()
 		shader.code = over(code, extra, more)
 		_made[key] = shader
-	var out: ShaderMaterial = mat.duplicate()
-	out.shader = _made[key]
+	mat.shader = _made[key]
+
+
+## Which part of a face each surface is, by the name of its material: they come in any order.
+static func roles(mesh: Mesh) -> Dictionary:
+	var out := {}
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s)
+		for word: String in ROLES:
+			if mat and word in mat.resource_name:
+				out[s] = ROLES[word]
 	return out
 
 
 ## Where each iris lies on its picture: [middle x, middle y, half width, half height] for either eye.
 static func irises(mesh: Mesh) -> Array[Vector4]:
 	var out: Array[Vector4] = []
-	var uv: PackedVector2Array = mesh.surface_get_arrays(IRIS)[Mesh.ARRAY_TEX_UV]
+	var uv: PackedVector2Array = mesh.surface_get_arrays(roles(mesh).find_key(IRIS))[Mesh.ARRAY_TEX_UV]
 	for side in 2:
 		var box := Rect2()
 		var first := true
@@ -249,6 +311,11 @@ static func irises(mesh: Mesh) -> Array[Vector4]:
 ## One part of a face, in the new light. `at` is where its irises are.
 static func part(mat: ShaderMaterial, s: int, at: Array[Vector4]) -> ShaderMaterial:
 	mat = redo(mat, EXTRA.get(s, ""), WHERE)
+	_set_part(mat, s, at)
+	return mat
+
+
+static func _set_part(mat: ShaderMaterial, s: int, at: Array[Vector4]) -> void:
 	mat.next_pass = null
 	mat.set_shader_parameter("iris_a", at[0])
 	mat.set_shader_parameter("iris_b", at[1])
@@ -258,13 +325,19 @@ static func part(mat: ShaderMaterial, s: int, at: Array[Vector4]) -> ShaderMater
 		mat.set_shader_parameter("_Blood", 0.0)
 		mat.set_shader_parameter("_Sheen", 0.0)
 		mat.set_shader_parameter("_Edge", 0.0)
-	return mat
 
 
 # ---- the shape of it ----
 
 const EYES := 1.444            # how high her eyes are, and how far from the middle
 const APART := 0.036
+# Where hers are, to measure other faces by: eyes, the middle of the mouth, the point of the chin, how far apart, how far forward.
+const HERS := [1.4440, 1.3916, 1.3542, 0.0416, 0.0609]
+
+# How far each thing goes for the face in hand: a man keeps his jaw, and a child all of it.
+static var _jaw := 1.0
+static var _eyes := 1.0
+static var _nose := 1.0
 
 
 ## How far a point of the face comes forward: a bridge to the nose, and lips, and a brow; and eyes
@@ -276,7 +349,7 @@ static func _forward(x: float, y: float) -> float:
 	var root := exp(-pow(x / 0.0085, 2.0)) * smoothstep(-0.62, -0.30, down) * (1.0 - smoothstep(-0.12, 0.34, down)) * 0.0026
 	var ridge := exp(-pow((absf(x) - 0.034) / 0.026, 2.0)) * exp(-pow((y - 1.4775) / 0.0085, 2.0)) * 0.0022
 	var set_in := (1.0 - smoothstep(0.55, 1.45, Vector2((absf(x) - APART) / 0.030, (y - EYES - 0.003) / 0.022).length())) * 0.0055
-	return nose + lips + root + ridge - set_in
+	return (nose + root) * _nose + lips * _jaw + (ridge - set_in) * (0.5 + 0.5 * _eyes)
 
 
 static func _moved(v: Vector3, k: float, s: int) -> Vector3:
@@ -288,17 +361,17 @@ static func _moved(v: Vector3, k: float, s: int) -> Vector3:
 	var down := (EYES - v.y) / (APART * 2.0)
 	var out := v
 	# As slender a jaw as she had, with only the very point of the chin taken off.
-	out.x *= 1.0 - 0.055 * smoothstep(0.35, 0.95, down) * k * front
-	out.y += 0.0022 * exp(-pow(v.x / 0.009, 2.0)) * smoothstep(1.05, 1.25, down) * k * front
+	out.x *= 1.0 - 0.055 * smoothstep(0.35, 0.95, down) * k * front * _jaw
+	out.y += 0.0022 * exp(-pow(v.x / 0.009, 2.0)) * smoothstep(1.05, 1.25, down) * k * front * _jaw
 	out.z += _forward(v.x, v.y) * k * front
 	var eye := Vector2(APART * signf(v.x), EYES)
 	var off := Vector2(v.x, v.y) - eye
 	var near := 1.0 - smoothstep(0.026, 0.046, off.length())
-	out.x -= off.x * 0.11 * near * k
-	out.y -= off.y * 0.15 * near * k
+	out.x -= off.x * 0.11 * near * k * _eyes
+	out.y -= off.y * 0.15 * near * k * _eyes
 	if s == IRIS:
-		out.x += off.x * 0.12 * k
-		out.y += off.y * 0.10 * k
+		out.x += off.x * 0.12 * k * _eyes
+		out.y += off.y * 0.10 * k * _eyes
 	elif s in [LASH, LINE]:
 		out.z += 0.0008 * k
 	elif s == SHINE:                                        # the light in them is smaller, and further up
@@ -354,54 +427,204 @@ static func _formed(v: Vector3, form: String, s: int) -> Vector3:
 
 
 ## The same face, a little less like a drawing: with a bridge to its nose, and lips, and a softer point to the chin, and deeper eyes. Every
-## expression it knows comes along.
+## expression it knows comes along. `forms` adds shapes to it, for a player to change.
 static func reshape(mesh: ArrayMesh, k := 1.0, forms := []) -> ArrayMesh:
+	if mesh.has_meta("shaped"):
+		return mesh
 	if _shaped.has(mesh):
 		return _shaped[mesh]
 	var out := ArrayMesh.new()
+	out.set_meta("shaped", true)
 	out.blend_shape_mode = mesh.blend_shape_mode
 	for i in mesh.get_blend_shape_count():
 		out.add_blend_shape(mesh.get_blend_shape_name(i))
 	for form: String in forms:
 		out.add_blend_shape("Form_" + form)
+	var role := roles(mesh)
+	var own := measure(mesh, role)
 	for s in mesh.get_surface_count():
+		var part: int = role.get(s, -1)
 		var base := mesh.surface_get_arrays(s)
 		var shapes := mesh.surface_get_blend_shape_arrays(s)
-		for arrays: Array in [base] + shapes:
-			var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var facing: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-			for i in at.size():
-				var v := at[i]
-				if s in [SKIN, MOUTH] and v.z > 0.0:
-					var e := 0.0008
-					facing[i] = (facing[i] - Vector3(_forward(v.x + e, v.y) - _forward(v.x - e, v.y), _forward(v.x, v.y + e) - _forward(v.x, v.y - e), 0.0) / (2.0 * e) * k * 0.8).normalized()
-				at[i] = _moved(v, k, s)
-			arrays[Mesh.ARRAY_VERTEX] = at
-			arrays[Mesh.ARRAY_NORMAL] = facing
+		var first: PackedVector3Array = base[Mesh.ARRAY_VERTEX]
+		var first_facing: PackedVector3Array = base[Mesh.ARRAY_NORMAL]
+		var at := first.duplicate()
+		var facing := first_facing.duplicate()
+		for i in at.size():
+			at[i] = _placed(first[i], k, part, own)
+			facing[i] = _faced(first[i], first_facing[i], k, part, own)
+		for arrays: Array in shapes:
+			var to: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var turned: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			for i in to.size():
+				if to[i].is_equal_approx(first[i]):
+					to[i] = at[i]
+					turned[i] = facing[i]
+				else:
+					turned[i] = _faced(to[i], turned[i], k, part, own)
+					to[i] = _placed(to[i], k, part, own)
+			arrays[Mesh.ARRAY_VERTEX] = to
+			arrays[Mesh.ARRAY_NORMAL] = turned
+		base[Mesh.ARRAY_VERTEX] = at
+		base[Mesh.ARRAY_NORMAL] = facing
 		for form: String in forms:
 			var with: Array = shapes[0].duplicate()
-			var to: PackedVector3Array = base[Mesh.ARRAY_VERTEX].duplicate()
+			var to := at.duplicate()
 			for i in to.size():
-				to[i] = _formed(to[i], form, s)
+				to[i] = _formed(to[i], form, part)
 			with[Mesh.ARRAY_VERTEX] = to
-			with[Mesh.ARRAY_NORMAL] = base[Mesh.ARRAY_NORMAL]
+			with[Mesh.ARRAY_NORMAL] = facing
 			with[Mesh.ARRAY_TANGENT] = base[Mesh.ARRAY_TANGENT]
 			shapes.append(with)
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, base, shapes, {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if base[Mesh.ARRAY_BONES].size() / base[Mesh.ARRAY_VERTEX].size() == 8 else 0)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, base, shapes, {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if base[Mesh.ARRAY_BONES].size() / first.size() == 8 else 0)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 		out.surface_set_name(s, mesh.surface_get_name(s))
 	_shaped[mesh] = out
 	return out
 
 
+## The same five places as in HERS, on this face.
+static func measure(mesh: Mesh, role: Dictionary) -> Array:
+	var boxes := {}
+	var apart := 0.0
+	for s: int in role:
+		if role[s] in [MOUTH, IRIS, SKIN]:
+			var at: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			var box := AABB(at[0], Vector3.ZERO)
+			for v in at:
+				box = box.expand(v)
+				if role[s] == IRIS:
+					apart += absf(v.x) / at.size()
+			boxes[role[s]] = box
+	return [boxes[IRIS].get_center().y, boxes[MOUTH].get_center().y, boxes[SKIN].position.y, apart, boxes[IRIS].end.z]
+
+
+## A place on this face, on hers.
+static func _hers(v: Vector3, own: Array) -> Vector3:
+	var wide: float = HERS[3] / own[3]
+	var y: float
+	if v.y > own[0]:
+		y = HERS[0] + (v.y - own[0]) * (HERS[0] - HERS[2]) / (own[0] - own[2])
+	elif v.y > own[1]:
+		y = HERS[1] + (v.y - own[1]) * (HERS[0] - HERS[1]) / (own[0] - own[1])
+	else:
+		y = HERS[2] + (v.y - own[2]) * (HERS[1] - HERS[2]) / (own[1] - own[2])
+	return Vector3(v.x * wide, y, HERS[4] + (v.z - own[4]) * wide)
+
+
+static func _placed(v: Vector3, k: float, part: int, own: Array) -> Vector3:
+	var there := _hers(v, own)
+	return v + (_moved(there, k, part) - there) * float(own[3]) / HERS[3]
+
+
+static func _faced(v: Vector3, n: Vector3, k: float, part: int, own: Array) -> Vector3:
+	if part not in [SKIN, MOUTH]:
+		return n
+	var p := _hers(v, own)
+	if p.z < 0.0:
+		return n
+	const E := 0.0008
+	return (n - Vector3(_forward(p.x + E, p.y) - _forward(p.x - E, p.y), _forward(p.x, p.y + E) - _forward(p.x, p.y - E), 0.0) / (2.0 * E) * k * 0.8).normalized()
+
+
+## The face of somebody from the town, shaped. The released game has these ready (see tools/bake_world.gd).
+static func fitted(mesh: ArrayMesh, man: bool) -> ArrayMesh:
+	if mesh.has_meta("shaped"):
+		return mesh
+	var child: bool = measure(mesh, roles(mesh))[0] < 1.3
+	_jaw = 0.0 if man or child else 1.0
+	_eyes = 0.45 if man or child else 1.0
+	_nose = 0.45 if child else 1.15 if man else 1.0
+	var out := reshape(mesh)
+	_jaw = 1.0
+	_eyes = 1.0
+	_nose = 1.0
+	return out
+
+
+## Somebody from the town, in the same light as the witch: face, skin, hair and clothes. A man keeps the jaw he
+## came with and wears no rouge, and a child's face is left as round as it is.
+static func person(body: Node3D, man: bool) -> void:
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var role := roles(mi.mesh)
+		if role.values().has(IRIS):
+			mi.mesh = fitted(mi.mesh, man)
+		if mi.mesh.has_meta("lit"):
+			continue
+		mi.mesh.set_meta("lit", true)
+		var where: Array[Vector4] = []
+		if role.values().has(IRIS):
+			where = irises(mi.mesh)
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(s) as ShaderMaterial
+			if mat == null or not "_ShadeColor" in mat.shader.code + TOON.code or mat.has_meta("lit"):
+				continue
+			mat.set_meta("lit", true)
+			var name := mat.resource_name
+			if role.has(s) and not where.is_empty():
+				_recode(mat, EXTRA.get(role[s], ""), WHERE)
+				_set_part(mat, role[s], where)
+				mat.set_shader_parameter("_Rouge", 0.22 if man else 0.8)
+				if role[s] == SKIN:
+					_rosy(mat)
+			elif "SKIN" in name:
+				_recode(mat, SKINNED)
+				mat.set_shader_parameter("_Pore", 700.0)
+				mat.next_pass = null
+				mat.set_shader_parameter("_Much", MUCH)
+				mat.set_shader_parameter("_Cast", 0.8)
+				_rosy(mat)
+			elif "HAIR" in name:
+				_recode(mat, STRANDS)
+				mat.next_pass = null
+				cloth(mat, true)
+				mat.set_shader_parameter("_Strand", 0.9)
+			elif "CLOTH" in name or name.begins_with("Wear"):
+				_recode(mat)
+				mat.next_pass = null
+				cloth(mat)
+
+
+## Shade on skin that is the skin's own colour with a little red in it, not pink.
+static func _rosy(mat: ShaderMaterial) -> void:
+	var own: Color = mat.get_shader_parameter("_Color")
+	mat.set_shader_parameter("_ShadeColor", (mat.get_shader_parameter("_ShadeColor") as Color).lerp(Color(own.r * 0.90, own.g * 0.76, own.b * 0.77), 0.7))
+
+
 ## The skin of a body, to go with the face.
 static func skin(mat: ShaderMaterial) -> ShaderMaterial:
-	mat = redo(mat, SKINNED)
-	mat.set_shader_parameter("_Pore", 700.0)
+	mat = redo(mat, SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n", BENDS)
 	mat.next_pass = null
+	bare(mat)
+	return mat
+
+
+static func bare(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("_Pore", 700.0)
 	mat.set_shader_parameter("_Much", MUCH)
 	mat.set_shader_parameter("_Cast", 0.8)
-	return mat
+	mat.set_shader_parameter("_Blood", 1.0)
+	mat.set_shader_parameter("_Sheen", 1.0)
+	mat.set_shader_parameter("_Edge", 0.35)
+	if mat.get_shader_parameter("_Mode") == 5:
+		mat.set_shader_parameter("_ShadeColor", Color(0.90, 0.76, 0.77))
+
+
+## Tells a skin where this body bends.
+static func bends(mat: ShaderMaterial, bones: Skeleton3D) -> void:
+	var at := func(bone: String) -> Vector3:
+		var p := bones.get_bone_global_rest(bones.find_bone(bone)).origin
+		return Vector3(absf(p.x), p.y, p.z)
+	mat.set_shader_parameter("_Knee", at.call("LeftLowerLeg"))
+	mat.set_shader_parameter("_Elbow", at.call("LeftLowerArm"))
+	mat.set_shader_parameter("_Wrist", at.call("LeftHand"))
+	mat.set_shader_parameter("_Ankle", at.call("LeftFoot"))
+	var knuckles := PackedVector3Array()
+	for finger: String in ["Index", "Middle", "Ring", "Little"]:
+		knuckles.append(at.call("Left%sProximal" % finger))
+		knuckles.append(at.call("Left%sIntermediate" % finger))
+	knuckles.append(at.call("LeftThumbDistal"))
+	mat.set_shader_parameter("_Knuckles", knuckles)
 
 
 ## What cloth and hair ask of the light.

@@ -648,7 +648,7 @@ func _people() -> void:
 
 ## Somebody in a school hat, looking along +Z turned by `yaw`.
 func _figure(who: String, at: Vector3, yaw: float, cloth: Color, clip: StringName, on: Node3D) -> void:
-	var body: Node3D = Baked.body(who).instantiate()
+	var body: Node3D = Baked.person(who)
 	body.position = at
 	body.rotation.y = yaw
 	for spring in body.find_children("*", "VRMSecondary", true, false):
