@@ -312,8 +312,7 @@ func _moon_crystal() -> void:
 	_crystal.position.y = CRYSTAL_Y
 	_live.add_child(_crystal)
 	for half: Array in [[0.0, 0.5, 1.05, 0.525], [0.5, 0.0, 0.62, -0.31]]:
-		var gem := Palette.cyl(half[0], half[1], half[2], CRYSTAL, Vector3(0, half[3], 0))
-		(gem.mesh as CylinderMesh).radial_segments = 6
+		var gem := Palette.cyl(half[0], half[1], half[2], CRYSTAL, Vector3(0, half[3], 0), false, 6)
 		_crystal.add_child(gem)
 		_gems.append(gem)
 	_light = OmniLight3D.new()

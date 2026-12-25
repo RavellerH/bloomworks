@@ -119,8 +119,7 @@ func _line(a: Vector3, b: Vector3, r: float, color: Color) -> void:
 ## crystal, a cairn and prayer flags strung to the peak.
 func _shrine(peak: Vector3) -> void:
 	var top := peak.y + 0.6
-	var base := Palette.cyl(7.0, 7.6, 4.0, STONE, Vector3(peak.x, top - 2.0, peak.z))
-	(base.mesh as CylinderMesh).radial_segments = 8
+	var base := Palette.cyl(7.0, 7.6, 4.0, STONE, Vector3(peak.x, top - 2.0, peak.z), false, 8)
 	_add(_skin(base, "brick", STONE), true)
 	for i in 6:
 		var a := TAU * i / 6.0
@@ -128,8 +127,7 @@ func _shrine(peak: Vector3) -> void:
 		_add(_skin(Palette.cyl(0.45, 0.55, 6.0, CREAM, at + Vector3(0, 3.0, 0)), "brick", CREAM), true)
 		_add(Palette.box(Vector3(1.2, 0.3, 1.2), Color("b8aec8"), at + Vector3(0, 0.15, 0)))
 	_add(Palette.cyl(5.6, 5.6, 0.6, Color("cbbfd9"), Vector3(peak.x, top + 6.3, peak.z)))
-	var cap := Palette.cyl(0.0, 6.0, 4.5, ROOF, Vector3(peak.x, top + 8.85, peak.z))
-	(cap.mesh as CylinderMesh).radial_segments = 6
+	var cap := Palette.cyl(0.0, 6.0, 4.5, ROOF, Vector3(peak.x, top + 8.85, peak.z), false, 6)
 	_add(cap)
 	_add(Palette.cyl(0.05, 0.05, 1.6, Color("f0c24a"), Vector3(peak.x, top + 11.8, peak.z)))
 	_beacon = Node3D.new()
@@ -193,8 +191,7 @@ func _hermitage(p: Vector3) -> void:
 	for face: Vector3 in [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1)]:
 		_add(Palette.box(Vector3(1.2 if face.z != 0.0 else 0.12, 1.8, 0.12 if face.z != 0.0 else 1.2), Color("2e2a33"), tower + Vector3(0, 9.4, 0) + face * 2.02))
 	_ball(0.7, Color("f0c24a"), tower + Vector3(0, 9.6, 0))
-	var spire := Palette.cyl(0.0, 3.3, 4.2, ROOF, tower + Vector3(0, 13.1, 0))
-	(spire.mesh as CylinderMesh).radial_segments = 4
+	var spire := Palette.cyl(0.0, 3.3, 4.2, ROOF, tower + Vector3(0, 13.1, 0), false, 4)
 	spire.rotation.y = PI / 4.0
 	_add(spire)
 	# Terrace railing on the town side with lanterns.

@@ -173,7 +173,7 @@ func ghost() -> Node3D:
 
 
 static func _box(size: Vector3, at: Transform3D) -> MeshInstance3D:
-	var mi := Palette.box(size, Color.WHITE)
+	var mi := Palette.plain_box(size, Color.WHITE)
 	mi.transform = at
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi

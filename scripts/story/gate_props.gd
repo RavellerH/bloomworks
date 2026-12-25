@@ -212,8 +212,7 @@ func _ground() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for part: Array in [[5.4, 5.8, 0.3, 0.12], [4.3, 4.6, 0.36, 0.4]]:
-		var step := Palette.cyl(part[0], part[1], part[2], STONE, PIVOT + Vector3(0, part[3], 0))
-		(step.mesh as CylinderMesh).radial_segments = 40
+		var step := Palette.cyl(part[0], part[1], part[2], STONE, PIVOT + Vector3(0, part[3], 0), false, 40)
 		step.material_override = Motifs.material("plaster", STONE, Color("a7b08a"))
 		_yard.add_child(step)
 	var base := StaticBody3D.new()

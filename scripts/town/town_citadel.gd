@@ -211,8 +211,7 @@ func _citadel(base: Vector3) -> void:
 			add_child(Palette.box(Vector3(1.2 if face.z != 0.0 else 0.14, 0.2, 0.14 if face.z != 0.0 else 1.2), Color("cbbfd9"), base + Vector3(0, y - base.y + 2.45, 0) + face * (w / 2.0 + 0.04)))
 	var top := base.y + h
 	add_child(Palette.box(Vector3(w + 0.6, 0.35, w + 0.6), Color("cbbfd9"), Vector3(base.x, top + 0.15, base.z)))
-	var spire := Palette.cyl(0.0, w * 0.62, 10.0, ROOF, Vector3(base.x, top + 5.3, base.z))
-	(spire.mesh as CylinderMesh).radial_segments = 4
+	var spire := Palette.cyl(0.0, w * 0.62, 10.0, ROOF, Vector3(base.x, top + 5.3, base.z), false, 4)
 	spire.rotation.y = PI / 4.0
 	add_child(spire)
 	for c: Vector3 in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:

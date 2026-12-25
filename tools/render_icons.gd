@@ -148,8 +148,7 @@ func _glass() -> Node3D:
 	for x: float in [-0.75, 0.55]:
 		var tint := Color("f4d9b0") if x < 0.0 else Color("b8e6ff")
 		all.add_child(palette.box(Vector3(0.8, 0.6, 0.7), tint, Vector3(x, 0.3, x * 0.4)))
-		var roof: MeshInstance3D = palette.cyl(0.0, 0.68, 0.5, Color("c0654a") if x < 0.0 else Color("7fb6e0"), Vector3(x, 0.85, x * 0.4))
-		(roof.mesh as CylinderMesh).radial_segments = 4
+		var roof: MeshInstance3D = palette.cyl(0.0, 0.68, 0.5, Color("c0654a") if x < 0.0 else Color("7fb6e0"), Vector3(x, 0.85, x * 0.4), false, 4)
 		roof.rotation.y = PI / 4.0
 		all.add_child(roof)
 	var ring := MeshInstance3D.new()

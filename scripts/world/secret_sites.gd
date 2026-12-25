@@ -505,14 +505,12 @@ func _make_marsh(root: Node3D, c: Vector2) -> void:
 	var y := _ground(c).y
 	for k in 20:
 		y = minf(y, _ground(c + Vector2.from_angle(k * 0.314) * 3.0).y)
-	var pool := Palette.cyl(4.1, 4.1, 0.10, Color("6fb0a8"), Vector3(c.x, y + 0.30, c.y))
-	(pool.mesh as CylinderMesh).radial_segments = 40
+	var pool := Palette.cyl(4.1, 4.1, 0.10, Color("6fb0a8"), Vector3(c.x, y + 0.30, c.y), false, 40)
 	root.add_child(pool)
 	for k in 26:   # a bank of stones round it
 		var a := TAU * k / 26.0
 		var p := c + Vector2.from_angle(a) * (4.15 + 0.15 * (k % 3))
-		var stone := Palette.cyl(0.26, 0.42 + 0.08 * (k % 3), 0.75, [Color("8a94a0"), Color("a0a8b0"), Color("7a8a78")][k % 3], Vector3(p.x, y + 0.12, p.y))
-		(stone.mesh as CylinderMesh).radial_segments = 7
+		var stone := Palette.cyl(0.26, 0.42 + 0.08 * (k % 3), 0.75, [Color("8a94a0"), Color("a0a8b0"), Color("7a8a78")][k % 3], Vector3(p.x, y + 0.12, p.y), false, 7)
 		stone.rotation.y = k * 1.3
 		root.add_child(stone)
 	for i in 5:

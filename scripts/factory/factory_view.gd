@@ -158,11 +158,11 @@ static func _mesh(mesh: Mesh, color: Color, pos: Vector3 = Vector3.ZERO, glow: b
 
 
 static func _box(size: Vector3, color: Color, pos: Vector3, glow: bool = false) -> MeshInstance3D:
-	return Palette.box(size, color, pos, glow)
+	return Palette.plain_box(size, color, pos, glow)
 
 
 static func _cyl(top: float, bottom: float, height: float, color: Color, pos: Vector3, glow: bool = false) -> MeshInstance3D:
-	return Palette.cyl(top, bottom, height, color, pos, glow)
+	return Palette.plain_cyl(top, bottom, height, color, pos, glow)
 
 
 static func _sphere(radius: float, color: Color, pos: Vector3 = Vector3.ZERO, glow: bool = false) -> MeshInstance3D:
@@ -757,7 +757,7 @@ func _stones(node: Node3D, cell: Vector2i, m: Dictionary) -> void:
 	var thin: bool = m.type.begins_with("ribbon")
 	var deep := ground.x - ground.y + 0.25
 	var wide := 0.7 if thin else Factory.CELL * 0.96
-	var base := Palette.box(Vector3(wide, deep, wide if not thin else Factory.CELL * 0.98), Color("b9b0c4"), Vector3(0, -deep / 2.0 + 0.01, 0))
+	var base := Palette.plain_box(Vector3(wide, deep, wide if not thin else Factory.CELL * 0.98), Color("b9b0c4"), Vector3(0, -deep / 2.0 + 0.01, 0))
 	base.material_override = Motifs.material("brick", Color("b9b0c4"), Color("ece4f0"))
 	base.name = "Stones"
 	node.add_child(base)

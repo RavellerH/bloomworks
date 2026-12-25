@@ -650,7 +650,7 @@ func _paste() -> void:
 ## The rectangle of tiles a copy will take in, drawn on the ground.
 func _show_frame() -> void:
 	if _frame == null:
-		_frame = Palette.box(Vector3.ONE, Color.WHITE)
+		_frame = Palette.plain_box(Vector3.ONE, Color.WHITE)
 		_frame.material_override = _ghost_ok
 		_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_frame)

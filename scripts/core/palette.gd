@@ -5,6 +5,7 @@ class_name Palette
 static var _vertex_paint: StandardMaterial3D
 static var _craft: ShaderMaterial
 static var _cache: Dictionary = {}
+static var _shapes := {}   # blocks and turned things made in code
 static var _breathed := 0
 
 
@@ -145,7 +146,174 @@ static func vertex_paint() -> StandardMaterial3D:
 	return _vertex_paint
 
 
+## What a colour stands for in a thing built in code: 1 wood, 2 metal, 3 stone, 4 cloth, 6 leaf, 0 anything else
+## (the kinds of craft.gdshader).
+static func kind_of(c: Color) -> int:
+	if c.h > 0.09 and c.h < 0.15 and c.s > 0.55 and c.v > 0.8:
+		return 2
+	if c.h > 0.03 and c.h < 0.16 and c.s < 0.42 and c.s > 0.12 and c.v > 0.72 and c.v < 0.95:   # sandstone
+		return 3
+	if c.h > 0.015 and c.h < 0.13 and c.s > 0.26 and c.v < 0.88 and not (c.s > 0.6 and c.v > 0.72):
+		return 1
+	if c.v < 0.42 and c.s < 0.45:
+		return 2 if c.h > 0.55 and c.h < 0.76 else 3
+	if c.s < 0.24 and c.v < 0.87:
+		return 3
+	if c.h > 0.68 and c.h < 0.97 and c.s > 0.25:
+		return 4
+	if c.h > 0.2 and c.h < 0.42 and c.s > 0.25 and c.v < 0.8:
+		return 6
+	return 0
+
+
+## A block with its edges taken off, and the grain along it.
 static func box(size: Vector3, color: Color, offset: Vector3 = Vector3.ZERO, glow := false) -> MeshInstance3D:
+	if glow or size.x <= 0.0 or size.y <= 0.0 or size.z <= 0.0:
+		return plain_box(size, color, offset, glow)
+	var key := [size, color, posmod(hash(offset), 3)]
+	if not _shapes.has(key):
+		_shapes[key] = _block(size, color, key[2] * 0.37)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _shapes[key]
+	mi.position = offset
+	return mi
+
+
+static func cyl(top: float, bottom: float, height: float, color: Color, offset: Vector3 = Vector3.ZERO, glow := false, sides := 0) -> MeshInstance3D:
+	if glow or height <= 0.0:
+		var it := plain_cyl(top, bottom, height, color, offset, glow)
+		if sides > 0:
+			(it.mesh as CylinderMesh).radial_segments = sides
+		return it
+	var wide := maxf(top, bottom)
+	var n := sides if sides > 0 else (8 if wide < 0.07 else (16 if wide < 0.35 else 28))
+	var key := [top, bottom, height, color, n, posmod(hash(offset), 3)]
+	if not _shapes.has(key):
+		_shapes[key] = _turned(top, bottom, height, color, n, sides > 0 and sides < 9, key[5] * 0.37)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _shapes[key]
+	mi.position = offset
+	return mi
+
+
+static func _facet(st: SurfaceTool, points: Array, normals: Array, uvs: Array, color: Color) -> void:
+	var out: Vector3 = normals[0] + normals[1] + normals[2]
+	for k in range(1, points.size() - 1):
+		var three := [0, k, k + 1]
+		if (points[k] - points[0]).cross(points[k + 1] - points[0]).dot(out) > 0.0:   # seen clockwise from outside
+			three = [0, k + 1, k]
+		for i: int in three:
+			st.set_normal(normals[i])
+			st.set_uv(uvs[i])
+			st.set_color(color)
+			st.add_vertex(points[i])
+
+
+static func _tone(color: Color, kind: int, worn := false) -> Color:
+	var c := color.lerp(Color(1.0, 0.97, 0.9), 0.16) if worn else color
+	c.a = kind / 15.0
+	return c
+
+
+static func _block(size: Vector3, color: Color, shift: float) -> ArrayMesh:
+	var kind := kind_of(color)
+	var least := minf(size.x, minf(size.y, size.z))
+	var cut := minf(0.02 if size.length() < 3.0 else 0.035, least * 0.2)
+	var h := size * 0.5
+	var along := size.max_axis_index()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var corner := func(axis: int, s: Vector3) -> Vector3:   # this face's own point near that corner
+		var p := s * (h - Vector3.ONE * cut)
+		p[axis] = s[axis] * h[axis]
+		return p
+	var lie := func(axis: int, p: Vector3) -> Vector2:
+		var u := (axis + 1) % 3
+		var v := (axis + 2) % 3
+		if u == along:
+			u = v
+			v = along
+		return Vector2(p[u] + shift, p[v] + shift * 1.7)
+	var whole := _tone(color, kind)
+	var worn := _tone(color, kind, kind in [1, 2, 3])
+	for axis in 3:
+		var b := (axis + 1) % 3
+		var c := (axis + 2) % 3
+		for side: float in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[axis] = side
+			var points := []
+			for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var s := Vector3.ZERO
+				s[axis] = side
+				s[b] = q.x
+				s[c] = q.y
+				points.append(corner.call(axis, s))
+			_facet(st, points, [n, n, n, n], points.map(func(p: Vector3) -> Vector2: return lie.call(axis, p)), whole)
+			for other: float in [-1.0, 1.0]:   # the edge between this face and the next axis's
+				var m := Vector3.ZERO
+				m[b] = other
+				var strip := []
+				for end: float in [-1.0, 1.0]:
+					var s := Vector3.ZERO
+					s[axis] = side
+					s[b] = other
+					s[c] = end
+					strip.append(corner.call(axis, s))
+					strip.append(corner.call(b, s))
+				var ring := [strip[0], strip[1], strip[3], strip[2]]
+				_facet(st, ring, [n, m, m, n], ring.map(func(p: Vector3) -> Vector2: return lie.call(axis, p)), worn)
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			for z: float in [-1.0, 1.0]:
+				var s := Vector3(x, y, z)
+				var three := [corner.call(0, s), corner.call(1, s), corner.call(2, s)]
+				_facet(st, three, [Vector3(x, 0, 0), Vector3(0, y, 0), Vector3(0, 0, z)], three.map(func(p: Vector3) -> Vector2: return lie.call(0, p)), worn)
+	st.index()
+	st.set_material(craft())
+	return st.commit()
+
+
+static func _turned(top: float, bottom: float, height: float, color: Color, n: int, flat: bool, shift: float) -> ArrayMesh:
+	var kind := kind_of(color)
+	var cut := minf(0.02, minf(height * 0.2, maxf(top, bottom) * 0.2))
+	var whole := _tone(color, kind)
+	var worn := _tone(color, kind, kind in [1, 2, 3])
+	var lean := (bottom - top) / height
+	var rows := []   # radius, height
+	for r: Array in [[maxf(bottom - cut, 0.0), 0.0], [maxf(bottom - lean * cut, 0.0), cut], [maxf(top + lean * cut, 0.0) if top > 0.0 else 0.0, height - cut if top > 0.0 else height], [maxf(top - cut, 0.0), height]]:
+		rows.append(Vector2(r[0], r[1] - height * 0.5))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var at := func(row: Vector2, a: float) -> Vector3: return Vector3(sin(a) * row.x, row.y, cos(a) * row.x)
+	var girth := maxf(top, bottom)
+	for k in n:
+		var a := TAU * k / n
+		var b := TAU * (k + 1) / n
+		var na := Vector3(sin(a), lean, cos(a)).normalized()
+		var nb := Vector3(sin(b), lean, cos(b)).normalized()
+		if flat:
+			na = (na + nb).normalized()
+			nb = na
+		var ups := [[Vector3.DOWN, Vector3.DOWN], [na, nb], [na, nb], [Vector3.UP, Vector3.UP]]
+		for i in 3:
+			if (i == 0 and bottom <= 0.0) or (i == 2 and top <= 0.0):
+				continue
+			var ring := [at.call(rows[i], a), at.call(rows[i], b), at.call(rows[i + 1], b), at.call(rows[i + 1], a)]
+			var uvs := [Vector2(a * girth + shift, rows[i].y), Vector2(b * girth + shift, rows[i].y), Vector2(b * girth + shift, rows[i + 1].y), Vector2(a * girth + shift, rows[i + 1].y)]
+			_facet(st, ring, [ups[i][0], ups[i][1], ups[i + 1][1], ups[i + 1][0]], uvs, whole if i == 1 else worn)
+		for cap: int in [0, 3]:
+			if rows[cap].x <= 0.0:
+				continue
+			var up: Vector3 = ups[cap][0]
+			var three := [Vector3(0, rows[cap].y, 0), at.call(rows[cap], a), at.call(rows[cap], b)]
+			_facet(st, three, [up, up, up], three.map(func(p: Vector3) -> Vector2: return Vector2(p.x + shift, p.z)), whole)
+	st.index()
+	st.set_material(craft())
+	return st.commit()
+
+
+static func plain_box(size: Vector3, color: Color, offset: Vector3 = Vector3.ZERO, glow := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -155,7 +323,7 @@ static func box(size: Vector3, color: Color, offset: Vector3 = Vector3.ZERO, glo
 	return mi
 
 
-static func cyl(top: float, bottom: float, height: float, color: Color, offset: Vector3 = Vector3.ZERO, glow := false) -> MeshInstance3D:
+static func plain_cyl(top: float, bottom: float, height: float, color: Color, offset: Vector3 = Vector3.ZERO, glow := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = top
