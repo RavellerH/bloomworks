@@ -25,7 +25,6 @@ var hop := 0.0
 
 
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	collision_layer = 0
 	collision_mask = 1
 	floor_max_angle = deg_to_rad(55.0)

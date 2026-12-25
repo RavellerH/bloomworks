@@ -775,9 +775,9 @@ func _lamp(p: Vector3, toward := Vector3.ZERO) -> void:
 	var light := OmniLight3D.new()
 	light.position = glass
 	light.light_color = Color("ffd59a")
-	light.omni_range = 7.0
-	light.light_energy = 0.9
-	light.set_meta("energy", 0.9)
+	light.omni_range = 9.5
+	light.light_energy = 1.7
+	light.set_meta("energy", 1.7)
 	light.set_meta("flicker", false)
 	light.set_meta("street", true)
 	light.add_to_group("decor_light")

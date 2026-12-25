@@ -4,7 +4,7 @@ extends PanelContainer
 
 signal closed
 
-const TABS := [["Picture", "decor_painting"], ["Sound", "item_wind_charm"], ["Controls", "broom_post"]]
+const TABS := [["Picture", "decor_painting"], ["Light", "item_glowing_lantern"], ["Sound", "item_wind_charm"], ["Controls", "broom_post"]]
 const NOTES := {
 	"Smooth": "Clean edges and the best speed for most computers.",
 	"Sharp": "Every pixel drawn at full size. Needs a strong graphics card.",
@@ -74,6 +74,7 @@ func show_tab(index: int) -> void:
 	for c in _page.get_children():
 		_page.remove_child(c)
 		c.queue_free()
+	_page.add_theme_constant_override("separation", 4 if TABS[index][0] == "Light" else 14)
 	match TABS[index][0]:
 		"Picture":
 			var note := UiKit.label(NOTES[Graphics.MODES[Graphics.mode]], 14, UiKit.INK_SOFT)
@@ -87,6 +88,22 @@ func show_tab(index: int) -> void:
 			_row("Interface", _choice(INTERFACE.map(func(e): return e[0]), at, func(i: int): Settings.put("interface", INTERFACE[i][1])))
 			_row("V-Sync", _toggle("vsync"))
 			_row("View angle", _slider("view_angle", 40.0, 75.0, 1.0, func(v: float): return "%d°" % int(v)))
+		"Light":
+			var names := Taste.READY.map(func(e: Array) -> String: return e[0])
+			var note := UiKit.label("" if Taste.worn() >= 0 else "A look of your own.", 14, UiKit.INK_SOFT)
+			_page.add_child(_choice(names, Taste.worn(), func(i: int):
+				Taste.wear(i)
+				show_tab.call_deferred(index)))
+			_page.add_child(note)
+			var often := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
+			var own := func(): note.text = "" if Taste.worn() >= 0 else "A look of your own."
+			for row: Array in [["Brightness", "bright", 0.7, 1.4], ["Contrast", "contrast", 0.8, 1.25], ["Colour", "colour", 0.5, 1.4], ["How light the nights are", "nights", 0.6, 2.2], ["Glow", "glow", 0.0, 2.0], ["Haze in the distance", "haze", 0.0, 2.0]]:
+				_row(row[0], _slider(row[1], row[2], row[3], 0.01, often))
+			_row("Cooler or warmer", _slider("warmth", -1.0, 1.0, 0.01, func(v: float): return "as it is" if absf(v) < 0.01 else "%+d" % roundi(v * 100.0)))
+			_row("Shadows", _choice(["Crisp", "Soft", "Softest"], Settings.values.shade, func(i: int): Settings.put("shade", i)))
+			_row("Blur what's far away", _toggle("distance_blur"))
+			Settings.changed.connect(own)
+			note.tree_exiting.connect(func(): Settings.changed.disconnect(own))
 		"Sound":
 			var percent := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
 			_row("Overall", _slider("master", 0.0, 1.0, 0.05, percent))
@@ -100,6 +117,7 @@ func show_tab(index: int) -> void:
 		"Controls":
 			_row("Mouse speed", _slider("mouse_speed", 0.3, 2.5, 0.05, func(v: float): return "%.2f×" % v))
 			_row("Flip up and down", _toggle("invert_y"))
+			_row("How softly the camera follows", _slider("camera_ease", 0.0, 1.0, 0.05, func(v: float): return "%d%%" % roundi(v * 100.0)))
 			_row("Quiet caves: nobody in Hollowhearth is cross", _toggle("quiet_caves"))
 			_page.add_child(HSeparator.new())
 			var grid := GridContainer.new()
@@ -113,7 +131,7 @@ func show_tab(index: int) -> void:
 
 func _row(text: String, control: Control) -> void:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 44
+	row.custom_minimum_size.y = 38 if TABS[_tab][0] == "Light" else 44
 	var l := UiKit.label(text, 18)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)

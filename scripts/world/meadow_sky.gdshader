@@ -10,6 +10,8 @@ uniform vec3 moon_direction = vec3(0.25, 0.55, 0.8);
 uniform float overcast : hint_range(0.0, 1.0) = 0.0;
 uniform float rainbow : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 rainbow_centre = vec3(0.0, -0.1, 1.0);
+uniform float sunset : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 sun_way = vec3(1.0, 0.1, 0.0);
 
 float hash(vec2 cell) {
 	uvec2 coords = uvec2(ivec2(cell));
@@ -30,7 +32,32 @@ float noise(vec2 p) {
 void sky() {
 	float altitude = EYEDIR.y;
 	vec3 sky_color = mix(horizon.rgb, zenith.rgb, pow(clamp(altitude, 0.0, 1.0), 0.48));
+	// Toward where the sun is going it's gold, and rose above that; the other way it's lilac.
+	float toward = dot(normalize(vec3(EYEDIR.x, 0.0001, EYEDIR.z)), normalize(vec3(sun_way.x, 0.0001, sun_way.z))) * 0.5 + 0.5;
+	float low = exp(-max(altitude, 0.0) * 5.5);
+	vec3 evening = mix(vec3(0.62, 0.42, 0.62), vec3(1.0, 0.55, 0.24), pow(toward, 1.6));
+	evening = mix(evening, vec3(0.92, 0.46, 0.50), smoothstep(0.05, 0.34, altitude));
+	sky_color = mix(sky_color, evening, sunset * low * mix(0.35, 0.92, toward));
 	sky_color = mix(sky_color, ground.rgb, smoothstep(0.0, 0.24, -altitude));
+	if (!AT_CUBEMAP_PASS && daylight < 0.75 && altitude > 0.0) {
+		float seen = (1.0 - smoothstep(0.15, 0.75, daylight)) * (1.0 - overcast) * smoothstep(0.02, 0.22, altitude);
+		vec3 way = EYEDIR / (abs(EYEDIR.x) + abs(EYEDIR.y) + abs(EYEDIR.z));
+		for (int k = 0; k < 2; k++) {
+			vec2 g = way.xz * (46.0 + 44.0 * float(k)) + float(k) * 17.0;
+			vec2 c = floor(g);
+			float luck = hash(c + 3.0);
+			if (luck > 0.72) {
+				vec2 at = vec2(hash(c + 11.0), hash(c + 29.0)) * 0.7 + 0.15;
+				float size = mix(0.045, 0.13, pow(hash(c + 41.0), 5.0));
+				float star = smoothstep(size, size * 0.15, length(fract(g) - at));
+				float beat = 0.72 + 0.28 * sin(TIME * (0.8 + 2.4 * hash(c + 53.0)) + luck * 60.0);
+				sky_color += mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.86, 0.68), hash(c + 67.0)) * star * beat * seen * (0.55 + size * 5.0);
+			}
+		}
+		float band = exp(-pow(dot(EYEDIR, normalize(vec3(0.55, 0.42, -0.72))) * 4.2, 2.0));
+		float milk = noise(way.xz * 13.0) * 0.45 + noise(way.xz * 31.0) * 0.33 + noise(way.xz * 67.0) * 0.22;
+		sky_color += vec3(0.075, 0.070, 0.135) * band * smoothstep(0.34, 0.80, milk) * seen;
+	}
 
 	if (!AT_CUBEMAP_PASS && altitude > 0.012) {
 		vec2 cloud_uv = EYEDIR.xz / (altitude + 0.39) * 2.7 + vec2(4.2, -9.1);

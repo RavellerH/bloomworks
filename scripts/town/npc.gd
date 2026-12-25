@@ -68,7 +68,6 @@ var _umbrella: Umbrella    # while it rains
 
 
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	var data: Dictionary = Town.NPCS[id]
 	collision_layer = NPC_LAYER
 	collision_mask = 1

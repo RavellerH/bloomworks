@@ -48,7 +48,6 @@ func _ready() -> void:
 	_legs(out)
 	_cabin = AnimatableBody3D.new()
 	_cabin.sync_to_physics = false
-	_cabin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	_cabin.set_meta("cable", "cabin")
 	_cabin.rotation.y = _yaw
 	add_child(_cabin)

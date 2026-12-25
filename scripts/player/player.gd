@@ -86,7 +86,9 @@ var _zoom := TP_DISTANCE
 var _eye := Vector3.INF        # what the camera follows: where she's drawn, and a little behind her on steps
 var _height := FOOT_CAMERA_HEIGHT
 var _reach := TP_DISTANCE     # how far back it is just now, on its way to where the arm says
-var _was_at := Vector3.ZERO
+var _was_at := Vector3.ZERO    # where she was a step ago, and where she is
+var _now_at := Vector3.ZERO
+var _drawn := Node3D.new()     # what holds the look of her, between the two
 var armed := false              # a building tool is out, so the wand is too
 var _cast_left := 0.0
 var _cast_how := ""
@@ -114,8 +116,9 @@ func _ready() -> void:
 	col.position.y = 0.8
 	add_child(col)
 
+	add_child(_drawn)
 	_model = Node3D.new()
-	add_child(_model)
+	_drawn.add_child(_model)
 	_build_body()
 	_wake = Wake.new()
 	add_child(_wake)
@@ -154,10 +157,12 @@ func _ready() -> void:
 
 	Graphics.applied.connect(func(): camera.attributes.dof_blur_far_enabled = not first_person and Graphics.detail().blur)
 	camera.attributes.dof_blur_far_enabled = Graphics.detail().blur
-	Settings.changed.connect(func(): if not first_person: camera.fov = Settings.values.view_angle)
+	Settings.changed.connect(func():
+		camera.attributes.dof_blur_far_enabled = not first_person and Graphics.detail().blur and Settings.values.distance_blur
+		if not first_person:
+			camera.fov = Settings.values.view_angle)
 	wardrobe.make_up({})
 	apply_outfit(0)
-	_draw_between()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -315,7 +320,7 @@ func set_first_person(on: bool) -> void:
 	# FP: keep body visible (Satisfactory-like). Place camera slightly forward/down from head pivot.
 	camera.position = FP_LOCAL if on else Vector3.ZERO
 	camera.fov = FP_FOV if on else float(Settings.values.view_angle)
-	camera.attributes.dof_blur_far_enabled = not on and Graphics.detail().blur
+	camera.attributes.dof_blur_far_enabled = not on and Graphics.detail().blur and Settings.values.distance_blur
 	camera.near = 0.05
 	_model.visible = true
 	_set_fp_head_hidden(on)
@@ -614,19 +619,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## She moves sixty times a second, whatever the screen does: between two of those she's drawn on her way from
-## the one to the other, and so is whatever carries her. Everything else moves as it's drawn already.
-func _draw_between() -> void:
-	get_tree().physics_interpolation = true
-	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	for one in get_children():
-		if one != _model:
-			one.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+## the one to the other. (Godot can do this for everything at once, but Terrain3D's ground comes out wrong.)
+func _between() -> Vector3:
+	if _held != null or _was_at.distance_to(_now_at) > 3.0 or not _now_at.is_equal_approx(global_position):
+		return Vector3.ZERO
+	return _was_at.lerp(_now_at, Engine.get_physics_interpolation_fraction()) - _now_at
 
 
 ## The camera goes with her, as she's drawn: over steps smoothly, in from a wall quickly, and out again slowly.
 func _follow(delta: float) -> void:
-	var at := get_global_transform_interpolated().origin
+	_drawn.position = _between()
+	var at := global_position + _drawn.position
 	if _eye.distance_to(at) > 4.0 or delta > 0.2:
 		_eye = at
 	else:
@@ -650,9 +653,13 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if global_position.distance_to(_was_at) > 3.0:       # put somewhere else, not walked there
-		reset_physics_interpolation()
+	_drawn.position = Vector3.ZERO
 	_was_at = global_position
+	_move(delta)
+	_now_at = global_position
+
+
+func _move(delta: float) -> void:
 	_hold_wand(delta)
 	var input := Vector2.ZERO if controls_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if resting != "":

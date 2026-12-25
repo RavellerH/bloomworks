@@ -213,6 +213,8 @@ func veil(then: Callable, colour := Color(0.97, 0.95, 0.98)) -> void:
 
 ## The camera looks through this sky, and only while she is here.
 func wear(on: bool) -> void:
+	if on:
+		Taste.adopt(world)
 	player.camera.environment = world if on else null
 	player.camera.far = sight if on else _far
 	player.camera.attributes.dof_blur_far_enabled = not on and Graphics.detail().blur

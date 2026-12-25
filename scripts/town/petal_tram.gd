@@ -283,7 +283,6 @@ static func _seat(seat: int) -> Vector3:
 func _gondola(i: int) -> AnimatableBody3D:
 	var car := AnimatableBody3D.new()
 	car.sync_to_physics = false
-	car.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	car.set_meta("story", "tram:car%d" % i)
 	add_child(car)
 	var st := SurfaceTool.new()
