@@ -60,6 +60,7 @@ class Cloth:
 
 near = {TIGHTS: Cloth([TIGHTS])}
 upper = Cloth([DRESS, JACKET])
+dress_top = Cloth([DRESS], lambda q: q[2] > 1.05)
 skirt_ids = [i for i in part[DRESS] if P[i][2] < 0.94]
 skirt = Cloth([DRESS], lambda q: q[2] < 0.97)
 HEM = min(P[i][2] for i in skirt_ids)
@@ -67,6 +68,8 @@ HEM = min(P[i][2] for i in skirt_ids)
 
 # Weights for something worn: like the clothes under it above the waist, like the skirt below.
 def worn(p):
+	if p[2] > 1.15 and abs(p[0]) < 0.115:   # close on the dress there, so it has to move just as that does
+		return dress_top.at(p)
 	if p[2] > 0.95:
 		return upper.at(p)
 	return hung(p)
@@ -302,6 +305,139 @@ def polar(a, r, z):
 	return (math.sin(a) * r, -math.cos(a) * r + 0.004, z)
 
 
+# High on the chest cloth lies close: a hand's breadth under the collar it stops standing off her.
+ON_HER = Cloth([DRESS, SKIN], lambda q: 1.0 < q[2] < 1.40 and abs(q[0]) < 0.16)
+DRESS_ON = Cloth([DRESS], lambda q: q[2] > 1.0)
+ease = lambda t: (lambda k: k * k * (3 - 2 * k))(min(max(t, 0.0), 1.0))
+
+
+def settled(a, z, x):
+	if z < 1.16:
+		return x
+	d = Vector((math.sin(a), -math.cos(a), 0))
+	hit = DRESS_ON.tree.ray_cast(Vector((0, 0.004, z)) + d * 0.5, -d)[3]
+	return x if hit is None else x + (min(0.5 - hit + 0.0065 + 0.004 * max(-math.cos(a), 0), x) - x) * ease((z - 1.16) / 0.07)
+
+
+# Rows of cloth made finer and creased: gathered above and below the waist, and drawn from under the arm. Creases
+# only ever stand out, so nothing under them comes through.
+def creased(rows, finer=2, waist=0.0070, pull=0.0060, until=0.90):
+	out = []
+	for i in range((len(rows) - 1) * finer + 1):
+		k = i / finer
+		j = min(int(k), len(rows) - 2)
+		p0, p1, p2, p3 = (rows[min(max(j + d, 0), len(rows) - 1)] for d in (-1, 0, 1, 2))
+		t = k - j
+		row = []
+		for c in range(len(rows[0])):
+			q = [0.5 * (2 * p1[c][e] + (p2[c][e] - p0[c][e]) * t + (2 * p0[c][e] - 5 * p1[c][e] + 4 * p2[c][e] - p3[c][e]) * t * t + (3 * p1[c][e] - p0[c][e] - 3 * p2[c][e] + p3[c][e]) * t ** 3) for e in range(3)]
+			a = math.atan2(q[0], -(q[1] - 0.004))
+			side, z = abs(a), q[2]
+			d = 0.0
+			if z > until:
+				d += waist * ease(1 - abs(z - 1.005) / 0.095) * max(math.sin(a * 17 + 1.6 * math.sin(a * 5 + 1) + (z - 1) * 9), 0)
+				d += pull * math.exp(-((z - 1.125) / 0.045) ** 2 - ((side - 1.15) / 0.34) ** 2) * max(math.sin((z - 1.12) * 118 + side * 7.5), 0)
+			r = math.hypot(q[0], q[1] - 0.004)
+			row.append((q[0] * (1 + d / r), 0.004 + (q[1] - 0.004) * (1 + d / r), z))
+		out.append(row)
+	return out
+
+
+# The edge of the neck of what she wears, as one smooth line all the way round. The V of it is cut in the picture, not
+# in the cloth, so it is looked for there: outward from her neck to the first thread.
+def neckline(n=96):
+	mat = body.material_slots[DRESS].material
+	pic = max((k.image for k in mat.node_tree.nodes if k.type == "TEX_IMAGE" and k.image), key=lambda i: ("MToon" not in i.name, i.size[0]))
+	w, h = pic.size
+	alpha = np.array(pic.pixels[:], dtype=np.float32).reshape(h, w, 4)[:, :, 3]
+	polys = [p for p in mesh.polygons if p.material_index == DRESS]
+	tree = BVHTree.FromPolygons([tuple(q) for q in P], [tuple(p.vertices) for p in polys])
+	layer = mesh.uv_layers.active.data
+	ring = []
+	for i in range(n):
+		a = TAU * i / n
+		for k in range(120):
+			r = 0.040 + 0.001 * k
+			spot, _, face, _ = tree.ray_cast(Vector((math.sin(a) * r, 0.022 - math.cos(a) * r, 1.6)), Vector((0, 0, -1)))
+			if spot is None or spot.z < 1.25 - 0.03 * max(math.cos(a), 0):
+				continue
+			corners = polys[face]
+			at = [0.0, 0.0]
+			for loop, k2 in zip(corners.loop_indices, poly_3d_calc([Vector(P[v]) for v in corners.vertices], spot)):
+				at = [at[0] + layer[loop].uv[0] * k2, at[1] + layer[loop].uv[1] * k2]
+			if alpha[int(at[1] % 1 * h) % h, int(at[0] % 1 * w) % w] > 0.5:
+				ring.append(tuple(spot))
+				break
+	ring = np.array(ring)
+	print("NECK", pic.name, pic.size[0], len(ring), ring.min(0).round(3), ring.max(0).round(3))
+	ring = np.median([np.roll(ring, k, 0) for k in (-2, -1, 0, 1, 2)], axis=0) * (np.abs(np.arange(n) - n / 2) < n / 2 - 3)[:, None] + ring * (np.abs(np.arange(n) - n / 2) >= n / 2 - 3)[:, None]
+	return (np.roll(ring, 1, 0) + 4 * ring + np.roll(ring, -1, 0)) / 6
+
+
+NECK = neckline()
+V_END = Vector(NECK[0])
+
+
+def piping(p, radius, role, lumps=0, amp=0.0):
+	mid = NECK.mean(0)
+	pts = []
+	for i, q in enumerate(NECK):
+		out = Vector((q[0] - mid[0], q[1] - mid[1], 0)).normalized()
+		pts.append(Vector(q) + out * radius * 0.45 * (1 + amp * math.sin(TAU * i / len(NECK) * lumps)) + Vector((0, 0, radius * 0.2)))
+	p.tube(pts, radius, role, dress_top.at, True, 8)
+
+
+# Cloth over her shoulders, front to back: from `inner` out to the armhole, both edges cut clean.
+def shoulders(p, role, inner, edge=None, low=1.165, gap=0.0045):
+	for s in (1, -1):
+		rows = []
+		for i in range(31):
+			t = i / 30
+			b = -math.pi / 2 + 0.42 + (math.pi - 0.42) * t   # from the yoke in front, up and over, to straight behind
+			row, last = [], None
+			for c in range(9):
+				x = inner(t) + (0.112 - inner(t)) * c / 8
+				d = Vector((0, math.sin(b), math.cos(b)))
+				mid = Vector((s * x, 0.010, low + 0.012 * c / 8))
+				hit = DRESS_ON.tree.ray_cast(mid + d * 0.4, -d)
+				if hit[0] is not None and (mid + d * 0.4 - hit[0]).length < 0.4:
+					last = hit[0] + d * gap
+				row.append(last.copy() if last else mid + d * 0.10)
+				if hit[0] is None and last:
+					row[-1].x = s * x
+			rows.append(row)
+		rows = np.array(rows)
+		for _ in range(2):
+			rows[1:-1] = (rows[:-2] + 2 * rows[1:-1] + rows[2:]) / 4
+		p.sheet(rows, role, worn, False, 1, 2)
+		if edge:
+			p.tube(rows[:, 0], 0.0040, edge, worn, sides=6)
+
+
+# A piece of cloth inside, across the armhole, so there is no looking in through it at the back of the other side.
+def lining(p, role):
+	for s in (1, -1):
+		rows = []
+		for i in range(13):
+			z = 1.085 + 0.205 * i / 12
+			ends = [DRESS_ON.tree.ray_cast(Vector((s * 0.076, y, z)), Vector((0, -math.copysign(1, y), 0)))[0] for y in (-0.4, 0.4)]
+			if None in ends:
+				continue
+			y0, y1 = ends[0].y + 0.005, ends[1].y - 0.005
+			rows.append([(s * 0.076, y0 + (y1 - y0) * k / 6, z) for k in range(7)])
+		p.sheet(rows, role, dress_top.at, False, 1, 1)
+
+
+# The line of stitching where a yoke meets what hangs from it, front and back.
+def yoke_seam(p, row, weights):
+	for back in (0, 1):
+		run = [q for q in row if abs(math.atan2(q[0], -(q[1] - 0.004))) < 0.80] if not back else [q for q in row if abs(math.atan2(q[0], q[1] - 0.004)) < 0.80]
+		left, right = [q for q in run if q[0] < 0], [q for q in run if q[0] >= 0]
+		for side in (left, right):
+			if len(side) > 2:
+				p.tube(sorted(side, key=lambda q: q[0]), 0.0016, "main:plain", weights, sides=5)
+
+
 SKIRT = np.array([P[i] for i in skirt_ids])
 WAIST = 0.955
 
@@ -366,7 +502,6 @@ def hem_band(p, row, role, tall=0.018, out=0.004, closed=True, weights=hung):
 # Loose cloth below the waist that has to go where her legs go: each half with its own leg, the
 # middle with both, bending a little less than the knee does.
 HIP_Z, KNEE_Z = bone("J_Bip_L_UpperLeg").z, bone("J_Bip_L_LowerLeg").z
-ease = lambda t: (lambda k: k * k * (3 - 2 * k))(min(max(t, 0.0), 1.0))
 
 
 def strided(p, bend=1.0, blend=0.11):
@@ -473,9 +608,15 @@ p.done()
 ARM_Y, ARM_Z = bone("J_Bip_L_UpperArm").y, bone("J_Bip_L_UpperArm").z
 
 
-# A sleeve along the arm: size(t) is its half-thickness, from x0 (inside the armhole) to x1.
-def sleeve(p, x0, x1, size, role, folds=0, amp=0.0, rows=16, wide=2, tall=1, drop=lambda t: 0.0, weights=limb):
+ELBOW = bone("J_Bip_L_LowerArm").x
+
+
+# A sleeve along the arm: size(t) is its half-thickness, from x0 (inside the armhole) to x1. It creases under the
+# arm, in the bend of the elbow and, with a cuff to hold it, above that; `gather`: how much is taken in at both ends.
+def sleeve(p, x0, x1, size, role, folds=0, amp=0.0, rows=16, wide=2, tall=1, drop=lambda t: 0.0, weights=limb, held=False, gather=0.0, crease=1.0):
 	last = {}
+	rows = max(rows, round((x1 - x0) / 0.0085))
+	n = 56 if gather else 40
 	for s in (1, -1):
 		grid = []
 		for i in range(rows + 1):
@@ -483,10 +624,18 @@ def sleeve(p, x0, x1, size, role, folds=0, amp=0.0, rows=16, wide=2, tall=1, dro
 			x = x0 + (x1 - x0) * t
 			r = size(t)
 			row = []
-			for c in range(40):
-				a = TAU * c / 40 * s
-				k = r + amp * math.sin(a * folds) * math.sin(math.pi * min(t * 1.02, 1))
-				up = 1.0 + (0.22 * (1 - t / 0.2) if t < 0.2 else 0)
+			for c in range(n):
+				a = TAU * c / n * s
+				b = TAU * c / n
+				front = 0.5 - 0.5 * math.sin(a)
+				k = r + amp * math.sin(b * folds) * math.sin(math.pi * min(t * 1.02, 1))
+				k += crease * 0.0080 * math.exp(-((x - ELBOW) / 0.042) ** 2) * (0.25 + 0.75 * front) * max(math.sin((x - ELBOW) * 165 + 1.5 * math.cos(b) + s * 0.7), 0)
+				k += crease * 0.0058 * math.exp(-((x - x0 - 0.075) / 0.045) ** 2) * max(math.sin(b * 4 + x * 75 + s), 0) * (0.4 + 0.6 * front)
+				if held:
+					k += crease * 0.0068 * math.exp(-((x1 - x) / 0.045) ** 2) * max(math.sin((x1 - x) * 190 + 1.7 * math.sin(b + 0.7 + s)), 0)
+				if gather:
+					k += gather * (math.exp(-(t / 0.22) ** 2) + math.exp(-((1 - t) / 0.24) ** 2)) * math.sin(b * 14 + 1.3 * math.sin(b * 3))
+				up = 1.0 + (max(0.0575 / k - 1, 0.06) * ease(1 - t / 0.2) if t < 0.2 else 0)
 				row.append((s * (x - (0.030 * (1 - t / 0.2) * -math.cos(a) if t < 0.2 else 0)), ARM_Y + math.sin(a) * k, ARM_Z + math.cos(a) * k * up - drop(t)))
 			grid.append(row)
 		c = np.mean(grid[0], axis=0)   # drawn in at the shoulder, so there is no looking down it
@@ -497,7 +646,8 @@ def sleeve(p, x0, x1, size, role, folds=0, amp=0.0, rows=16, wide=2, tall=1, dro
 
 def cuff(p, x, r, wide, role, thick=0.005):
 	for s in (1, -1):
-		rows = [[(s * (x + dx), ARM_Y + math.sin(TAU * c / 32 * s) * (r + dr), ARM_Z + math.cos(TAU * c / 32 * s) * (r + dr)) for c in range(32)] for dx, dr in ((-wide / 2, -0.006), (-wide / 2, thick), (wide / 2, thick), (wide / 2, -0.006))]
+		h = wide / 2
+		rows = [[(s * (x + dx), ARM_Y + math.sin(TAU * c / 32 * s) * (r + dr), ARM_Z + math.cos(TAU * c / 32 * s) * (r + dr)) for c in range(32)] for dx, dr in ((-h + 0.002, -0.006), (-h, thick * 0.35), (-h + 0.0015, thick * 0.85), (-h + 0.004, thick), (h - 0.004, thick), (h - 0.0015, thick * 0.85), (h, thick * 0.35), (h - 0.002, -0.006))]
 		p.sheet(rows, role, limb, True, 6, 1)
 
 
@@ -515,40 +665,48 @@ def torso_rows(z0, z1, rows, gap, a0=0.0, a1=TAU, n=72, cloud=BODICE):
 	out = []
 	for i in range(rows + 1):
 		z = z0 + (z1 - z0) * i / rows
-		angles, r = ringed(z, gap, a0, a1, n, cloud)
+		angles, r = ringed(z, gap(z) if callable(gap) else gap, a0, a1, n, cloud)
 		out.append([polar(a, x, z) for a, x in zip(angles, r)])
 	return out
 
 
+# A band round her with its upper edge turned in to her, so there is no looking down behind it.
+def lidded(z0, z1, rows, gap, tuck=None):
+	body_ = torso_rows(z0, z1, rows, gap)
+	inside = torso_rows(z0 - 0.003, z0 - 0.003, 1, -0.010 if tuck is None else tuck)[0]
+	rim = [tuple(np.array(q) * 0.80 + np.array(w) * 0.20 + np.array([0, 0, 0.0025])) for q, w in zip(body_[0], inside)]
+	return [inside, rim] + body_
+
+
 p = Piece("bodice")
 p.copy(DRESS, 0.0, "trim:own_dress", lambda q: q[2] >= 0.955, True, True)
-p.sheet(torso_rows(1.000, 0.938, 3, 0.009), "trim:plain", worn, True, 1, 1)
+p.sheet(lidded(1.062, 0.938, 7, lambda z: 0.005 + 0.005 * ease((1.03 - z) / 0.04)), "trim:plain", worn, True, 1, 1)
 p.done()
 
 
 def corset(p, role, lace):
-	rows = torso_rows(1.095, 0.937, 8, 0.013)
-	p.sheet(rows, role, worn, True, 6, 1)
+	rows = torso_rows(1.095, 0.937, 8, 0.016)
+	p.sheet(lidded(1.095, 0.937, 8, 0.016), role, worn, True, 6, 1)
 	hem_band(p, rows[0], "gold:plain", 0.004, 0.003, True, worn)
 	hem_band(p, rows[-1], "gold:plain", 0.006, 0.003, True, worn)
 	for i in range(4):
 		z = 1.075 - i * 0.034
 		w = 0.018
 		for s in (1, -1):
-			a = [polar(math.atan2(x, 0.09), reach(0, zz, BODICE) + 0.019, zz) for x, zz in ((-w * s, z), (0, z - 0.017), (w * s, z - 0.034))]
+			a = [polar(math.atan2(x, 0.09), reach(0, zz, BODICE) + 0.022, zz) for x, zz in ((-w * s, z), (0, z - 0.017), (w * s, z - 0.034))]
 			p.tube(a, 0.0028, lace, worn, sides=5)
 
 
 p = Piece("top_puff")
-puff = lambda t: 0.048 + 0.034 * math.sin(math.pi * min(t * 1.08, 1)) ** 0.8 - 0.004 * t
-sleeve(p, 0.082, 0.375, puff, "main:folds", 9, 0.005)
+puff = lambda t: 0.045 + 0.026 * math.sin(math.pi * min(t * 1.08, 1)) ** 0.8 - 0.002 * t
+sleeve(p, 0.082, 0.375, puff, "main:folds", gather=0.0034, crease=0.7)
 cuff(p, 0.378, 0.046, 0.026, "trim:lace")
 corset(p, "main:diamonds", "gold:plain")
-neck_ring(p, 0.010, "trim:lace", 1.292, 0.020, 16, 0.05)
+piping(p, 0.0042, "main:lace", 24, 0.5)
 p.done()
 
 p = Piece("top_bell")
-bell = lambda t: 0.050 - 0.006 * min(t / 0.45, 1) + (0.052 * ((t - 0.45) / 0.55) ** 1.6 if t > 0.45 else 0)
+bell = lambda t: 0.045 - 0.006 * min(t / 0.45, 1) + (0.052 * ((t - 0.45) / 0.55) ** 1.6 if t > 0.45 else 0)
 ends = sleeve(p, 0.082, 0.515, bell, "main:folds", 5, 0.002, 20)
 for s in (1, -1):
 	p.tube(ends[s], 0.005, "gold:plain", limb, True, 6)
@@ -561,8 +719,10 @@ for i in range(9):   # a pointed mantle over the shoulders
 		point = 0.055 * max(math.cos(a * 2), 0) * t * t
 		wide = 0.060 + 0.012 * abs(math.sin(a)) + t * (0.075 + 0.055 * abs(math.sin(a)) ** 1.5)
 		z = 1.302 + 0.010 * -math.cos(a) - 0.030 * t - (0.085 * t * t) * (0.35 + 0.65 * abs(math.cos(a))) - point
-		hold = reach(a, z, BODICE, 0.02) + 0.016 if z < 1.25 else 0
-		row.append((math.sin(a) * max(wide, hold if abs(math.sin(a)) < 0.8 else 0), 0.018 - math.cos(a) * max(wide * 0.92, hold), z))
+		hold = reach(a, z, BODICE, 0.02) + 0.016 + 0.014 * max(math.cos(a), 0) if z < 1.25 else 0
+		x, y = math.sin(a) * max(wide, hold if abs(math.sin(a)) < 0.8 else 0), 0.018 - math.cos(a) * max(wide * 0.92, hold)
+		hit = DRESS_ON.tree.ray_cast(Vector((x, y, 1.6)), Vector((0, 0, -1)))[0]
+		row.append((x, y, max(z, hit.z + 0.008) if hit and t < 0.5 else z))
 	rows.append(row)
 mantle = lambda q: {"J_Bip_C_UpperChest": 1 - min(max((abs(q[0]) - 0.07) / 0.09, 0), 1) * 0.55, ("J_Bip_L_Shoulder" if q[0] > 0 else "J_Bip_R_Shoulder"): min(max((abs(q[0]) - 0.07) / 0.09, 0), 1) * 0.55}
 p.sheet(rows, "main:stars", mantle, True, 4, 1)
@@ -572,28 +732,32 @@ p.star((0, rows[2][0][1] - 0.012, rows[2][0][2] - 0.004), 0.020, (0, -1, 0.2), "
 p.done()
 
 p = Piece("top_vest")
-sleeve(p, 0.082, 0.370, lambda t: 0.049 - 0.005 * t, "trim:folds", 6, 0.0025)
+p.copy(DRESS, 0.0030, "main:plain", lambda q: 1.06 < q[2] < 1.32 and abs(q[0]) > 0.070, middle=True)   # what shows under the arm
+lining(p, "main:plain")
+shoulders(p, "main:plain", lambda t: 0.058, "gold:plain")
+sleeve(p, 0.082, 0.370, lambda t: 0.045 - 0.003 * t, "trim:folds", 6, 0.0015, held=True)
 cuff(p, 0.368, 0.045, 0.034, "trim:plain", 0.007)
 rows = []
 for i in range(13):
 	t = i / 12
 	z = 1.235 - 0.300 * t
 	gape = 0.55 * (1 - min(t / 0.62, 1)) ** 1.2 + 0.05 + (0.25 * max(t - 0.8, 0) / 0.2)
-	angles, r = ringed(z, 0.013, gape, TAU - gape, 72, BODICE)
+	angles, r = ringed(z, 0.013 + 0.005 * ease((1.09 - z) / 0.05), gape, TAU - gape, 72, BODICE)
 	row = []
 	for a, x in zip(angles, r):   # in at the armholes, over the shoulder blades
 		side = abs(math.sin(a)) ** 6
-		row.append(polar(a, min(x, 0.122) if z > 1.15 and abs(math.sin(a)) > 0.86 else x, z - (0.045 * side * max(1 - t / 0.25, 0))))
+		row.append(polar(a, min(x, 0.122) if z > 1.15 and abs(math.sin(a)) > 0.86 else settled(a, z, x), z - (0.045 * side * max(1 - t / 0.25, 0))))
 	rows.append(row)
+rows = creased(rows, waist=0.0025)
 p.sheet(rows, "main:vines", worn, False, 5, 1)
 for c in (0, -1):
 	p.tube([r[c] for r in rows], 0.0045, "gold:plain", worn, sides=6)
 p.tube(rows[-1], 0.004, "gold:plain", worn, sides=6)
 for i in range(4):
-	q = rows[7 + i][0]
+	q = rows[14 + i * 2][0]
 	p.ball((q[0] + 0.010, q[1] - 0.006, q[2]), 0.0065, "gold:plain", worn, seg=8)
-neck_ring(p, 0.012, "trim:plain", 1.296, 0.016)
-bow = (0, 0.022 - 0.080, 1.268)
+piping(p, 0.0032, "trim:plain")
+bow = (0, V_END.y - 0.006, V_END.z + 0.002)
 for s in (1, -1):
 	p.ball((s * 0.022, bow[1] - 0.004, bow[2]), 0.020, "main:plain", chest, (1.1, 0.45, 0.75))
 	p.tube([(s * 0.004, bow[1] - 0.004, bow[2]), (s * 0.014, bow[1] - 0.008, bow[2] - 0.035), (s * 0.018, bow[1] - 0.006, bow[2] - 0.065)], 0.007, "main:plain", chest, flat=0.5)
@@ -601,7 +765,11 @@ p.ball((bow[0], bow[1] - 0.008, bow[2]), 0.009, "gold:plain", chest)
 p.done()
 
 p = Piece("top_coat")
-ends = sleeve(p, 0.082, 0.505, lambda t: 0.052 - 0.008 * t, "main:folds", 6, 0.002, 18)
+p.copy(DRESS, 0.0030, "main:plain", lambda q: 1.17 < q[2] < 1.335 and q[1] > 0.045, middle=True)
+p.copy(DRESS, 0.0030, "main:plain", lambda q: 1.06 < q[2] < 1.32 and abs(q[0]) > 0.070, middle=True)   # what shows under the arm
+lining(p, "main:plain")
+shoulders(p, "main:plain", lambda t: 0.050)
+ends = sleeve(p, 0.082, 0.505, lambda t: 0.048 - 0.007 * t, "main:folds", 6, 0.0012, 18)
 fur = lambda q, r: None
 
 
@@ -622,17 +790,21 @@ for i in range(19):
 	a0, a1 = gape, TAU - gape
 	if z > 0.95:
 		angles, r = ringed(z, 0.016 + 0.008 * max(1 - abs(z - 0.965) / 0.07, 0), a0, a1, 81, BODICE)
-		r = np.where((np.abs(np.sin(angles)) > 0.86) & (z > 1.15), np.minimum(r, 0.130), r)
+		r = [min(x, 0.130) if z > 1.15 and abs(math.sin(a)) > 0.86 else settled(a, z, x) for a, x in zip(angles, r)]
 	else:
 		angles = [a0 + (a1 - a0) * c / 80 for c in range(81)]
 		r = [flare(a % TAU, z) + 0.014 + 0.036 * min((0.95 - z) / 0.10, 1) + 0.004 * math.sin(a * 13) * t for a in angles]
 	rows.append([polar(a, x, z) for a, x in zip(angles, r)])
+rows = creased(rows, waist=0.003)
 p.sheet(rows, "main:diamonds", worn, False, 5, 1)
 for c in (0, -1):
 	p.tube([r[c] for r in rows], 0.007, "trim:fur", worn, sides=7)
 fluffy(p, rows[-1][::3], 0.012, "trim:fur", worn) if False else p.tube(rows[-1], 0.010, "trim:fur", worn, sides=7)
-collar = [(math.sin(TAU * i / 36) * (0.082 + 0.030 * abs(math.sin(TAU * i / 36))), 0.016 - math.cos(TAU * i / 36) * 0.085, 1.288 - 0.030 * math.cos(TAU * i / 36) * (1 if math.cos(TAU * i / 36) > 0 else 0.2)) for i in range(36)]
-fluffy(p, collar, 0.019, "trim:fur", chest)
+collar = []
+for q in NECK[::3]:
+	out = Vector((q[0], q[1] - 0.012, 0)).normalized()
+	collar.append(tuple(Vector(q) + out * 0.014 + Vector((0, 0, 0.004))))
+fluffy(p, collar, 0.016, "trim:fur", chest)
 for i in range(3):
 	z = 1.075 - i * 0.045
 	w = reach(0, z, BODICE) + 0.018
@@ -994,6 +1166,8 @@ def robe_rows(top, low, n, gape, gap=0.014, swing=0.036, slope=0.0, wave=lambda 
 				x = reach(a, z, BODICE) + gap + 0.010 * ease(1 - abs(z - 0.965) / 0.07)
 				if side > 0.86 and z > 1.15:
 					x = min(x, 0.126)
+				else:
+					x = settled(a, z, x)
 			else:
 				x = flare(a % TAU, z) + gap + 0.010 * ease(1 - abs(z - 0.965) / 0.07) + swing * min((0.95 - z) / 0.10, 1) - slope * max(HEM + 0.02 - z, 0)
 				if narrow:
@@ -1017,19 +1191,39 @@ def edged(p, rows, role, radius, weights, sides=6):
 
 
 def sash(p, role, z0=1.010, z1=0.930, gap=0.034, wide=6):
-	p.sheet(torso_rows(z0, z1, 4, gap), role, worn, True, wide, 1)
+	p.sheet(lidded(z0, z1, 4, gap), role, worn, True, wide, 1)
 
 
 p = Piece("top_shirt")
-bishop = lambda t: 0.046 + 0.022 * math.sin(math.pi * min(max((t - 0.30) / 0.74, 0), 1)) ** 1.1 - 0.003 * t
-sleeve(p, 0.082, 0.488, bishop, "main:folds", 8, 0.004, 22)
-cuff(p, 0.500, 0.037, 0.040, "trim:plain", 0.006)
-rows = robe_rows(1.240, lambda a: 0.938, 12, lambda t: 0.42 * (1 - min(t / 0.45, 1)) ** 1.1 + 0.02, 0.016, wave=lambda a, t: 0.004 * math.sin(a * 16) * math.sin(math.pi * t))
+bishop = lambda t: 0.044 + 0.017 * math.sin(math.pi * min(max((t - 0.30) / 0.74, 0), 1)) ** 1.1 - 0.003 * t
+sleeve(p, 0.082, 0.488, bishop, "main:folds", 8, 0.002, 22, held=True)
+cuff(p, 0.500, 0.039, 0.040, "trim:plain", 0.006)
+rows = robe_rows(1.240, lambda a: 0.938, 12, lambda t: 0.012, 0.016, wave=lambda a, t: 0.004 * math.sin(a * 16) * math.sin(math.pi * t))
+rows = creased(rows)
 p.sheet(rows, "main:folds", worn, False, 3, 1)
+yoke_seam(p, rows[0], worn)
 for c in (0, -1):
-	p.tube([r[c] for r in rows[:7]], 0.0055, "main:plain", worn, sides=6)
-neck_ring(p, 0.013, "main:plain", 1.298, 0.018)
-sash(p, "trim:folds", gap=0.045)
+	p.tube([r[c] for r in rows], 0.0040, "main:plain", worn, sides=6)
+for k in range(2, 21, 3):
+	q = (np.array(rows[k][0]) + np.array(rows[k][-1])) / 2
+	p.ball((0, q[1] - 0.0045, q[2]), 0.0062, "trim:plain", worn, (1, 0.55, 1), 10)
+collar = []   # turned down, with points
+for i in range(6):
+	t = i / 5
+	row = []
+	for c in range(49):
+		a = 0.42 + (TAU - 0.84) * c / 48
+		side = min(a, TAU - a)
+		fall = 0.020 + 0.017 * math.exp(-((side - 0.42) / 0.34) ** 2)
+		r = 0.058 + 0.016 * abs(math.sin(a)) + [0.0, 0.003, 0.009, 0.009 + fall * 0.35, 0.009 + fall * 0.7, 0.009 + fall][i]
+		x, y = math.sin(a) * r, 0.022 - math.cos(a) * r
+		hit = DRESS_ON.tree.ray_cast(Vector((x, y, 1.6)), Vector((0, 0, -1)))[0]
+		low = hit.z if hit else ON_HER.tree.find_nearest(Vector((x, y, 1.30)))[0].z
+		row.append((x, y, max(low, 1.262) + [0.001, 0.019, 0.022, 0.017, 0.012, 0.0075][i]))
+	collar.append(row)
+p.sheet(collar, "main:plain", upper.at, False, 2, 1)
+p.tube(collar[-1], 0.0022, "main:plain", upper.at, sides=6)
+sash(p, "trim:folds", gap=0.052)
 q = polar(-0.95, reach(TAU - 0.95, 0.965, BODICE) + 0.040, 0.968)
 p.ball(q, 0.019, "trim:plain", worn, (1, 0.8, 1.1))
 for d in (0.0, 0.022):
@@ -1039,25 +1233,29 @@ p.done()
 for cut in ("top_tunic", "top_tunic_slim"):   # the slim one is worn over trousers
 	p = Piece(cut)
 	slim_cut = cut.endswith("slim")
-	sleeve(p, 0.082, 0.430, lambda t: 0.050 + 0.014 * t, "main:folds", 6, 0.002, 18)
-	cuff(p, 0.428, 0.064, 0.030, "trim:diamonds", 0.004)
+	sleeve(p, 0.082, 0.430, lambda t: 0.046 + 0.010 * t, "main:folds", 6, 0.0012, 18)
+	cuff(p, 0.428, 0.057, 0.030, "trim:diamonds", 0.004)
 	rows = robe_rows(1.245, lambda a: (0.745 if slim_cut else 0.700) - 0.050 * abs(math.cos(a)) ** 3, 26, lambda t: 0.22 * (1 - min(t / 0.30, 1)) + 0.012, 0.015, 0.030, wave=lambda a, t: 0.006 * math.sin(a * 12) * max(t - 0.5, 0) * 2, narrow=0.070 if slim_cut else 0.0)
+	rows = creased(rows)
 	p.sheet(rows, "main:vines", worn, False, 4, 1)
+	yoke_seam(p, rows[0], worn)
 	p.tube(rows[-1], 0.0055, "gold:plain", worn, sides=6)
 	for c in (0, -1):
-		p.tube([r[c] for r in rows[:9]], 0.0045, "gold:plain", worn, sides=6)
+		p.tube([r[c] for r in rows[:17]], 0.0045, "gold:plain", worn, sides=6)
 	sash(p, "trim:plain", 0.992, 0.944, 0.043)
 	f = polar(0, reach(0, 0.968, BODICE) + 0.048, 0.968)
 	p.tube([(f[0] + math.sin(TAU * k / 20) * 0.026, f[1], f[2] + math.cos(TAU * k / 20) * 0.022) for k in range(20)], 0.0045, "gold:plain", worn, True, 6)
-	neck_ring(p, 0.011, "trim:plain", 1.298, 0.016)
+	piping(p, 0.0030, "gold:plain")
 	p.done()
 
 p = Piece("top_robe")
-ends = sleeve(p, 0.082, 0.520, lambda t: 0.052 + 0.050 * max(t - 0.25, 0) ** 1.3 / 0.75 ** 1.3, "main:folds", 5, 0.002, 22, drop=lambda t: 0.030 * max(t - 0.3, 0) ** 1.5)
+ends = sleeve(p, 0.082, 0.520, lambda t: 0.047 + 0.050 * max(t - 0.25, 0) ** 1.3 / 0.75 ** 1.3, "main:folds", 5, 0.002, 22, drop=lambda t: 0.030 * max(t - 0.3, 0) ** 1.5)
 for s in (1, -1):
 	p.tube(ends[s], 0.008, "trim:plain", limb, True, 6)
 rows = robe_rows(1.255, lambda a: 0.070, 34, lambda t: 0.16 * (1 - min(t / 0.22, 1)) + 0.008, 0.016, 0.018, 0.17, lambda a, t: 0.013 * math.sin(a * 13) * max(t - 0.3, 0), 113)
+rows = creased(rows)
 p.sheet(rows, "main:stars", robed, False, 4, 3)
+yoke_seam(p, rows[0], robed)
 for c in (0, -1):
 	p.tube([(r[c][0] * 1.0, r[c][1] - 0.002, r[c][2]) for r in rows], 0.0085, "trim:plain", robed, sides=6)
 p.tube(rows[-1], 0.009, "trim:plain", robed, sides=6)
@@ -1065,7 +1263,7 @@ sash(p, "trim:diamonds", 0.990, 0.946, 0.045, 4)
 at = polar(0, reach(0, 0.968, BODICE) + 0.053, 0.968)
 moon = [(at[0] + math.sin(a) * 0.022, at[1], at[2] + math.cos(a) * 0.022) for a in [TAU * (0.10 + 0.80 * k / 16) for k in range(17)]]
 p.tube(moon, 0.0075, "gold:plain", worn, sides=7, taper=True)
-neck_ring(p, 0.016, "trim:plain", 1.300, 0.014)
+piping(p, 0.0040, "trim:plain")
 collar = []
 for i in range(6):   # a stand-up collar, open in front
 	t = i / 5
@@ -1075,11 +1273,14 @@ p.tube(collar[-1], 0.0035, "gold:plain", chest, sides=5)
 p.done()
 
 p = Piece("top_kebaya")
+p.copy(DRESS, 0.0030, "main:flowers", lambda q: 1.06 < q[2] < 1.32 and abs(q[0]) > 0.070, middle=True)   # what shows under the arm
+lining(p, "main:plain")
 p.copy(DRESS, 0.0035, "main:flowers", lambda q: q[2] > 1.19 and (q[2] < 1.312 or abs(q[0]) > 0.045) and (abs(q[0]) > 0.052 or q[1] > 0.02), middle=True)
-ends = sleeve(p, 0.082, 0.500, lambda t: 0.046 - 0.006 * min(t / 0.7, 1) + 0.012 * max(t - 0.85, 0) / 0.15, "main:flowers", 0, 0.0, 18, 2, 3)
+ends = sleeve(p, 0.082, 0.500, lambda t: 0.044 - 0.005 * min(t / 0.7, 1) + 0.012 * max(t - 0.85, 0) / 0.15, "main:flowers", 0, 0.0, 18, 2, 3)
 for s in (1, -1):
 	p.tube(ends[s], 0.0040, "trim:lace", limb, True, 6)
 rows = robe_rows(1.245, lambda a: 0.850 - 0.050 * max(math.cos(a), 0) ** 6, 24, lambda t: 0.40 * (1 - min(t / 0.62, 1)) ** 0.9 + 0.012 + 0.12 * max(t - 0.80, 0), 0.012, 0.020)
+rows = creased(rows, waist=0.002)
 p.sheet(rows, "main:flowers", worn, False, 5, 3)
 for c, d in ((0, 1), (-1, -1)):
 	p.tube([r[c] for r in rows], 0.0065, "trim:lace", worn, sides=6)
@@ -1093,8 +1294,8 @@ for k, z in enumerate((1.070, 1.025, 0.985)):
 p.done()
 
 p = Piece("top_bib")
-sleeve(p, 0.082, 0.330, lambda t: 0.048 + 0.006 * t, "trim:stripes", 0, 0.0, 14, 1, 1.4)
-cuff(p, 0.330, 0.053, 0.030, "trim:plain", 0.005)
+sleeve(p, 0.082, 0.330, lambda t: 0.045 + 0.005 * t, "trim:stripes", 0, 0.0, 14, 1, 1.4, held=True)
+cuff(p, 0.330, 0.051, 0.030, "trim:plain", 0.005)
 front = lambda x, z, g: -(reach(math.atan2(x, 0.09), z, BODICE) * math.cos(math.atan2(x, 0.09))) - g
 rows = []
 for i in range(10):
@@ -1106,34 +1307,38 @@ edged(p, rows, "main:plain", 0.0045, worn)
 p.tube(rows[0], 0.0045, "main:plain", worn, sides=6)
 pocket = [[(q[0] * 0.62, q[1] - 0.006, q[2] - 0.006) for q in r[1:-1]] for r in rows[2:6]]
 p.sheet(pocket, "main:diamonds", worn, False, 0.6, 0.4)
-sash(p, "main:plain", 0.990, 0.936, 0.017)
+sash(p, "main:plain", 0.990, 0.936, 0.021)
 for s in (1, -1):
 	top = rows[0][-1 if s > 0 else 0]
 	strap = [(s * 0.060, top[1] + 0.000, 1.158), (s * 0.066, front(s * 0.066, 1.205, 0.014), 1.205), (s * 0.074, -0.050, 1.268), (s * 0.080, 0.012, 1.306), (s * 0.074, 0.070, 1.268)]
 	strap += [(s * x, reach(math.pi, z, BODICE) + 0.013, z) for x, z in ((0.060, 1.20), (0.044, 1.12), (0.030, 1.04), (0.024, 0.985))]
 	p.tube(strap, 0.0095, "main:plain", worn, sides=6)
 	p.ball((s * 0.058, top[1] - 0.008, 1.152), 0.0095, "gold:plain", worn, (1, 0.5, 1), 10)
-neck_ring(p, 0.011, "trim:plain", 1.297, 0.016)
+piping(p, 0.0032, "main:plain")
 p.done()
 
 p = Piece("top_tails")
-p.copy(DRESS, 0.0035, "main:plain", lambda q: q[2] > 1.19 and (q[2] < 1.312 or abs(q[0]) > 0.045) and (abs(q[0]) > 0.052 or q[1] > 0.02), middle=True)
-sleeve(p, 0.082, 0.500, lambda t: 0.050 - 0.008 * t, "main:plain", 0, 0.0, 18)
-cuff(p, 0.488, 0.043, 0.044, "trim:plain", 0.008)
+p.copy(DRESS, 0.0030, "main:plain", lambda q: 1.17 < q[2] < 1.335 and q[1] > 0.045, middle=True)
+p.copy(DRESS, 0.0030, "main:plain", lambda q: 1.06 < q[2] < 1.32 and abs(q[0]) > 0.070, middle=True)   # what shows under the arm
+lining(p, "main:plain")
+shoulders(p, "main:plain", lambda t: 0.047, "gold:plain")
+sleeve(p, 0.082, 0.500, lambda t: 0.047 - 0.006 * t, "main:plain", 0, 0.0, 18)
+cuff(p, 0.488, 0.042, 0.044, "trim:plain", 0.008)
 tails = lambda a: 0.925 - 0.460 * ease((abs(a - math.pi) * -1 + 1.45) / 0.75) + 0.10 * max(1 - abs(a - math.pi) / 0.10, 0)
 rows = robe_rows(1.250, tails, 22, lambda t: 0.40 * (1 - min(t / 0.50, 1)) + 0.05 + 0.55 * max(t - 0.62, 0), 0.015, 0.040, cols=97)
+rows = creased(rows, waist=0.002)
 p.sheet(rows, "main:plain", worn, False, 2, 2)
 edged(p, rows, "gold:plain", 0.0042, worn)
 for s in (1, -1):
 	for k in range(3):
-		q = rows[9 + k * 2][5 if s > 0 else -6]
+		q = rows[18 + k * 4][5 if s > 0 else -6]
 		p.ball((q[0], q[1] - 0.004, q[2]), 0.0085, "gold:plain", worn, (1, 0.6, 1), 10)
 for i in range(4):   # a jabot of lace
 	z = 1.262 - i * 0.026
 	y = -(reach(0, min(z, 1.24), BODICE) + 0.018 + 0.004 * i) if z < 1.25 else -0.070
 	w = 0.020 + 0.007 * i
 	p.sheet([[(w * k * u, y - 0.010 * k - 0.005 * math.sin(u * 9), z - 0.036 * k) for u in [c / 12 * 2 - 1 for c in range(13)]] for k in (0.3, 0.7, 1.0)], "cotton:lace", chest, False, 1, 1)
-neck_ring(p, 0.014, "cotton:plain", 1.300, 0.014)
+piping(p, 0.0050, "cotton:plain")
 p.done()
 
 # ---- capes ------------------------------------------------------------------------------------
@@ -1403,29 +1608,85 @@ def face_front(x, z):
 	return float(n[:, 1].min())
 
 
-p = Piece("extra_glasses")
-z = EYE.z - 0.008
-for s in (1, -1):
-	x = s * 0.033
-	y = face_front(x, z) - 0.012
-	p.tube([(x + math.sin(TAU * k / 28) * 0.026, y + 0.008 * abs(math.sin(TAU * k / 28)) * (1 if s * math.sin(TAU * k / 28) > 0 else 0), z + math.cos(TAU * k / 28) * 0.024) for k in range(28)], 0.0020, "gold:plain", head, True, 6)
-	p.tube([(x + s * 0.026, y + 0.008, z + 0.004), (s * 0.074, y + 0.045, z + 0.006), (s * 0.080, y + 0.100, z)], 0.0018, "gold:plain", head, sides=5)
-p.tube([(-0.008, face_front(0, z) - 0.010, z + 0.003), (0, face_front(0, z) - 0.013, z + 0.007), (0.008, face_front(0, z) - 0.010, z + 0.003)], 0.0020, "gold:plain", head, sides=5)
+# ---- glasses ----------------------------------------------------------------------------------
+# outline(a) -> (across, up) from the middle of an eye, across away from her nose. low: how far down her nose they sit.
+def spectacles(name, outline, wire=0.0020, n=48, low=0.0, lens=False, sides_=(1, -1), arms=True):
+	p = Piece("eyes_" + name)
+	z = EYE.z - 0.008 - low
+	y0 = face_front(0.033, z) - 0.012 - low * 0.25
+	lie = lambda across, up: (0.033 + across, y0 + 0.008 * max(across / 0.026, 0) ** 1.3, z + up)
+	for s in sides_:
+		ring = [lie(*outline(TAU * k / n)) for k in range(n)]
+		ring = [(s * q[0], q[1], q[2]) for q in ring]
+		p.tube(ring, wire, "frame:plain", head, True, 7)
+		if lens:
+			mid = tuple(np.mean(ring, axis=0) + np.array([0, -0.0015, 0]))
+			p.sheet([[mid] * n, [tuple((np.array(mid) + np.array(q)) / 2 + np.array([0, -0.0008, 0])) for q in ring], ring], "lens:plain", head, True)
+		if arms:
+			hinge = max(ring, key=lambda q: abs(q[0]) + 0.25 * q[2])
+			p.ball(hinge, wire * 1.5, "frame:plain", head, seg=8)
+			p.tube([hinge, (s * 0.074, y0 + 0.057, EYE.z - 0.002), (s * 0.080, y0 + 0.112, EYE.z - 0.008)], 0.0018, "frame:plain", head, sides=6)
+	if len(sides_) == 2:
+		near = min((lie(*outline(TAU * k / n)) for k in range(n)), key=lambda q: q[0] - 0.12 * q[2])
+		p.tube([(-near[0], near[1], near[2]), (-near[0] * 0.5, near[1] - 0.003, near[2] + 0.004), (0, near[1] - 0.004, near[2] + 0.0052), (near[0] * 0.5, near[1] - 0.003, near[2] + 0.004), near], wire, "frame:plain", head, sides=6)
+	return p, lie
+
+
+def rounded(w, h, power):   # between a circle and a box
+	return lambda a: (w * math.copysign(abs(math.sin(a)) ** (2 / power), math.sin(a)), h * math.copysign(abs(math.cos(a)) ** (2 / power), math.cos(a)))
+
+
+def cat_eye(a):
+	x, y = rounded(0.0265, 0.0205, 2.6)(a)
+	wing = max(x / 0.0265, 0) ** 2 * max(y / 0.0205 + 0.35, 0)
+	return x + 0.0055 * wing, y + 0.0085 * wing
+
+
+def heart(a):
+	return 0.0270 * math.sin(a) ** 3, 0.00176 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) + 0.003
+
+
+def star(a):
+	k = (a * 5 / TAU) % 1
+	r = 0.0330 - 0.0135 * (1 - abs(2 * k - 1)) ** 0.85
+	return r * math.sin(a), r * math.cos(a) - 0.001
+
+
+def half_moon(a):
+	x, y = rounded(0.0235, 0.0190, 2.2)(a)
+	return x, min(y, 0.0035 + 0.0012 * math.cos(x / 0.0235 * 1.5))
+
+
+for name, outline, wire, more in (("round", rounded(0.026, 0.024, 2), 0.0020, {}), ("half", half_moon, 0.0018, {"low": 0.012}), ("cat", cat_eye, 0.0027, {}), ("square", rounded(0.0265, 0.0215, 5), 0.0026, {}),
+		("heart", heart, 0.0024, {"lens": True, "n": 60}), ("star", star, 0.0022, {"lens": True, "n": 60}), ("dark", rounded(0.0270, 0.0250, 2.3), 0.0022, {"lens": True})):
+	p, _ = spectacles(name, outline, wire, **more)
+	p.done()
+
+p, lie = spectacles("monocle", rounded(0.0240, 0.0240, 2), 0.0024, sides_=(1,), arms=False)
+at = lie(0.0215, -0.0125)
+p.ball(at, 0.0034, "frame:plain", head, seg=8)
+p.tube([at, (at[0] + 0.006, at[1] + 0.010, at[2] - 0.022), (at[0] + 0.015, at[1] + 0.040, at[2] - 0.026), (0.079, at[1] + 0.085, EYE.z - 0.018), (0.080, at[1] + 0.100, EYE.z)], 0.0011, "frame:plain", head, sides=5)
 p.done()
 
 p = Piece("extra_moon")
 pts = []
-for i in range(25):
-	u = i / 24 * 2 - 1
-	z = 1.292 - 0.105 * (1 - abs(u) ** 1.7)
-	x = 0.070 * u
-	front = reach(math.atan2(x, 0.09), z, BODICE, 0.02) if z < 1.25 else 0.055
-	pts.append((x, -front - 0.010 if z < 1.27 else -0.030, z))
-p.tube(pts, 0.0024, "gold:plain", chest, sides=5)
-at = Vector(pts[12]) + Vector((0, -0.006, -0.022))
-moon = [(at.x + math.sin(a) * 0.017, at.y, at.z + math.cos(a) * 0.017) for a in [TAU * (0.12 + 0.76 * k / 16) for k in range(17)]]
-p.tube(moon, 0.0060, "gold:plain", chest, sides=7, taper=True)
-p.ball((at.x + 0.004, at.y - 0.001, at.z), 0.0055, "glow:plain", chest, seg=8)
+for i in range(72):   # round her neck and down to the hollow of her throat, lying on whatever is there
+	a = TAU * i / 72
+	low = ease(math.cos(a) * 0.5 + 0.5) ** 2.2
+	want = Vector((math.sin(a) * (0.066 + 0.004 * low), 0.022 - math.cos(a) * 0.066 - 0.020 * low, 1.335 - 0.070 * low))
+	spot, out, _, _ = ON_HER.tree.find_nearest(want)
+	out = (want - spot).normalized() if (want - spot).dot(out) > 0 else out
+	pts.append(np.array(spot + out * (0.0035 + 0.0050 * low)))
+pts = np.array(pts)
+for _ in range(3):
+	pts = (np.roll(pts, 1, 0) + 2 * pts + np.roll(pts, -1, 0)) / 4
+p.tube(pts, 0.0021, "gold:plain", upper.at, True, 6)
+at = Vector(pts[0]) + Vector((0, 0, -0.0185))
+at.y = -min(0.5 - DRESS_ON.tree.ray_cast(Vector((0, -0.496, at.z - 0.012)), Vector((0, 1, 0)))[3], 0.2) - 0.001
+moon = [(at.x + math.sin(a) * 0.015, at.y, at.z + math.cos(a) * 0.015) for a in [TAU * (0.30 + 0.76 * k / 24) for k in range(25)]]
+p.tube(moon, 0.0052, "gold:plain", chest, sides=9, taper=True)
+p.ball(Vector(pts[0]) + Vector((0, -0.002, -0.003)), 0.0032, "gold:plain", chest, seg=8)
+p.ball((at.x + 0.003, at.y - 0.001, at.z), 0.0052, "glow:plain", chest, seg=10)
 p.done()
 
 p = Piece("extra_satchel")
@@ -1456,11 +1717,35 @@ p.ball((hip.x + 0.034, hip.y, hip.z - 0.008), 0.008, "gold:plain", bag, seg=8)
 p.done()
 
 p = Piece("extra_scarf")
-neck_ring(p, 0.026, "main:stripes", 1.300, 0.014, 5, 0.03)
-tail = [(0.045, -0.062, 1.285), (0.058, -(reach(0.5, 1.22, BODICE) + 0.018), 1.225), (0.062, -(reach(0.5, 1.16, BODICE) + 0.022), 1.155), (0.064, -(reach(0.5, 1.09, BODICE) + 0.024), 1.085)]
-p.tube(tail, 0.026, "main:stripes", worn, sides=8, flat=1.0)
-for k in range(5):
-	p.tube([(0.044 + k * 0.010, tail[-1][1], 1.085), (0.043 + k * 0.0105, tail[-1][1] - 0.002, 1.055)], 0.0035, "trim:plain", worn, sides=5)
+for lift, wide, turn in ((0.0, 0.024, 0.0), (0.020, 0.021, 1.1)):   # twice round, soft and a little uneven
+	ring = []
+	for i in range(56):
+		a = TAU * i / 56
+		r = 0.074 + 0.012 * abs(math.sin(a)) - lift * 0.35 + 0.003 * math.sin(a * 3 + turn)
+		x, y = math.sin(a) * r, 0.022 - math.cos(a) * r
+		hit = DRESS_ON.tree.ray_cast(Vector((x, y, 1.6)), Vector((0, 0, -1)))[0]
+		ring.append((x, y, max(hit.z if hit else 0, 1.285) + 0.012 + lift + 0.004 * math.sin(a * 2 + turn)))
+	for _ in range(4):
+		ring = [tuple((np.array(ring[k - 1]) + 2 * np.array(ring[k]) + np.array(ring[(k + 1) % 56])) / 4) for k in range(56)]
+	p.tube(ring, lambda t, wide=wide, turn=turn: wide * (1 + 0.07 * math.sin(t * TAU * 7 + turn)), "main:stripes", chest, True, 12)
+rows = []
+for i in range(27):
+	z = 1.300 - 0.225 * i / 26
+	x0 = 0.050 + 0.014 * ease(i / 14)
+	row = []
+	for c in range(20):
+		b = TAU * c / 20
+		x = x0 + math.cos(b) * (0.026 + 0.002 * math.sin(i * 0.7))
+		y = -(reach(math.atan2(x, 0.09), min(z, 1.24), BODICE) * math.cos(math.atan2(x, 0.09)) + 0.021)
+		row.append((x, y - 0.0085 * math.sin(b) - 0.0018 * math.sin((x - x0) * 210 + 0.5) * ease(i / 8), z))
+	rows.append(row)
+for _ in range(3):
+	rows = [rows[0]] + [[tuple((np.array(rows[i - 1][c]) + 2 * np.array(rows[i][c]) + np.array(rows[i + 1][c])) / 4) for c in range(20)] for i in range(1, 26)] + [rows[26]]
+p.sheet([[tuple(np.mean(rows[0], axis=0))] * 20] + rows + [[tuple(np.mean(rows[-1], axis=0))] * 20], "main:stripes", worn, True, 1, 0.8)
+for k in range(9):
+	x = 0.041 + k * 0.0057
+	y = float(np.mean([q[1] for q in rows[-1]]))
+	p.tube([(x, y, 1.079), (x - 0.001, y - 0.001, 1.062), (x + 0.001 * (k % 3 - 1), y - 0.002, 1.044)], 0.0026, "trim:plain", worn, sides=5)
 p.done()
 
 p = Piece("extra_wings")

@@ -251,7 +251,7 @@ func _process(delta: float) -> void:
 	ahead.y = 0.0
 	ahead = ahead.normalized().rotated(Vector3.UP, _turn)
 	var close_up := clampf((3.6 - _far) / (3.6 - NEAR), 0.0, 1.0)
-	var tall: float = lerpf(0.92, 1.34 if _slot in ["looks", "hair", "hat", "neck", "top", "extra"] else (0.35 if _slot == "feet" else 0.95), close_up)
+	var tall: float = lerpf(0.92, 1.34 if _slot in ["looks", "hair", "hat", "neck", "eyes", "top", "extra"] else (0.35 if _slot == "feet" else 0.95), close_up)
 	if FACE.has(_slot):
 		var eyes: float = (player._skeleton.global_transform * player._skeleton.get_bone_global_pose(player._head_bone).origin).y + 0.02 - player.global_position.y
 		tall = lerpf(0.92, eyes, clampf((FAR - _far) / (FAR - 2.0), 0.0, 1.0))

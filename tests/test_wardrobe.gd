@@ -45,6 +45,11 @@ func _init() -> void:
 	witch.wear({"hat": ["no such hat", "ffffff", "ffffff"], "hair": ["bob", "ffffff", "ffffff"]})
 	_check(witch.wardrobe.look.hat[0] == "none" and witch.wardrobe.look.hair[0] == "bob", "unknown things are left off")
 	_check(wardrobe.colours("hat", "circlet") == 0 and wardrobe.colours("hat", "moon") == 2 and wardrobe.colours("neck", "moon") == 0, "how many colours")
+	witch.wear({"extra": ["glasses", "ffffff", "ffffff"]})
+	_check(witch.wardrobe.look.eyes[0] == "round" and witch.wardrobe.look.extra[0] == "none", "glasses from an old save are still on her nose")
+	witch.wear({"eyes": ["heart", "e8bd62", "ff9cbc"], "extra": ["satchel", "8a5a3c", "ffd56b"]})
+	_check(witch.wardrobe._worn.eyes.size() == 1 and witch.wardrobe._worn.extra.size() == 1, "glasses and a satchel go together")
+	_check(witch.wardrobe._body.get_surface_override_material(0).get_shader_parameter("_Under") > 0.1, "her thighs stay under her skirt")
 	# Her own face: every part goes on, outlasts a look and a save, and nothing unknown gets in.
 	var faces: Script = load("res://scripts/player/witch_face.gd")
 	for id: String in faces.PARTS:

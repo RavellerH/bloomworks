@@ -187,4 +187,4 @@ STEPS = [
     "Bawa selimut ke telur itu, dengan Ember Coal untuk diselipkan di sekelilingnya", "Ia mengetuk. Sopanlah: ketuk balik sebanyak ketukannya", "Seseorang baru saja meletakkan ember di belakangmu. Berbaliklah",
 ]
 
-SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celana", "back": "Jubah", "legs": "Stoking", "feet": "Sepatu", "hands": "Sarung tangan", "neck": "Leher", "extra": "Tambahan"}
+SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celana", "back": "Jubah", "legs": "Stoking", "feet": "Sepatu", "hands": "Sarung tangan", "neck": "Leher", "eyes": "Kacamata", "extra": "Tambahan"}

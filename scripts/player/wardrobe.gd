@@ -50,8 +50,12 @@ const SLOTS := {
 	}],
 	"hands": ["Gloves", {"none": ["Bare hands", []], "gloves": ["Gloves", ["hands_gloves"]]}],
 	"neck": ["Neck", {"none": ["Nothing", []], "moon": ["Moon necklace", ["extra_moon"]], "scarf": ["Striped scarf", ["extra_scarf"]]}],
+	"eyes": ["Glasses", {
+		"none": ["No glasses", []], "round": ["Round glasses", ["eyes_round"]], "half": ["Half-moon glasses", ["eyes_half"]], "cat": ["Cat-eye glasses", ["eyes_cat"]], "square": ["Square glasses", ["eyes_square"]],
+		"heart": ["Heart glasses", ["eyes_heart"]], "star": ["Star glasses", ["eyes_star"]], "dark": ["Glasses for bright days", ["eyes_dark"]], "monocle": ["Monocle on a chain", ["eyes_monocle"]],
+	}],
 	"extra": ["Extras", {
-		"none": ["Nothing", []], "glasses": ["Round glasses", ["extra_glasses"]], "satchel": ["Satchel", ["extra_satchel"]], "belt": ["Potion belt", ["extra_belt"]],
+		"none": ["Nothing", []], "satchel": ["Satchel", ["extra_satchel"]], "belt": ["Potion belt", ["extra_belt"]],
 	}],
 }
 
@@ -86,9 +90,9 @@ const LOOKS := [
 	["Grove Keeper", {"hair": ["long", "cfe6a4", "6fc3d8"], "hat": ["flowers", "ffffff", "ffffff"], "top": ["puff", "2f5f56", "ffd56b"], "skirt": ["petals", "cfe6a4", "2f5f56"], "back": ["leaves", "8fb96a", "4f7a4a"], "legs": ["bare", "ffffff", "ffffff"], "feet": ["ankle", "8a5a3c", "cfe6a4"], "neck": ["moon", "ffffff", "ffffff"]}],
 	["Harvest Baker", {"hair": ["bob", "f08a3c", "ffd56b"], "hat": ["straw", "ffffff", "ffffff"], "top": ["vest", "a8324a", "fff0dc"], "skirt": ["tiers", "f3d9b8", "a8324a"], "legs": ["garters", "ffffff", "ffffff"], "feet": ["boots", "8a5a3c", "a8324a"], "neck": ["scarf", "ffd56b", "a8324a"]}],
 	["Lantern Night", {"hair": ["straight", "2a2833", "a8324a"], "hat": ["moon", "a8324a", "ffd56b"], "top": ["puff", "2a2833", "ffd56b"], "skirt": ["train", "a8324a", "2a2833"], "back": ["wings", "ffd56b", "ffd56b"], "legs": ["striped", "2a2833", "a8324a"], "feet": ["boots", "2a2833", "a8324a"], "extra": ["belt", "8a5a3c", "e0567f"]}],
-	["Little Inventor", {"hair": ["short", "8a5a3c", "8a5a3c"], "hat": ["top", "ffffff", "ffffff"], "top": ["vest", "c9a27a", "ffffff"], "skirt": ["pleats", "2f5f56", "ffd56b"], "back": ["short", "2f5f56", "ffd56b"], "legs": ["striped", "fff0dc", "2f5f56"], "feet": ["boots", "4a342e", "c9a27a"], "extra": ["glasses", "ffffff", "ffffff"], "hands": ["gloves", "fff0dc", "fff0dc"]}],
+	["Little Inventor", {"hair": ["short", "8a5a3c", "8a5a3c"], "hat": ["top", "ffffff", "ffffff"], "top": ["vest", "c9a27a", "ffffff"], "skirt": ["pleats", "2f5f56", "ffd56b"], "back": ["short", "2f5f56", "ffd56b"], "legs": ["striped", "fff0dc", "2f5f56"], "feet": ["boots", "4a342e", "c9a27a"], "eyes": ["round", "e8bd62", "ffffff"], "hands": ["gloves", "fff0dc", "fff0dc"]}],
 	["Broom Courier", {"hair": ["side", "c9a27a", "ffd56b"], "hat": ["beret", "ffffff", "ffffff"], "top": ["shirt", "fff0dc", "a8324a"], "skirt": ["breeches", "8a5a3c", "4a342e"], "back": ["short", "a8324a", "ffd56b"], "feet": ["boots", "4a342e", "c9a27a"], "hands": ["gloves", "8a5a3c", "8a5a3c"], "extra": ["satchel", "8a5a3c", "a8324a"]}],
-	["Midnight Scholar", {"hair": ["long", "4a342e", "8a5a3c"], "hat": ["moon", "2b3a6b", "e8bd62"], "top": ["robe", "2b3a6b", "e8bd62"], "feet": ["boots", "2a2833", "2b3a6b"], "extra": ["glasses", "ffffff", "ffffff"]}],
+	["Midnight Scholar", {"hair": ["long", "4a342e", "8a5a3c"], "hat": ["moon", "2b3a6b", "e8bd62"], "top": ["robe", "2b3a6b", "e8bd62"], "feet": ["boots", "2a2833", "2b3a6b"], "eyes": ["round", "e8bd62", "ffffff"]}],
 	["Moonlit Kebaya", {"hair": ["bangs", "2a2833", "2a2833"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["kebaya", "ffd1e6", "ffffff"], "skirt": ["kain", "8a5a3c", "f3d9b8"], "legs": ["bare", "ffffff", "ffffff"], "feet": ["flats", "a8324a", "a8324a"]}],
 	["Cloud Wanderer", {"hair": ["long", "b9ecf0", "ffffff"], "hat": ["none", "ffffff", "ffffff"], "top": ["tunic", "ffffff", "6fc3d8"], "skirt": ["balloon", "6fc3d8", "ffd56b"], "back": ["wings", "b9ecf0", "b9ecf0"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"]}],
 	["Workshop Day", {"hair": ["short", "e0567f", "e0567f"], "hat": ["ears", "ffd56b", "fff0dc"], "top": ["bib", "3f7fb0", "ffd56b"], "skirt": ["wide", "3f7fb0", "ffd56b"], "feet": ["flats", "8a5a3c", "8a5a3c"], "extra": ["belt", "8a5a3c", "6fc3d8"]}],
@@ -96,7 +100,7 @@ const LOOKS := [
 	["Meadow Walk", {"hair": ["bob", "ffb38a", "ffd56b"], "hat": ["straw", "ffffff", "ffffff"], "top": ["shirt", "ffffff", "8fb96a"], "skirt": ["long", "8fb96a", "fff0dc"], "feet": ["ankle", "8a5a3c", "fff0dc"]}],
 	["Ringmaster", {"hair": ["cat", "2a2833", "e0567f"], "hat": ["top", "ffffff", "ffffff"], "top": ["tails", "a8324a", "2a2833"], "skirt": ["shorts", "fff0dc", "a8324a"], "legs": ["tights", "2a2833", "2a2833"], "feet": ["boots", "2a2833", "a8324a"], "hands": ["gloves", "ffffff", "ffffff"]}],
 	["Harbour Dusk", {"hair": ["side", "8c2f5b", "ffb066"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["shirt", "ffe08f", "c23a6e"], "skirt": ["long", "c23a6e", "ffb066"], "back": ["short", "8c2f5b", "ffe08f"], "feet": ["boots", "4a342e", "c23a6e"]}],
-	["Tidepool Scholar", {"hair": ["bob", "1f8f9a", "8ff0d0"], "hat": ["moon", "1d5f8a", "d6fff0"], "top": ["tunic", "d6fff0", "1f8f9a"], "skirt": ["wide", "1d5f8a", "3fc9b0"], "feet": ["flats", "2b3a6b", "2b3a6b"], "extra": ["glasses", "ffffff", "ffffff"]}],
+	["Tidepool Scholar", {"hair": ["bob", "1f8f9a", "8ff0d0"], "hat": ["moon", "1d5f8a", "d6fff0"], "top": ["tunic", "d6fff0", "1f8f9a"], "skirt": ["wide", "1d5f8a", "3fc9b0"], "feet": ["flats", "2b3a6b", "2b3a6b"], "eyes": ["round", "e8bd62", "ffffff"]}],
 	["First Snow", {"hair": ["straight", "ffffff", "b0c8ff"], "hat": ["none", "ffffff", "ffffff"], "top": ["coat", "b0c8ff", "ffffff"], "skirt": ["gown", "ffffff", "b0c8ff"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "6fa0ff", "ffffff"], "neck": ["scarf", "6fa0ff", "ffffff"]}],
 	["The Dress That Waited", {"hair": ["straight", "8a6c78", "c9aebb"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "ffb3cc", "fff3f7"], "skirt": ["gown", "fff3f7", "ffb3cc"], "back": ["bow", "ff9cbc", "ff9cbc"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "f3d9e4", "f3d9e4"]}],
 	["The Stillroom Gown", {"hair": ["long", "c9a27a", "ffd1e6"], "hat": ["flowers", "ffffff", "ffffff"], "top": ["puff", "fff0dc", "8fb96a"], "skirt": ["bloom", "ffc4d6", "fff3e6"], "back": ["leaves", "b7d48f", "8fb96a"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"]}],
@@ -104,7 +108,7 @@ const LOOKS := [
 	["First to Be Asked", {"hair": ["side", "e8e6ff", "8f9ae0"], "hat": ["none", "ffffff", "ffffff"], "top": ["tunic", "fff0dc", "3a4390"], "skirt": ["rider", "3a4390", "8f9ae0"], "back": ["rider", "e88aa6", "3a4390"], "legs": ["tights", "2f2444", "2f2444"], "feet": ["boots", "4a342e", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["gloves", "4a342e", "4a342e"]}],
 	["Falling Star", {"hair": ["long", "fff0c8", "c9b6f2"], "hat": ["halo", "ffffff", "ffffff"], "top": ["puff", "2b2d5c", "ffe08f"], "skirt": ["fall", "2b2d5c", "fff0dc"], "back": ["fall", "c9b6f2", "ffe08f"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "ffd56b", "ffd56b"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["gloves", "ffffff", "ffffff"]}],
 	["One of the Ones Who Stayed", {"hair": ["long", "e8d3a0", "a8c47a"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["bell", "f4eedc", "7c9a56"], "skirt": ["leaf", "6f9350", "dfe6b4"], "back": ["feather", "fffdf4", "7c9a56"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"]}],
-	["The First to Fly", {"hair": ["side", "b8705a", "ffd1a8"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "fff4e6", "c0607e"], "skirt": ["quince", "8f6fc4", "fff0dc"], "back": ["quince", "c0607e", "fffaf2"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "7a4a3c", "ffe9c8"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"], "extra": ["glasses", "ffffff", "ffffff"]}],
+	["The First to Fly", {"hair": ["side", "b8705a", "ffd1a8"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "fff4e6", "c0607e"], "skirt": ["quince", "8f6fc4", "fff0dc"], "back": ["quince", "c0607e", "fffaf2"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "7a4a3c", "ffe9c8"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"], "eyes": ["round", "e8bd62", "ffffff"]}],
 ]
 
 ## VRoid's bone names and what they are called on the imported skeleton.
@@ -140,6 +144,8 @@ static func ready_made(i: int) -> Dictionary:
 
 
 static func whole(part: Dictionary) -> Dictionary:
+	if part.get("extra", [""])[0] == "glasses":   # from before glasses had a place of their own
+		part = part.merged({"eyes": ["round", "e8bd62", "ffffff"], "extra": ["none", "ffffff", "ffffff"]}, true)
 	var out := {}
 	for slot: String in SLOTS:
 		var first: String = SLOTS[slot][1].keys()[0]
@@ -161,10 +167,12 @@ static func name_of(worn: Dictionary) -> String:
 
 ## How many colours an item can be dyed: 0, 1 or 2.
 static func colours(slot: String, item: String) -> int:
-	if item in ["none", "bare", "circlet", "glasses", "moon"] and not (slot == "hat" and item == "moon"):
+	if item in ["none", "bare", "circlet", "moon"] and not (slot == "hat" and item == "moon"):
 		return 0
 	if slot == "hat" and SLOTS.hat[1][item][1][0].begins_with("hat:"):
 		return 0
+	if slot == "eyes":
+		return 2 if item in ["heart", "star", "dark"] else 1
 	if item in ["witch", "tights", "gloves", "flats", "garters", "wings"]:
 		return 1
 	return 2
@@ -229,18 +237,10 @@ static func _stock() -> void:
 	code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	code = code.replace("shade *= _ShadeColor;", "shade *= vec4(_ShadeColor.rgb * dye, 1.0);")
 	code = code.replace("lit *= _Color;", "lit *= vec4(dye, _Color.a);")
-	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform float _Under = 0.0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
+	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
 	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
-	var start := code.find("void vertex() {")
-	var end := start
-	var depth := 0
-	for i in range(start, code.length()):
-		depth += 1 if code[i] == "{" else -1 if code[i] == "}" else 0
-		if code[i] == "}" and depth == 0:
-			end = i
-			break
-	code = code.insert(end, "	float off_ground = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;   // or the ground would have her shoes\n	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under * smoothstep(0.02, 0.13, off_ground) / max(length(VERTEX), 0.1)), 1.0);\n")
+	code = FaceLook.tucked(code)
 	_cloth = Shader.new()
 	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.THREADS + FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS)
 	_veil = Shader.new()
@@ -330,9 +330,19 @@ static func _made_of(piece: String, picture: String, trim: bool) -> int:
 		return FaceLook.LEATHER
 	if trim or piece in SILKS:
 		return FaceLook.SATIN
-	if piece.begins_with("back") or piece.begins_with("top_coat") or piece.begins_with("top_tails") or piece.begins_with("hat"):
+	if piece == "extra_scarf" or piece.begins_with("back") or piece.begins_with("top_coat") or piece.begins_with("top_tails") or piece.begins_with("hat"):
 		return FaceLook.VELVET if piece in ["back_hood", "back_stars"] else FaceLook.WOOL
 	return FaceLook.COTTON
+
+
+static func _lens(tint: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(tint, 0.42)
+	mat.roughness = 0.08
+	mat.metallic_specular = 0.8
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
 
 
 func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
@@ -344,6 +354,10 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 		match role:
 			"gold":
 				mat = _dyed(_fabric("plain"), GOLD, GOLD, 0, false, FaceLook.METAL)
+			"frame":
+				mat = _dyed(_fabric("plain"), first, first, 0, false, FaceLook.METAL)
+			"lens":
+				mat = _lens(second)
 			"cotton":
 				mat = _dyed(_fabric(picture), COTTON, COTTON)
 			"glow":
@@ -433,8 +447,10 @@ func wear(next: Dictionary) -> void:
 			if tucked > 0.0 and cloth is ShaderMaterial and cloth.shader == _cloth:
 				cloth.set_shader_parameter("_Under", tucked)
 	var gown: bool = full or (look.skirt[0] in LEGGED and look.skirt[0] not in NO_BLOOMERS) or look.skirt[0] == "kain"
-	var under := 0.16 + tucked if gown else 0.09 + tucked if look.skirt[0] in ["wide", "balloon"] else 0.0 if look.skirt[0] in NO_BLOOMERS else 0.10   # wide trousers hide tall boots too
+	var under := 0.16 + tucked if gown else 0.09 + tucked if look.skirt[0] in ["wide", "balloon"] else 0.0 if look.skirt[0] in NO_BLOOMERS else 0.17   # wide trousers hide tall boots too
 	long_hem = gown
+	for skin: ShaderMaterial in [_own[BODY_SKIN], _body.get_surface_override_material(BODY_SKIN)]:   # and her thighs
+		skin.set_shader_parameter("_Under", under)
 	for mi: Node in [_body, _bloomers] + _worn.feet + _worn.legs:
 		for s in mi.mesh.get_surface_count():
 			var mat: Material = mi.get_surface_override_material(s)
@@ -486,11 +502,8 @@ static func _unseen(node: Node3D, on: bool) -> void:
 
 ## Hides what sits on her head, for looking out through her eyes.
 func show_head(on: bool) -> void:
-	for slot in ["hair", "hat"]:
+	for slot in ["hair", "hat", "eyes"]:
 		for node: Node3D in _worn.get(slot, []):
-			_unseen(node, not on)
-	if look.get("extra", [""])[0] == "glasses":
-		for node: Node3D in _worn.extra:
 			_unseen(node, not on)
 	if on:
 		var kept: Array = look.hair

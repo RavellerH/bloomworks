@@ -521,6 +521,7 @@ func _be_graceful(delta: float, clip: StringName) -> void:
 	_poise.neat = 1.0 if free and (_bearing._doing != "" or _bearing.stance != "easy") else 0.0
 	_rider_pose.drape = sat
 	_rider_pose.gown = wardrobe.long_hem
+	_rider_pose.short = not wardrobe.long_hem and wardrobe.look.skirt[0] not in Wardrobe.LEGGED + Wardrobe.NO_BLOOMERS
 	var down := 1.0 if _bearing.standing and _bearing._doing == "curtsy" and (_bearing.held != "" or _bearing._at < 1.35) else 0.0
 	_poise.dip = move_toward(_poise.dip, down, delta * 1.9)
 	_bearing.knees = smoothstep(0.0, 0.35, _poise.dip)

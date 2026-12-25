@@ -116,7 +116,7 @@ func begin(id: int) -> void:
 	else:
 		_looks[_now()] = player.wardrobe.look.duplicate(true)
 		var bare: Dictionary = player.wardrobe.look.duplicate(true)
-		for slot: String in ["hat", "back", "neck", "extra", "hands"]:
+		for slot: String in ["hat", "back", "neck", "eyes", "extra", "hands"]:
 			bare[slot] = ["none", "ffffff", "ffffff"]
 		player.wear(Wardrobe.whole(bare.merged(TUB, true)))
 		player.rest("sit", it.pos + turn * Vector3(-0.22, 0, 0), it.yaw - PI / 2.0, hips)
@@ -349,7 +349,7 @@ func _change() -> void:
 	night = not night
 	if not _looks.has(_now()):
 		var soft: Dictionary = player.wardrobe.look.duplicate(true)
-		for slot: String in ["back", "neck", "extra", "hands"]:
+		for slot: String in ["back", "neck", "eyes", "extra", "hands"]:
 			soft[slot] = ["none", "ffffff", "ffffff"]
 		_looks[_now()] = Wardrobe.whole(soft.merged(NIGHT, true))
 	player.wear(_looks[_now()])

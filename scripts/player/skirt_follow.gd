@@ -5,7 +5,8 @@ extends SkeletonModifier3D
 const KNEES_UP := 0.60
 const SHORTER := 0.30       # how much less her legs swing, in a long gown
 const LOWER := 0.62         # and how much less they bend
-const CLEAR := 0.76         # how much of the way up with her knee a short skirt goes
+const TIDY := Vector2(0.20, 0.12)   # the same, much less, in a short one
+const CLEAR := 0.86         # how much of the way up with her knee a short skirt goes
 const SIDES := 0.72         # how far the cloth at her side goes along with the leg on that side
 const HEEL := 0.85          # how much of the way back to her heel the cloth goes
 
@@ -15,6 +16,8 @@ var drape := false          # on a chair: the hem hangs down over her knees
 var _hang := 0.0
 var gown := false           # to the ground: smaller steps, and nothing kicked up behind
 var _gown := 0.0
+var short := false          # to the knee: she runs so that it stays over them
+var _short := 0.0
 var flare := 0.0            # how far the cloth flies out as she turns
 var _hips := -1
 var _head := -1
@@ -57,14 +60,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	var angles := Vector2.ZERO
 	var both := INF
 	_gown = lerpf(_gown, 1.0 if gown and not mounted and not swimming else 0.0, 1.0 - exp(-8.0 * delta))
+	_short = lerpf(_short, 1.0 if short and not mounted and not swimming and not drape else 0.0, 1.0 - exp(-8.0 * delta))
 	for n in _legs.size():
 		var leg := _legs[n]
 		if leg.x < 0 or leg.y < 0:
 			continue
-		if _gown > 0.01:
-			for part: Array in [[leg.x, SHORTER], [leg.y, LOWER]]:
+		if _gown > 0.01 or _short > 0.01:
+			for part: Array in [[leg.x, SHORTER * _gown + TIDY.x * _short], [leg.y, LOWER * _gown + TIDY.y * _short]]:
 				var still := skel.get_bone_rest(part[0]).basis.get_rotation_quaternion()
-				skel.set_bone_pose_rotation(part[0], skel.get_bone_pose_rotation(part[0]).slerp(still, part[1] * _gown))
+				skel.set_bone_pose_rotation(part[0], skel.get_bone_pose_rotation(part[0]).slerp(still, part[1]))
 		var segment := skel.get_bone_global_pose(leg.y).origin - skel.get_bone_global_pose(leg.x).origin
 		var local := hip.basis.inverse() * segment
 		var swing := atan2(local.z, -local.y)

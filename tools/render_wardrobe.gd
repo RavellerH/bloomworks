@@ -40,7 +40,7 @@ func _init() -> void:
 		witch.apply_outfit(i)
 		await _snap(view, cam, Vector3(0, 0.95, 0), 4.35, 0.25, "look_%d" % i)
 	var where := {"hair": [Vector3(0, 1.42, 0), 1.35, 0.4], "hat": [Vector3(0, 1.62, 0), 1.8, 0.4], "top": [Vector3(0, 1.12, 0), 2.1, 0.3], "skirt": [Vector3(0, 0.70, 0), 2.2, 0.3],
-		"back": [Vector3(0, 0.95, 0), 3.0, PI - 0.5], "legs": [Vector3(0, 0.38, 0), 2.1, 0.4], "feet": [Vector3(0, 0.22, 0), 1.5, 0.7], "hands": [Vector3(0, 0.80, 0), 2.0, 0.3], "neck": [Vector3(0, 1.22, 0), 0.95, 0.3], "extra": [Vector3(0, 1.12, 0), 2.1, 0.5]}
+		"back": [Vector3(0, 0.95, 0), 3.0, PI - 0.5], "legs": [Vector3(0, 0.38, 0), 2.1, 0.4], "feet": [Vector3(0, 0.22, 0), 1.5, 0.7], "hands": [Vector3(0, 0.80, 0), 2.0, 0.3], "neck": [Vector3(0, 1.22, 0), 0.95, 0.3], "eyes": [Vector3(0, 1.45, 0), 0.8, 0.3], "extra": [Vector3(0, 1.12, 0), 2.1, 0.5]}
 	for slot: String in wardrobe.SLOTS:
 		for item: String in wardrobe.SLOTS[slot][1]:
 			if item == "none":
@@ -54,11 +54,11 @@ func _init() -> void:
 				dyed = ["c9b6f2", "ffd56b"]
 			var look: Dictionary = wardrobe.ready_made(0)
 			look[slot] = [item, dyed[0], dyed[1]]
-			for other in ["hat", "back", "neck", "extra"]:
+			for other in ["hat", "back", "neck", "eyes", "extra"]:
 				if other != slot:
 					look[other] = ["none", "ffffff", "ffffff"]
 			witch.wear(look)
-			var at: Array = where[slot] if not (slot == "extra" and item == "glasses") else where.hair
+			var at: Array = where[slot]
 			await _snap(view, cam, at[0], at[1], at[2], "wear_%s_%s" % [slot, item])
 	print("done")
 	quit()

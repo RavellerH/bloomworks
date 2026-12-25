@@ -321,6 +321,21 @@ static func over(code: String, extra := "", more := "") -> String:
 	return code.replace("	// alpha\n	float alpha = _Color.a * mainTex.a;", extra + "	// alpha\n	float alpha = _Color.a * mainTex.a;")
 
 
+## Something worn under something else (_Under, in metres): it keeps its place on the screen and goes a little further
+## off. `only`: which of it.
+static func tucked(code: String, only := "1.0") -> String:
+	var start := code.find("void vertex() {")
+	var end := start
+	var depth := 0
+	for i in range(start, code.length()):
+		depth += 1 if code[i] == "{" else -1 if code[i] == "}" else 0
+		if code[i] == "}" and depth == 0:
+			end = i
+			break
+	code = code.insert(end, "	float off_ground = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;   // or the ground would have her shoes\n	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under * %s * smoothstep(0.02, 0.13, off_ground) / max(length(VERTEX), 0.1)), 1.0);\n" % only)
+	return code.insert(start, "uniform float _Under = 0.0;\n")
+
+
 ## The thin ends of hair, that light comes through: drawn over the solid part of it (see Wardrobe._dyed).
 static func veil(code: String) -> String:
 	return code.replace("render_mode cull_disabled;", "render_mode cull_disabled, depth_draw_never;").replace("	if (_AlphaCutoutEnable > 0.5 && alpha < _Cutoff) { discard; }", "	if (alpha < 0.01 || alpha > 0.985) { discard; }\n	ALPHA = alpha;")
@@ -676,6 +691,8 @@ static func _rosy(mat: ShaderMaterial) -> void:
 ## The skin of a body, to go with the face.
 static func skin(mat: ShaderMaterial) -> ShaderMaterial:
 	mat = redo(mat, SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n", BENDS)
+	if not "_Under" in mat.shader.code:
+		mat.shader.code = tucked(mat.shader.code, "step(rest.y, 1.02) * step(abs(rest.x), 0.30)")   # her thighs, under a skirt
 	mat.next_pass = null
 	bare(mat)
 	return mat
