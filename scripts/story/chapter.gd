@@ -47,7 +47,7 @@ const STEPS := [
 			"Read this bit: 'where the mountain keeps its only warmth.' There are hot springs on the west side of Frostpeak.",
 			"'Dawn, then noon, then night.' It sounds like a lock. Do bring it back. And do bring yourself back.",
 		]},
-	{"done": "springs_solved", "object": "stone", "goal": "Find the hot springs on the west side of Frostpeak. Dawn, then noon, then night"},
+	{"done": "springs_solved", "object": "stone", "goal": "Find the hot springs on the west side of Frostpeak. Three stones, each with an hour carved on it: give every crystal the colour of the sky at that hour"},
 	{"done": "page_1", "object": "page", "goal": "Take what the stones were hiding"},
 	{"done": "chapter_1", "npc": "isolde", "goal": "Ask Isolde what the page means",
 		"lines": [
@@ -115,7 +115,7 @@ const STEPS := [
 			"And we thought they were for getting about! It's as if someone found a letterbox and decided it was a chair.",
 			"You can raise a Waystone. Your workshop has everything for it. Put one up beside the Elder Tree, and then, I suppose... say good evening.",
 		]},
-	{"chapter": 2, "done": "chapter_3", "build": "waystone", "site": "elder", "near": 20.0, "goal": "Raise a Waystone in the clearing by the Elder Tree", "gives": {"moon_silk": 2}},
+	{"chapter": 2, "done": "chapter_3", "build": "waystone", "site": "elder", "near": 20.0, "goal": "Raise a Waystone in the clearing by the Elder Tree. (Tab, then Move)", "gives": {"moon_silk": 2}},
 	{"chapter": 3, "done": "blink_seen", "npc": "orin", "goal": "Orin has seen something over the Azure Coast. Find out what",
 		"lines": [
 			"Ah. Good. I was on my way to find you. I'd got as far as putting on one shoe.",
@@ -220,7 +220,7 @@ const STEPS := [
 			"An Enchanting Altar will do it. The old people needed a whole choir and a week of fasting. You have a workshop.",
 		]},
 	{"chapter": 6, "done": "gate_open", "object": "keyhole", "goal": "Make a Moon Gate Key at an Enchanting Altar and put it in the lock", "need": {"moon_gate_key": 1}},
-	{"chapter": 6, "done": "bowl_set", "build": "giving_bowl", "site": "gate", "near": 22.0, "goal": "Build a Giving Bowl beside the Moon Gate"},
+	{"chapter": 6, "done": "bowl_set", "build": "giving_bowl", "site": "gate", "near": 22.0, "goal": "Build a Giving Bowl beside the Moon Gate. (Tab, then Move)"},
 	{"chapter": 6, "done": "poured_back", "pour": 60, "site": "gate", "near": 22.0, "goal": "Lead a ribbon of potions into the Giving Bowl. Any potion will do"},
 	{"chapter": 6, "done": "chapter_7", "npc": "isolde", "goal": "The Gate is full. Isolde held the lantern when it was put to sleep. Go and fetch her",
 		"lines": [
@@ -432,6 +432,8 @@ const NEWS := {
 ## The spring stones: colours each one steps through, and the answer (dawn, noon, night).
 const STONE_COLORS := [Color("8fe0e8"), Color("ff9ab8"), Color("ffd24a"), Color("8a6cff")]
 const STONE_ANSWER := [1, 2, 3]
+const STONE_WORDS := ["pale blue", "rose", "gold", "violet"]
+const STONE_CARVED := ["half a sun, coming up over a line", "a whole sun, high up", "a crescent moon"]
 ## The forge vents breathe in this order, a beat apart, then rest before they start over.
 const BREATHS := [2, 0, 3, 1, 2]
 const BEAT := 0.95
@@ -619,6 +621,9 @@ func hint(object: String) -> String:
 		if lifted < 0:
 			return "E  Lift the cup" if cups[i] > 0 else "This cup is empty"
 		return "E  Put it back" if lifted == i else ("E  Pour into this one" if cups[i] < CUP_SIZES[i] else "This cup is full")
+	if kind == "stone":
+		var which := object.get_slice(":", 1).to_int()
+		return "E  Turn the crystal · Carved: %s · Crystal: %s%s" % [STONE_CARVED[which], STONE_WORDS[stones[which]], ". The stone hums" if stones[which] == STONE_ANSWER[which] else ""]
 	if kind == "beacon":
 		return "E  Feed the lamp" if _paid(current()) else "It wants 3 Glowing Lanterns and 4 Star Ore"
 	if kind == "keyhole":

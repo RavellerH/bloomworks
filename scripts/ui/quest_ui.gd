@@ -10,7 +10,7 @@ const LEATHER := Color("5b3f78")
 const PAPER := Color("fbf0d9")
 const SEPIA := Color("6b4a3e")
 const ROSE := Color("e0668f")
-const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")], ["Scrapbook", Color("f3cf8e")]]
+const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")], ["Scrapbook", Color("f3cf8e")], ["Things", Color("f2b48f")]]
 ## What is drawn under each of Moira's pages.
 const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "dragon", "letter_found": "egg"}
 
@@ -27,6 +27,8 @@ var _page := "journal_found"
 var _who := ""
 var _counts := ""
 var _kind := "hushcap"
+var _thing := ""              # what the page about things is open at
+var _seek := ""
 var _leaf_no := 0            # which leaf of the scrapbook
 var _kept := ""              # what lies open on its right: "photo|file", "letter|n" or "flower|item"
 
@@ -60,9 +62,17 @@ func _ready() -> void:
 	close_button.position = Vector2(BOOK.x - 124, BOOK.y + 8)
 	close_button.pressed.connect(close)
 	_book.add_child(close_button)
+	UiKit.look_up = look_up
 	Quests.changed.connect(func(): if _open: _fill())
 	Chapter.changed.connect(func(): if _open: _fill())
 	Gloomlings.changed.connect(func(): if _open and _tab == 3: _fill())
+
+
+## Opens the book at one thing: what it is, what goes into it, and where that grows.
+func look_up(item: String) -> void:
+	_thing = item
+	if _open:
+		turn_to(5)
 
 
 func _column(at: Vector2) -> VBoxContainer:
@@ -140,6 +150,7 @@ func _fill() -> void:
 		2: _fill_people()
 		3: _fill_creatures()
 		4: _fill_scrapbook()
+		5: _fill_things()
 
 
 func _title(side: VBoxContainer, text: String, note := "") -> void:
@@ -171,6 +182,143 @@ func _spring(side: Container) -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(gap)
+
+
+# ---- Things ----
+
+const FAR_THINGS := ["stormglass", "copperbloom", "moonsilver", "echo_crystal", "hearthgem"]
+
+
+## Whether she could know about it yet: what the story keeps back has no name here until she has held it.
+func _known(item: String) -> bool:
+	return Factory.totals.has(item) or not (item in FAR_THINGS or Factory.ITEMS[item].kind in ["key", "keepsake"])
+
+
+func _fill_things() -> void:
+	var wanted := Quests.wanted_items()
+	if _thing == "":
+		_thing = wanted[0] if not wanted.is_empty() else "moonpetal"
+	_title(_left, "Things", "Click one to see where it comes from")
+	var field := LineEdit.new()
+	field.placeholder_text = "Look for a thing, or a place"
+	field.text = _seek
+	field.clear_button_enabled = true
+	_left.add_child(field)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_left.add_child(scroll)
+	var pages := VBoxContainer.new()
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pages.add_theme_constant_override("separation", 8)
+	scroll.add_child(pages)
+	var fill := func():
+		for c in pages.get_children():
+			c.queue_free()
+		var groups := {"Wanted now": [], "Gathered": [], "Made": [], "Bought and found": []}
+		for id: String in Factory.ITEMS:
+			if not _known(id) or (_seek != "" and not _seek.to_lower() in (Factory.ITEMS[id].name + " " + UiKit.how_to_get(id)).to_lower()):
+				continue
+			groups["Wanted now" if id in wanted else "Made" if Factory.recipe_for(id) != "" else "Bought and found" if Factory.ITEMS[id].kind in ["treat", "keepsake"] or id == "moon_pearl" else "Gathered"].append(id)
+		for name: String in groups:
+			if groups[name].is_empty():
+				continue
+			pages.add_child(UiKit.heading(name, 19, SEPIA))
+			var grid := HFlowContainer.new()
+			grid.add_theme_constant_override("h_separation", 6)
+			grid.add_theme_constant_override("v_separation", 6)
+			pages.add_child(grid)
+			for id: String in groups[name]:
+				var have := int(Factory.totals.get(id, 0))
+				var tile := UiKit.item_tile(id, str(have) if have > 0 else "", 54.0)
+				tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+				if id == _thing:
+					tile.add_theme_stylebox_override("panel", UiKit.box(UiKit.HONEY, UiKit.GOLD, 9, 2, 3.0))
+				grid.add_child(tile)
+	fill.call()
+	field.text_changed.connect(func(text: String):
+		_seek = text
+		fill.call())
+	_fill_thing()
+
+
+func _fill_thing() -> void:
+	var item: Dictionary = Factory.ITEMS[_thing]
+	var have := int(Factory.totals.get(_thing, 0))
+	_title(_right, item.name, "%d in your bag" % have if have > 0 else "None in your bag")
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	_right.add_child(top)
+	top.add_child(UiKit.picture(UiKit.item_icon(_thing), 92.0))
+	var about := VBoxContainer.new()
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(about)
+	about.add_child(_words(UiKit.how_to_get(_thing), 17))
+	if UiKit.sold_at(_thing) != "" and item.kind != "treat":
+		about.add_child(_words("Or buy it: %s" % UiKit.sold_at(_thing), 15, UiKit.GOLD_DEEP))
+	var fetch: Array[String] = Quests.raw_of(_thing).filter(func(id: String) -> bool: return id in Factory.source_nodes.values())
+	if not fetch.is_empty():
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 8)
+		row.add_theme_constant_override("v_separation", 6)
+		_right.add_child(row)
+		for id in fetch:
+			var b := Button.new()
+			b.text = "Show me the way" if id == _thing else "Show me the way to %s" % Factory.ITEMS[id].name
+			b.pressed.connect(func():
+				Quests.looking_for = id
+				close())
+			row.add_child(b)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_right.add_child(scroll)
+	var rest := VBoxContainer.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rest.add_theme_constant_override("separation", 5)
+	scroll.add_child(rest)
+	if Factory.recipe_for(_thing) != "":
+		rest.add_child(UiKit.heading("What goes into it", 19, SEPIA))
+		_grow(rest, _thing, 1, 0, [])
+	for id: String in Factory.RECIPES:      # and the other ways there are of making it
+		if Factory.RECIPES[id]["out"].has(_thing) and id != Factory.recipe_for(_thing) and Factory.recipe_for(_thing) != "":
+			rest.add_child(_words("Or:  %s,  in %s" % [FactoryView.inputs_text(Factory.RECIPES[id]["in"]), UiKit.a_machine(Factory.RECIPES[id].machine)], 15, UiKit.INK_SOFT))
+	var uses := HFlowContainer.new()
+	for id: String in Factory.RECIPES:
+		var recipe: Dictionary = Factory.RECIPES[id]
+		var out: String = recipe["out"].keys()[0]
+		if recipe["in"].has(_thing) and _known(out) and not uses.get_children().any(func(c: Node) -> bool: return c.get_meta("item") == out):
+			var tile := UiKit.item_tile(out, "", 46.0)
+			tile.set_meta("item", out)
+			uses.add_child(tile)
+	if uses.get_child_count() > 0:
+		rest.add_child(UiKit.heading("What it's good for", 19, SEPIA))
+		rest.add_child(uses)
+	else:
+		uses.free()
+
+
+## One thing and, under it, whatever it is made from, all the way down to what grows.
+func _grow(into: Container, item: String, count: int, deep: int, above: Array) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	into.add_child(row)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = deep * 30
+	row.add_child(gap)
+	var have := int(Factory.totals.get(item, 0))
+	row.add_child(UiKit.item_tile(item, "%d/%d" % [have, count], 44.0, have < count))
+	var how := Factory.recipe_for(item)
+	var where: String = "in %s" % UiKit.a_machine(Factory.RECIPES[how].machine) if how != "" else UiKit.how_to_get(item).trim_prefix(Factory.ITEMS[item].name + " ")
+	var words := _words("%s,  %s" % [Factory.ITEMS[item].name, where], 15, UiKit.INK if deep == 0 or have < count else UiKit.INK_SOFT)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	if how == "" or deep > 4 or item in above:
+		return
+	var batches := ceili(float(count) / int(Factory.RECIPES[how]["out"][item]))
+	for id: String in Factory.RECIPES[how]["in"]:
+		_grow(into, id, int(Factory.RECIPES[how]["in"][id]) * batches, deep + 1, above + [item])
 
 
 # ---- Story ----

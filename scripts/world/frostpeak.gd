@@ -337,7 +337,7 @@ func _steam(at: Vector3, radius: float) -> void:
 	pm.scale_max = 1.6
 	var fade := Gradient.new()
 	fade.set_color(0, Color(1, 1, 1, 0.0))
-	fade.add_point(0.25, Color(1, 1, 1, 0.5))
+	fade.add_point(0.25, Color(1, 1, 1, 0.26))
 	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0.0))
 	var fade_tex := GradientTexture1D.new()
 	fade_tex.gradient = fade
@@ -356,6 +356,9 @@ func _steam(at: Vector3, radius: float) -> void:
 	blob.width = 32
 	blob.height = 32
 	var mat := StandardMaterial3D.new()
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # it makes room for whoever walks into it
+	mat.distance_fade_min_distance = 1.0
+	mat.distance_fade_max_distance = 9.0
 	mat.vertex_color_use_as_albedo = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_texture = blob

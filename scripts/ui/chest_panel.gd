@@ -188,7 +188,9 @@ func open_for(cell: Vector2i) -> void:
 	_title.text = Factory.MACHINES[m.type].name
 	_icon.texture = UiKit.tool_icon(m.type)
 	var names := Factory.ITEMS.keys()
-	names.sort_custom(func(a, b): return Factory.ITEMS[a].name < Factory.ITEMS[b].name)
+	names.sort_custom(func(a, b):      # what's in here comes first, then what's in the bag, and then everything else
+		var near := [a, b].map(func(id: String) -> int: return 0 if int(m.get("contents", {}).get(id, 0)) > 0 else 1 if int(Factory.totals.get(id, 0)) > 0 else 2)
+		return near[0] < near[1] or (near[0] == near[1] and Factory.ITEMS[a].name < Factory.ITEMS[b].name))
 	_out.clear()
 	_out_ids.assign([Factory.FILTER_ANY, Factory.FILTER_NONE])
 	_out.add_item("Everything")
@@ -197,8 +199,8 @@ func open_for(cell: Vector2i) -> void:
 	_carry.add_item("Anything")
 	for id: String in names:
 		_out_ids.append(id)
-		_out.add_icon_item(UiKit.item_icon(id), "Only %s" % Factory.ITEMS[id].name)
-		_carry.add_icon_item(UiKit.item_icon(id), "Only %s" % Factory.ITEMS[id].name)
+		_out.add_icon_item(UiKit.item_icon(id), Factory.ITEMS[id].name)
+		_carry.add_icon_item(UiKit.item_icon(id), Factory.ITEMS[id].name)
 	_out.select(maxi(_out_ids.find(m.out_filter), 0))
 	_fly_row.visible = m.has("link")
 	_carry_row.visible = _fly_row.visible

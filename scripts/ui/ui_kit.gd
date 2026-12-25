@@ -215,20 +215,42 @@ static func picture(texture: Texture2D, size: float) -> TextureRect:
 	return r
 
 
+static var look_up: Callable     # what a click on a thing does: the journal opens at it
+
+
+## Who sells it: "Odds & Ends, 28 coins for 8", or "".
+static func sold_at(item: String) -> String:
+	for shop: String in Shops.LIST:
+		for ware: Array in Shops.LIST[shop].get("sells", []):
+			if ware[0] == "item:" + item:
+				return "%s, %d coins%s" % [Shops.LIST[shop].name, int(ware[1]), " for %d" % int(ware[2]) if int(ware[2]) > 1 else ""]
+	return ""
+
+
+static func a_machine(id: String) -> String:
+	var name: String = Factory.MACHINES[id].name
+	return ("an " if name[0] in "AEIOU" else "a ") + name
+
+
 ## Where something comes from, in a few words.
 static func how_to_get(item: String) -> String:
 	var name: String = Factory.ITEMS[item].name
-	for id: String in Factory.RECIPES:
-		var recipe: Dictionary = Factory.RECIPES[id]
-		if recipe["out"].has(item):
-			return "%s is made, not found: %s, in a %s" % [name, FactoryView.inputs_text(recipe["in"]), Factory.MACHINES[recipe.machine].name]
+	var how := Factory.recipe_for(item)      # the plain way, with what's near home; never one of the far-off others
+	if how != "":
+		return "%s is made, not found: %s, in %s" % [name, FactoryView.inputs_text(Factory.RECIPES[how]["in"]), a_machine(Factory.RECIPES[how].machine)]
 	for id: String in Factory.RECIPES:
 		if Factory.RECIPES[id].get("byproduct", {}).has(item):
 			return "%s: left over from %s, in a %s" % [name, Factory.ITEMS[Factory.RECIPES[id]["out"].keys()[0]].name, Factory.MACHINES[Factory.RECIPES[id].machine].name]
+	var told: String = {"starshard": "%s fell here and there: three in every land, and one on each floating island", "golden_sprout": "%s comes up where nobody planted it, one in every land",
+		"moon_pearl": "%s lies at the bottom of the lake and the sea", "lost_goods": "%s went down with Marlow's boat, off the coast, where the drowned houses are"}.get(item, "")
+	if told != "":
+		return told % name
+	if Factory.ITEMS[item].kind == "treat":
+		return "%s is for sale: %s" % [name, sold_at(item)]
 	if not Factory.ITEMS[item].has("biome") and not item in ["copperbloom", "moonsilver"]:
 		for id: String in Factory.MACHINES:
 			if item in Factory.MACHINES[id].get("gathers", []):
-				return "%s comes from its source near the workshop, with a %s" % [name, Factory.MACHINES[id].name]
+				return "%s lies near the workshop. Pick it up by hand, or set a %s on it" % [name, Factory.MACHINES[id].name]
 	var far: String = {"stormglass": "%s is picked in the glasshouse at Cloudmere", "copperbloom": "%s grows in Hollowhearth. Once the rails run, a Crystal Chipper takes it from the carts at the old mine", "moonsilver": "%s lies along the Lantern Roads in Hollowhearth. Once the rails run, a Crystal Chipper takes it from the carts at the old mine",
 		"echo_crystal": "%s sings by the still water in Hollowhearth. Knock where it sings", "hearthgem": "%s is given, at the bottom of Hollowhearth. It can't be taken"}.get(item, "")
 	if far != "":
@@ -248,6 +270,9 @@ static func item_tile(id: String, count: String, size := 48.0, short := false) -
 	tile.custom_minimum_size = Vector2(size, size)
 	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tile.tooltip_text = how_to_get(id)
+	tile.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and look_up.is_valid():
+			look_up.call(id))
 	tile.add_child(picture(item_icon(id), size - 8.0))
 	if count != "":
 		var n := label(count, int(size * 0.33), SHORT if short else INK)

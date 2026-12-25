@@ -527,10 +527,23 @@ func _show_quest() -> void:
 			if need.is_empty() and Quests.QUESTS[id].type != "side" and Quests.is_active(id):
 				need = Quests.QUESTS[id].need
 		for item: String in Factory.bag_missing(need):
-			more = [["", UiKit.how_to_get(item)]]
-			wild = _nearest(item)
-			wild_name = Factory.ITEMS[item].name
+			more = [["", UiKit.how_to_get(item) + ("\nOr buy it: " + UiKit.sold_at(item) if UiKit.sold_at(item) != "" else "")]]
+			for raw: String in Quests.raw_of(item):      # what's made has to be fetched in pieces
+				if wild == Vector3.INF and (raw == item or int(Factory.totals.get(raw, 0)) < 2):
+					wild = _nearest(raw)
+					wild_name = Factory.ITEMS[raw].name
 			break
+	var asked_for := Quests.looking_for
+	if asked_for != "" and not under and not guide.on():
+		var there := _nearest(asked_for)
+		if there == Vector3.INF or Vector2(there.x - player.global_position.x, there.z - player.global_position.z).length() < 7.0:
+			Quests.looking_for = ""
+		else:
+			wild = there
+			wild_name = Factory.ITEMS[asked_for].name
+			_quest_title.text = "Looking for %s" % wild_name
+			_quest_text.text = UiKit.how_to_get(asked_for)
+			more = []
 	var who: String = step.get("npc", "") if not step.has("festival") else ""
 	for id in Quests.QUESTS:
 		if step.is_empty() and Quests.QUESTS[id].type == "main" and Quests.is_active(id):

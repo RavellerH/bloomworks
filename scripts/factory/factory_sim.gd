@@ -306,8 +306,24 @@ func recipes_for(machine: String) -> Array:
 	return _machine_recipes[machine]
 
 
+## Whether it grows or lies about somewhere, to be picked up.
+func grows(item: String) -> bool:
+	if _wild_of != source_nodes.size():
+		_wild_of = source_nodes.size()
+		_wild.clear()
+		for id: String in source_nodes.values():
+			_wild[id] = true
+	return _wild.has(item)
+
+
+var _wild := {}
+var _wild_of := 0
+
+
 ## The plainest way to make an item, or "" for what is gathered.
 func recipe_for(item: String) -> String:
+	if grows(item):
+		return ""
 	for id: String in RECIPES:
 		if RECIPES[id]["out"].has(item) and "alternate" not in RECIPES[id].tags:
 			return id

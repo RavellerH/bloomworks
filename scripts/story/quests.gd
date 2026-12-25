@@ -388,6 +388,25 @@ func active() -> Array[String]:
 	return out
 
 
+## The things that have to be fetched before `item` can be made: itself, if it's fetched.
+static func raw_of(item: String) -> Array[String]:
+	var out: Array[String] = []
+	var look: Array[String] = [item]
+	var seen := {}
+	while not look.is_empty():
+		var id: String = look.pop_front()
+		if seen.has(id):
+			continue
+		seen[id] = true
+		var how := Factory.recipe_for(id)
+		if how == "":
+			out.append(id)
+		else:
+			for part: String in Factory.RECIPES[how]["in"]:
+				look.append(part)
+	return out
+
+
 ## What somebody is waiting for and the bag is short of, and everything that goes into making it.
 func wanted_items() -> Array[String]:
 	var out: Array[String] = []
@@ -409,6 +428,9 @@ func wanted_items() -> Array[String]:
 			for id: String in Factory.RECIPES[how]["in"]:
 				look.append(id)
 	return out
+
+
+var looking_for := ""         # a thing she has asked the notebook to show her the way to
 
 
 func progress_text(id: String) -> String:
