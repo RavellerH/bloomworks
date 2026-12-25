@@ -50,6 +50,7 @@ static func material(picture: String, sway := 0.004, tint_leaves := true, glow :
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter("cluster", _cluster(picture))
+	mat.set_shader_parameter("grain", load("res://assets/textures/craft.png"))
 	mat.set_shader_parameter("sway", sway)
 	mat.set_shader_parameter("tint_leaves", tint_leaves)
 	mat.set_shader_parameter("glow", glow)
@@ -166,7 +167,7 @@ static func limb(st: SurfaceTool, points: Array, r0: float, r1: float, low: Colo
 			var normals := [d0, d1, d1, d0]
 			var colors := [low.lerp(high, t0), low.lerp(high, t0), low.lerp(high, t1), low.lerp(high, t1)]
 			for q: int in [0, 1, 2, 0, 2, 3]:
-				_vertex(st, quad[q], normals[q], colors[q], Vector2.ZERO, Vector2.ZERO)
+				_vertex(st, quad[q], normals[q], colors[q], Vector2((i + (1 if q in [1, 2] else 0)) * TAU / sides * r0, (a if q < 2 else b).y), Vector2.ZERO)   # the bark lies round it
 
 
 ## A spreading tree: leaning trunk with root flare, limbs reaching into each puff of the crown.

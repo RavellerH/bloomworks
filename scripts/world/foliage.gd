@@ -99,6 +99,8 @@ func _ready() -> void:
 		mat.set_shader_parameter("tint_leaves", k[4])
 		mat.set_shader_parameter("flat_normals", k[5])
 		mat.set_shader_parameter("glow", GLOW.get(kind, 0.0))
+		mat.set_shader_parameter("skin", {"rock": 3, "deadtree": 1}.get(kind, 0))
+		mat.set_shader_parameter("grain", load("res://assets/textures/craft.png"))
 		materials[kind] = mat
 	for kind in materials:
 		var mat: ShaderMaterial = materials[kind]
@@ -551,7 +553,22 @@ func _bush_mesh() -> ArrayMesh:
 func _rock_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_blob(st, Vector3(0, 0.22, 0), 0.5, Color("9a8fae"), 0.4, Color("cfc6da"), Vector3(1.0, 0.55, 0.85), Vector2i(8, 5))
+	var ball := SphereMesh.new()
+	ball.radial_segments = 18
+	ball.rings = 11
+	var arrays := ball.get_mesh_arrays()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var cuts := []   # where it has split, flat
+	for i in 9:
+		cuts.append([Vector3(rng.randfn(), rng.randfn() * 0.8 + 0.2, rng.randfn()).normalized(), rng.randf_range(0.66, 0.88)])
+	for idx: int in arrays[Mesh.ARRAY_INDEX]:
+		var v: Vector3 = arrays[Mesh.ARRAY_VERTEX][idx] * 2.0
+		var p := v * (1.0 + _blobs.get_noise_3dv(v * 1.2) * 0.25)
+		for cut: Array in cuts:
+			p -= cut[0] * maxf(p.dot(cut[0]) - cut[1], 0.0) * 0.93
+		st.set_color(Color("8d849f").lerp(Color("cfc6da"), clampf(v.y * 0.5 + 0.5, 0.0, 1.0)))
+		st.add_vertex(Vector3(0, 0.2, 0) + p * Vector3(0.58, 0.36, 0.5))
 	st.generate_normals()
 	return st.commit()
 

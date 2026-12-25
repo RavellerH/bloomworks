@@ -6,6 +6,7 @@ render_mode diffuse_burley, cull_disabled;
 // takes the instance colour, scaled by the vertex brightness. Normals follow the whole crown, so
 // it shades as one soft shape.
 uniform sampler2D cluster : filter_linear_mipmap, repeat_disable;
+uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;   // for the bark, as in craft.gdshader
 uniform float sway = 0.004;
 uniform bool tint_leaves = true;
 uniform float glow = 0.0;
@@ -45,6 +46,11 @@ void fragment() {
 		light = 0.78 + leaf.r * 0.34;
 	}
 	NORMAL = crown_normal;
+	if (UV2.x < 0.5 && COLOR.a > 0.5) {   // furrows up the trunk
+		vec4 g = texture(grain, UV * vec2(1.5, 0.45));
+		vec4 rough = texture(grain, UV * 0.8 + 0.3);
+		light = mix(0.5, 1.3, smoothstep(0.2, 0.85, g.r * 0.7 + rough.g * 0.3));
+	}
 	float petal = step(0.5, 1.0 - COLOR.a);
 	vec3 plain = tint_leaves ? COLOR.rgb * tint : COLOR.rgb;
 	ALBEDO = mix(plain, tint * COLOR.rgb, petal) * light;

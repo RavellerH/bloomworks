@@ -7,11 +7,15 @@ uniform float sway = 0.12;
 uniform bool tint_leaves = true;
 uniform bool flat_normals = false;
 uniform float glow = 0.0;
+uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;   // as in craft.gdshader
+uniform int skin = 0;   // 1 is bark, 3 is stone
 uniform float calm = 1000.0;   // the wind dies down towards this distance; Foliage uses a still copy past it
 
 global uniform vec4 witch_at;   // where she stands; small growth leans out of her way
 varying vec3 tint;
 varying float petal;
+varying vec3 spot;
+varying vec3 faces;
 
 void vertex() {
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -38,12 +42,22 @@ void vertex() {
 	}
 	tint = INSTANCE_CUSTOM.rgb;
 	petal = 1.0 - COLOR.a;
+	spot = VERTEX;
+	faces = NORMAL;
 }
 
 void fragment() {
 	vec3 leaf = tint_leaves ? COLOR.rgb * tint : COLOR.rgb;
 	if (flat_normals) {
 		leaf = pow(leaf, vec3(2.2));   // the colours are written down as they look
+	}
+	if (skin == 3) {   // laid on from three sides
+		vec3 w = pow(abs(normalize(faces)), vec3(4.0));
+		w /= w.x + w.y + w.z;
+		float g = texture(grain, spot.zy * 0.9).g * w.x + texture(grain, spot.xz * 0.9).g * w.y + texture(grain, spot.xy * 0.9).g * w.z;
+		leaf *= mix(0.66, 1.2, g);
+	} else if (skin == 1) {
+		leaf *= mix(0.80, 1.10, texture(grain, vec2((spot.x + spot.z) * 2.2, spot.y * 0.3)).r);
 	}
 	ALBEDO = mix(leaf, tint, step(0.5, petal));
 	if (flat_normals) {   // a blade is lit the same from either side, and the light comes through it
