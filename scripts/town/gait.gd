@@ -12,8 +12,8 @@ const FASTEST := 1.7
 
 ## bone -> [how much of its lean it gives up, how much of its movement it keeps]
 const WALK := {
-	true: {"Hips": [0.9, 0.85], "Chest": [0.85, 0.9], "UpperChest": [0.85, 0.9], "Neck": [0.9, 0.5], "Head": [0.9, 0.4], "UpperArm": [0.0, 0.9], "LowerArm": [0.35, 0.9], "Hand": [0.6, 0.8], "UpperLeg": [0.0, 1.08], "LowerLeg": [0.12, 1.0]},
-	false: {"Hips": [0.9, 1.3], "Chest": [0.9, 0.8], "UpperChest": [0.9, 0.8], "Neck": [0.9, 0.5], "Head": [0.9, 0.45], "UpperArm": [0.0, 0.72], "LowerArm": [0.45, 0.8], "Hand": [0.4, 1.0], "UpperLeg": [0.0, 1.02], "LowerLeg": [0.15, 1.0]},
+	true: {"Hips": [0.9, 0.85], "Chest": [0.85, 0.9], "UpperChest": [0.85, 0.9], "Neck": [0.9, 0.5], "Head": [0.9, 0.4], "UpperArm": [0.0, 0.72], "LowerArm": [0.25, 0.9], "Hand": [0.8, 0.6], "UpperLeg": [0.0, 0.97], "LowerLeg": [0.12, 1.0]},
+	false: {"Hips": [0.9, 1.3], "Chest": [0.9, 0.8], "UpperChest": [0.9, 0.8], "Neck": [0.9, 0.5], "Head": [0.9, 0.45], "UpperArm": [0.0, 0.58], "LowerArm": [0.35, 0.8], "Hand": [0.7, 0.8], "UpperLeg": [0.0, 0.93], "LowerLeg": [0.15, 1.0]},
 }
 const RUN := {
 	true: {"Chest": [0.35, 1.0], "UpperChest": [0.35, 1.0], "Neck": [0.5, 0.6], "Head": [0.5, 0.5]},
@@ -56,6 +56,14 @@ static func _part(bone: String) -> String:
 	return bone.trim_prefix("Left").trim_prefix("Right")
 
 
+static func _open(skel: Skeleton3D, b: int, bone: String) -> Quaternion:
+	var side := "Left" if bone.begins_with("Left") else "Right"
+	for finger: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+		if finger in bone:
+			return Bearing.loose(skel, b, side, finger, bone.trim_prefix(side + finger))
+	return skel.get_bone_rest(b).basis.get_rotation_quaternion()
+
+
 static func _finger(bone: String) -> bool:
 	return bone.ends_with("Proximal") or bone.ends_with("Intermediate") or bone.ends_with("Distal") or bone.ends_with("Metacarpal")
 
@@ -87,7 +95,7 @@ static func _cut(from: Animation, skel: Skeleton3D, how: Dictionary, tread: floa
 		var rest := skel.get_bone_rest(turns[t][0]).basis.get_rotation_quaternion()
 		if _finger(bone):
 			for i in keys.size():
-				keys[i] = keys[i].slerp(rest, 0.68)
+				keys[i] = keys[i].slerp(_open(skel, turns[t][0], bone), 0.82)
 			continue
 		var side := 1.0 if bone.begins_with("Left") else -1.0
 		var rule: Array = how.get(_part(bone), [0.0, 1.0])

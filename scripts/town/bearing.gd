@@ -17,6 +17,10 @@ var upright := true          # not on a chair
 var knees := 0.0             # how far her legs are doing something else: a curtsy
 var apart := 0.02            # how far their feet are from being together, as an angle at the hip
 var ease := 0.7              # how far they let one hip take their weight; see Manners.EASE
+var sitting := false         # on a chair, with nothing to do there
+var man := false
+var _seat := 0.0
+var _slouch := randf_range(-0.12, 0.20)
 var _side := 1.0 if randf() < 0.5 else -1.0   # the leg they are standing on: her left, or her right
 var _lean := _side
 var _shift := randf_range(5.0, 14.0)          # till they change over
@@ -48,6 +52,9 @@ func _process_modification_with_delta(delta: float) -> void:
 				_doing = ""
 		else:
 			_act = move_toward(_act, 1.0, delta / EASE)
+	_seat = move_toward(_seat, 1.0 if sitting else 0.0, delta / EASE)
+	if _seat > 0.01 and _hold < 0.99:
+		_sit_easy(skel)
 	if _hold < 0.01:
 		return
 	if upright:
@@ -98,6 +105,40 @@ func _process_modification_with_delta(delta: float) -> void:
 		_spin(skel, _bones[bone], Vector3.RIGHT, head.x * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.UP, head.y * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.BACK, head.z * 0.5 * _hold)
+
+
+## A finger half open, each closing a little more than the one before it, as a hand does when nobody thinks of it.
+static func loose(skel: Skeleton3D, bone: int, side: String, finger: String, joint: String) -> Quaternion:
+	var rest := skel.get_bone_rest(bone).basis.get_rotation_quaternion()
+	var across := skel.get_bone_global_rest(bone).basis.orthonormalized().inverse() * Vector3(0, 0, 1)
+	var curl: float = {"Index": 0.16, "Middle": 0.26, "Ring": 0.34, "Little": 0.40}.get(finger, 0.0) * {"Proximal": 1.0, "Intermediate": 1.35, "Distal": 0.8}.get(joint, 0.0)
+	return rest * Quaternion(across, curl * (1.0 if side == "Right" else -1.0))
+
+
+## On a chair, too, everybody sits their own way: back in it or over their knees, turned a little to whoever is
+## there, one foot further out than the other.
+func _sit_easy(skel: Skeleton3D) -> void:
+	var k := _seat * ease
+	var slow := sin(_breath * 0.23)
+	for part: Array in [["Spine", 0.5], ["Chest", 0.3], ["UpperChest", 0.2]]:
+		_spin(skel, _bones[part[0]], Vector3.RIGHT, (_slouch + slow * 0.02) * float(part[1]) * k)
+		_spin(skel, _bones[part[0]], Vector3.UP, _side * 0.16 * float(part[1]) * k)
+		_spin(skel, _bones[part[0]], Vector3.BACK, _side * 0.09 * float(part[1]) * k)
+	for bone: String in ["Neck", "Head"]:
+		_spin(skel, _bones[bone], Vector3.RIGHT, -_slouch * 0.42 * k)
+		_spin(skel, _bones[bone], Vector3.UP, (sin(_breath * 0.31) * 0.10 - _side * 0.05) * k)
+		_spin(skel, _bones[bone], Vector3.BACK, -_side * 0.05 * k)
+	for side: String in ["Left", "Right"]:
+		var out := 1.0 if side == "Left" else -1.0
+		_spin(skel, skel.find_bone(side + "UpperLeg"), Vector3.UP, out * (0.10 if man else -0.07) * _seat)
+		var reach := (0.20 if out * _side > 0.0 else -0.16) * k
+		_spin(skel, skel.find_bone(side + "LowerLeg"), Vector3.RIGHT, -reach)
+		_spin(skel, skel.find_bone(side + "Foot"), Vector3.RIGHT, reach)
+		for finger: String in FINGERS:
+			for joint: String in ["Proximal", "Intermediate", "Distal"]:
+				var bone := skel.find_bone(side + finger + joint)
+				if bone >= 0:
+					skel.set_bone_pose_rotation(bone, skel.get_bone_pose_rotation(bone).slerp(loose(skel, bone, side, finger, joint), 0.8 * _seat))
 
 
 ## Which way the fingers lie where the hands are at rest on one another, or on the arms.
@@ -170,11 +211,7 @@ func _stand_tall(skel: Skeleton3D) -> void:
 				for joint: String in ["Metacarpal", "Proximal", "Intermediate", "Distal"]:
 					var bone := skel.find_bone(side + finger + joint)
 					if bone >= 0:
-						# Half open, each finger closing a little more than the one before it, as a hand does when nobody thinks of it.
-						var rest := skel.get_bone_rest(bone).basis.get_rotation_quaternion()
-						var across := skel.get_bone_global_rest(bone).basis.orthonormalized().inverse() * Vector3(0, 0, 1)
-						var curl: float = {"Index": 0.16, "Middle": 0.26, "Ring": 0.34, "Little": 0.40, "Thumb": 0.0}[finger] * {"Metacarpal": 0.0, "Proximal": 1.0, "Intermediate": 1.35, "Distal": 0.8}[joint]
-						_tall.append([bone, 0.88 if finger != "Thumb" else 0.75, rest * Quaternion(across, curl * (1.0 if side == "Right" else -1.0))])
+						_tall.append([bone, 0.88 if finger != "Thumb" else 0.75, loose(skel, bone, side, finger, joint)])
 	var legs := _hold * (1.0 - knees)
 	for i in _tall.size():
 		var bone: int = _tall[i][0]

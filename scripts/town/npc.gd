@@ -97,6 +97,7 @@ func _ready() -> void:
 	_bearing = Bearing.new()
 	_bearing.stance = Manners.WHO[id].stance
 	_bearing.ease = Manners.EASE.get(id, 0.7)
+	_bearing.man = data.body in Gait.MEN
 	if Manners.MEN.has(id):
 		_bearing.apart = 0.07
 		var bones: Skeleton3D = body.get_node("GeneralSkeleton")
@@ -464,6 +465,7 @@ func _carry(delta: float) -> void:
 	var clip := _anim.current_animation
 	_bearing.active = _seen and _away < 30.0
 	_bearing.standing = clip in [&"ual/Idle", &"ual/Idle_Talking"]
+	_bearing.sitting = clip in [&"ual/Sitting_Idle", &"ual/Sitting_Talking"]
 	_fidget -= delta
 	if _fidget < 0.0:
 		_fidget = randf_range(5.0, 13.0)
