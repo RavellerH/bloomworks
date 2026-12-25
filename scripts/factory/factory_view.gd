@@ -574,6 +574,7 @@ func _on_added(cell: Vector2i) -> void:
 		_labels[cell] = badge
 	if m.has("to"):
 		_arcs[cell] = _hang_arc(node, cell, m)
+	_stones(node, cell, m)
 	add_child(node)
 	_machine_nodes[cell] = node
 	_mind_corners(cell)
@@ -583,6 +584,20 @@ func _on_added(cell: Vector2i) -> void:
 		_show_charms(cell)
 	if m.get("paint", "") != "":
 		_tint(node, Color(String(m.paint).get_slice(":", 0)))
+
+
+## Where the ground falls away under a machine it stands on a few courses of stone.
+func _stones(node: Node3D, cell: Vector2i, m: Dictionary) -> void:
+	var c := Factory.cell_to_world(cell)
+	var ground := Island.lie(c)
+	if Factory.MACHINES[m.type].has("anywhere") or absf(ground.x - float(m.h)) > 0.05 or ground.x - ground.y < 0.12:
+		return
+	var thin: bool = m.type.begins_with("ribbon")
+	var deep := ground.x - ground.y + 0.25
+	var wide := 0.7 if thin else Factory.CELL * 0.96
+	var base := Palette.box(Vector3(wide, deep, wide if not thin else Factory.CELL * 0.98), Color("b9b0c4"), Vector3(0, -deep / 2.0 + 0.01, 0))
+	base.material_override = Motifs.material("brick", Color("b9b0c4"), Color("ece4f0"))
+	node.add_child(base)
 
 
 ## Turns posts and stations so that their rails go straight through them.

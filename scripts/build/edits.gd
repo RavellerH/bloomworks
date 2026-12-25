@@ -168,4 +168,4 @@ static func set_link(cell: Vector2i, s: Dictionary) -> void:
 static func on_ground(cell: Vector2i, h: float) -> bool:
 	var c := Factory.cell_to_world(cell)
 	var sky := SkyIslands.top(c.x, c.z)
-	return absf(Island.height(c.x, c.z) - h) < 0.4 or (not is_nan(sky) and absf(sky - h) < 0.4)
+	return absf(Island.height(c.x, c.z) - h) < 0.4 or absf(Island.lie(c).x - h) < 0.05 or (not is_nan(sky) and absf(sky - h) < 0.4)

@@ -347,6 +347,9 @@ static func needs_flat(id: String) -> bool:
 	return Factory.MACHINES.has(id)
 
 
+const STEEP := 2.2           # metres of slope across one cell that a machine's stones will make up for
+
+
 static func is_flat(p: Vector3) -> bool:
 	var h := Island.height(p.x, p.z)
 	for clearing: Array in [Island.PEAK_SITES.elder, Island.PEAK_SITES.gate]:
@@ -359,7 +362,8 @@ static func is_flat(p: Vector3) -> bool:
 
 
 ## What a machine in `cell` would stand on: a foundation, floor or flat roof near the aimed
-## height, else flat ground. {"h", "ground"}, or {} when there's nothing to stand on.
+## height, else the ground, on stones of its own where that slopes (see FactoryView). {"h", "ground"},
+## or {} when there's nothing to stand on.
 func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
 	var y := aim_point.y if is_nan(near) else near
 	var c := Factory.cell_to_world(cell)
@@ -369,7 +373,7 @@ func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
 	for l in [level, level - 1, level + 1]:
 		var piece: Dictionary = Structures.pieces.get("tile|%d|%d|%d" % [tx, l, tz], {})
 		var top: float = float(l) * Structures.STOREY + float(DECK_TOP.get(piece.get("type", ""), NAN))
-		if not is_nan(top) and absf(top - y) < 0.8:
+		if not is_nan(top) and (absf(top - y) < 0.8 or (Structures.is_foundation(piece.get("type", "")) and y > top and y - top < 2.4)):   # a hill coming up through the deck
 			return {"h": top, "ground": false}
 	var sky := SkyIslands.top(c.x, c.z)
 	if not is_nan(sky) and absf(sky - y) < 3.0:
@@ -378,13 +382,16 @@ func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
 		return {"h": Island.height(c.x, c.z), "ground": true}
 	if Factory.MACHINES.get(type if type != "" else tool, {}).has("anywhere"):   # stops and rail posts have feet for any slope
 		return {"h": maxf(Island.height(c.x, c.z), Island.SEA_LEVEL), "ground": true}
+	var ground := Island.lie(c)
+	if ground.x - ground.y < STEEP and ground.y > Couriers.WATER + 0.05:
+		return {"h": ground.x, "ground": true}
 	return {}
 
 
 func _try_build_machine() -> void:
 	var support := _support(aimed_cell)
 	if support.is_empty():
-		say("Machines need flat ground or a foundation")
+		say("It's too steep here, or too wet. Put a foundation down first")
 		return
 	if not Factory.can_place(tool, aimed_cell, support.ground):
 		return
@@ -1135,7 +1142,7 @@ func _placement_problem() -> String:
 			return "Put it on a patch of %s" % " or ".join(wants.map(func(i: String) -> String: return Factory.ITEMS[i].name)) if not wants.is_empty() else "Put it on a resource patch"
 		return "Resource patches are for gatherers"
 	if not flat:
-		return "Needs flat ground or a foundation"
+		return "Too steep, or too wet. A foundation will stand here"
 	if tool == "ribbon_arc" and not _arc_from.is_empty():
 		var end := _arc_end()
 		var long := ArcPath.length(Factory.arc_points(_arc_from.cell, _arc_from.dir, _arc_from.h, end.cell, end.dir, end.h, ARCHES[_arch])) if end.cell != _arc_from.cell else 0.0

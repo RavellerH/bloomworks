@@ -152,6 +152,15 @@ static func surface_height(x: float, z: float) -> float:
 	return info[1] if info[0] == 0.0 else INF
 
 
+## The highest and the lowest the ground comes under one cell.
+static func lie(c: Vector3) -> Vector2:
+	var out := Vector2(-INF, INF)
+	for off: Vector2 in [Vector2.ZERO, Vector2(0.9, 0.9), Vector2(-0.9, 0.9), Vector2(0.9, -0.9), Vector2(-0.9, -0.9)]:
+		var h := height(c.x + off.x, c.z + off.y)
+		out = Vector2(maxf(out.x, h), minf(out.y, h))
+	return out
+
+
 static func height(x: float, z: float) -> float:
 	if data != null:
 		var baked := data.get_height(Vector3(x, 0, z))
