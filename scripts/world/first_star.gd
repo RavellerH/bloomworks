@@ -39,7 +39,7 @@ func _ready() -> void:
 	ride.place = self
 	ride.said.connect(func(text: String): said.emit(text))
 	build.dragon = ride
-	get_parent().add_child.call_deferred(ride)
+	beside(ride)
 	_ask = StaticBody3D.new()
 	_ask.collision_layer = 0
 	_ask.collision_mask = 0
@@ -50,7 +50,7 @@ func _ready() -> void:
 	_ask.add_child(shape)
 	var head := Frostpeak.dragon_head
 	_ask.transform = Transform3D(head.basis.orthonormalized(), head * Vector3(0, 0.6, 1.4))
-	get_parent().add_child.call_deferred(_ask)
+	beside(_ask)
 	_eye = Camera3D.new()
 	_eye.far = sight
 	add_child(_eye)
@@ -522,6 +522,7 @@ func _empty() -> void:
 
 func _eleven() -> void:
 	mark("sung")
+	StoryState.set_flag("spell:wing")
 	var c := on_nest(SEATS)
 	player.cast(middle + c + Vector3(0, 1.4, 0), "trace", Color("a8d4ff"))
 	Sound.play("wish", -8.0, 0.8)

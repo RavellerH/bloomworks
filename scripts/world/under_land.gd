@@ -60,6 +60,7 @@ var _many := 0
 var _cloud: Node3D
 var _ship: Node3D
 var _birds: Array = []
+var _chart: ImageTexture
 
 
 func _init() -> void:
@@ -973,6 +974,32 @@ void fragment() { ALBEDO = vec3(0.92, 0.93, 0.92); EMISSION = vec3(0.12); }"""
 		var flock := many(bird, items, paint)
 		flock.position = hub
 		_birds.append(flock)
+
+
+# ---- a map of it ----
+
+## What one would see from straight above, with the light from the north-west. Painted once.
+func chart() -> ImageTexture:
+	if _chart:
+		return _chart
+	var n := 440
+	var step := ACROSS / n
+	var image := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for j in n:
+		for i in n:
+			var x := (i + 0.5) * step - ACROSS / 2.0
+			var z := (j + 0.5) * step - ACROSS / 2.0
+			var h := ground(x, z)
+			var c := Color("6fb0b8").lerp(Color("3f7f98"), clampf(-h / 9.0, 0.0, 1.0))
+			if h > 0.0:
+				c = Color("ecdcae") if h < 4.0 else Color("a9c878").lerp(Color("c4bb8c"), smoothstep(20.0, 86.0, h))
+				var lit := ground(x + 4.0, z + 4.0) - ground(x - 4.0, z - 4.0)
+				c = c.lightened(clampf(lit * 0.020, 0.0, 0.35)) if lit > 0.0 else c.darkened(clampf(-lit * 0.030, 0.0, 0.5))
+				if h > 4.0 and _bump.get_noise_2d(x * 3.0, z * 3.0) > 0.08 and _clear(x, z, 3.0):
+					c = c.lerp(Color("5f9450"), 0.55)
+			image.set_pixel(i, j, c)
+	_chart = ImageTexture.create_from_image(image)
+	return _chart
 
 
 # ---- what time it is there ----

@@ -383,27 +383,7 @@ func _ready() -> void:
 	add_child(build.hollow)
 	build.hollow.said.connect(func(text: String): build.say(text))
 	build.hollow.talk.connect(talks.begin)
-	build.mere = Mirrormere.new()
-	build.mere.player = player
-	build.mere.build = build
-	build.mere.scene = _scene
-	build.mere.dialogue = dialogue
-	build.mere.pages = _page_panel
-	add_child(build.mere)
-	build.mere.said.connect(func(text: String): build.say(text))
-	build.still = Stillgarden.new()
-	build.ever = Evermere.new()
-	build.star = FirstStar.new()
-	build.under = Undercloud.new()
-	for place: FarPlace in [build.still, build.ever, build.star, build.under]:
-		place.main = self
-		place.player = player
-		place.build = build
-		place.scene = _scene
-		place.dialogue = dialogue
-		place.pages = _page_panel
-		add_child(place)
-		place.said.connect(func(text: String): build.say(text))
+	_far_places()
 	build.long_song = LongSong.new()
 	build.long_song.main = self
 	build.long_song.player = player
@@ -891,6 +871,42 @@ func _arrive() -> void:
 		_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT)
 
 
+## The places that can only be got to by magic. Made afresh for every game that's opened, so that nothing of
+## the last one is left standing in them.
+func _far_places() -> void:
+	if build.dragon:
+		build.dragon.vanish()
+	for old: FarPlace in FarPlace.all.duplicate():
+		old.forget()
+		remove_child(old)
+		old.queue_free()
+	if build.mere:
+		build.mere.forget()
+		remove_child(build.mere)
+		build.mere.queue_free()
+	build.mere = Mirrormere.new()
+	build.mere.player = player
+	build.mere.build = build
+	build.mere.scene = _scene
+	build.mere.dialogue = _scene.dialogue
+	build.mere.pages = _page_panel
+	add_child(build.mere)
+	build.mere.said.connect(func(text: String): build.say(text))
+	build.still = Stillgarden.new()
+	build.ever = Evermere.new()
+	build.star = FirstStar.new()
+	build.under = Undercloud.new()
+	for place: FarPlace in [build.still, build.ever, build.star, build.under]:
+		place.main = self
+		place.player = player
+		place.build = build
+		place.scene = _scene
+		place.dialogue = _scene.dialogue
+		place.pages = _page_panel
+		add_child(place)
+		place.said.connect(func(text: String): build.say(text))
+
+
 func load_game(slot := "") -> void:
 	if slot != "":
 		current_slot = slot
@@ -907,6 +923,9 @@ func load_game(slot := "") -> void:
 		build.say("This save is from a newer version of Bloomworks")
 		return
 	build.edits.forget()
+	_far_places()
+	if player.wings:
+		player.wings.put_away()
 	Sound.hush()
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
@@ -943,11 +962,23 @@ func load_game(slot := "") -> void:
 		player.apply_outfit(int(data.player.get("outfit", 0)))
 	_rituals.from_save(data.player.get("care", {}))
 	_devotion.from_save(data.player.get("devotion", {}))
+	_make_good()
 	for i in mini(data.hotbar.size(), build.HOTBAR_SIZE):
 		var id: String = data.hotbar[i]
 		build.hotbar[i] = id if build.is_tool(id) else ""
 	build.set_tool("")
 	build.say("Loaded")
+
+
+## Things that she'd earned, in games that were closed before the scene had got as far as giving them to her.
+func _make_good() -> void:
+	if StoryState.has_flag("mere:dance"):
+		Shops.owned["look:21"] = true
+	if StoryState.has_flag("ever:shawl"):
+		StoryState.set_flag("ever_shawl")
+		Shops.owned["wear:back:shawl"] = true
+	if StoryState.has_flag("star:sung"):
+		StoryState.set_flag("spell:wing")
 
 
 func _on_storage_changed(_totals: Dictionary) -> void:
@@ -1359,7 +1390,15 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_away = false
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _autosave_on and playing:
+		_finish_scene()
 		save_game()
+
+
+## A scene that is cut short still ends as it would have, so that nothing it was about to give her is lost.
+func _finish_scene() -> void:
+	for i in 6:
+		if _scene.playing():
+			_scene._skip()
 
 
 ## The first time she sets foot anywhere, what grows there and nowhere else.
@@ -1404,7 +1443,7 @@ func _process(delta: float) -> void:
 		StoryState.set_flag("knows_swim")
 		build.say("The water's lovely. Ctrl dives, Space hops out onto a bank, F calls your broom")
 		build._message_timer = 7.0
-	if _autosave_on and playing:
+	if _autosave_on and playing and not _scene.playing():
 		_autosave_left -= delta
 		if _autosave_left <= 0.0:
 			save_game("Autosaved")

@@ -653,6 +653,14 @@ func clue() -> String:
 	return "Maelis ought to hear it"
 
 
+## What's written on the map of it: [where, what it's called].
+func names() -> Array:
+	var out := [[TREE, "The Great Tree"], [SHIP, "The Nevel" if has("fenna") else "Something white"], [ring_at().origin, "The Ring"]]
+	if has("told"):
+		out.append_array([[top_of(0), "The Flat Tower"], [top_of(1) + Vector3(0, 0, -34), "The Thin Tower"]])
+	return out
+
+
 func target() -> Vector3:
 	if has("home"):
 		return Vector3.INF

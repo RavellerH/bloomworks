@@ -25,6 +25,7 @@ var _image: Image
 var _texture: ImageTexture
 var _row := 0
 var _crop: ShaderMaterial
+var _far: Undercloud              # the other island, while she's there
 var _drawn_at := Vector3.INF     # where, facing and how zoomed the marks were last drawn
 var _drawn_facing := Vector3.ZERO
 var _drawn_range := 0.0
@@ -81,10 +82,18 @@ func _process(delta: float) -> void:
 			_texture.update(_image)
 	if not visible or player == null:
 		return
-	get_child(0).visible = not Cloudmere.up(player.global_position)
-	var here := Vector2(player.global_position.x, player.global_position.z)
-	_crop.set_shader_parameter("centre", here / Island.SIZE + Vector2(0.5, 0.5))
-	_crop.set_shader_parameter("span", _range * 2.0 / Island.SIZE)
+	var p := player.global_position
+	var place := FarPlace.at(p)
+	var under: Undercloud = place as Undercloud if place and place.made else null
+	get_child(0).visible = under != null or not (Cloudmere.up(p) or place or Mirrormere.within(p) or Hollow.within(p))
+	if under != _far:
+		_crop.set_shader_parameter("chart", under.chart() if under else _texture)
+		_drawn_at = Vector3.INF
+	_far = under
+	var wide := UnderLand.ACROSS if under else float(Island.SIZE)
+	var here := Vector2(p.x, p.z) - (Vector2(under.middle.x, under.middle.z) if under else Vector2.ZERO)
+	_crop.set_shader_parameter("centre", here / wide + Vector2(0.5, 0.5))
+	_crop.set_shader_parameter("span", _range * 2.0 / wide)
 	_stale += delta
 	var facing: Vector3 = player.map_forward()
 	if _stale > 0.2 or _drawn_range != _range or player.global_position.distance_to(_drawn_at) > 0.04 or facing.distance_to(_drawn_facing) > 0.01:
@@ -112,6 +121,10 @@ static func _paint(at: Vector2) -> Color:
 func _draw_face() -> void:
 	var c := Vector2(RADIUS, RADIUS)
 	var k := RADIUS / _range
+	if _far:
+		_draw_far(c, k)
+		_draw_her(c)
+		return
 	var here := Vector2(player.global_position.x, player.global_position.z)
 	var spot := func(p: Vector2) -> Vector2: return c + (p - here) * k
 	if here.distance_to(Vector2(0, -120)) < _range + 70.0:
@@ -136,6 +149,33 @@ func _draw_face() -> void:
 			p = c + (p - c).normalized() * (RADIUS - 9.0)
 		UiKit.star(_face, p, 8.0, UiKit.CREAM)
 		UiKit.star(_face, p, 6.0, Color("e0668f"))
+	_draw_her(c)
+
+
+## Who and what is about, on the other island.
+func _draw_far(c: Vector2, k: float) -> void:
+	var here := _far.here()
+	var marks := UnderLand.TOWERS.map(func(t: Array) -> Array: return [Vector2(t[0], t[1]), maxf(t[2] * k, 2.5), Color("f0e6cc")])
+	marks.append([Vector2(UnderLand.TREE.x, UnderLand.TREE.z), 8.0 * k, Color("4f8a44")])
+	for t: float in [-70.0, -52.0, -35.0, -17.0, 0.0, 17.0, 35.0, 52.0, 70.0]:
+		var on := _far.aboard(Vector3(t, 0, 0))
+		marks.append([Vector2(on.x, on.z), 9.0 * k, Color("fbf6ea")])
+	for who: String in _far._folk:
+		var at: Vector3 = _far._folk[who].position
+		marks.append([Vector2(at.x, at.z), 2.6, Color("8a7288")])
+	for one: Array in marks:
+		var p: Vector2 = c + (one[0] - Vector2(here.x, here.z)) * k
+		if p.distance_to(c) < RADIUS - 6.0 - one[1]:
+			_face.draw_circle(p, one[1] + 1.0, UiKit.CREAM if one[1] < 3.0 else UiKit.GOLD_DEEP, true, -1.0, true)
+			_face.draw_circle(p, one[1], one[2], true, -1.0, true)
+	var goal := _far.target()
+	if goal != Vector3.INF:
+		var p := c + ((Vector2(goal.x, goal.z) - Vector2(here.x, here.z)) * k).limit_length(RADIUS - 9.0)
+		UiKit.star(_face, p, 8.0, UiKit.CREAM)
+		UiKit.star(_face, p, 6.0, Color("e0668f"))
+
+
+func _draw_her(c: Vector2) -> void:
 	var f: Vector3 = player.map_forward()
 	var d := Vector2(f.x, f.z).normalized()
 	var r := d.orthogonal()

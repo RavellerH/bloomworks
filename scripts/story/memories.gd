@@ -60,6 +60,12 @@ func press(flower: String) -> bool:
 
 ## Where something was, in a word or two.
 static func place_at(p: Vector3) -> String:
+	if FarPlace.at(p):
+		return FarPlace.at(p).title
+	if Mirrormere.within(p):
+		return "the Mirrormere"
+	if Hollow.within(p):
+		return "Hollowhearth"
 	if Vector2(p.x - Town.PLAZA.x, p.z - Town.PLAZA.z).length() < 78.0:
 		return "Moonwell"
 	if p.y > 100.0:

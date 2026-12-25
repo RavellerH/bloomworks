@@ -377,6 +377,15 @@ func arrive() -> void:
 	story.came_back()
 
 
+## Another game is being opened.
+func forget() -> void:
+	if within(player.global_position):
+		_wear(false)
+	if _going:
+		player.controls_locked = false
+	_mirror.queue_free()
+
+
 func depart() -> void:
 	_wear(false)
 	var at := _mirror.transform

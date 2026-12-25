@@ -207,7 +207,7 @@ void fragment() {
 	_crack.position.z = 0.30
 	_crack.visible = false
 	body.add_child(_crack)
-	get_parent().add_child.call_deferred(body)
+	beside(body)
 
 
 func way_home() -> Array:
@@ -1305,7 +1305,13 @@ func _care(what: String) -> void:
 
 
 func _morning() -> void:
-	if has("home") or not visible:
+	if has("home"):
+		return
+	if not visible:      # she went off before the kettle boiled: it can all be done again
+		for thing in _things:
+			thing.queue_free()
+		_things.clear()
+		_cared.clear()
 		return
 	_talk_over()
 	var sorrel := townsperson("sorrel")

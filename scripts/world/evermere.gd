@@ -81,7 +81,7 @@ func _ready() -> void:
 	_bell.add_child(Palette.cyl(0.024, 0.024, 0.06, Color("8f9ab8"), Vector3(0.46, 1.59, 0)))
 	_bell.position = Vector3(-22.4, 6.0, -158.6)
 	_bell.visible = false
-	get_parent().add_child.call_deferred(_bell)
+	beside(_bell)
 
 
 func way_home() -> Array:
@@ -766,14 +766,14 @@ func _weave() -> void:
 	if not _threads.all(func(t: Array) -> bool: return t[1]):
 		return
 	mark("shawl")
+	StoryState.set_flag("ever_shawl")
+	Shops.owned["wear:back:shawl"] = true
 	Sound.play("loom", -3.0)
 	Sound.play("swell", -6.0)
 	_cloth.visible = true
 	create_tween().tween_method(func(k: float): _cloth.material_override.set_shader_parameter("come", k), 0.0, 1.0, 5.0)
 	_bright(5.0)
 	get_tree().create_timer(5.2).timeout.connect(func():
-		StoryState.set_flag("ever_shawl")
-		Shops.owned["wear:back:shawl"] = true
 		var look: Dictionary = player.wardrobe.look.duplicate(true)
 		look.back = ["shawl", "bff5dc", "d6c4ff"]
 		player.wear(look)

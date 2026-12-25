@@ -26,6 +26,7 @@ var _zoom := 1.0
 var _middle := Vector2(0.5, 0.5)   # the chart point at the centre of the view
 var _shown := {"story": true, "people": true, "things": true, "travel": true, "names": true}
 var _resources: Array = []         # [item id, uv]
+var _far: Undercloud               # the other island, while she's there: it has a map of its own
 var _under: Array = []             # what the pointer is over: [distance, title, note]
 
 
@@ -110,6 +111,7 @@ func set_open(open: bool) -> void:
 	if open == _panel.visible or (open and build.menu_open):
 		return
 	if open:
+		_far = FarPlace.at(player.global_position) as Undercloud
 		_find_resources()
 		_zoom = 1.0
 		_middle = Vector2(0.5, 0.5)
@@ -141,7 +143,8 @@ func _on_chart_input(event: InputEvent) -> void:
 
 ## The painting's size on screen: it always covers the whole view.
 func _picture() -> Vector2:
-	return SPAN * maxf(_chart.size.x / SPAN.x, _chart.size.y / SPAN.y) * _zoom
+	var span := Vector2(SPAN.y, SPAN.y) if _far else SPAN
+	return span * maxf(_chart.size.x / span.x, _chart.size.y / span.y) * _zoom
 
 
 static func _uv(world: Vector3) -> Vector2:
@@ -178,6 +181,9 @@ func _find_resources() -> void:
 func _draw_chart() -> void:
 	_under = [16.0, "", ""]
 	var size := _picture()
+	if _far:
+		_draw_far(size)
+		return
 	_chart.draw_texture_rect(CHART, Rect2(_chart.size / 2.0 - _middle * size, size), false)
 	if _shown.things:
 		for spot: Array in _resources:
@@ -228,11 +234,64 @@ func _draw_chart() -> void:
 			_disc(at, 12.0, ROSE)
 			UiKit.star(_chart, at, 8.0, UiKit.CREAM)
 			_touch(at, Chapter.title(), Chapter.goal())
-	_draw_player()
+	if _shown.names and StoryState.has_flag("under:in"):
+		_banner(Vector2(148, _chart.size.y * 0.42), "←  Undercloud, over the sea", 15)
+	var away := _elsewhere()
+	if away == "":
+		_draw_player(_screen(_uv(player.global_position)), PITCH)
+	else:
+		_banner(Vector2(_chart.size.x / 2.0, 44), "You're in %s. It isn't on this map" % away, 18)
+	_frame()
+
+
+func _frame() -> void:
 	_draw_compass(Vector2(84, _chart.size.y - 88))
 	_chart.draw_rect(Rect2(Vector2.ONE, _chart.size - Vector2.ONE * 2.0), UiKit.GOLD, false, 2.0)
 	_chart.draw_rect(Rect2(Vector2.ONE * 6.0, _chart.size - Vector2.ONE * 12.0), Color(UiKit.GOLD, 0.55), false, 1.0)
 	_draw_hover()
+
+
+## Where she is, if it's nowhere that a map of the island would show.
+func _elsewhere() -> String:
+	var p := player.global_position
+	return Memories.place_at(p) if FarPlace.at(p) or Mirrormere.within(p) or Hollow.within(p) else ""
+
+
+static func _over(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z) / UnderLand.ACROSS + Vector2(0.5, 0.5)
+
+
+## The island in the west, from straight above.
+func _draw_far(size: Vector2) -> void:
+	_chart.draw_texture_rect(_far.chart(), Rect2(_chart.size / 2.0 - _middle * size, size), false)
+	var k := size.x / UnderLand.ACROSS
+	for t: Array in UnderLand.TOWERS:
+		var at := _screen(_over(Vector3(t[0], 0, t[1])))
+		_chart.draw_circle(at, maxf(t[2] * k, 3.0) + 1.5, UiKit.GOLD_DEEP, true, -1.0, true)
+		_chart.draw_circle(at, maxf(t[2] * k, 3.0), Color("f0e6cc"), true, -1.0, true)
+	var ends := [_screen(_over(_far.aboard(Vector3(-84, 0, 0)))), _screen(_over(_far.aboard(Vector3(84, 0, 0))))]
+	_chart.draw_line(ends[0], ends[1], UiKit.GOLD_DEEP, 20.0 * k, true)
+	_chart.draw_line(ends[0], ends[1], Color("fbf6ea"), 15.0 * k, true)
+	var ring: Vector3 = _far.ring_at().origin
+	_chart.draw_line(_screen(_over(ring - Vector3(36, 0, 0))), _screen(_over(ring + Vector3(36, 0, 0))), Color("f0e6cc"), 6.0 * k, true)
+	_chart.draw_circle(_screen(_over(UnderLand.TREE)), 24.0 * k, Color("4f8a44"), true, -1.0, true)
+	if _shown.people:
+		for who: String in _far._folk:
+			var at := _screen(_over(_far._folk[who].position))
+			_disc(at, 4.5, Color("9a7fe0"))
+			_touch(at, SchoolFolk.WHO[who].name, SchoolFolk.WHO[who].role)
+	if _shown.names:
+		for one: Array in _far.names():
+			_banner(_screen(_over(one[0])) - Vector2(0, 24.0 * k + 20.0), one[1], 15)
+		_banner(Vector2(_chart.size.x - 148, _chart.size.y * 0.42), "Moonwell, over the sea  →", 15)
+	var goal := _far.target()
+	if _shown.story and goal != Vector3.INF:
+		var at := _screen(_over(goal))
+		_disc(at, 12.0, ROSE)
+		UiKit.star(_chart, at, 8.0, UiKit.CREAM)
+		_touch(at, _far.title, _far.clue())
+	_draw_player(_screen(_over(_far.here())), 90.0)
+	_frame()
 
 
 func _draw_travel() -> void:
@@ -271,10 +330,9 @@ func _draw_people() -> void:
 
 
 ## A witch's hat where the player is, with a point turned the way she faces.
-func _draw_player() -> void:
-	var at := _screen(_uv(player.global_position))
+func _draw_player(at: Vector2, pitch: float) -> void:
 	var f: Vector3 = player.map_forward()
-	var d := Vector2(f.x, f.z * sin(deg_to_rad(PITCH))).normalized()
+	var d := Vector2(f.x, f.z * sin(deg_to_rad(pitch))).normalized()
 	var r := d.orthogonal()
 	_chart.draw_circle(at, 18.0, UiKit.CREAM, true, -1.0, true)
 	_chart.draw_colored_polygon(PackedVector2Array([at + d * 29.0, at + d * 17.0 + r * 9.0, at + d * 17.0 - r * 9.0]), Color("7a56c8"))

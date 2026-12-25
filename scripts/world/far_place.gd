@@ -35,6 +35,8 @@ var _choice: Control
 var _answers: Array = []
 var _then := Callable()
 var _song: AudioStreamPlayer
+var _outside: Array[Node] = []    # what it keeps out in the ordinary world
+var _veil: CanvasLayer
 
 
 ## The place a point lies in, or null.
@@ -58,6 +60,25 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	all.erase(self)
+
+
+## Puts something of its own out in the ordinary world, where she'll find it.
+func beside(thing: Node) -> void:
+	_outside.append(thing)
+	get_parent().add_child.call_deferred(thing)
+
+
+## Another game is being opened: everything goes, and she isn't in the middle of anything.
+func forget() -> void:
+	if made and visible:
+		wear(false)
+	if _veil or _choice:
+		player.controls_locked = false
+	if _veil:
+		_veil.queue_free()
+	for thing in _outside:
+		if is_instance_valid(thing):
+			thing.queue_free()
 
 
 # ---- what each place says for itself ----
@@ -176,6 +197,7 @@ func veil(then: Callable, colour := Color(0.97, 0.95, 0.98)) -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(shade)
 	get_parent().add_child(layer)
+	_veil = layer
 	var tw := create_tween()
 	tw.tween_property(shade, "color:a", 1.0, 0.8)
 	tw.tween_callback(func():
@@ -185,6 +207,7 @@ func veil(then: Callable, colour := Color(0.97, 0.95, 0.98)) -> void:
 	tw.tween_property(shade, "color:a", 0.0, 1.5)
 	tw.tween_callback(func():
 		layer.queue_free()
+		_veil = null
 		going = false)
 
 
