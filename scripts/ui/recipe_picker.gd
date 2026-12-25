@@ -10,14 +10,19 @@ var _recipe_ids: Array[String] = []
 var _recipe_box := VBoxContainer.new()
 var _filter_box := VBoxContainer.new()
 var _charm_box := VBoxContainer.new()
+var _hand_box := VBoxContainer.new()    # making a few of it out of the bag, there and then
+var _doing: Label
+var _bar: ProgressBar
+var _shown := []
 var _filters: Array[OptionButton] = []
 var _filter_ids: Array[String] = []
+var _opened_on := 0
 var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
 
 
 func _ready() -> void:
 	exclusive = true
-	ok_button_text = "Apply"
+	ok_button_text = "Done"
 	var fields := VBoxContainer.new()
 	fields.custom_minimum_size = Vector2(490, 0)
 	fields.add_theme_constant_override("separation", 12)
@@ -31,8 +36,11 @@ func _ready() -> void:
 	_picture.custom_minimum_size.y = 60
 	_recipe_box.add_child(_picture)
 	_recipe_box.add_child(_details)
+	_hand_box.add_theme_constant_override("separation", 8)
+	_recipe_box.add_child(_hand_box)
+	Factory.storage_changed.connect(func(_totals): if visible: _fill_hand.call_deferred())
 	var note := Label.new()
-	note.text = "Changing recipes returns buffered ingredients to your bag. The current batch will finish."
+	note.text = "For a machine with ribbons: it goes on making what is chosen here by itself. Changing it gives back what is waiting inside."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 490
 	note.add_theme_color_override("font_color", UiKit.INK_SOFT)
@@ -105,6 +113,9 @@ func open_for(cell: Vector2i) -> void:
 		_choices.add_item(label)
 		_recipe_ids.append(id)
 	var selected := maxi(_recipe_ids.find(machine.selected_recipe), 0)
+	_opened_on = selected
+	if selected == 0:      # what the bag can make, or somebody has asked for, is on top
+		selected = _likely()
 	_choices.select(selected)
 	_show_details(selected)
 	_previous_mouse_mode = Input.mouse_mode
@@ -179,7 +190,113 @@ func _show_details(index: int) -> void:
 		_details.text = "Use any recipe that matches the ingredients delivered to this machine."
 	else:
 		_details.text = "%s  ·  %.1f s" % [FactoryView.recipe_summary(id), float(Factory.RECIPES[id].time)]
+	_shown = []
+	_fill_hand()
 	reset_size()
+
+
+## The recipe she is likeliest to have come for: one that's wanted, or else one she has things for.
+func _likely() -> int:
+	var wanted := Quests.wanted_items()
+	for i in range(1, _recipe_ids.size()):
+		for id in Factory.RECIPES[_recipe_ids[i]]["out"]:
+			if id in wanted and Factory.can_feed(_recipe_ids[i]) > 0:
+				return i
+	for i in range(1, _recipe_ids.size()):
+		if Factory.can_feed(_recipe_ids[i]) > 0:
+			return i
+	return 0
+
+
+## What it takes and what the bag has of it, and how many to make.
+func _fill_hand() -> void:
+	if not _recipe_box.visible or not Factory.machines.has(_cell):
+		return
+	var id := _recipe_ids[_choices.selected]
+	var m: Dictionary = Factory.machines[_cell]
+	var now := [id, Factory.fed(_cell), m.get("output", ""), Factory.totals.hash()]
+	if now == _shown:
+		return
+	_shown = now
+	for c in _hand_box.get_children():
+		_hand_box.remove_child(c)
+		c.queue_free()
+	_bar = null
+	var waiting: String = m.get("output", "")
+	if waiting != "" or not m.get("side", {}).is_empty():
+		var out := Button.new()
+		out.text = "Take what's ready:  %s" % (Factory.ITEMS[waiting].name if waiting != "" else FactoryView.inputs_text(m.side))
+		out.pressed.connect(func(): Factory.collect(_cell))
+		_hand_box.add_child(out)
+	var busy := Factory.fed(_cell)
+	if busy > 0:
+		var what: String = m.recipe if m.get("by_hand", false) else m.order[0]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_doing = UiKit.label("Making %s  ·  %d to go" % [FactoryView.inputs_text(Factory.RECIPES[what]["out"]), busy], 16, UiKit.GOLD_DEEP)
+		_doing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(_doing)
+		if m.has("order"):
+			var stop := Button.new()
+			stop.text = "Stop"
+			stop.pressed.connect(func():
+				Factory.unfeed(_cell)
+				_fill_hand())
+			row.add_child(stop)
+		_hand_box.add_child(row)
+		_bar = ProgressBar.new()
+		_bar.show_percentage = false
+		_bar.max_value = 1.0
+		_bar.custom_minimum_size.y = 10
+		_hand_box.add_child(_bar)
+	if id == "":
+		_hand_box.add_child(UiKit.label("Choose something above to make it out of your bag.", 15, UiKit.INK_SOFT))
+		return
+	var recipe: Dictionary = Factory.RECIPES[id]
+	var most := Factory.can_feed(id)
+	for need: String in recipe["in"]:
+		var have := int(Factory.totals.get(need, 0))
+		var short: bool = have < int(recipe["in"][need])
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		line.add_child(UiKit.item_tile(need, "%d/%d" % [have, int(recipe["in"][need])], 48.0, short))
+		var words := UiKit.label(UiKit.how_to_get(need) if short else "%s, in your bag" % Factory.ITEMS[need].name, 15, UiKit.INK if not short else UiKit.INK_SOFT)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.custom_minimum_size.x = 430
+		line.add_child(words)
+		_hand_box.add_child(line)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	var free: bool = not m.has("order") or m.order[0] == id
+	var counts: Array[int] = [1]
+	if most > 5:
+		counts.append(5)
+	if most > 1:
+		counts.append(most)
+	for times in counts:
+		var b := Button.new()
+		b.text = "Make %s" % FactoryView.inputs_text(recipe["out"]) if times == 1 else "%s" % ("×%d" % times if times != most else "All, ×%d" % times)
+		b.disabled = most < 1 or not free
+		b.pressed.connect(func():
+			Factory.feed(_cell, id, times)
+			_fill_hand())
+		buttons.add_child(b)
+	_hand_box.add_child(buttons)
+	_fit.call_deferred()
+
+
+func _fit() -> void:
+	reset_size()
+	move_to_center()
+
+
+func _process(_delta: float) -> void:
+	if not visible or not _recipe_box.visible or not Factory.machines.has(_cell):
+		return
+	_fill_hand()
+	var m: Dictionary = Factory.machines[_cell]
+	if _bar and m.recipe != "":
+		_bar.value = float(m.timer) / float(Factory.RECIPES[m.recipe].time)
 
 
 func _apply() -> void:
@@ -187,7 +304,7 @@ func _apply() -> void:
 		for i in 3:
 			Factory.set_filter(_cell, i, _filter_ids[_filters[i].selected])
 		return
-	if _recipe_box.visible:
+	if _recipe_box.visible and _choices.selected != _opened_on:
 		Factory.select_recipe(_cell, _recipe_ids[_choices.selected])
 
 

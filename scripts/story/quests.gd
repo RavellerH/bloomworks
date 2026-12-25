@@ -388,6 +388,29 @@ func active() -> Array[String]:
 	return out
 
 
+## What somebody is waiting for and the bag is short of, and everything that goes into making it.
+func wanted_items() -> Array[String]:
+	var out: Array[String] = []
+	var ask: Array[Dictionary] = [Chapter.current().get("need", {})]
+	for id in active():
+		ask.append(QUESTS[id].get("need", {}))
+	var look: Array[String] = []
+	for need in ask:
+		for item: String in need:
+			if int(Factory.totals.get(item, 0)) < int(need[item]):
+				look.append(item)
+	while not look.is_empty():
+		var item: String = look.pop_front()
+		if item in out:
+			continue
+		out.append(item)
+		var how := Factory.recipe_for(item)
+		if how != "":
+			for id: String in Factory.RECIPES[how]["in"]:
+				look.append(id)
+	return out
+
+
 func progress_text(id: String) -> String:
 	var parts := []
 	for item in QUESTS[id].need:

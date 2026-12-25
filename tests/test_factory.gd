@@ -428,6 +428,38 @@ func _init() -> void:
 	arc.free()
 	arc_saved.free()
 
+	# By hand: out of the bag and back into it, with no ribbon, and nothing lost on the way.
+	var hand = _new_sim()
+	hand.place("kiln", Vector2i(0, 0), 0)
+	hand.totals = {"quartz": 7}
+	_check(hand.can_feed("moon_glass") == 3 and not hand.feed(Vector2i(0, 0), "moon_glass", 4), "she can't make more than she has things for")
+	_check(hand.feed(Vector2i(0, 0), "moon_glass", 3) and int(hand.totals.quartz) == 1, "three batches go in")
+	_check(not hand.feed(Vector2i(0, 0), "glass_jar", 1), "one thing at a time")
+	for i in 90:
+		hand.step(0.05)
+	var hand_saved = _new_sim()
+	hand_saved.from_save(JSON.parse_string(JSON.stringify(hand.to_save())))
+	for i in 400:
+		hand.step(0.05)
+		hand_saved.step(0.05)
+	_check(int(hand.totals.moon_glass) == 3 and int(hand_saved.totals.moon_glass) == 3, "three come back, a save in the middle or no")
+	_check(hand.machines[Vector2i(0, 0)].output == "" and hand.fed(Vector2i(0, 0)) == 0, "and the machine is free again")
+	hand.feed(Vector2i(0, 0), "glass_jar", 2)
+	hand.step(0.05)
+	_check(hand.dismantle(Vector2i(0, 0)) and int(hand.totals.moon_glass) == 3, "taking it down gives everything back")
+	hand.place("kiln", Vector2i(0, 0), 0)
+	hand.accept(Vector2i(0, 0), "quartz", Vector2i(0, 1))
+	hand.feed(Vector2i(0, 0), "glass_jar", 1)
+	for i in 80:
+		hand.step(0.05)
+	hand.accept(Vector2i(0, 0), "quartz", Vector2i(0, 1))
+	for i in 100:
+		hand.step(0.05)
+	_check(int(hand.totals.glass_jar) == 2 and hand.machines[Vector2i(0, 0)].output == "moon_glass", "what ribbons bring waits its turn and is still made")
+	_check(hand.collect(Vector2i(0, 0)) == {"moon_glass": 1} and int(hand.totals.moon_glass) == 3, "what is ready can be taken by hand")
+	hand.free()
+	hand_saved.free()
+
 	var json := JSON.stringify(sim.to_save())
 	var before: int = sim.machines.size()
 	var loaded = _new_sim()

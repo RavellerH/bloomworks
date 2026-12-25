@@ -15,6 +15,7 @@ signal rails_changed
 signal road_added
 signal gate_turned(cell: Vector2i)
 signal charmed(cell: Vector2i)
+signal hand_made(items: Dictionary)   # a batch made out of the bag, and gone back into it
 signal helper_left(id: String)     # its machine was taken down
 signal thrown(item: String)        # something dropped down a Wishing Well
 signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
@@ -305,6 +306,14 @@ func recipes_for(machine: String) -> Array:
 	return _machine_recipes[machine]
 
 
+## The plainest way to make an item, or "" for what is gathered.
+func recipe_for(item: String) -> String:
+	for id: String in RECIPES:
+		if RECIPES[id]["out"].has(item) and "alternate" not in RECIPES[id].tags:
+			return id
+	return ""
+
+
 ## Empty selection preserves automatic recipe matching. A running batch completes as usual.
 func select_recipe(cell: Vector2i, recipe_id: String) -> bool:
 	if not machines.has(cell):
@@ -321,6 +330,67 @@ func select_recipe(cell: Vector2i, recipe_id: String) -> bool:
 		m.in_items = {}
 		refund(returned)
 	return true
+
+
+## How many times over the bag could make this, by hand, right now.
+func can_feed(recipe_id: String) -> int:
+	var most := 99
+	for id in RECIPES[recipe_id]["in"]:
+		most = mini(most, int(totals.get(id, 0)) / int(RECIPES[recipe_id]["in"][id]))
+	return most
+
+
+## Puts ingredients in from the bag, for `times` batches of one recipe; what comes of them goes back into the bag.
+## No ribbon needed, and what ribbons bring to the same machine is left as it was.
+func feed(cell: Vector2i, recipe_id: String, times: int) -> bool:
+	if not machines.has(cell) or recipe_id not in recipes_for(machines[cell].type) or times < 1 or can_feed(recipe_id) < times:
+		return false
+	var m: Dictionary = machines[cell]
+	if m.has("order") and m.order[0] != recipe_id:
+		return false
+	var cost := {}
+	for id in RECIPES[recipe_id]["in"]:
+		cost[id] = int(RECIPES[recipe_id]["in"][id]) * times
+	spend(cost)
+	m.order = [recipe_id, times + (int(m.order[1]) if m.has("order") else 0)]
+	return true
+
+
+## Batches still to be made from the bag's ingredients, with the one in hand.
+func fed(cell: Vector2i) -> int:
+	var m: Dictionary = machines.get(cell, {})
+	return (int(m.order[1]) if m.has("order") else 0) + (1 if m.get("by_hand", false) else 0)
+
+
+## Gives back what hasn't been begun.
+func unfeed(cell: Vector2i) -> void:
+	var back := _unbegun(machines[cell])
+	machines[cell].erase("order")
+	if not back.is_empty():
+		refund(back)
+
+
+func _unbegun(m: Dictionary) -> Dictionary:
+	var back := {}
+	if m.has("order"):
+		for id in RECIPES[m.order[0]]["in"]:
+			back[id] = int(RECIPES[m.order[0]]["in"][id]) * int(m.order[1])
+	return back
+
+
+## What a machine has made and nothing has carried off, into the bag.
+func collect(cell: Vector2i) -> Dictionary:
+	var m: Dictionary = machines[cell]
+	var got: Dictionary = m.get("side", {}).duplicate()
+	if m.get("output", "") != "":
+		got[m.output] = int(got.get(m.output, 0)) + maxi(1, int(m.get("output_n", 1)))
+		m.output = ""
+		m.output_n = 0
+	if m.has("side"):
+		m.side = {}
+	if not got.is_empty():
+		refund(got)
+	return got
 
 
 ## Whether a machine can take Starshards and a Golden Sprout: anything that gathers or makes.
@@ -1084,6 +1154,9 @@ func dismantle(cell: Vector2i) -> bool:
 		back[load[0]] = back.get(load[0], 0) + 1
 	for id in m.get("in_items", {}):
 		back[id] = back.get(id, 0) + int(m.in_items[id])
+	var unbegun := _unbegun(m)
+	for id in unbegun:
+		back[id] = back.get(id, 0) + int(unbegun[id])
 	var item_held: String = m.get("item", "")
 	if item_held != "":
 		back[item_held] = back.get(item_held, 0) + 1
@@ -1189,6 +1262,11 @@ func _normalize_machine(m: Dictionary) -> Dictionary:
 		m.erase("input")
 	if not m.has("recipe"):
 		m["recipe"] = ""
+	if m.has("order"):
+		if m.order is Array and m.order.size() == 2 and RECIPES.has(m.order[0]) and int(m.order[1]) > 0:
+			m.order = [str(m.order[0]), int(m.order[1])]
+		else:
+			m.erase("order")
 	if not m.has("h"):
 		m["h"] = 0.0
 	var side := {}
@@ -1314,6 +1392,13 @@ func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
 			_finish_recipe(m)
 	_flush_output(cell, m)
 	_flush_side(cell, m)
+	if m.recipe == "" and m.has("order"):
+		m.recipe = m.order[0]
+		m.timer = 0.0
+		m.by_hand = true
+		m.order[1] = int(m.order[1]) - 1
+		if int(m.order[1]) <= 0:
+			m.erase("order")
 	if m.recipe == "" and m.output == "" and m.side.is_empty():
 		_start_recipe(m)
 
@@ -1359,6 +1444,15 @@ func _finish_recipe(m: Dictionary) -> void:
 	m.timer = 0.0
 	var first := true
 	var fold := 2 if m.get("sprout", false) else 1
+	if m.get("by_hand", false):
+		m.erase("by_hand")
+		var made := {}
+		for part: Dictionary in [r["out"], r.get("byproduct", {})]:
+			for id in part:
+				made[id] = int(made.get(id, 0)) + int(part[id]) * fold
+		refund(made)
+		hand_made.emit(made)
+		return
 	for id in r["out"]:
 		if first:
 			m.output = id
