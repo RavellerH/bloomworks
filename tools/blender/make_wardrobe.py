@@ -1911,6 +1911,52 @@ def base_picture(m):
 	return t
 
 
+def rounded(verts, faces, uvs, weights, below):   # locks below a height, each edge bent the way the hair curves there
+	at = [Vector(v) for v in verts]
+	spot = [tuple(round(c, 5) for c in v) for v in verts]
+	out = {}
+	for f in faces:
+		n = (at[f[1]] - at[f[0]]).cross(at[f[2]] - at[f[0]])
+		for i in f:
+			out[spot[i]] = out.get(spot[i], Vector((0, 0, 0))) + n
+	out = {k: n.normalized() for k, n in out.items()}
+	weights = list(weights)
+	mids = {}
+
+	def middle(i, j):
+		key = (min(i, j), max(i, j))
+		if key not in mids:
+			a, b, m, n = at[i], at[j], out[spot[i]], out[spot[j]]
+			bend = ((b - a).dot(m) * m - (b - a).dot(n) * n) * 0.125
+			if bend.length > (b - a).length * 0.2:
+				bend *= (b - a).length * 0.2 / bend.length
+			mids[key] = len(at)
+			at.append((a + b) / 2 - bend)
+			names = set(weights[i]) | set(weights[j])
+			weights.append({k: (weights[i].get(k, 0) + weights[j].get(k, 0)) / 2 for k in names})
+		return mids[key]
+
+	low = [v[2] < below for v in verts]
+	new_f, new_uv = [], []
+	for f, u in zip(faces, uvs):
+		cut = [low[f[k]] and low[f[(k + 1) % 3]] for k in range(3)]
+		half = [tuple((p + q) / 2 for p, q in zip(u[k], u[(k + 1) % 3])) for k in range(3)]
+		if all(cut):
+			m = [middle(f[k], f[(k + 1) % 3]) for k in range(3)]
+			new_f += [(f[0], m[0], m[2]), (m[0], f[1], m[1]), (m[2], m[1], f[2]), (m[0], m[1], m[2])]
+			new_uv += [(u[0], half[0], half[2]), (half[0], u[1], half[1]), (half[2], half[1], u[2]), half]
+		elif any(cut):
+			k = cut.index(True)
+			a, b, c = (k, (k + 1) % 3, (k + 2) % 3)
+			m = middle(f[a], f[b])
+			new_f += [(f[a], m, f[c]), (m, f[b], f[c])]
+			new_uv += [(u[a], half[k], u[c]), (half[k], u[b], u[c])]
+		else:
+			new_f.append(f)
+			new_uv.append(u)
+	return [tuple(v) for v in at], new_f, new_uv, weights
+
+
 def hair(name, source, objects, eye, scale=1.0, lift=(0, 0, 0), more=None, shape=None, picture=None):
 	o = next(x for x in objects if x.type == "MESH" and "air" in x.name)
 	p = Piece("hair_" + name)
@@ -1935,8 +1981,14 @@ def hair(name, source, objects, eye, scale=1.0, lift=(0, 0, 0), more=None, shape
 		used = sorted({v for f in faces for v in f.vertices})
 		at = {v: i for i, v in enumerate(used)}
 		if source == "own":
-			it = iter([{groups[g.group]: g.weight for g in o.data.vertices[v].groups if g.weight > 0.001} for v in used])
-			weights = lambda q: next(it)
+			w = [{groups[g.group]: g.weight for g in o.data.vertices[v].groups if g.weight > 0.001} for v in used]
+			vs, fs, us = [verts[v] for v in used], [[at[v] for v in f.vertices] for f in faces], [[tuple(layer[i].uv) for i in f.loop_indices] for f in faces]
+			for below in (1.40, 1.32):
+				vs, fs, us, w = rounded(vs, fs, us, w, below)
+			print("ROUNDED", len(faces), "to", len(fs))
+			it = iter(w)
+			p.add(vs, fs, us, role, lambda q: next(it))
+			continue
 		else:
 			weights = long_hair if shape else head
 		p.add([verts[v] for v in used], [[at[v] for v in f.vertices] for f in faces], [[tuple(layer[i].uv) for i in f.loop_indices] for f in faces], role, weights)
@@ -2101,10 +2153,13 @@ def longer(q, to, curl=0.0):
 
 def gathered(q):   # everything behind drawn in to the nape, for a plait
 	x, y, z = q
-	if z >= LONG_FROM or y < -0.005:
-		return q if z >= 1.27 else Vector((x, y, 1.27 + (z - 1.27) * 0.4))
-	t = min((LONG_FROM - z) / 0.235, 1)
-	return Vector((x * (1 - 0.88 * t ** 0.7), y + (0.080 - y) * t, LONG_FROM - 0.060 * t))
+	loose = q if z >= 1.27 else Vector((x, y, 1.27 + (z - 1.27) * 0.4))
+	much = min(max((y + 0.025) / 0.040, 0), 1)
+	if z >= 1.47 or much == 0:
+		return loose
+	t = min((1.47 - z) / 0.305, 1)
+	back = Vector((x * (1 - 0.88 * t ** 1.3), y + (0.080 - y) * t ** 1.3, 1.47 - 0.14 * t))
+	return loose.lerp(back, much * much * (3 - 2 * much))
 
 
 def half_up(p):

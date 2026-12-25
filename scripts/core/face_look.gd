@@ -300,6 +300,7 @@ const STRANDS := """
 const WHERE := "uniform vec4 iris_a;\nuniform vec4 iris_b;\n"
 const EXTRA := {SKIN: SKINNED + PAINT, IRIS: DEPTH, WHITE: LID, LASH: DARK, LINE: DARK}
 const MUCH := 2.0
+const BLUNT := [19436, 16216, 6680, 3660, 13236, 1368]   # hair cut straight across, by its number of triangles: the townsfolk share a few heads of it
 const ROLES := {"FaceMouth": MOUTH, "EyeIris": IRIS, "EyeHighlight": SHINE, "Face_00_SKIN": SKIN, "EyeWhite": WHITE, "FaceBrow": BROW, "FaceEyelash": LASH, "FaceEyeline": LINE}
 
 static var _made := {}
@@ -660,6 +661,16 @@ static func person(body: Node3D, man: bool) -> void:
 				mat.next_pass = null
 				cloth(mat, true)
 				mat.set_shader_parameter("_Strand", 0.9)
+				if mi.mesh.surface_get_array_index_len(s) / 3 in BLUNT:
+					mat.set_shader_parameter("_Wisp", 0.34)
+					mat.set_shader_parameter("_Cutoff", 0.96)
+					var ends: ShaderMaterial = mat.duplicate()
+					var key := "veil" + str(hash(mat.shader.code))
+					if not _made.has(key):
+						_made[key] = Shader.new()
+						_made[key].code = veil(mat.shader.code)
+					ends.shader = _made[key]
+					mat.next_pass = ends
 			elif "CLOTH" in name or name.begins_with("Wear"):
 				_recode(mat, THREADS)
 				mat.next_pass = null
