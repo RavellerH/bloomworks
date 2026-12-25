@@ -352,14 +352,22 @@ func _fill_story() -> void:
 		notebook.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_left.add_child(notebook)
 	if not StoryState.has_flag("journal_found") and not _page.begins_with("diary"):
-		_title(_right, "An empty page")
-		_right.add_child(_hand("Nothing written here yet.", 27, HORIZONTAL_ALIGNMENT_CENTER))
-		return
+		_page = "me"
+	if _page == "me":
+		_right.add_child(_hand("What I know so far", 34, HORIZONTAL_ALIGNMENT_CENTER))
+		var paper := ScrollContainer.new()
+		paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		paper.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_right.add_child(paper)
+		var words := _hand("\n\n".join(Before.notes()), 22)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		paper.add_child(words)
 	if StoryState.has_flag("journal_found"):
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 12)
 		_left.add_child(row)
+		row.add_child(_leaf("me", "✎"))
 		for i in 6:
 			row.add_child(_leaf("journal_found" if i == 0 else "page_%d" % i, "M" if i == 0 else str(i)))
 		row.add_child(_leaf("letter_found", "♥"))
@@ -367,6 +375,8 @@ func _fill_story() -> void:
 		var count := UiKit.label("%d of 5 pages found" % found, 14, UiKit.INK_SOFT)
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_left.add_child(count)
+	if _page == "me":
+		return
 	var page: Array = Chapter.PAGES[_page].map(StoryState.address)
 	_right.add_child(_hand(page[0], 36, HORIZONTAL_ALIGNMENT_CENTER))
 	_right.add_child(_hand(page[1], 23))
@@ -403,7 +413,7 @@ func _step(text: String, done: bool) -> void:
 func _leaf(flag: String, mark: String, paper := Color("fffaf0")) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(54, 70)
-	var found := StoryState.has_flag(flag) and Chapter.PAGES.has(flag)
+	var found := flag == "me" or (StoryState.has_flag(flag) and Chapter.PAGES.has(flag))
 	b.disabled = not found
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())

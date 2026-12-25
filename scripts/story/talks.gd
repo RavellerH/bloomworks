@@ -137,6 +137,9 @@ func begin(npc: Node3D) -> void:
 		_tell(npc, meeting.ask, func():
 			Stories.ask(id)
 			_after = build.say.bind("In your journal: %s" % meeting.goal))
+	elif not Town.met(id) and Before.LINES.has(id) and not Festival.is_open():
+		camera.begin(npc)
+		_tell(npc, [Town.talk(id, outfit.call()), Before.tell(id)], func(): pass)
 	else:
 		camera.begin(npc)
 		_chat(npc)
@@ -253,6 +256,8 @@ func _chat(npc: Node3D) -> void:
 		text = Festival.about().says.get(id, "")
 	elif text == "" and Hearts.stage(id) != "" and _chats % 2 == 0:
 		text = Hearts.sweet_line(id)
+	if text == "" and _chats > 0 and Before.untold(id):
+		text = Before.tell(id)
 	if text == "":
 		text = Town.talk(id, outfit.call())
 	else:
