@@ -460,6 +460,31 @@ func _init() -> void:
 	hand.free()
 	hand_saved.free()
 
+	# --- two things on one ribbon: it stops, says why, and a chest before the machine puts it right ---
+	for with_chest in [false, true]:
+		var mixed = _new_sim()
+		mixed.place("jarring_table", Vector2i(0, 0), 0)
+		mixed.place("chest", Vector2i(0, -1), 0)
+		mixed.machines[Vector2i(0, -1)].out_filter = mixed.FILTER_NONE
+		mixed.select_recipe(Vector2i(0, 0), "dew_jar")
+		if with_chest:
+			mixed.place("chest", Vector2i(0, 1), 0)
+			mixed.machines[Vector2i(0, 1)].out_filter = mixed.FILTER_ANY
+		var mouth := Vector2i(0, 2) if with_chest else Vector2i(0, 1)
+		mixed.place("ribbon", mouth, 0)
+		var line := ["glass_jar", "glass_jar", "moon_dew", "moon_dew", "moon_dew", "moon_dew"]
+		for i in 1200:
+			if not line.is_empty() and mixed.accept(mouth, line[0], mouth + Vector2i(0, 1)):
+				line.pop_front()
+			mixed.step(0.05)
+		if with_chest:
+			_check(mixed.stored("dew_jar") == 4, "a chest facing the machine hands over what's wanted: %d" % mixed.stored("dew_jar"))
+			_check(mixed.in_the_way(Vector2i(0, 0)).is_empty(), "and nothing is in the way")
+		else:
+			_check(mixed.stored("dew_jar") == 0 and mixed.in_the_way(Vector2i(0, 0)) == ["glass_jar", "behind"], "what's in the way is named")
+			_check(mixed.still_needs(Vector2i(0, 0)) == {"moon_dew": 2}, "and what's still wanted: %s" % mixed.still_needs(Vector2i(0, 0)))
+		mixed.free()
+
 	var json := JSON.stringify(sim.to_save())
 	var before: int = sim.machines.size()
 	var loaded = _new_sim()

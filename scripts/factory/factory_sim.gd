@@ -1390,6 +1390,40 @@ func step(delta: float) -> void:
 				_travel(cell, m, delta)
 
 
+## What a machine that's waiting still has to be given: item -> how many. Of several recipes it could be, the
+## one that's nearest.
+func still_needs(cell: Vector2i) -> Dictionary:
+	var m: Dictionary = machines[cell]
+	var best := {}
+	for rid: String in _candidate_recipes(m):
+		var need: Dictionary = RECIPES[rid]["in"]
+		if m.in_items.keys().any(func(id: String) -> bool: return int(m.in_items[id]) > int(need.get(id, 0))):
+			continue
+		var out := {}
+		for id: String in need:
+			if int(need[id]) > int(m.in_items.get(id, 0)):
+				out[id] = int(need[id]) - int(m.in_items.get(id, 0))
+		if best.is_empty() or out.size() < best.size():
+			best = out
+	return best
+
+
+## What stands at a waiting machine's door on a ribbon and isn't wanted now, holding up all behind it:
+## [item, "behind" | "left" | "right"], or [].
+func in_the_way(cell: Vector2i) -> Array:
+	var m: Dictionary = machines[cell]
+	if m.recipe != "" or m.output != "" or not m.side.is_empty():
+		return []
+	for turn: Array in [[2, "behind"], [3, "left"], [1, "right"]]:
+		var from: Vector2i = cell + DIRS[(int(m.dir) + int(turn[0])) % 4]
+		var belt: Dictionary = machines.get(from, {})
+		if belt.is_empty() or not MACHINES[belt.type].has("speed") or MACHINES[belt.type].has("span") or belt.item == "" or float(belt.progress) < 1.0:
+			continue
+		if from + DIRS[belt.dir] == cell and reaches(from, cell) and not _can_buffer(_candidate_recipes(m), m.in_items, belt.item):
+			return [belt.item, turn[1]]
+	return []
+
+
 ## Moves what is on a Soaring Ribbon along, one behind the other, and sets the first down at the far end.
 func _carry(m: Dictionary, by: float) -> void:
 	var ahead := INF

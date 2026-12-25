@@ -477,8 +477,12 @@ static func status_line(cell: Vector2i) -> String:
 		if not m.side.is_empty():
 			return "%s waiting to leave on the left" % inputs_text(m.side)
 		if not m.in_items.is_empty():
-			return "Holding %s — needs another ingredient" % inputs_text(m.in_items)
-		return "Nothing in it yet. E: make something from your bag"
+			var needs := Factory.still_needs(cell)
+			var stuck := Factory.in_the_way(cell)
+			if not stuck.is_empty() and not needs.is_empty():
+				return "Needs %s, but %s is first on the ribbon %s. Let that ribbon end in a chest facing this: a chest hands over only what is wanted" % [inputs_text(needs), Factory.ITEMS[stuck[0]].name, "behind" if stuck[1] == "behind" else "on the " + stuck[1]]
+			return "Has %s. Waiting for %s" % [inputs_text(m.in_items), inputs_text(needs)] if not needs.is_empty() else "Holding %s" % inputs_text(m.in_items)
+		return "Nothing in it yet. E: make something from your bag" if m.selected_recipe == "" else "Waiting for %s" % inputs_text(Factory.still_needs(cell))
 	if def.has("speed"):
 		return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
 	if def.has("brook"):
@@ -699,6 +703,9 @@ static func badge_of(cell: Vector2i) -> Array:
 		if not m.side.is_empty():
 			return [m.side.keys()[0], 1.0, BLOCKED]
 		if not m.in_items.is_empty():
+			var needs := Factory.still_needs(cell)
+			if not needs.is_empty() and not Factory.in_the_way(cell).is_empty():
+				return [needs.keys()[0], 1.0, BLOCKED]
 			return [m.in_items.keys()[0], 0.0, RESTING]
 		if m.selected_recipe != "":
 			return [Factory.RECIPES[m.selected_recipe]["out"].keys()[0], 0.0, RESTING]
