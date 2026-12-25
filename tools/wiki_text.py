@@ -105,7 +105,7 @@ SIGHTS = {
 }
 
 ROLES = {
-    "Baker": "Tukang roti", "Tailor": "Penjahit", "Merchant": "Pedagang", "Guildmaster": "Ketua serikat", "Milliner": "Pembuat topi", "Gardener": "Tukang kebun", "Mayor": "Wali kota",
+    "Baker": "Tukang roti", "Engineer": "Insinyur", "Tailor": "Penjahit", "Merchant": "Pedagang", "Guildmaster": "Ketua serikat", "Milliner": "Pembuat topi", "Gardener": "Tukang kebun", "Mayor": "Wali kota",
     "Innkeeper": "Pemilik penginapan", "Apothecary": "Ahli obat", "Inventor": "Penemu", "Archivist": "Arsiparis", "Astronomer": "Ahli bintang", "Shopkeeper": "Penjaga toko", "Caravan Leader": "Pemimpin karavan",
     "Mapmaker": "Pembuat peta", "Lantern Bard": "Penyair lentera", "Your grandmother": "Nenekmu", "Baker, retired, supposedly": "Tukang roti, katanya sudah pensiun", "Miner": "Penambang", "Captain of the Gate": "Kapten gerbang",
     "Keeper of the Abbey": "Penjaga biara", "Fastest in Moonwell": "Tercepat di Moonwell", "Best at hiding": "Paling jago sembunyi",

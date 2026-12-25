@@ -336,6 +336,12 @@ func _ready() -> void:
 		if object == "long_song":
 			build.long_song.use()
 			return
+		if object.begins_with("person:"):
+			build.settlers.talk(object.get_slice(":", 1))
+			return
+		if object.begins_with("sky:"):
+			build.skyworks.use(object.get_slice(":", 1))
+			return
 		if object == "townbook":
 			return
 		if object == "letterbox":
@@ -387,6 +393,13 @@ func _ready() -> void:
 	build.hollow.said.connect(func(text: String): build.say(text))
 	build.hollow.talk.connect(talks.begin)
 	_far_places()
+	build.settlers = Settlers.new()
+	build.settlers.main = self
+	add_child(build.settlers)
+	build.skyworks = Skyworks.new()
+	build.skyworks.main = self
+	add_child(build.skyworks)
+	Township.arrived.connect(func(): build.say("Somebody's at the gate with nine trunks and a drawing table, asking who's in charge of pretty"))
 	build.long_song = LongSong.new()
 	build.long_song.main = self
 	build.long_song.player = player
@@ -447,7 +460,9 @@ func _ready() -> void:
 	Township.shared.connect(func(coins: int, gifts: Dictionary):
 		build.say("The town's share: %d coins%s" % [coins, "".join(gifts.keys().map(func(i: String) -> String: return ", %d %s" % [gifts[i], Factory.ITEMS[i].name]))]))
 	Township.grown.connect(_show_growth)
-	Township.ranked.connect(func(rank: int): _new_rank = rank)
+	Township.ranked.connect(func(rank: int):
+		_new_rank = rank
+		_show_rank.call_deferred())
 	Shops.wished.connect(func(): build.say("The well has a wish for you"))
 	Shops.served.connect(func(kind: String):
 		shop_panel.close()
@@ -898,10 +913,28 @@ func _show_growth(id: String, level: int) -> void:
 	var shots := [
 		{"from": c + (out * 17.0 + side * 9.0) * wide + Vector3(0, 7.5 * wide, 0), "to": c + (out * 14.0 + side * 3.0) * wide + Vector3(0, 6.0 * wide, 0), "look": top, "time": 6.5, "fov": 52.0, "text": Township.WORKS[id].levels[level - 1][1]}]
 	if _new_rank > 0:
-		shots.append({"from": Vector3(44, 30, -40), "to": Vector3(26, 26, -52), "look": Vector3(0, 6, -122), "time": 8.0, "fov": 52.0, "at": 0.4, "act": func(): Sound.play("great_bell", -12.0, 1.1),
-			"text": "%s. “%s”" % [Township.RANKS[_new_rank - 1][0], Township.RANKS[_new_rank - 1][2]]})
+		shots.append(_rank_shot())
 	_scene.environment = null
 	_scene.kept = Township.WORKS[id].levels[level - 1][0] if _new_rank == 0 else Township.RANKS[_new_rank - 1][0]
+	_new_rank = 0
+	_scene.play(shots)
+
+
+func _rank_shot() -> Dictionary:
+	return {"from": Vector3(44, 30, -40), "to": Vector3(26, 26, -52), "look": Vector3(0, 6, -122), "time": 8.0, "fov": 52.0, "at": 0.4, "act": func(): Sound.play("great_bell", -12.0, 1.1),
+		"text": "%s. “%s”" % [Township.RANKS[_new_rank - 1][0], Township.RANKS[_new_rank - 1][2]]}
+
+
+## For when it wasn't the book that did it, but something of Amabel's.
+func _show_rank() -> void:
+	if _new_rank == 0:
+		return
+	if _scene.playing():
+		_scene.ended.connect(_show_rank, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		return
+	_scene.environment = null
+	_scene.kept = Township.RANKS[_new_rank - 1][0]
+	var shots := [_rank_shot()]
 	_new_rank = 0
 	_scene.play(shots)
 

@@ -6,6 +6,7 @@ signal changed
 signal grown(id: String, level: int)
 signal ranked(rank: int)
 signal shared(coins: int, gifts: Dictionary)
+signal arrived                     # the engineer, the morning after Vesper has had her letter
 
 const TOP := 3
 ## Rank, from 1: [what it's called, how much fame it takes, what Vesper writes under it].
@@ -164,6 +165,8 @@ func invest(id: String) -> bool:
 
 func _notice() -> void:
 	var r := rank()
+	if fame() >= RANKS[-1][1]:
+		StoryState.set_flag("town:ready")
 	if r > _seen:
 		_seen = r
 		StoryState.set_flag("town:rank%d" % r)
@@ -210,6 +213,9 @@ func gifts() -> Dictionary:
 func _process(_delta: float) -> void:
 	if level.is_empty() or Town.day() <= paid_day or Town.hour() < 6.0:
 		return
+	if StoryState.has_flag("town_begun") and not StoryState.has_flag("town:amabel"):
+		StoryState.set_flag("town:amabel")
+		arrived.emit()
 	if paid_day > 0:
 		Shops.coins += share()
 		for item: String in gifts():

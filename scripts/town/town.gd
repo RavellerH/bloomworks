@@ -96,6 +96,7 @@ const SPOTS := {
 	"pools_edge": [Vector3(28.6, 0, -108.6), Vector3(0.8, 0, -0.5), 0],
 	"mine_door": [Vector3(47.0, 8, -189.0), Vector3(0.1, 0, 1), 0],
 	"mine_anvil": [Vector3(55.35, 8, -189.25), Vector3(0, 0, 1), 0],
+	"drafting": [Vector3(9.9, 3, -114.4), Vector3(0.1, 0, 1), 1],
 	"abbey": [Vector3(25.5, 76.4, -211.6), Vector3(0, 0, 1), 0],
 	"abbey_wall": [Vector3(31.0, 76.4, -211.0), Vector3(0.25, 0, 1), 0],
 	"camp_snail": [Vector3(16.6, 0, -41.8), Vector3(1, 0, 0.5), 0],
@@ -217,6 +218,13 @@ const NPCS := {
 		"likes": "moon_potion",
 		"lines": ["I walked past the workshop this morning. I didn't go in. I only listened. It's a lovely noise.", "Barnaby kept my room. He'd even wound the clock. I had to go and stand in the corridor for a bit.", "You put things back where they came from. I only ever worked out how to stop taking them. That's the harder half, and you did it with ribbons.", "Isolde and I have eleven years of gossip to get through. We're up to the first spring.", "I'm not coming back to run it, dear. It's yours. I should only move all the spoons."],
 	},
+	"amabel": {
+		"name": "Amabel Quince", "role": "Engineer", "home": "inn", "later": true, "since": "town:amabel", "body": "Amabel",
+		"schedule": [[0, "inside:inn", "idle"], [7, "spot:drafting", "kneel"], [9, "spot:drafting", "talk"], [12, "seat:0", "sit"], [13, "front:lab", "talk"], [15, "spot:drafting", "idle"], [19, "plaza:5", "idle"], [21, "inside:inn", "idle"]],
+		"likes": "copper_leaf",
+		"hello": "Oh! You're the, sorry, I had this ready. Amabel Quince. I make machines. They're quite good. They're also, um, pretty. On purpose. Is that going to be all right?",
+		"lines": ["At home they'd look at a thing for a long time and then ask, 'But what is it for?' Nobody's asked me that here. I keep flinching anyway.", "A cog with ten petals runs as true as a cog with ten teeth. I've measured. I've measured it a great many times, because nobody would believe me.", "I've drawn you a hinge. It's not for anything. I only thought that you'd like the way it closes.", "Fennick lent me his good hammer. I think that it's a proposal of friendship. I've polished it and given it back with a ribbon on.", "It's all white, where I come from. Very clean, very tall. I used to paint the insides of things, where nobody'd look."],
+	},
 	"bramble": {
 		"name": "Oma Bramble", "role": "Baker, retired, supposedly", "home": "bakery", "body": "Bramble",
 		"schedule": [[0, "inside:bakery", "idle"], [5, "counter:bakery", "idle"], [11, "front:bakery", "talk"], [14, "counter:bakery", "idle"], [18, "plaza:6", "talk"], [20, "inside:bakery", "idle"]],
@@ -294,10 +302,17 @@ func clock_text() -> String:
 	return "Day %d  %02d:%02d" % [day(), int(h), int(fmod(h * 60.0, 60.0))]
 
 
+## Whether somebody who comes later has come.
+func here(id: String) -> bool:
+	return not NPCS[id].has("since") or StoryState.has_flag(NPCS[id].since)
+
+
 ## Where an NPC should be right now: [place, activity].
 func scheduled(id: String) -> Array:
 	if id == "moira" and not StoryState.has_flag("chapter_8"):
 		return ["isle:0", "idle"]
+	if not here(id):
+		return ["inside:" + NPCS[id].home, "idle"]
 	if Festival.is_open():
 		return Festival.spot(id)
 	var now := _timetable(id)
@@ -353,7 +368,7 @@ func place_name(p: String) -> String:
 			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
-	return {"gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "mine_anvil": "at the old mine", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
+	return {"gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "mine_anvil": "at the old mine", "drafting": "at her drawing table, on the middle terrace", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
 		"overlook": "on the citadel overlook", "overlook_b": "on the citadel overlook", "overlook_c": "on the citadel overlook", "pools_far": "by the pools", "roses": "in the flower beds", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
 		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
 
@@ -601,7 +616,7 @@ func met(id: String) -> bool:
 
 ## They have talked, whatever about: friendship grows once per day. Returns how often they had before.
 func spoke(id: String) -> int:
-	if NPCS[id].has("later") and _talk_count.get(id, 0) == 0:
+	if NPCS[id].has("later") and not NPCS[id].has("hello") and _talk_count.get(id, 0) == 0:
 		_talk_count[id] = 1   # no need to introduce her
 	if _last_talk_day.get(id, 0) != day():
 		_last_talk_day[id] = day()

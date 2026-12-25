@@ -144,6 +144,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "Blooming. That's what they've started calling us, in the post. I looked it up, to be sure that it was a compliment. ...There's a letter come, as well, from a place that I'd thought was only a story. It's from an engineer. She wants to know whether we'd mind if a machine was pretty.",
 	},
+	"amabel_bird": {
+		"type": "side", "giver": "amabel", "title": "Forty-One Parts",
+		"summary": "Amabel Quince has nine trunks, and eight of them are springs. She'd like to begin with something small, so that if it goes wrong it goes wrong quietly. It's a bird. It doesn't do anything. She keeps on saying so, and looking to see if you mind.",
+		"need": {}, "after": "town:birds", "marks": ["bird:made", "town:birds"],
+		"clues": ["4 Copper Leaf, 3 Moon Silk and 8 Moon Glass, on her drawing table. It's on the terrace, by the hat shop.", "Wind it up, and let it go.", "Amabel wasn't looking. She'll say that she was."],
+		"prereq": ["town:amabel"], "sets": ["town:birds_told"], "gives": {"wind_charm": 2}, "coins": 180,
+		"board": true, "repeatable": false,
+		"thanks": "I had my hands over my eyes. ...It flew? It FLEW. It didn't crash or report anything to anybody? Where I'm from, they'd have asked me what it's for. I had an answer ready. I had a card with it written on. And nobody here's asked! Pim only asked what it's called. ...I hadn't thought. Can it be called Tuesday?",
+	},
 	"rowan_cloud": {
 		"type": "side", "giver": "rowan", "title": "The Wrong Way About",
 		"summary": "Rowan logs what goes past the gate. For eleven evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",

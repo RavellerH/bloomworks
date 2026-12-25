@@ -71,6 +71,7 @@ const WHO := {
 	"kito": {"stance": "easy", "does": ["point_up", "look", "hat"], "voice": 0.98, "glad": "shrug", "shy": "neck"},
 	"lumi": {"stance": "easy", "does": ["clap", "cheer", "heart"], "voice": 1.38, "glad": "cheer", "shy": "giggle"},
 	"moira": {"stance": "one_hip", "does": ["think", "stretch", "nod"], "voice": 1.0, "glad": "heart", "shy": "shrug"},
+	"amabel": {"stance": "shy", "does": ["glasses", "think", "point_up"], "voice": 1.18, "glad": "clap", "shy": "glasses"},
 	"bramble": {"stance": "crossed", "does": ["nod", "sigh", "point_up"], "voice": 0.88, "glad": "nod", "shy": "sigh"},
 	"garrick": {"stance": "crossed", "does": ["neck", "sigh", "look"], "voice": 0.62, "glad": "nod", "shy": "neck"},
 	"rowan": {"stance": "behind", "does": ["look", "nod", "bow"], "voice": 0.78, "glad": "bow", "shy": "neck"},

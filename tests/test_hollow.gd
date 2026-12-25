@@ -17,7 +17,7 @@ func _init() -> void:
 	var factory: Node = root.get_node("Factory")
 	var folk: Script = load("res://scripts/world/school_folk.gd")
 	for id: String in folk.WHO:
-		_check((id in ["hesper", "ottoline", "maelis", "tavren", "fenna"] or folk.TALKS.has(id) and folk.SMALL.has(id)) and ResourceLoader.exists("res://assets/ui/faces/%s.png" % folk.WHO[id].get("face", id)), "%s has words and a face" % id)
+		_check((id in ["hesper", "ottoline", "maelis", "tavren", "fenna", "corwin", "mirelle", "linnea", "sunniva", "dot", "dash"] or folk.TALKS.has(id) and folk.SMALL.has(id)) and ResourceLoader.exists("res://assets/ui/faces/%s.png" % folk.WHO[id].get("face", id)), "%s has words and a face" % id)
 	var tansy: Dictionary = folk.words("tansy")
 	_check(tansy.get("talk", -1) == 0, "first things first")
 	folk.told("tansy", 0)

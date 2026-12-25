@@ -9,6 +9,9 @@ const ANSWERS := {
 	"juniper": [
 		["Then we'll listen together.", "Every morning? You'd have to be quiet for ages. ...You would, wouldn't you? All right. I'll bring a second mat.", "I still put the second mat out. Even on the days you're busy. The soil likes the company, and so do I."],
 		["You made it pretty enough. It stayed.", "Oh. ...I hadn't looked at it from that end. I'm going to need a minute. Talk to the glowcaps.", "I told the left bed what you said. That it stayed because of us. It's put out four new leaves, the big show-off."]],
+	"amabel": [
+		["May I see the bird?", "You'd... yes. Not today. I'd want to dust it. But yes. I'd want you to be the one who's in the room.", "I've dusted it. I've dusted it every day since you asked. It's never been so clean. I'm nearly there."],
+		["I'd have given you the medal for the bird.", "...Say that again? No, don't, I'll drop something. I heard. I heard you.", "I've scratched out what's on the back of that medal. I've put 'for the bird'. It's crooked. I don't mind."]],
 	"barnaby": [
 		["Leave it squeaking.", "Aye. That's what I thought. Thirty guests have told me how to mend it. You're the first who's told me not to.", "Somebody offered to see to that stair again. I said, I've a friend who understands about it. It was nice, saying that."],
 		["What was she like?", "...Loud. Laughed like a dropped tray. Do you know, nobody asks? They say they're sorry, and they look at their soup.", "I've been telling people about her, since you asked. There was a whole table laughing last night, and it was her they were laughing at. She'd have loved it."]],

@@ -36,6 +36,7 @@ func play(shots: Array) -> void:
 	player.controls_locked = true
 	player.velocity = Vector3.ZERO
 	_hidden = TalkCamera.hide_layers(get_parent(), dialogue)
+	_name_them(false)
 	_frame()
 	make_current()
 	dialogue.caption(_shots[0].get("text", ""))
@@ -102,11 +103,18 @@ func _frame() -> void:
 	look_at_from_position(eye, at, Vector3.UP.rotated((at - eye).normalized(), deg_to_rad(lerpf(shot.get("roll", 0.0), shot.get("roll_to", shot.get("roll", 0.0)), t))))
 
 
+## Nobody's name hangs over them while it lasts.
+func _name_them(on: bool) -> void:
+	for one in get_tree().get_nodes_in_group("npc"):
+		one._label.transparency = 0.0 if on else 1.0
+
+
 func _stop() -> void:
 	_index = -1
 	set_process(false)
 	dialogue.caption("")
 	TalkCamera.show_layers(_hidden)
+	_name_them(true)
 	player.camera.make_current()
 	player.controls_locked = false
 	ended.emit()

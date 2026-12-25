@@ -24,6 +24,7 @@ const SAYS := {
 	"zahra": ["In my family you never leave a table first. So I warn you, I may be here till spring.", "Good tea. Bad jokes. That's a camp. You've made a camp, with walls on."],
 	"kito": ["I'm putting this table on the map! It'll be bigger than the mountain!", "Everywhere I go, somebody else's kettle. And then there's yours. It's different when you know which cup is yours."],
 	"lumi": ["I've made up a tune for the spoon and the saucer! It goes ting! That's the whole tune! It's PERFECT!", "Shh, listen. Everybody stirring. That's an orchestra."],
+	"amabel": ["The teapot pours without a drip! Do you know how HARD that is? Who made this? I want to shake them by the hand.", "Nobody has asked me what I'm working on. We've only talked about jam. It's been the best meeting of my career."],
 	"moira": ["You hold the pot just as my mother did. Little finger out, as if it might fly off.", "I dreamed about this, for eleven years. You were smaller in it, and the biscuits were worse."],
 	"bramble": ["Shop-bought? ...Hm. No. It isn't. Well. Somebody taught you right.", "I'll sit. Don't fuss. Fuss a bit."],
 	"garrick": ["Cup's small. ...I'll be careful. Nice, this. Nobody's ever put me by the window.", "Had tea on my own for eleven years. Same tea. Didn't taste of this."],

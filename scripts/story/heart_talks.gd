@@ -50,6 +50,11 @@ const TALKS := {
 		5: ["I'm going to play you something, and it hasn't got an end. Don't clap.", "...That's it. That's where it stops. My sister and I made it up in the back of the wagon. She did the low bit.", "She stayed behind in a town with a bell tower, because she liked the bell. She was right. It's a wonderful bell. I just never worked out how to play the low bit and the high bit at the same time.", "So I leave a gap. People think that it's artistic."],
 		8: ["Listen. LISTEN. Shh. I'll do the high part.", "...You did it. You hummed the low bit. You were carrying a crate and you didn't even NOTICE!", "You've had it in your head since the spring. You're flat, and it's in completely the wrong place, and it's got an ENDING now!", "I'm sending it to her. She can ring it on that bell. And this is for you, because a song's worth something, and somebody ought to pay you for once!"],
 	},
+	"amabel": {
+		2: ["You came to look at the drawing, and you looked at it for a whole minute, and you didn't say 'hm'.", "I've had nine professors. I know a great many kinds of 'hm'.", "You said, 'Oh.' I've written it at the bottom, with the date."],
+		5: ["I'll tell you why I left. It's not a very big story. It only felt like one.", "I built a clock with a bird in it. It took two years. When it struck, the bird looked round to see if anybody was happy. That was all that it did.", "They gave me a medal for the escapement, and asked me to take out the bird.", "I took out the bird. It's in my trunk. I've carried it across a sea, and I haven't been able to wind it."],
+		8: ["I wound it. Last night, by myself, with the door shut. It looked round.", "And I thought, it's going to see an empty room, the poor thing. And then I heard Pim laughing in the street, and somebody dropped a tray, and it turned its head to listen.", "It isn't that nobody was happy, where I came from. It's that nobody had left it anywhere to look.", "I don't think that I'm visiting any more. I've bought a kettle."],
+	},
 	"moira": {
 		2: ["You hold a spoon exactly like me. I do apologise.", "I've been told off by four people since breakfast for leaving. I've been hugged by all four of them straight after. It's very confusing, at my age.", "Tell me about the first thing you broke in there. Mine was the ceiling."],
 		5: ["I wrote to you, you know. Every birthday. I'd got nowhere to post them, so I read them to the egg.", "It never hatched, and I used to think, well, it's bored. Year six is mostly about soup.", "I've still got them. I kept thinking that I'd hand them over all at once, and we'd have a good cry. But they're not very good. They all say the same thing.", "They say, 'I hope she's being let alone to get on with it.' And you were. And you did. I needn't have worried. I'm so glad I did."],
@@ -82,7 +87,7 @@ const PARTING := {
 	"odile": {"cloud_cloth": 6}, "juniper": {"moonbloom": 6}, "zahra": {"sunstone": 6},
 	"pim": {"sweet_elixir": 4}, "wren": {"moon_silk": 2}, "isolde": {"glowing_lantern": 5}, "barnaby": {"faerie_cordial": 4},
 	"sorrel": {"glowcap_salve": 5}, "thessaly": {"moon_dye": 4}, "nettie": {"aether_foam": 3}, "kito": {"wind_charm": 1}, "lumi": {"starlight_tonic": 3},
-	"moira": {"astral_elixir": 2}, "bramble": {"honey": 12},
+	"moira": {"astral_elixir": 2}, "amabel": {"copper_leaf": 6}, "bramble": {"honey": 12},
 	"elowen": {"frost_crystal": 10}, "pippa": {"star_ore": 3}, "tobin": {"aether_mote": 5},
 }
 
@@ -90,6 +95,8 @@ const PARTING := {
 const TASTES := {
 	"bramble": {"loved": ["honey", "elder_sap"], "liked": ["sea_salt", "blossom", "wood", "sweet_elixir"], "unwanted": ["aether_foam"],
 		"say": ["Now, THAT'S from somebody who was brought up properly.", "That'll keep the ovens happy.", "You're a good girl. Put it over there.", "I'm too old to find out what that is."]},
+	"amabel": {"loved": ["copper_leaf", "glass_lens", "moon_silk"], "liked": ["starmetal_ingot", "moon_glass", "wind_charm", "blossom", "petal_tea"], "unwanted": ["bog_peat"],
+		"say": ["For me? What's it... no. I'm not going to ask what it's for. It's for me. That's what it's for.", "Oh, that's a lovely tolerance. Sorry. That's a compliment. It's the best one I've got.", "Thank you! I'll put it in the drawer for things that are waiting to be something.", "It's very... it's got a great deal of, um. I'll keep it outside."]},
 	"garrick": {"loved": ["ember_coal", "starmetal_ingot"], "liked": ["stone", "sunstone", "clay_brick", "timber_frame"], "unwanted": ["petal_residue", "blossom"],
 		"say": ["...Good. That's good. That's very good.", "Solid. Ta.", "Right.", "It'll wilt. It's a forge."]},
 	"rowan": {"loved": ["moonberry_bun", "glowing_lantern", "timber_frame"], "liked": ["dew_tonic", "honey", "plank", "starlight_tonic"], "unwanted": ["aether_foam"],

@@ -21,6 +21,12 @@ const NEWS := {
 		"tobin": "I counted seven. Then I counted them again, in case. I've given them all names, but I've only told them.",
 		"pippa": "One of them RACED me! It was in the SKY! That's CHEATING! It waited for me at the end!",
 		"vesper": "I've opened a page for them, under 'Residents'. In the column for 'occupation' I've put 'going round and round'."},
+	"town:rank3": {
+		"fennick": "We're a BOROUGH! With CLOCKS! I looked up at my own roof this morning and I didn't recognise it, and I was SO proud of whoever lived there!",
+		"rowan": "Fifty-two doors. There were forty-one. I've had to get a second piece of chalk.",
+		"nettie": "I sold a spoon! To a stranger! From ABROAD! She said that she'd come to see the roofs, and she went home with a spoon!",
+		"thessaly": "I had to start a new volume. The old one ended at 'and then they fixed the fountain'. I've left a line, and written, 'And then'.",
+		"garrick": "Saw the lights from up here. Whole town's lit like a hearth. ...Stood there a good while. Tea went cold."},
 	"under_home": {
 		"kito": "There's an island WEST of the west? I've got the edge of the map there. I drew a whale on it. I'm going to have to move the whale.",
 		"thessaly": "Thirty-one people, and a history that fits on a bowl. I've got eleven hundred books, and I'm not sure that they say much more. Would she lend me the bowl?",

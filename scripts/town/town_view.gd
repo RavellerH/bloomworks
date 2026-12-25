@@ -25,6 +25,7 @@ var _fountain: TownFountain
 var _sakura_meshes: Array[ArrayMesh] = []
 var _sakura_paint: ShaderMaterial
 var _poles: Array[Vector3] = []
+var _late := {}                   # those who came later: id -> them
 ## Paints per building material: wall, wainscot, floor, roof.
 const STYLE := {
 	"timber": {"wall": "fff4e0:0.10:halftimber:6b4a3a", "low": "c98b5a:0.35:planks:6b4a3a", "floor": "c98b5a:0.40:boards:6b4a3a", "roof": "b5654f:0.25:shingle:000000"},
@@ -77,6 +78,25 @@ func _ready() -> void:
 		var spot: Vector3 = Town.place(Town.scheduled(id)[0])[0]
 		npc.position = spot
 		add_child(npc)
+	StoryState.changed.connect(_who_is_here)
+	_who_is_here()
+
+
+## Whoever has come to live here since, or hasn't come yet in this game.
+func _who_is_here() -> void:
+	for id: String in Town.NPCS:
+		if not Town.NPCS[id].has("since"):
+			continue
+		var there := _late.has(id)
+		if Town.here(id) and not there:
+			var npc := NPC.new()
+			npc.id = id
+			npc.position = Town.place(Town.scheduled(id)[0])[0]
+			add_child(npc)
+			_late[id] = npc
+		elif there and not Town.here(id):
+			_late[id].queue_free()
+			_late.erase(id)
 
 
 func _piece(type: String, material: String, key: String, dir := 0, p := {}) -> Node3D:

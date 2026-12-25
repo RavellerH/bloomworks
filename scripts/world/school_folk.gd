@@ -18,6 +18,12 @@ const WHO := {
 		"day": [[0, Vector3(-5.9, 0, 0.3), -2.4], [8, Vector3(8.0, 0, 0.8), 3.0], [15, Vector3(1.6, 0, 1.0), -1.2], [19, Vector3(-5.9, 0, 0.3), -2.4]]},
 	"hesper": {"name": "Hesper Yarrow", "role": "Apothecary, before", "body": "Hesper", "voice": "moira", "day": []},
 	"ottoline": {"name": "Ottoline Vane", "role": "Headmistress of the night school", "body": "Ottoline", "voice": "odile", "day": []},
+	"corwin": {"name": "Corwin Hale", "role": "Clockmaker", "body": "Corwin", "voice": "vesper", "day": []},
+	"mirelle": {"name": "Mirelle", "role": "Musician", "body": "Mirelle", "voice": "zahra", "day": []},
+	"linnea": {"name": "Linnea Fairweather", "role": "Gardener, upwards", "body": "Linnea", "voice": "juniper", "day": []},
+	"sunniva": {"name": "Sunniva", "role": "Net-mender", "body": "Sunniva", "voice": "odile", "day": []},
+	"dot": {"name": "Dot", "role": "Or possibly Dash", "body": "Dot", "voice": "pippa", "small": true, "day": []},
+	"dash": {"name": "Dash", "role": "Or possibly Dot", "body": "Dot", "voice": "pippa", "small": true, "face": "dot", "day": []},
 	"maelis": {"name": "Maelis", "role": "Keeper of the tree", "body": "Maelis", "voice": "elowen", "day": []},
 	"tavren": {"name": "Tavren", "role": "Boatbuilder", "body": "Tavren", "voice": "marlow", "day": []},
 	"fenna": {"name": "Fenna", "role": "Does the messages", "body": "Fenna", "voice": "pippa", "small": true, "day": []},
@@ -25,7 +31,7 @@ const WHO := {
 	"posy": {"name": "Posy", "role": "First-year", "body": "Posy", "voice": "pippa", "small": true,
 		"day": [[0, Vector3(-8.0, 0, -0.9), 0.2], [8, Vector3(9.8, 0, -4.1), -2.7], [15, Vector3(-9.3, 0, 1.0), 0.9], [19, Vector3(-8.0, 0, -0.9), 0.2]]},
 }
-const BELOW := ["garrick_below", "hesper", "ottoline", "maelis", "tavren", "fenna"]   # not at the school: under the mountain, and further off
+const BELOW := ["garrick_below", "hesper", "ottoline", "maelis", "tavren", "fenna", "corwin", "mirelle", "linnea", "sunniva", "dot", "dash"]   # not at the school: under the mountain, and further off
 ## In order: "needs" is a flag it waits for, "sets" one it leaves. choices: [what she says, the answer, what they come back to].
 const TALKS := {
 	"tansy": [
@@ -122,9 +128,17 @@ static var _said := {}       # who has told her something this visit
 static var _small := {}
 
 
+static func _book(id: String) -> Array:
+	return TALKS[id] if TALKS.has(id) else SettlerWords.TALKS[id]
+
+
+static func _asides(id: String) -> Array:
+	return SMALL[id] if SMALL.has(id) else SettlerWords.SMALL[id]
+
+
 static func next(id: String) -> int:
-	for i in TALKS[id].size():
-		if not StoryState.has_flag("school:%s:%d" % [id, i]) and (not TALKS[id][i].has("needs") or StoryState.has_flag(TALKS[id][i].needs)):
+	for i in _book(id).size():
+		if not StoryState.has_flag("school:%s:%d" % [id, i]) and (not _book(id)[i].has("needs") or StoryState.has_flag(_book(id)[i].needs)):
 			return i
 	return -1
 
@@ -132,32 +146,32 @@ static func next(id: String) -> int:
 ## What somebody says when she comes up to them: {"lines", and "talk" with its number if it is a new one}.
 static func words(id: String) -> Dictionary:
 	var i := next(id)
-	if i >= 0 and (not _said.has(id) or TALKS[id][i].get("needs", "") in ["school_names", "school_note", "glass_done", "rails_run", "hollow_gate", "hollow_done", "bell_mended"]):
+	if i >= 0 and (not _said.has(id) or _book(id)[i].get("needs", "") in ["school_names", "school_note", "glass_done", "rails_run", "hollow_gate", "hollow_done", "bell_mended"]):
 		var lines: Array = []
 		if not _said.has(id):
 			lines.append_array(_remembers(id))
-		lines.append_array(TALKS[id][i].lines)
+		lines.append_array(_book(id)[i].lines)
 		return {"lines": lines, "talk": i}
 	_small[id] = int(_small.get(id, -1)) + 1
-	return {"lines": [SMALL[id][_small[id] % SMALL[id].size()]]}
+	return {"lines": [_asides(id)[_small[id] % _asides(id).size()]]}
 
 
 ## The last answer she gave them, if they haven't come back to it yet.
 static func _remembers(id: String) -> Array:
-	for i in TALKS[id].size():
-		for k in TALKS[id][i].get("choices", []).size():
+	for i in _book(id).size():
+		for k in _book(id)[i].get("choices", []).size():
 			var flag := "school:%s:%d:%d" % [id, i, k]
 			if StoryState.has_flag(flag) and not StoryState.has_flag(flag + ":back"):
 				StoryState.set_flag(flag + ":back")
-				return [TALKS[id][i].choices[k][2]]
+				return [_book(id)[i].choices[k][2]]
 	return []
 
 
 static func told(id: String, i: int) -> void:
 	_said[id] = true
 	StoryState.set_flag("school:%s:%d" % [id, i])
-	if TALKS[id][i].has("sets"):
-		StoryState.set_flag(TALKS[id][i].sets)
+	if _book(id)[i].has("sets"):
+		StoryState.set_flag(_book(id)[i].sets)
 
 
 static func answered(id: String, i: int, k: int) -> void:

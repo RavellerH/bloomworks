@@ -774,7 +774,7 @@ def brawn(b, much=1.0):
 
 
 # The grown men. Their clothes are cut on the witch, and the samples under them are slight.
-MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Folk_C", "Folk_D")
+MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Corwin", "Folk_C", "Folk_D")
 
 
 def manly(b, objects):
@@ -1376,6 +1376,40 @@ def posy(b):
 	glasses(b, GOLD)
 
 
+def amabel(b):
+	outfit(b, "top_vest", ("b8607a", "f6dcb0"), "skirt_long", ("6f5a8c", "e8bd62"), ("extra_belt", "6a4632", GOLD), shirt="fff4e6")
+	glasses(b, GOLD, 0.036)
+	pouch(b, "8a5a3c", 1)
+	pouch(b, "8a5a3c", -1)
+
+
+def corwin(b):
+	outfit(b, "top_tails", ("2f3750", "c9a24e"), "legs_breeches", ("4a4658", "36323f"), ("extra_belt", "36323f", GOLD), boots=("2a2530", "4a4250"), strong=0.7)
+	whiskers(b, "9a9ca8", False)
+	glasses(b, "c9a24e", 0.024)
+
+
+def mirelle(b):
+	outfit(b, "top_bell", ("c8506e", "ffd9a8"), "skirt_long", ("5a2f58", "ffd9a8"))
+	lute(b)
+
+
+def linnea(b):
+	outfit(b, "top_puff", ("9fcab0", "fff6ea"), "skirt_petals", ("6fa890", "ffd3e0"), socks="fff6ea")
+	scarf(b, "f0a8bc", "f0a8bc")
+	pouch(b, "a8764a", 1)
+
+
+def sunniva(b):
+	outfit(b, "top_shirt", ("f2dcb8", "c8764a"), "skirt_tiers", ("c8764a", "f2dcb8"), socks="7a4a3a")
+	kerchief(b, "7a9ac0", "fff6ea")
+
+
+def dot(b):
+	outfit(b, "top_puff", ("f0b84a", "fff6ea"), "skirt_pleats", ("5a7ab0", "f0b84a"), ("extra_bow", "e8708a", GOLD), socks="fff6ea")
+	collar(b, "fff6ea", 0.017, 0.006)
+
+
 def ears(b, long=1.0):
 	"""The ears she was born with, drawn out to a point: up, and back. Every face she can make keeps them."""
 	eye = b.arm.matrix_world @ b.arm.data.bones["J_Adj_L_FaceEye"].head_local
@@ -1471,6 +1505,12 @@ PEOPLE = {
 	"Linnet": ("Vivi", "Vivi", "d9b06a", "6f9fd0", [("Shoes", "4a3a6a", None)], linnet),
 	"Basil": ("Vivi", "Sakurada_Fumiriya", "2f2830", "6fae5a", [("Shoes", "3a3050", None)], basil),
 	"Posy": ("Vivi", "Sendagaya_Shino", "4a2f28", "a86fc0", [("Shoes", "4a3a6a", None)], posy),
+	"Amabel": ("HairSample_Female", "Darkness_Shibu", "b8705a", "5fa8a0", [("Shoes", "5a3a30", None)], amabel),
+	"Corwin": ("Sakurada_Fumiriya", "HairSample_Male", "9a9ca8", "6a86b0", [("Shoes", "2a2530", None)], corwin),
+	"Mirelle": ("HairSample_Female", "Victoria_Rubin", "33243a", "b0703a", [("Shoes", "4a2438", None)], mirelle),
+	"Linnea": ("HairSample_Female", "Sendagaya_Shino", "ecd58e", "6fa8d0", [("Shoes", "7a5236", None)], linnea),
+	"Sunniva": ("HairSample_Female", "Sendagaya_Shibu", "6a3a2a", "7a8a4a", [("Shoes", "5a3a2a", None)], sunniva),
+	"Dot": ("Vivi", "Vivi", "7a4430", "7a8a4a", [("Shoes", "4a3a5a", None)], dot),
 	"Maelis": ("HairSample_Female", "Sendagaya_Shino", "b9c0a4", "6fae5a", [("Shoes", "5a4632", None)], maelis),
 	"Tavren": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "4a4038", "4f9fae", [("Shoes", "4a3426", None)], tavren),
 	"Fenna": ("Vivi", "Sendagaya_Shino", "b5603a", "5f9fb0", [("Shoes", "5a4030", None)], fenna),
@@ -1515,6 +1555,12 @@ LOOKS = {
 	"Linnet": ((0.97, 0.87, 0.80), {"MTH_Fun": 0.5, "EYE_Sorrow": 0.15}),
 	"Basil": ((0.72, 0.52, 0.40), {"MTH_Fun": 1.0, "BRW_Fun": 0.5}),
 	"Posy": ((0.50, 0.32, 0.23), {"MTH_Fun": 0.8, "EYE_Joy": 0.12}),
+	"Amabel": ((0.97, 0.86, 0.79), {"MTH_Fun": 0.45, "BRW_Fun": 0.2}),
+	"Corwin": ((0.88, 0.73, 0.63), {"MTH_Fun": 0.25}),
+	"Mirelle": ((0.48, 0.31, 0.23), {"MTH_Fun": 0.7, "EYE_Joy": 0.1}),
+	"Linnea": ((0.98, 0.90, 0.84), {"MTH_Fun": 0.6, "EYE_Joy": 0.1}),
+	"Sunniva": ((0.80, 0.60, 0.47), {"MTH_Fun": 0.5}),
+	"Dot": ((0.82, 0.63, 0.50), {"MTH_Fun": 1.0, "EYE_Joy": 0.2}),
 	"Maelis": ((0.80, 0.62, 0.50), {"MTH_Fun": 0.2, "EYE_Sorrow": 0.2}),
 	"Tavren": ((0.62, 0.43, 0.32), {"MTH_Fun": 0.45}),
 	"Fenna": ((0.95, 0.82, 0.72), {"MTH_Fun": 0.9, "EYE_Joy": 0.15}),

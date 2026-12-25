@@ -163,7 +163,7 @@ func _school(npc: Node3D) -> void:
 		if not words.has("talk"):
 			return
 		SchoolFolk.told(npc.id, words.talk)
-		_choices = SchoolFolk.TALKS[npc.id][words.talk].get("choices", [])
+		_choices = SchoolFolk._book(npc.id)[words.talk].get("choices", [])
 		if not _choices.is_empty():
 			_beat = "school:%d" % words.talk
 			camera.waiting = true

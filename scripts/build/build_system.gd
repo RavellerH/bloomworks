@@ -53,6 +53,8 @@ var still: Stillgarden
 var ever: Evermere
 var star: FirstStar
 var under: Undercloud
+var settlers: Settlers
+var skyworks: Skyworks
 var dragon: DragonRide
 var long_song: LongSong
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
@@ -1184,6 +1186,10 @@ func _aim_hint() -> String:
 	if aimed_object.begins_with("story|"):
 		if aimed_object == "story|long_song":
 			return long_song.hint()
+		if aimed_object.begins_with("story|person:"):
+			return settlers.hint(aimed_object.get_slice(":", 1))
+		if aimed_object.begins_with("story|sky:"):
+			return skyworks.hint(aimed_object.get_slice(":", 1))
 		if aimed_object == "story|townbook":
 			return "E  The Town Book"
 		if aimed_object == "story|letterbox":

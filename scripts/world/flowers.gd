@@ -41,6 +41,7 @@ const LONGED_FOR := {
 	"zahra": ["sea_thrift", "Thrift. We pick it at the last cliff before the crossing. For luck, we say. It isn't for luck. It's so that something comes with us that knows how to stay."],
 	"kito": ["blossom", "A beginning! I've got loads of middles! Do you know that I've never been given a beginning? I'm going to draw it before it falls off!"],
 	"lumi": ["forget_me_not", "They're the same blue as the bell tower. Where my sister lives. ...You remembered that. I only told you once, and I was humming."],
+	"amabel": ["blossom", "Starting again. That's... did you know that that's what I'm doing? I hadn't told anybody. I'd only told the flower press."],
 	"moira": ["blossom", "Starting again. At my age. With my knees. ...Yes. Please. Let's."],
 	"bramble": ["poppy", "Hm. Thanks, is it? Took somebody sixty years. ...Put them in water. Don't just stand there being nice."],
 	"garrick": ["snowdrop", "Better, eh? ...Could be. There's one of these comes up by the mine door. I've been stepping round it."],
