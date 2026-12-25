@@ -59,6 +59,13 @@ func _init() -> void:
 	_easy("not on her way any more")
 	_check(player.global_position.distance_to(home) < 5.0, "and not carried off")
 
+	var small: Node = main.find_children("*", "CanvasLayer", true, false).filter(func(l: Node) -> bool: return l.has_method("_draw_town"))[0]
+	build.under.enter()
+	await create_timer(2.8).timeout
+	_check(small._crop.get_shader_parameter("chart") == build.under.chart(), "the small map is of where she is")
+	main.load_game(SLOT)
+	await create_timer(0.4).timeout
+	_check(small._crop.get_shader_parameter("chart") == small._texture, "and then of where she is now")
 	build.under.enter()
 	await create_timer(2.8).timeout
 	player.global_position = build.under.middle + build.under.HOME + Vector3(0, 0.3, 4)

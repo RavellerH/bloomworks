@@ -86,8 +86,9 @@ func _process(delta: float) -> void:
 	var place := FarPlace.at(p)
 	var under: Undercloud = place as Undercloud if place and place.made else null
 	get_child(0).visible = under != null or not (Cloudmere.up(p) or place or Mirrormere.within(p) or Hollow.within(p))
-	if under != _far:
-		_crop.set_shader_parameter("chart", under.chart() if under else _texture)
+	var chart: Texture2D = under.chart() if under else _texture
+	if chart != _crop.get_shader_parameter("chart"):
+		_crop.set_shader_parameter("chart", chart)
 		_drawn_at = Vector3.INF
 	_far = under
 	var wide := UnderLand.ACROSS if under else float(Island.SIZE)
