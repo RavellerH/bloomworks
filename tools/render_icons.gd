@@ -45,6 +45,7 @@ func _init() -> void:
 	for id in factory.MACHINES:
 		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else factory_view.build_machine_mesh(id)])
 	jobs.append(["copy", _glass])
+	jobs.append(["land", _hill])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
 	for id in decor.ITEMS:
@@ -114,6 +115,31 @@ func _soaring(factory_view: Script) -> Node3D:
 
 
 ## The Copying Glass: a lens over a little house, and the same house again.
+## A green hill with a ring of light round it.
+func _hill() -> Node3D:
+	var palette: Script = load("res://scripts/core/palette.gd")
+	var all := Node3D.new()
+	for part: Array in [[Vector3(-0.35, 0.0, 0), 0.95, 1.5, "8bbf6a"], [Vector3(0.65, 0.0, 0.3), 0.7, 0.8, "a5d27f"]]:
+		var hill := MeshInstance3D.new()
+		var dome := SphereMesh.new()
+		dome.is_hemisphere = true
+		dome.radius = part[1]
+		dome.height = part[2]
+		hill.mesh = dome
+		hill.material_override = palette.toon(Color(part[3]))
+		hill.position = part[0]
+		all.add_child(hill)
+	all.add_child(palette.cyl(1.45, 1.55, 0.16, Color("b08a68"), Vector3(0, -0.08, 0)))
+	var ring := MeshInstance3D.new()
+	ring.mesh = TorusMesh.new()
+	ring.mesh.inner_radius = 1.42
+	ring.mesh.outer_radius = 1.6
+	ring.material_override = palette.toon(Color("ffd56b"))
+	ring.position.y = 0.12
+	all.add_child(ring)
+	return all
+
+
 func _glass() -> Node3D:
 	var palette: Script = load("res://scripts/core/palette.gd")
 	var all := Node3D.new()

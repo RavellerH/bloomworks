@@ -797,6 +797,7 @@ func save_game(note := "Saved") -> bool:
 		"factory": Factory.to_save(),
 		"structures": Structures.to_save(),
 		"decor": Decor.to_save(),
+		"land": Shaping.to_save(),
 		"town": Town.to_save(),
 		"story": StoryState.to_save(),
 		"quests": Quests.to_save(),
@@ -1012,6 +1013,7 @@ func load_game(slot := "") -> void:
 	if player.wings:
 		player.wings.put_away()
 	Sound.hush()
+	Shaping.from_save(get_tree(), data.get("land", []))
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
 	if not data.has("plot"):

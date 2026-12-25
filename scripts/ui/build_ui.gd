@@ -388,7 +388,7 @@ func _fill_menu() -> void:
 			Factory.MACHINES.keys().filter(func(id): return Factory.MACHINES[id].category == category)])
 	groups.append(["structures", "Build  ·  %s" % Structures.MATERIALS[build.material].name, Structures.PIECES.keys()])
 	groups.append(["furniture", "Decor", Decor.ITEMS.keys()])
-	groups.append(["tools", "Paint and copy", [build.PAINT, build.COPY]])
+	groups.append(["tools", "Paint, copy and shape the land", [build.PAINT, build.COPY, build.LAND]])
 	for group: Array in groups:
 		if not searching and _tab != "all" and _tab != group[0]:
 			continue
@@ -518,6 +518,8 @@ func _about(id: String) -> String:
 		return "Colours pieces and machines. RMB clears, T picks the colour."
 	if id in [build.COPY, build.PASTE]:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
+	if id == build.LAND:
+		return "Levels, raises, lowers or softens a patch of wild ground, and the grass goes along with it. T changes what it does, R how much it takes in, and RMB puts the ground back."
 	if build.is_piece(id):
 		return "Snaps to the house grid. Hold to drag a row, T changes its material."
 	if Unlocks.waits_for(id) != "":

@@ -43,6 +43,8 @@ func _ready() -> void:
 		add_child(terrain)
 		terrain.collision_mode = Terrain3DCollision.FULL_GAME
 		Island.data = terrain.data
+		terrain.add_to_group("land")
+		Shaping.wipe(get_tree())   # what was shaped in the last game that was open
 	else:
 		_generate()
 	if not regenerate:
@@ -333,6 +335,7 @@ func _plant_meadow_edges() -> void:
 		var batch := _multimesh(Foliage.tuft(7, 2, 1.25), groups[i], Color(0.92 + 0.08 * i, 1.0, 0.86 + 0.05 * i))
 		batch.material_override = blades
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		batch.add_to_group("growing")
 		add_child(batch)
 
 

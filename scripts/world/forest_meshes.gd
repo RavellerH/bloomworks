@@ -41,4 +41,5 @@ static func plant(parent: Node3D, placements: Array[Transform3D]) -> void:
 		stand.multimesh = batch
 		stand.set_meta("kind", "tree")
 		stand.add_to_group("tall_plants")
+		stand.add_to_group("growing")
 		parent.add_child(stand)
