@@ -660,6 +660,8 @@ func _looks_at() -> Vector3:
 
 func _process(delta: float) -> void:
 	wardrobe.face.blink(delta)
+	if first_person:   # nothing in the way of what she builds from the broom
+		_model.visible = not (armed and flying)
 	if not first_person:
 		if _glance == null:
 			_glance = Glance.new(_skeleton)

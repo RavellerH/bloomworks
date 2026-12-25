@@ -111,8 +111,6 @@ static func _machine_material(type: String, mesh_name: String, source: StandardM
 			return Palette.toon(Color("bf759c"))
 		if mesh_name.begins_with("Chevron"):
 			return Palette.toon(Color("f2d2e2"))
-		if mesh_name.begins_with("FloatingCrystal"):
-			return Palette.toon(Color("7ccebf"), 1.0, true)
 	return Palette.toon(source.albedo_color, 1.0, source.emission_enabled)
 
 
@@ -630,6 +628,7 @@ static func _groups(root: Node3D) -> Dictionary:
 
 static func _join(parts: Array, onto: Node3D) -> ArrayMesh:
 	var plain := []
+	var crafted := []
 	var others := {}
 	for mi: MeshInstance3D in parts:
 		var at := Transform3D()
@@ -643,12 +642,21 @@ static func _join(parts: Array, onto: Node3D) -> ArrayMesh:
 				others[mat] = SurfaceTool.new()
 			others[mat].append_from(mi.mesh, i, at)
 	for mat: Material in others.keys():
-		if Palette.is_plain(mat):
-			plain.append([others[mat].commit_to_arrays(), mat.albedo_color])
+		var glows: bool = mat is StandardMaterial3D and mat.emission_enabled and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+		if not Palette.is_plain(mat) and not glows:
+			continue
+		var arrays: Array = others[mat].commit_to_arrays()
+		if arrays[Mesh.ARRAY_COLOR] != null and arrays[Mesh.ARRAY_TEX_UV] != null:
+			crafted.append([arrays, mat.albedo_color, glows])
+			others.erase(mat)
+		elif not glows:
+			plain.append([arrays, mat.albedo_color])
 			others.erase(mat)
 	var mesh := ArrayMesh.new()
 	if not plain.is_empty():
 		Palette.add_plain_surface(mesh, plain)
+	if not crafted.is_empty():
+		Palette.add_craft_surface(mesh, crafted)
 	for mat: Material in others:
 		others[mat].set_material(mat)
 		others[mat].commit(mesh)

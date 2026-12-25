@@ -43,7 +43,7 @@ func _init() -> void:
 	var cargo: Script = load("res://scripts/factory/cargo_mesh.gd")
 	var jobs: Array = []
 	for id in factory.MACHINES:
-		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else factory_view.build_machine_mesh(id)])
+		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else (factory_view._made(id) if not factory.MACHINES[id].has("brook") else factory_view.build_machine_mesh(id))])
 	jobs.append(["copy", _glass])
 	jobs.append(["land", _hill])
 	for id in structures.PIECES:
@@ -58,6 +58,8 @@ func _init() -> void:
 		if not only.is_empty() and not job[0] in only:
 			continue
 		var model: Node3D = job[1].call()
+		if factory.MACHINES.has(job[0]):   # its front to the camera, where things come out
+			model.rotation.y = PI
 		view.add_child(model)
 		await process_frame
 		var box := AABB()

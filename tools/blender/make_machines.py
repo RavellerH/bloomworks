@@ -4,6 +4,7 @@
 # Output side is Blender +Y (glTF/Godot -Z, i.e. "north" at dir 0).
 # Named parts the game animates: cauldron "Brew" + "Bubbles", gatherer "Sprout".
 import math
+import sys
 from pathlib import Path
 
 import bmesh
@@ -158,11 +159,30 @@ def reset():
 	bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def export(name):
+def export(name, ways="", flat=()):
+	"""Soft edges, grain and shade for every part, and the way in and out that all machines share."""
+	import craft
+	colors = {"cedar": "a56c54", "brass": "e0ad6a", "spark": "fff1ac", "blue": "8bb8d9", "soot": "2c2433", "copper": "c07b5c", "rose": "d58eaa"}
+	paint = lambda c: material(c, colors[c], emit=0.42 if c == "spark" else 0.0)
+	parts = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
+	for ob in parts:
+		bpy.context.view_layer.objects.active = ob
+		for mod in list(ob.modifiers):
+			bpy.ops.object.select_all(action="DESELECT")
+			ob.select_set(True)
+			bpy.ops.object.modifier_apply(modifier=mod.name)
+		small = min(d for d in ob.dimensions)
+		if small > 0.02 and not ob.name.startswith(flat):
+			craft.soften(ob, min(0.014, small * 0.2), 2 if max(ob.dimensions) > 0.6 else 1)
+	if "in" in ways:
+		craft.way_in(paint)
+	if "out" in ways:
+		craft.way_out(paint, 0.62)
+	bpy.context.view_layer.update()
+	craft.finish([ob for ob in bpy.context.scene.objects if ob.type == "MESH"])
 	OUT.mkdir(parents=True, exist_ok=True)
-	path = OUT / f"{name}.glb"
-	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_yup=True)
-	print("WROTE", path)
+	craft.write(OUT / f"{name}.glb")
+	print("MADE", name, sum(len(o.data.polygons) for o in bpy.context.scene.objects if o.type == "MESH"))
 
 
 def make_gatherer():
@@ -181,6 +201,13 @@ def make_gatherer():
 
 	part("Roots", lathe([(0, 0), (0.78, 0), (0.8, 0.04), (0.66, 0.1), (0, 0.12)]), root)
 	part("House", lathe([(0, 0.05), (0.6, 0.05), (0.63, 0.3), (0.56, 0.8), (0.5, 1.12), (0, 1.12)]), cream)
+	for k in range(8):      # a timber frame in the plaster
+		a = math.pi * (k + 0.5) / 4
+		beam("FrameTimber", (0.60 * math.cos(a), 0.60 * math.sin(a), 0.1), (0.505 * math.cos(a), 0.505 * math.sin(a), 1.12), 0.04, root, 8)
+	part("FrameRing", torus(0.62, 0.035, 32, 8), root, loc=(0, 0, 0.34))
+	for k in range(28):     # gills under the cap
+		a = 2 * math.pi * k / 28
+		part("Gill", box(0.42, 0.012, 0.07), cream, loc=(0.70 * math.cos(a), 0.70 * math.sin(a), 0.985), rot=(0, 0, math.degrees(a)), smooth=False)
 	part("Door", box(0.34, 0.1, 0.52), wood, loc=(0, 0.58, 0.36), smooth=False)
 	part("DoorArch", cyl(0.17, 0.17, 0.1, 16), wood, loc=(0, 0.53, 0.62), rot=(-90, 0, 0))
 	part("Knob", sphere(0.03, 8), pink, loc=(0.1, 0.64, 0.34))
@@ -222,7 +249,7 @@ def make_gatherer():
 		part("Basket", lathe(basket, 18), pink, loc=(side * 0.98, 0.48, 0.46))
 		part("BasketSoil", cyl(0.12, 0.16, 0.025, 18), soil, loc=(side * 0.98, 0.48, 0.64))
 		leaf_pair("BasketPlant", (side * 0.98, 0.48, 0.64), leaf, 0.75, side * 10)
-	export("gatherer")
+	export("gatherer", "out")
 
 
 def make_ribbon():
@@ -230,8 +257,7 @@ def make_ribbon():
 	silk = material("Ribbon", "fff0f6", emit=0.25)
 	pink = material("Accent", "ff9cc6", emit=0.8)
 	wood = material("Posts", "8a5a3c")
-	gold = material("PostCaps", "ffd56b", roughness=0.35)
-	cyan = material("MagicThread", "9fffea", emit=1.2)
+	gold = material("PostCaps", "dda84a", roughness=0.35)
 	bm = bmesh.new()
 	rows = 24
 	cols = 4
@@ -262,15 +288,13 @@ def make_ribbon():
 		for y in (-0.82, 0.82):
 			part("Post", box(0.12, 0.12, 0.42), wood, loc=(x, y, 0.21), smooth=False)
 			part("PostCap", box(0.17, 0.17, 0.09), gold, loc=(x, y, 0.45), rot=(0, 0, 45), smooth=False)
-	for y in (-0.45, 0.45):
-		gem("FloatingCrystal", 0.065, 0.22, cyan, loc=(0, y, 0.49), rot=(0, 18, 0))
 	export("ribbon")
 
 
 def make_cauldron():
 	reset()
 	iron = material("Iron", "5b4b8a", roughness=0.6)
-	rim = material("Rim", "ffd56b", roughness=0.4)
+	rim = material("Rim", "dda84a", roughness=0.4)
 	dark = material("Legs", "3a3058")
 	brew = material("Brew", "8dffcf", emit=1.2)
 	log = material("Log", "8a5a3c")
@@ -295,10 +319,16 @@ def make_cauldron():
 		a = 2 * math.pi * k / 12
 		part("HearthBrick", box(0.33, 0.24, 0.19), brick,
 			loc=(0.72 * math.cos(a), 0.72 * math.sin(a), 0.095), rot=(0, 0, math.degrees(a) + 90), smooth=False)
-	part("HearthMortar", torus(0.7, 0.025, 32, 6), mortar, loc=(0, 0, 0.19))
+	for k in range(10):
+		a = 2 * math.pi * (k + 0.5) / 10
+		part("HearthBrick", box(0.33, 0.2, 0.12), mortar if k % 3 == 0 else brick,
+			loc=(0.66 * math.cos(a), 0.66 * math.sin(a), 0.25), rot=(0, 0, math.degrees(a) + 90), smooth=False)
+	for k in range(16):
+		a = 2 * math.pi * k / 16
+		part("PotRivet", sphere(0.022, 8), rim, loc=(0.772 * math.cos(a), 0.772 * math.sin(a), 0.84))
+	part("PotBand", lathe([(0.75, 0.81), (0.785, 0.81), (0.775, 0.87), (0.75, 0.87)], 40), dark)
 	for side in (-1, 1):
 		part("Handle", torus(0.13, 0.03, 20, 8), rim, loc=(side * 0.82, 0, 0.78), rot=(90, 0, 0))
-	part("Spout", cyl(0.1, 0.07, 0.3, 16), pink, loc=(0, 0.72, 0.68), rot=(-90, 0, 0))
 	# Gauge, pipes and dangling potion charms sell the magical-production language.
 	beam("Pipe", (0.58, -0.05, 0.42), (0.88, -0.05, 0.42), 0.035, rim, 10)
 	beam("Pipe", (0.88, -0.05, 0.42), (0.88, -0.05, 0.72), 0.035, rim, 10)
@@ -312,7 +342,7 @@ def make_cauldron():
 	for k in range(3):
 		part("Log", cyl(0.06, 0.06, 0.7, 10), log, loc=(0, 0, 0.07), rot=(0, 90, 60 * k + 15))
 	part("Embers", sphere(0.16, 12), ember, loc=(0, 0, 0.08), scale=(1, 1, 0.5))
-	export("cauldron")
+	export("cauldron", "in out")
 
 
 def make_chest():
@@ -320,15 +350,22 @@ def make_chest():
 	wood = material("Wood", "c98b5a")
 	lid = material("Lid", "a96f48")
 	band = material("Band", "5a4a6a", roughness=0.5)
-	gold = material("Lock", "ffd56b", emit=0.4, roughness=0.3)
+	gold = material("Lock", "dda84a", emit=0.4, roughness=0.3)
 	purple = material("Velvet", "6d477e")
 	potion = material("Potion", "ff9cc6", emit=1.1)
 	paper = material("ScrollPaper", "fff0c9")
-	part("Body", box(1.5, 1.0, 0.72), wood, loc=(0, 0, 0.42), smooth=False)
-	part("Lid", arch(1.52, 0.5, 0.78), lid)
+	for k in range(4):
+		part("Body", box(1.5, 1.0, 0.172), wood, loc=(0, 0, 0.15 + 0.18 * (k + 0.5)), smooth=False)
+	for k in range(7):
+		a = math.pi * (k + 0.5) / 7
+		part("Lid", box(1.52, 2 * 0.5 * math.sin(math.pi / 14) - 0.004, 0.06), lid, loc=(0, 0.465 * math.cos(a), 0.785 + 0.465 * math.sin(a)), rot=(math.degrees(a) - 90, 0, 0), smooth=False)
+	for side in (-1, 1):
+		part("LidEnd", arch(0.05, 0.45, 0.78), lid, loc=(side * 0.742, 0, 0))
 	part("Base", box(1.6, 1.08, 0.08), band, loc=(0, 0, 0.1), smooth=False)
 	for x in (-0.5, 0.5):
-		part("StrapLid", arch(0.12, 0.53, 0.78), band, loc=(x, 0, 0))
+		part("StrapLid", arch(0.12, 0.525, 0.78), band, loc=(x, 0, 0))
+		for a in (20, 55, 90, 125, 160):
+			part("StrapStud", sphere(0.022, 8), gold, loc=(x, 0.525 * math.cos(math.radians(a)), 0.78 + 0.525 * math.sin(math.radians(a))))
 		part("StrapFront", box(0.12, 1.06, 0.72), band, loc=(x, 0, 0.42), smooth=False)
 	for x in (-0.68, 0.68):
 		for y in (-0.42, 0.42):
@@ -351,12 +388,19 @@ def make_alchemy_table():
 	reset()
 	wood = material("TableWood", "9b654f")
 	dark = material("TableDark", "5a3d5c")
-	gold = material("TableGold", "ffd56b", roughness=0.35)
+	gold = material("TableGold", "dda84a", roughness=0.35)
 	rune = material("Runes", "ffc8ef", emit=1.6)
 	cyan = material("CrystalCyan", "8ef4e8", emit=1.4)
 	purple = material("CrystalPurple", "cda5ff", emit=1.4)
 	glass = material("GlassPotion", "9fffea", emit=0.6, roughness=0.2)
-	part("TableTop", box(1.7, 1.15, 0.16), wood, loc=(0, 0, 0.92), smooth=False)
+	for k in range(6):
+		part("TableTop", box(1.5, 1.15 / 6 - 0.008, 0.14 + 0.005 * (k % 2)), wood, loc=(0, -0.575 + 1.15 / 6 * (k + 0.5), 0.925), smooth=False)
+	for x in (-0.8, 0.8):
+		part("TableEnd", box(0.1, 1.17, 0.16), wood, loc=(x, 0, 0.92), smooth=False)
+	for y in (-0.42, 0.42):
+		part("TableRail", box(1.26, 0.05, 0.14), dark, loc=(0, y, 0.77), smooth=False)
+	for x in (-0.69, 0.69):
+		part("TableRail", box(0.05, 0.7, 0.14), dark, loc=(x, 0, 0.77), smooth=False)
 	part("RuneInlay", cyl(0.34, 0.34, 0.012, 32), rune, loc=(0, 0, 1.01))
 	part("RuneRing", torus(0.46, 0.018, 32, 6), gold, loc=(0, 0, 1.025))
 	for x in (-0.69, 0.69):
@@ -370,20 +414,20 @@ def make_alchemy_table():
 			glass, loc=(x, y, 1.02))
 		part("FlaskCork", cyl(0.04, 0.04, 0.05, 10), gold, loc=(x, y, 1.38))
 	# Drawer bank on the front/right.
-	part("DrawerBank", box(0.42, 0.2, 0.62), dark, loc=(0.48, 0.49, 0.57), smooth=False)
+	part("DrawerBank", box(0.36, 0.2, 0.62), dark, loc=(0.52, 0.49, 0.57), smooth=False)
 	for z in (0.38, 0.58, 0.78):
-		part("Drawer", box(0.34, 0.03, 0.15), wood, loc=(0.48, 0.61, z), smooth=False)
-		part("DrawerPull", sphere(0.025, 8), gold, loc=(0.48, 0.64, z), smooth=False)
-	export("alchemy_table")
+		part("Drawer", box(0.29, 0.03, 0.15), wood, loc=(0.52, 0.61, z), smooth=False)
+		part("DrawerPull", sphere(0.025, 8), gold, loc=(0.52, 0.64, z), smooth=False)
+	export("alchemy_table", "in out")
 
 
 def make_splitter():
 	reset()
 	wood = material("SplitterPosts", "8a5a3c")
-	gold = material("SplitterGold", "ffd56b", roughness=0.35)
-	silk = material("SplitterRibbon", "fff0f6", emit=0.25)
+	gold = material("SplitterGold", "dda84a", roughness=0.35)
+	silk = material("SplitterRibbon", "c9b0e6")
 	pink = material("SplitterPink", "ff9cc6", emit=0.9)
-	cyan = material("SplitterCyan", "9fffea", emit=1.1)
+	cyan = material("SplitterCyan", "a9d8e6")
 	# Compact X-shaped junction; separate from the gameplay ribbon until splitter logic lands.
 	for angle, mat in ((0, cyan), (90, silk)):
 		part("RibbonBranch", box(0.76, 1.7, 0.07), mat, loc=(0, 0, 0.34), rot=(0, 0, angle), smooth=False)
@@ -397,6 +441,8 @@ def make_splitter():
 
 
 if __name__ == "__main__":
+	sys.dont_write_bytecode = True
+	sys.path.insert(0, str(Path(__file__).resolve().parent))
 	make_gatherer()
 	make_ribbon()
 	make_cauldron()

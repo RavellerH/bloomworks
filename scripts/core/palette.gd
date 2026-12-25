@@ -3,6 +3,7 @@ class_name Palette
 ## Later: swap toon() for a real cel/toon shader and keep every call site unchanged.
 
 static var _vertex_paint: StandardMaterial3D
+static var _craft: ShaderMaterial
 static var _cache: Dictionary = {}
 static var _breathed := 0
 
@@ -85,6 +86,48 @@ static func add_plain_surface(mesh: ArrayMesh, parts: Array) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, vertex_paint())
+
+
+## Joins parts made in tools/blender/craft.py [[surface arrays, colour, glows]] into one surface: each
+## spot's colour with its shade and wear worked in, and in the alpha what it's made of.
+static func add_craft_surface(mesh: ArrayMesh, parts: Array) -> void:
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for part: Array in parts:
+		var from := vertices.size()
+		var v: PackedVector3Array = part[0][Mesh.ARRAY_VERTEX]
+		vertices.append_array(v)
+		normals.append_array(part[0][Mesh.ARRAY_NORMAL])
+		uvs.append_array(part[0][Mesh.ARRAY_TEX_UV])
+		var tint: Color = part[1]
+		for c: Color in part[0][Mesh.ARRAY_COLOR]:
+			var lit := (0.52 + 0.48 * c.r) if not part[2] else 1.0
+			var worn := clampf((c.b - 0.5) * 2.0, -1.0, 1.0)
+			var at := tint.lerp(Color(1.0, 0.97, 0.9), worn * 0.22) if worn > 0.0 else tint.darkened(-worn * 0.28)
+			colors.append(Color(at.r * lit, at.g * lit, at.b * lit, c.g if not part[2] else 7.0 / 15.0))
+		for i: int in part[0][Mesh.ARRAY_INDEX]:
+			indices.append(from + i)
+	out[Mesh.ARRAY_VERTEX] = vertices
+	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_TEX_UV] = uvs
+	out[Mesh.ARRAY_COLOR] = colors
+	out[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, craft())
+
+
+## Wood, metal, stone, cloth and glaze in one material: what is what stands in the vertex colours.
+static func craft() -> ShaderMaterial:
+	if _craft == null:
+		_craft = ShaderMaterial.new()
+		_craft.shader = load("res://scripts/core/craft.gdshader")
+		_craft.set_shader_parameter("grain", load("res://assets/textures/craft.png"))
+	return _craft
 
 
 static func vertex_paint() -> StandardMaterial3D:
