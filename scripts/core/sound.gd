@@ -357,7 +357,7 @@ func _underfoot(p: Vector3) -> String:
 		return "stone"
 	if Island.data == null:
 		return "grass"
-	return TERRAIN.get(Island.data.get_control_base_id(p), "grass")
+	return TERRAIN.get(WorldTerrain.ground(p), "grass")
 
 
 ## Other people's feet: the nearest few who are on the move.

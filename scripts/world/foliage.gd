@@ -369,7 +369,7 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 				if p.distance_to(door) < 2.4 or rng.randf() < 0.3 or _indoors(p, 0.7):
 					continue
 				var y := Island.height(p.x, p.y)
-				if Island.data != null and Island.data.get_control_base_id(Vector3(p.x, y, p.y)) == 2:
+				if Island.data != null and WorldTerrain.ground(Vector3(p.x, y, p.y)) == 2:
 					continue
 				var g := rng.randf_range(0.85, 1.15)
 				out.bush.append([_xform(rng, p, y - 0.1, rng.randf_range(0.48, 0.68)), Color(g, g, g * 0.95)])
@@ -431,7 +431,7 @@ func _ground(p: Vector2, max_slope: float, barren_ok := false) -> float:
 	if y < Island.SEA_LEVEL + 0.5:
 		return NAN
 	if Island.data != null:
-		var tex := Island.data.get_control_base_id(Vector3(p.x, y, p.y))
+		var tex := WorldTerrain.ground(Vector3(p.x, y, p.y))
 		if tex == Biomes.Tex.PATH or (max_slope < 9.0 and not barren_ok and tex in BARREN):
 			return NAN
 	if max_slope < 9.0 and _slope(p, y) > max_slope:

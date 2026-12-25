@@ -149,6 +149,8 @@ func _picture() -> Vector2:
 
 static func _uv(world: Vector3) -> Vector2:
 	var p := deg_to_rad(PITCH)
+	if world.y > 100.0 and Vector2(world.x - Highbloom.MIDDLE.x, world.z - Highbloom.MIDDLE.z).length() < 90.0:
+		world += Vector3(-215.0, 0, 103.0)   # the paper ends just short of Highbloom, so it's drawn a little nearer, and beside the summit
 	return Vector2(world.x - CENTRE.x, (world.z - CENTRE.z) * sin(p) - (world.y - CENTRE.y) * cos(p)) / SPAN + Vector2(0.5, 0.5)
 
 
@@ -185,6 +187,8 @@ func _draw_chart() -> void:
 		_draw_far(size)
 		return
 	_chart.draw_texture_rect(CHART, Rect2(_chart.size / 2.0 - _middle * size, size), false)
+	if Highbloom.up():
+		_draw_highbloom()
 	if _shown.things:
 		for spot: Array in _resources:
 			var at := _screen(spot[1])
@@ -207,6 +211,10 @@ func _draw_chart() -> void:
 		for sky: String in SkyIslands.LIST:
 			var isle: Dictionary = SkyIslands.LIST[sky]
 			_note(_screen(_uv(Vector3(isle.center.x, isle.y, isle.center.y))) + Vector2(0, 40), "%d m up" % int(isle.y))
+		if Highbloom.up():
+			var high := _screen(_uv(Highbloom.MIDDLE))
+			_banner(high + Vector2(-118.0 * sqrt(_zoom), -4), "Highbloom", 15)
+			_note(high + Vector2(-118.0 * sqrt(_zoom), 24), "%d m up" % int(Highbloom.MIDDLE.y))
 	if _shown.people:
 		_draw_people()
 	if _shown.story:
@@ -242,6 +250,28 @@ func _draw_chart() -> void:
 	else:
 		_banner(Vector2(_chart.size.x / 2.0, 44), "You're in %s. It isn't on this map" % away, 18)
 	_frame()
+
+
+## The town in the sky, with a little of its own shade on the water.
+func _draw_highbloom() -> void:
+	var floors := Highbloom.plan()
+	var high := Highbloom.MIDDLE.y
+	for pass_ in 2:
+		var drop := Vector2(0, 9.0) if pass_ == 0 else Vector2.ZERO
+		var middle := _screen(_uv(Vector3(floors[0][0].x, high, floors[0][0].y))) + drop
+		var k := _picture().x / SPAN.x
+		for one: Array in floors:
+			_chart.draw_line(_screen(_uv(Vector3(one[0].x, high, one[0].y))) + drop, middle, UiKit.GOLD_DEEP if pass_ else Color(UiKit.INK, 0.18), maxf(3.6 * k, 2.0), true)
+		for one: Array in floors:
+			var disc := PackedVector2Array()
+			for i in 32:
+				var p: Vector2 = one[0] + Vector2.from_angle(TAU * i / 32.0) * one[1] * 1.15
+				disc.append(_screen(_uv(Vector3(p.x, high, p.y))) + drop)
+			_chart.draw_colored_polygon(disc, one[2] if pass_ else Color(UiKit.INK, 0.18))
+			if pass_:
+				disc.append(disc[0])
+				_chart.draw_polyline(disc, UiKit.GOLD_DEEP, 1.4, true)
+	UiKit.star(_chart, _screen(_uv(Highbloom.MIDDLE)), 6.0 * sqrt(_zoom), Color("3b3568"))
 
 
 func _frame() -> void:

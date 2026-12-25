@@ -61,6 +61,16 @@ static func at(name: String, x := 0.0, z := 0.0) -> Vector3:
 	return out * (float(t[1]) + z) + out.cross(Vector3.UP) * x + Vector3(0, t[2], 0)
 
 
+## For the maps: where each floor is, how wide, and what colour to give it. The middle one is first.
+static func plan() -> Array:
+	var tints := {"dock": Color("bcd8ec"), "glass": Color("c4e6dc"), "work": Color("e6cfa2"), "market": Color("f4c0a8"), "garden": Color("b4d698"), "homes": Color("e6b8d6")}
+	var out := [[Vector2(MIDDLE.x, MIDDLE.z), HEART, Color("f3dfd6")]]
+	for name: String in TERRACES:
+		var p := MIDDLE + at(name)
+		out.append([Vector2(p.x, p.z), TERRACES[name][3], tints[name]])
+	return out
+
+
 func _process(delta: float) -> void:
 	_look -= delta
 	if _look <= 0.0:

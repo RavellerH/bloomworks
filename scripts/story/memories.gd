@@ -68,6 +68,8 @@ static func place_at(p: Vector3) -> String:
 		return "Hollowhearth"
 	if Vector2(p.x - Town.PLAZA.x, p.z - Town.PLAZA.z).length() < 78.0:
 		return "Moonwell"
+	if p.y > 100.0 and Vector2(p.x - Highbloom.MIDDLE.x, p.z - Highbloom.MIDDLE.z).length() < 80.0:
+		return "Highbloom"
 	if p.y > 100.0:
 		return "the sky islands"
 	var biome := Biomes.dominant(p.x, p.z)

@@ -112,6 +112,9 @@ func _init() -> void:
 	main.player.global_position = m + Vector3(11.0, 0.4, 3.0)
 	await create_timer(0.9).timeout
 	_check(absf(main.player.global_position.y - m.y) < 0.3 and story.has_flag("high:in"), "and so does she")
+	_check(root.get_node("Memories").place_at(main.player.global_position) == "Highbloom", "a picture taken up there says where")
+	var spot: Vector2 = load("res://scripts/ui/world_map.gd")._uv(high.MIDDLE)
+	_check(spot.y > 0.03 and spot.x > 0.03, "and it's on the map: %s" % spot)
 	var dock: Node3D = sky.dock
 	dock.use("0")
 	dock.swans[0].global_position = m + high.at("dock", 0.0, 2.0) + Vector3(0, 1.6, 0)

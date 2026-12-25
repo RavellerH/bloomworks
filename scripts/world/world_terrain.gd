@@ -180,7 +180,8 @@ func _generate() -> void:
 
 
 ## Dirt paths through town: the gate lane, round the plaza, Main Street, Uptown and up to each
-## door. Edges wobble with noise so they read as worn ground, not stripes.
+## door. Edges wobble with noise so they read as worn ground, not stripes, and the grass gives way over
+## a couple of metres: the ground is painted a metre at a time, and a hard edge would show every step.
 func _paint_paths() -> void:
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.15
@@ -200,33 +201,52 @@ func _paint_paths() -> void:
 		var door := Vector2(d[0].x, d[0].z)
 		var out := Vector2(d[1].x, d[1].z)
 		shapes.append([door + out * 0.5, door + out * 5.0, 1.3])
+	var within := {}   # how far inside the path's edge each metre of ground is
 	for shape in shapes:
 		var a: Vector2 = shape[0]
 		var b: Vector2 = shape[1]
 		var r: float = shape[2]
-		var lo := a.min(b) - Vector2(r + 2, r + 2)
-		var hi := a.max(b) + Vector2(r + 2, r + 2)
+		var lo := a.min(b) - Vector2(r + 3, r + 3)
+		var hi := a.max(b) + Vector2(r + 3, r + 3)
 		for x in range(floori(lo.x), ceili(hi.x) + 1):
 			for z in range(floori(lo.y), ceili(hi.y) + 1):
 				var p := Vector2(x, z)
 				var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.001), 0.0, 1.0)
-				if p.distance_to(a + (b - a) * t) > r + noise.get_noise_2d(x, z) * 1.1:
-					continue
-				var at := Vector3(x, 0, z)
-				terrain.data.set_control_auto(at, false)
-				terrain.data.set_control_base_id(at, 2)
+				var inside := r + noise.get_noise_2d(x, z) * 1.1 - p.distance_to(a + (b - a) * t)
+				within[Vector2i(x, z)] = maxf(inside, within.get(Vector2i(x, z), -9.0) as float)
 	# A worn, uneven fringe of dirt round the plaza's edge.
 	var plaza: Vector3 = town.PLAZA
-	for x in range(-24, 25):
-		for z in range(-24, 25):
+	for x in range(-26, 27):
+		for z in range(-26, 27):
 			var r := Vector2(x, z).length()
 			var edge: float = town.plaza_radius(atan2(z, x))
-			if r < edge - 1.0 or r > edge + 0.4 + maxf(0.0, noise.get_noise_2d(x * 2.0 + 50.0, z * 2.0)) * 3.2:
+			if r < edge - 1.0:
 				continue
-			var at := plaza + Vector3(x, 0, z)
-			terrain.data.set_control_auto(at, false)
-			terrain.data.set_control_base_id(at, 2)
+			var cell := Vector2i(roundi(plaza.x) + x, roundi(plaza.z) + z)
+			var inside := edge + 0.4 + maxf(0.0, noise.get_noise_2d(x * 2.0 + 50.0, z * 2.0)) * 3.2 - r
+			within[cell] = maxf(inside, within.get(cell, -9.0) as float)
+	for cell: Vector2i in within:
+		var much: float = 0.5 + within[cell] / 2.4
+		if much <= 0.0:
+			continue
+		var at := Vector3(cell.x, 0, cell.y)
+		terrain.data.set_control_auto(at, false)
+		if much >= 1.0:
+			terrain.data.set_control_base_id(at, Biomes.Tex.PATH)
+			terrain.data.set_control_blend(at, 0.0)
+			continue
+		if terrain.data.get_control_blend(at) > 0.5:
+			terrain.data.set_control_base_id(at, terrain.data.get_control_overlay_id(at))
+		terrain.data.set_control_overlay_id(at, Biomes.Tex.PATH)
+		terrain.data.set_control_blend(at, much)
 	terrain.data.update_maps(Terrain3DRegion.TYPE_CONTROL)
+
+
+## What the ground is painted with here: the one there is most of, where a path runs out into grass.
+static func ground(at: Vector3) -> int:
+	if Island.data.get_control_overlay_id(at) == Biomes.Tex.PATH and Island.data.get_control_blend(at) > 0.5:
+		return Biomes.Tex.PATH
+	return Island.data.get_control_base_id(at)
 
 
 ## A tiling painterly texture: noise split into soft cel bands, albedo with height in alpha, plus a

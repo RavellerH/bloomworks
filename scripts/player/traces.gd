@@ -107,7 +107,7 @@ func _kind(at: Vector3) -> String:
 			return "wet"
 	var on_earth := absf(Island.height(at.x, at.z) - at.y) < 0.25
 	if on_earth and Island.data != null:
-		match Island.data.get_control_base_id(at):
+		match WorldTerrain.ground(at):
 			Biomes.Tex.SAND, Biomes.Tex.ASH:
 				return "sand"
 			Biomes.Tex.SNOW:

@@ -130,6 +130,8 @@ func _draw_face() -> void:
 	var spot := func(p: Vector2) -> Vector2: return c + (p - here) * k
 	if here.distance_to(Vector2(0, -120)) < _range + 70.0:
 		_draw_town(spot, k)
+	if Highbloom.up() and here.distance_to(Vector2(Highbloom.MIDDLE.x, Highbloom.MIDDLE.z)) < _range + 70.0:
+		_draw_highbloom(spot, k)
 	for cell: Vector2i in Factory.machines:
 		var w := Factory.cell_to_world(cell)
 		var p: Vector2 = spot.call(Vector2(w.x, w.z))
@@ -214,3 +216,26 @@ func _draw_town(spot: Callable, k: float) -> void:
 		if inside.call(from) and inside.call(from + size) and inside.call(from + Vector2(size.x, 0)) and inside.call(from + Vector2(0, size.y)):
 			_face.draw_rect(Rect2(from, size), {"timber": Color("d0694c"), "stone": Color("7f9cc4"), "brick": Color("a85a66")}[b.material])
 			_face.draw_rect(Rect2(from, size), Color(UiKit.INK, 0.35), false, 1.0)
+
+
+## The town in the sky: its terraces like petals, as much of them as is inside the ring.
+func _draw_highbloom(spot: Callable, k: float) -> void:
+	var c := Vector2(RADIUS, RADIUS)
+	var ring := PackedVector2Array()
+	for i in 48:
+		ring.append(c + Vector2.from_angle(TAU * i / 48.0) * (RADIUS - 5.0))
+	var floors := Highbloom.plan()
+	for one: Array in floors:
+		for piece in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([spot.call(one[0]), spot.call(floors[0][0])]), ring):
+			_face.draw_polyline(piece, UiKit.GOLD_DEEP, maxf(3.4 * k, 2.0), true)
+	for one: Array in floors:
+		var disc := PackedVector2Array()
+		for i in 28:
+			disc.append(spot.call(one[0] + Vector2.from_angle(TAU * i / 28.0) * one[1]))
+		for piece in Geometry2D.intersect_polygons(disc, ring):
+			_face.draw_colored_polygon(piece, one[2])
+			piece.append(piece[0])
+			_face.draw_polyline(piece, UiKit.GOLD_DEEP, 1.4, true)
+	var middle: Vector2 = spot.call(floors[0][0])
+	if middle.distance_to(c) < RADIUS - 12.0:
+		UiKit.star(_face, middle, clampf(6.0 * k, 4.0, 10.0), Color("3b3568"))
