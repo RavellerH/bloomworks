@@ -17,7 +17,7 @@ const SIDE_SADDLE := PI / 2.0
 const BROOM_SEAT := Vector3(-0.05, 0.45, 0.0)
 const WALK := 5.0
 const SPRINT := 9.0
-const TIPTOE := 2.1
+const TIPTOE := 1.7
 const JUMP := 5.5
 const SWIM := 3.3
 const SWIM_FAST := 5.2
@@ -70,6 +70,12 @@ var _held: CollisionObject3D     # what is carrying her along; she stays sat til
 var _rise := Vector3.ZERO       # which way she gets up, when not straight ahead
 var _came_from := Vector3.ZERO  # where she stood before she sat: there is always a way back to it
 var _rest_seat := Vector3.ZERO  # where her hips go, in model space
+var _lowering := false          # on her way down onto the seat
+var _lean := 0.0                # into a turn, as she runs
+var _rising := 0.0              # what is left of getting up from it, 1 to 0
+var _in_air := 0.0              # how long since she had the ground under her
+var _moment := &""              # a clip that is played once, for as long as nothing else is asked of her
+var _moment_left := 0.0
 
 var _yaw: Node3D
 var _pitch: Node3D
@@ -345,7 +351,12 @@ func set_flying(on: bool) -> void:
 
 ## Settle onto furniture at `at` (its floor point) facing `yaw`, hips at `hips` (world).
 func rest(kind: String, at: Vector3, yaw: float, hips: Vector3) -> void:
+	var near := kind == "sit" and resting == "" and not flying and not swimming and _held == null and global_position.distance_to(at) < 2.2 and hips.y - at.y < 0.9
+	var here := _body.global_position
+	var faced := _model.rotation.y
 	set_flying(false)
+	_rising = 0.0
+	_moment = &""
 	swimming = false
 	diving = false
 	_model.position = Vector3.ZERO
@@ -358,8 +369,13 @@ func rest(kind: String, at: Vector3, yaw: float, hips: Vector3) -> void:
 	_model.rotation = Vector3(0, yaw, 0)
 	_body.rotation.y = PI
 	_rest_seat = _model.to_local(hips)
-	_rider_pose.mounted = kind == "sit"
-	if kind == "sit":
+	_lowering = near
+	_rider_pose.mounted = kind == "sit" and not near
+	if near:
+		_body.position = _model.to_local(here)
+		_body.rotation.y = PI + wrapf(faced - yaw, -PI, PI)
+		_anim.play(Gait.DOWN, 0.2)
+	elif kind == "sit":
 		_anim.play(&"ual/Sitting_Idle", 0.25)
 	else:
 		_anim.play(&"ual/Death01", 0.0)
@@ -374,10 +390,20 @@ func stand_up() -> void:
 	_rise = Vector3.ZERO
 	if resting == "sleep":
 		step = _model.global_basis.x * 1.0
+	var up := resting == "sit" and not _lowering and _held == null and _rest_seat.y < 0.9
+	var sat := _model.to_global(_rest_seat)
 	resting = ""
+	_lowering = false
 	_rider_pose.mounted = false
 	global_position = _room_to_stand(step) + Vector3(0, 0.1, 0)
-	_anim.play(&"ual/Idle", 0.2)
+	if up and sat.distance_to(global_position) < 2.0:
+		_rising = 1.0
+		_body.position = _model.to_local(sat) - Basis(Vector3.UP, PI) * (_skeleton.transform * Gait.seat(_anim, _skeleton))
+		_anim.speed_scale = 1.0
+		_anim.play(Gait.UP, 0.12, 1.35)
+		_anim.seek(Gait.LEAN)
+	else:
+		_anim.play(&"ual/Idle", 0.2)
 
 
 ## The nearest place round the seat, `step` for choice, with nothing in it and a clear way back to where
@@ -513,7 +539,7 @@ func strike(pose: String) -> void:
 ## Her hands, her knees and the way she turns.
 func _be_graceful(delta: float, clip: StringName) -> void:
 	var free := clip in [&"ual/Idle", &"ual/Idle_Talking"] and not _spell.busy() and _wand_for <= 0.0
-	var sat := resting == "sit" and _held == null
+	var sat := resting == "sit" and _held == null and not _lowering
 	_bearing.standing = free or sat
 	_bearing.upright = free
 	_bearing.stance = "lap" if sat else _struck if _struck != "" else "skirt" if manner == "easy" and wardrobe.wide_skirt() else manner
@@ -554,8 +580,18 @@ func _update_rider(delta: float) -> void:
 		body_position = (seat - _body.basis * hip).limit_length(0.48)
 	elif resting != "" and _hips >= 0:
 		var hip := _skeleton.transform * _skeleton.get_bone_global_pose(_hips).origin
-		body_position = _rest_seat - _body.basis * hip
-	_body.position = _body.position.lerp(body_position, 1.0 - exp(-14.0 * delta))
+		if _lowering:
+			var k := _anim.current_animation_position / _anim.current_animation_length
+			_body.rotation.y = lerp_angle(_body.rotation.y, PI, 1.0 - exp(-11.0 * delta))
+			body_position = _rest_seat - Basis(Vector3.UP, PI) * (_skeleton.transform * Gait.seat(_anim, _skeleton))
+			body_position.y *= smoothstep(0.35, 0.68, k)
+			if k > 0.8 or _held != null:
+				_lowering = false
+				_rider_pose.mounted = true
+				_anim.play(&"ual/Sitting_Idle", 0.3)
+		else:
+			body_position = _rest_seat - _body.basis * hip
+	_body.position = _body.position.lerp(body_position, 1.0 - exp((-6.0 if _rising > 0.0 else -10.0 if _lowering else -14.0) * delta))
 	if first_person:   # her eyes go where her head goes: she leans into a run
 		var head := _yaw.to_local(_skeleton.global_transform * _skeleton.get_bone_global_pose(_head_bone).origin)
 		camera.position = camera.position.lerp(FP_LOCAL + Vector3(0, 0, minf(head.z, 0.0)), 1.0 - exp(-16.0 * delta))
@@ -720,9 +756,12 @@ func _move(delta: float) -> void:
 				wings.bear(self, delta)
 		elif not controls_locked and Input.is_action_just_pressed("jump"):
 			velocity.y = JUMP
+			_once(&"ual/Jump_Start", 1.2, 0.0)
 		var speed := (TIPTOE if Input.is_action_pressed("fly_down") and not controls_locked else SPRINT if Input.is_action_pressed("sprint") else WALK) * (Shops.LIGHT_FEET if Shops.light_footed() else 1.0)
 		if wings and not is_on_floor():
 			speed = LightWings.PACE
+		_rising = maxf(_rising - delta / 0.5, 0.0)
+		speed *= 1.0 - smoothstep(0.0, 1.0, _rising)
 		velocity.x = lerpf(velocity.x, dir.x * speed, 10.0 * delta)
 		velocity.z = lerpf(velocity.z, dir.z * speed, 10.0 * delta)
 		var height := global_position.y
@@ -744,7 +783,10 @@ func _move(delta: float) -> void:
 		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-velocity.x, -velocity.z), 1.0 - exp(-9.0 * delta))
 	elif not flying and dir.length() > 0.1:
 		var target := atan2(-dir.x, -dir.z)
-		_model.rotation.y = lerp_angle(_model.rotation.y, target, (4.5 if swimming else 12.0) * delta)
+		var turn := wrapf(target - _model.rotation.y, -PI, PI) * (4.5 if swimming else 12.0 * (1.0 - _rising)) * delta
+		_model.rotation.y += turn
+		if not swimming:
+			_lean = clampf(turn / delta * 0.03, -0.11, 0.11) * smoothstep(2.0, WALK, Vector2(velocity.x, velocity.z).length())
 
 	_cast_left = maxf(_cast_left - delta, 0.0)
 	if _cast_left > 0.0 and not flying and not first_person and dir.length() < 0.1:
@@ -758,20 +800,31 @@ func _move(delta: float) -> void:
 		clip = &"ual/Sitting_Idle"
 	elif swimming:
 		clip = &"ual/Swim_Fwd" if ground_speed > 0.9 else &"ual/Swim_Idle"
-	elif not is_on_floor():
+	elif not is_on_floor() and _rising <= 0.0:
 		clip = &"ual/Jump"
-	elif ground_speed > (WALK + SPRINT) * 0.5:
-		clip = &"ual/Sprint"
-	elif ground_speed > 2.9:
-		clip = &"ual/Jog_Fwd"
-	elif ground_speed > 0.5:
-		clip = &"ual/Crouch_Fwd" if Input.is_action_pressed("fly_down") else &"ual/Walk"
+	elif ground_speed > 0.5 and dir != Vector3.ZERO:   # by what she means to do, so she is off on the right foot
+		clip = &"ual/Walk" if Input.is_action_pressed("fly_down") else &"ual/Sprint" if ground_speed > (WALK + SPRINT) * 0.5 else &"ual/Jog_Fwd"
+	elif _rising > 0.0:
+		clip = Gait.UP
+	if is_on_floor() and not flying and not swimming:
+		if _in_air > 0.25 and clip == &"ual/Idle":
+			_once(&"ual/Jump_Land", 0.36, 0.52)
+		_in_air = 0.0
+	else:
+		_in_air += delta
+	_moment_left -= delta
+	if _moment != &"":
+		if _moment_left > 0.0 and clip == (&"ual/Jump" if _moment == &"ual/Jump_Start" else &"ual/Idle"):
+			clip = _moment
+		else:
+			_moment = &""
 	_be_graceful(delta, clip)
 	if _anim.current_animation != clip:
-		_anim.play(clip, 0.45 if swimming else BLEND)
-	_anim.speed_scale = clampf(ground_speed / SWIM, 0.7, 1.35) if clip == &"ual/Swim_Fwd" else 1.0
+		Gait.to(_anim, clip, 0.45 if swimming else BLEND, false)
+	_anim.speed_scale = clampf(ground_speed / SWIM, 0.7, 1.35) if clip == &"ual/Swim_Fwd" else Gait.beat(_anim, _skeleton, clip, ground_speed)
 	var tilt := clampf(velocity.y / BROOM_LIFT, -1.0, 1.0) * 0.16 if flying else 0.0
-	var bank := -input.x * 0.21 if flying else 0.0
+	var bank := -input.x * 0.21 if flying else _lean
+	_lean = 0.0
 	if diving and ground_speed > 0.6:   # she points the way she goes
 		tilt = asin(clampf(velocity.y / ground_speed, -1.0, 1.0)) * 0.92
 	_model.rotation.x = lerpf(_model.rotation.x, tilt, 1.0 - exp((-4.5 if diving else -8.0) * delta))
@@ -787,6 +840,13 @@ func _move(delta: float) -> void:
 	if global_position.y < -30.0:
 		global_position = Vector3(0, 5, 0)
 		velocity = Vector3.ZERO
+
+
+func _once(clip: StringName, long: float, from: float) -> void:
+	_moment = clip
+	_moment_left = long
+	_anim.play(clip, 0.1, 1.5 if clip == &"ual/Jump_Start" else 1.0)
+	_anim.seek(from)
 
 
 ## Afloat: she bobs at the surface, glides on a little when she stops, and Space takes her out.

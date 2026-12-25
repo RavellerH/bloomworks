@@ -142,7 +142,7 @@ func mind(p: Vector3, delta: float) -> void:
 	for i in _pads.size():
 		if absf(p.y - HIGH) < 0.5 and Vector2(p.x - _pads[i].x, p.z).length() < 1.6 and i > stretch:
 			stretch = i
-			Sound.play("ding", -8.0, 0.9 + i * 0.12)
+			Sound.play("note", -8.0, 0.9 + i * 0.12)
 			if i == _pads.size() - 1:
 				arrived.emit()
 	if absf(p.y - HIGH) < 0.35:
@@ -157,7 +157,7 @@ func mind(p: Vector3, delta: float) -> void:
 				cell.material_override.set_shader_parameter("sure", 0.8)
 				if key[0] == 2:
 					_fade(cell, 0.0, 0.5)
-				Sound.play("ding", -16.0, 1.2 + key[1] * 0.06)
+				Sound.play("glass", -16.0, 1.2 + key[1] * 0.06)
 			else:
 				_fade(cell, 1.0, 0.5)
 				Sound.play("cloth", -8.0)

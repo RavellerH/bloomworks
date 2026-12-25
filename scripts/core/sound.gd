@@ -7,7 +7,6 @@ const PATH := "res://assets/sounds/%s.ogg"
 const VOICES := 20            # short sounds at once in the world
 const WORKING := 7            # machines heard at once: the nearest ones
 const HEARD := 24.0           # how far off a machine can be heard
-const STRIDE := 1.75          # metres to a step
 const TERRAIN := {Biomes.Tex.ROCK: "stone", Biomes.Tex.PATH: "stone", Biomes.Tex.SNOW: "snow", Biomes.Tex.SAND: "sand", Biomes.Tex.SANDSTONE: "stone",
 	Biomes.Tex.ASH: "sand", Biomes.Tex.MUD: "sand", Biomes.Tex.LAVA: "stone"}
 ## What each machine sounds like at work, and how loud.
@@ -54,7 +53,7 @@ var _flight: AudioStreamPlayer
 var _ride: AudioStreamPlayer
 var _fountain: AudioStreamPlayer3D
 var _last := {}                    # sound -> when it was last begun
-var _walked := 0.0
+var _foot := -1                    # the one she put down last
 var _aloft := false
 var _fell := 0.0
 var _timer := 0.0
@@ -65,7 +64,7 @@ var _cues: Array = []
 var _echo := AudioEffectReverb.new()
 var _muffle := AudioEffectLowPassFilter.new()
 var _wet := 0.0
-var _folk := {}                    # who is walking near by -> [where they were, how far since a step]
+var _folk := {}                    # who is walking near by -> [where they were, the foot last put down]
 var _turns := {}                   # machine near by -> how far along it was
 var _trains := {}
 var _was := {}                     # what was so a moment ago: flying, resting, the shop she is in...
@@ -94,7 +93,7 @@ func _ready() -> void:
 		_works.append(_speaker(HEARD))
 		_works[i].bus = "Works"
 		_worked.append(null)
-	for i in 8:
+	for i in 16:       # a tune has all its notes ringing at once
 		var p := AudioStreamPlayer.new()
 		p.bus = "Effects"
 		p.process_mode = PROCESS_MODE_ALWAYS   # buttons click while the game is paused
@@ -312,12 +311,13 @@ func _walk(delta: float) -> void:
 		_aloft = false
 		if _fell < -3.0:
 			at("land", player.global_position, -4.0)
-			_walked = 0.0
 		_fell = 0.0
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
-	_walked = _walked + speed * delta if speed > 0.6 else STRIDE * 0.7
-	if _walked >= STRIDE * (1.25 if speed > 5.0 else 1.0):
-		_walked = 0.0
+	var foot := Gait.foot(player._anim) if speed > 0.6 else -1
+	if foot != _foot:
+		_foot = foot
+		if foot < 0:
+			return
 		var loud := -3.0 if speed > 5.0 else -6.0 if speed > 2.9 else -17.0
 		var floor := _underfoot(player.global_position)
 		at("step_%s_%d" % [floor, randi() % 3], player.global_position, loud, 0.0 if floor == "glass" else 0.09)
@@ -370,7 +370,7 @@ func _gather_folk(ear: Vector3) -> void:
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var kept := {}
 	for one: Array in near.slice(0, 5):
-		kept[one[1]] = _folk.get(one[1], [one[1].global_position, 0.0])
+		kept[one[1]] = _folk.get(one[1], [one[1].global_position, -1])
 	_folk = kept
 
 
@@ -383,9 +383,11 @@ func _walkers(_delta: float) -> void:
 		_folk[n][0] = p
 		if gone > 1.0:   # put somewhere else, not walked
 			continue
-		_folk[n][1] += gone
-		if _folk[n][1] > 0.72:
-			_folk[n][1] = 0.0
+		var foot := Gait.foot(n._anim)
+		if foot != _folk[n][1]:
+			_folk[n][1] = foot
+			if foot < 0:
+				continue
 			at("step_%s_%d" % [_underfoot(p), randi() % 3], p, -13.0, 0.12)
 
 

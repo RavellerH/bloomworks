@@ -169,7 +169,7 @@ func _bloom() -> void:
 	StoryState.set_flag("white_garden")
 	Factory.add_items("moon_pearl", 2)
 	Factory.add_items("starshard", 1)
-	Sound.play("wish", -7.0)
+	Sound.play("wake", -7.0)
 	for i in _shine.size():
 		_shine[i] = 1.0
 	said.emit("All five remember. The colour runs out over the lagoon  ·  two Moon Pearls and a Starshard")

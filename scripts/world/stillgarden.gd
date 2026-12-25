@@ -784,7 +784,7 @@ func _wake(herb: String) -> void:
 	mark(herb)
 	var c: Vector3 = _herbs[herb].position
 	Sound.play("swell", -7.0)
-	Sound.play("wish", -8.0, 0.9 + woken() * 0.05)
+	Sound.play("wake", -8.0, 0.9 + woken() * 0.05)
 	_run_out(c, 27.0)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(_figures[herb], "scale", Vector3.ONE, 3.0).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).set_delay(0.3)
@@ -1415,7 +1415,7 @@ func _sparked(point: Vector3, how: String, _glow: Color) -> void:
 		var flame: MeshInstance3D = _lamps[i][1]
 		if not flame.visible and flame.global_position.distance_to(point) < 1.7:
 			flame.visible = true
-			Sound.at("ding", flame.global_position, -6.0, 0.1)
+			Sound.at("lamp", flame.global_position, -6.0, 0.1)
 			_lit[i] = true
 	if _lit.size() == _lamps.size():
 		_wake("mugwort")

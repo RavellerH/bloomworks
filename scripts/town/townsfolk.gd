@@ -62,7 +62,7 @@ func _ready() -> void:
 	_anim = body.get_node("AnimationPlayer")
 	_body = body
 	_skeleton = body.get_node("GeneralSkeleton")
-	_anim.add_animation_library(&"ual", Gait.clips(_skeleton, who in Gait.MEN, true))
+	_anim.add_animation_library(&"ual", Gait.of(who, _skeleton, true))
 	_pace = Gait.pace(_anim, _skeleton, _model.scale.x)
 	_step = _pace / (Gait.stride(_anim, _skeleton) * _model.scale.x)
 	_hips = _skeleton.find_bone("Hips")
@@ -110,9 +110,10 @@ func dress_for(season: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	ElbowRoom.come_round(_model, INF if _far else delta)
 	if not _far:
 		var seat := _model.to_local(global_position + _model.global_basis.z.normalized() * 0.14 + Vector3(0, Town.HIPS, 0)) if _sitting >= 0 else Vector3.ZERO
-		ElbowRoom.settle_down(_body, _skeleton, _hips, seat, _sitting >= 0, delta)
+		ElbowRoom.settle_down(_body, _skeleton, _hips, seat, _sitting >= 0, delta, _anim)
 		Graphics.animate(_anim, delta, _away, _saved)
 	_cull_timer -= delta
 	if _cull_timer > 0.0:
@@ -164,8 +165,9 @@ func _physics_process(delta: float) -> void:
 	var spot: Array = spots[_target]
 	var to: Vector3 = spot[0] - global_position
 	to.y = 0.0
-	if to.length() < 0.3:
-		global_position = Vector3(spot[0].x, global_position.y, spot[0].z)
+	if to.length() < (1.0 if spot[2] == "sit" and _stuck > 0.1 else 0.3):   # the edge of the bench is as near as they get
+		_stuck = 0.0
+		ElbowRoom.shift(self, _model, Vector3(spot[0].x, global_position.y, spot[0].z))
 		_face(spot[1])
 		_play(CLIPS[spot[2]])
 		_wait = _rng.randf_range(8.0, 22.0) if spot[2] == "sit" else _rng.randf_range(3.0, 12.0)
@@ -176,6 +178,9 @@ func _physics_process(delta: float) -> void:
 	if _near_look <= 0.0:
 		_near_look = ElbowRoom.LOOK
 		_near = ElbowRoom.near(self, Town.witch) if not _far else []
+	if _anim.current_animation in [Gait.SIT, Gait.UP] and not _far and _away < 30.0:
+		_play(&"ual/Idle")
+		return
 	var dir := to.normalized()
 	if not _near.is_empty() and to.length() > 0.6:
 		dir = _heading.lerp(ElbowRoom.round_them(global_position, dir, _near), 1.0 - exp(-7.0 * delta)).normalized()
@@ -216,13 +221,12 @@ func goal() -> Vector3:
 
 
 func _face(direction: Vector3) -> void:
-	if Vector2(direction.x, direction.z).length() > 0.01:
-		_model.rotation.y = atan2(-direction.x, -direction.z)
+	ElbowRoom.face(_model, direction)
 
 
 func _play(clip: StringName) -> void:
 	if not _far and _anim.current_animation != clip:
-		_anim.play(clip, 0.25)
+		Gait.to(_anim, clip, 0.25, _away < 30.0)
 		_anim.speed_scale = 1.0
 
 

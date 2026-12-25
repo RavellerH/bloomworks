@@ -469,7 +469,7 @@ func start_wisps() -> void:
 	for w in _out():
 		_scatter(w)
 		w.visible = true
-	Sound.play("ding", -8.0)
+	Sound.play("hand_bell", -8.0)
 	told.emit(Festival.about().game.start)
 
 

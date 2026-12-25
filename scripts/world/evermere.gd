@@ -613,7 +613,7 @@ func use(tag: String) -> void:
 	match what:
 		"bell":
 			if open() and _dark():
-				Sound.at("ding", _bell.global_position + Vector3(0, 1.7, 0), 0.0)
+				Sound.at("hand_bell", _bell.global_position + Vector3(0, 1.7, 0), 0.0)
 				get_tree().create_timer(1.6).timeout.connect(func():
 					Sound.play("great_bell", -14.0, 1.25)
 					enter(Color(0.10, 0.14, 0.34)))
@@ -686,7 +686,7 @@ func _ask_air(spot: String) -> void:
 	var c: Vector3 = SPOTS[spot]
 	_marks[spot].visible = false
 	player.cast(middle + c + Vector3(0, 1.3, 0), "trace", TINTS[0])
-	Sound.play("wish", -8.0, 0.8)
+	Sound.play("memory", -8.0, 0.8)
 	for i in echo.who.size():
 		var who: Array = echo.who[i]
 		var one := EchoFigure.of(who[0], who[3], TINTS[i % 3])
@@ -721,7 +721,7 @@ func _read(i: int) -> void:
 			turn.parallel().tween_property(b[0], "position:y", b[2].y, 0.8)
 		return
 	_said_lines += 1
-	Sound.play("ding", -6.0, 0.8 + i * 0.13)
+	Sound.play("note", -6.0, 0.8 + i * 0.13)
 	var it: Node3D = _books[i][0]
 	it.create_tween().tween_property(it, "position:y", _books[i][2].y + 0.7, 0.8).set_trans(Tween.TRANS_SINE)
 	burst(it.position + Vector3(0, 0.8, 0), [Color("e6f4ff"), TINTS[1]], 26, 0.07, 0.4)

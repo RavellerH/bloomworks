@@ -1199,6 +1199,27 @@ def tuck(b):
 	bm.free()
 
 
+LONG = ("skirt_long", "skirt_gown", "skirt_train", "skirt_stars")
+
+
+def under_hem(b):
+	"""Below a long skirt only her feet are ever seen, and what isn't there can't step through the cloth."""
+	cloth = [o for o in b.gear if o.name.split(".")[0] in LONG]
+	if not cloth:
+		return
+	hem = min((o.matrix_world @ v.co).z for o in cloth for v in o.data.vertices)
+	hips = b.bone("J_Bip_C_Hips").z
+	for o in [b.body] + [o for o in b.gear if o.name.startswith("feet")]:
+		bm = bmesh.new()
+		bm.from_mesh(o.data)
+		points = {v.index: o.matrix_world @ v.co for v in bm.verts}
+		gone = [f for f in bm.faces if all(hem + 0.07 < points[v.index].z < hips - 0.12 and abs(points[v.index].x) < 0.28 for v in f.verts)]
+		bmesh.ops.delete(bm, geom=gone, context="FACES")
+		bm.to_mesh(o.data)
+		bm.free()
+		print("UNDER", o.name, round(hem, 3), len(gone))
+
+
 # ---- people -----------------------------------------------------------------------------------
 
 def lute(b, wood="b9753c", dark="4a2f22"):
@@ -1758,6 +1779,7 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	dress(b)
 	tuck_lining(b)
 	tuck(b)
+	under_hem(b)
 	for o in b.rack:
 		bpy.data.objects.remove(o)
 	bpy.ops.object.select_all(action="DESELECT")

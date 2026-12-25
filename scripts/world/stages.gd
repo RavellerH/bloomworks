@@ -48,7 +48,7 @@ func turn() -> void:
 	var look: Dictionary = player.wardrobe.look
 	var cloth: Array = look.top if look.top[0] == "robe" else look.skirt
 	_rise(ALL[id][3], Color(cloth[1]), Color(cloth[2]))
-	Sound.play("wish", -10.0, 1.1)
+	Sound.play("crossing", -10.0, 1.1)
 	if Remarks.heard.has("stage|" + id):
 		return
 	Remarks.heard["stage|" + id] = Town.day()

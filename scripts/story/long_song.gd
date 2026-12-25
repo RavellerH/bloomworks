@@ -209,14 +209,14 @@ func _stars_out() -> void:
 func _tune(loud: float) -> void:
 	var notes := [0, 3, 5, 7, 5, 3, 0, -2, 0, 3, 5, 10, 7]
 	for i in notes.size():
-		get_tree().create_timer(i * 0.62).timeout.connect(func(): Sound.play("ding", linear_to_db(loud) - 9.0, pow(2.0, (notes[i] - 5) / 12.0)))
+		get_tree().create_timer(i * 0.62).timeout.connect(func(): Sound.play("note", linear_to_db(loud) - 9.0, pow(2.0, (notes[i] - 5) / 12.0)))
 
 
 func _once_again() -> void:
 	_gather()
 	_play(LongWords.JOINED, spot(), {0: [4.6, func():
 		_light_up(1)
-		Sound.play("ding", -10.0, 0.6)]}, "", _in_town)
+		Sound.play("lamp", -10.0, 0.6)]}, "", _in_town)
 
 
 ## Everybody who sings, on the plaza, with something lit.
@@ -299,7 +299,7 @@ func _hers() -> void:
 	_play(LongWords.HERS, c, {
 		0: [0.8, func(): Sound.play("dragon", -5.0, 0.85)],
 		1: [2.4, func():
-			Sound.play("wish", -5.0, 0.7)
+			Sound.play("tender", -5.0, 0.7)
 			var tw := _star.create_tween().set_parallel()
 			tw.tween_property(_star, "global_position", c + Vector3(26, 34, 52), 6.4).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(_star, "scale", Vector3.ONE * 2.2, 6.4)],

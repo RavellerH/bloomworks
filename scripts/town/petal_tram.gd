@@ -184,7 +184,7 @@ func _physics_process(delta: float) -> void:
 func _come_in(car: int, stop: int) -> void:
 	var near: bool = cars[car].global_position.distance_to(main.player.global_position) < 40.0
 	if near:
-		Sound.at("ding", cars[car].global_position + Vector3(0, 2, 0), -9.0)
+		Sound.at("hand_bell", cars[car].global_position + Vector3(0, 2, 0), -9.0)
 	_rush = 1.0
 	if riding == car:
 		main.build.say("%s. E, to get out" % NAMES[stop].capitalize() if stop != 2 else "Highbloom. E, to get out")
@@ -223,7 +223,7 @@ func use(what: String) -> void:
 		var stop := what.trim_prefix("bell").to_int()
 		if not stop in _at:
 			_rush = 5.0
-			Sound.at("ding", STOPS[stop] + Vector3(0, 1.6, 0), 0.0)
+			Sound.at("hand_bell", STOPS[stop] + Vector3(0, 1.6, 0), 0.0)
 		return
 	var i := what.trim_prefix("car").to_int()
 	if _at[i] < 0:

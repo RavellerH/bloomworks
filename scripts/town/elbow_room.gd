@@ -74,10 +74,36 @@ static func beside(p: Vector3, me: CharacterBody3D) -> Vector3:
 
 
 ## Moves a body so that its hips come to rest at `seat`, a point in its model's own space.
-static func settle_down(body: Node3D, skeleton: Skeleton3D, hips: int, seat: Vector3, sitting: bool, delta: float) -> void:
+static func settle_down(body: Node3D, skeleton: Skeleton3D, hips: int, seat: Vector3, sitting: bool, delta: float, anim: AnimationPlayer = null) -> void:
 	if not sitting and body.position.length() < 0.002:
 		return
 	var want := Vector3.ZERO
 	if sitting:
 		want = seat - body.basis * (skeleton.transform * skeleton.get_bone_global_pose(hips).origin)
+		if anim and anim.current_animation == Gait.DOWN:   # feet on the floor till the seat takes the weight
+			want = seat - Basis(Vector3.UP, PI) * (skeleton.transform * Gait.seat(anim, skeleton))
+			want.y *= smoothstep(0.35, 0.68, anim.current_animation_position / anim.current_animation_length)
 	body.position = body.position.lerp(want, 1.0 - exp(-9.0 * delta))
+
+
+## Turns somebody at once, but lets the look of them follow: see come_round().
+static func face(model: Node3D, direction: Vector3) -> void:
+	if Vector2(direction.x, direction.z).length() < 0.01:
+		return
+	var was := model.rotation.y
+	model.rotation.y = atan2(-direction.x, -direction.z)
+	var body: Node3D = model.get_child(0)
+	body.rotation.y = PI + wrapf(body.rotation.y - PI + was - model.rotation.y, -PI, PI)
+
+
+static func come_round(model: Node3D, delta: float) -> void:
+	var body: Node3D = model.get_child(0)
+	body.rotation.y = lerpf(body.rotation.y, PI, 1.0 - exp(-8.0 * delta))
+
+
+## Puts somebody a step further on, and leaves the look of them to catch up.
+static func shift(who: Node3D, model: Node3D, to: Vector3) -> void:
+	var body: Node3D = model.get_child(0)
+	var here := body.global_position
+	who.global_position = to
+	body.global_position = here

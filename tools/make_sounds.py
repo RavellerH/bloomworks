@@ -799,6 +799,77 @@ def cable():
 	return ring_mix(sec, parts) + 0.12 * noise(sec, 120, 900, -0.5) * slow(sec, 4, 0.6, 1.0) + 0.05 * np.sin(2 * np.pi * 98 * t) + 0.03 * np.sin(2 * np.pi * 147 * t)
 
 
+# ---- what "ding" and "wish" used to say all by themselves ----
+
+GLASS = ((1, 1.0), (2.32, 0.30), (4.25, 0.12))
+HUM = ((1, 1.0), (2.0, 0.35), (3.0, 0.10))
+
+
+def semi(n):
+	return 440 * 2 ** (n / 12)
+
+
+def pad(seq, sec, rise, amp=0.3):
+	"""A held chord that comes up out of nothing and goes back there."""
+	t = t_of(sec)
+	x = sum(np.sin(2 * np.pi * semi(n) * d * t + k) for k, n in enumerate(seq) for d in (0.9985, 1.0015)) / len(seq)
+	return amp * x * np.minimum(t / rise, 1.0) ** 1.5 * np.cos(np.pi / 2 * np.clip((t - rise) / (sec - rise), 0, 1)) ** 2
+
+
+def hand_bell():
+	return room(mix(2.4, (0, 0.55, tone(880, 2.3, 0.75, BELL, 0.002)), (0, 0.25, tone(440, 2.3, 0.9, HUM, 0.01))), 1.3, 0.25)
+
+
+def sea_bell():
+	return room(mix(3.6, (0, 0.6, tone(392, 3.5, 1.3, BELL, 0.004)), (0, 0.4, tone(196, 3.5, 1.5, HUM, 0.02))), 2.2, 0.4)
+
+
+def note():
+	return room(tone(1180, 1.6, 0.42, CELESTA, 0.002) * 0.6, 1.2, 0.28)
+
+
+def glass():
+	return room(mix(1.4, (0, 0.5, tone(1568, 1.3, 0.34, GLASS, 0.002)), (0.05, 0.22, tone(2349, 1.2, 0.28, GLASS, 0.002))), 1.0, 0.25)
+
+
+def lamp():
+	return room(mix(1.4, (0, 0.5, pad([3, 10], 1.3, 0.22, 0.5)), (0.10, 0.28, tone(semi(15), 1.1, 0.32, CELESTA, 0.012)), (0, 0.10, fade(noise(0.4, 400, 2200, -0.5), 0.12, 0.10))), 0.9, 0.25)
+
+
+def made():
+	return room(mix(1.5, (0, 0.4, tone(semi(3), 0.7, 0.16, WOOD, 0.002)), (0.07, 0.5, tone(semi(10), 1.2, 0.34, CELESTA)), (0.16, 0.5, tone(semi(15), 1.3, 0.42, CELESTA))), 0.9, 0.25)
+
+
+def wake():
+	run = [(0.15 + i * 0.13, 0.22 + 0.05 * i, tone(semi(n), 1.8, 0.6, CELESTA, 0.006)) for i, n in enumerate([-9, -2, 3, 7, 10, 15])]
+	return room(mix(3.0, (0, 0.9, pad([-9, -2, 3, 7], 2.9, 1.1)), *run), 1.8, 0.35)
+
+
+def reward():
+	chord = [(0.42, 0.34, tone(semi(n), 1.8, 0.7, CELESTA, 0.008)) for n in (3, 7, 10, 15)]
+	return room(mix(2.4, (0, 0.42, tone(semi(-2), 1.0, 0.4, CELESTA, 0.004)), (0.14, 0.42, tone(semi(3), 1.0, 0.4, CELESTA, 0.004)), (0.28, 0.42, tone(semi(7), 1.0, 0.4, CELESTA, 0.004)), *chord), 1.3, 0.3)
+
+
+def memory():
+	seq = [(0.35 + i * 0.30, 0.34, tone(semi(n), 1.6, 0.55, CELESTA, 0.010)) for i, n in enumerate([14, 10, 7, 9])]
+	return room(mix(3.0, (0, 0.6, pad([-5, 2, 7], 2.9, 0.9)), (0, 0.14, fade(noise(0.9, 500, 2600, -0.6) * np.linspace(0, 1, int(0.9 * SR)) ** 2, 0.01, None, 0.08)), *seq), 2.0, 0.45)
+
+
+def crossing():
+	run = [(i * 0.052, 0.12 + 0.02 * i, tone(semi(n), 1.3, 0.38, CELESTA, 0.004)) for i, n in enumerate([-2, 0, 3, 5, 7, 10, 12, 15, 17, 19, 22])]
+	return room(mix(2.4, (0, 0.5, pad([3, 10, 17], 2.2, 0.5)), *run), 1.7, 0.4)
+
+
+def tender():
+	low_ = [(0.0, 0.8, pad([-9, -2, 5], 1.9, 0.5)), (1.0, 0.8, pad([-7, 0, 3], 2.3, 0.6))]
+	return room(mix(3.4, *low_, (0.25, 0.32, tone(semi(12), 1.7, 0.6, CELESTA, 0.012)), (1.15, 0.36, tone(semi(10), 2.0, 0.8, CELESTA, 0.012))), 1.8, 0.35)
+
+
+def firework():
+	bits = [(rng.uniform(0.0, 0.9) ** 1.4, 0.10, tone(semi(rng.choice([15, 19, 22, 24, 27])), 0.6, 0.12, CELESTA, 0.002)) for _ in range(16)]
+	return room(mix(1.8, (0, 0.5, tone(98, 0.5, 0.10, bend=0.5, a=0.006)), *bits), 1.4, 0.35)
+
+
 SHORT = {f"step_{k}_{i}": (lambda k=k: step(k), 0.42) for k in ("grass", "stone", "wood", "snow", "sand", "water") for i in range(3)}
 SHORT |= {f"step_glass_{i}": (glass_step, 0.42) for i in range(3)}
 SHORT |= {
@@ -806,6 +877,8 @@ SHORT |= {
 	"swell": (swell, 0.6), "stone": (stone, 0.6), "heart": (heart, 0.65), "dragon": (dragon, 0.65), "thunder": (thunder, 0.55), "anvil": (anvil, 0.4), "cheer": (cheer, 0.5),
 	"pick": (pick, 0.55), "place": (place, 0.7), "remove": (remove, 0.55), "brush": (brush, 0.35), "spell": (spell, 0.5), "bolt": (bolt, 0.45),
 	"tap": (tap, 0.35), "page": (page, 0.35), "page_back": (lambda: page(True), 0.3), "coin": (coin, 0.45), "door": (door, 0.5), "ding": (ding, 0.55),
+	"hand_bell": (hand_bell, 0.5), "sea_bell": (sea_bell, 0.55), "note": (note, 0.5), "glass": (glass, 0.42), "lamp": (lamp, 0.42), "made": (made, 0.45), "wake": (wake, 0.5), "reward": (reward, 0.5),
+	"memory": (memory, 0.42), "crossing": (crossing, 0.45), "tender": (tender, 0.45), "firework": (firework, 0.5),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "wingbeat": (wingbeat, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
 	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
 	"great_bell": (great_bell, 0.6), "crack": (crack, 0.5), "roll": (roll, 0.55), "breath": (breath, 0.5), "squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4), "cloth": (cloth, 0.35), "kiss": (kiss, 0.35), "hairbrush": (hairbrush, 0.35), "spray": (spray, 0.35), "cup": (cup, 0.4), "pour": (pour, 0.4),

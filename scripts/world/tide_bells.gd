@@ -210,7 +210,7 @@ func _finish() -> void:
 	await get_tree().create_timer(maxf(_long() - _head, 0.0) / (PACE * 2.0) + 0.6).timeout
 	Factory.add_items("moon_pearl", 2)
 	Factory.add_items("golden_sprout", 1)
-	Sound.play("wish", -7.0)
+	Sound.play("reward", -7.0)
 	said.emit("It opens. The current goes round the whole lagoon again  ·  two Moon Pearls and a Golden Sprout")
 	bloomed.emit()
 

@@ -491,7 +491,7 @@ func _pass_arches() -> void:
 		else:
 			Factory.add_items("golden_sprout", 1)
 			Factory.add_items("starshard", 2)
-			Sound.play("wish", -8.0)
+			Sound.play("reward", -8.0)
 			said.emit("All three. Somebody used to race here. The lake gives you a Golden Sprout and two Starshards")
 
 

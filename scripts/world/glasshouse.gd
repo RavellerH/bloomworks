@@ -165,7 +165,7 @@ func use(what: String) -> void:
 				StoryState.flags.erase(flag)
 		StoryState.set_flag("storm:%d" % Town.day())
 		Factory.add_items("stormglass", PICK)
-		Sound.at("ding", global_position + STORM, -4.0, 0.1)
+		Sound.at("glass", global_position + STORM, -4.0, 0.1)
 		said.emit("Stormglass! It hums between your fingers. %d of them" % PICK if not StoryState.has_flag("storm_picked") else "%d Stormglass" % PICK)
 		StoryState.set_flag("storm_picked")
 	elif what.begins_with("pot"):
@@ -216,7 +216,7 @@ func _settle(i: int) -> void:
 	if _home.all(func(h: bool) -> bool: return h) and not done():
 		StoryState.set_flag("glass_done")
 		await get_tree().create_timer(3.0).timeout
-		Sound.play("wish", -8.0)
+		Sound.play("wake", -8.0)
 		said.emit("Something at the back of the glasshouse goes crack, and stretches")
 
 

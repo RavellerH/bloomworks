@@ -81,7 +81,7 @@ func use(what: String) -> void:
 	if what == "bell":
 		if not _here():
 			_go(1.6)
-			Sound.at("ding", player.global_position + Vector3(0, 1.5, 0), 0.0)
+			Sound.at("hand_bell", player.global_position + Vector3(0, 1.5, 0), 0.0)
 			say.call("Ding! Somewhere up the mountain a wheel starts to turn")
 		return
 	_go(1.0)

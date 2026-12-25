@@ -303,7 +303,7 @@ func pass_by(p: Vector3) -> void:
 		if lamp[2] or Vector2(p.x - lamp[0].x, p.z - lamp[0].z).length() > 6.5:
 			continue
 		lamp[2] = true
-		Sound.play("ding", -9.0, pow(2.0, (TUNE[(i * 2 + i / 3) % TUNE.size()] - 12) / 12.0))
+		Sound.play("lamp", -9.0, pow(2.0, (TUNE[(i * 2 + i / 3) % TUNE.size()] - 12) / 12.0))
 		var glow := _warm(lamp[0] + Vector3(0, 2.3, 0), 6.5, 0.0, Color("ffd296"))
 		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		tw.tween_property(glow, "light_energy", 0.9, 1.4)

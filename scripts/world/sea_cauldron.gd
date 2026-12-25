@@ -215,7 +215,7 @@ func wake() -> void:
 	var at := to_global(Vector3(0, SURFACE + 0.5, 0))
 	for tint: Color in WhiteGarden.TINTS.values():
 		player._light._burst(at, tint, 50, 1.0, 4.0, Vector3(0, 0.8, 0), 0.13)
-	Sound.play("wish", -5.0)
+	Sound.play("wake", -5.0)
 	Sound.at("groan", at, -2.0, 0.02)
 	woke.emit()
 

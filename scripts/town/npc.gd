@@ -15,6 +15,7 @@ const SHADOW_RANGE := 32.0
 const FAR_STEPS := 4
 const UMBRELLAS := ["rose", "teal", "honey", "lilac"]
 const HAIR_RANGE := 15.0    # past this, hair and cloth hold still
+const SEAT_REACH := 1.0    # from here she can sit down on it, when its edge keeps her from coming nearer
 const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling", "dance": &"ual/Dance"}
 ## Layer 3 (value 4): the build ray can aim at townsfolk; the player walks through them.
 const NPC_LAYER := 4
@@ -92,7 +93,7 @@ func _ready() -> void:
 	_anim = body.get_node("AnimationPlayer")
 	_head = body.get_node("GeneralSkeleton/Head")
 	_skeleton = body.get_node("GeneralSkeleton")
-	_anim.add_animation_library(&"ual", Gait.clips(_skeleton, data.body in Gait.MEN))
+	_anim.add_animation_library(&"ual", Gait.of(data.body, _skeleton))
 	_stride = Gait.stride(_anim, _skeleton) * _model.scale.x
 	_pace = Gait.pace(_anim, _skeleton, _model.scale.x)
 	_hips = _skeleton.find_bone("Hips")
@@ -316,9 +317,8 @@ func _accompany(delta: float) -> void:
 	global_position.y = lerpf(global_position.y, _ground_height(), 1.0 - exp(-14.0 * delta))
 	var mine := Vector2(velocity.x, velocity.z).length()
 	_face(velocity.normalized() if mine > 0.6 else front if pace > 0.3 else (_with.global_position - global_position).slide(Vector3.UP).normalized())
-	_play(&"ual/Sprint" if mine > 7.0 else &"ual/Jog_Fwd" if mine > 2.9 else &"ual/Walk" if mine > 0.5 else &"ual/Idle")
-	if mine > 0.5 and mine <= 2.9:
-		_anim.speed_scale = clampf(mine / _stride, 0.8, 1.7)
+	_play(&"ual/Sprint" if mine > 7.0 else &"ual/Jog_Fwd" if mine > 2.3 else &"ual/Walk" if mine > 0.5 else &"ual/Idle")
+	_anim.speed_scale = Gait.beat(_anim, _skeleton, _anim.current_animation, mine, _model.scale.x) if mine > 0.5 else 1.0
 
 
 ## Somebody has been gracious to them.
@@ -356,6 +356,7 @@ func pose(at: Vector3, facing: Vector3, clip := &"") -> void:
 	_label.visible = false
 	_marker.visible = false
 	_face(facing)
+	_model.get_child(0).rotation.y = PI
 
 
 ## Stands in a picture: `how` is a gesture held (see Manners), a clip, or "" for only being there.
@@ -496,13 +497,12 @@ func _carry(delta: float) -> void:
 
 
 func _face(direction: Vector3) -> void:
-	if Vector2(direction.x, direction.z).length() > 0.01:
-		_model.rotation.y = atan2(-direction.x, -direction.z)
+	ElbowRoom.face(_model, direction)
 
 
 func _play(clip: StringName) -> void:
 	if _anim.current_animation != clip:
-		_anim.play(clip, BLEND)
+		Gait.to(_anim, clip, BLEND, _seen and _away < 30.0 and not _posed)
 		_anim.speed_scale = 1.0
 
 
@@ -545,7 +545,7 @@ func goal() -> Vector3:
 func _sit(delta: float) -> void:
 	var sitting := _activity == "sit" and _route.is_empty() and not _in_talk and not _posed and _with == null
 	var body: Node3D = _model.get_child(0)
-	ElbowRoom.settle_down(body, _skeleton, _hips, _model.to_local(Town.seat(_place)) if sitting else Vector3.ZERO, sitting, delta)
+	ElbowRoom.settle_down(body, _skeleton, _hips, _model.to_local(Town.seat(_place)) if sitting else Vector3.ZERO, sitting, delta, _anim)
 
 
 func _ground_height() -> float:
@@ -554,6 +554,7 @@ func _ground_height() -> float:
 
 func _process(delta: float) -> void:
 	_carry(delta)
+	ElbowRoom.come_round(_model, delta if _seen and not _posed else INF)
 	if _seen:
 		_sit(delta)
 		_animate_face(delta)
@@ -705,13 +706,16 @@ func _physics_process(delta: float) -> void:
 		_near_look = ElbowRoom.LOOK
 		_near = ElbowRoom.near(self, Town.witch) if _seen else []
 	# A corner somebody is standing on has been turned well enough from here.
-	if to.length() < ARRIVE or (_route.size() > 1 and to.length() < 1.1 and not _near.is_empty() and not _place.begins_with("visit:")):
+	if to.length() < (SEAT_REACH if _activity == "sit" and _route.size() == 1 and _stuck_timer > 0.1 else ARRIVE) or (_route.size() > 1 and to.length() < 1.1 and not _near.is_empty() and not _place.begins_with("visit:")):
 		_route.pop_front()
 		_slip = false
 		_stuck_timer = 0.0
 		if _route.is_empty():
 			var spot: Vector3 = _spot if _spot != Vector3.INF else Vector3(Town.place(_place)[0])
-			global_position = Vector3(spot.x, global_position.y, spot.z)
+			ElbowRoom.shift(self, _model, Vector3(spot.x, global_position.y, spot.z))
+		return
+	if _anim.current_animation in [Gait.SIT, Gait.UP] and _seen and _away < 30.0:   # up from the chair first
+		_play(&"ual/Idle")
 		return
 	collision_mask = 0 if _slip or (_route.size() == 1 and _place.begins_with("visit:")) else 1
 	var dir := to.normalized()

@@ -43,7 +43,7 @@ func _ready() -> void:
 	_model.add_child(body)
 	_model.scale = Vector3.ONE * (0.86 if who.get("small", false) else 1.0)
 	_anim = body.get_node("AnimationPlayer")
-	_anim.add_animation_library(&"ual", Gait.clips(body.get_node("GeneralSkeleton"), who.body in Gait.MEN, true))
+	_anim.add_animation_library(&"ual", Gait.of(who.body, body.get_node("GeneralSkeleton"), true))
 	_skeleton = body.get_node("GeneralSkeleton")
 	_head = body.get_node("GeneralSkeleton/Head")
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):

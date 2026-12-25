@@ -129,7 +129,7 @@ func puff(where: Vector3, tint: Color, much: int) -> void:
 
 ## Something has hit the bubble.
 func rang(from: Vector3) -> void:
-	Sound.at("ding", from, -3.0, 0.15)
+	Sound.at("glass", from, -3.0, 0.15)
 	puff(player.global_position + Vector3(0, 1.0, 0), Color("bfe4ff"), 14)
 
 

@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 	if id != _near:
 		_near = id
 		if id != "" and not Remarks.heard.has("echo|" + id):
-			Sound.play("ding", -20.0, 0.6)
+			Sound.play("lamp", -20.0, 0.6)
 			say.call("The air's a bit crowded here.   Alt, Echo")
 
 
@@ -100,7 +100,7 @@ func ask() -> void:
 		one.rotation.y = float(who[2]) + PI
 		one.come()
 		ghosts.append(one)
-	Sound.play("wish", -10.0, 0.8)
+	Sound.play("memory", -10.0, 0.8)
 	Music.moment("mystery", 22.0)
 	var off := (player.global_position - c).slide(Vector3.UP)
 	var out := off.normalized() if off.length() > 0.3 else Vector3(0, 0, 1)

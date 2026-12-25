@@ -193,7 +193,7 @@ func use(what: String) -> void:
 		if StoryState.has_flag("tram:" + what):
 			return
 		StoryState.set_flag("tram:" + what)
-		Sound.at("ding", TIES[what.trim_prefix("tie").to_int()] + Vector3(0, 1.2, 0), -4.0)
+		Sound.at("made", TIES[what.trim_prefix("tie").to_int()] + Vector3(0, 1.2, 0), -4.0)
 		var left := 3 - range(3).filter(func(i: int) -> bool: return StoryState.has_flag("tram:tie%d" % i)).size()
 		if left > 0:
 			main.build.say("It pulls, just a little, like somebody holding your hand. %s to go" % ["", "One", "Two"][left])
@@ -208,7 +208,7 @@ func use(what: String) -> void:
 			return
 		Factory.spend(WANTS[one])
 		StoryState.set_flag(one + ":made")
-		Sound.at("ding", TABLE + Vector3(0, 1.4, 0), -4.0)
+		Sound.at("made", TABLE + Vector3(0, 1.4, 0), -4.0)
 		main.build.say(MADE[one])
 	elif StoryState.has_flag("bird:made") and not StoryState.has_flag("town:birds"):
 		_let_go()

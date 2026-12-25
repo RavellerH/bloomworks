@@ -1140,7 +1140,7 @@ func _pearl_scene() -> void:
 	var t := Reef.on_ground(Biomes.DROWNED)
 	var isle := Vector3(Biomes.REEF.x, 0, Biomes.REEF.y)
 	var ring := func():
-		Sound.at("ding", t + Vector3(0, 14.5, 0), 4.0, 0.0, 100)
+		Sound.at("sea_bell", t + Vector3(0, 14.5, 0), 4.0, 0.0, 100)
 		player._light._burst(t + Vector3(0, 14.6, 0), Color("ffe3a0"), 24, 0.5, 1.8, Vector3(0, -0.6, 0), 0.09)
 	await get_tree().create_timer(1.4).timeout
 	_scene.play([
@@ -1151,7 +1151,7 @@ func _pearl_scene() -> void:
 		{"from": t + Vector3(9, 17.5, 9), "to": t + Vector3(7, 16.6, 10.5), "look": t + Vector3(0, 14.6, 0), "time": 5.5, "fov": 44.0,
 			"text": "Nobody had touched the bell.", "at": 0.8, "act": ring},
 		{"from": isle + Vector3(120, 60, -40), "to": isle + Vector3(105, 74, -75), "look": isle + Vector3(10, 0, -5), "time": 6.5, "fov": 52.0,
-			"text": "And over the water, after a moment, very small, Moonwell rang back.", "at": 2.0, "act": func(): Sound.play("ding", -15.0, 0.84)},
+			"text": "And over the water, after a moment, very small, Moonwell rang back.", "at": 2.0, "act": func(): Sound.play("hand_bell", -15.0, 0.84)},
 	])
 	build.say("Pearlhaven is awake. The sea knows you now: you swim much faster  ·  two Golden Sprouts, three Moon Pearls and 300 coins")
 	build._message_timer = 26.0

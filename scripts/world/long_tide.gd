@@ -150,7 +150,7 @@ func spark(point: Vector3) -> void:
 		said.emit("Warm there now  ·  %d of %d" % [warm, COLD.size()])
 		return
 	Gloomlings.soothe(Gloomlings.TIDE)
-	Sound.play("wish", -8.0)
+	Sound.play("wake", -8.0)
 	said.emit("The Long Tide opens its eyes. It leaves you three Moon Pearls, a Golden Sprout and two Starshards")
 	woke.emit()
 	await get_tree().create_timer(5.0).timeout

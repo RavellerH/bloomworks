@@ -144,7 +144,7 @@ func begin() -> void:
 		{"from": c + Vector3(-9, 2.2, 23), "to": c + Vector3(-6, 2.6, 20), "look": c + Vector3(2, 7, -14), "look_to": c + Vector3(7, 13, -14), "time": 5.5, "fov": 54.0,
 			"text": "It teaches practical magic, and it rings its bell when somebody has finished."},
 		{"from": c + Vector3(3.6, 1.3, 11.4), "to": c + Vector3(3.0, 1.5, 12.0), "look": c + Vector3(2.0, 1.3, 14.5), "time": 5.0, "fov": 40.0,
-			"text": StoryState.address("This morning it is ringing for you{, name}."), "at": 0.0, "act": func(): Sound.play("wish", -8.0)},
+			"text": StoryState.address("This morning it is ringing for you{, name}."), "at": 0.0, "act": func(): Sound.play("crossing", -8.0)},
 	])
 
 
@@ -293,7 +293,7 @@ func _physics_process(delta: float) -> void:
 			if off.length() > 0.5:
 				_home.look_at(HOME_RING - off)
 		if _home.visible and player.flying and not _going and not scene.playing() and p.distance_to(HOME_RING) < WIDE:
-			Sound.play("wish", -8.0)
+			Sound.play("crossing", -8.0)
 			visit()
 		return
 	if _going or scene.playing():
@@ -327,7 +327,7 @@ func _physics_process(delta: float) -> void:
 		player.global_position.x = AT.x + out.x
 		player.global_position.z = AT.z + out.y
 	if on() and player.flying and _next < RINGS.size() and here.distance_to(ring_at(_next)) < WIDE + 0.6:
-		Sound.play("ding", -5.0, 1.0 + _next * 0.12)
+		Sound.play("note", -5.0, 1.0 + _next * 0.12)
 		_next += 1
 		_show_hoops()
 		if _next == RINGS.size():
@@ -457,13 +457,13 @@ func _bell() -> void:
 	scene.kept = "The evening the bell was heard"
 	scene.play([
 		{"from": over.from, "to": over.to, "look": h, "fov": 38.0, "time": 6.5, "text": "Headmistress Celandine: “All right. Everybody out of the tower. Basil, OUT of the tower.”"},
-		{"from": bell + Vector3(-9, -3, 13), "to": bell + Vector3(-6, -1, 9), "look": bell, "fov": 46.0, "time": 7.0, "at": 0.4, "act": func(): Sound.play("wish", -6.0),
+		{"from": bell + Vector3(-9, -3, 13), "to": bell + Vector3(-6, -1, 9), "look": bell, "fov": 46.0, "time": 7.0, "at": 0.4, "act": func(): Sound.play("wake", -6.0),
 			"text": "It took one night and most of the kitchen. The small piece went in last. Nobody poured it. It went by itself."},
 		{"from": bell + Vector3(4, 2, 16), "to": bell + Vector3(9, 6, 30), "look": bell, "fov": 50.0, "time": 7.0, "at": 0.8, "act": func(): Sound.play("great_bell", -3.0),
 			"text": "And in the morning, somebody small was allowed to pull the rope."},
 		{"from": town + Vector3(-13, 5.5, 19), "to": town + Vector3(-9, 4.5, 15), "look": town + Vector3(0, 2.5, 0), "fov": 50.0, "time": 7.0, "at": 0.6, "act": func(): Sound.play("great_bell", -12.0),
 			"text": "A long way down, in Moonwell, everybody in the square stopped, and looked up."},
-		{"from": close.from, "to": close.to, "look": close.look, "fov": 34.0, "time": 8.0, "at": 1.2, "act": func(): Sound.play("ding", -9.0, 0.5),
+		{"from": close.from, "to": close.to, "look": close.look, "fov": 34.0, "time": 8.0, "at": 1.2, "act": func(): Sound.play("hand_bell", -9.0, 0.5),
 			"text": "Headmistress Celandine: “Listen. No, wait. ...There. Do you hear? Somebody's ringing one back.”"},
 	])
 	scene.ended.connect(func():

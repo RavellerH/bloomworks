@@ -359,7 +359,7 @@ func _sit(nest: Array) -> void:
 func _pull() -> void:
 	mark("ribbon")
 	Sound.play("cloth", -2.0)
-	Sound.play("wish", -6.0)
+	Sound.play("crossing", -6.0)
 	ribbon.ended = true
 	_unroll(9.0)
 	mere.girl.tie()
@@ -438,7 +438,7 @@ func _danced(what: String) -> void:
 	if _dance >= DANCES.size():
 		if mere.girl.alike:
 			_free += 1
-			Sound.play("ding", -6.0, 1.0 + _free * 0.2)
+			Sound.play("note", -6.0, 1.0 + _free * 0.2)
 			mere.petals(player.global_position + Vector3(0, 1.6, 0), 22)
 			if _free >= 3:
 				mark("music")
@@ -451,7 +451,7 @@ func _danced(what: String) -> void:
 		_lead_on()
 		return
 	_wants.pop_front()
-	Sound.play("ding", -7.0, 0.9 + 0.15 * (DANCES[_dance].size() - _wants.size()))
+	Sound.play("note", -7.0, 0.9 + 0.15 * (DANCES[_dance].size() - _wants.size()))
 	mere.petals(player.global_position + Vector3(0, 1.6, 0), 14)
 	if _wants.is_empty():
 		_dance += 1
@@ -477,7 +477,7 @@ func _mind_dance(delta: float) -> void:
 		return
 	var steps: Array = DANCES[_dance]
 	mere.girl.perform(_show.pop_front()[1])
-	Sound.play("ding", -10.0, 0.9 + 0.15 * (steps.size() - _show.size()))
+	Sound.play("note", -10.0, 0.9 + 0.15 * (steps.size() - _show.size()))
 	if _show.is_empty():
 		said.emit("She does %s, and waits.   G, then %s" % [" and ".join(steps.map(func(x: String) -> String: return CALLED[x])), ", ".join(steps.map(func(x: String) -> String: return KEYED[x]))])
 		build._message_timer = 9.0
@@ -525,7 +525,7 @@ func _answer_letter(i: int) -> void:
 
 func _turn_wheel(i: int) -> void:
 	_panes[i] = (_panes[i] + 1) % PANES.size()
-	Sound.play("ding", -9.0, 0.8 + 0.1 * _panes[i])
+	Sound.play("glass", -9.0, 0.8 + 0.1 * _panes[i])
 	_colour_dress()
 	mere.petals(_wheels[i].global_position + Vector3(0, 2.0, 0), 10)
 	if not -1 in _panes and not has("coloured"):
@@ -593,7 +593,7 @@ func _dress_done() -> void:
 	girl._bearing.stance = "hem"
 	player.global_position = c + Vector3(0, 0.05, 0)
 	player._model.rotation.y = PI
-	Sound.play("wish", -4.0)
+	Sound.play("tender", -4.0)
 	mere.petals(c + Vector3(0, 3.0, 0), 120)
 	_play(MereWords.DRESS, c, {
 		0: [1.2, func(): girl.perform("skirt")],
@@ -769,7 +769,7 @@ func _join() -> void:
 	_waltz()
 	player.global_position = c + Vector3(-5.2, 0.05, 1.6)
 	player._model.rotation.y = -PI / 2.0
-	Sound.play("wish", -3.0)
+	Sound.play("tender", -3.0)
 	var rise := create_tween().set_parallel()
 	rise.tween_method(func(v: float): mere.night = v, mere.night, 1.0, 5.0)
 	for hue: String in ["rose", "honey", "mint", "dress"]:

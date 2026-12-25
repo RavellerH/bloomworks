@@ -333,7 +333,7 @@ func use(tag: String) -> void:
 			return
 		Factory.spend(MereStory.MEND)
 		StoryState.set_flag("mere:mended")
-		Sound.play("wish", -6.0)
+		Sound.play("crossing", -6.0)
 		player.cast(_mirror.position, "trace", Color("dfe6ff"))
 		said.emit("Glass, dew, and silk to hold it. The crack closes like an eye. Something is written backwards on the breath of it: 'Still here. It's all right'")
 	else:

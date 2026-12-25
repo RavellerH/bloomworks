@@ -48,7 +48,7 @@ static func of(body: String, clip: String, tint := Color("b4dcff")) -> EchoFigur
 	it._body.rotation.y = PI
 	it.add_child(it._body)
 	it._anim = it._body.get_node("AnimationPlayer")
-	it._anim.add_animation_library(&"ual", Gait.clips(it._body.get_node("GeneralSkeleton"), body in Gait.MEN, true))
+	it._anim.add_animation_library(&"ual", Gait.of(body, it._body.get_node("GeneralSkeleton"), true))
 	it._paint = ShaderMaterial.new()
 	if _shader == null:
 		_shader = Shader.new()

@@ -337,7 +337,7 @@ func _begin_song() -> void:
 	for one: Array in _stars:
 		one[0].visible = true
 	_round = 0
-	play(StarWords.MEMORIES.song.open, spot, {1: [4.0, func(): Sound.play("ding", -15.0, 0.8)]}, StarWords.MEMORIES.song.title, func():
+	play(StarWords.MEMORIES.song.open, spot, {1: [4.0, func(): Sound.play("note", -15.0, 0.8)]}, StarWords.MEMORIES.song.title, func():
 		player.controls_locked = true
 		_eye.position = spot + Vector3(0, 1.0, 9.0)
 		_eye.rotation = Vector3(-0.10, 0, 0)
@@ -360,7 +360,7 @@ func _sing_round() -> void:
 
 
 func _twinkle(i: int) -> void:
-	Sound.play("ding", -7.0, NOTES[i])
+	Sound.play("note", -7.0, NOTES[i])
 	var it: Node3D = _stars[i][0].get_child(0)
 	var tw := it.create_tween()
 	tw.tween_property(it, "scale", Vector3.ONE * 2.1, 0.12)
@@ -495,7 +495,7 @@ func _lifting(delta: float) -> void:
 	if int(_heave * 4.0) > _third and _third < 3:
 		_third += 1
 		said.emit(StarWords.MEMORIES.under.lines[_third - 1])
-		Sound.play("ding", -9.0, NOTES[_third])
+		Sound.play("note", -9.0, NOTES[_third])
 		Sound.play("splash", -9.0, 0.6)
 	if _heave >= 1.0:
 		_then_at = "held"
@@ -525,7 +525,7 @@ func _eleven() -> void:
 	StoryState.set_flag("spell:wing")
 	var c := on_nest(SEATS)
 	player.cast(middle + c + Vector3(0, 1.4, 0), "trace", Color("a8d4ff"))
-	Sound.play("wish", -8.0, 0.8)
+	Sound.play("memory", -8.0, 0.8)
 	Music.moment("first_star", 60.0)
 	for i in 11:
 		var a := _seat(i)
@@ -573,7 +573,7 @@ func _light_it() -> void:
 	Music.moment("first_star", 100.0)
 	play(StarWords.LIT, c, {
 		0: [1.6, func():
-			Sound.play("wish", -4.0)
+			Sound.play("tender", -4.0)
 			_lamp_up(2.0)],
 		1: [0.6, func():
 			Sound.play("swell", -3.0)

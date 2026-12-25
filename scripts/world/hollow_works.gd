@@ -243,7 +243,7 @@ func knock(k: int, s: int) -> void:
 	hollow.player.cast(at, "gather", Factory.ITEMS[item].color)
 	Sound.at("crack", at, -5.0, 0.15)
 	if sang:
-		Sound.at("ding", at, -3.0, 0.05)
+		Sound.at("glass", at, -3.0, 0.05)
 	hollow.puff(at, Factory.ITEMS[item].color, 26 if sang else 10)
 	Factory.add_items(item, (2 if v.kind == "echo" else 4) if sang else 1)
 	if not sang:
@@ -268,7 +268,7 @@ func _hum(delta: float) -> void:
 		v.light.position = v.knobs[v.sing].position + Vector3(0, 0, 0.5)
 		v.light.light_energy = 0.4 + 2.4 * beat
 		if fmod(_tick, 1.848) < delta and v.node.global_position.distance_to(hollow.player.global_position) < 7.0:
-			Sound.at("ding", v.knobs[v.sing].global_position, -19.0, 0.02)
+			Sound.at("glass", v.knobs[v.sing].global_position, -19.0, 0.02)
 
 
 # ---- the first floor: Garrick, the cart, a stone with opinions ----
@@ -417,7 +417,7 @@ func _shine() -> void:
 		_make_bridge()
 		if not StoryState.has_flag("hollow_bridge"):
 			StoryState.set_flag("hollow_bridge")
-			Sound.play("wish", -7.0)
+			Sound.play("crossing", -7.0)
 			hollow.said.emit("The light goes in at the eye, and comes out as a bridge")
 
 
@@ -491,7 +491,7 @@ func ring(k: int) -> void:
 	_rung = _rung + 1 if k == HollowPlans.TUNE[_rung] else int(k == HollowPlans.TUNE[0])
 	if _rung == HollowPlans.TUNE.size():
 		StoryState.set_flag("hollow_gate")
-		Sound.play("wish", -6.0)
+		Sound.play("wake", -6.0)
 		Sound.at("groan", _gate.global_position, 0.0, 0.0)
 		hollow.said.emit("Nine bells answer, all by themselves. The door rolls aside, for the first time since the ninth keeper")
 		_open_gate(2.6)
@@ -593,7 +593,7 @@ func say_to(i: int) -> void:
 	if _echoed >= 3:
 		StoryState.set_flag("hollow_water")
 		create_tween().tween_property(_water, "position:y", -2.6, 5.0).set_trans(Tween.TRANS_SINE)
-		Sound.play("wish", -7.0)
+		Sound.play("wake", -7.0)
 		hollow.said.emit("The water has said all that it was keeping. It sinks away, very politely, and there's a road underneath")
 		return
 	_echo_wait = 1.0
@@ -605,7 +605,7 @@ func _chirp(i: int, wait: float) -> void:
 	tw.tween_interval(wait + 0.01)
 	tw.tween_callback(func():
 		var p: Vector2 = HollowPlans.STONES[i]
-		Sound.play("ding", -4.0 if wait == 0.0 else -8.0, [0.7, 0.88, 1.05, 1.32][i])
+		Sound.play("glass", -4.0 if wait == 0.0 else -8.0, [0.7, 0.88, 1.05, 1.32][i])
 		hollow.puff(to_global(Vector3(p.x, cave.floor_at(p) + 1.5, p.y + 0.4)), Color("8ff6ea"), 22))
 
 
@@ -642,7 +642,7 @@ func _hand_on_wall() -> void:
 			"text": "She knew whose side it was, by now. She put her hand on it. It went out, and it came back in."},
 		{"from": c + Vector3(-2.6, 1.2, 2.2), "to": c + Vector3(-2.2, 1.3, 1.8), "look": c + Vector3(0, 0.9, -0.6), "time": 7.0, "fov": 42.0, "at": 1.5,
 			"act": func():
-				Sound.play("wish", -6.0)
+				Sound.play("tender", -6.0)
 				hollow.puff(c + Vector3(0, 1.4, -0.8), Color("ffb878"), 40),
 			"text": "She hadn't brought anything to dig with. She only asked, about a bell. And something small came loose, by itself, and rolled to her feet."},
 		{"from": c + Vector3(3.0, 2.2, 9.0), "to": c + Vector3(5.0, 5.4, 17.0), "look": c + Vector3(0, 2.6, -3.0), "time": 6.5, "fov": 54.0,

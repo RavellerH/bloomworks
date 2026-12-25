@@ -139,7 +139,7 @@ func pour(i: int, potion: String) -> void:
 		Sound.play("found", -9.0, 0.95)
 		said.emit("One of the great crusts goes to nothing, all at once")
 		return
-	Sound.play("wish", -8.0)
+	Sound.play("wake", -8.0)
 	Sound.at("groan", to_global(Vector3(0, 2, 4)), 0.0, 0.02)
 	said.emit("The last of the salt lets go. The doors of the Pearl Hall swing in")
 

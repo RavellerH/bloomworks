@@ -353,7 +353,7 @@ func _send_up(from: Vector3) -> void:
 	tw.tween_callback(Sound.at.bind("whoosh", from, -4.0))
 	tw.tween_property(rocket, "global_position", top, 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
-		Sound.play("wish", -12.0)
+		Sound.play("firework", -12.0)
 		for shell: Array in [[120, 2.0, 7.0, 0.26], [60, 1.0, 3.5, 0.18]]:
 			player._light._burst(top, color.lightened(0.2 if shell[0] == 60 else 0.0), shell[0], shell[1], shell[2], Vector3(0, -1.6, 0), shell[3]))
 	tw.tween_property(rocket, "scale", Vector3.ZERO, 0.3)
@@ -407,7 +407,7 @@ func _tune() -> void:
 		at = clampi(at + [-1, 1, 1, 2, -2].pick_random(), 0, scale.size() - 1)
 		var note: int = scale[at] if i < 8 else 12
 		get_tree().create_timer(0.35 + i * 0.27).timeout.connect(func():
-			Sound.play("ding", -10.0, pow(2.0, (note - 5) / 12.0))
+			Sound.play("note", -10.0, pow(2.0, (note - 5) / 12.0))
 			_note(i))
 
 

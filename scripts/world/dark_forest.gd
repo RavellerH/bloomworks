@@ -241,6 +241,6 @@ func _settle(i: int) -> void:
 		return
 	Factory.add_items("moon_pearl", 2)
 	Factory.add_items("aether_dust", 2)
-	Sound.play("wish", -7.0)
+	Sound.play("reward", -7.0)
 	said.emit("All three are home, and you can see the way out from anywhere  ·  two Moon Pearls and two Aether Dust")
 	bloomed.emit()

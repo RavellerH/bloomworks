@@ -102,7 +102,7 @@ func begin(item: String, times: int) -> bool:
 	_light.light_energy = 0.0
 	add_child(_light)
 	player.grace("conjure")
-	Sound.play("ding", -9.0, 0.9)
+	Sound.play("lamp", -9.0, 0.9)
 	return true
 
 
@@ -131,7 +131,7 @@ func _process(delta: float) -> void:
 	if k > 0.82:
 		if not _whole.visible:
 			_whole.visible = true
-			Sound.play("ding", -6.0, 1.25)
+			Sound.play("made", -6.0, 1.25)
 		var up := smoothstep(0.82, 1.0, k)
 		_whole.position = Vector3(0, 0.10 * up, 0)
 		_whole.rotation.y = _t * 1.6

@@ -191,10 +191,10 @@ func _process(delta: float) -> void:
 
 func ring() -> void:
 	StoryState.set_flag("bell_rung")
-	Sound.at("ding", on_ground(TOWN) + Vector3(0, 14.5, 0), 3.0, 0.02, 400)
+	Sound.at("sea_bell", on_ground(TOWN) + Vector3(0, 14.5, 0), 3.0, 0.02, 400)
 	player._light._burst(on_ground(TOWN) + Vector3(0, 14.6, 0), Color("ffe3a0"), 16, 0.5, 1.6, Vector3(0, -0.6, 0), 0.08)
 	if SeaCauldron.done():
-		get_tree().create_timer(2.2).timeout.connect(func(): Sound.play("ding", -20.0, 0.84))
+		get_tree().create_timer(2.2).timeout.connect(func(): Sound.play("hand_bell", -20.0, 0.84))
 		said.emit("It carries a long way over the water. And after a moment, very small, Moonwell rings back")
 		return
 	said.emit("It carries a long way over the water. Nobody answers yet")

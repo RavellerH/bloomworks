@@ -416,7 +416,7 @@ func _good_morning(which: String) -> void:
 	var c := stone_at(which)
 	if which != "ring":
 		player.cast(middle + c + Vector3(0, 1.6, 0), "trace", Color("9fe0ff"))
-	Sound.play("wish", -7.0, 0.8 + 0.1 * awake())
+	Sound.play("wake", -7.0, 0.8 + 0.1 * awake())
 	Sound.play("breath", -8.0, 0.7)
 	var seen := []
 	var from := c + (Vector3.ZERO if which == "ring" else Vector3(7.0, 0, -1.5) if which == "flat" else Vector3(-0.8, 0, -1.3))
@@ -544,8 +544,8 @@ func _send(i: int) -> void:
 			Sound.play("swell", -4.0)
 			create_tween().tween_method(func(k: float): _plate.set_shader_parameter("awake", k), 0.0, 1.0, 4.0)],
 		2: [2.4, func():
-			Sound.play("ding", -10.0, 0.9)
-			Sound.play("wish", -8.0, 1.1)
+			Sound.play("lamp", -10.0, 0.9)
+			Sound.play("tender", -8.0, 1.1)
 			create_tween().tween_method(func(k: float):
 				for mat: ShaderMaterial in [_heap, _spires, _windows]:
 					mat.set_shader_parameter("lamps", k), 0.0, 1.0, 7.0)],
@@ -554,7 +554,7 @@ func _send(i: int) -> void:
 
 
 func _feather(at: Vector3) -> void:
-	Sound.play("ding", -14.0, 1.5)
+	Sound.play("note", -14.0, 1.5)
 	var st := _begin()
 	Loft.skin(st, [[Vector3(0, 0, -0.26), 0.004, 0.004, Color.WHITE, Color.WHITE], [Vector3(0, 0.02, -0.10), 0.055, 0.004, Color.WHITE, Color.WHITE], [Vector3(0, 0.03, 0.08), 0.060, 0.004, Color.WHITE, Color.WHITE], [Vector3(0, 0.0, 0.28), 0.006, 0.004, Color.WHITE, Color.WHITE]], 8)
 	var mi := _mesh(st.commit(), Palette.toon(Color("fffdf4"), 1.0, true), false)

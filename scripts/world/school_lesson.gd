@@ -94,11 +94,11 @@ func use(what: String) -> void:
 		Factory.spend({"stormglass": GLASSES})
 	StoryState.set_flag("lesson:%d" % i)
 	_colour()
-	Sound.at("ding", global_position + POT, -5.0, 0.1)
+	Sound.at("glass", global_position + POT, -5.0, 0.1)
 	said.emit(STEPS[i][2])
 	if step() == STEPS.size():
 		Factory.add_items("storm_lamp", 1)
 		StoryState.set_flag("storm_lamp")
 		await get_tree().create_timer(2.4).timeout
-		Sound.play("wish", -7.0)
+		Sound.play("reward", -7.0)
 		said.emit("A Storm Lamp, that nothing can put out. Garrick, up at the old mine, would know what it's for")

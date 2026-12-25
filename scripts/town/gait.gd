@@ -20,27 +20,46 @@ const RUN := {
 	false: {"Hips": [0.25, 1.0], "Chest": [0.55, 0.85], "UpperChest": [0.55, 0.85], "Neck": [0.6, 0.6], "Head": [0.6, 0.5], "UpperArm": [0.0, 0.8], "LowerArm": [0.12, 0.85]},
 }
 const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Corwin", "Tobin", "Folk_C", "Folk_D"]
+## Whoever has a hem at her ankles: smaller, quicker steps, and no heel kicked up through the cloth behind.
+const GOWNS := ["Moira", "Thessaly", "Pim", "Wren", "Juniper", "Bramble", "Tansy", "Hesper", "Amabel", "Mirelle", "Folk_A", "Folk_B"]
+const HEM := {"UpperLeg": [0.18, 0.62], "LowerLeg": [0.85, 0.12]}
 const TREAD := {true: 0.012, false: -0.045}   # his feet a little apart, hers nearly on one line
+
+const STEPS := [&"ual/Walk", &"ual/Jog_Fwd", &"ual/Sprint", &"ual/Crouch_Fwd"]
+const FALLS := 0.06                # how far into a stride the left foot comes down; the right one half a stride on
+const STANDING := [&"ual/Idle", &"ual/Idle_Talking"]
+const SIT := &"ual/Sitting_Idle"
+const DOWN := &"ual/Sitting_Enter"
+const UP := &"ual/Sitting_Exit"
+const LEAN := 0.2                  # the still beginning of getting up, left out
 
 static var _made := {}
 
 
 ## The clips for somebody. `plain` is for people without a Bearing to stand them up straight.
-static func clips(skel: Skeleton3D, man: bool, plain := false) -> AnimationLibrary:
-	var key := [man, plain]
+static func clips(skel: Skeleton3D, man: bool, plain := false, gown := false) -> AnimationLibrary:
+	var key := [man, plain, gown]
 	if _made.has(key):
 		return _made[key]
 	var out: AnimationLibrary = CLIPS.duplicate()
 	for clip: StringName in [&"Walk", &"Jog_Fwd", &"Sprint"]:
 		out.remove_animation(clip)
-		out.add_animation(clip, _cut(CLIPS.get_animation(clip), skel, WALK[man] if clip == &"Walk" else RUN[man], TREAD[man] if clip == &"Walk" else TREAD[man] * 0.4, clip == &"Walk", out))
+		out.add_animation(clip, _cut(CLIPS.get_animation(clip), skel, (WALK if clip == &"Walk" else RUN)[man].merged(HEM if gown else {}, true), TREAD[man] if clip == &"Walk" else TREAD[man] * 0.4, clip == &"Walk", out))
 	if plain:
 		for clip: StringName in [&"Idle", &"Idle_Talking"]:
 			out.remove_animation(clip)
 			out.add_animation(clip, _stood(CLIPS.get_animation(clip), skel, man))
+	var paces := {}
+	for clip: StringName in STEPS:
+		paces[clip] = _tread(out.get_animation(clip.trim_prefix("ual/")), skel)
+	out.set_meta("paces", paces)
 	skel.reset_bone_poses()
 	_made[key] = out
 	return out
+
+
+static func of(who: String, skel: Skeleton3D, plain := false) -> AnimationLibrary:
+	return clips(skel, who in MEN, plain, who in GOWNS)
 
 
 ## Metres a second at which this person's feet stay where they are put.
@@ -49,7 +68,72 @@ static func stride(anim: AnimationPlayer, skel: Skeleton3D) -> float:
 
 
 static func pace(anim: AnimationPlayer, skel: Skeleton3D, size: float) -> float:
-	return minf(stride(anim, skel) * size * BRISK, FASTEST)
+	var own := stride(anim, skel) * size
+	return clampf(own * BRISK, minf(own * 1.8, 1.0), FASTEST)
+
+
+## How fast to run a clip so that the feet of somebody going at `speed` stay where they are put.
+static func beat(anim: AnimationPlayer, skel: Skeleton3D, clip: StringName, speed: float, size := 1.0) -> float:
+	if not clip in STEPS:
+		return 1.0
+	var own: float = anim.get_animation_library(&"ual").get_meta("paces")[clip] * skel.get_bone_global_rest(skel.find_bone("Hips")).origin.y * size
+	return clampf(speed / own, 0.6, 2.0 if clip == &"ual/Walk" else 1.7)
+
+
+## Which foot was put down last, 0 or 1; -1 when they aren't going anywhere.
+static func foot(anim: AnimationPlayer) -> int:
+	if not anim.current_animation in STEPS:
+		return -1
+	return int(fposmod(anim.current_animation_position / anim.current_animation_length - FALLS, 1.0) * 2.0)
+
+
+## From one gait into another with the same foot in front, and onto a chair or up from it by way of sitting
+## down and getting up. `soft` is for people who are there to be seen doing it.
+static func to(anim: AnimationPlayer, clip: StringName, blend: float, soft: bool) -> void:
+	var now := anim.current_animation
+	if now == clip or (now == DOWN and clip == SIT) or (now == UP and clip in STANDING):
+		return
+	if soft and clip == SIT and now != &"ual/Sitting_Talking":
+		anim.play(DOWN, blend)
+		anim.queue(SIT)
+	elif soft and now == SIT and clip in STANDING:
+		anim.play(UP, 0.12)
+		anim.seek(LEAN)
+		anim.queue(clip)
+	else:
+		var at := anim.current_animation_position / anim.current_animation_length if now in STEPS and clip in STEPS else 0.0
+		anim.play(clip, blend)
+		if at > 0.0:
+			anim.seek(at * anim.current_animation_length)
+
+
+## Where the clips leave somebody's hips when they have sat down, in the skeleton's own space.
+static func seat(anim: AnimationPlayer, skel: Skeleton3D) -> Vector3:
+	var down := anim.get_animation(DOWN)
+	for t in down.get_track_count():
+		if down.track_get_type(t) == Animation.TYPE_POSITION_3D and String(down.track_get_path(t)).ends_with(":Hips"):
+			return down.position_track_interpolate(t, down.length) * skel.motion_scale
+	return Vector3.ZERO
+
+
+## How fast the ground goes by under the foot that is on it, for legs a metre long.
+static func _tread(clip: Animation, skel: Skeleton3D) -> float:
+	var hips := skel.find_bone("Hips")
+	var turns := {}
+	var at: Array[Vector3] = []
+	for t in clip.get_track_count():
+		var b := skel.find_bone(String(clip.track_get_path(t)).get_slice(":", 1))
+		if b < 0:
+			continue
+		if clip.track_get_type(t) == Animation.TYPE_POSITION_3D and b == hips:
+			for i in KEYS + 1:
+				at.append(clip.position_track_interpolate(t, clip.length * i / KEYS))
+		elif clip.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			var keys: Array[Quaternion] = []
+			for i in KEYS + 1:
+				keys.append(clip.rotation_track_interpolate(t, clip.length * i / KEYS))
+			turns[t] = [b, "", keys]
+	return _lowest(skel, turns, at, hips)[2] / (clip.length / KEYS) / skel.get_bone_global_rest(hips).origin.y
 
 
 static func _part(bone: String) -> String:
@@ -165,13 +249,19 @@ static func _lowest(skel: Skeleton3D, turns: Dictionary, at: Array[Vector3], hip
 		where.append(points)
 		low.append(minf(minf(points[0].y, points[1].y), minf(points[2].y, points[3].y)))
 	var back := 0.0
+	var on := 0.0
+	var many := 0
+	var floor: float = low.min() + 0.035
 	for i in KEYS:
 		var foot := 0
 		for k in 4:
 			if where[i][k].y < where[i][foot].y:
 				foot = k
 		back += absf(where[i + 1][foot].z - where[i][foot].z)
-	return [low, back]
+		if low[i] < floor and low[i + 1] < floor:
+			on += absf(where[i + 1][foot].z - where[i][foot].z)
+			many += 1
+	return [low, back, on / maxi(many, 1)]
 
 
 ## The plain idle with the fight taken out of it, as Bearing does for those who have one.
