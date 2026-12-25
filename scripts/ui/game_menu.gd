@@ -8,6 +8,7 @@ var _buttons: PanelContainer
 var _slots: SlotList
 var _settings: SettingsPanel
 var _where: Label
+var _wait: Button
 
 
 func _ready() -> void:
@@ -46,6 +47,9 @@ func _ready() -> void:
 		["Load", func():
 			_slots.fill()
 			_show(_slots)],
+		["Let the time go by", func():
+			close()
+			main.get_node("WhileAway").open(false)],
 		["Settings", func(): _show(_settings)],
 		["I'm stuck", func():
 			close()
@@ -61,6 +65,8 @@ func _ready() -> void:
 		b.custom_minimum_size = Vector2(300, 48)
 		b.add_theme_font_size_override("font_size", 19)
 		b.pressed.connect(entry[1])
+		if entry[0] == "Let the time go by":
+			_wait = b
 		column.add_child(b)
 	_slots.picked.connect(func(slot: String):
 		close()
@@ -72,6 +78,7 @@ func _ready() -> void:
 func open() -> void:
 	get_tree().paused = true   # the workshop and the day both wait
 	_where.text = "%sDay %d  ·  Slot %s  ·  Paused" % [StoryState.witch_name + "  ·  " if StoryState.witch_name != "" else "", Town.day(), main.current_slot.right(1)]
+	_wait.visible = main.can_wait()
 	visible = true
 	_show(_buttons)
 	player.controls_locked = true

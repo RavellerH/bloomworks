@@ -545,6 +545,12 @@ func _ready() -> void:
 	add_child(wheel)
 	closet.player = player
 	add_child(closet)
+	var while_away := WhileAway.new()
+	while_away.name = "WhileAway"
+	while_away.main = self
+	while_away.player = player
+	while_away.chosen.connect(_pass_time)
+	add_child(while_away)
 	var menu := GameMenu.new()
 	menu.name = "GameMenu"
 	menu.main = self
@@ -738,6 +744,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _use_seat(seat: Array) -> void:
 	var turn := Basis(Vector3.UP, seat[1])
 	player.rest("sit", seat[0], seat[1] + PI, seat[0] + turn * seat[2])
+	if can_wait():
+		build.say("T  Let the time go by")
 	player._rise = turn.x * 0.75
 
 
@@ -759,9 +767,14 @@ func _use_decor(id: int) -> void:
 		return
 	var turn := Basis(Vector3.UP, it.yaw)
 	player.rest(def.use, it.pos, it.yaw + PI, it.pos + turn * def.seat)
+	if def.use == "sit" and can_wait():
+		build.say("T  Let the time go by")
 	if def.use != "sleep":
 		return
-	_sleep()
+	if Town.hour() >= 7.0 and Town.hour() < 19.0:
+		get_node("WhileAway").open(true)
+	else:
+		_sleep()
 
 
 ## The night goes by behind a veil: six the next morning, and a save.
@@ -769,10 +782,24 @@ var _sleeping := false
 
 
 func _sleep() -> void:
+	StoryState.set_flag("knows_sleep")
+	_veil(WhileAway.next(Town.minutes, 6.0), 0.8, true, func(): build.say("Good morning! Day %d" % Town.day()))
+
+
+## A nap, or a while on a bench. She stays sat, if she was.
+func _pass_time(until: float, bed: bool) -> void:
+	_veil(until, 0.3, bed, func(): build.say(Town.clock_text()))
+
+
+## Whether it is anybody's business but hers how the time goes: not in a scene, or a long way from home.
+func can_wait() -> bool:
+	return playing and not _sleeping and not _scene.playing() and player.global_position.y < 400.0 and not player.flying and not player.swimming
+
+
+func _veil(until: float, dark: float, up: bool, then: Callable) -> void:
 	if _sleeping:
 		return
 	_sleeping = true
-	StoryState.set_flag("knows_sleep")
 	player.controls_locked = true
 	var layer := CanvasLayer.new()
 	layer.layer = 50
@@ -785,17 +812,18 @@ func _sleep() -> void:
 	var tw := create_tween()
 	tw.tween_property(veil, "color:a", 1.0, 1.2)
 	tw.tween_callback(func():
-		Town.minutes = Town.day() * 1440.0 + 6.0 * 60.0
-		if _autosave_on and playing:
+		Town.minutes = until
+		if up and _autosave_on and playing:
 			save_game("Slept well · saved"))
-	tw.tween_interval(0.8)
+	tw.tween_interval(dark)
 	tw.tween_property(veil, "color:a", 0.0, 1.2)
 	tw.tween_callback(func():
 		layer.queue_free()
 		_sleeping = false
 		player.controls_locked = false
-		player.stand_up()
-		build.say("Good morning! Day %d" % Town.day()))
+		if up:
+			player.stand_up()
+		then.call())
 
 
 func save_game(note := "Saved") -> bool:

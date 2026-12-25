@@ -15,7 +15,12 @@ const RETURN_TIME := 0.7
 ## Angles, in turn: [metres back from the face, metres to the side, height over the face, fov, frame].
 ## "shoulder" starts behind the witch; "both" stands beside the pair.
 const STALL := [0.64, 0.24, 0.04, 54.0, "face"]   # on their side of the shelf
-const ANGLES := [[0.85, 0.80, 0.14, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "face"], [0.0, 2.7, -0.05, 42.0, "both"]]
+const STALL_CALM := [1.12, 0.46, 0.10, 58.0, "face"]
+const CLOSE := [[0.85, 0.80, 0.14, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "face"], [0.0, 2.7, -0.05, 42.0, "both"]]
+## The calm way: far enough off to see their hands, and another place only now and then.
+const CALM := [[0.0, 3.1, 0.12, 44.0, "both"], [1.35, 1.10, 0.20, 42.0, "shoulder"]]
+const STAY := 4         # lines before the calm one moves
+enum View {BACK, CALM, CLOSE}   # Settings: talk_view
 
 var player: CharacterBody3D
 var dialogue: CanvasLayer
@@ -92,12 +97,16 @@ func begin(who: Node3D, lines := CHAT) -> void:
 	for s: float in [1.0, -1.0]:
 		_side = s
 		var clear := true
-		for angle: Array in ANGLES:
+		for angle: Array in _angles():
 			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(), _spot(angle), 1)).is_empty():
 				clear = false
 		if clear:
 			break
 	set_process(true)
+
+
+func _angles() -> Array:
+	return CLOSE if Settings.values.talk_view == View.CLOSE else CALM
 
 
 ## Somebody else in the same conversation speaks.
@@ -220,14 +229,19 @@ func _process(delta: float) -> void:
 		return
 	player.face(npc.global_position, delta)
 	npc.speaking = dialogue.typing()
-	var angle: Array = ANGLES[_line % ANGLES.size()] if not npc._place.begins_with("stall:") else STALL
-	near = 0.05 if angle != STALL else 0.42
+	if Settings.values.talk_view == View.BACK:
+		attributes.dof_blur_far_distance = 60.0
+		return
+	var angles := _angles()
+	var angle: Array = (STALL if angles == CLOSE else STALL_CALM) if npc._place.begins_with("stall:") else angles[(_line if angles == CLOSE else _line / STAY) % angles.size()]
+	var stall := angle in [STALL, STALL_CALM]
+	near = 0.42 if stall else 0.05
 	var face := _face()
 	if angle[4] == "both" and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.3, 0), _spot(angle), 1, [player.get_rid()])).is_empty():
-		angle = ANGLES[0]
+		angle = angles.filter(func(a: Array) -> bool: return a[4] == "shoulder")[0]
 	var spot := _clear_spot(angle)
-	if angle != STALL and spot.distance_to(face) < CLOSEST:   # a post or a door in the way: from somewhere else, then
-		for other: Array in ANGLES:
+	if not stall and spot.distance_to(face) < CLOSEST:   # a post or a door in the way: from somewhere else, then
+		for other: Array in angles:
 			for s: float in [_side, -_side]:
 				var there := _clear_spot(other, s)
 				if other[4] != "both" and there.distance_to(face) > spot.distance_to(face) + 0.1:

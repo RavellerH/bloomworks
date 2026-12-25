@@ -118,6 +118,8 @@ func show_tab(index: int) -> void:
 			_row("Mouse speed", _slider("mouse_speed", 0.3, 2.5, 0.05, func(v: float): return "%.2f×" % v))
 			_row("Flip up and down", _toggle("invert_y"))
 			_row("How softly the camera follows", _slider("camera_ease", 0.0, 1.0, 0.05, func(v: float): return "%d%%" % roundi(v * 100.0)))
+			_row("Camera when somebody talks", _choice(["Stays back", "Calm", "Close"], Settings.values.talk_view, func(i: int): Settings.put("talk_view", i)))
+			_row("How long a day lasts", _choice(["20 minutes", "30", "40"], Settings.values.day_length, func(i: int): Settings.put("day_length", i)))
 			_row("Quiet caves: nobody in Hollowhearth is cross", _toggle("quiet_caves"))
 			_page.add_child(HSeparator.new())
 			var grid := GridContainer.new()

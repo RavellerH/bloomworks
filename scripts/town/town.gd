@@ -13,6 +13,7 @@ extends Node
 signal friendship_changed(id: String)
 
 const SECONDS_PER_HOUR := 50.0  # a 20-minute day
+const DAYS := [1.0, 1.5, 2.0]     # how much longer it lasts (Settings: day_length)
 const START_HOUR := 9.0
 const PLAZA := Vector3(0, 0, -88)
 const PLAZA_SIZE := 30.0
@@ -298,7 +299,7 @@ var _talk_count: Dictionary = {}
 
 func _process(delta: float) -> void:
 	if not debug_clock_frozen and not waiting:
-		minutes += delta * 60.0 / SECONDS_PER_HOUR
+		minutes += delta * 60.0 / SECONDS_PER_HOUR / DAYS[Settings.values.day_length]
 
 
 func debug_set_hour(value: float) -> void:
