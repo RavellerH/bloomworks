@@ -652,6 +652,8 @@ func set_link(cell: Vector2i, target: Vector2i) -> bool:
 	if not machines[target].has("link") or way(cell, target).is_empty():
 		return false
 	machines[cell].link = [target.x, target.y]
+	if machines[target].link.is_empty() and machines[target].out_filter == FILTER_NONE:   # what comes to the end of its way is wanted there
+		machines[target].out_filter = FILTER_ANY
 	return true
 
 

@@ -7,10 +7,11 @@ const BANDS := ["ribbon", "ribbon_mk2", "ribbon_mk3", "ribbon_mk4"]
 const LONGEST := 60
 const LOOKED_AT := 3000
 const TURN := 0.6            # how much a turn counts for, in cells
-const STEP := 0.3            # how much higher or lower the next may stand
+const STEP := 0.72           # how much higher or lower the next may stand
+const CLIMB := 4.0           # how much a lift counts for, in cells: it goes round a rise if that isn't far
 
 
-## [[cell, dir, height, on the ground], ...] or [] when there is no way. `support` says what is under a
+## [[cell, dir, height, on the ground, whether it's a lift], ...] or [] when there is no way. `support` says what is under a
 ## cell near a height, as BuildSystem._support does. `dir` is for a ribbon by itself.
 static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: Callable) -> Array:
 	var starts: Array = [[from, -1]]
@@ -23,12 +24,14 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 	if absi(to.x - from.x) + absi(to.y - from.y) > LONGEST:
 		return []
 	var into := Factory.machines.has(to)
+	var rise_out := h if Factory.machines.has(from) else INF       # what it comes out of, and what it goes into, have heights of their own
+	var rise_in: float = Factory.machines[to].h if into else INF
 	var open := {}               # [cell, dir] -> [cost so far, the one before]
 	var queue: Array = []        # [cost and distance, cell, dir, height, ground]
 	var first := {}
 	for start: Array in starts:
 		var under: Dictionary = support.call(start[0], h)
-		if under.is_empty() or not Factory.can_place(BANDS[0], start[0], under.ground):
+		if under.is_empty() or not Factory.can_place(BANDS[0], start[0], under.ground) or (rise_out != INF and absf(under.h - rise_out) > Factory.LIFT_REACH):
 			return []
 		var key := [start[0], start[1]]
 		open[key] = [0.0, []]
@@ -41,8 +44,8 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 		var now: Array = queue.pop_back()   # the nearest is kept last
 		var cell: Vector2i = now[1]
 		var key := [cell, now[2]]
-		if cell == to or (into and _next_to(cell, to) and Factory.machines[to].dir != Factory.DIRS.find(cell - to)):
-			return _told(key, open, place, to if into else Vector2i.MAX, dir)
+		if cell == to or (into and _next_to(cell, to) and Factory.machines[to].dir != Factory.DIRS.find(cell - to) and absf(now[3] - rise_in) <= Factory.LIFT_REACH):
+			return _told(key, open, place, to if into else Vector2i.MAX, dir, rise_out, rise_in)
 		for d in 4:
 			if now[2] >= 0 and d == (int(now[2]) + 2) % 4:
 				continue
@@ -54,7 +57,12 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 			if open.has(there) and open[there][0] <= cost:
 				continue
 			var under: Dictionary = support.call(next, now[3])
-			if under.is_empty() or absf(under.h - now[3]) > STEP or not Factory.can_place(BANDS[0], next, under.ground):
+			var rise := 0.0 if under.is_empty() else absf(under.h - now[3])
+			if rise > STEP:
+				cost += CLIMB
+			if open.has(there) and open[there][0] <= cost:
+				continue
+			if under.is_empty() or rise > Factory.LIFT_REACH or not Factory.can_place(BANDS[0], next, under.ground):
 				continue
 			open[there] = [cost, key]
 			place[there] = [under.h, under.ground]
@@ -67,7 +75,7 @@ static func _next_to(a: Vector2i, b: Vector2i) -> bool:
 	return absi(a.x - b.x) + absi(a.y - b.y) == 1
 
 
-static func _told(last: Array, open: Dictionary, place: Dictionary, into: Vector2i, dir: int) -> Array:
+static func _told(last: Array, open: Dictionary, place: Dictionary, into: Vector2i, dir: int, rise_out: float, rise_in: float) -> Array:
 	var keys: Array = [last]
 	while not open[keys[0]][1].is_empty():
 		keys.push_front(open[keys[0]][1])
@@ -80,5 +88,7 @@ static func _told(last: Array, open: Dictionary, place: Dictionary, into: Vector
 			way = Factory.DIRS.find(into - keys[i][0])
 		elif keys[i][1] >= 0:
 			way = keys[i][1]
-		out.append([keys[i][0], way, place[keys[i]][0], place[keys[i]][1]])
+		var here: float = place[keys[i]][0]
+		var lift: bool = (i + 1 < keys.size() and absf(place[keys[i + 1]][0] - here) > STEP) or (i == 0 and rise_out != INF and absf(here - rise_out) > STEP) or (i + 1 == keys.size() and rise_in != INF and absf(here - rise_in) > STEP)
+		out.append([keys[i][0], way, place[keys[i]][0], place[keys[i]][1], lift])
 	return out

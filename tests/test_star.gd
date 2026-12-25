@@ -160,7 +160,7 @@ func _init() -> void:
 	ride.vanish()
 	g.wear(false)
 	player.global_position = Vector3(-60, island.height(-60, 60) + 0.3, 60)
-	await create_timer(0.5).timeout
+	await create_timer(1.5).timeout
 	_check(load("res://scripts/world/frostpeak.gd").dragon_body.visible, "she's in her own bed again")
 	player.global_position = town.PLAZA + Vector3(4, 0.3, 4)
 	ride.come()

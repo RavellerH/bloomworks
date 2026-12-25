@@ -120,7 +120,10 @@ func _ready() -> void:
 		_refresh_hotbar()
 		if t != build.PAINT and _paint_panel.visible:
 			_show_paint_panel(false))
-	Factory.storage_changed.connect(func(_t): _refresh_hotbar())
+	Factory.storage_changed.connect(func(_t):      # a busy workshop says so many times a second
+		if not _bar_waits:
+			_bar_waits = true
+			_look_at_bar.call_deferred())
 	_refresh_hotbar()
 
 
@@ -557,7 +560,23 @@ func _about(id: String) -> String:
 	return "Turns what a ribbon brings it into something new." if not Factory.recipes_for(id).is_empty() else ""
 
 
+var _bar_waits := false
+var _bar_shows := []
+
+
+## Draws the bar again only if something on it can be paid for now that couldn't, or the other way about.
+func _look_at_bar() -> void:
+	_bar_waits = false
+	if _what_can_be_paid() != _bar_shows:
+		_refresh_hotbar()
+
+
+func _what_can_be_paid() -> Array:
+	return build.hotbar.map(func(id: String) -> bool: return id == "" or Factory.can_pay(build.cost_of(id)))
+
+
 func _refresh_hotbar() -> void:
+	_bar_shows = _what_can_be_paid()
 	for c in _hotbar.get_children():
 		_hotbar.remove_child(c)
 		c.queue_free()

@@ -370,10 +370,11 @@ func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
 	var tx := floori(c.x / Structures.TILE)
 	var tz := floori(c.z / Structures.TILE)
 	var level := roundi(y / Structures.STOREY)
-	for l in [level, level - 1, level + 1]:
+	for look: int in 6:          # first what is just here; then a foundation she's at the foot of, or up to the knees in a hill on
+		var l: int = [level, level - 1, level + 1][look % 3]
 		var piece: Dictionary = Structures.pieces.get("tile|%d|%d|%d" % [tx, l, tz], {})
 		var top: float = float(l) * Structures.STOREY + float(DECK_TOP.get(piece.get("type", ""), NAN))
-		if not is_nan(top) and (absf(top - y) < 0.8 or (Structures.is_foundation(piece.get("type", "")) and y > top and y - top < 2.4)):   # a hill coming up through the deck
+		if not is_nan(top) and (absf(top - y) < 0.8 or (look > 2 and Structures.is_foundation(piece.type) and y - top < 2.4 and top - y <= Factory.LIFT_REACH)):
 			return {"h": top, "ground": false}
 	var sky := SkyIslands.top(c.x, c.z)
 	if not is_nan(sky) and absf(sky - y) < 3.0:
@@ -426,9 +427,10 @@ func _lay_ribbons() -> void:
 		return
 	if edits.change(row.map(func(r: Array): return ["machine", r[0]]), func():
 			for r: Array in row:
-				Factory.build(tool, r[0], r[1], r[2], r[3])):
+				Factory.build("ribbon_lift" if r[4] else tool, r[0], r[1], r[2], r[3])):
 		_cast("place")
-		say("%d ribbons" % row.size())
+		var lifts := row.filter(func(r: Array) -> bool: return r[4]).size()
+		say("%d ribbons%s" % [row.size() - lifts, ", and %d lift%s where it's steep" % [lifts, "s" if lifts > 1 else ""] if lifts > 0 else ""])
 
 
 func _plan_lay() -> void:
