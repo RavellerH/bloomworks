@@ -135,6 +135,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "I was on the plaza. I know. I don't sing. I sang. ...I had the telescope out, and I didn't look through it once. Nineteen years of looking up, and they came down, and one of them put its nose in my scarf. I've had to begin a new page. It's headed 'Neighbours'.",
 	},
+	"vesper_book": {
+		"type": "side", "giver": "vesper", "title": "A Line in the Ledger",
+		"summary": "Moonwell is awake, and mended, and rather quiet about it. Vesper has started a new book for the town. The first page is blank. He says that a town grows when its makers do, and he'd like you to go first.",
+		"need": {}, "after": "town:rank2", "marks": ["town:first"],
+		"clues": ["There's a book on a stand outside the Guild Hall. Put something in it.", "One place is a start. A few more, and people will begin to notice."],
+		"prereq": ["chapter_8"], "sets": ["town_begun"], "gives": {"copper_leaf": 6}, "coins": 120,
+		"board": true, "repeatable": false,
+		"thanks": "Blooming. That's what they've started calling us, in the post. I looked it up, to be sure that it was a compliment. ...There's a letter come, as well, from a place that I'd thought was only a story. It's from an engineer. She wants to know whether we'd mind if a machine was pretty.",
+	},
 	"rowan_cloud": {
 		"type": "side", "giver": "rowan", "title": "The Wrong Way About",
 		"summary": "Rowan logs what goes past the gate. For eleven evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",

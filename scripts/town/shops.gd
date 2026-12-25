@@ -222,7 +222,7 @@ func _sold_today(shop: String, item: String) -> int:
 
 ## How many more a shop takes at the full price today.
 func fresh_left(shop: String, item: String) -> int:
-	return maxi(FRESH - _sold_today(shop, item), 0) if shop != WELL else 1 << 30
+	return maxi(FRESH + Township.room(shop) - _sold_today(shop, item), 0) if shop != WELL else 1 << 30
 
 
 ## What the next one brings; `full` for the price before the shop has had its fill.

@@ -27,6 +27,7 @@ const LIGHTING_PRESETS := [5.5, 12.0, 18.5, 23.0]
 ## Dev runs (--demo, --shot, test scripts) never autosave over the player's save.
 var _autosave_on := OS.get_cmdline_user_args().is_empty() and DisplayServer.get_name() != "headless"
 var _autosave_left := AUTOSAVE_SECONDS
+var _new_rank := 0               # what the town has just become, till it's been shown
 ## The slot F5, F9 and autosave use. Set by the title menu; nothing saves until play starts.
 var current_slot := "slot_1"
 var playing := false
@@ -335,6 +336,8 @@ func _ready() -> void:
 		if object == "long_song":
 			build.long_song.use()
 			return
+		if object == "townbook":
+			return
 		if object == "letterbox":
 			var letter: Array = Letters.open()
 			if letter.is_empty():
@@ -436,6 +439,15 @@ func _ready() -> void:
 	add_child(shop_panel)
 	talks.shop = shop_panel
 	build.shop_requested.connect(shop_panel.open)
+	var town_book := TownBook.new()
+	town_book.name = "TownBook"
+	town_book.player = player
+	add_child(town_book)
+	build.story_requested.connect(func(object: String): if object == "townbook" and Township.open(): town_book.open())
+	Township.shared.connect(func(coins: int, gifts: Dictionary):
+		build.say("The town's share: %d coins%s" % [coins, "".join(gifts.keys().map(func(i: String) -> String: return ", %d %s" % [gifts[i], Factory.ITEMS[i].name]))]))
+	Township.grown.connect(_show_growth)
+	Township.ranked.connect(func(rank: int): _new_rank = rank)
 	Shops.wished.connect(func(): build.say("The well has a wish for you"))
 	Shops.served.connect(func(kind: String):
 		shop_panel.close()
@@ -766,6 +778,7 @@ func save_game(note := "Saved") -> bool:
 		"flowers": Flowers.to_save(),
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
+		"township": Township.to_save(),
 		"finds": Finds.to_save(),
 		"gloomlings": Gloomlings.to_save(),
 		"cat": build.cat.to_save(),
@@ -871,6 +884,28 @@ func _arrive() -> void:
 		_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT)
 
 
+## Something new goes up: a look at it, with whatever the book says; and if that makes the town more than it
+## was, the whole of it.
+func _show_growth(id: String, level: int) -> void:
+	var c := TownGrowth.middle(id)
+	var out := Vector3(0, 0, 1)
+	if Town.BUILDINGS.has(id):
+		out = Town.door(id)[1]
+	var side := Vector3(out.z, 0, -out.x)
+	var wide := 2.1 if id in ["market", "lamps", "houses"] else 1.0
+	var top := c + Vector3(0, 4.6, 0)
+	Sound.play("swell", -7.0)
+	var shots := [
+		{"from": c + (out * 17.0 + side * 9.0) * wide + Vector3(0, 7.5 * wide, 0), "to": c + (out * 14.0 + side * 3.0) * wide + Vector3(0, 6.0 * wide, 0), "look": top, "time": 6.5, "fov": 52.0, "text": Township.WORKS[id].levels[level - 1][1]}]
+	if _new_rank > 0:
+		shots.append({"from": Vector3(44, 30, -40), "to": Vector3(26, 26, -52), "look": Vector3(0, 6, -122), "time": 8.0, "fov": 52.0, "at": 0.4, "act": func(): Sound.play("great_bell", -12.0, 1.1),
+			"text": "%s. “%s”" % [Township.RANKS[_new_rank - 1][0], Township.RANKS[_new_rank - 1][2]]})
+	_scene.environment = null
+	_scene.kept = Township.WORKS[id].levels[level - 1][0] if _new_rank == 0 else Township.RANKS[_new_rank - 1][0]
+	_new_rank = 0
+	_scene.play(shots)
+
+
 ## The places that can only be got to by magic. Made afresh for every game that's opened, so that nothing of
 ## the last one is left standing in them.
 func _far_places() -> void:
@@ -945,6 +980,7 @@ func load_game(slot := "") -> void:
 	Flowers.from_save(data.get("flowers", {}))
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
+	Township.from_save(data.get("township", {}))
 	Finds.from_save(data.get("finds", {}))
 	Gloomlings.from_save(data.get("gloomlings", {}))
 	build.cat.from_save(data.get("cat", {}))

@@ -66,6 +66,7 @@ func _ready() -> void:
 		wall.free()
 	_walls.clear()
 	add_child(ShopInteriors.new())
+	add_child(TownGrowth.new())
 	add_child(CaravanView.new())
 	for id in Town.NPCS:
 		if Town.NPCS[id].get("caravan", false) or Town.NPCS[id].has("later"):

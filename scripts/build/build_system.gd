@@ -1184,6 +1184,8 @@ func _aim_hint() -> String:
 	if aimed_object.begins_with("story|"):
 		if aimed_object == "story|long_song":
 			return long_song.hint()
+		if aimed_object == "story|townbook":
+			return "E  The Town Book"
 		if aimed_object == "story|letterbox":
 			return "E  Read the letter" if Letters.waiting >= 0 else "Nothing today"
 		if aimed_object == "story|parcel":
