@@ -32,6 +32,10 @@ void vertex() {
 }
 
 void fragment() {
+	float room = smoothstep(0.8, 2.4, length(VERTEX));   // leaves right in front of one's eyes thin out
+	if (room < 1.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) >= room) {
+		discard;
+	}
 	float light = 1.0;
 	if (UV2.x > 0.5) {
 		vec4 leaf = texture(cluster, UV);

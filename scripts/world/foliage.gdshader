@@ -28,6 +28,11 @@ void vertex() {
 		mat3 turn = mat3(MODEL_MATRIX);
 		VERTEX += transpose(turn) * lean / dot(turn[0], turn[0]);
 	}
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - MAIN_CAM_INV_VIEW_MATRIX[3].xyz;   // and none of it grows into one's eyes
+	float room = length(at);
+	if (room < 1.1) {
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(MAIN_CAM_INV_VIEW_MATRIX[3].xyz + at / max(room, 0.01) * 1.1, 1.0)).xyz;
+	}
 	if (flat_normals) {
 		NORMAL = vec3(0.0, 1.0, 0.0);
 	}

@@ -6,6 +6,7 @@ extends RefCounted
 ## tools/make_faces.py: every face here is laid out the same way.
 
 const TOON := preload("res://addons/Godot-MToon-Shader/mtoon_common.gdshaderinc")
+const PEOPLE := 1 << 10        # the light that goes about with her after dark falls on people, and not on every leaf she passes
 enum { MOUTH, IRIS, SHINE, SKIN, WHITE, BROW, LASH, LINE }
 
 const KNOBS := """
@@ -546,6 +547,7 @@ static func fitted(mesh: ArrayMesh, man: bool) -> ArrayMesh:
 ## came with and wears no rouge, and a child's face is left as round as it is.
 static func person(body: Node3D, man: bool) -> void:
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		mi.layers |= PEOPLE
 		var role := roles(mi.mesh)
 		if role.values().has(IRIS):
 			mi.mesh = fitted(mi.mesh, man)

@@ -39,6 +39,8 @@ var _cat: WitchCat
 var _turn := 0.0
 var _far := 3.6
 var _drag := false
+var _cut := 0.05
+var _cut_for := 0.0
 var _hidden: Array[CanvasLayer] = []
 var _mouse := Input.MOUSE_MODE_CAPTURED
 var _first_person := false
@@ -244,7 +246,7 @@ func _on_drag(event: InputEvent) -> void:
 
 
 ## Stands in front of her, a little to one side so the card doesn't cover her.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var ahead: Vector3 = -player._model.global_basis.z
 	ahead.y = 0.0
 	ahead = ahead.normalized().rotated(Vector3.UP, _turn)
@@ -262,7 +264,16 @@ func _process(_delta: float) -> void:
 	var wide := get_viewport().get_visible_rect().size
 	var aside := ahead.cross(Vector3.UP).normalized() * _far * tan(deg_to_rad(_camera.fov / 2.0)) * (690.0 / wide.y)
 	_camera.look_at_from_position(at + ahead * _far + Vector3(0, 0.03 if FACE.has(_slot) else 0.12, 0) - aside, at - aside)
-	_camera.near = _through(ahead, aside)
+	# What was cut away stays cut away for a while: at the very edge of a wall her breathing would switch it on and off.
+	var cut := _through(ahead, aside)
+	if cut > 0.06:
+		_cut = cut if _cut < 0.06 else lerpf(_cut, cut, 1.0 - exp(-10.0 * delta))
+		_cut_for = 1.2
+	else:
+		_cut_for -= delta
+		if _cut_for <= 0.0:
+			_cut = 0.05
+	_camera.near = _cut
 
 
 ## In a small room the camera stands outside it: the picture begins on her side of whatever is between.

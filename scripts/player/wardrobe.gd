@@ -191,6 +191,8 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 	_body.set_surface_override_material(BODY_SKIN, _own[BODY_SKIN])
 	_body.set_surface_override_material(BODY_DRESS, _hide)
 	_body.set_surface_override_material(BODY_JACKET, _hide)
+	_body.layers |= FaceLook.PEOPLE
+	(skeleton.get_node("Face") as MeshInstance3D).layers |= FaceLook.PEOPLE
 	face = WitchFace.new(skeleton.get_node("Face"), _body)
 	_bodice = _hang("bodice")
 	_bloomers = _hang("bloomers")
@@ -258,6 +260,7 @@ func _hang(piece: String) -> MeshInstance3D:
 	var from: Skin = _library[piece].skin
 	var mi := MeshInstance3D.new()
 	mi.name = piece
+	mi.layers |= FaceLook.PEOPLE
 	mi.mesh = _measured(piece)
 	var skin := Skin.new()
 	for i in from.get_bind_count():
@@ -440,6 +443,8 @@ func _hat(piece: String) -> Node3D:
 	var witch := piece == "witch"
 	var hat: Node3D = load("res://assets/characters/witch_hat.glb" if witch else "res://assets/characters/hats/%s.glb" % piece.trim_prefix("hat:")).instantiate()
 	hat.position = Vector3(0, 0.15, 0)
+	for part: MeshInstance3D in hat.find_children("*", "MeshInstance3D", true, false):
+		part.layers |= FaceLook.PEOPLE
 	hat.rotation_degrees.x = -12.0 if witch else -8.0
 	if not witch:
 		for mi: MeshInstance3D in hat.find_children("*", "MeshInstance3D", true, false):

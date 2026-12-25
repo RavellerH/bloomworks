@@ -79,6 +79,7 @@ func _ready() -> void:
 	_by_her.omni_range = 5.5
 	_by_her.omni_attenuation = 0.7
 	_by_her.light_specular = 0.0
+	_by_her.light_cull_mask = FaceLook.PEOPLE
 	add_child(_by_her)
 	_apply_time()
 	Graphics.applied.connect(_fit_picture)
