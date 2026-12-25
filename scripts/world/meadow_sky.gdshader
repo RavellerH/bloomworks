@@ -34,6 +34,7 @@ void sky() {
 	vec3 sky_color = mix(horizon.rgb, zenith.rgb, pow(clamp(altitude, 0.0, 1.0), 0.48));
 	// Toward where the sun is going it's gold, and rose above that; the other way it's lilac.
 	float toward = dot(normalize(vec3(EYEDIR.x, 0.0001, EYEDIR.z)), normalize(vec3(sun_way.x, 0.0001, sun_way.z))) * 0.5 + 0.5;
+	toward = clamp(toward, 0.0, 1.0);   // a hair below nothing, to a power, is not a number, and it spoils all the light there is
 	float low = exp(-max(altitude, 0.0) * 5.5);
 	vec3 evening = mix(vec3(0.62, 0.42, 0.62), vec3(1.0, 0.55, 0.24), pow(toward, 1.6));
 	evening = mix(evening, vec3(0.92, 0.46, 0.50), smoothstep(0.05, 0.34, altitude));
@@ -54,7 +55,7 @@ void sky() {
 				sky_color += mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.86, 0.68), hash(c + 67.0)) * star * beat * seen * (0.55 + size * 5.0);
 			}
 		}
-		float band = exp(-pow(dot(EYEDIR, normalize(vec3(0.55, 0.42, -0.72))) * 4.2, 2.0));
+		float band = exp(-pow(abs(dot(EYEDIR, normalize(vec3(0.55, 0.42, -0.72)))) * 4.2, 2.0));
 		float milk = noise(way.xz * 13.0) * 0.45 + noise(way.xz * 31.0) * 0.33 + noise(way.xz * 67.0) * 0.22;
 		sky_color += vec3(0.075, 0.070, 0.135) * band * smoothstep(0.34, 0.80, milk) * seen;
 	}

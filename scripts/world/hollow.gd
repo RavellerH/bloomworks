@@ -404,7 +404,7 @@ func _make_lamp() -> void:
 		_bubble.material_override = CloudIsles._paint("""shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 void fragment() {
-	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.2);
+	float rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 2.2);
 	float swirl = 0.5 + 0.5 * sin(UV.x * 18.0 + UV.y * 11.0 + TIME * 2.0);
 	ALBEDO = mix(vec3(0.42, 0.72, 1.0), vec3(1.0, 0.70, 0.92), swirl) * (rim * 0.9 + 0.05);
 }""")

@@ -115,8 +115,8 @@ void fragment() {
 	float a = texture(drift, vec2(UV.x * 0.9, UV.y * 1.4 - TIME * 0.22)).r;
 	float b = texture(drift, vec2(UV.x * 2.1 + 0.3, UV.y * 2.6 - TIME * 0.38)).g;
 	float line = smoothstep(0.42, 0.75, a * 0.55 + b * 0.55);
-	float ends = smoothstep(0.0, 0.05, UV.y) * pow(1.0 - UV.y, 0.8);
-	float side = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 1.2);
+	float ends = smoothstep(0.0, 0.05, UV.y) * pow(max(1.0 - UV.y, 0.0), 0.8);
+	float side = pow(max(1.0 - abs(dot(normalize(NORMAL), VIEW)), 0.0), 1.2);
 	vec2 cell = vec2(UV.x * 22.0, UV.y * 60.0 - TIME * 5.0);
 	float luck = fract(sin(dot(floor(cell), vec2(127.1, 311.7))) * 43758.5);
 	float drop = smoothstep(0.30, 0.05, length(fract(cell) - 0.5)) * step(0.93, luck);

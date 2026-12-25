@@ -35,9 +35,9 @@ void sky() {
 	vec3 d = EYEDIR;
 	float up = clamp(d.y, 0.0, 1.0);
 	float west = 0.5 + 0.5 * dot(normalize(vec3(d.x, 0.0, d.z) + vec3(0.0001)), normalize(vec3(-0.6, 0.0, -0.8)));
-	vec3 dusk = mix(mix(vec3(0.36, 0.33, 0.62), vec3(0.93, 0.56, 0.62), pow(west, 2.0)), vec3(0.10, 0.12, 0.34), pow(up, 0.48));
+	vec3 dusk = mix(mix(vec3(0.36, 0.33, 0.62), vec3(0.93, 0.56, 0.62), pow(max(west, 0.0), 2.0)), vec3(0.10, 0.12, 0.34), pow(up, 0.48));
 	float east = 0.5 + 0.5 * dot(normalize(vec3(d.x, 0.0, d.z) + vec3(0.0001)), normalize(vec3(0.5, 0.0, -0.85)));
-	vec3 morning = mix(mix(vec3(0.98, 0.80, 0.74), vec3(1.0, 0.82, 0.52), pow(east, 2.0)), vec3(0.42, 0.66, 0.94), pow(up, 0.55));
+	vec3 morning = mix(mix(vec3(0.98, 0.80, 0.74), vec3(1.0, 0.82, 0.52), pow(max(east, 0.0), 2.0)), vec3(0.42, 0.66, 0.94), pow(up, 0.55));
 	vec3 c = mix(dusk, morning, dawn);
 	vec2 flat_ = d.xz / (up + 0.18);
 	float veil = texture(drift, flat_ * vec2(0.055, 0.085) + TIME * 0.0012).r * 0.62 + texture(drift, flat_ * vec2(0.13, 0.19) - TIME * 0.0020).g * 0.38;

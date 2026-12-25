@@ -23,7 +23,7 @@ uniform float night = 0.0;
 void fragment() {
 	float far = abs(UV.y * 2.0 - 1.0);
 	float run = 0.75 + 0.25 * sin(UV.y * 60.0 - TIME * 5.0);
-	ALBEDO = mix(vec3(1.0, 0.62, 0.80), vec3(0.62, 0.86, 1.0), UV.y) * pow(1.0 - far, 1.6) * run * mix(0.55, 1.0, night);
+	ALBEDO = mix(vec3(1.0, 0.62, 0.80), vec3(0.62, 0.86, 1.0), UV.y) * pow(max(1.0 - far, 0.0), 1.6) * run * mix(0.55, 1.0, night);
 }"""
 
 var main: Node

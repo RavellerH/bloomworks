@@ -4,6 +4,7 @@ extends WorldEnvironment
 ## moon fill, subtle ambient occlusion, glow and distance fog—no expensive real-time GI.
 
 const MEADOW_SKY := preload("res://scripts/world/meadow_sky.gdshader")
+const OVERHEAD := [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]
 const DAWN := 5.4            # when the sun comes up, and when it goes
 const DUSK := 18.9
 
@@ -114,13 +115,18 @@ func _process(delta: float) -> void:
 	if follow == null:
 		return
 	_by_her.global_position = follow.global_position + Vector3(0, 2.1, 0) + (get_viewport().get_camera_3d().global_position - follow.global_position).slide(Vector3.UP).limit_length(1.4)
-	var from := follow.global_position + Vector3(0, 1.8, 0)
-	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 8, 0))
-	ray.exclude = [follow.get_rid()] if follow is CollisionObject3D else []
-	var hit := follow.get_world_3d().direct_space_state.intersect_ray(ray)
-	var target := 1.0 if not hit.is_empty() and hit.collider.has_meta("piece_key") else 0.0
+	# Under a roof, not under a beam or an awning's edge: nearly all of what's overhead has to be covered.
+	var covered := 0
+	for off: Vector2 in OVERHEAD:
+		var from := follow.global_position + Vector3(off.x, 1.8, off.y)
+		var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 8, 0))
+		ray.exclude = [follow.get_rid()] if follow is CollisionObject3D else []
+		var hit := follow.get_world_3d().direct_space_state.intersect_ray(ray)
+		if not hit.is_empty() and hit.collider.has_meta("piece_key"):
+			covered += 1
+	var target := 1.0 if covered >= (3 if _indoors > 0.5 else 4) else 0.0
 	if not is_equal_approx(target, _indoors):
-		_indoors = move_toward(_indoors, target, delta * 1.5)
+		_indoors = move_toward(_indoors, target, delta * 0.8)
 		_apply_indoors()
 
 
