@@ -60,6 +60,7 @@ var diving := false          # swimming with her head under, any way she looks
 var wardrobe: Wardrobe
 var controls_locked := false
 var wings: LightWings = null  # of light, on her own back (the spell of Wing)
+var _caught := 0.0            # how long she has been falling without getting anywhere
 var aloft := 0.0             # how fast something with wings is carrying her
 ## Sitting on a chair or lying in bed ("sit" / "sleep"); she stays put until she moves.
 var resting := ""
@@ -449,6 +450,8 @@ func free_her() -> void:
 		for k in 16:
 			var at := here + Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * ring * 0.4
 			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.2, 0), at - Vector3(0, 6, 0), collision_mask, [get_rid()]))
+			if down.is_empty() and FarPlace.at(at):
+				continue
 			at.y = down.position.y if not down.is_empty() else Island.height(at.x, at.z)
 			if at.y < Island.SEA_LEVEL - 0.3 or at.y > here.y + 1.3:
 				continue
@@ -647,7 +650,13 @@ func _physics_process(delta: float) -> void:
 			speed = LightWings.PACE
 		velocity.x = lerpf(velocity.x, dir.x * speed, 10.0 * delta)
 		velocity.z = lerpf(velocity.z, dir.z * speed, 10.0 * delta)
+		var height := global_position.y
 		move_and_slide()
+		# Falling, and not getting any lower: she's caught between two things.
+		_caught = _caught + delta if not is_on_floor() and velocity.y < -1.0 and height - global_position.y < -velocity.y * delta * 0.1 else 0.0
+		if _caught > 0.5:
+			_caught = 0.0
+			free_her()
 
 	_mind_water(delta)
 

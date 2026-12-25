@@ -94,6 +94,13 @@ func _init() -> void:
 	main._finish_scene()
 	_check(given[0] and not main._scene.playing(), "a scene that's cut short still ends")
 
+	main.build.under.leave()
+	await create_timer(3.0).timeout
+	player.global_position = Vector3(8.4, 0.9, -64.0)      # between the town's wall and a house
+	player.velocity = Vector3.ZERO
+	await create_timer(2.0).timeout
+	_check(player.is_on_floor() and not player.flying and player.global_position.distance_to(Vector3(8.4, 0.5, -64.0)) < 8.0, "she doesn't hang about between two walls: %s" % player.global_position)
+
 	var words: GDScript = load("res://scripts/story/memories.gd")
 	_check(words.place_at(build.under.middle + Vector3(0, 60, 0)) == "Undercloud" and words.place_at(Vector3(-620, 642, -620)) == "the Mirrormere", "photographs say where they were taken")
 	_check(build.under.chart().get_width() > 100 and build.under.names().size() >= 3, "there's a map of it")
