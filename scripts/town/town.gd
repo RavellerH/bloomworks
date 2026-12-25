@@ -8,6 +8,7 @@ extends Node
 ##   "counter:<shop>"    behind its counter (COUNTERS)
 ##   "stall:<n>"         behind a market stall      "seat:<n>"           a cafe terrace chair
 ##   "plaza:<n>"         around the fountain        "garden:<n>"         at a flower bed
+##   "bench:<n>"         on a bench by the fountain
 ##   "spot:<name>"       a named viewpoint (SPOTS)
 
 signal friendship_changed(id: String)
@@ -86,6 +87,7 @@ const SPOTS := {
 	"citadel_b": [Vector3(7.7, 6, -153.8), Vector3(-0.3, 0, 1), 2],
 	"citadel": [Vector3(6.2, 6, -154), Vector3(0, 0, 1), 2],
 	"stargazing": [Vector3(-19, 6, -157), Vector3(-1, 0, 0.3), 2],
+	"boats": [Vector3(4.75, 0, -87.45), Vector3(-1, 0, -0.1), 0],
 	"terrace": [Vector3(8.5, 3, -111), Vector3(0, 0, 1), 1],
 	"pools": [Vector3(31, 0, -112), Vector3(1, 0, 0), 0],
 	"gate": [Vector3(-2.6, 0, -70), Vector3(0, 0, 1), 0],
@@ -121,6 +123,11 @@ const UP := {
 	"isolde": [[15, 18, "spot:high_door", "idle"]],
 	"juniper": [[12, 14, "spot:high_garden", "kneel"]],
 }
+## Once the fountain runs, people sit by it of an evening: from when till when, on which bench.
+const BY_WATER := {
+	"barnaby": [17, 19, 0], "sorrel": [17, 18, 1], "thessaly": [18, 20, 2], "juniper": [17, 18, 2], "pim": [19, 21, 0], "odile": [18, 21, 1], "wren": [18, 21, 3], "nettie": [17, 18, 3],
+}
+const BENCH_RING := 6.6
 ## The grand stairs (Island.STAIRS) NPCs climb between tiers.
 const GRAND_STAIRS := [0, 3]
 const GATE := Vector3(0, 0, -68)
@@ -358,6 +365,13 @@ func _timetable(id: String) -> Array:
 	for entry in NPCS[id].schedule:
 		if h >= entry[0]:
 			current = entry
+	if id == "pippa" and current[1] == "plaza:0":
+		return ["spot:boats", "kneel"]
+	if StoryState.has_flag("fountain_fixed"):
+		if BY_WATER.has(id) and h >= BY_WATER[id][0] and h < BY_WATER[id][1]:
+			return ["bench:%d" % BY_WATER[id][2], "sit"]
+		if id == "marlow" and h >= 15.0 and h < 19.0:
+			return ["stall:water", "talk"]
 	return [current[1], current[2]]
 
 
@@ -382,6 +396,8 @@ func place_name(p: String) -> String:
 			return "at a table outside Moonbean Cafe"
 		"plaza":
 			return "by the fountain"
+		"bench":
+			return "on a bench by the fountain"
 		"garden":
 			return "in the flower beds"
 		"yours":
@@ -394,7 +410,7 @@ func place_name(p: String) -> String:
 			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
-	return {"high_work": "up in Highbloom", "high_work_b": "up in Highbloom", "high_oven": "up in Highbloom", "high_stage": "up in Highbloom", "high_door": "up in Highbloom", "high_garden": "up in Highbloom", "gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "mine_anvil": "at the old mine", "drafting": "at her drawing table, on the middle terrace", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
+	return {"high_work": "up in Highbloom", "high_work_b": "up in Highbloom", "high_oven": "up in Highbloom", "high_stage": "up in Highbloom", "high_door": "up in Highbloom", "high_garden": "up in Highbloom", "gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "boats": "by the fountain", "mine_anvil": "at the old mine", "drafting": "at her drawing table, on the middle terrace", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
 		"overlook": "on the citadel overlook", "overlook_b": "on the citadel overlook", "overlook_c": "on the citadel overlook", "pools_far": "by the pools", "roses": "in the flower beds", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
 		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
 
@@ -500,6 +516,8 @@ func place(p: String) -> Array:
 		"counter":
 			return [_in_shop(arg, COUNTERS[arg].x, COUNTERS[arg].y), door(arg)[1]]
 		"stall":
+			if arg == "water":
+				return [PLAZA + Vector3(-9.7, 0, 0.9), Vector3.RIGHT]
 			var s: Vector3 = STALLS[arg.to_int()]
 			s.y = TIER_Y[0]
 			var to_plaza := (PLAZA - s).normalized()
@@ -515,6 +533,10 @@ func place(p: String) -> Array:
 			var a := arg.to_int() * TAU / 8.0
 			var offset := Vector3(cos(a), 0, sin(a)) * (FOUNTAIN_RADIUS + 3.0)
 			return [PLAZA + offset, -offset.normalized()]
+		"bench":
+			var a := arg.to_int() * TAU / 4.0 + PI / 4.0
+			var out := Vector3(cos(a), 0, sin(a))
+			return [PLAZA + out * (BENCH_RING - 0.12) + out.cross(Vector3.UP) * 0.38, -out]
 		"spot":
 			return [SPOTS[arg][0], SPOTS[arg][1]]
 		"isle":   # by the egg, on the smallest sky island

@@ -17,6 +17,10 @@ const WATER := preload("res://scripts/world/water.gdshader")
 const BASIN := 2.6
 const WATER_Y := 0.82
 const CRYSTAL_Y := 4.0
+const DRY := 0.44             # the bottom of the basin
+## Pippa's boats: where each lies, which way it looks, what it was folded from; and how far
+## out, how high and how far over while it waits: two on the rim, one on the bottom.
+const BOATS := [[0.03, 0.5, Color("fff6e4"), 2.24, 1.145, 0.0], [0.21, 1.2, Color("ffb9d0"), 2.28, 1.145, 0.0], [-0.30, -0.9, Color("a9d0ff"), 1.7, 0.44, 0.3]]
 
 var _live: Node3D
 var _surface: MeshInstance3D
@@ -27,6 +31,7 @@ var _gems: Array[MeshInstance3D] = []
 var _light: OmniLight3D
 var _pool_light: OmniLight3D
 var _awake := false
+var _boats: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -37,6 +42,8 @@ func _ready() -> void:
 	_live.set_meta("y", 0.0)  # keeps its own meshes when the town is merged
 	add_child(_live)
 	_water()
+	for i in 3:
+		_boat(i)
 	for i in 4:
 		_witch(PI / 4.0 + PI / 2.0 * i)
 	_moon_crystal()
@@ -53,6 +60,12 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
+	for i in _boats.size():     # on the bottom until there is something to float on
+		var afloat := maxf(_surface.position.y + 0.05 - DRY, 0.0) if _surface.visible else 0.0
+		var up := smoothstep(0.0, 0.25, afloat)
+		var out := lerpf(BOATS[i][3], 1.6 + 0.13 * sin(t * 0.23 + i * 2.0), up)
+		_boats[i].position = Vector3(cos(BOATS[i][0]), 0, sin(BOATS[i][0])) * out + Vector3(0, lerpf(BOATS[i][4], DRY + afloat + 0.012 * sin(t * 1.7 + i), up), 0)
+		_boats[i].rotation = Vector3(0.05 * sin(t * 1.3 + i) * up, BOATS[i][1] + (0.9 * sin(t * 0.17 + i * 1.7)) * up, lerpf(BOATS[i][5], 0.07 * sin(t * 1.5 + i * 0.8), up))
 	if _awake:
 		_crystal.rotation.y = t * 0.5
 		_crystal.position.y = CRYSTAL_Y + sin(t * 1.2) * 0.07
@@ -212,6 +225,29 @@ func _tower() -> void:
 			last = p
 	_ball(0.09, GOLD, Vector3(0, 5.18, 0))
 	add_child(Palette.cyl(0.0, 0.05, 0.34, GOLD, Vector3(0, 5.4, 0)))
+
+
+## Folded out of paper: two sides, a flat bottom, and the peak in the middle.
+func _boat(i: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bow := Vector3(0, 0.125, 0.25)
+	var stern := Vector3(0, 0.125, -0.25)
+	var peak := Vector3(0, 0.175, 0)
+	for s: float in [-1.0, 1.0]:
+		var rail := Vector3(0.085 * s, 0.085, 0)
+		var low := [Vector3(0.035 * s, 0, 0.11), Vector3(0.035 * s, 0, -0.11)]
+		for f: Array in [[bow, low[0], rail], [rail, low[0], low[1]], [rail, low[1], stern], [Vector3(0, 0.03, 0.10), peak, Vector3(0, 0.03, -0.10)], [low[0], low[1], Vector3(0, 0, 0)]]:
+			for v: Vector3 in f:
+				st.add_vertex(v)
+	st.generate_normals()
+	var boat := MeshInstance3D.new()
+	boat.mesh = st.commit()
+	var paper := Palette.toon(BOATS[i][2]).duplicate() as StandardMaterial3D
+	paper.cull_mode = BaseMaterial3D.CULL_DISABLED
+	boat.material_override = paper
+	_live.add_child(boat)
+	_boats.append(boat)
 
 
 func _water() -> void:

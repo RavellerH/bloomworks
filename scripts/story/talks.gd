@@ -92,8 +92,6 @@ func begin(npc: Node3D) -> void:
 		camera.begin(npc)
 		Quests.deliver(quest)
 		dialogue.say(id, Quests.delivery_line(quest))
-		if quest == "vesper_fountain":
-			_after = main._play_scene.bind("fountain")
 	elif not Chapter.lines_for(id).is_empty():
 		camera.begin(npc)
 		_tell(npc, Chapter.lines_for(id), func():
@@ -131,6 +129,9 @@ func begin(npc: Node3D) -> void:
 				for item in HeartTalks.PARTING[id]:
 					parts.append("%d %s" % [HeartTalks.PARTING[id][item], Factory.ITEMS[item].name])
 				_after = build.say.bind("%s gives you %s" % [Town.NPCS[id].name.get_slice(" ", 0), " and ".join(parts)]))
+	elif Waterway.has_reason(id) and not Festival.is_open():
+		camera.begin(npc)
+		_tell(npc, Waterway.reason(id), func(): pass)
 	elif not Stories.to_ask(id).is_empty() and not Festival.is_open():
 		camera.begin(npc)
 		var meeting := Stories.to_ask(id)

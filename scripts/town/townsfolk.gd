@@ -201,7 +201,7 @@ func _physics_process(delta: float) -> void:
 func _pick() -> int:
 	for i in 6:
 		var k := _rng.randi() % spots.size()
-		if k == _target:
+		if k == _target or (spots[k].size() > 3 and not StoryState.has_flag(spots[k][3])):
 			continue
 		var taken := false
 		if spots[k][2] == "sit":

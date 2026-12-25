@@ -48,6 +48,9 @@ var cat: WitchCat
 var deep: Deep
 var cloud: Cloudmere
 var hollow: Hollow
+var touched := -9999           # when she last put a hand to something
+var answered := false          # what is being said is the answer to that
+var fountain: Node3D       # the way the water comes (Waterway)
 var mere: Mirrormere
 var still: Stillgarden
 var ever: Evermere
@@ -268,6 +271,7 @@ func _cast(how: String, glow := Color.TRANSPARENT) -> void:
 
 
 func say(text: String) -> void:
+	answered = Time.get_ticks_msec() - touched < 700
 	message = text
 	_message_timer = MESSAGE_TIME
 
@@ -863,6 +867,7 @@ func _parcel_here() -> bool:
 
 
 func _interact() -> void:
+	touched = Time.get_ticks_msec()
 	if _parcel_here():   # it lies on the bed: whichever of the two she points at, the parcel comes first
 		story_requested.emit("parcel")
 		return
@@ -1283,6 +1288,8 @@ func _aim_hint() -> String:
 	if aimed_object.begins_with("story|"):
 		if aimed_object == "story|long_song":
 			return long_song.hint()
+		if aimed_object.begins_with("story|fount:"):
+			return fountain.hint(aimed_object.trim_prefix("story|fount:"))
 		if aimed_object.begins_with("story|person:"):
 			return settlers.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|high:"):

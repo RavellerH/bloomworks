@@ -297,6 +297,7 @@ func _ready() -> void:
 		if how == "attack":
 			build.cloud.spark(point)
 			build.hollow.spark(point)
+			build.fountain.spark(point)
 			build.deep.forest.spark(point)
 			build.deep.tide.spark(point)
 		if how == "attack" and build.aimed_object == "deep|saltpot":
@@ -349,6 +350,9 @@ func _ready() -> void:
 	build.story_requested.connect(func(object: String):
 		if object == "long_song":
 			build.long_song.use()
+			return
+		if object.begins_with("fount:"):
+			build.fountain.use(object.trim_prefix("fount:"))
 			return
 		if object.begins_with("person:"):
 			build.settlers.talk(object.get_slice(":", 1))
@@ -408,6 +412,13 @@ func _ready() -> void:
 	add_child(talks)
 	build.talk_requested.connect(talks.begin)
 	build.cloud.talk.connect(talks.begin)
+	build.fountain = Waterway.new()
+	build.fountain.main = self
+	build.fountain.player = player
+	build.fountain.build = build
+	build.fountain.talks = talks
+	add_child(build.fountain)
+	build.fountain.said.connect(func(text: String): build.say(text))
 	build.hollow = Hollow.new()
 	build.hollow.player = player
 	build.hollow.build = build
@@ -1196,15 +1207,8 @@ func _play_scene(id: String) -> void:
 	if id in Music.GREAT:
 		Music.moment("gate", 75.0)
 	if id == "fountain":
-		var f := Town.PLAZA
-		_scene.play([
-			{"from": f + Vector3(8.6, 1.7, 8.0), "to": f + Vector3(6.6, 2.0, 6.4), "look": f + Vector3(0, 2.0, 0), "time": 4.6, "fov": 42.0,
-				"text": "Dry stone, eleven years.", "at": 1.9, "act": _town_view.set_fountain.bind(true, 3.0)},
-			{"from": f + Vector3(3.9, 3.0, 3.4), "to": f + Vector3(2.9, 4.3, 3.0), "look": f + Vector3(0, 2.6, 0), "look_to": f + Vector3(0, 3.9, 0), "time": 4.4, "fov": 42.0,
-				"text": "Then a breath, and the water remembers the way."},
-			{"from": f + Vector3(9, 5, 17), "to": f + Vector3(5, 12, 24), "look": f + Vector3(0, 3, -6), "look_to": f + Vector3(0, 12, -60), "time": 5.5, "fov": 50.0,
-				"text": "And somewhere under the mountain, something breathes back."},
-		])
+		_scene.keep_at = 4
+		_scene.play(build.fountain.shots(_town_view.set_fountain))
 	elif id == "chapter_1":
 		var s: Array = Island.PEAK_SITES.dragon
 		var d := Vector3(s[0].x, s[2], s[0].y)

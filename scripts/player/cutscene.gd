@@ -20,6 +20,7 @@ var _acted := false
 var _hidden: Array[CanvasLayer] = []
 var _leaving := 0.0          # a last moment of it, on the way back to her
 var _left_at := Transform3D()
+var keep_at := 1             # the shot it is taken in
 var kept := ""               # what to write under a picture of it for the scrapbook; "" for none
 
 
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 	if shot.has("act") and not _acted and _time >= shot.get("at", 0.0):
 		_acted = true
 		shot.act.call()
-	if kept != "" and _index == mini(1, _shots.size() - 1) and _time >= shot.time * 0.6:
+	if kept != "" and _index == mini(keep_at, _shots.size() - 1) and _time >= shot.time * 0.6:
 		_keep()
 	if _time >= shot.time:
 		_index += 1
@@ -147,6 +148,7 @@ func _lift_the_dark() -> void:
 
 func _stop() -> void:
 	_index = -1
+	keep_at = 1
 	set_process(false)
 	dialogue.caption("")
 	TalkCamera.show_layers(_hidden)

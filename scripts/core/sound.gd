@@ -26,7 +26,7 @@ const SPOTS := [["springs", "bubble", -2.0], ["forge", "hearth", 4.0]]
 const ROOMS := {"cave": [0.85, 0.35, 0.34], "hall": [0.75, 0.4, 0.2], "mere": [0.95, 0.2, 0.26], "deep": [0.6, 0.9, 0.2], "roof": [0.25, 0.7, 0.09], "": [0.25, 0.7, 0.0]}
 ## What is heard in each scene of the story: [which shot, seconds into it, sound, how loud].
 const CUES := {
-	"fountain": [[0, 1.9, "swell", -8.0], [0, 2.3, "splash", -8.0], [2, 1.0, "breath", 0.0]],
+	"fountain": [[0, 0.6, "bubble", -10.0], [0, 2.6, "groan", -16.0], [1, 1.2, "bubble", -8.0], [3, 1.6, "drip", -8.0], [4, 1.3, "swell", -8.0], [4, 1.9, "splash", -8.0], [8, 1.2, "breath", 0.0]],
 	"chapter_1": [[1, 1.2, "swell", -9.0]],
 	"chapter_2": [[0, 1.8, "swell", -8.0], [1, 0.2, "breath", 0.0], [2, 0.4, "great_bell", -14.0], [3, 1.0, "swell", -10.0]],
 	"chapter_3": [[0, 0.3, "great_bell", -12.0], [1, 1.6, "swell", -5.0], [3, 1.0, "swell", -10.0], [3, 2.4, "dragon", -14.0]],

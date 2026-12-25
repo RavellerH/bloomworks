@@ -24,7 +24,7 @@ const CHAPTERS := [
 ## calls: holds the Lantern Festival soon. festival: only while it is on. choices: what the witch can
 ## say at the end, and the answers.
 const STEPS := [
-	{"done": "fountain_fixed", "goal": "Take the fountain request from the guild board and help Vesper"},
+	{"done": "fountain_fixed", "goal": "Ask about the dry fountain at the guild board, or put an ear to it"},
 	{"done": "met_mayor", "npc": "isolde", "goal": "The mayor saw the fountain wake. Talk to Isolde",
 		"lines": [
 			"So it was you. I heard it from the citadel. Forty years, and I still knew the sound at once.",
@@ -282,7 +282,7 @@ const NEWS := {
 	"fountain_fixed": {
 		"pim": "The fountain! I cried into the bun dough. Nobody will notice. It needed salt.",
 		"odile": "I'm hemming everything in water-blue this week. You did that.",
-		"marlow": "Three people stopped at my stall just to say 'listen'. I sold nothing. Best morning in years.",
+		"marlow": "Three people stopped at my stall just to say 'listen'. I sold nothing. Best morning in years. I'm moving the barrow closer.",
 		"vesper": "The guild ledger has a column for 'finished'. I'd forgotten what it looked like with ink in it.",
 		"wren": "I'm making a hat shaped like a splash. Don't argue with me.",
 		"juniper": "The beds by the plaza opened overnight. All of them. Facing the water.",
@@ -733,14 +733,16 @@ func target() -> Vector3:
 		"heart":
 			var s: Array = Island.PEAK_SITES.dragon
 			return Vector3(s[0].x + 2.0, s[2], s[0].y + 8.5)
-	return Town.door("guild")[0] if step.get("done", "") == "fountain_fixed" else Vector3.INF
+	if step.get("done", "") == "fountain_fixed":
+		return Waterway.target() if Quests.is_active("vesper_fountain") else Town.door("guild")[0]
+	return Vector3.INF
 
 
 ## What the current step asks for, or "".
 func goal() -> String:
 	var step := current()
 	if step.get("done", "") == "fountain_fixed" and Quests.is_active("vesper_fountain"):
-		return "Bring %s to Vesper for the fountain" % Quests.progress_text("vesper_fountain")
+		return Quests.clue("vesper_fountain")
 	if step.has("need"):
 		var parts := []
 		for item in step.need:

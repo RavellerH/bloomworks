@@ -13,6 +13,8 @@ const HELP := [
 	["F10", "Picture quality"], ["Esc", "Menu, settings"],
 ]
 const TOAST_TIME := 2.6
+const GOAL_STAYS := 4.2
+const GOAL_GOES := 0.6
 
 var player: CharacterBody3D
 var build: Node
@@ -46,6 +48,11 @@ var _card_status: Label
 var _card_size := -1
 var _card_drawn := ""
 var _say: PanelContainer
+var _say_near := false       # beside what she touched, not up out of the way
+var _goal: PanelContainer    # something new to do: first where she is looking, then in its corner
+var _goal_label: Label
+var _goal_key := ""
+var _goal_left := 0.0
 var _side: VBoxContainer         # beside the crosshair: the card, and under it the choices when there are many
 var _choices: PanelContainer
 var _say_label: Label
@@ -68,6 +75,11 @@ func _ready() -> void:
 	_say = _pill(Control.PRESET_CENTER_TOP, Vector2(0, 26))
 	_say_label = UiKit.label("", 17)
 	_say.add_child(_say_label)
+	_goal = _pill(Control.PRESET_CENTER_TOP, Vector2(0, 150))
+	_goal_label = UiKit.label("", 21)
+	_goal.add_child(_goal_label)
+	_goal.pivot_offset = Vector2.ZERO
+	_goal.visible = false
 	_make_card()
 	_toasts = VBoxContainer.new()
 	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
@@ -500,7 +512,11 @@ func _process(delta: float) -> void:
 	_side.visible = not _help.visible
 	_prompt.modulate.a = 0.0 if _help.visible else 1.0
 	_say.visible = build.message != ""
-	_say_label.text = build.message
+	if _say_label.text != build.message or _say_near != build.answered:
+		_say_label.text = build.message
+		_say_near = build.answered
+		_place_say()
+	_announce(delta)
 	var aside := 335.0 if build.menu_open and _catalog().visible else 0.0   # clear of the catalog
 	_say.offset_left = aside
 	_say.offset_right = aside
@@ -514,6 +530,65 @@ func _process(delta: float) -> void:
 			_toast_of.erase(id)
 	if _debug.visible:
 		_debug.text = debug_text.call()
+
+
+## An answer belongs where the question was asked: eyes are on the middle of the screen, and what comes up at
+## the edge of it isn't read. News that nobody asked for keeps to the top.
+func _place_say() -> void:
+	_say_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _say_near else TextServer.AUTOWRAP_OFF
+	_say_label.custom_minimum_size.x = minf(460.0, _say_label.get_theme_font("font").get_string_size(_say_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4.0) if _say_near else 0.0
+	_say_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seat(_say, Control.PRESET_CENTER if _say_near else Control.PRESET_CENTER_TOP, 118.0 if _say_near else 26.0)
+	if _say_near:
+		_say.modulate.a = 0.0
+		create_tween().tween_property(_say, "modulate:a", 1.0, 0.16)
+	else:
+		_say.modulate.a = 1.0
+
+
+func _seat(p: Control, preset: Control.LayoutPreset, down: float) -> void:
+	p.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_END
+	p.offset_top = down
+	p.offset_bottom = down
+
+
+## A new thing to do is shown large, near the middle, and then goes to its place in the corner, so that she
+## knows where to find it again.
+func _announce(delta: float) -> void:
+	var step := Chapter.current()
+	var key: String = "%s|%d" % [step.get("done", ""), Waterway.stage()] if not step.is_empty() and not guide.on() and StoryState.has_flag("pim_delivery_done") else ""
+	if _goal_left > 0.0:
+		var was := _goal_left
+		_goal_left -= delta
+		if player.controls_locked or build.menu_open:
+			_goal_left = 0.0
+		if was > GOAL_GOES and _goal_left <= GOAL_GOES:
+			var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(_goal, "global_position", _quest.global_position, GOAL_GOES)
+			tw.tween_property(_goal, "scale", Vector2.ONE * 0.6, GOAL_GOES)
+			tw.tween_property(_goal, "modulate:a", 0.0, GOAL_GOES).set_ease(Tween.EASE_IN)
+			_quest.modulate = Color(1.18, 1.14, 1.0)
+			create_tween().tween_property(_quest, "modulate", Color.WHITE, 1.6).set_delay(GOAL_GOES)
+		_goal.visible = _goal_left > 0.0
+		return
+	if key == _goal_key or player.controls_locked or build.menu_open or (_say.visible and _say_near):   # one thing at a time
+		return
+	var first := _goal_key == ""
+	_goal_key = key
+	if first or key == "":
+		return
+	_goal_left = GOAL_STAYS
+	_goal_label.text = _quest_text.text
+	_goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_goal_label.custom_minimum_size.x = 520
+	_goal.scale = Vector2.ONE
+	_seat(_goal, Control.PRESET_CENTER_TOP, 150.0)
+	_goal.modulate.a = 0.0
+	_goal.visible = true
+	create_tween().tween_property(_goal, "modulate:a", 1.0, 0.3)
 
 
 func _show_quest() -> void:
@@ -574,7 +649,7 @@ func _show_quest() -> void:
 		var touch := _story_thing(Nudges.pointed())
 		if touch:
 			to = touch.global_position
-	elif more.is_empty() and Quests.followed != "" and Quests.is_active(Quests.followed) and not guide.on() and not under:
+	elif more.is_empty() and Quests.followed != "" and Quests.is_active(Quests.followed) and Quests.clue(Quests.followed) != _quest_text.text and not guide.on() and not under:
 		more = _request(Quests.followed)
 	var asked_for := Quests.looking_for
 	if asked_for != "" and not under and not guide.on():

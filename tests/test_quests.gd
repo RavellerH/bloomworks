@@ -40,8 +40,8 @@ func _ready() -> void:
 	# Town project unlocks after Pim delivery and sets fountain_fixed.
 	_check("vesper_fountain" in Quests.board_offers(), "fountain project on board after pim")
 	_check(Quests.accept("vesper_fountain"), "accept fountain project")
-	Factory.add_items("stone", 10)
-	Factory.add_items("moon_potion", 2)
+	_check(not Quests.can_deliver("vesper_fountain"), "it has to come home first")
+	StoryState.set_flag("fount:home")
 	_check(Quests.deliver("vesper_fountain"), "deliver fountain project")
 	_check(StoryState.has_flag("fountain_fixed"), "fountain flag set")
 	_check(not Quests.is_active("vesper_fountain"), "town project not repeatable")

@@ -952,7 +952,7 @@ func _build_crowd() -> void:
 		var p := f + Vector3(cos(a), 0, sin(a)) * 6.6
 		var facing := (f - p).normalized()
 		_bench(p, facing)
-		tiers[0].append([p + facing * 0.12, facing, "sit"])
+		tiers[0].append([p + facing * 0.12 + facing.cross(Vector3.UP) * 0.38, facing, "sit", "fountain_fixed"])   # nobody sits by a dry one
 	for p: Vector3 in Town.STALLS:
 		var to_plaza := (Town.PLAZA - p)
 		to_plaza.y = 0
