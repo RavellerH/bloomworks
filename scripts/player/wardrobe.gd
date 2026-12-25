@@ -62,6 +62,8 @@ const NO_BLOOMERS := ["rider", "breeches", "wide", "balloon", "shorts", "kain"]
 ## The tunic has a narrower cut again for trousers.
 const LONG_TOPS := ["coat", "tunic", "kebaya", "tails"]
 const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown", "bloom", "dusk", "fall", "leaf", "quince", "rider"]
+## Hair pictures that run from root to tip, so its ends can be let fray.
+const WISPS := ["hair_bangs", "hair_bangs1", "hair_bob", "hair_side", "hair_side1", "hair_straight"]
 ## Tops whose cloth runs right up over the shoulders.
 const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
 
@@ -115,6 +117,7 @@ enum { BODY_SKIN, BODY_CAP, BODY_SHOES, BODY_DRESS, BODY_JACKET, BODY_LEGS }
 static var _library: Dictionary = {}   # piece -> its mesh and skin as they came. Never the nodes: a static outlives the engine's servers, and freeing nodes that late crashes the game as it closes
 static var _measured_body: ArrayMesh
 static var _cloth: Shader
+static var _veil: Shader
 
 var look: Dictionary = {}
 var face: WitchFace
@@ -236,6 +239,8 @@ static func _stock() -> void:
 	code = code.insert(end, "	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under / max(length(VERTEX), 0.1)), 1.0);\n")
 	_cloth = Shader.new()
 	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.STRANDS)
+	_veil = Shader.new()
+	_veil.code = FaceLook.veil(_cloth.code)
 
 
 static func _bone(name: String) -> String:
@@ -328,6 +333,13 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 					mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 			"hair":
 				mat = _dyed(_fabric(picture), first, second, 2, true)
+				if picture in WISPS:
+					mat.set_shader_parameter("_Wisp", 0.34)
+					mat.set_shader_parameter("_AlphaCutoutEnable", 1.0)
+					mat.set_shader_parameter("_Cutoff", 0.96)
+					var ends: ShaderMaterial = mat.duplicate()
+					ends.shader = _veil
+					mat.next_pass = ends
 			"trim":
 				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0)
 			_:

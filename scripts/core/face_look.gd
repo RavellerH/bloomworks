@@ -20,6 +20,7 @@ varying float _gloss;
 varying vec2 _dent;
 uniform float _Pore = 420.0;
 uniform float _Lips = 0.0;
+uniform float _Wisp = 0.0;
 """
 
 ## A soft turn from light to shade, with a little red in it where the light comes through, and a sheen.
@@ -33,6 +34,15 @@ float _cloud(vec2 p) {
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(_speck(i), _speck(i + vec2(1.0, 0.0)), f.x), mix(_speck(i + vec2(0.0, 1.0)), _speck(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// One strand in a row of them, as wide as its place at the root of the wisp, thinning away to nothing.
+float _point(float x, float end, float row) {
+	float which = floor(x);
+	float reach = 0.55 + 0.45 * _speck(vec2(which, row));
+	float half_wide = 0.70 * (1.0 - pow(min(end / reach, 1.0), 1.5));
+	float off = abs(fract(x) - 0.5 - (_speck(vec2(which, row + 1.0)) - 0.5) * 0.5 * end);
+	float soft = 0.10 + 0.22 * end + fwidth(x);     // seen edge on, a whole row blurs into one
+	return smoothstep(-soft, soft, half_wide - off) * smoothstep(1.0, 0.45, end / reach);
 }
 float _pores(vec2 p) {
 	return _cloud(p) * 0.6 + _cloud(p * 2.1 + 7.0) * 0.4;
@@ -77,7 +87,7 @@ const LIGHT := """void light() {
 			float hb = dot(b, h);
 			float narrow = pow(sqrt(max(1.0 - ha * ha, 0.0)), 150.0) * 0.17;
 			float broad = pow(sqrt(max(1.0 - hb * hb, 0.0)), 26.0) * 0.15;
-			SPECULAR_LIGHT += l * (vec3(1.0, 0.95, 0.92) * narrow + lit.rgb * 1.6 * broad) * smoothstep(-0.2, 0.5, nl) * got * _Strand;
+			SPECULAR_LIGHT += l * (mix(lit.rgb, vec3(1.0, 0.95, 0.92), 0.35) * narrow * 0.8 + lit.rgb * 1.5 * broad) * smoothstep(-0.2, 0.5, nl) * got * _Strand;
 		}
 	} else {
 		DIFFUSE_LIGHT += lit.rgb * LIGHT_COLOR / 3.14159 * t * 0.5 * smoothstep(0.0, 0.10, ATTENUATION) * sqrt(ATTENUATION) / fragment_albedo_output;
@@ -159,8 +169,26 @@ const LID := """
 
 ## Lashes and the line of the lid, darker than they came.
 const DARK := "	mainTex.rgb *= mix(1.0, 0.45, min(_Much * 0.5, 1.0));\n"
-## Hair catches the light unevenly, a strand at a time.
-const STRANDS := "	_grain = dot(mainTex.rgb, vec3(0.34)) - 0.45 + 0.04 * sin(mainUv.x * 190.0);\n"
+## Hair, a strand at a time: fine lines along it, no two as light, that come to a point at the ends (_Wisp).
+const STRANDS := """
+	_grain = (dot(mainTex.rgb, vec3(0.34)) - 0.45) * 0.6;
+	if (_Strand > 0.0) {
+		float x = mainUv.x + 0.0035 * sin(mainUv.y * 9.0 + mainUv.x * 40.0);
+		float wide = fwidth(mainUv.x);
+		float lock = _cloud(vec2(x * 40.0, mainUv.y * 1.3)) - 0.5;
+		float mid = (_cloud(vec2(x * 130.0, mainUv.y * 2.2 + 3.0)) - 0.5) * smoothstep(0.55, 0.18, wide * 130.0);
+		float fine = (_cloud(vec2(x * 380.0, mainUv.y * 3.0 + 9.0)) - 0.5) * smoothstep(0.55, 0.18, wide * 380.0);
+		float strand = lock * 0.9 + mid * 0.8 + fine * 0.8;
+		mainTex.rgb *= 1.0 + strand * 0.25;
+		_grain += strand * 0.34;
+		_dent = vec2(mid + fine, 0.0) * 0.45;
+		if (_Wisp > 0.0) {
+			float end = clamp((mainUv.y - 1.0 + _Wisp) / _Wisp, 0.0, 1.0);
+			float bare = (1.0 - _point(x * 22.0, end, 0.0)) * (1.0 - _point(x * 41.0, end, 3.0)) * (1.0 - _point(x * 77.0, end, 7.0));
+			mainTex.a *= 1.0 - bare * smoothstep(0.0, 0.12, end);
+		}
+	}
+"""
 const WHERE := "uniform vec4 iris_a;\nuniform vec4 iris_b;\n"
 const EXTRA := {SKIN: SKINNED + PAINT, IRIS: DEPTH, WHITE: LID, LASH: DARK, LINE: DARK}
 const MUCH := 2.0
@@ -178,6 +206,11 @@ static func over(code: String, extra := "", more := "") -> String:
 	extra = "	_grain = 0.0;\n	_gloss = 0.0;\n	_dent = vec2(0.0);\n" + extra
 	code = code.replace("uniform vec4 _ShadeColor", KNOBS + GRAIN + more + "uniform vec4 _ShadeColor")
 	return code.replace("	// alpha\n	float alpha = _Color.a * mainTex.a;", extra + "	// alpha\n	float alpha = _Color.a * mainTex.a;")
+
+
+## The thin ends of hair, that light comes through: drawn over the solid part of it (see Wardrobe._dyed).
+static func veil(code: String) -> String:
+	return code.replace("render_mode cull_disabled;", "render_mode cull_disabled, depth_draw_never;").replace("	if (_AlphaCutoutEnable > 0.5 && alpha < _Cutoff) { discard; }", "	if (alpha < 0.01 || alpha > 0.985) { discard; }\n	ALPHA = alpha;")
 
 
 ## The same material, in the new light.
