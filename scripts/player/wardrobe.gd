@@ -351,6 +351,11 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 		mi.set_surface_override_material(s, mat)
 
 
+## Whether there's enough skirt on her for a hand hanging down to go into it.
+func wide_skirt() -> bool:
+	return not (look.get("skirt", [""])[0] in NO_BLOOMERS) or look.get("top", [""])[0] in FULL + ["coat"]
+
+
 ## Puts a whole look on her, changing only what is different.
 func wear(next: Dictionary) -> void:
 	next = whole(next)

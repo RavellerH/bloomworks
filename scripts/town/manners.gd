@@ -9,11 +9,12 @@ const STANCES := {
 	"easy": [],
 	"hips": [Vector3(0.16, -0.70, 0.12), Vector3(0.16, -0.70, 0.12), Vector3(1.0, -0.15, -0.55), Vector3.ZERO],
 	"one_hip": [Vector3(0.16, -0.70, 0.12), null, Vector3(1.0, -0.15, -0.55), Vector3(0, 0, 0.09)],
-	"crossed": [Vector3(-0.36, -0.46, 0.30), Vector3(-0.34, -0.57, 0.26), Vector3(1.0, -0.4, -0.45), Vector3(-0.02, 0, 0)],
+	"crossed": [Vector3(-0.40, -0.40, 0.30), Vector3(-0.38, -0.50, 0.24), Vector3(1.0, -0.75, -0.10), Vector3(-0.02, 0, 0)],
 	"behind": [Vector3(-0.20, -0.78, -0.30), Vector3(-0.20, -0.74, -0.30), Vector3(0.7, -0.6, -0.8), Vector3(-0.03, 0, 0)],
-	"clasped": [Vector3(-0.24, -0.70, 0.36), Vector3(-0.24, -0.68, 0.38), Vector3(0.6, -1.0, -0.1), Vector3(0.04, 0, 0)],
+	"clasped": [Vector3(-0.21, -0.70, 0.37), Vector3(-0.21, -0.67, 0.41), Vector3(0.6, -1.0, -0.1), Vector3(0.04, 0, 0)],
 	"chin": [Vector3(-0.24, -0.04, 0.34), Vector3(-0.32, -0.55, 0.27), Vector3(0.5, -1.0, -0.45), Vector3(0.05, 0, 0.10)],
 	"hem": [Vector3(0.36, -0.83, 0.10), Vector3(0.36, -0.83, 0.10), Vector3(1.0, -0.4, -0.5), Vector3(0.02, 0, 0.05)],
+	"skirt": [Vector3(0.36, -0.88, 0.15), Vector3(0.36, -0.88, 0.15), Vector3(0.8, -0.5, -0.6), Vector3.ZERO],      # clear of whatever she has on
 	"lap": [Vector3(-0.20, -0.62, 0.46), Vector3(-0.22, -0.60, 0.48), Vector3(0.8, -0.8, -0.4), Vector3(0.05, 0, 0.05)],
 	"shy": [Vector3(-0.17, -0.42, 0.33), Vector3(-0.17, -0.40, 0.35), Vector3(0.7, -1.0, -0.6), Vector3(0.14, 0, 0.08)],
 }
@@ -69,7 +70,7 @@ const WHO := {
 	"nettie": {"stance": "hips", "does": ["clap", "wave", "point_up"], "voice": 1.28, "glad": "clap", "shy": "giggle"},
 	"zahra": {"stance": "one_hip", "does": ["look", "wave", "stretch"], "voice": 0.92, "glad": "bow", "shy": "nod"},
 	"kito": {"stance": "easy", "does": ["point_up", "look", "hat"], "voice": 0.98, "glad": "shrug", "shy": "neck"},
-	"lumi": {"stance": "easy", "does": ["clap", "cheer", "heart"], "voice": 1.38, "glad": "cheer", "shy": "giggle"},
+	"lumi": {"stance": "skirt", "does": ["clap", "cheer", "heart"], "voice": 1.38, "glad": "cheer", "shy": "giggle"},
 	"moira": {"stance": "one_hip", "does": ["think", "stretch", "nod"], "voice": 1.0, "glad": "heart", "shy": "shrug"},
 	"amabel": {"stance": "shy", "does": ["glasses", "think", "point_up"], "voice": 1.18, "glad": "clap", "shy": "glasses"},
 	"bramble": {"stance": "crossed", "does": ["nod", "sigh", "point_up"], "voice": 0.88, "glad": "nod", "shy": "sigh"},
@@ -82,6 +83,9 @@ const WHO := {
 ## The men, a little taller and wider in the shoulder than the plain bodies are.
 const MEN := {"marlow": 1.05, "vesper": 1.05, "barnaby": 1.07, "fennick": 1.03, "orin": 1.05, "kito": 1.03, "garrick": 1.09, "rowan": 1.08}
 const SHOULDERS := 1.30
+## How much of their weight one hip takes, standing about: 0 like a post, 1 as if leaning on the air.
+const EASE := {"garrick": 0.35, "rowan": 0.30, "barnaby": 0.45, "vesper": 0.55, "orin": 0.75, "marlow": 0.85, "fennick": 0.95, "kito": 0.9, "isolde": 0.45, "thessaly": 0.5, "bramble": 0.5, "sorrel": 0.7,
+	"odile": 1.0, "zahra": 1.0, "moira": 0.85, "pippa": 0.9, "tobin": 0.5, "wren": 0.8, "lumi": 0.9, "nettie": 0.95}
 ## A mood on the face: the shapes that make it, what pops up over the head, and the sound that goes with it.
 const MOODS := {
 	"calm": [{}, "", "hm"],

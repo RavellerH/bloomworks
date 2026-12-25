@@ -96,6 +96,7 @@ func _ready() -> void:
 	_hips = _skeleton.find_bone("Hips")
 	_bearing = Bearing.new()
 	_bearing.stance = Manners.WHO[id].stance
+	_bearing.ease = Manners.EASE.get(id, 0.7)
 	if Manners.MEN.has(id):
 		_bearing.apart = 0.07
 		var bones: Skeleton3D = body.get_node("GeneralSkeleton")

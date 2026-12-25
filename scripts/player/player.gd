@@ -515,7 +515,7 @@ func _be_graceful(delta: float, clip: StringName) -> void:
 	var sat := resting == "sit" and _held == null
 	_bearing.standing = free or sat
 	_bearing.upright = free
-	_bearing.stance = "lap" if sat else _struck if _struck != "" else manner
+	_bearing.stance = "lap" if sat else _struck if _struck != "" else "skirt" if manner == "easy" and wardrobe.wide_skirt() else manner
 	_poise.seated = sat
 	_poise.neat = 1.0 if free and (_bearing._doing != "" or _bearing.stance != "easy") else 0.0
 	_rider_pose.drape = sat
