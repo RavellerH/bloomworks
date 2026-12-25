@@ -472,18 +472,62 @@ func _init() -> void:
 			mixed.machines[Vector2i(0, 1)].out_filter = mixed.FILTER_ANY
 		var mouth := Vector2i(0, 2) if with_chest else Vector2i(0, 1)
 		mixed.place("ribbon", mouth, 0)
-		var line := ["glass_jar", "glass_jar", "moon_dew", "moon_dew", "moon_dew", "moon_dew"]
+		var line := []
+		for i in 30:
+			line.append("glass_jar" if i < 14 else "moon_dew")
 		for i in 1200:
 			if not line.is_empty() and mixed.accept(mouth, line[0], mouth + Vector2i(0, 1)):
 				line.pop_front()
 			mixed.step(0.05)
 		if with_chest:
-			_check(mixed.stored("dew_jar") == 4, "a chest facing the machine hands over what's wanted: %d" % mixed.stored("dew_jar"))
+			_check(mixed.stored("dew_jar") == 16, "a chest facing the machine hands over what's wanted: %d" % mixed.stored("dew_jar"))
 			_check(mixed.in_the_way(Vector2i(0, 0)).is_empty(), "and nothing is in the way")
 		else:
 			_check(mixed.stored("dew_jar") == 0 and mixed.in_the_way(Vector2i(0, 0)) == ["glass_jar", "behind"], "what's in the way is named")
 			_check(mixed.still_needs(Vector2i(0, 0)) == {"moon_dew": 2}, "and what's still wanted: %s" % mixed.still_needs(Vector2i(0, 0)))
 		mixed.free()
+
+	# --- a stack of each thing: what comes mixed needn't come in order, whatever is being made ---
+	var stacks = _new_sim()
+	stacks.place("alchemy_table", Vector2i(0, 0), 0)
+	stacks.place("chest", Vector2i(0, -1), 0)
+	stacks.select_recipe(Vector2i(0, 0), "storm_lamp")   # two stormglass and a jar
+	var mixed_up := ["glass_jar", "glass_jar", "stormglass", "glass_jar", "stormglass", "stormglass", "stormglass", "stormglass", "stormglass"]
+	for i in 900:
+		if not mixed_up.is_empty() and stacks.accept(Vector2i(0, 0), mixed_up[0], Vector2i(0, 1)):
+			mixed_up.pop_front()
+		stacks.step(0.05)
+	_check(mixed_up.is_empty() and stacks.stored("storm_lamp") == 3, "a mixed row is all used: %s, %d" % [mixed_up, stacks.stored("storm_lamp")])
+	var took := 0
+	while stacks.accept(Vector2i(0, 0), "glass_jar", Vector2i(0, 1)):
+		took += 1
+	_check(took == stacks.keeps("storm_lamp", "glass_jar") and stacks.accept(Vector2i(0, 0), "stormglass", Vector2i(0, 1)), "too much of one never shuts out the other")
+	stacks.free()
+
+	# --- machines over one another: each storey keeps to itself, and lifts go between ---
+	var storeys = _new_sim()
+	for up in 3:
+		var hs := up * 3.0
+		for x in 3:
+			var at: Vector2i = storeys.slot_for(Vector2i(x, 0), hs)
+			_check(not storeys.machines.has(at) and storeys.place(["chest", "ribbon", "chest"][x], at, 1, hs, up == 0), "storey %d has room at %d" % [up, x])
+		storeys._store(storeys.slot_for(Vector2i(0, 0), hs), ["quartz", "wood", "stone"][up], 5)
+	_check(storeys.slot_for(Vector2i(1, 0), 3.5) == storeys.slot_for(Vector2i(1, 0), 3.0), "but not between two storeys")
+	storeys.place("ribbon", storeys.slot_for(Vector2i(3, 0), 0.0), 1, 0.0)
+	storeys.place("ribbon_lift", storeys.slot_for(Vector2i(4, 0), 0.0), 1, 0.0)
+	storeys.place("chest", storeys.slot_for(Vector2i(5, 0), 0.0), 1, 0.0)
+	storeys.place("chest", storeys.slot_for(Vector2i(5, 0), 3.0), 1, 3.0, false)
+	for i in 400:
+		storeys.step(0.05)
+	_check(storeys.stored("quartz") == 5 and storeys.machines[storeys.slot_for(Vector2i(5, 0), 3.0)].contents == {"quartz": 5}, "a lift goes to the storey above, though there's a chest beside it")
+	_check(storeys.machines[storeys.slot_for(Vector2i(2, 0), 3.0)].contents == {"wood": 5} and storeys.machines[storeys.slot_for(Vector2i(2, 0), 6.0)].contents == {"stone": 5}, "what is on one storey stays on it")
+	var storeys_again = _new_sim()
+	storeys_again.from_save(JSON.parse_string(JSON.stringify(storeys.to_save())))
+	_check(storeys_again.machines.size() == storeys.machines.size() and storeys_again.column(Vector2i(1, 0)).size() == 3 and storeys_again.cell_to_world(storeys_again.slot_for(Vector2i(1, 0), 6.0)) == storeys.cell_to_world(Vector2i(1, 0)), "all of it is saved")
+	storeys.remove(Vector2i(1, 0))
+	_check(storeys.slot_for(Vector2i(1, 0), 0.0) == Vector2i(1, 0) and storeys.machines.has(storeys.slot_for(Vector2i(1, 0), 3.0)), "taking the lowest leaves the others")
+	storeys.free()
+	storeys_again.free()
 
 	var json := JSON.stringify(sim.to_save())
 	var before: int = sim.machines.size()

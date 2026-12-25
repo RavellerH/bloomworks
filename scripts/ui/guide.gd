@@ -172,7 +172,7 @@ static func best_line() -> Dictionary:
 	var most := -1
 	for cell: Vector2i in Factory.machines:
 		var def: Dictionary = Factory.MACHINES[Factory.machines[cell].type]
-		if not def.has("gathers") or Factory.source_nodes.get(cell, "") != "moonpetal":
+		if not def.has("gathers") or Factory.source_at(cell) != "moonpetal":
 			continue
 		var line := {}
 		var first := _follow(cell)

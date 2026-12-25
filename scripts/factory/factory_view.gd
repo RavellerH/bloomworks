@@ -460,7 +460,7 @@ static func status_line(cell: Vector2i) -> String:
 	var m: Dictionary = Factory.machines[cell]
 	var def: Dictionary = Factory.MACHINES[m.type]
 	if def.has("gathers"):
-		var id: String = Factory.source_nodes.get(cell, "")
+		var id: String = Factory.source_at(cell)
 		var item_name: String = Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?"
 		if m.output != "":
 			return "%s ready, needs a ribbon out" % item_name
@@ -480,7 +480,7 @@ static func status_line(cell: Vector2i) -> String:
 			var needs := Factory.still_needs(cell)
 			var stuck := Factory.in_the_way(cell)
 			if not stuck.is_empty() and not needs.is_empty():
-				return "Needs %s, but %s is first on the ribbon %s. Let that ribbon end in a chest facing this: a chest hands over only what is wanted" % [inputs_text(needs), Factory.ITEMS[stuck[0]].name, "behind" if stuck[1] == "behind" else "on the " + stuck[1]]
+				return "Needs %s, but %s is first on the ribbon %s. %s" % [inputs_text(needs), Factory.ITEMS[stuck[0]].name, "behind" if stuck[1] == "behind" else "on the " + stuck[1], "Choose what it makes (E), and it takes in a stack of each" if m.selected_recipe == "" and Factory.recipes_for(m.type).size() > 1 else "Let that ribbon end in a chest facing this: a chest hands over only what is wanted"]
 			return "Has %s. Waiting for %s" % [inputs_text(m.in_items), inputs_text(needs)] if not needs.is_empty() else "Holding %s" % inputs_text(m.in_items)
 		return "Nothing in it yet. E: make something from your bag" if m.selected_recipe == "" else "Waiting for %s" % inputs_text(Factory.still_needs(cell))
 	if def.has("speed"):
@@ -519,7 +519,7 @@ static func recipe_line(cell: Vector2i) -> String:
 	var m: Dictionary = Factory.machines[cell]
 	var def: Dictionary = Factory.MACHINES[m.type]
 	if def.has("gathers"):
-		var id: String = Factory.source_nodes.get(cell, "")
+		var id: String = Factory.source_at(cell)
 		return "Makes: %s every %.1fs" % [Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?", float(def.interval)]
 	if def.get("role", "") == "processor":
 		var selected: String = m.selected_recipe
@@ -690,7 +690,7 @@ static func badge_of(cell: Vector2i) -> Array:
 	var m: Dictionary = Factory.machines[cell]
 	var def: Dictionary = Factory.MACHINES[m.type]
 	if def.has("gathers"):
-		var id: String = Factory.source_nodes.get(cell, "")
+		var id: String = Factory.source_at(cell)
 		if not Factory.ITEMS.has(id):
 			return []
 		return [id, 1.0, BLOCKED] if m.output != "" else [id, float(m.timer) / float(def.interval), WORKING]
@@ -827,7 +827,10 @@ func _show_charms(cell: Vector2i) -> void:
 
 ## Ribbons beside a change may now turn a corner, or go straight on again.
 func _mind_corners(cell: Vector2i) -> void:
-	for c: Vector2i in [cell, cell + Vector2i.UP, cell + Vector2i.DOWN, cell + Vector2i.LEFT, cell + Vector2i.RIGHT]:
+	var about := Factory.column(cell).duplicate()
+	for d in Factory.DIRS:
+		about.append_array(Factory.column(Factory.flat(cell) + d))
+	for c: Vector2i in about:
 		if Factory.machines.has(c) and Factory.machines[c].type in RibbonPath.BANDS and _machine_nodes.has(c):
 			var side := corner_of(c)
 			if side != int(_bends.get(c, 0)):
@@ -840,8 +843,8 @@ static func corner_of(cell: Vector2i) -> int:
 	var d := int(Factory.machines[cell].dir)
 	var fed := []
 	for k: int in [1, 2, 3]:
-		var from: Vector2i = cell + Factory.DIRS[(d + k) % 4]
-		if Factory.machines.has(from) and cell == from + Factory.DIRS[Factory.machines[from].dir]:
+		var from := Factory.feeder(cell, (d + k) % 4)
+		if Factory.machines.has(from) and cell == Factory.beside(from, Factory.machines[from].dir):
 			fed.append(k)
 	return {1: 1, 3: -1}.get(fed[0], 0) if fed.size() == 1 else 0
 
@@ -960,9 +963,10 @@ func _process(delta: float) -> void:
 		var lift := 0.505 + 0.025 * sin(t * 4.0 + cell.x + cell.y)
 		var h: float = m.h
 		if Factory.MACHINES[m.type].has("lift"):
-			var back: Vector2i = cell - d
+			var back := Factory.feeder(cell, (int(m.dir) + 2) % 4)
+			var on := Factory.beside(cell, m.dir)
 			var hb: float = Factory.height_of(back) if Factory.machines.has(back) else h
-			var hf: float = Factory.height_of(cell + d) if Factory.machines.has(cell + d) else h
+			var hf: float = Factory.height_of(on) if Factory.machines.has(on) else h
 			h = lerpf(hb, hf, float(m.progress))
 		var p: Vector3 = Factory.cell_to_world(cell) + fwd * (float(m.progress) - 0.5) + Vector3.UP * (lift + h)
 		var yaw := dir_to_yaw(m.dir)

@@ -77,12 +77,12 @@ func _lay() -> void:
 func _arm(cell: Vector2i, d: int) -> Variant:
 	if not Factory.opens(cell, d):
 		return null
-	var other: Vector2i = cell + Factory.DIRS[d]
+	var other := Factory.beside(cell, d)
 	if not Factory.machines.has(other):
 		return null
 	if Factory.machines[other].has("fill"):
 		return snappedf(Factory.height_of(other) - Factory.height_of(cell), 0.05) if other in Factory.pipes_by(cell) else null
-	return 0.0 if Factory._drinks(cell, other) or other + Factory.DIRS[Factory.machines[other].dir] == cell else null
+	return 0.0 if Factory._drinks(cell, other) or Factory.beside(other, Factory.machines[other].dir) == cell else null
 
 
 ## A pipe on its own, for the catalog and the ghost.

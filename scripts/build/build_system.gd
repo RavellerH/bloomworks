@@ -395,7 +395,7 @@ func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
 	var sky := SkyIslands.top(c.x, c.z)
 	if not is_nan(sky) and absf(sky - y) < 3.0:
 		return {"h": sky, "ground": true}
-	if is_flat(c) or Factory.source_nodes.has(cell):
+	if is_flat(c) or Factory.source_at(cell) != "":
 		return {"h": Island.height(c.x, c.z), "ground": true}
 	if Factory.MACHINES.get(type if type != "" else tool, {}).has("anywhere"):   # stops and rail posts have feet for any slope
 		return {"h": maxf(Island.height(c.x, c.z), Island.SEA_LEVEL), "ground": true}
@@ -454,7 +454,7 @@ func _plan_lay() -> void:
 	if now == _lay_of:
 		return
 	_lay_of = now
-	_lay = RibbonPath.between(_lay_from, aimed_cell, _lay_height, dir, func(cell: Vector2i, near: float) -> Dictionary: return _support(cell, near))
+	_lay = RibbonPath.between(_lay_from, aimed_cell, _lay_height, dir, func(cell: Vector2i, near: float) -> Dictionary: return _support(cell, near), _support(aimed_cell).get("h", NAN))
 	while _lay_ghosts.size() < _lay.size():
 		var ghost := FactoryView.build_machine_mesh(tool)
 		add_child(ghost)
@@ -603,10 +603,23 @@ func _paste() -> void:
 			changed.append(["piece", p[0], {}, Edits.state_of("piece", p[0])])
 		else:
 			left += 1
+	var called := {}   # what each machine is called where it now stands
+	for m: Array in plan.machines:
+		called[m[0]] = Factory.slot_for(m[0], _support(m[0], m[1].h, m[1].type).get("h", m[1].h))
+	for m: Array in plan.machines:
+		for key: String in ["to", "link"]:
+			if m[1].get(key, []).size() == 2:
+				var far: Vector2i = called.get(Vector2i(m[1][key][0], m[1][key][1]), Vector2i(m[1][key][0], m[1][key][1]))
+				m[1][key] = [far.x, far.y]
+		if m[1].has("rails"):
+			m[1].rails = m[1].rails.map(func(r: Array) -> Array:
+				var far: Vector2i = called.get(Vector2i(r[0], r[1]), Vector2i(r[0], r[1]))
+				return [far.x, far.y])
 	for m: Array in plan.machines:
 		if m[1].type == "ribbon_arc_end":
 			continue
 		var here := _support(m[0], m[1].h, m[1].type)
+		m[0] = called[m[0]]
 		if here.is_empty() or absf(here.h - m[1].h) > 1.0:
 			left += 1
 			continue
@@ -814,8 +827,9 @@ func _carries_machine(key: String) -> bool:
 	var top: float = s[2].to_int() * Structures.STOREY + DECK_TOP[Structures.pieces[key].type]
 	for i in 4:
 		var cell := Vector2i(s[1].to_int() * 2 + i % 2, s[3].to_int() * 2 + i / 2)
-		if Factory.machines.has(cell) and absf(Factory.height_of(cell) - top) < 0.1:
-			return true
+		for one: Vector2i in Factory.column(cell):
+			if absf(Factory.height_of(one) - top) < 0.1:
+				return true
 	return false
 
 
@@ -1034,7 +1048,7 @@ func _physics_process(_delta: float) -> void:
 	has_aim = true
 	aim_point = hit.position
 	# Step just inside whatever was hit so aiming at a machine's side picks that machine's cell.
-	aimed_cell = Factory.world_to_cell(hit.position - hit.normal * 0.05)
+	aimed_cell = Factory.at_point(hit.position - hit.normal * 0.05)
 	if hit.collider.has_meta("npc"):
 		aimed_object = "npc|" + hit.collider.get_meta("npc")
 		aimed_npc = hit.collider
@@ -1082,6 +1096,10 @@ func _physics_process(_delta: float) -> void:
 		var c: Vector2i = hit.collider.get_meta("cell")
 		aimed_cell = c
 		aimed_object = "cell|%d|%d" % [c.x, c.y]
+	if Factory.MACHINES.has(tool) and not hit.collider.has_meta("cell"):   # by what it would stand on
+		var under := _support(aimed_cell)
+		if not under.is_empty():
+			aimed_cell = Factory.slot_for(aimed_cell, under.h)
 	if is_decor(tool):
 		_decor = _decor_spot(hit)
 	if is_piece(tool):
@@ -1352,9 +1370,9 @@ func _aim_hint() -> String:
 		elif _charms_about(aimed_cell):
 			use = "E  Shards and helpers   ·   "
 		return use + ("Shift+E  Move   ·   " if _movable(aimed_cell) else "") + "RMB  Dismantle"
-	if Factory.source_nodes.has(aimed_cell):
+	if Factory.source_at(aimed_cell) != "":
 		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH
-		var item: String = Factory.ITEMS[Factory.source_nodes[aimed_cell]].name
-		var by := _gatherer_for(Factory.source_nodes[aimed_cell])
+		var item: String = Factory.ITEMS[Factory.source_at(aimed_cell)].name
+		var by := _gatherer_for(Factory.source_at(aimed_cell))
 		return ("E  Gather %s   ·   %s gathers it for you" % [item, by]) if near else ("%s (move closer to gather)" % item)
 	return "LMB  Cast spell"

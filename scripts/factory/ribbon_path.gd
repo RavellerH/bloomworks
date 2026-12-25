@@ -13,15 +13,17 @@ const CLIMB := 4.0           # how much a lift counts for, in cells: it goes rou
 
 ## [[cell, dir, height, on the ground, whether it's a lift], ...] or [] when there is no way. `support` says what is under a
 ## cell near a height, as BuildSystem._support does. `dir` is for a ribbon by itself.
-static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: Callable) -> Array:
+static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: Callable, to_h := NAN) -> Array:
 	var starts: Array = [[from, -1]]
 	if Factory.machines.has(from):
 		var m: Dictionary = Factory.machines[from]
-		starts = [[from + Factory.DIRS[m.dir], int(m.dir)]]
+		starts = [[Factory.flat(from) + Factory.DIRS[m.dir], int(m.dir)]]
 		h = m.h
 		if from == to:
 			return []
-	if absi(to.x - from.x) + absi(to.y - from.y) > LONGEST:
+	var goal := Factory.flat(to)
+	var home := Factory.flat(from)
+	if absi(goal.x - home.x) + absi(goal.y - home.y) > LONGEST:
 		return []
 	var into := Factory.machines.has(to)
 	var rise_out := h if Factory.machines.has(from) else INF       # what it comes out of, and what it goes into, have heights of their own
@@ -31,6 +33,8 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 	var first := {}
 	for start: Array in starts:
 		var under: Dictionary = support.call(start[0], h)
+		if not under.is_empty():
+			start[0] = Factory.slot_for(start[0], under.h)
 		if under.is_empty() or not Factory.can_place(BANDS[0], start[0], under.ground) or (rise_out != INF and absf(under.h - rise_out) > Factory.LIFT_REACH):
 			return []
 		var key := [start[0], start[1]]
@@ -44,19 +48,20 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 		var now: Array = queue.pop_back()   # the nearest is kept last
 		var cell: Vector2i = now[1]
 		var key := [cell, now[2]]
-		if cell == to or (into and _next_to(cell, to) and Factory.machines[to].dir != Factory.DIRS.find(cell - to) and absf(now[3] - rise_in) <= Factory.LIFT_REACH):
+		if (not into and Factory.flat(cell) == goal and (is_nan(to_h) or absf(now[3] - to_h) < 1.0)) or (into and _next_to(Factory.flat(cell), goal) and Factory.machines[to].dir != Factory.DIRS.find(Factory.flat(cell) - goal) and absf(now[3] - rise_in) <= Factory.LIFT_REACH):
 			return _told(key, open, place, to if into else Vector2i.MAX, dir, rise_out, rise_in)
 		for d in 4:
 			if now[2] >= 0 and d == (int(now[2]) + 2) % 4:
 				continue
-			var next: Vector2i = cell + Factory.DIRS[d]
-			if absi(next.x - from.x) + absi(next.y - from.y) > LONGEST:
+			var next: Vector2i = Factory.flat(cell) + Factory.DIRS[d]
+			var off := (next - goal).abs()
+			if absi(next.x - home.x) + absi(next.y - home.y) > LONGEST:
 				continue
 			var cost: float = open[key][0] + 1.0 + (TURN if now[2] >= 0 and d != now[2] else 0.0)
-			var there := [next, d]
-			if open.has(there) and open[there][0] <= cost:
-				continue
 			var under: Dictionary = support.call(next, now[3])
+			if not under.is_empty():
+				next = Factory.slot_for(next, under.h)
+			var there := [next, d]
 			var rise := 0.0 if under.is_empty() else absf(under.h - now[3])
 			if rise > STEP:
 				cost += CLIMB
@@ -66,7 +71,7 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 				continue
 			open[there] = [cost, key]
 			place[there] = [under.h, under.ground]
-			var entry := [cost + (absi(next.x - to.x) + absi(next.y - to.y)) * 1.001, next, d, under.h, under.ground]
+			var entry := [cost + (off.x + off.y) * 1.001, next, d, under.h, under.ground]
 			queue.insert(queue.bsearch_custom(entry, func(one: Array, other: Array) -> bool: return one[0] > other[0]), entry)
 	return []
 
@@ -85,7 +90,7 @@ static func _told(last: Array, open: Dictionary, place: Dictionary, into: Vector
 		if i + 1 < keys.size():
 			way = keys[i + 1][1]
 		elif into != Vector2i.MAX:
-			way = Factory.DIRS.find(into - keys[i][0])
+			way = Factory.DIRS.find(Factory.flat(into) - Factory.flat(keys[i][0]))
 		elif keys[i][1] >= 0:
 			way = keys[i][1]
 		var here: float = place[keys[i]][0]

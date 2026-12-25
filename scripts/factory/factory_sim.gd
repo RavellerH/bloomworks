@@ -293,7 +293,110 @@ func world_to_cell(p: Vector3) -> Vector2i:
 
 
 func cell_to_world(c: Vector2i) -> Vector3:
-	return Vector3((c.x + 0.5) * CELL, 0.0, (c.y + 0.5) * CELL)
+	return Vector3((c.x + 0.5) * CELL, 0.0, (flat(c).y + 0.5) * CELL)
+
+
+# ---- Machines over one another: a square of ground holds as many as there are storeys. The first in it
+# has the square's own name; the others the same, some PILE further on. ----
+
+const PILE := 65536
+const HEADROOM := 2.4        # how much higher the next one up must stand
+
+var _column := {}            # square -> the cells of the machines in it
+var _sides := {}             # cell -> what is beside it on each side, worked out once
+
+
+static func flat(cell: Vector2i) -> Vector2i:
+	return Vector2i(cell.x, posmod(cell.y + PILE / 2, PILE) - PILE / 2)
+
+
+func column(cell: Vector2i) -> Array:
+	return _column.get(flat(cell), [])
+
+
+## The name for something at height `h` in a square: that of what stands there already, or a free one.
+func slot_for(cell: Vector2i, h: float) -> Vector2i:
+	var square := flat(cell)
+	for other: Vector2i in column(square):
+		if absf(height_of(other) - h) < HEADROOM:
+			return other
+	while machines.has(square):
+		square.y += PILE
+	return square
+
+
+## What stands in the square under a point, near its height; else a free name there.
+func at_point(p: Vector3) -> Vector2i:
+	var square := world_to_cell(p)
+	var here := column(square)
+	var best := Vector2i.MAX
+	for other: Vector2i in here:
+		var up := p.y - height_of(other)
+		if up < HEADROOM and up > -2.3 and (best == Vector2i.MAX or absf(up) < absf(p.y - height_of(best))):
+			best = other
+	return best if best != Vector2i.MAX else slot_for(square, p.y)
+
+
+## The cell on side `d`: of several over one another the one within reach that's nearest in height; from a
+## lift, one on another storey first.
+func beside(cell: Vector2i, d: int) -> Vector2i:
+	var known: Array = _sides.get(cell, [])
+	if known.is_empty():
+		for i in 4:
+			known.append(_beside(cell, i))
+		_sides[cell] = known
+	return known[d]
+
+
+func _beside(cell: Vector2i, d: int) -> Vector2i:
+	var square := flat(cell) + DIRS[d]
+	var there: Array = _column.get(square, [])
+	if there.size() < 2:
+		return there[0] if there.size() == 1 else square
+	var h := height_of(cell)
+	var lifts: bool = MACHINES[machines[cell].type].has("lift") if machines.has(cell) else false
+	var best: Vector2i = there[0]
+	var least := INF
+	for other: Vector2i in there:
+		var up := height_of(other) - h
+		var far := absf(up)
+		if lifts and far > STEP and far <= LIFT_REACH:
+			far = -2.0 if up > 0.0 else -1.0
+		if far < least:
+			least = far
+			best = other
+	return best
+
+
+## What on side `d` hands its things to this cell; else what is just beside it.
+func feeder(cell: Vector2i, d: int) -> Vector2i:
+	for other: Vector2i in _column.get(flat(cell) + DIRS[d], []):
+		if machines.has(other) and beside(other, machines[other].dir) == cell:
+			return other
+	return beside(cell, d)
+
+
+## What grows or lies in a cell's square, or "".
+func source_at(cell: Vector2i) -> String:
+	return source_nodes.get(flat(cell), "")
+
+
+func _put_in(cell: Vector2i) -> void:
+	var square := flat(cell)
+	if not _column.has(square):
+		_column[square] = []
+	if not cell in _column[square]:
+		_column[square].append(cell)
+	_sides.clear()
+
+
+func _take_out(cell: Vector2i) -> void:
+	var square := flat(cell)
+	if _column.has(square):
+		_column[square].erase(cell)
+		if _column[square].is_empty():
+			_column.erase(square)
+	_sides.clear()
 
 
 func recipes_for(machine: String) -> Array:
@@ -463,11 +566,11 @@ func can_place(type: String, cell: Vector2i, on_ground := true) -> bool:
 	if not on_ground:
 		return not MACHINES[type].has("gathers")
 	if MACHINES[type].has("gathers"):
-		if not source_nodes.has(cell):
+		if source_at(cell) == "":
 			return false
 		var wanted: Array = MACHINES[type]["gathers"]
-		return wanted.is_empty() or source_nodes[cell] in wanted
-	return not source_nodes.has(cell)
+		return wanted.is_empty() or source_at(cell) in wanted
+	return source_at(cell) == ""
 
 
 ## Whether a cell is on the plot kept for her house.
@@ -489,6 +592,7 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		"route": 0,                    # splitter's next forward/left/right branch
 		"side": {},                    # by-products waiting to leave through the left side
 	}
+	_put_in(cell)
 	if MACHINES[type].has("span"):
 		machines[cell].merge(_arc)
 	if MACHINES[type].has("sorts"):
@@ -531,7 +635,7 @@ func place_arc(from: Dictionary, to: Dictionary, arch: float) -> bool:
 
 
 static func arc_points(a: Vector2i, a_dir: int, a_h: float, b: Vector2i, b_dir: int, b_h: float, arch: float) -> PackedVector3Array:
-	return ArcPath.points(Vector3((a.x + 0.5) * CELL, a_h, (a.y + 0.5) * CELL), DIRS[a_dir % 4], Vector3((b.x + 0.5) * CELL, b_h, (b.y + 0.5) * CELL), DIRS[b_dir % 4], arch)
+	return ArcPath.points(Vector3((a.x + 0.5) * CELL, a_h, (flat(a).y + 0.5) * CELL), DIRS[a_dir % 4], Vector3((b.x + 0.5) * CELL, b_h, (flat(b).y + 0.5) * CELL), DIRS[b_dir % 4], arch)
 
 
 ## The cells a machine fills: both ends of a Soaring Ribbon, else just its own.
@@ -725,8 +829,8 @@ func brook_at(cell: Vector2i) -> Dictionary:
 func pipes_by(cell: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for d in 4:
-		var other: Vector2i = cell + DIRS[d]
-		if opens(cell, d) and machines.has(other) and MACHINES[machines[other].type].has("brook") and opens(other, (d + 2) % 4) and absf(height_of(other) - height_of(cell)) <= LIFT_REACH:
+		var other := beside(cell, d)
+		if opens(cell, d) and beside(other, (d + 2) % 4) == cell and machines.has(other) and MACHINES[machines[other].type].has("brook") and opens(other, (d + 2) % 4) and absf(height_of(other) - height_of(cell)) <= LIFT_REACH:
 			out.append(other)
 	var far := burrow_end(cell)
 	if far != cell:
@@ -746,7 +850,13 @@ func burrow_end(cell: Vector2i) -> Vector2i:
 	if not MACHINES[m.type].has("burrow"):
 		return cell
 	for i in range(1, int(MACHINES[m.type].burrow) + 1):
-		var other: Vector2i = cell + DIRS[m.dir] * i
+		var there := column(flat(cell) + DIRS[m.dir] * i)
+		if there.is_empty():
+			continue
+		var other: Vector2i = there[0]
+		for one: Vector2i in there:
+			if absf(height_of(one) - height_of(cell)) < absf(height_of(other) - height_of(cell)):
+				other = one
 		if machines.has(other) and MACHINES[machines[other].type].has("burrow") and (int(machines[other].dir) + int(m.dir)) % 2 == 0:
 			return other if int(machines[other].dir) != int(m.dir) else cell
 	return cell
@@ -795,8 +905,8 @@ func _find_brooks() -> void:
 			if int(m.fill) > 0:
 				held[m.liquid] = int(held.get(m.liquid, 0)) + int(m.fill)
 			for d in 4:
-				if opens(c, d) and _drinks(c, c + DIRS[d]):
-					brook.outlets.append([c, c + DIRS[d]])
+				if opens(c, d) and _drinks(c, beside(c, d)):
+					brook.outlets.append([c, beside(c, d)])
 		for liquid: String in held:
 			if brook.liquid == "" or held[liquid] > held[brook.liquid]:
 				brook.liquid = liquid
@@ -815,10 +925,10 @@ func _drinks(pipe: Vector2i, other: Vector2i) -> bool:
 		return false
 	var m: Dictionary = machines[other]
 	var def: Dictionary = MACHINES[m.type]
-	if def.has("brook") or other + DIRS[m.dir] == pipe:
+	if def.has("brook") or flat(other) + DIRS[m.dir] == flat(pipe):
 		return false
 	if def.has("speed") or def.has("span"):
-		return other - DIRS[m.dir] == pipe
+		return flat(other) - DIRS[m.dir] == flat(pipe)
 	return def.get("role", "") == "processor" or def.has("capacity") or def.has("well")
 
 
@@ -1079,6 +1189,7 @@ func remove(cell: Vector2i) -> bool:
 	var helper: String = machines.get(cell, {}).get("helper", "")
 	if not machines.erase(cell):
 		return false
+	_take_out(cell)
 	_ways.clear()
 	_brooks_stale = true
 	machine_removed.emit(cell)
@@ -1193,9 +1304,9 @@ func dismantle(cell: Vector2i) -> bool:
 
 ## Hand-gathering: pick one item from an unbuilt source node.
 func gather(cell: Vector2i) -> String:
-	if not source_nodes.has(cell) or machines.has(cell):
+	if source_at(cell) == "" or machines.has(cell):
 		return ""
-	var id: String = source_nodes[cell]
+	var id := source_at(cell)
 	add_items(id, 1)
 	return id
 
@@ -1252,6 +1363,7 @@ func from_save(data: Dictionary) -> void:
 		m.dir = int(m.dir)
 		m = _normalize_machine(m)
 		machines[cell] = m
+		_put_in(cell)
 	for saved: Dictionary in data.get("roads", []):
 		var path := PackedVector3Array()
 		for i in range(0, saved.path.size() - 2, 3):
@@ -1379,7 +1491,7 @@ func step(delta: float) -> void:
 				m.timer = float(m.timer) + delta * quickness(m)
 				if m.timer >= float(def.interval):
 					m.timer = 0.0
-					m.output = source_nodes.get(cell, "")
+					m.output = source_at(cell)
 					m.output_n = (2 if m.get("sprout", false) else 1) if m.output != "" else 0
 			_flush_output(cell, m)
 		elif def.get("role", "") == "processor":
@@ -1397,7 +1509,7 @@ func still_needs(cell: Vector2i) -> Dictionary:
 	var best := {}
 	for rid: String in _candidate_recipes(m):
 		var need: Dictionary = RECIPES[rid]["in"]
-		if m.in_items.keys().any(func(id: String) -> bool: return int(m.in_items[id]) > int(need.get(id, 0))):
+		if m.in_items.keys().any(func(id: String) -> bool: return not need.has(id)):
 			continue
 		var out := {}
 		for id: String in need:
@@ -1415,11 +1527,11 @@ func in_the_way(cell: Vector2i) -> Array:
 	if m.recipe != "" or m.output != "" or not m.side.is_empty():
 		return []
 	for turn: Array in [[2, "behind"], [3, "left"], [1, "right"]]:
-		var from: Vector2i = cell + DIRS[(int(m.dir) + int(turn[0])) % 4]
+		var from := feeder(cell, (int(m.dir) + int(turn[0])) % 4)
 		var belt: Dictionary = machines.get(from, {})
 		if belt.is_empty() or not MACHINES[belt.type].has("speed") or MACHINES[belt.type].has("span") or belt.item == "" or float(belt.progress) < 1.0:
 			continue
-		if from + DIRS[belt.dir] == cell and reaches(from, cell) and not _can_buffer(_candidate_recipes(m), m.in_items, belt.item):
+		if beside(from, belt.dir) == cell and reaches(from, cell) and not _takes(m, belt.item):
 			return [belt.item, turn[1]]
 	return []
 
@@ -1461,7 +1573,7 @@ func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
 func _flush_side(cell: Vector2i, m: Dictionary) -> void:
 	if m.side.is_empty():
 		return
-	var left: Vector2i = cell + DIRS[(int(m.dir) + 3) % 4]
+	var left := beside(cell, (int(m.dir) + 3) % 4)
 	for id in m.side.keys():
 		if not _carries_off(left, id, cell):
 			add_items(id, int(m.side[id]))
@@ -1480,9 +1592,9 @@ func _carries_off(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	var m: Dictionary = machines[cell]
 	var def: Dictionary = MACHINES[m.type]
 	if m.type == "ribbon_splitter" or def.has("sorts"):
-		return from == cell - DIRS[m.dir]
+		return flat(from) == flat(cell) - DIRS[m.dir]
 	if def.has("speed") or def.has("span"):
-		return from != cell + DIRS[m.dir]
+		return flat(from) != flat(cell) + DIRS[m.dir]
 	if def.get("role", "") == "processor":
 		return _candidate_recipes(m).any(func(rid: String) -> bool: return RECIPES[rid]["in"].has(item))
 	if def.has("capacity"):
@@ -1539,20 +1651,41 @@ func _candidate_recipes(m: Dictionary) -> Array:
 	return _automatic[m.type]
 
 
-## The first recipe whose input set exactly matches the buffer.
+## How many of an ingredient a machine keeps by it: some batches' worth, so that what comes mixed on one
+## ribbon needn't come in just the right order.
+static func keeps(rid: String, item: String) -> int:
+	return maxi(int(RECIPES[rid]["in"][item]) * 4, 12)
+
+
+## Whether a machine takes one more `item` in. With one recipe it can be, it lays in a stack of each
+## thing, working or not; left to choose by itself among several it takes one batch at a time.
+func _takes(m: Dictionary, item: String) -> bool:
+	var candidates := _candidate_recipes(m)
+	var could: Array = candidates.filter(func(rid: String) -> bool:
+		var need: Dictionary = RECIPES[rid]["in"]
+		return need.has(item) and m.in_items.keys().all(func(id: String) -> bool: return need.has(id)))
+	if could.size() == 1:
+		return int(m.in_items.get(item, 0)) < keeps(could[0], item)
+	return m.recipe == "" and _can_buffer(candidates, m.in_items, item)
+
+
+## The recipe there is enough for, using just the kinds of thing that are in: of several the smallest.
 func _matching_recipe(candidates: Array, in_items: Dictionary) -> String:
+	var best := ""
+	var least := 1 << 30
 	for rid in candidates:
 		var need: Dictionary = RECIPES[rid]["in"]
 		if need.size() != in_items.size():
 			continue
 		var ok := true
 		for id in need:
-			if int(in_items.get(id, 0)) != int(need[id]):
+			if int(in_items.get(id, 0)) < int(need[id]):
 				ok = false
 				break
-		if ok:
-			return rid
-	return ""
+		if ok and need.values().reduce(func(a: int, b: int) -> int: return a + b, 0) < least:
+			least = need.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+			best = rid
+	return best
 
 
 ## Can this machine's buffer still become a valid recipe if one `item` is added?
@@ -1587,8 +1720,7 @@ func _flush_output(cell: Vector2i, m: Dictionary) -> void:
 
 ## Tries to hand an item from `from` to the cell it faces.
 func _push(from: Vector2i, item: String) -> bool:
-	var target: Vector2i = from + DIRS[machines[from].dir]
-	return accept(target, item, from)
+	return accept(beside(from, machines[from].dir), item, from)
 
 
 ## Splitters try forward, left, then right from a rotating starting branch. Blocked branches
@@ -1597,7 +1729,7 @@ func _push_splitter(from: Vector2i, m: Dictionary) -> bool:
 	var branches := [m.dir, (m.dir + 3) % 4, (m.dir + 1) % 4]
 	for offset in 3:
 		var index: int = (m.route + offset) % 3
-		var target: Vector2i = from + DIRS[branches[index]]
+		var target := beside(from, branches[index])
 		if accept(target, m.item, from):
 			m.route = (index + 1) % 3
 			return true
@@ -1622,7 +1754,7 @@ func _push_sorter(from: Vector2i, m: Dictionary) -> bool:
 	for group in [named if not named.is_empty() else any, overflow]:
 		for offset in 3:
 			var index: int = (m.route + offset) % 3
-			if index in group and accept(from + DIRS[branches[index]], m.item, from):
+			if index in group and accept(beside(from, branches[index]), m.item, from):
 				m.route = (index + 1) % 3
 				return true
 	return false
@@ -1635,28 +1767,28 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	var def: Dictionary = MACHINES[m.type]
 	if m.type == "ribbon_splitter" or def.has("sorts"):
 		# A splitter has one input behind it and never accepts items through an output arm.
-		if m.item == "" and from == cell - DIRS[m.dir]:
+		if m.item == "" and flat(from) == flat(cell) - DIRS[m.dir]:
 			m.item = item
 			m.progress = 0.0
 			return true
 	elif m.type == "ribbon_merger":
 		# Accepts from behind, left or right; never from the cell it feeds.
-		if m.item == "" and from != cell + DIRS[m.dir]:
+		if m.item == "" and flat(from) != flat(cell) + DIRS[m.dir]:
 			m.item = item
 			m.progress = 0.0
 			return true
 	elif def.has("span"):
-		if from != cell + DIRS[m.dir] and (m.load.is_empty() or float(m.load[-1][1]) >= ARC_GAP):
+		if flat(from) != flat(cell) + DIRS[m.dir] and (m.load.is_empty() or float(m.load[-1][1]) >= ARC_GAP):
 			m.load.append([item, 0.0])
 			return true
 	elif def.has("speed"):
 		# Belts (Mk1-Mk6) don't accept items from the cell they feed into (no head-on belts).
-		if m.item == "" and cell + DIRS[m.dir] != from:
+		if m.item == "" and flat(cell) + DIRS[m.dir] != flat(from):
 			m.item = item
 			m.progress = 0.0
 			return true
 	elif def.get("role", "") == "processor":
-		if m.recipe == "" and _can_buffer(_candidate_recipes(m), m.in_items, item):
+		if _takes(m, item):
 			m.in_items[item] = int(m.in_items.get(item, 0)) + 1
 			return true
 	elif def.has("capacity"):

@@ -31,7 +31,7 @@ static func copied(a: Vector2i, b: Vector2i) -> Blueprint:
 		var w := Factory.cell_to_world(cell)
 		if not area.has_point(Vector2(w.x, w.z)):
 			continue
-		if Factory.cells_of(cell).any(func(c: Vector2i): return not area.has_point(Vector2((c.x + 0.5) * C, (c.y + 0.5) * C))):
+		if Factory.cells_of(cell).any(func(c: Vector2i): return not area.has_point(Vector2((c.x + 0.5) * C, (Factory.flat(c).y + 0.5) * C))):
 			continue
 		out.machines.append([cell, Edits.state_of("machine", cell)])
 		lowest = minf(lowest, Factory.height_of(cell))
@@ -74,8 +74,9 @@ func _moved(p: Vector2, to: Vector2i, k: int) -> Vector2:
 
 
 func _cell(c: Vector2i, to: Vector2i, k: int) -> Vector2i:
-	var p := _moved((Vector2(c) + Vector2(0.5, 0.5)) * C, to, k)
-	return Vector2i(floori(p.x / C), floori(p.y / C))
+	var square := Factory.flat(c)
+	var p := _moved((Vector2(square) + Vector2(0.5, 0.5)) * C, to, k)
+	return Vector2i(floori(p.x / C), floori(p.y / C) + c.y - square.y)
 
 
 ## Where each thing goes for a copy turned `k` times and set down with its anchor on tile `to`, `up`
