@@ -38,6 +38,7 @@ var speaking := false
 var _in_talk := false
 var _posed := false
 var _pose_clip := &""
+var _slip := false         # getting up from her furniture: through the arm of the chair, not over it
 var _settled := false      # standing where they should be: nothing to work out until that changes
 var _look := 0.0
 var _seen := true
@@ -508,6 +509,10 @@ func _play(clip: StringName) -> void:
 ## Terrain/built-floor height at a world position: raycast down first (built floors, terrain),
 ## then fall back to the authored island height function.
 func _ground_at(x: float, z: float, from_y: float) -> float:
+	if _slip:
+		return from_y
+	if _place.begins_with("visit:") and _route.size() < 2:
+		return Town.place(_place)[0].y
 	if _place.begins_with("spot:high_"):
 		return Town.SPOTS[_place.get_slice(":", 1)][0].y
 	var from := Vector3(x, from_y + 2.5, z)
@@ -523,7 +528,7 @@ func _ground_at(x: float, z: float, from_y: float) -> float:
 ## Their place, or beside it if somebody has it already. Chairs, counters and stalls are nobody else's.
 func _own_spot() -> Vector3:
 	var at := Vector3(Town.place(_place)[0])
-	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or _place.begins_with("meet:") or _place.begins_with("by:") or Town.away(_place):
+	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or _place.begins_with("meet:") or _place.begins_with("by:") or _place.begins_with("visit:") or Town.away(_place):
 		return at
 	return ElbowRoom.beside(at, self)
 
@@ -575,6 +580,11 @@ func _process(delta: float) -> void:
 	_anim.active = _model.visible
 	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	_seen = _model.visible
+	var by := clampf(_away / 3.2, 0.2, 1.0)     # right beside the camera, words needn't shout
+	_label.scale = Vector3.ONE * by
+	if _word:
+		_word.scale = Vector3.ONE * by
+	_label.visible = not _in_talk and not (_place.begins_with("visit:") and _route.is_empty())
 	var near := _seen and cam.global_position.distance_to(global_position) < HAIR_RANGE
 	for spring in _springs:   # the skeleton calls on them through this; stopping the node itself doesn't stop that
 		spring.internal_modifier_node.active = near
@@ -635,6 +645,7 @@ func _physics_process(delta: float) -> void:
 					global_position = Vector3(Town.place(now[0])[0]) + Vector3(0, 0.05, 0)
 				else:
 					_route = Footpaths.round_things(global_position, Town.route(_place, now[0]))
+			_slip = _place.begins_with("visit:")
 			_place = now[0]
 			_activity = now[1]
 			_spot = Vector3.INF
@@ -694,13 +705,15 @@ func _physics_process(delta: float) -> void:
 		_near_look = ElbowRoom.LOOK
 		_near = ElbowRoom.near(self, Town.witch) if _seen else []
 	# A corner somebody is standing on has been turned well enough from here.
-	if to.length() < ARRIVE or (_route.size() > 1 and to.length() < 1.1 and not _near.is_empty()):
+	if to.length() < ARRIVE or (_route.size() > 1 and to.length() < 1.1 and not _near.is_empty() and not _place.begins_with("visit:")):
 		_route.pop_front()
+		_slip = false
 		_stuck_timer = 0.0
 		if _route.is_empty():
 			var spot: Vector3 = _spot if _spot != Vector3.INF else Vector3(Town.place(_place)[0])
 			global_position = Vector3(spot.x, global_position.y, spot.z)
 		return
+	collision_mask = 0 if _slip or (_route.size() == 1 and _place.begins_with("visit:")) else 1
 	var dir := to.normalized()
 	if not _near.is_empty() and to.length() > 0.6:
 		dir = _heading.lerp(ElbowRoom.round_them(global_position, dir, _near), 1.0 - exp(-7.0 * delta)).normalized()
@@ -716,6 +729,7 @@ func _physics_process(delta: float) -> void:
 	_stuck_timer = _stuck_timer + delta if before.distance_to(global_position) < _pace * delta * 0.3 else 0.0
 	if _stuck_timer > STUCK_TIME:
 		var hop: Vector3 = _route.pop_front()
+		_slip = false
 		hop.y = _ground_at(hop.x, hop.z, hop.y)
 		global_position = hop
 		_stuck_timer = 0.0

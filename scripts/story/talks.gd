@@ -289,6 +289,10 @@ func _replies(id: String) -> Array:
 		out.append(["G", "Give a gift"])
 	if Comfort.can_hug(id):
 		out.append(["U", "A hug"])
+	if Visits.can_ask(id):
+		out.append(["V", "Come over to mine?"])
+	elif Visits.guests.has(id):
+		out.append(["V", "Thank you for coming"])
 	if Hearts.offering(id) != "":
 		out.append(["R", "Offer the %s" % Factory.ITEMS[Hearts.offering(id)].name])
 	if Hearts.can_date(id):
@@ -372,6 +376,17 @@ func _reply(key: String) -> void:
 	if key == "U" and Comfort.can_hug(npc.id):
 		_after = _embrace.bind(npc, Comfort.hugged(npc.id))
 		camera.finish()
+		return
+	if key == "V" and Visits.guests.has(npc.id):
+		_after = Visits.send_home.bind(npc.id)
+		_tell(npc, [Visits.FRIENDS[npc.id].bye], func(): pass)
+		return
+	if key == "V" and Visits.can_ask(npc.id):
+		if Visits.invite(npc.id):
+			_tell(npc, [Visits.FRIENDS[npc.id].yes], func(): pass)
+		else:
+			dialogue.say(npc.id, Visits.NOWHERE)
+			dialogue.offer(_replies(npc.id))
 		return
 	if key == "G" and Hearts.can_gift(npc.id):
 		camera.paused = true

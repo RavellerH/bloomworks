@@ -77,12 +77,15 @@ static func felt_out() -> bool:
 
 ## The nearest free cell to a place, or (-1, -1) when it is out of town or hemmed in.
 static func _free(p: Vector3) -> Vector2i:
-	var c := Vector2i(roundi((p.x - FROM.x) / STEP), roundi((p.z - FROM.y) / STEP))
-	for ring in 5:
+	return free_near(_grid, Vector2i(roundi((p.x - FROM.x) / STEP), roundi((p.z - FROM.y) / STEP)), 5)
+
+
+static func free_near(grid: AStarGrid2D, c: Vector2i, rings: int) -> Vector2i:
+	for ring in rings:
 		for y in range(-ring, ring + 1):
 			for x in range(-ring, ring + 1):
 				var at := c + Vector2i(x, y)
-				if maxi(absi(x), absi(y)) == ring and _grid.is_in_boundsv(at) and not _grid.is_point_solid(at):
+				if maxi(absi(x), absi(y)) == ring and grid.is_in_boundsv(at) and not grid.is_point_solid(at):
 					return at
 	return Vector2i(-1, -1)
 
@@ -98,27 +101,35 @@ static func round_things(from: Vector3, route: Array[Vector3]) -> Array[Vector3]
 			var a := _free(at)
 			var b := _free(stop)
 			if a.x >= 0 and b.x >= 0:
-				var cells := _grid.get_id_path(a, b)
-				var i := 0
-				while i < cells.size() - 1:   # straight on as far as it is clear
-					var far := i + 1
-					for j in range(mini(cells.size() - 1, i + 40), i + 1, -1):
-						if _clear(cells[i], cells[j]):
-							far = j
-							break
-					i = far
-					var p := FROM + Vector2(cells[i]) * STEP
+				for c: Vector2i in along(_grid, a, b):
+					var p := FROM + Vector2(c) * STEP
 					out.append(Vector3(p.x, Town._surface(p.x, p.y), p.y))
 		out.append(stop)
 		at = stop
 	return out
 
 
-static func _clear(a: Vector2i, b: Vector2i) -> bool:
+## The corners of the way from one cell to another: straight on as far as it is clear.
+static func along(grid: AStarGrid2D, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var cells := grid.get_id_path(a, b)
+	var i := 0
+	while i < cells.size() - 1:
+		var far := i + 1
+		for j in range(mini(cells.size() - 1, i + 40), i + 1, -1):
+			if _clear(grid, cells[i], cells[j]):
+				far = j
+				break
+		i = far
+		out.append(cells[i])
+	return out
+
+
+static func _clear(grid: AStarGrid2D, a: Vector2i, b: Vector2i) -> bool:
 	var n := maxi(absi(b.x - a.x), absi(b.y - a.y)) * 2
 	for i in range(1, n):
 		var p := Vector2(a).lerp(Vector2(b), float(i) / n)
 		for c: Vector2i in [Vector2i(p.floor()), Vector2i(p.ceil())]:
-			if _grid.is_point_solid(c):
+			if grid.is_point_solid(c):
 				return false
 	return true

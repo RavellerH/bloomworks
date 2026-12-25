@@ -45,7 +45,7 @@ var _panel: PanelContainer
 var _rows: VBoxContainer
 var _asked: Array[String] = []
 var _treat := ""
-var _pot := -1
+var _pot := -1               # or -1 for letters from the mailbox
 
 
 func _ready() -> void:
@@ -86,6 +86,34 @@ func open(id: int) -> void:
 	_fill()
 
 
+## The same round table of faces, for asking people over (Visits).
+func open_letters() -> void:
+	var able := _guests()
+	if able.is_empty():
+		build.say("Everybody has the evening off from visiting" if Festival.is_open() or Town.hour() < Visits.HOURS[0] or Town.hour() >= Visits.HOURS[1] else "Write to whom? Make friends with somebody first (%d hearts)" % HEARTS if friends().is_empty() else "Nobody is free just now")
+		return
+	if not Visits.pieces().any(Visits._sits):
+		build.say("They'd need somewhere to sit. Put out a chair or a sofa first")
+		return
+	_pot = -1
+	_asked = []
+	visible = true
+	player.controls_locked = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_fill()
+
+
+func _guests() -> Array:
+	return friends() if _pot >= 0 else friends().filter(Visits.can_ask)
+
+
+func _post() -> void:
+	close()
+	var coming := _asked.filter(Visits.invite)
+	Sound.play("page", -6.0)
+	build.say("The letters fold themselves up and fly off. %s" % ("Somebody will be along" if coming.size() == 1 else "They'll be along"))
+
+
 func close() -> void:
 	visible = false
 	player.controls_locked = false
@@ -105,7 +133,7 @@ func _fill() -> void:
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
-	var title := UiKit.heading("Who's coming to tea?", 26)
+	var title := UiKit.heading("Who's coming to tea?" if _pot >= 0 else "Who shall come over?", 26)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rows.add_child(title)
 	var grid := GridContainer.new()
@@ -113,11 +141,11 @@ func _fill() -> void:
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	_rows.add_child(grid)
-	for id: String in friends():
+	for id: String in _guests():
 		var b := _button("", id in _asked, func():
 			if id in _asked:
 				_asked.erase(id)
-			elif _asked.size() < GUESTS:
+			elif _asked.size() < (GUESTS if _pot >= 0 else Visits.MOST - Visits.guests.size()):
 				_asked.append(id)
 			_fill())
 		b.custom_minimum_size = Vector2(92, 104)
@@ -147,12 +175,15 @@ func _fill() -> void:
 			row.add_child(_button(Factory.ITEMS[item].name, _treat == item, func():
 				_treat = item
 				_fill()))
-	_rows.add_child(row)
+	if _pot >= 0:
+		_rows.add_child(row)
+	else:
+		row.free()
 	var last := HBoxContainer.new()
 	last.add_theme_constant_override("separation", 10)
 	last.alignment = BoxContainer.ALIGNMENT_CENTER
 	last.add_child(_button("Another day", false, close))
-	var go := _button("Put the kettle on", true, _begin)
+	var go := _button("Put the kettle on", true, _begin) if _pot >= 0 else _button("Send the letters", true, _post)
 	go.disabled = _asked.is_empty()
 	last.add_child(go)
 	_rows.add_child(last)

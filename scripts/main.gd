@@ -51,6 +51,7 @@ var _page_panel: CanvasLayer
 var _biome_look := 2.0
 var _rituals: Rituals
 var _tea: TeaParty
+var _home: HomeLife
 var _devotion: Devotion
 var _welcome: Welcome
 var _scene: Cutscene
@@ -309,6 +310,12 @@ func _ready() -> void:
 	var company := Company.new()
 	company.main = self
 	add_child(company)
+	var visits := Visits.new()
+	visits.main = self
+	add_child(visits)
+	_home = HomeLife.new()
+	_home.main = self
+	add_child(_home)
 	build.deep.reef.gate.cauldron.woke.connect(_pearl_scene)
 	build.driver = Driver.new()
 	build.driver.player = player
@@ -743,6 +750,9 @@ func _use_decor(id: int) -> void:
 		return
 	if def.use == "tea":
 		_tea.open(id)
+		return
+	if def.use == "moment":
+		_home.use(id)
 		return
 	if def.use in ["vanity", "bath"]:
 		_rituals.begin(id)

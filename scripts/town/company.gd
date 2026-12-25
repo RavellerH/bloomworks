@@ -138,7 +138,7 @@ static func on(m: Dictionary) -> bool:
 
 
 static func _free(id: String) -> bool:
-	return not Stories.due(id) and not Devotion.helping(id) and (not Town.NPCS[id].get("caravan", false) or Caravan.here())
+	return not Visits.guests.has(id) and not Stories.due(id) and not Devotion.helping(id) and (not Town.NPCS[id].get("caravan", false) or Caravan.here())
 
 
 ## "meet:<place>:<0 or 1>", two people face to face at a place; "by:<place>", in front of whoever is there.

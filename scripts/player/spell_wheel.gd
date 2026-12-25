@@ -432,13 +432,7 @@ func _note(i: int) -> void:
 
 func _snack() -> void:
 	var what: String = _fancy if _fancy != "" else SNACKS.keys().pick_random()
-	var node: Node3D = _model(what)
-	player.get_parent().add_child(node)
-	node.scale = Vector3.ONE * 0.01
-	player.grace("sip")
-	player._light._burst(player.global_position - player._model.global_basis.z * 0.35 + Vector3(0, 1.0, 0), Color(COLOURS.snack), 16, 0.2, 0.7, Vector3(0, 0.4, 0), 0.06)
-	Sound.play("cup" if what in ["cocoa", "tea", "soup"] else "spell", -10.0)
-	_things.append([node, 5.2, _carry])
+	serve(what)
 	if _fancy != "":
 		_fancy = ""
 		_put_away_thought()
@@ -448,6 +442,17 @@ func _snack() -> void:
 		build.say("%s. That was exactly it. Your feet feel light" % SNACKS[what][0])
 	else:
 		build.say("%s, out of nowhere, and just the right size" % SNACKS[what][0])
+
+
+## Something warm or sweet between her hands, for as long as it lasts.
+func serve(what: String) -> void:
+	var node: Node3D = _model(what)
+	player.get_parent().add_child(node)
+	node.scale = Vector3.ONE * 0.01
+	player.grace("sip")
+	player._light._burst(player.global_position - player._model.global_basis.z * 0.35 + Vector3(0, 1.0, 0), Color(COLOURS.snack), 16, 0.2, 0.7, Vector3(0, 0.4, 0), 0.06)
+	Sound.play("cup" if what in ["cocoa", "tea", "soup"] else "spell", -10.0)
+	_things.append([node, 5.2, _carry])
 
 
 static func _model(what: String) -> Node3D:

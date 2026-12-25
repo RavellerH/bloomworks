@@ -63,6 +63,8 @@ const HIPS := 0.60           # how high somebody's hips are when they sit on a c
 
 ## Where the hips go of somebody sitting at a place.
 func seat(p: String) -> Vector3:
+	if p.begins_with("visit:"):
+		return Visits.seat(p)
 	var at: Array = place(p)
 	return Vector3(at[0]) + Vector3(0, HIPS, 0) + Vector3(at[1]).normalized() * (0.03 if p.begins_with("seat:") else 0.0)
 
@@ -333,6 +335,8 @@ func scheduled(id: String) -> Array:
 	var now := _timetable(id)
 	if Devotion.helping(id) and not Stories.due(id):
 		return ["yours:work", "kneel"]
+	if Visits.guests.has(id) and not Stories.due(id):
+		return Visits.spot(id)
 	var company := Company.spot(id)
 	if not company.is_empty():
 		return company
@@ -381,6 +385,8 @@ func place_name(p: String) -> String:
 			return "in the flower beds"
 		"yours":
 			return "in your workshop, being useful" if arg == "work" else "at home, with you"
+		"visit":
+			return "at your place"
 		"fest":
 			return "at the festival on the plaza"
 		"isle":
@@ -481,6 +487,8 @@ func place(p: String) -> Array:
 	match kind:
 		"meet", "by":
 			return Company.place(p)
+		"visit":
+			return Visits.place(p)
 		"front":
 			var d: Array = door(arg)
 			var pos: Vector3 = d[0] + d[1] * 2.0
@@ -587,11 +595,18 @@ func route(from: String, to: String) -> Array[Vector3]:
 			out.append(place("inside:" + from.get_slice(":", 1))[0])
 		out.append(_with_surface(d[0] - d[1] * 0.8))
 		out.append(_with_surface(d[0] + d[1] * 2.0))
-	_append_ramp_path(out, from_tier, to_tier)
-	if from.begins_with("yours:"):
+	if from.begins_with("visit:"):
+		out.append_array(Visits.route(from, to))
+		if to.begins_with("visit:"):
+			return out
+	if from.begins_with("yours:") or from.begins_with("visit:"):
 		out.append_array([Vector3(0, 0, -30), GATE])
-	elif to.begins_with("yours:"):
+	_append_ramp_path(out, from_tier, to_tier)
+	if to.begins_with("yours:") or to.begins_with("visit:"):
 		out.append_array([GATE, Vector3(0, 0, -30)])
+	if to.begins_with("visit:"):
+		out.append_array(Visits.route(from, to))
+		return out
 	if indoors(to):
 		var d: Array = door(to.get_slice(":", 1))
 		out.append(_with_surface(d[0] + d[1] * 2.0))
@@ -675,6 +690,7 @@ func from_save(data: Dictionary) -> void:
 		Chatter.heard[id] = {}
 		for key: String in data.said[id]:
 			Chatter.heard[id][key] = int(data.said[id][key])
+	Visits.forget()
 	Remarks.heard = {}
 	for key in data.get("heard", {}):
 		Remarks.heard[key] = int(data.heard[key])
