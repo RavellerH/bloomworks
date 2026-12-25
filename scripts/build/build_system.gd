@@ -69,6 +69,8 @@ var hint := ""  # what the keys do on the aimed thing, shown under the crosshair
 
 var _message_timer := 0.0
 var _drag_from := ""
+var _drag_ghosts: Array[Node3D] = []   # the row of house pieces being drawn out
+var _drag_of := []
 var _ghost: Node3D
 var _ghost_ok: Material
 var _ghost_bad: Material
@@ -232,6 +234,8 @@ func set_tool(t: String) -> void:
 	if player:
 		player.set("armed", t != "")
 	_drag_from = ""
+	_drop_drag()
+	aimed_slot = ""
 	_copy_from = Vector2i.MAX
 	_arc_from = {}
 	_moving = {}
@@ -324,8 +328,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_released("place") and _lay_from != Vector2i.MAX:
 		_lay_ribbons()
 	elif event.is_action_released("place") and _drag_from != "":
-		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim else _drag_from))
+		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim and aimed_slot != "" else _drag_from))
 		_drag_from = ""
+		_drop_drag()
 	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and has_aim:
 		if tool == COPY and event.is_action_pressed("place"):
 			_copy_from = Blueprint.tile_of(aim_point)
@@ -338,6 +343,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("place") and tool != "":
 			if is_piece(tool):
 				_drag_from = aimed_slot
+				_drag_of = []
 			elif tool == "ribbon_arc":
 				_place_arc_end()
 			elif tool in RibbonPath.BANDS:
@@ -644,11 +650,49 @@ func _show_frame() -> void:
 	_frame.scale = Vector3(hi.x - lo.x, 0.3, hi.y - lo.y)
 
 
+func _drop_drag() -> void:
+	for ghost in _drag_ghosts:
+		ghost.queue_free()
+	_drag_ghosts = []
+	_drag_of = []
+
+
+## Shows every piece the row would build, and says how many.
+func _show_drag() -> String:
+	var now := [_drag_from, aimed_slot, dir]
+	if now != _drag_of:
+		_drag_of = now
+		var keys := Structures.keys_between(_drag_from, aimed_slot)
+		keys = keys.filter(func(k: String) -> bool: return Structures.can_place(tool, k) and not (keys.size() > 1 and _over_stairs(k)))
+		while _drag_ghosts.size() < keys.size():
+			var ghost := StructureView.build_piece(tool, material)
+			for mi: MeshInstance3D in ghost.find_children("*", "MeshInstance3D", true, false):
+				mi.material_override = _ghost_ok
+			add_child(ghost)
+			_drag_ghosts.append(ghost)
+		for i in _drag_ghosts.size():
+			_drag_ghosts[i].visible = i < keys.size()
+			if i < keys.size():
+				_drag_ghosts[i].transform = Structures.piece_transform(keys[i], dir)
+	var n := _drag_ghosts.filter(func(g: Node3D) -> bool: return g.visible).size()
+	return "Let go to build %s" % ("%d" % n if n > 1 else "it") if n > 0 else "All of this is built already"
+
+
+## Whether a floor here would close the way up of the stairs under it.
+func _over_stairs(key: String) -> bool:
+	var at := key.split("|")
+	return at[0] == "tile" and DECK_TOP.has(tool) and Structures.pieces.get("fill|%s|%d|%s" % [at[1], at[2].to_int() - 1, at[3]], {}).get("type", "") in ["stairs", "ramp"]
+
+
 func _build_pieces(keys: Array[String]) -> void:
 	var built := 0
+	var left_open := false
 	var placed := []
 	for key in keys:
 		if not Structures.can_place(tool, key):
+			continue
+		if keys.size() > 1 and _over_stairs(key):
+			left_open = true
 			continue
 		if needs_flat(tool) and not is_flat(Structures.piece_transform(key, 0).origin):
 			say("Foundations need flat ground")
@@ -661,7 +705,7 @@ func _build_pieces(keys: Array[String]) -> void:
 	if built > 0:
 		_cast("place")
 	if built > 1:
-		say("Built %d %s" % [built, name_of(tool)])
+		say("Built %d %s%s" % [built, name_of(tool), ", and left the stairs open" if left_open else ""])
 
 
 ## Shows what's short and returns true if `cost` can't be paid.
@@ -1074,7 +1118,12 @@ func _process(delta: float) -> void:
 		hint = _land.hint()
 	if _ghost == null:
 		return
-	_ghost.visible = has_aim
+	_ghost.visible = has_aim and (not is_piece(tool) or (aimed_slot != "" and _drag_from == "" and Structures.pieces.get(aimed_slot, {}).get("type", "") != tool))
+	if _drag_from != "" and has_aim and aimed_slot != "":
+		hint = _show_drag()
+		return
+	if is_piece(tool) and aimed_slot == "":
+		return
 	if _band and _arc_from.is_empty():
 		_band.visible = has_aim
 	if tool == PASTE and has_aim:
@@ -1148,7 +1197,8 @@ func _placement_problem() -> String:
 		flat = not support.is_empty()
 	if not free:
 		if is_piece(tool) or Factory.machines.has(aimed_cell):
-			return "Something is already here"
+			var there: String = Structures.pieces[aimed_slot].type if is_piece(tool) and Structures.pieces.has(aimed_slot) else ""
+			return "%s   ·   RMB  Take it away" % name_of(there) if there != "" else "Something is already here"
 		if Factory.at_home(aimed_cell):
 			return "This is your home plot. Machines go outside the fence"
 		if Factory.MACHINES[tool].has("gathers"):
@@ -1157,6 +1207,14 @@ func _placement_problem() -> String:
 		return "Resource patches are for gatherers"
 	if not flat:
 		return "Too steep, or too wet. A foundation will stand here"
+	if is_piece(tool) and _over_stairs(aimed_slot):
+		hint = "LMB  Place %s   ·   It will close off the stairs below" % name_of(tool)
+		return " "
+	if tool in ["stairs", "ramp"]:
+		var at := aimed_slot.split("|")
+		if DECK_TOP.has(Structures.pieces.get("tile|%s|%d|%s" % [at[1], at[2].to_int() + 1, at[3]], {}).get("type", "")):
+			hint = "LMB  Place %s   ·   R  Rotate   ·   Then take out the floor above it, to get up" % name_of(tool)
+			return " "
 	if tool == "ribbon_arc" and not _arc_from.is_empty():
 		var end := _arc_end()
 		var long := ArcPath.length(Factory.arc_points(_arc_from.cell, _arc_from.dir, _arc_from.h, end.cell, end.dir, end.h, ARCHES[_arch])) if end.cell != _arc_from.cell else 0.0
@@ -1269,8 +1327,8 @@ func _aim_hint() -> String:
 		if key == "town":
 			return ""
 		if String(Structures.pieces.get(key, {}).get("type", "")).begins_with("wall_door"):
-			return "E  Open / close   ·   RMB  Dismantle"
-		return "RMB  Dismantle"
+			return "E  Open / close"
+		return "LMB  Cast spell"
 	if Factory.machines.has(aimed_cell):
 		var type: String = Factory.machines[aimed_cell].type
 		var def: Dictionary = Factory.MACHINES[type]
