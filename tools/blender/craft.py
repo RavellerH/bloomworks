@@ -28,6 +28,43 @@ KINDS = {
 }
 
 
+PLAIN = 8
+KINDS.update({"DarkWood": WOOD, "Pink": CLOTH, "Lilac": CLOTH, "LeafLight": LEAF, "Gold": METAL, "Navy": CLOTH, "Clay": MATTE,
+	"Linen": CLOTH, "Sky": CLOTH, "Bread": STONE, "Coral": CLOTH, "Stone": STONE, "Soot": STONE, "Mirror": GLAZE, "Cork": WOOD,
+	"Burlap": CLOTH, "Brick": STONE, "Awning": CLOTH, "FenceCream": WOOD,
+	# make_shop_goods.py
+	"BedWood": WOOD, "BrickPale": STONE, "CaseGlass": GLAZE, "China": GLAZE, "Coal": STONE, "Copper": METAL, "CopperDark": METAL,
+	"Enamel": GLAZE, "Horn": METAL, "Icing": MATTE, "Inlay": METAL, "IronLight": METAL, "Jam": GLAZE, "Leather": CLOTH, "Lavender": LEAF,
+	"LavenderLeaf": LEAF, "LavenderPale": LEAF, "Moonpetal": LEAF, "SunPetal": LEAF, "SunCore": LEAF, "SunEye": LEAF, "Stem": WOOD,
+	"NightBark": WOOD, "OldStone": STONE, "OldStone2": STONE, "PaleStone": STONE, "Pearl": GLAZE, "RichGold": METAL, "Sea": GLAZE,
+	"Tea": GLAZE, "Teal": CLOTH, "Violet": CLOTH, "SmallHat": CLOTH, "WandWood": WOOD, "WandGold": METAL, "Foam": PLAIN, "FoamBlush": PLAIN, "Snow": PLAIN})
+# The colours the sites and shops are painted with (make_interiors.py), and what each stands for.
+COLORS = {"b98552": WOOD, "7a4e36": WOOD, "d6a873": WOOD, "fff4e0": MATTE, "fbf7f2": MATTE, "e8c060": METAL, "4a4458": METAL,
+	"c9784a": METAL, "bdb7cf": STONE, "6f6a8a": STONE, "7fae63": LEAF, "9cc677": LEAF, "5f8a4a": LEAF, "f4b6cf": CLOTH, "d9668c": CLOTH,
+	"b8a3e3": CLOTH, "6a4a86": CLOTH, "3d3f6b": CLOTH, "a9dcef": GLAZE, "5fa8a0": CLOTH, "c46a4f": MATTE, "a8434a": CLOTH,
+	"ffc45c": GLAZE, "e8b26a": STONE, "b9733a": STONE, "c9c4d8": STONE, "a9a2c0": STONE, "8a84a4": STONE, "ffffff": MATTE,
+	"6b4a3a": STONE, "7a5846": STONE, "9a5240": STONE, "b5654f": STONE, "e07a5f": MATTE, "d98468": MATTE, "bd7a68": MATTE, "e3bf62": CLOTH, "b98a3c": CLOTH}   # earth, brick, clay, straw
+
+
+def kind_of(name):
+	"""What a material is: by its name, or for a bare colour by which one it is, or what it looks like."""
+	name = name.split(".")[0]
+	if not name.startswith("c:"):
+		return KINDS.get(name, MATTE)
+	tone = name[2:8].lower()
+	if tone in COLORS:
+		return COLORS[tone]
+	import colorsys
+	h, s, v = colorsys.rgb_to_hsv(*(int(tone[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+	if 0.03 < h < 0.13 and s > 0.28 and v < 0.88 and not (s > 0.6 and v > 0.72):
+		return WOOD
+	if s < 0.22 and v < 0.86:
+		return STONE
+	if 0.18 < h < 0.42 and s > 0.2:
+		return LEAF
+	return MATTE
+
+
 def soften(ob, width=0.012, segments=2):
 	"""Rounds a part's hard edges a little, and shades it smooth but for what is still sharp."""
 	if width:
@@ -68,6 +105,56 @@ def grain(ob):
 			uv.data[i].uv = (co[u] * ob.scale[u] + shift.x, co[v] * ob.scale[v] + shift.y)
 
 
+def grain_loose(ob):
+	"""As grain(), but for each loose piece of a mesh by itself: boards that were joined into one thing."""
+	me = ob.data
+	boss = list(range(len(me.vertices)))
+	def top(i):
+		while boss[i] != i:
+			boss[i] = boss[boss[i]]
+			i = boss[i]
+		return i
+	for e in me.edges:
+		a, b = (top(i) for i in e.vertices)
+		boss[a] = b
+	box = {}
+	for v in me.vertices:
+		co = [v.co[i] * ob.scale[i] for i in range(3)]
+		lo, hi = box.setdefault(top(v.index), (list(co), list(co)))
+		for i in range(3):
+			lo[i] = min(lo[i], co[i])
+			hi[i] = max(hi[i], co[i])
+	lie = {k: (max(range(3), key=lambda i: hi[i] - lo[i]), random.random() * 3, random.random() * 3) for k, (lo, hi) in box.items()}
+	uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+	for face in me.polygons:
+		along, du, dv = lie[top(face.vertices[0])]
+		across = max(range(3), key=lambda i: abs(face.normal[i]))
+		u, v = [i for i in range(3) if i != across] if across == along else (3 - across - along, along)
+		for i in face.loop_indices:
+			co = me.vertices[me.loops[i].vertex_index].co
+			uv.data[i].uv = (co[u] * ob.scale[u] + du, co[v] * ob.scale[v] + dv)
+
+
+def dress(objects, sharp=("Crystal", "Quartz", "Gem", "Star", "Facet")):
+	"""The finish for furniture: edges that catch the light, grain, shade."""
+	random.seed(7)
+	for ob in objects:
+		bpy.ops.object.select_all(action="DESELECT")
+		ob.select_set(True)
+		bpy.context.view_layer.objects.active = ob
+		bpy.ops.object.convert(target="MESH")
+		if not ob.name.startswith(sharp) and len(ob.data.polygons) < 6000:
+			ob.data.shade_smooth()
+			ob.data.set_sharp_from_angle(angle=math.radians(50))
+			mod = ob.modifiers.new("Even", "WEIGHTED_NORMAL")
+			mod.keep_sharp = True
+			bpy.ops.object.modifier_apply(modifier=mod.name)
+		grain_loose(ob)
+	bpy.context.view_layer.update()
+	low = min((ob.matrix_world @ Vector(c)).z for ob in objects for c in ob.bound_box)
+	shade(objects, low > -0.03, 0.4)
+
+
 def _around(n, count=28):
 	t = n.orthogonal().normalized()
 	b = n.cross(t)
@@ -78,8 +165,9 @@ def _around(n, count=28):
 		yield (t * math.cos(a) + b * math.sin(a)) * r + n * z
 
 
-def shade(objects):
-	"""Bakes shade, kind and wear into the vertex colours of everything there is."""
+def shade(objects, ground=True, inward=0.0):
+	"""Bakes shade, kind and wear into the vertex colours of everything there is. With `inward`, a big
+	face is felt that much in from its corners, which are often behind a frame."""
 	verts, faces = [], []
 	for ob in objects:
 		base = len(verts)
@@ -87,7 +175,8 @@ def shade(objects):
 		faces += [[base + i for i in p.vertices] for p in ob.data.polygons]
 	base = len(verts)
 	verts += [Vector((x, y, 0)) for x, y in ((-3, -3), (3, -3), (3, 3), (-3, 3))]
-	faces.append([base, base + 1, base + 2, base + 3])
+	if ground:
+		faces.append([base, base + 1, base + 2, base + 3])
 	tree = BVHTree.FromPolygons(verts, faces)
 	for ob in objects:
 		me = ob.data
@@ -112,19 +201,24 @@ def shade(objects):
 		seen = {}
 		for face in me.polygons:
 			name = ob.material_slots[face.material_index].material.name.split(".")[0]
-			kind = KINDS[name]
+			kind = CLOTH if ob.name.startswith(("Cushion", "Pillow")) else kind_of(name)
+			middle = ob.matrix_world @ face.center
+			wide = inward and max((ob.matrix_world @ me.vertices[v].co - middle).length for v in face.vertices) > 0.07
 			for i in face.loop_indices:
 				v = me.loops[i].vertex_index
 				n = (turn @ me.corner_normals[i].vector).normalized()
-				key = (v, round(n.x, 1), round(n.y, 1), round(n.z, 1))
+				key = (i,) if wide else (v, round(n.x, 1), round(n.y, 1), round(n.z, 1))
 				if key not in seen:
-					at = ob.matrix_world @ me.vertices[v].co + n * 0.006
-					dark = 0.0
-					for way in _around(n):
-						hit = tree.ray_cast(at, way, 0.55)
-						if hit[0]:
-							dark += 1.0 - hit[3] / 0.55
-					seen[key] = 1.0 - dark / 28.0
+					best = 28.0
+					for t in (0.0, inward * 0.4, inward) if wide else (0.0,):   # the lightest of them: the rest is covered
+						at = (ob.matrix_world @ me.vertices[v].co).lerp(middle, t) + n * 0.006
+						dark = 0.0
+						for way in _around(n):
+							hit = tree.ray_cast(at, way, 0.55)
+							if hit[0]:
+								dark += 1.0 - hit[3] / 0.55
+						best = min(best, dark)
+					seen[key] = 1.0 - best / 28.0
 				wear = 0.5 + 0.5 * max(-1.0, min(1.0, bend[v] / max(count[v], 1) * 1.6))
 				layer.data[i].color = (1.0 if ob.name.startswith(("Spot", "Cap spot", "LidEnd")) else seen[key], kind / 15.0, wear, 1.0)
 

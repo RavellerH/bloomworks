@@ -15,6 +15,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import craft  # noqa: E402
 import make_furniture as fm  # noqa: E402
 from make_machines import arch, box, lathe, torus  # noqa: E402
 
@@ -1848,11 +1849,13 @@ def look_of(m):
 	return srgb(b.inputs["Base Color"].default_value[:3]), "Glow" if b.inputs["Emission Strength"].default_value > 0 and max(b.inputs["Emission Color"].default_value[:3]) > 0 else "Paint"
 
 
-def join(half):
-	"""Everything in the room as one mesh of each kind, coloured by its corners."""
+def join(half, plain=False):
+	"""Everything in the room as one mesh of each kind, coloured by its corners; the alpha says what
+	each part is made of and the UVs which way its grain runs (craft.py), but for `plain` things."""
+	loose_ends = random.Random(3)
 	bpy.context.view_layer.update()
 	deps = bpy.context.evaluated_depsgraph_get()
-	kinds = {k: [[], [], [], [], []] for k in ("Paint", "Glass", "Glow")}   # verts, faces, colours, normals, count
+	kinds = {k: [[], [], [], [], [], []] for k in ("Paint", "Glass", "Glow")}   # verts, faces, colours, normals, count
 	for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
 		e = o.evaluated_get(deps)
 		m = e.to_mesh()
@@ -1860,8 +1863,16 @@ def join(half):
 		turn = M.to_3x3().inverted_safe().transposed()
 		mirrored = M.determinant() < 0
 		mats = [look_of(x) for x in o.data.materials] or [([1, 1, 1], "Paint")]
+		what = [craft.kind_of(x.name) for x in o.data.materials] or [0]
+		size = [(max(v.co[i] for v in m.vertices) - min(v.co[i] for v in m.vertices)) * M.col[i].to_3d().length if m.vertices else 0 for i in range(3)]
+		grow = [M.col[i].to_3d().length for i in range(3)]
+		along = max(range(3), key=lambda i: size[i])
+		shift = (loose_ends.random() * 3, loose_ends.random() * 3)
 		at = {}
 		for p in m.polygons:
+			face = max(range(3), key=lambda i: abs(p.normal[i]))
+			ua, va = [i for i in range(3) if i != face] if face == along else (3 - face - along, along)
+			stuff = 15 if plain else what[min(p.material_index, len(what) - 1)]   # fish are as big as their alpha (deep.gd)
 			col, kind = mats[min(p.material_index, len(mats) - 1)]
 			K = kinds[kind]
 			if kind == "Glow":   # shining things wash out, so they start deeper
@@ -1876,14 +1887,16 @@ def join(half):
 					at[(kind, v)] = len(K[0])
 					K[0].append(tuple(M @ m.vertices[v].co))
 				f.append(at[(kind, v)])
-				K[2].append(col)
+				K[2].append([*col, stuff / 15.0])
+				co = m.vertices[v].co
+				K[4].append((co[ua] * grow[ua] + shift[0], co[va] * grow[va] + shift[1]))
 				K[3].append(tuple((turn @ m.corner_normals[li].vector).normalized()))
 			K[1].append(f)
 		e.to_mesh_clear()
 	for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
 		bpy.data.objects.remove(o)
 	out = {}
-	for kind, (v, f, c, n, _) in kinds.items():
+	for kind, (v, f, c, n, uv, _) in kinds.items():
 		if not f:
 			continue
 		m = bpy.data.meshes.new(kind)
@@ -1891,7 +1904,9 @@ def join(half):
 		m.polygons.foreach_set("use_smooth", [True] * len(f))
 		m.normals_split_custom_set(n)
 		a = m.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
-		a.data.foreach_set("color", np.array([[*x, 1.0] for x in c], dtype=np.float32).ravel())
+		a.data.foreach_set("color", np.array(c if kind == "Paint" else [[*x[:3], 1.0] for x in c], dtype=np.float32).ravel())
+		if kind == "Paint" and not plain:
+			m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(uv, dtype=np.float32).ravel())
 		mat = bpy.data.materials.new(kind)
 		mat.use_nodes = True
 		m.materials.append(mat)
@@ -1962,7 +1977,7 @@ def build(shop):
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]
 		o.data.color_attributes.render_color_index = 0
 	path = OUT / f"{shop}.glb"
-	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_texcoords=False, export_animations=False)
+	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_texcoords=True, export_animations=False)
 	print("FITTED", shop, {k: len(o.data.polygons) for k, o in parts.items()}, len(marks), "marks", path.stat().st_size // 1000, "KB")
 
 

@@ -131,11 +131,10 @@ func _fields() -> void:
 				many.set_instance_transform(i, spots[crop][i])
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = many
-			var paint := Palette.vertex_paint()
+			node.material_override = Palette.paint_of(mi.mesh)
 			if mi.name == "Glow":
-				paint = paint.duplicate()
-				paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			node.material_override = paint
+				node.material_override = Palette.vertex_paint().duplicate()
+				node.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if crop in ["wheat", "soil"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			node.visibility_range_end = 210.0 if crop in ["wheat", "soil"] else 120.0
 			add_child(node)

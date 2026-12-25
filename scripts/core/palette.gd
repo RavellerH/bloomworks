@@ -121,6 +121,11 @@ static func add_craft_surface(mesh: ArrayMesh, parts: Array) -> void:
 	mesh.surface_set_material(mesh.get_surface_count() - 1, craft())
 
 
+## The paint for a model that carries its colours: with grain, if it was made with any.
+static func paint_of(mesh: Mesh) -> Material:
+	return craft() if mesh and mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV else vertex_paint()
+
+
 ## Wood, metal, stone, cloth and glaze in one material: what is what stands in the vertex colours.
 static func craft() -> ShaderMaterial:
 	if _craft == null:

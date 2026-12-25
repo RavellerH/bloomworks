@@ -295,10 +295,12 @@ func solid(shape: Shape3D, where: Vector3, turn := Vector3.ZERO) -> StaticBody3D
 
 ## One of the models, stood here.
 func stand(path: String, where: Vector3, yaw := 0.0, big := 1.0, solid_too := false, on: Node3D = self) -> Node3D:
-	var node: Node3D = (load("res://assets/%s.glb" % path) as PackedScene).instantiate()
+	var node: Node3D = DecorView.model(path.get_file()) if path.begins_with("furniture/") else (load("res://assets/%s.glb" % path) as PackedScene).instantiate()
 	node.position = where
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * big
+	for mi: MeshInstance3D in node.find_children("Paint", "MeshInstance3D"):
+		mi.material_override = Palette.paint_of(mi.mesh)
 	on.add_child(node)
 	if solid_too:
 		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):

@@ -626,7 +626,8 @@ static func _groups(root: Node3D) -> Dictionary:
 	return out
 
 
-static func _join(parts: Array, onto: Node3D) -> ArrayMesh:
+## With `lit`, what glows keeps a surface and a material of its own, so it can be put out.
+static func _join(parts: Array, onto: Node3D, lit := false) -> ArrayMesh:
 	var plain := []
 	var crafted := []
 	var others := {}
@@ -643,7 +644,13 @@ static func _join(parts: Array, onto: Node3D) -> ArrayMesh:
 			others[mat].append_from(mi.mesh, i, at)
 	for mat: Material in others.keys():
 		var glows: bool = mat is StandardMaterial3D and mat.emission_enabled and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
-		if not Palette.is_plain(mat) and not glows:
+		var dull: bool = lit and mat is StandardMaterial3D and not mat.emission_enabled and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and mat.albedo_texture == null
+		if not dull and not Palette.is_plain(mat) and (lit or not glows):
+			if lit:   # its corners say what it's made of, which is no colour
+				var bare: Array = others[mat].commit_to_arrays()
+				bare[Mesh.ARRAY_COLOR] = null
+				others[mat] = SurfaceTool.new()
+				others[mat].create_from_arrays(bare)
 			continue
 		var arrays: Array = others[mat].commit_to_arrays()
 		if arrays[Mesh.ARRAY_COLOR] != null and arrays[Mesh.ARRAY_TEX_UV] != null:

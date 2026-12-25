@@ -11,6 +11,7 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import craft  # noqa: E402
 import make_machines as mm  # noqa: E402
 from make_machines import box, cyl, lathe, part, reset, sphere, torus, beam  # noqa: E402
 
@@ -50,7 +51,8 @@ def slab(name, size, mat, loc, rot=(0, 0, 0), width=0.015, segments=1, smooth=Fa
 def export(name):
 	OUT.mkdir(parents=True, exist_ok=True)
 	path = OUT / f"{name}.glb"
-	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_yup=True)
+	craft.dress([ob for ob in bpy.context.scene.objects if ob.type == "MESH"])
+	craft.write(path)
 	print("WROTE", path)
 
 

@@ -515,7 +515,7 @@ def build(kind):
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]
 	path = OUT / f"{kind}.glb"
-	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_texcoords=False, export_animations=False)
+	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_texcoords=True, export_animations=False)
 	print("DRESSED", kind, {k: len(o.data.polygons) for k, o in parts.items()}, len(mi.marks), "marks", path.stat().st_size // 1000, "KB")
 
 

@@ -108,7 +108,7 @@ static func furnish(model: Node3D, at: Transform3D, layer: int, shadows := false
 	room.add_child(body)
 	for node: Node3D in model.get_children():
 		if node is MeshInstance3D:
-			node.material_override = {"Paint": Palette.vertex_paint(), "Glow": _glow, "Glass": _glass}[String(node.name)]
+			node.material_override = {"Paint": Palette.paint_of(node.mesh), "Glow": _glow, "Glass": _glass}[String(node.name)]
 			node.layers = layer
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and node.name == "Paint" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif node.name.begins_with("Solid"):

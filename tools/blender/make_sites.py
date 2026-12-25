@@ -2007,6 +2007,9 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	flower_lavender, flower_sunflower, flower_rose, flower_snowdrop, flower_sea_thrift, flower_forget_me_not, flower_poppy,
 	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
 SITES.update({f.__name__: f for f in cloud_sites.ALL + hollow_sites.ALL + mere_sites.ALL + school_sites.ALL + season_sites.ALL + snack_sites.ALL})
+# Creatures, petals and the like, which have no grain.
+PLAIN = ("hushcap", "wick_body", "wick_wing", "wick_eyes", "old_hush", "fish_", "umbrel_", "long_tide", "cat_body", "cat_sit", "cat_curl", "cat_leg", "cat_tail", "cat_head", "cat_eyes", "cat_bow", "cat_hat",
+	"crust_", "fluff_", "flower_", "mere_", "big_cap", "bud_petal", "frog", "starfish", "snack_", "anemone", "cloud_pony", "cloud_sun", "cloud_rain", "cloud_snow", "find_", "tablet", "way_flame", "light_eye", "umbrella_")
 WHOLE = ("smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -2021,7 +2024,7 @@ def build(name):
 		SITES[name]()
 	else:
 		put(SITES[name], solid=False)
-	parts = mi.join(8)
+	parts = mi.join(8, name.startswith(PLAIN))
 	if name in school_sites.ROOMS and name != "school_glass":
 		mi.shade(parts["Paint"], mi.DEPTH)
 	elif "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "stub_crack", "way_flame")):
@@ -2029,7 +2032,7 @@ def build(name):
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]
 	path = OUT / f"{name}.glb"
-	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_texcoords=False, export_animations=False)
+	bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_texcoords=True, export_animations=False)
 	print("BUILT", name, {k: len(o.data.polygons) for k, o in parts.items()}, path.stat().st_size // 1000, "KB")
 
 

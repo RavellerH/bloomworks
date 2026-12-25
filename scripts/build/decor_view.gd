@@ -4,6 +4,7 @@ extends Node3D
 ## blocky code-built version as a fallback. Each gets one box collider (its size) tagged with its id so the build ray
 ## can aim at it, stack on it, pick it up or paint it.
 
+const MODELS := "res://assets/furniture/%s.glb"
 const WOOD := Color("b98552")
 const DARK_WOOD := Color("8a5a3c")
 const CREAM := Color("fff4e0")
@@ -17,6 +18,8 @@ const CLAY := Color("c46a4f")
 ## Only this many decor lights shine at once: the ones nearest the camera.
 const LIGHT_BUDGET := 16
 
+static var _made := {}   # [type, paint] -> its joined meshes
+
 var _nodes := {}
 var _growing := {}   # planted things not yet in flower
 var _light_timer := 0.0
@@ -29,13 +32,47 @@ func _ready() -> void:
 	Decor.charmed.connect(_hop)
 
 
+## The meshes of a piece of furniture in a paint: node name -> [mesh, where it stands]. All its boards
+## are one mesh; only what grows is apart.
+static func _skins(type: String, paint := "") -> Dictionary:
+	var key := [type, paint]
+	if not _made.has(key):
+		var whole: Node3D = load(MODELS % type).instantiate()
+		if paint != "":
+			FactoryView._tint(whole, Color(paint))
+		var parts := {}
+		for mi: MeshInstance3D in whole.find_children("*", "MeshInstance3D", true, false):
+			var top: Node = mi
+			while top.get_parent() != whole:
+				top = top.get_parent()
+			parts.get_or_add(top if top.name.begins_with("Grow") else whole, []).append(mi)
+		var out := {}
+		for onto: Node3D in parts:
+			out["Whole" if onto == whole else String(onto.name)] = [FactoryView._join(parts[onto], onto, true), Transform3D() if onto == whole else onto.transform]
+		whole.free()
+		_made[key] = out
+	return _made[key]
+
+
+static func model(type: String) -> Node3D:
+	var root := Node3D.new()
+	var skins := _skins(type)
+	for name: String in skins:
+		var mi := MeshInstance3D.new()
+		mi.name = name
+		mi.mesh = skins[name][0]
+		mi.transform = skins[name][1]
+		mi.set_meta("skin", true)
+		root.add_child(mi)
+	return root
+
+
 ## `id` < 0 builds a ghost: no collider.
 static func build_item(type: String, id := -1) -> Node3D:
 	var root := Node3D.new()
 	var size: Vector3 = Decor.ITEMS[type].size
-	var path := "res://assets/furniture/%s.glb" % type
-	if ResourceLoader.exists(path):
-		root.add_child(load(path).instantiate())
+	if ResourceLoader.exists(MODELS % type):
+		root.add_child(model(type))
 	else:
 		match type:
 			"table":
@@ -259,8 +296,12 @@ func _on_removed(id: int) -> void:
 
 
 func _on_changed(id: int) -> void:
-	var paint: String = Decor.items[id].paint
-	FactoryView._tint(_nodes[id], Color(paint.get_slice(":", 0)) if paint != "" else Color(0, 0, 0, 0))
+	var skins := _skins(Decor.items[id].type, Decor.items[id].paint.get_slice(":", 0))
+	for mi: MeshInstance3D in _nodes[id].find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("skin"):
+			mi.mesh = skins[String(mi.name)][0]
+			for i in mi.mesh.get_surface_count():   # what was put out
+				mi.set_surface_override_material(i, null)
 	_put_out(_nodes[id], Decor.items[id].get("out", false))
 
 

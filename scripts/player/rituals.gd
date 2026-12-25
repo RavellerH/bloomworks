@@ -245,7 +245,7 @@ func _reflect() -> void:
 # ---- the bath ----
 
 func _run_bath(at: Vector3, turn: Basis) -> void:
-	_foam = (load("res://assets/furniture/bath_foam.glb") as PackedScene).instantiate()
+	_foam = DecorView.model("bath_foam")
 	get_parent().add_child(_foam)
 	_foam.global_transform = Transform3D(turn, at)
 	_steam = CPUParticles3D.new()

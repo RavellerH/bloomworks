@@ -50,11 +50,13 @@ void fragment() {
 		SPECULAR = 0.5;
 	} else if (k == 6) {   // leaf
 		h = t.g;
-		tint *= mix(0.75, 1.2, h);
+		tint *= mix(0.86, 1.12, h);
 	} else if (k == 7) {   // glows
 		tint *= mix(0.9, 1.08, t.g);
 		EMISSION = tint * 0.4;
 		ROUGHNESS = 0.35;
+	} else if (k == 8) {   // no grain at all
+		ROUGHNESS = 0.82;
 	} else {               // plaster, lime wash
 		h = t.g;
 		tint *= mix(0.88, 1.08, h);
