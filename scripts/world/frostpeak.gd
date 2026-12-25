@@ -134,19 +134,9 @@ func _shrine(peak: Vector3) -> void:
 	_beacon.position = Vector3(peak.x, top + 3.2, peak.z)
 	_beacon.set_meta("y", _beacon.position.y)
 	add_child(_beacon)
-	var gem := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(1.4, 2.0, 1.4)
-	gem.mesh = prism
-	gem.material_override = Palette.toon(Color("9fe7ff"), 1.0, true)
+	var gem := Gem.shard(1.5, 3.2, Color("9fe7ff"), 0, 1.0, true)
+	gem.position.y = -0.6
 	_beacon.add_child(gem)
-	var low := MeshInstance3D.new()
-	low.mesh = prism
-	low.material_override = gem.material_override
-	low.rotation.z = PI
-	low.position.y = -1.6
-	low.scale = Vector3(1, 0.6, 1)
-	_beacon.add_child(low)
 	var light := OmniLight3D.new()
 	light.light_color = Color("9fe7ff")
 	light.light_energy = 3.0
@@ -208,7 +198,7 @@ func _hermitage(p: Vector3) -> void:
 static func show_dragon(on: bool) -> void:
 	dragon_body.visible = on
 	for bone in _bones:
-		bone.visible = on
+		bone.visible = on and dragon_body.fill <= 0.97
 
 
 ## A great dragon, long dead, lying on a high ledge: spine, ribs, skull and horns, with crystals
@@ -274,12 +264,9 @@ func _dragon(p: Vector3) -> void:
 	for i in 9:
 		var q := Vector2(p.x, p.z) + heading * rng.randf_range(-14, 10) + side * rng.randf_range(-6, 6)
 		var at := Vector3(q.x, _h(q.x, q.y), q.y)
-		var gem := MeshInstance3D.new()
-		var prism := PrismMesh.new()
-		prism.size = Vector3(0.7, rng.randf_range(1.4, 2.8), 0.7)
-		gem.mesh = prism
-		gem.material_override = Palette.toon(Color("c9a6ff"), 1.0, true)
-		gem.position = at + Vector3(0, prism.size.y * 0.4, 0)
+		var tall := rng.randf_range(1.4, 2.8)
+		var gem := Gem.shard(0.75, tall, Color("c9a6ff"), i)
+		gem.position = at + Vector3(0, tall * 0.4, 0)
 		gem.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 		add_child(gem)
 	dragon_body = DragonBody.new()
@@ -398,11 +385,7 @@ func _mine(p: Vector3) -> void:
 		wheel.rotation.z = PI / 2.0
 		_add(wheel)
 	for k in 5:
-		var gem := MeshInstance3D.new()
-		var prism := PrismMesh.new()
-		prism.size = Vector3(0.35, 0.6, 0.35)
-		gem.mesh = prism
-		gem.material_override = Palette.toon(FLAGS[k], 1.0, true)
+		var gem := Gem.shard(0.35, 0.6, FLAGS[k], k)
 		gem.position = cart + Vector3(-0.45 + k * 0.22, 1.4, (k % 2) * 0.4 - 0.2)
 		gem.rotation.z = (k - 2) * 0.25
 		add_child(gem)

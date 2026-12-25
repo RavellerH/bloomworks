@@ -46,7 +46,7 @@ func _refresh() -> void:
 	_ease(_lid, "rotation:x", -1.9 if read else 0.0, 0.8)
 	_trunk_light.visible = open and not read
 	for i in 3:
-		_crystals[i].material_override = Palette.toon(Chapter.STONE_COLORS[Chapter.stones[i]], 1.0, true)
+		_crystals[i].material_override = Gem.paint(Chapter.STONE_COLORS[Chapter.stones[i]], 0.9)
 	var solved := StoryState.has_flag("springs_solved")
 	_ease(_slab, "position:x", 1.7 if solved else 0.0, 1.6)
 	_page.visible = solved and not StoryState.has_flag("page_1")
@@ -96,7 +96,7 @@ func _process(_delta: float) -> void:
 	_eyes.visible = _wakes > 0.35 and not away
 	var lids := smoothstep(0.35, 1.0, _wakes) * (0.15 if fmod(t, 9.0) < 0.22 else 1.0)
 	for eye: Node3D in _eyes.get_children():
-		eye.scale.y = maxf(lids, 0.05)
+		DragonKit.look(eye.get_child(0), lids * 0.85)   # heavy-lidded, as someone who has just been asleep
 
 
 func _group(at: Vector3, parent: Node3D, yaw := 0.0) -> Node3D:
@@ -218,10 +218,7 @@ func _springs() -> void:
 		pillar.material_override = Motifs.material("brick", STONE, Color("f4e6dc"))
 		p.add_child(pillar)
 		p.add_child(Palette.cyl(0.52, 0.52, 0.12, Color("cbbfd9"), Vector3(0, 1.14, 0)))
-		var gem := MeshInstance3D.new()
-		var prism := PrismMesh.new()
-		prism.size = Vector3(0.42, 0.85, 0.42)
-		gem.mesh = prism
+		var gem := Gem.shard(0.5, 0.9, Color.WHITE, i)
 		gem.position = Vector3(0, 1.62, 0)
 		p.add_child(gem)
 		_crystals.append(gem)
@@ -269,12 +266,8 @@ func _growth() -> void:
 	var s: Array = Island.PEAK_SITES.dragon
 	_bloom = _group(Vector3(s[0].x + 2.0, s[2], s[0].y + 8.5), self)
 	for k in 7:
-		var gem := MeshInstance3D.new()
-		var prism := PrismMesh.new()
 		var tall := 3.6 if k == 0 else 1.2 + (k % 3) * 0.6
-		prism.size = Vector3(0.9 if k == 0 else 0.5, tall, 0.9 if k == 0 else 0.5)
-		gem.mesh = prism
-		gem.material_override = Palette.toon(Color("9fe7ff") if k % 2 == 0 else Color("c9a6ff"), 1.0, true)
+		var gem := Gem.shard(1.0 if k == 0 else 0.58, tall, Color("9fe7ff") if k % 2 == 0 else Color("c9a6ff"), k)
 		var a := TAU * k / 6.0
 		var out := 0.0 if k == 0 else 0.8
 		gem.position = Vector3(cos(a) * out, tall * 0.45, sin(a) * out)
@@ -320,36 +313,14 @@ func _dragon_wakes() -> void:
 		var eye := Node3D.new()
 		eye.position = Vector3(s * 0.97, 0.76, 0.97)
 		_eyes.add_child(eye)
-		var out := Vector3(s * 0.74, 0.0, 0.67)
-		eye.add_child(_bead(0.45, Color("ffcf6e"), Vector3.ZERO, Vector3.ONE, true))
-		eye.add_child(_bead(0.24, Color("4a2c1c"), out * 0.33 - Vector3(0, 0.05, 0), Vector3(1, 1.15, 1)))
-		eye.add_child(_bead(0.065, Color("fffaf0"), out * 0.50 + Vector3(0, 0.06, 0), Vector3.ONE, true))
-		# A heavy lid, so she looks at you as someone does who has just been asleep.
-		var lid := _bead(0.52, Frostpeak.BONE, Vector3(0, 0.27, 0) - out * 0.02, Vector3(1.0, 0.62, 1.0))
-		lid.rotation.x = -0.42
-		_lids.append(lid)
-		eye.add_child(lid)
-
-
-func _bead(radius: float, color: Color, at: Vector3, squash := Vector3.ONE, glow := false) -> MeshInstance3D:
-	var bead := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = radius
-	ball.height = radius * 2.0
-	ball.radial_segments = 16
-	ball.rings = 8
-	bead.mesh = ball
-	bead.material_override = Palette.toon(color, 1.0, glow)
-	bead.position = at
-	bead.scale = squash
-	return bead
+		eye.add_child(DragonKit.socket(0.45, Vector3(s * 0.80, 0.05, 0.60), Color("ffc04a"), DragonKit.BACK, DragonKit.hide()))
+		_lids.append_array(eye.get_child(0).get_children())
 
 
 ## Her own body, closing round the bones from tail to nose.
 func mend(on: bool, seconds: float) -> void:
 	for lid in _lids:
-		lid.material_override = Palette.toon(Color("4d5796") if on else Frostpeak.BONE)
-		lid.position.y = 0.40 if on else 0.27
+		lid.material_override = DragonKit.hide() if on else Palette.toon(Frostpeak.BONE)
 	for lamp: OmniLight3D in _bloom.find_children("*", "OmniLight3D", true, false) + _faces.map(func(f): return f.get_child(0)):
 		lamp.light_energy = 0.6 if on else 2.2
 	if seconds > 0.0:
@@ -378,15 +349,7 @@ func _add_face(count: int, ring: float, height: float, lean: float, tints: Array
 		var out := Vector3(cos(a), 0, sin(a))
 		var gem := _group(out * ring - Vector3(0, 0.2, 0), faces)
 		gem.basis = Basis(Vector3.UP.cross(out), lean + 0.12 * (k % 3))
-		for part: Array in [[0.34, 0.26, tall * 0.8, tall * 0.4], [0.0, 0.34, tall * 0.2, tall * 0.9]]:
-			var facet := MeshInstance3D.new()
-			var shape := CylinderMesh.new()
-			shape.radial_segments = 6
-			shape.rings = 0
-			shape.top_radius = part[0]
-			shape.bottom_radius = part[1]
-			shape.height = part[2]
-			facet.mesh = shape
-			facet.position.y = part[3]
-			facet.material_override = Palette.toon(tints[k % tints.size()], 1.0, true)
-			gem.add_child(facet)
+		var stone := Gem.shard(0.72 - 0.10 * (k % 3), tall, tints[k % tints.size()], k)
+		stone.position.y = tall * 0.5
+		stone.rotation.y = k * 1.9
+		gem.add_child(stone)

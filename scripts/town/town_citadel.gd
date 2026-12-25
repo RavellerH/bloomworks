@@ -223,19 +223,9 @@ func _citadel(base: Vector3) -> void:
 	_crystal.position = Vector3(base.x, top + 12.6, base.z)
 	_crystal.set_meta("y", _crystal.position.y)
 	add_child(_crystal)
-	var gem := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(1.1, 1.6, 1.1)
-	gem.mesh = prism
-	gem.material_override = Palette.toon(Color("9fe7ff"), 1.0, true)
+	var gem := Gem.shard(1.2, 2.6, Color("9fe7ff"), 0, 1.0, true)
+	gem.position.y = -0.5
 	_crystal.add_child(gem)
-	var low := MeshInstance3D.new()
-	low.mesh = prism
-	low.material_override = gem.material_override
-	low.rotation.z = PI
-	low.position.y = -1.3
-	low.scale = Vector3(1, 0.6, 1)
-	_crystal.add_child(low)
 	var light := OmniLight3D.new()
 	light.light_color = Color("9fe7ff")
 	light.light_energy = 2.0

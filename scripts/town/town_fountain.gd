@@ -77,7 +77,7 @@ func wake(on: bool, seconds: float) -> void:
 			tween.tween_callback(lit).set_delay(seconds * (0.2 + 0.12 * (i % 5)))
 		else:
 			lit.call()
-	var gem := Palette.toon(CRYSTAL if on else Color("8f8aa6"), 1.0, on)
+	var gem := Gem.paint(CRYSTAL if on else Color("8f8aa6"), 0.9 if on else 0.0)
 	for g in _gems:
 		g.material_override = gem
 	_light.visible = on
@@ -311,10 +311,10 @@ func _moon_crystal() -> void:
 	_crystal = Node3D.new()
 	_crystal.position.y = CRYSTAL_Y
 	_live.add_child(_crystal)
-	for half: Array in [[0.0, 0.5, 1.05, 0.525], [0.5, 0.0, 0.62, -0.31]]:
-		var gem := Palette.cyl(half[0], half[1], half[2], CRYSTAL, Vector3(0, half[3], 0), false, 6)
-		_crystal.add_child(gem)
-		_gems.append(gem)
+	var gem := Gem.shard(1.0, 1.67, CRYSTAL, 1, 0.9, true)
+	gem.position.y = 0.215
+	_crystal.add_child(gem)
+	_gems.append(gem)
 	_light = OmniLight3D.new()
 	_light.light_color = Color("b9a8ff")
 	_light.omni_range = 12.0

@@ -10,7 +10,6 @@ const EGG := Vector3(-3.0, 0, -3.4)
 const TENT := Vector3(-5.6, 0, 2.4)
 const CRATE := Vector3(-1.9, 0, 3.6)
 const FIRE := Vector3(-3.4, 0, 0.9)
-const SHELL := Color("cfe6f2")
 const WOOD := Color("8a5a3c")
 const BEAT := 0.55                     # seconds between knocks
 const THINK := 1.3                     # quiet that long, and the witch has finished knocking
@@ -27,6 +26,7 @@ var _nest_body: StaticBody3D
 var _egg_body: StaticBody3D
 var _blanket: Node3D
 var _coals: Node3D
+var _shell: ShaderMaterial
 var _wobble := 0.0
 var _clock := 0.0                      # how far into its knocking the egg is
 var _knocked := 0
@@ -205,45 +205,75 @@ func _build_egg() -> void:
 	var nest := _group(EGG)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for k in 26:   # twigs and moss, wound round and round
-		var a := TAU * k / 26.0
-		var twig := Palette.cyl(0.035, 0.05, rng.randf_range(0.7, 1.0), WOOD.lightened(rng.randf() * 0.25), Vector3(cos(a) * 0.98, 0.10 + (k % 3) * 0.10, sin(a) * 0.98))
-		twig.rotation = Vector3(PI / 2.0 + rng.randf_range(-0.2, 0.2), -a, 0)
-		nest.add_child(twig)
-	for k in 9:
-		var a := TAU * k / 9.0
-		_ball(nest, 0.2, Color("8fae62").darkened(rng.randf() * 0.15), Vector3(cos(a) * 1.08, 0.12, sin(a) * 1.08), Vector3(1.4, 0.7, 1.2))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 120:   # twigs wound round and round, over and under one another
+		var up := rng.randf()
+		var ring := 0.86 + 0.24 * sin(up * PI * 0.8) + rng.randf_range(-0.05, 0.05)
+		var a := rng.randf() * TAU
+		var turn := rng.randf_range(0.6, 1.25) * (1.0 if k % 3 else -1.0)
+		var fat := rng.randf_range(0.012, 0.030)
+		var bark := WOOD.darkened(0.25).lerp(Color("c9a27a"), rng.randf())
+		var rings := []
+		for i in 6:
+			var t := i / 5.0
+			var b := a + turn * (t - 0.5)
+			var out := ring + sin(t * TAU + k) * 0.045 + 0.10 * absf(t - 0.5) * (1.0 if k % 4 == 0 else 0.0)
+			rings.append([Vector3(cos(b) * out, 0.05 + up * 0.36 + sin(t * 5.0 + k * 1.7) * 0.035, sin(b) * out), fat * (1.0 - 0.65 * t), fat * (1.0 - 0.65 * t), bark.lightened(0.10), bark.darkened(0.25)])
+		Loft.skin(st, rings, 6, true, 0.0, 2)
+	for k in 90:   # and dry grass laid flat for a floor
+		var a := rng.randf() * TAU
+		var mid := Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * 0.78
+		var way := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf_range(0.14, 0.26)
+		var straw := Color("d9bf8a").lerp(Color("b98f5c"), rng.randf())
+		Loft.skin(st, [[mid - way + Vector3(0, 0.03, 0), 0.010, 0.008, straw, straw.darkened(0.3)], [mid + Vector3(0, 0.07 + 0.03 * rng.randf(), 0), 0.013, 0.009, straw, straw.darkened(0.3)], [mid + way + Vector3(0, 0.03, 0), 0.005, 0.005, straw, straw.darkened(0.3)]], 3, false, 0.0, 2)
+	for k in 150:   # moss in the gaps, and down for a floor
+		var a := rng.randf() * TAU
+		var low := k % 3 == 0
+		var far := sqrt(rng.randf()) * 0.80 if low else rng.randf_range(0.90, 1.20)
+		var root := Vector3(cos(a) * far, 0.05 if low else rng.randf_range(0.03, 0.34) * (1.25 - (far - 0.9) * 2.0), sin(a) * far)
+		var green := Color("d9cbb0").darkened(rng.randf() * 0.15) if low else Color("8fae62").lerp(Color("5f7f46"), rng.randf())
+		for n in 5:
+			var way := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.35, 1.0), rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.07, 0.13)
+			Loft.skin(st, [[root, 0.022, 0.022, green.darkened(0.25), green.darkened(0.35)], [root + way * 0.6, 0.017, 0.017, green, green.darkened(0.2)], [root + way + Vector3(0, -0.02, 0), 0.002, 0.002, green.lightened(0.15), green]], 3, false, 0.0, 1)
+	nest.add_child(_drawn(st, Palette.vertex_paint()))
 	_blanket = Node3D.new()
 	nest.add_child(_blanket)
-	for k in 12:
-		var a := TAU * k / 12.0
-		_ball(_blanket, 0.27, Color("ffc9dc") if k % 2 else Color("fff0f4"), Vector3(cos(a) * 0.68, 0.36, sin(a) * 0.68), Vector3(1.25, 0.75, 1.15))
+	_blanket.add_child(_quilt())
 	_coals = Node3D.new()
 	nest.add_child(_coals)
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.3
-		_ball(_coals, 0.11, Color("ff7a4a"), Vector3(cos(a) * 1.02, 0.34, sin(a) * 1.02), Vector3(1.0, 0.8, 1.0), true)
+	var ember := ShaderMaterial.new()
+	ember.shader = load("res://scripts/story/ember.gdshader")
+	for k in 9:
+		var a := TAU * k / 9.0 + 0.3
+		var coal := _ball(_coals, 0.10 + 0.02 * (k % 3), Color.WHITE, Vector3(cos(a) * 0.99, 0.40, sin(a) * 0.99), Vector3(1.15, 0.72, 0.9))
+		coal.rotation = Vector3(k * 0.7, k * 1.9, k * 0.4)
+		coal.mesh.radial_segments = 9
+		coal.mesh.rings = 4
+		coal.material_override = ember
 	_egg = Node3D.new()
 	_egg.position.y = 0.16
 	nest.add_child(_egg)
 	_half = Node3D.new()
 	_egg.add_child(_half)
-	_ball(_half, 0.62, SHELL, Vector3(0, 0.74, 0), Vector3(1.0, 1.26, 1.0))
-	for k in 30:
-		var up := acos(1.0 - 2.0 * (k + 0.5) / 30.0)
-		var a := k * 2.39996
-		var n := Vector3(sin(up) * cos(a), cos(up), sin(up) * sin(a))
-		var out := (n / Vector3(1.0, 1.26, 1.0)).normalized()
-		var spot := _ball(_half, 0.07 + 0.05 * rng.randf(), [Color("8fb4e0"), Color("ffb7d0"), Color("fff0b8")][k % 3], Vector3(0, 0.74, 0) + n * Vector3(0.615, 0.775, 0.615))
-		spot.quaternion = Quaternion(Vector3.UP, out) if absf(out.y) < 0.999 else Quaternion.IDENTITY
-		spot.scale = Vector3(1.0, 0.16, 1.0)
+	_shell = ShaderMaterial.new()
+	_shell.shader = load("res://scripts/story/egg_shell.gdshader")
+	_half.add_child(_ovoid())
 	_cracks = Node3D.new()
 	_egg.add_child(_cracks)
-	for k in 14:
-		var a := TAU * k / 14.0
-		var crack := Palette.box(Vector3(0.335, 0.024, 0.02), Color("fff6c8"), Vector3(cos(a) * 0.608, 0.92, sin(a) * 0.608), true)
-		crack.rotation = Vector3(0, PI / 2.0 - a, 0.6 if k % 2 else -0.6)
-		_cracks.add_child(crack)
+	var line := SurfaceTool.new()
+	line.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pale := Color("fff6c8")
+	var bends := []
+	for k in 23:   # one crack right round, that never runs straight, and little ones off it
+		bends.append(_on_shell(TAU * k / 22.0, 0.92 + (0.0 if k % 22 == 0 else (0.075 if k % 2 else -0.075) * rng.randf_range(0.5, 1.2))))
+	for k in 22:
+		Loft.skin(line, [[bends[k], 0.012, 0.012, pale, pale], [bends[k + 1], 0.012, 0.012, pale, pale]], 5, false)
+		if k % 3 == 0:
+			var a := TAU * k / 22.0
+			var up := 1.0 if k % 2 else -1.0
+			Loft.skin(line, [[bends[k], 0.010, 0.010, pale, pale], [_on_shell(a + 0.10, 0.92 + up * 0.17), 0.007, 0.007, pale, pale], [_on_shell(a + 0.03, 0.92 + up * 0.28), 0.002, 0.002, pale, pale]], 5, false)
+	_cracks.add_child(_drawn(line, Palette.toon(pale, 1.0, true)))
 	_heart = OmniLight3D.new()
 	_heart.light_color = Color("ffe6b0")
 	_heart.omni_range = 5.0
@@ -252,6 +282,65 @@ func _build_egg() -> void:
 	_nest_body = _solid(Vector3(2.6, 1.8, 2.6), EGG + Vector3(0, 0.9, 0), "nest")
 	_egg_body = _solid(Vector3(1.9, 2.0, 1.9), EGG + Vector3(0, 1.0, 0), "egg")
 	_solid(Vector3(1.5, 1.4, 1.5), EGG + Vector3(0, 0.7, 0))
+
+
+func _drawn(st: SurfaceTool, mat: Material) -> MeshInstance3D:
+	var it := MeshInstance3D.new()
+	it.mesh = Palette.with_lods(st.commit())
+	it.material_override = mat
+	return it
+
+
+## The shell's outline, from its foot (0) to its top (PI): how far out, and how high.
+func _outline(t: float) -> Vector2:
+	return Vector2(0.625 * sin(t) * (1.0 + 0.11 * cos(t)), 0.74 - 0.80 * cos(t))
+
+
+## A point on the shell, by the way it faces and its height.
+func _on_shell(a: float, high: float) -> Vector3:
+	var out := _outline(acos(clampf((0.74 - high) / 0.80, -1.0, 1.0))).x + 0.002
+	return Vector3(cos(a) * out, high, sin(a) * out)
+
+
+func _ovoid() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 28:
+		for k in 40:
+			for q: Vector2i in [Vector2i(i, k), Vector2i(i, k + 1), Vector2i(i + 1, k), Vector2i(i + 1, k), Vector2i(i, k + 1), Vector2i(i + 1, k + 1)]:
+				var t := PI * q.x / 28.0
+				var a := TAU * q.y / 40.0
+				var here := _outline(t)
+				var slope := _outline(minf(t + 0.02, PI)) - _outline(maxf(t - 0.02, 0.0))
+				st.set_normal(Vector3(cos(a) * slope.y, -slope.x, sin(a) * slope.y).normalized())
+				st.add_vertex(Vector3(cos(a) * here.x, here.y, sin(a) * here.x))
+	return _drawn(st, _shell)
+
+
+## Moira's quilt, tucked round: rose and cream squares, puffed between their seams, in soft folds.
+func _quilt() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var about := 112
+	var over := 30
+	var where := func(k: int, i: int) -> Vector3:
+		var a := TAU * k / about
+		var t := i / float(over)
+		var puff := 0.030 * sqrt(absf(sin(k * PI / 7.0) * sin(i * PI / 6.0)))
+		var fold := 0.035 * sin(a * 5.0 + 0.7) + 0.022 * sin(a * 11.0)
+		var turn := lerpf(-0.35, PI + 0.55, t)
+		var fat := 0.165 + puff + fold * sin(t * PI)
+		var ring := 0.735 + 0.02 * sin(a * 3.0)
+		return Vector3(cos(a) * (ring - cos(turn) * fat), 0.30 + sin(turn) * fat * 1.05, sin(a) * (ring - cos(turn) * fat))
+	for k in about:
+		for i in over:
+			var c := Color("f7b6cc") if (k / 7 + i / 6) % 2 else Color("fff0ee")
+			for q: Vector2i in [Vector2i(k, i), Vector2i(k, i + 1), Vector2i(k + 1, i), Vector2i(k + 1, i), Vector2i(k, i + 1), Vector2i(k + 1, i + 1)]:
+				var n: Vector3 = (where.call(q.x + 1, q.y) - where.call(q.x - 1, q.y)).cross(where.call(q.x, q.y + 1) - where.call(q.x, q.y - 1))
+				st.set_normal(n.normalized())
+				st.set_color(c.darkened(0.22) if q.x % 7 == 0 or q.y % 6 == 0 else c)
+				st.add_vertex(where.call(q.x, q.y))
+	return _drawn(st, Palette.vertex_paint())
 
 
 ## A word that hops off the shell.
@@ -279,6 +368,7 @@ func _process(delta: float) -> void:
 	_wobble = move_toward(_wobble, 0.0, delta * 0.9)
 	_egg.rotation = Vector3(sin(t * 31.0) * _wobble * 0.22, 0, cos(t * 27.0) * _wobble * 0.3)
 	_heart.light_energy = 0.7 + 0.3 * sin(t * 1.7) + _wobble * 3.0
+	_shell.set_shader_parameter("warm", _heart.light_energy * 0.6)
 	if Chapter.current().get("done", "") != "egg_answered":
 		return
 	if _quiet >= 0.0:   # the witch's turn

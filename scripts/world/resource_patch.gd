@@ -84,7 +84,7 @@ static func make(source: String, offsets: Array[Vector2], yaw: float) -> Node3D:
 				_stalk(patch, p + Vector3(0.12, 0, 0.05), 0.4 + i * 0.1, Color("8a8a50"), 0.018)
 			"frost_crystal", "ember_coal", "sunstone", "sea_salt", "elder_sap", "star_ore", "tideglass", "copperbloom", "moonsilver":
 				var glow: bool = source in ["frost_crystal", "ember_coal", "sunstone", "star_ore"]
-				_crystal(patch, p + Vector3.UP * 0.1, 0.11, 0.3 + i * 0.1, Factory.ITEMS[source].color, angle)
+				_crystal(patch, p - Vector3.UP * 0.05, 0.11, 0.42 + i * 0.1, Factory.ITEMS[source].color, angle)
 				if glow:
 					_solid(patch, "spark", p + Vector3(0.1, 0.3 + i * 0.1, 0.05), Vector3.ONE * 0.04, Factory.ITEMS[source].color, true)
 			"cloudcotton":
@@ -177,25 +177,24 @@ static func _add_batch(parent: Node3D, mesh: Mesh, transforms: Array) -> void:
 	parent.add_child(batch)
 
 
-static func _faceted_mesh(shape: String, color: Color) -> ArrayMesh:
-	var crystal := shape == "crystal"
-	var sides := 6 if crystal else 9
+static func _faceted_mesh(color: Color) -> ArrayMesh:
+	var sides := 9
 	var rings := [[], [], [], []]
 	for i in sides:
 		var a := i * TAU / sides
-		var radius := 1.0 if crystal else 0.89 + 0.21 * sin(4.0 * a + 0.7)
+		var radius := 0.89 + 0.21 * sin(4.0 * a + 0.7)
 		var edge := Vector3(cos(a), 0, sin(a)) * radius
-		rings[0].append(edge * (0.68 if crystal else 0.93))
-		rings[1].append(edge + Vector3.UP * (0.19 if crystal else 0.19 + 0.19 * cos(3.0 * a)))
-		rings[2].append(edge * (0.86 if crystal else 0.63) + Vector3.UP * (0.68 if crystal else 0.63 + 0.22 * sin(2.0 * a)))
-		rings[3].append(Vector3(0.17, 1.0, -0.07) if crystal else Vector3(-0.15, 0.83, 0.08))
+		rings[0].append(edge * 0.93)
+		rings[1].append(edge + Vector3.UP * (0.19 + 0.19 * cos(3.0 * a)))
+		rings[2].append(edge * 0.63 + Vector3.UP * (0.63 + 0.22 * sin(2.0 * a)))
+		rings[3].append(Vector3(-0.15, 0.83, 0.08))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_smooth_group(-1)
 	for ring in 3:
 		for i in sides:
 			var next := (i + 1) % sides
-			var tone := color.lightened((0.14 if crystal else 0.035) * (i % 3 - 1) + (0.16 if crystal and ring == 2 else 0.0))
+			var tone := color.lightened(0.035 * (i % 3 - 1))
 			for point: Vector3 in [rings[ring][i], rings[ring][next], rings[ring + 1][i]]:
 				tool.set_color(tone)
 				tool.add_vertex(point)
@@ -207,7 +206,7 @@ static func _faceted_mesh(shape: String, color: Color) -> ArrayMesh:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-	mat.roughness = 0.63 if crystal else 0.95
+	mat.roughness = 0.95
 	tool.set_material(mat)
 	return tool.commit()
 
@@ -224,8 +223,11 @@ static func _instance(parent: Node3D, label: String, p: Vector3, dimensions: Vec
 	var key := "%s_%s_%s" % [shape, color.to_html(), glow]
 	if not _meshes.has(key):
 		var visual: Mesh
-		if shape in ["crystal", "outcrop"]:
-			visual = _faceted_mesh(shape, color)
+		if shape == "crystal":
+			visual = Gem.mesh(_meshes.size(), false, true).duplicate()
+			visual.surface_set_material(0, Gem.paint(color, 0.35))
+		elif shape == "outcrop":
+			visual = _faceted_mesh(color)
 		elif shape == "facets":
 			var sphere := SphereMesh.new()
 			sphere.radius = 1.0
