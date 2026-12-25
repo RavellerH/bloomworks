@@ -685,7 +685,7 @@ class Tongue:
 <p>{t("Di sini juga wajahnya diatur: warna kulit, mata, alis, ekspresi, riasan, bintik, dan namanya. Permainan baru dimulai dari sini.", "Her face is here too: skin, eyes, brows, expression, make-up, freckles and her name. A new game begins here.")}</p>
 <h2>{t("Setelan jadi", "Ready-made looks")}</h2><ul class="tiles">{"".join(self.still(f"look_{i}", l[0], sold.get(str(i), "")) for i, l in enumerate(WEAR["looks"][:21]))}</ul>"""   # from 21 on, each is the end of a story
 		for slot, (name, pieces) in WEAR["slots"].items():
-			mine = [self.still(f"wear_{slot}_{p}", v[0], sold.get(f"{slot}:{p}", "")) for p, v in pieces.items() if p not in ("bloom", "dusk", "shawl", "fall", "rider", "leaf", "feather") and (HERE / f"assets/ui/icons/wear_{slot}_{p}.png").exists()]
+			mine = [self.still(f"wear_{slot}_{p}", v[0], sold.get(f"{slot}:{p}", "")) for p, v in pieces.items() if p not in ("bloom", "dusk", "shawl", "fall", "rider", "leaf", "feather", "quince") and (HERE / f"assets/ui/icons/wear_{slot}_{p}.png").exists()]
 			body += f'<h2>{esc(W.SLOTS[slot] if self.i == 0 else name)}</h2><ul class="tiles">{"".join(mine)}</ul>'
 		return body
 

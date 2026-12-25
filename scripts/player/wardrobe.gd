@@ -16,6 +16,8 @@ const SLOTS := {
 	"hair": ["Hair", {
 		"long": ["Long waves", ["hair_long"]], "straight": ["Straight and long", ["hair_straight"]], "bob": ["Neat bob", ["hair_bob"]],
 		"cat": ["Cat-eared twin tails", ["hair_cat"]], "side": ["Side ponytail", ["hair_side"]], "bangs": ["Little buns", ["hair_bangs"]], "short": ["Short and tousled", ["hair_short"]],
+		"twins": ["Two plaits", ["hair_twins"]], "braid": ["One long plait", ["hair_braid"]], "tail": ["High tail and a ribbon", ["hair_tail"]], "knot": ["Plaited knot", ["hair_knot"]],
+		"flow": ["Straight, to the hips", ["hair_flow"]], "curls": ["Long curls", ["hair_curls"]], "halfup": ["Long, and half tied up", ["hair_halfup"]], "plait": ["One great plait, down the back", ["hair_plait"]],
 	}],
 	"hat": ["Hat", {
 		"none": ["Bare head", []], "witch": ["Witch's hat", ["witch"]], "moon": ["Moonchaser hat", ["hat_moon"]], "mushroom": ["Toadstool cap", ["hat_mushroom"]],
@@ -33,12 +35,12 @@ const SLOTS := {
 	"skirt": ["Skirt & trousers", {
 		"plain": ["Plain skirt", ["skirt_plain"]], "stars": ["Star-stitched skirt", ["skirt_stars"]], "tiers": ["Three tiers", ["skirt_tiers"]],
 		"petals": ["Petal skirt", ["skirt_petals"]], "pleats": ["Pleated skirt", ["skirt_pleats"]], "train": ["Trailing overskirt", ["skirt_train"]],
-		"long": ["Long embroidered skirt", ["skirt_long"]], "gown": ["Ball gown", ["skirt_gown"]], "bloom": ["Gown of petals", ["skirt_bloom"]], "dusk": ["Gown of dusk", ["skirt_dusk"]], "fall": ["Gown of falling stars", ["skirt_fall"]], "leaf": ["Gown of the great tree", ["skirt_leaf"]], "rider": ["Dragon-rider's skirts", ["skirt_rider"]], "kain": ["Batik wrap", ["skirt_kain"]],
+		"long": ["Long embroidered skirt", ["skirt_long"]], "gown": ["Ball gown", ["skirt_gown"]], "bloom": ["Gown of petals", ["skirt_bloom"]], "dusk": ["Gown of dusk", ["skirt_dusk"]], "fall": ["Gown of falling stars", ["skirt_fall"]], "leaf": ["Gown of the great tree", ["skirt_leaf"]], "quince": ["Gown with eleven pockets", ["skirt_quince"]], "rider": ["Dragon-rider's skirts", ["skirt_rider"]], "kain": ["Batik wrap", ["skirt_kain"]],
 		"breeches": ["Riding breeches", ["legs_breeches"]], "wide": ["Wide trousers", ["legs_wide"]], "balloon": ["Balloon trousers", ["legs_balloon"]], "shorts": ["Pumpkin shorts", ["legs_shorts"]],
 	}],
 	"back": ["Cape", {
 		"none": ["Nothing", []], "short": ["Travelling capelet", ["cape_short"]], "stars": ["Starfall cape", ["cape_stars"]], "leaves": ["Leaf mantle", ["cape_leaves"]],
-		"hood": ["Hooded winter cloak", ["cape_hood"]], "shawl": ["Star shawl", ["cape_shawl"]], "rider": ["Folded-wing cape", ["cape_rider"]], "fall": ["Train of light", ["cape_fall"]], "feather": ["Borrowed feathers", ["cape_feather"]], "bow": ["Great bow", ["extra_bow"]], "wings": ["Lantern-fly wings", ["extra_wings"]],
+		"hood": ["Hooded winter cloak", ["cape_hood"]], "shawl": ["Star shawl", ["cape_shawl"]], "rider": ["Folded-wing cape", ["cape_rider"]], "fall": ["Train of light", ["cape_fall"]], "feather": ["Borrowed feathers", ["cape_feather"]], "quince": ["Paper-bird capelet", ["cape_quince"]], "bow": ["Great bow", ["extra_bow"]], "wings": ["Lantern-fly wings", ["extra_wings"]],
 	}],
 	"legs": ["Stockings", {
 		"tights": ["Stockings", []], "striped": ["Striped stockings", []], "garters": ["Stockings and garters", ["legs_garters"]], "bare": ["Bare legs", []],
@@ -59,9 +61,9 @@ const NO_BLOOMERS := ["rider", "breeches", "wide", "balloon", "shorts", "kain"]
 ## Long tops are cut twice: one hangs like a short skirt, "<piece>_legs" follows her legs over these.
 ## The tunic has a narrower cut again for trousers.
 const LONG_TOPS := ["coat", "tunic", "kebaya", "tails"]
-const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown", "bloom", "dusk", "fall", "leaf", "rider"]
+const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown", "bloom", "dusk", "fall", "leaf", "quince", "rider"]
 ## Long hems open towards you as she runs; the drawn outline would show black inside them.
-const UNLINED := [&"skirt_long", &"skirt_gown", &"skirt_bloom", &"skirt_dusk", &"skirt_fall", &"skirt_leaf", &"skirt_rider", &"skirt_kain", &"top_robe"]
+const UNLINED := [&"skirt_long", &"skirt_gown", &"skirt_bloom", &"skirt_dusk", &"skirt_fall", &"skirt_leaf", &"skirt_quince", &"skirt_rider", &"skirt_kain", &"top_robe"]
 ## Tops whose cloth runs right up over the shoulders.
 const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
 
@@ -101,6 +103,7 @@ const LOOKS := [
 	["First to Be Asked", {"hair": ["side", "e8e6ff", "8f9ae0"], "hat": ["none", "ffffff", "ffffff"], "top": ["tunic", "fff0dc", "3a4390"], "skirt": ["rider", "3a4390", "8f9ae0"], "back": ["rider", "e88aa6", "3a4390"], "legs": ["tights", "2f2444", "2f2444"], "feet": ["boots", "4a342e", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["gloves", "4a342e", "4a342e"]}],
 	["Falling Star", {"hair": ["long", "fff0c8", "c9b6f2"], "hat": ["halo", "ffffff", "ffffff"], "top": ["puff", "2b2d5c", "ffe08f"], "skirt": ["fall", "2b2d5c", "fff0dc"], "back": ["fall", "c9b6f2", "ffe08f"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "ffd56b", "ffd56b"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["gloves", "ffffff", "ffffff"]}],
 	["One of the Ones Who Stayed", {"hair": ["long", "e8d3a0", "a8c47a"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["bell", "f4eedc", "7c9a56"], "skirt": ["leaf", "6f9350", "dfe6b4"], "back": ["feather", "fffdf4", "7c9a56"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"]}],
+	["The First to Fly", {"hair": ["side", "b8705a", "ffd1a8"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "fff4e6", "c0607e"], "skirt": ["quince", "8f6fc4", "fff0dc"], "back": ["quince", "c0607e", "fffaf2"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "7a4a3c", "ffe9c8"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"], "extra": ["glasses", "ffffff", "ffffff"]}],
 ]
 
 ## VRoid's bone names and what they are called on the imported skeleton.

@@ -27,6 +27,15 @@ const NEWS := {
 		"nettie": "I sold a spoon! To a stranger! From ABROAD! She said that she'd come to see the roofs, and she went home with a spoon!",
 		"thessaly": "I had to start a new volume. The old one ended at 'and then they fixed the fountain'. I've left a line, and written, 'And then'.",
 		"garrick": "Saw the lights from up here. Whole town's lit like a hearth. ...Stood there a good while. Tea went cold."},
+	"town:high": {
+		"kito": "I asked Amabel for the height, for the map, and she said, 'On a good day?' I've had to invent a new sort of number.",
+		"pim": "I can bake down here and hear Oma shouting at the oven up THERE. If the wind's right. It's lovely. It's like having two of her.",
+		"rowan": "I go up when I'm off. I look down at the gate, and there's my own lamp. ...It's a good lamp. You don't see that, from under it.",
+		"tobin": "I've been up FOUR times. You can see where everyone's hiding. ALL of them. It's not even fair.",
+		"thessaly": "I have been asked to begin a second volume. I said, 'Of what?' And Vesper said, 'Of us.'",
+		"marlow": "Somebody's asked me to deliver a wardrobe. UP. I've quoted for it. I've no idea what I've quoted.",
+		"wren": "Hats blow off, up there! Did nobody THINK? I'm doing them with ribbons. I'm doing them all with ribbons!",
+		"moira": "In my day we'd have pulled it up with the Bloomflow, and been so pleased with ourselves. And look. They only asked."},
 	"under_home": {
 		"kito": "There's an island WEST of the west? I've got the edge of the map there. I drew a whale on it. I'm going to have to move the whale.",
 		"thessaly": "Thirty-one people, and a history that fits on a bowl. I've got eleven hundred books, and I'm not sure that they say much more. Would she lend me the bowl?",

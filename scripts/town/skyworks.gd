@@ -65,6 +65,8 @@ const HERS := ["(folded up very small)", "What I'd take up there:\n\nI don't wan
 var main: Node
 var tram := PetalTram.new()
 var dock := AirDock.new()
+var high := Highbloom.new()
+var _ribbon: Node3D
 var _paint: ShaderMaterial
 var _table: Node3D
 var _work := {}                  # job -> what of it lies about on the table
@@ -84,8 +86,32 @@ func _ready() -> void:
 	add_child(tram)
 	dock.main = main
 	add_child(dock)
+	high.main = main
+	add_child(high)
+	_ribbon = _make_ribbon()
 	for i in PAPERS.size():
 		_sheets.append(_make_sheet(i))
+
+
+## Another game's been opened: nobody's halfway to anywhere, and what's there in this one is there at once,
+## because she may be standing on it.
+func start_over() -> void:
+	for id: String in main.build.settlers._here:
+		main.build.settlers._get_out(id)
+	tram.riding = -1
+	tram._rush = 1.0
+	tram._aboard = [{}, {}]
+	if dock.riding >= 0:
+		dock._off()
+	for i in 2:
+		dock._moor(i)
+	high.lift = 1.0
+	high.coming = false
+	high.position = Highbloom.MIDDLE
+	high._see()
+	tram._show_what_is()
+	dock._show_what_is()
+	_catch_up()
 
 
 func _process(delta: float) -> void:
@@ -103,6 +129,9 @@ func _catch_up() -> void:
 	for what: String in _work:
 		_work[what].visible = StoryState.has_flag(what + ":made") and not StoryState.has_flag("town:" + {"bird": "birds", "tram": "tram", "dock": "dock", "sky": "high"}[what])
 	_flock.visible = StoryState.has_flag("town:birds")
+	var asked := StoryState.has_flag("sky:made") and not StoryState.has_flag("town:high")
+	_ribbon.visible = asked
+	_ribbon.get_node("Touch").collision_layer = 3 if asked else 0
 	for i in _ties.size():
 		var on := StoryState.has_flag("tram:made") and not StoryState.has_flag("town:tram")
 		_ties[i].visible = on
@@ -127,6 +156,8 @@ static func job() -> String:
 
 
 func hint(what: String) -> String:
+	if what == "ribbon":
+		return "E  Take hold of it, with everybody" if _dark() else "After dark, she said. Everybody's coming"
 	if what.begins_with("paper"):
 		return "E  Read what's been written on it"
 	if what.begins_with("tie"):
@@ -150,6 +181,10 @@ func hint(what: String) -> String:
 
 
 func use(what: String) -> void:
+	if what == "ribbon":
+		if _dark() and not StoryState.has_flag("town:high"):
+			_the_night()
+		return
 	if what.begins_with("paper"):
 		main._page_panel.open(PAPERS[what.trim_prefix("paper").to_int()][1])
 		StoryState.set_flag("dock:" + what)
@@ -226,6 +261,105 @@ func _let_go() -> void:
 		{"from": TABLE + Vector3(-1.8, 1.7, -2.6), "to": TABLE + Vector3(-1.5, 1.9, -2.2), "look": TABLE + Vector3(0, 1.6, 0), "look_to": top, "time": 5.5, "fov": 55.0, "at": 0.3, "act": fly, "text": ""},
 		{"from": Vector3(13, 9, -72), "to": Vector3(8, 13, -76), "look": Vector3(-8, 22, -122), "look_to": Vector3(-14, 25, -118), "time": 6.5, "fov": 58.0, "text": "By teatime there are fourteen of them. They've begun taking people's letters, and nobody told them to."},
 	])
+
+
+static func _dark() -> bool:
+	return (Town.hour() >= 19.5 or Town.hour() < 4.0) and not Festival.is_open()
+
+
+## The end of a ribbon, by the fountain, going up out of sight.
+func _make_ribbon() -> Node3D:
+	var on := Node3D.new()
+	on.position = Town.PLAZA + Vector3(0, 0, 6.6)
+	add_child(on)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	TownKit.kind(st, TownKit.GLOW)
+	for i in 14:
+		var a := i * 0.5
+		var b := (i + 1) * 0.5
+		TownKit.tube(st, Vector3(sin(a) * 0.12, 0.5 + 0.35 * i, cos(a) * 0.12), Vector3(sin(b) * 0.12, 0.85 + 0.35 * i, cos(b) * 0.12), 0.05, 0.05, Color("ffc4de") if i % 2 else Color("d8c8ff"), 7)
+	TownKit.tube(st, Vector3(sin(7.0) * 0.12, 5.4, cos(7.0) * 0.12), Vector3(0, 90, -60), 0.05, 0.02, Color("ffd8ea"), 6)
+	_piece(st, on)
+	var body := StaticBody3D.new()
+	body.name = "Touch"
+	body.set_meta("story", "sky:ribbon")
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(0.8, 2.4, 0.8)
+	shape.position.y = 1.2
+	body.add_child(shape)
+	on.add_child(body)
+	return on
+
+
+## The whole town, and one end of a ribbon each.
+func _the_night() -> void:
+	var c := Town.PLAZA
+	var folk: Array[Node3D] = []
+	for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+		if npc.id != "moira" or StoryState.has_flag("chapter_8"):
+			if Town.here(npc.id) and not Town.NPCS[npc.id].get("caravan", false) or npc.is_visible_in_tree():
+				folk.append(npc)
+	var strands := MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	TownKit.kind(st, TownKit.GLOW)
+	var knot := Vector3(0, 13.0, 0)
+	var amabel: Node3D
+	for i in folk.size():
+		var a := PI * 0.5 + (i + 1.0) * TAU / (folk.size() + 1.0)
+		var at := c + Vector3(cos(a), 0, sin(a)) * (6.4 + 1.5 * (i % 2))
+		at.y = Island.height(at.x, at.z) + 0.02
+		folk[i].visible = true
+		folk[i].pose(at, c - at)
+		if folk[i].id == "amabel":
+			amabel = folk[i]
+		TownKit.tube(st, at - c + Vector3(0, 1.15, 0) + (c - at).slide(Vector3.UP).normalized() * 0.35, knot, 0.022, 0.03, [Color("ffc4de"), Color("d8c8ff"), Color("ffe8b8")][i % 3], 5)
+	var player: CharacterBody3D = main.player
+	player.global_position = c + Vector3(0, 0.05, 6.6)
+	player._model.rotation.y = 0.0
+	TownKit.tube(st, Vector3(0, 1.2, 6.2), knot, 0.022, 0.03, Color("fff0f6"), 5)
+	TownKit.tube(st, knot, Vector3(0, 210, -160), 0.10, 0.04, Color("ffe0ee"), 7)
+	strands.mesh = st.commit()
+	strands.material_override = _paint
+	strands.position = c
+	strands.set_instance_shader_parameter("tall", 900.0)
+	add_child(strands)
+	_ribbon.visible = false
+	_paint.set_shader_parameter("night", 1.0)
+	high.lift = 0.0
+	high.coming = true
+	high._open = 0.0
+	high._see()
+	var m := Highbloom.MIDDLE
+	var her: Vector3 = amabel.global_position if amabel else c
+	var to := (c - her).slide(Vector3.UP).normalized()
+	var rise := func():
+		Sound.play("song_harp", -8.0)
+		Sound.play("swell", -4.0)
+		high.create_tween().tween_property(high, "lift", 1.0, 10.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var done := func():
+		high.lift = 1.0
+		high.coming = false
+		StoryState.set_flag("town:high")
+		strands.queue_free()
+		for npc in folk:
+			npc.unpose()
+		_catch_up()
+	Music.moment("long_song", 60.0)
+	main._scene.environment = null
+	main._scene.kept = "The night we lifted it"
+	main._scene.play([
+		{"from": c + Vector3(-5.0, 6.8, 17.0), "to": c + Vector3(-3.0, 5.0, 14.0), "look": c + Vector3(0, 2.6, 0), "time": 7.0, "fov": 54.0, "text": "Everybody has the end of a ribbon. Nobody's been told how hard to pull."},
+		{"from": her + to * 2.3 + to.cross(Vector3.UP) * 0.7 + Vector3(0, 1.45, 0), "to": her + to * 1.9 + to.cross(Vector3.UP) * 0.5 + Vector3(0, 1.45, 0), "look": her + Vector3(0, 1.36, 0), "time": 6.5, "fov": 36.0, "at": 0.0, "act": func(): if amabel: amabel.speaking = true,
+			"text": "“It isn't heavy,” says Amabel. “It's only that nobody's ever asked it nicely.”"},
+		{"from": c + Vector3(2.2, 2.2, 10.0), "to": c + Vector3(1.4, 1.7, 10.6), "look": c + Vector3(0, 2.4, 0), "look_to": c + Vector3(0, 22, -50), "time": 6.0, "fov": 60.0, "at": 0.0, "act": func(): if amabel: amabel.speaking = false, "text": "“Ready?” says Isolde. And they all say, “Up you come.”"},
+		{"from": m + Vector3(104, -8, 82), "to": m + Vector3(88, 4, 84), "look": m + Vector3(0, -70, 0), "look_to": m + Vector3(0, 10, 0), "time": 11.0, "fov": 55.0, "at": 0.0, "act": rise, "text": "And behind the mountain, a thing that had been folded up in somebody's sleeve for eleven years came undone."},
+		{"from": m + Vector3(78, 15, 26), "to": m + Vector3(70, 10, 34), "look": m + Vector3(20, 6, 0), "time": 8.0, "fov": 58.0, "text": "It didn't drink anything. It didn't ask for anything. It opened, and it stayed."},
+		{"from": c + Vector3(1.5, 1.6, 12.5), "to": c + Vector3(0.6, 2.0, 14.0), "look": c + Vector3(0, 74, -110), "time": 7.0, "fov": 60.0, "at": 0.0, "act": done, "text": "From the plaza you can't see it at all. Only a star, over the mountain, that wasn't there yesterday. And it's theirs."},
+	])
+	main._scene.ended.connect(Township.crown, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 
 
 func _first_tram() -> void:

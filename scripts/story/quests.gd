@@ -171,6 +171,16 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "You read mine. It was in my sleeve, and now it isn't. ...Did you notice? I asked them what they'd TAKE. And there isn't one of them that wrote down anything that was only for themselves. I've been working out for eleven years what it would take to hold a town up. I had it the wrong way round. I ought to have asked what a town holds up.",
 	},
+	"amabel_sky": {
+		"type": "side", "giver": "amabel", "title": "It Isn't Heavy",
+		"summary": "She was nineteen, and she drew a town. They asked her what it was for, and she said, 'It's so that people can see each other's roofs', and they laughed, and she put it in her sleeve. It's a big drawing. She's been unfolding it, a bit at a time, ever since she came. She says that there's only one part missing, and that it isn't one she can make.",
+		"need": {}, "after": "high:in", "marks": ["sky:made", "town:high", "high:in"],
+		"clues": ["20 Starmetal, 8 Aether Foam, 14 Stormglass, 4 Astral Elixir and 24 Elder Sap, on her drawing table.", "Come to the fountain, after dark. Everybody's coming.", "Go up and see. The tram goes there now, and so do the swans.", "Find Amabel. She may be a while saying anything."],
+		"prereq": ["town:dock_told", "town:ready"], "sets": ["town:sky_told"], "gives": {"aether_foam": 4, "starmetal_ingot": 4}, "coins": 900,
+		"wears": ["look:27", "wear:skirt:quince", "wear:back:quince"],
+		"board": true, "repeatable": false,
+		"thanks": "...Sorry. I'm all right. I only came round the corner, and there was somebody's washing up. In the sky. With pegs. ...The one before fell down because it took. It never once asked. This one only stays up if somebody waters the edge, and says good evening to it, and I lay awake thinking what if they forget. And Isolde said, 'My dear. We've been remembering the fountain for three hundred years.' ...I've made you something. I've put eleven pockets in it. Nobody ever gives one pockets.",
+	},
 	"rowan_cloud": {
 		"type": "side", "giver": "rowan", "title": "The Wrong Way About",
 		"summary": "Rowan logs what goes past the gate. For eleven evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",

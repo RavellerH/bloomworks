@@ -95,7 +95,7 @@ static func cut_of(look: Dictionary) -> String:
 		return "trousers"
 	if look.back[0] in ["short", "stars", "leaves", "hood"]:
 		return "wrapped"
-	return "grand" if look.skirt[0] in ["gown", "train", "tiers", "bloom", "dusk", "fall", "leaf"] else "soft"
+	return "grand" if look.skirt[0] in ["gown", "train", "tiers", "bloom", "dusk", "fall", "leaf", "quince"] else "soft"
 
 
 ## A number small enough to go into a save and come out again as it was.

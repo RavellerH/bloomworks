@@ -341,6 +341,9 @@ func _ready() -> void:
 		if object.begins_with("person:"):
 			build.settlers.talk(object.get_slice(":", 1))
 			return
+		if object.begins_with("high:"):
+			build.skyworks.high.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("swan:"):
 			build.skyworks.dock.use(object.get_slice(":", 1))
 			return
@@ -1031,6 +1034,8 @@ func load_game(slot := "") -> void:
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO
+	_new_rank = 0
+	build.skyworks.start_over()
 	player.wardrobe.make_up(data.player.get("face", {}))
 	player.manner = str(data.player.get("manner", "easy")) if Graces.STANDS.has(str(data.player.get("manner", ""))) else "easy"
 	if data.player.has("look"):
@@ -1481,7 +1486,7 @@ func _finish_scene() -> void:
 ## The first time she sets foot anywhere, what grows there and nowhere else.
 func _name_the_place() -> void:
 	var p := player.global_position
-	if Cloudmere.up(p):
+	if Cloudmere.up(p) or (Highbloom.up() and p.distance_to(Highbloom.MIDDLE) < 90.0):
 		return
 	if HomePlot.has(Vector2(p.x, p.z)) and not StoryState.has_flag("been_home"):
 		StoryState.set_flag("been_home")

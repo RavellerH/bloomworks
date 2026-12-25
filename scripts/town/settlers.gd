@@ -15,6 +15,16 @@ const DAYS := {
 	"dot": ["town:rank4", [[0, Vector3(-19.4, 0, -94.6), 1.4, ""], [9, Vector3(4.2, 0, -81.0), -2.2, "ual/Dance"], [12, Vector3(-12.8, 0, -91.4), 1.0, "ual/Idle_Talking"], [15, Vector3(7.8, 0, -92.4), -1.4, "ual/Dance"], [20, Vector3(-19.4, 0, -94.6), 1.4, ""]]],
 	"dash": ["town:rank4", [[0, Vector3(-19.4, 0, -95.4), 1.4, ""], [9, Vector3(5.8, 0, -80.2), -2.5, "ual/Dance"], [12, Vector3(-11.8, 0, -90.2), 1.4, "ual/Idle_Talking"], [15, Vector3(8.4, 0, -90.8), -1.6, "ual/Idle"], [20, Vector3(-19.4, 0, -95.4), 1.4, ""]]],
 }
+## And once there's somewhere over the town, when they're up there: [from, till, where, facing, doing].
+const UP := {
+	"corwin": [10, 13, Vector3(-21.21, 153.20, -441.03), 0.9, "ual/Idle"],
+	"mirelle": [16, 18, Vector3(4.00, 150.00, -467.00), 0.8, "ual/Idle_Talking"],
+	"linnea": [15, 18.5, Vector3(-1.67, 154.00, -509.93), 2.0, "ual/Fixing_Kneeling"],
+	"sunniva": [14, 17, Vector3(39.80, 151.80, -492.77), 1.0, "ual/Idle"],
+	"dot": [13.5, 15, Vector3(-29.05, 152.60, -486.91), 2.0, "ual/Idle"],
+	"dash": [13.5, 15, Vector3(-28.64, 152.60, -485.69), 2.4, "ual/Dance"],
+}
+
 var main: Node
 var _here := {}                    # id -> SchoolPerson
 var _way := {}                     # id -> where they still have to walk
@@ -38,6 +48,9 @@ func _process(delta: float) -> void:
 
 
 static func now(id: String) -> Array:
+	var up: Array = UP[id]
+	if StoryState.has_flag("town:high") and Town.hour() >= up[0] and Town.hour() < up[1]:
+		return [up[0], up[2], up[3], up[4]]
 	var out: Array = DAYS[id][1][0]
 	for one: Array in DAYS[id][1]:
 		if Town.hour() >= one[0]:
@@ -59,10 +72,10 @@ func _come_and_go() -> void:
 			one.look(at[2])
 			_here[id] = one
 		elif not come and _here.has(id):
+			_get_out(id)
 			_here[id].queue_free()
 			_here.erase(id)
 			_way.erase(id)
-			_get_out(id)
 		if not _here.has(id):
 			continue
 		var it: SchoolPerson = _here[id]

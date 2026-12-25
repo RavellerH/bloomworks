@@ -484,6 +484,8 @@ func _play(clip: StringName) -> void:
 ## Terrain/built-floor height at a world position: raycast down first (built floors, terrain),
 ## then fall back to the authored island height function.
 func _ground_at(x: float, z: float, from_y: float) -> float:
+	if _place.begins_with("spot:high_"):
+		return Town.SPOTS[_place.get_slice(":", 1)][0].y
 	var from := Vector3(x, from_y + 2.5, z)
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10.0, 0), 1)
 	query.exclude = [get_rid()]

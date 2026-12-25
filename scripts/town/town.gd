@@ -100,9 +100,24 @@ const SPOTS := {
 	"abbey": [Vector3(25.5, 76.4, -211.6), Vector3(0, 0, 1), 0],
 	"abbey_wall": [Vector3(31.0, 76.4, -211.0), Vector3(0.25, 0, 1), 0],
 	"camp_snail": [Vector3(16.6, 0, -41.8), Vector3(1, 0, 0.5), 0],
+	"high_work": [Vector3(-23.09, 153.20, -446.37), Vector3(-0.77, 0, 0.64), 0],
+	"high_work_b": [Vector3(-21.41, 153.20, -442.82), Vector3(-0.77, 0, 0.64), 0],
+	"high_oven": [Vector3(-33.70, 152.60, -485.83), Vector3(0.94, 0, 0.34), 0],
+	"high_stage": [Vector3(11.60, 150.00, -466.00), Vector3(0.6, 0, 0.8), 0],
+	"high_door": [Vector3(49.79, 150.00, -452.07), Vector3(0.94, 0, 0.34), 0],
+	"high_garden": [Vector3(3.42, 154.00, -509.81), Vector3(0.17, 0, 0.98), 0],
 }
 ## Spots too far from town to walk to: nobody is seen on the way.
-const AWAY := ["mine_door", "mine_anvil", "abbey", "abbey_wall"]
+const AWAY := ["mine_door", "mine_anvil", "abbey", "abbey_wall", "high_work", "high_work_b", "high_oven", "high_stage", "high_door", "high_garden"]
+## Once there's a town over the town: who's up there, from when till when.
+const UP := {
+	"amabel": [[15, 19, "spot:high_work", "idle"]],
+	"fennick": [[18, 21, "spot:high_work_b", "talk"]],
+	"bramble": [[11, 14, "spot:high_oven", "talk"]],
+	"orin": [[19, 23.5, "spot:high_stage", "idle"]],
+	"isolde": [[15, 18, "spot:high_door", "idle"]],
+	"juniper": [[12, 14, "spot:high_garden", "kneel"]],
+}
 ## The grand stairs (Island.STAIRS) NPCs climb between tiers.
 const GRAND_STAIRS := [0, 3]
 const GATE := Vector3(0, 0, -68)
@@ -330,6 +345,10 @@ func _timetable(id: String) -> Array:
 	if Stories.due(id):
 		return [Stories.waiting(id).place, Stories.waiting(id).act]
 	var h := hour()
+	if UP.has(id) and StoryState.has_flag("town:high"):
+		for one: Array in UP[id]:
+			if h >= one[0] and h < one[1]:
+				return [one[2], one[3]]
 	var current: Array = NPCS[id].schedule[0]
 	for entry in NPCS[id].schedule:
 		if h >= entry[0]:
@@ -368,7 +387,7 @@ func place_name(p: String) -> String:
 			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
-	return {"gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "mine_anvil": "at the old mine", "drafting": "at her drawing table, on the middle terrace", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
+	return {"high_work": "up in Highbloom", "high_work_b": "up in Highbloom", "high_oven": "up in Highbloom", "high_stage": "up in Highbloom", "high_door": "up in Highbloom", "high_garden": "up in Highbloom", "gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "mine_anvil": "at the old mine", "drafting": "at her drawing table, on the middle terrace", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
 		"overlook": "on the citadel overlook", "overlook_b": "on the citadel overlook", "overlook_c": "on the citadel overlook", "pools_far": "by the pools", "roses": "in the flower beds", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
 		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
 

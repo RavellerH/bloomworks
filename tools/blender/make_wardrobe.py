@@ -781,6 +781,67 @@ for layer in range(6):
 		p.tube(vein[1:], 0.0022, "gold:plain", strided, sides=5)
 p.done()
 
+# An engineer's idea of a gown: two skirts, the upper one cut in scallops and edged in brass, a cog like a
+# daisy at every point, and pockets.
+p = Piece("skirt_quince")
+at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.068 - WAIST) * t), 0)
+rows = skirt_rows(WAIST, 0.068, 22, 144, 0.004, lambda a, t: at(t) + 0.015 * t * t * (math.sin(a * 12) + 0.4 * math.sin(a * 19 + 1)) + 0.012 * t)
+p.sheet(rows, "trim:folds", strided, True, 5, 2)
+hem_band(p, rows[-1], "main:lace", 0.020, 0.003, True, strided)
+under = [[(math.hypot(q[0], q[1] - 0.004), q[2]) for q in row] for row in rows]
+
+
+def over(a, z):   # how far out the lower skirt is just there, so that nothing of it comes through
+	c = (a % TAU) / TAU * 144
+	best = []
+	for k in (int(c) % 144, (int(c) + 1) % 144):
+		line = [row[k] for row in under]
+		at_ = next((n for n in range(len(line) - 1) if line[n + 1][1] <= z), len(line) - 2)
+		(r0, z0), (r1, z1) = line[at_], line[at_ + 1]
+		best.append(r0 + (r1 - r0) * min(max((z0 - z) / max(z0 - z1, 1e-6), 0), 1))
+	return max(best)
+
+
+rows = []
+for i in range(19):
+	t = i / 18
+	row = []
+	for c in range(144):
+		a = TAU * c / 144
+		dip = abs(math.sin(a * 4))
+		low = 0.375 - 0.105 * dip ** 0.7
+		z = WAIST + (low - WAIST) * t
+		r = over(a, z) + 0.006 + 0.012 * min(t * 4, 1) + 0.007 * t * (1 + math.sin(a * 16 + 0.8)) + 0.016 * t * t
+		row.append(polar(a, r, z))
+	rows.append(row)
+p.sheet(rows, "main:folds", strided, True, 4, 1)
+p.tube(rows[-1], 0.0048, "gold:plain", strided, True, 6)
+for k in range(8):   # where the scallops meet
+	q = Vector(rows[-1][(k * 18) % 144])
+	out = Vector((q.x, q.y, 0)).normalized()
+	side = out.cross(Vector((0, 0, 1)))
+	for j in range(9):
+		b = TAU * j / 9
+		p.ball(q + out * 0.012 + (side * math.cos(b) + Vector((0, 0, 1)) * math.sin(b)) * 0.021, 0.0085, "gold:plain", strided, (1, 1, 1), 7)
+	p.ball(q + out * 0.016, 0.013, "trim:plain", strided, seg=8)
+	for s in (-1, 1):
+		p.tube([q + out * 0.012, q + out * 0.016 + side * 0.012 * s + Vector((0, 0, -0.045)), q + out * 0.012 + side * 0.026 * s + Vector((0, 0, -0.095))], 0.0045, "trim:plain", strided, sides=6)
+for mid, z0 in [(m, z) for m in (0.55, math.pi - 0.55, -0.62, math.pi + 0.62) for z in (0.80,)] + [(0.95, 0.60), (math.pi - 0.95, 0.60)]:   # pockets
+	rows, mouth = [], []
+	for i in range(9):
+		t = i / 8
+		row = []
+		for s in range(9):
+			u = s / 8 * 2 - 1
+			z = z0 + 0.012 * u * u - (0.115 * (1 - 0.35 * u ** 4)) * t
+			r = over(mid + u * 0.20, z) + 0.034 + 0.015 * math.sin(math.pi * min(t + 0.15, 1)) * (1 - u * u)
+			row.append(polar(mid + u * 0.20, r, z))
+		rows.append(row)
+	p.sheet(rows, "trim:plain", strided, False, 1, 1)
+	p.tube(rows[0], 0.0045, "gold:plain", strided, sides=6)
+	p.ball(Vector(rows[2][4]) * 1.0, 0.0085, "gold:plain", strided, seg=8)
+p.done()
+
 # A night gown in the old sense: a sky, from the waist to the ground, cut in points and hung with small lights.
 p = Piece("skirt_dusk")
 at = lambda t: -0.11 * max(HEM + 0.02 - (WAIST + (0.066 - WAIST) * t), 0)
@@ -1164,6 +1225,20 @@ for c in (5, 14, 23, 33, 42, 51):
 yoke(p, "trim:plain")
 p.done()
 
+# A capelet, and paper birds along the edge of it that have only just landed.
+p = Piece("cape_quince")
+grid = cape(p, lambda u: 0.965 + 0.045 * u * u, "main:folds", 12, 41, 0.092, 0.150, 0.042)
+p.tube(grid[-1], 0.0045, "gold:plain", draped, sides=6)
+for c in (3, 11, 20, 29, 37):
+	q = Vector(grid[-1][c]) + Vector((0, 0.014, 0.004))
+	for s in (-1, 1):
+		p.sheet([[q + Vector((0, 0.0, 0.016)), q + Vector((0.040 * s, 0.018, 0.036))], [q + Vector((0, 0.004, -0.014)), q + Vector((0.034 * s, 0.020, 0.010))]], "trim:plain", draped, False, 1, 1)
+		p.sheet([[q + Vector((0, -0.002, -0.012)), q + Vector((0.012 * s, 0.008, -0.040))], [q + Vector((0, 0.004, -0.010)), q + Vector((0.004 * s, 0.010, -0.044))]], "trim:plain", draped, False, 1, 1)
+	p.tube([q + Vector((0, 0.004, 0.012)), q + Vector((0, 0.014, 0.034)), q + Vector((0, 0.026, 0.036))], lambda t: 0.006 * (1 - t * 0.7), "trim:plain", draped, sides=6)
+	p.ball(q + Vector((0, 0.028, 0.036)), 0.004, "gold:plain", draped, seg=6)
+yoke(p)
+p.done()
+
 # Feathers, laid from the shoulder down, each row a little longer: as if somebody had lent her theirs.
 p = Piece("cape_feather")
 for layer in range(5):
@@ -1510,21 +1585,21 @@ def base_picture(m):
 	return t
 
 
-def hair(name, source, objects, eye, scale=1.0, lift=(0, 0, 0)):
+def hair(name, source, objects, eye, scale=1.0, lift=(0, 0, 0), more=None, shape=None, picture=None):
 	o = next(x for x in objects if x.type == "MESH" and "air" in x.name)
 	p = Piece("hair_" + name)
 	pics = {}
 	for i, sl in enumerate(o.material_slots):
 		pic = base_picture(sl.material)
 		if pic is not None and pic.name not in pics:
-			pics[pic.name] = f"hair_{name}{len(pics) if pics else ''}"
+			pics[pic.name] = f"hair_{picture or name}{len(pics) if pics else ''}"
 			grey(pic, pics[pic.name])
 	layer = o.data.uv_layers.active.data
 	M = o.matrix_world
 	verts = []
 	for v in o.data.vertices:
 		q = (M @ v.co - eye) * scale + Vector((0, EYE.y, EYE.z)) + Vector(lift)
-		verts.append(tuple(q))
+		verts.append(tuple(shape(q) if shape else q))
 	groups = {g.index: g.name for g in o.vertex_groups}
 	by_role = {}
 	for f in o.data.polygons:
@@ -1537,9 +1612,189 @@ def hair(name, source, objects, eye, scale=1.0, lift=(0, 0, 0)):
 			it = iter([{groups[g.group]: g.weight for g in o.data.vertices[v].groups if g.weight > 0.001} for v in used])
 			weights = lambda q: next(it)
 		else:
-			weights = head
+			weights = long_hair if shape else head
 		p.add([verts[v] for v in used], [[at[v] for v in f.vertices] for f in faces], [[tuple(layer[i].uv) for i in f.loop_indices] for f in faces], role, weights)
+	if more:
+		more(p)
 	p.done()
+
+
+# What can be done with a neat bob and an evening: plaits, a tail, a knot, each with a ribbon.
+def hangs(p):   # held at the head, and lying on the shoulders further down
+	t = min(max((1.36 - p[2]) / 0.12, 0), 1)
+	return {"J_Bip_C_Head": 1 - t, "J_Bip_C_UpperChest": t}
+
+
+def outside(x, z, front=True, gap=0.020):   # just off whatever she has on, there
+	cloud = CLOTHED[(np.abs(CLOTHED[:, 2] - z) < 0.035) & (np.abs(CLOTHED[:, 0] - x) < 0.04)]
+	if not len(cloud):
+		return -0.04 if front else 0.05
+	return float(cloud[:, 1].min()) - gap if front else float(cloud[:, 1].max()) + gap
+
+
+def plait(p, path, thick, weights, turns, ends=True):
+	pts = [Vector(q) for q in path]
+	fine = []
+	for i in range(len(pts) - 1):   # eased, so that there isn't a corner in it
+		a, b, c, d = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+		for k in range(12):
+			s = k / 12
+			fine.append(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - a - 3 * c + d) * s ** 3))
+	fine.append(pts[-1])
+	n = len(fine)
+	for strand in range(3):
+		line = []
+		for i, q in enumerate(fine):
+			ahead = (fine[min(i + 1, n - 1)] - fine[max(i - 1, 0)]).normalized()
+			side = ahead.cross(Vector((0, 1, 0.15))).normalized()
+			out = ahead.cross(side).normalized()
+			t = i / (n - 1)
+			fat = thick * (0.80 + 0.35 * math.sin(math.pi * min(t * 1.2, 1)) - 0.30 * t)
+			b = turns * TAU * t + strand * TAU / 3
+			line.append(q + side * math.sin(b) * fat * 0.85 + out * math.sin(b * 2) * fat * 0.42)
+		p.tube(line, lambda t: thick * (0.72 - 0.22 * t), "hair:plain", weights, sides=8, flat=1.0)
+	if ends:
+		tail_ = fine[-1]
+		down = (fine[-1] - fine[-4]).normalized()
+		for k in range(7):
+			b = TAU * k / 7
+			away = Vector((math.cos(b), math.sin(b), 0)) * thick
+			p.tube([tail_ - down * 0.006, tail_ + down * 0.022 + away * 0.55, tail_ + down * 0.055 + away * 0.30], lambda t: thick * 0.45 * (1 - t * 0.92), "hair:plain", weights, sides=6)
+	return fine
+
+
+def bow(p, at, size, weights, out=Vector((0, -1, 0)), hang=1.0):
+	at, out = Vector(at), Vector(out).normalized()
+	side = out.cross(Vector((0, 0, 1))).normalized()
+	up = side.cross(out).normalized()
+	for s in (-1, 1):
+		rows = []
+		for i in range(7):
+			t = i / 6
+			w = size * (0.10 + 0.52 * math.sin(math.pi * min(t * 0.72 + 0.10, 1)))
+			mid = at + side * s * size * t * 1.05 + up * size * 0.16 * math.sin(t * math.pi) + out * size * 0.22 * math.sin(t * math.pi)
+			rows.append([mid + up * w * math.cos(TAU * k / 8) * 0.9 + out * w * 0.42 * math.sin(TAU * k / 8) for k in range(8)])
+		p.sheet(rows, "trim:plain", weights, True, 1, 1)
+		p.sheet([[at + side * s * size * (0.10 + 0.34 * t) - up * size * (0.05 + 1.25 * hang * t) + side * q * size * (0.10 + 0.12 * t) + out * size * (0.10 + 0.05 * math.sin(t * 5)) for q in (-1, 0, 1)] for t in (0, 0.25, 0.5, 0.75, 1)], "trim:plain", weights, False, 1, 1)
+	p.ball(at + out * size * 0.12, size * 0.20, "trim:plain", weights, seg=10)
+
+
+def nape(p, z):   # how far back the hair itself goes, there
+	return max(q[1] for q in p.v if abs(q[2] - z) < 0.02 and abs(q[0]) < 0.03)
+
+
+def twins(p):
+	for s in (-1, 1):
+		path = [(0.088 * s, 0.020, 1.395), (0.104 * s, -0.004, 1.335), (0.104 * s, min(outside(0.10 * s, 1.27), -0.030), 1.270), (0.098 * s, outside(0.095 * s, 1.19), 1.190), (0.092 * s, outside(0.09 * s, 1.11), 1.110), (0.090 * s, outside(0.09 * s, 1.04), 1.040)]
+		fine = plait(p, path, 0.0225, hangs, 4.2)
+		bow(p, fine[-3] + Vector((0, -0.016, 0)), 0.034, hangs)
+
+
+def braid(p):
+	y = nape(p, 1.40)
+	path = [(-0.066, y - 0.024, 1.425), (-0.012, y + 0.006, 1.378), (0.060, 0.072, 1.335), (0.108, 0.010, 1.305), (0.106, min(outside(0.10, 1.25), -0.035), 1.245), (0.092, outside(0.09, 1.16), 1.160), (0.080, outside(0.08, 1.07), 1.070), (0.074, outside(0.075, 0.99), 0.990)]
+	fine = plait(p, path, 0.0285, hangs, 6.0)
+	bow(p, fine[-3] + Vector((0, -0.020, 0)), 0.042, hangs)
+
+
+def ponytail(p):
+	root = Vector((0, nape(p, 1.525) - 0.004, 1.525))
+	for k in range(15):   # locks, out from the tie and down
+		b = (k / 14 - 0.5) * 2.2
+		long = 0.34 - 0.035 * abs(b)
+		line = []
+		for i in range(11):
+			t = i / 10
+			line.append(root + Vector((math.sin(b) * (0.018 + 0.062 * math.sin(t * 2.2)), 0.030 + 0.075 * math.sin(min(t * 1.9, 1.6)) - 0.018 * t + 0.012 * math.cos(b * 3), 0.040 * math.sin(t * 3.0) * (1 - t) - long * t ** 1.25 + 0.010 * math.sin(k * 2.0) * t)))
+		p.tube(line, lambda t: 0.0175 * (0.55 + 0.75 * math.sin(math.pi * min(t * 0.75 + 0.18, 1))) * (1 - 0.75 * max(t - 0.7, 0) / 0.3), "hair:plain", head, sides=7, flat=1.0)
+	p.ball(root + Vector((0, 0.012, 0.006)), 0.030, "hair:plain", head, (1.1, 0.9, 1.0))
+	bow(p, root + Vector((0, 0.040, 0.018)), 0.062, head, Vector((0, 1, 0.25)), 1.5)
+
+
+def knot(p):
+	c = Vector((0, nape(p, 1.478) + 0.006, 1.478))
+	for ring, (rad, back, thick) in enumerate([(0.040, 0.000, 0.0195), (0.018, 0.020, 0.0180)]):
+		loop = [c + Vector((math.cos(TAU * i / 18) * rad, back, math.sin(TAU * i / 18) * rad)) for i in range(19)]
+		for strand in range(3):
+			line = []
+			for i, q in enumerate(loop):
+				b = (4 - ring) * TAU * i / 18 + strand * TAU / 3
+				away = (q - c - Vector((0, back, 0))).normalized()
+				line.append(q + away * math.sin(b) * thick * 0.55 + Vector((0, 1, 0)) * math.sin(b * 2) * thick * 0.35)
+			p.tube(line, thick * 0.66, "hair:plain", head, sides=8)
+	p.ball(c + Vector((0, -0.004, 0)), 0.040, "hair:plain", head, (1, 0.6, 1))
+	bow(p, c + Vector((0, 0.010, -0.058)), 0.044, head, Vector((0, 1, -0.1)), 1.3)
+	for s, z in ((-1, 0.030), (1, 0.034), (1, -0.004)):   # and three pearls on pins
+		p.ball(c + Vector((0.046 * s, 0.022, z)), 0.0075, "gold:plain", head, seg=8)
+
+
+# And what can be done with a great deal more of it.
+def long_hair(p):   # with the head, then with her back, and with the skirt by the time it gets that far
+	if p[2] > 1.24:
+		return hangs(p)
+	k = min((1.24 - p[2]) / 0.10, 1)
+	out = {"J_Bip_C_UpperChest": 1 - k}
+	for b, w in (draped(p) if p[1] > 0 else {"J_Bip_C_UpperChest": 1.0}).items():
+		out[b] = out.get(b, 0) + w * k
+	return out
+
+
+LONG_FROM = 1.40
+backs = {}
+
+
+def clear_of(x, z):   # how far back her back is, felt out on a grid because there's a great deal of hair
+	key = (round(x / 0.012), round(z / 0.02))
+	if key not in backs:
+		backs[key] = behind(key[0] * 0.012, max(key[1] * 0.02, 0.60), 0.024)
+	return backs[key]
+
+
+def longer(q, to, curl=0.0):
+	x, y, z = q
+	if z >= LONG_FROM:
+		return q
+	low = 1.165                                          # about where it came to
+	t = min((LONG_FROM - z) / (LONG_FROM - low), 1.12)
+	down = LONG_FROM - (LONG_FROM - to) * t - 0.25 * (z - LONG_FROM + (LONG_FROM - low) * t)
+	if y > -0.005:                                       # down her back
+		x *= 1 + 0.10 * t
+		soft = min(max((1.36 - down) / 0.10, 0), 1)
+		y = y + (max(y * 0.55 + 0.012, clear_of(x, down) + max(y - 0.055, 0) * 0.30) - y) * soft
+	else:                                                # or over the front of her shoulders, and not so far
+		down = LONG_FROM - (LONG_FROM - z) * 1.55
+		soft = min(max((1.34 - down) / 0.08, 0), 1)
+		y = y + (min(y, outside(x, max(down, 1.0), True, 0.016)) - y) * soft
+	if curl:
+		turn = (LONG_FROM - down) * 34 + round(x / 0.030) * 2.1
+		much = curl * min(t * 1.6, 1)
+		x += math.sin(turn) * much
+		y += (math.cos(turn) * 0.6 + 0.6) * much * (1 if y > -0.005 else -1)
+	return Vector((x, y, down))
+
+
+def gathered(q):   # everything behind drawn in to the nape, for a plait
+	x, y, z = q
+	if z >= LONG_FROM or y < -0.005:
+		return q if z >= 1.27 else Vector((x, y, 1.27 + (z - 1.27) * 0.4))
+	t = min((LONG_FROM - z) / 0.235, 1)
+	return Vector((x * (1 - 0.88 * t ** 0.7), y + (0.080 - y) * t, LONG_FROM - 0.060 * t))
+
+
+def half_up(p):
+	c = Vector((0, nape(p, 1.490) + 0.002, 1.490))
+	for s in (-1, 1):   # two twists, from the temples round to the back
+		pts = [(0.100 * s, -0.012, 1.500), (0.112 * s, 0.034, 1.498), (0.078 * s, c.y - 0.030, 1.494), tuple(c + Vector((0.010 * s, 0.004, 0)))]
+		plait(p, pts, 0.0125, head, 3.0, False)
+	p.ball(c, 0.024, "hair:plain", head, (1.15, 0.8, 1.0))
+	bow(p, c + Vector((0, 0.018, 0.0)), 0.060, head, Vector((0, 1, 0.1)), 1.9)
+
+
+def back_plait(p):
+	path = [(0, 0.082, 1.375), (0, max(clear_of(0, 1.30), 0.085) + 0.012, 1.300)] + [(0.006 * math.sin(k), clear_of(0, z) + 0.022, z) for k, z in enumerate((1.22, 1.13, 1.04, 0.95, 0.86, 0.78))]
+	fine = plait(p, path, 0.034, long_hair, 7.0)
+	bow(p, Vector(path[0]) + Vector((0, 0.036, 0.0)), 0.046, hangs, Vector((0, 1, 0)), 1.2)
+	bow(p, fine[-3] + Vector((0, 0.024, 0)), 0.044, long_hair, Vector((0, 1, 0)), 1.0)
 
 
 hair("long", "own", [bpy.data.objects["Hair"]], Vector((0, EYE.y, EYE.z)))
@@ -1553,6 +1808,12 @@ for name, sample in (("bob", "Sendagaya_Shibu"), ("straight", "Sendagaya_Shino")
 	k = (EYE.z - HEAD.z) / (e.z - h.z)
 	print("HAIR", name, "eye", [round(x, 3) for x in e], "scale", round(k, 3))
 	hair(name, sample, new, Vector((0, e.y, e.z)), min(max(k, 0.94), 1.08))
+	if name == "bob":
+		for style, how in (("twins", twins), ("braid", braid), ("tail", ponytail), ("knot", knot)):
+			hair(style, sample, new, Vector((0, e.y, e.z)), min(max(k, 0.94), 1.08), more=how, picture="bob")
+	if name == "straight":
+		for style, how, ends in (("flow", lambda q: longer(q, 0.93), None), ("curls", lambda q: longer(q, 1.00, 0.016), None), ("halfup", lambda q: longer(q, 0.97), half_up), ("plait", lambda q: gathered(q), back_plait)):
+			hair(style, sample, new, Vector((0, e.y, e.z)), min(max(k, 0.94), 1.08), more=ends, shape=how, picture="straight")
 	for o in new:
 		bpy.data.objects.remove(o)
 

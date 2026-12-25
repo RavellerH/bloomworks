@@ -29,7 +29,7 @@ func _init() -> void:
 		_check(ResourceLoader.exists("res://assets/characters/npcs/%s.vrm" % town.NPCS[id].body), "%s: body exists" % id)
 	for spot in town.SPOTS:
 		var at: Vector3 = town.SPOTS[spot][0]
-		_check(absf(Island.height(at.x, at.z) - at.y) < 0.6 or spot.begins_with("abbey"), "spot %s is on the ground" % spot)
+		_check(absf(Island.height(at.x, at.z) - at.y) < 0.6 or spot.begins_with("abbey") or spot.begins_with("high_"), "spot %s is on the ground" % spot)
 
 	# Clock and schedule lookup.
 	town.minutes = 12.5 * 60.0
