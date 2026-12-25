@@ -162,6 +162,15 @@ const QUESTS := {
 		"board": true, "repeatable": false,
 		"thanks": "She went ROUND. Oma Bramble. She went round four times, and she wouldn't get out, and she said that she'd never seen the roof of her own bakery, and that it wanted sweeping. ...Nobody asked which end was the good end. I stood there waiting for it. I'd been waiting for it for ten years, I think. And they just got in, and budged up.",
 	},
+	"amabel_dock": {
+		"type": "side", "giver": "amabel", "title": "What Would You Take Up There?",
+		"summary": "Amabel has asked for a place to moor something. She won't say what. She's pinned up sheets of paper about the town, with a question at the top, and she goes past them quickly with her eyes shut. She'd like you to read them to her. She'd like you to read them first, by yourself, in case.",
+		"need": {}, "after": "town:dock", "marks": ["dock:made", "dock:paper0", "dock:paper1", "dock:paper2", "dock:hers"],
+		"clues": ["10 Timber Frames, 10 Starmetal, 8 Stormglass and 3 Moonsilver, on her drawing table.", "There's a sheet by the door of the bakery.", "There's one by the observatory.", "And one at the south gate.", "There's a sheet on her own table that's been folded up very small.", "Amabel ought to hear them."],
+		"prereq": ["town:tram_told", "town:rank4"], "sets": ["town:dock_told"], "gives": {"aether_foam": 3}, "coins": 460,
+		"board": true, "repeatable": false,
+		"thanks": "You read mine. It was in my sleeve, and now it isn't. ...Did you notice? I asked them what they'd TAKE. And there isn't one of them that wrote down anything that was only for themselves. I've been working out for eleven years what it would take to hold a town up. I had it the wrong way round. I ought to have asked what a town holds up.",
+	},
 	"rowan_cloud": {
 		"type": "side", "giver": "rowan", "title": "The Wrong Way About",
 		"summary": "Rowan logs what goes past the gate. For eleven evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",

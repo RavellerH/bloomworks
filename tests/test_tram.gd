@@ -101,6 +101,36 @@ func _init() -> void:
 	tram.put_out(who)
 	_check(tram._aboard[0].is_empty(), "everybody out")
 
+	# The dock, and the swans.
+	var dock: Node3D = sky.dock
+	_check(not dock.swans[0].visible and not dock._jetty.visible, "no dock yet")
+	story.set_flag("town:rank4")
+	_check(quests.accept("amabel_dock"), "somewhere to moor something")
+	for item: String in sky.WANTS.dock:
+		factory.totals[item] = 50
+	sky.use("table")
+	_check(story.has_flag("dock:made") and not sky.hint("table").begins_with("E"), "she'd like them read first")
+	for k in 3:
+		sky.use("paper%d" % k)
+	sky.use("table")
+	_check(story.has_flag("dock:hers"), "and hers")
+	sky._put_out_the_dock()
+	main._scene._skip()
+	main.player.controls_locked = false
+	_check(quests.can_deliver("amabel_dock") and dock.swans[0].visible, "moored")
+	dock.use("0")
+	await create_timer(0.3).timeout
+	_check(dock.riding == 0 and main.player.held(), "in the swan")
+	dock.swans[0].global_position = Vector3(30, 60, 30)
+	await create_timer(0.1).timeout
+	_check(dock.ashore() != "" and dock.riding == 0, "not from up there")
+	dock.swans[0].global_position = Vector3(12, 1.6, -30)
+	await create_timer(0.1).timeout
+	_check(dock.ashore() == "" and dock.riding == -1 and not main.player.held(), "out on the grass")
+	main.player.global_position = Vector3(80, 6, 40)
+	await create_timer(0.5).timeout
+	_check(dock.swans[0].global_position.distance_to(dock._home[0].origin) < 0.5, "and it's gone home")
+
 	for f in _failures.slice(0, 12):
 		printerr("FAIL: ", f)
 	print("PASS" if _failures.is_empty() else "FAILED %d" % _failures.size())

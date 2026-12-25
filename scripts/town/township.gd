@@ -36,7 +36,7 @@ const WORKS := {
 	"tailor": {"name": "Thimble & Thread", "who": "odile", "gift": ["cloud_thread", 3], "levels": [
 		["Lace along the eaves", "Odile made it for the house by eye. It fits the house. The house stands up straighter.", 60, {"cloud_thread": 10, "plank": 8}],
 		["The sewing sign", "A needle as long as a cat, sewing the same star over the door all day, and unpicking it all night.", 220, {"copper_leaf": 4, "moon_silk": 4, "moon_dye": 6}],
-		["The dancing window", "The forms in it waltz, and whatever you have on, one of them has on too.", 620, {"starmetal_ingot": 8, "cloud_cloth": 10, "stormglass": 6}]]},
+		["The waltz upstairs", "Three of the dress forms, over the roof, all day. Whatever colour you have on, one of them has it on too.", 620, {"starmetal_ingot": 8, "cloud_cloth": 10, "stormglass": 6}]]},
 	"hats": {"name": "Pepperpot Hats", "who": "wren", "gift": ["blossom", 6], "levels": [
 		["A ribbon round the roof", "Wren measured the building's head. It's a seven and a quarter.", 60, {"cloud_cloth": 4, "plank": 8}],
 		["The hat that turns", "It turns to face whoever is wearing the best hat in the street. People have begun taking detours.", 220, {"copper_leaf": 4, "moon_silk": 4, "wind_charm": 3}],

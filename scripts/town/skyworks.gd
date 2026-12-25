@@ -54,13 +54,23 @@ void fragment() {
 ## Where the ribbon is tied: the two stops, and the overlook, that it goes above.
 const TIES := [Vector3(-28.5, 0.0, -82.4), Vector3(-8.6, 6.0, -143.2), Vector3(88.0, 10.2, -166.0)]
 
+## The sheets of paper: by whose door, and what's been written on them.
+const PAPERS := [
+	["bakery", ["What would you take up there?", "An oven.  B.\n\nA chair, for whoever's waiting for the oven.  B.\n\nMY FROG  (in crayon)\nAND MINE  (in another crayon)\n\nEnough buns for the first night, for anybody who's frightened. You can't be frightened with your mouth full.  B."]],
+	["observatory", ["What would you take up there?", "My good chart. And the bad one, which is prettier.  O. Starling\n\nSomebody to say good evening to.  O.S.\n\nA clock, if I may. It needn't be right.  C. Hale\n\nA blanket, for Orin, who won't have thought of it.  Thessaly W."]],
+	["gate", ["What would you take up there?", "A lamp, so that people up there can see which way home is.  R. Thorne\n\nAlso so that we can see them.  R.T.\n\nA door. I know that there isn't a wall. People like to be let in.  Sunniva\n\nCAN'T WE JUST TAKE MOONWELL?  Pippa"]],
+]
+const HERS := ["(folded up very small)", "What I'd take up there:\n\nI don't want to put this on a wall.\n\nThere was one before, you know. A city that flew. It's in all the books, at home. It went up because it was better than everybody, and it drank up whatever was underneath it, so as to stay there. And one day it had had it all. They teach it as arithmetic.\n\nI think that it was only lonely.\n\nSo what I'd take is everybody. Or else I shan't go."]
+
 var main: Node
 var tram := PetalTram.new()
+var dock := AirDock.new()
 var _paint: ShaderMaterial
 var _table: Node3D
 var _work := {}                  # job -> what of it lies about on the table
 var _flock: MultiMeshInstance3D
 var _ties: Array[Node3D] = []
+var _sheets: Array[Node3D] = []
 var _look := 0.0
 
 
@@ -72,6 +82,10 @@ func _ready() -> void:
 		_ties.append(_make_tie(i))
 	tram.main = main
 	add_child(tram)
+	dock.main = main
+	add_child(dock)
+	for i in PAPERS.size():
+		_sheets.append(_make_sheet(i))
 
 
 func _process(delta: float) -> void:
@@ -94,6 +108,10 @@ func _catch_up() -> void:
 		_ties[i].visible = on
 		_ties[i].get_node("Touch").collision_layer = 3 if on else 0
 		_ties[i].get_node("Bow").visible = StoryState.has_flag("tram:tie%d" % i)
+	for i in _sheets.size():
+		var up := StoryState.has_flag("dock:made") and not StoryState.has_flag("town:dock_told")
+		_sheets[i].visible = up
+		_sheets[i].get_node("Touch").collision_layer = 3 if up else 0
 	var h := Town.hour()
 	_flock.material_override.set_shader_parameter("awake", smoothstep(5.4, 6.4, h) * (1.0 - smoothstep(20.4, 21.4, h)))
 
@@ -109,6 +127,8 @@ static func job() -> String:
 
 
 func hint(what: String) -> String:
+	if what.begins_with("paper"):
+		return "E  Read what's been written on it"
 	if what.begins_with("tie"):
 		return "It holds" if StoryState.has_flag("tram:" + what) else "E  Tie the ribbon of light, in a bow"
 	if what != "table":
@@ -124,10 +144,16 @@ func hint(what: String) -> String:
 		return "It still wants %s" % ", ".join(parts)
 	if StoryState.has_flag("bird:made") and not StoryState.has_flag("town:birds"):
 		return "E  Wind it up, and let it go"
+	if StoryState.has_flag("dock:made") and not StoryState.has_flag("town:dock") and range(3).all(func(i: int) -> bool: return StoryState.has_flag("dock:paper%d" % i)):
+		return "E  Unfold the sheet that's been folded up very small"
 	return "Forty sheets of paper, and every one of them has a flower in the corner"
 
 
 func use(what: String) -> void:
+	if what.begins_with("paper"):
+		main._page_panel.open(PAPERS[what.trim_prefix("paper").to_int()][1])
+		StoryState.set_flag("dock:" + what)
+		return
 	if what.begins_with("tie"):
 		if StoryState.has_flag("tram:" + what):
 			return
@@ -151,6 +177,26 @@ func use(what: String) -> void:
 		main.build.say(MADE[one])
 	elif StoryState.has_flag("bird:made") and not StoryState.has_flag("town:birds"):
 		_let_go()
+	elif hint("table").begins_with("E  Unfold"):
+		main._page_panel.open(HERS)
+		StoryState.set_flag("dock:hers")
+		main._page_panel.closed.connect(_put_out_the_dock, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _put_out_the_dock() -> void:
+	StoryState.set_flag("town:dock")
+	dock._show_what_is()
+	_catch_up()
+	var a := AirDock.FROM
+	var out := AirDock.WAY
+	var side := out.cross(Vector3.UP)
+	Sound.play("swell", -8.0)
+	main._scene.environment = null
+	main._scene.kept = "The dock, the first evening"
+	main._scene.play([
+		{"from": a - out * 4.0 + side * 6.0 + Vector3(0, 3.4, 0), "to": a - out * 1.0 + side * 7.0 + Vector3(0, 2.6, 0), "look": a + out * 7.0 + Vector3(0, 0.8, 0), "time": 6.0, "fov": 52.0, "text": "It's a jetty. There isn't any water. Rowan has looked under it twice."},
+		{"from": a + out * 2.2 - side * 0.7 + Vector3(0, 2.1, 0), "to": a + out * 3.0 - side * 0.5 + Vector3(0, 1.9, 0), "look": dock.swans[0].global_position + Vector3(0, 0.6, 0), "time": 6.0, "fov": 46.0, "text": "She made two, so that neither of them would be by itself."},
+	])
 
 
 func _let_go() -> void:
@@ -200,6 +246,41 @@ func _first_tram() -> void:
 
 
 # ---- what it looks like ----
+
+## A sheet of paper on a stand, by somebody's door, with a pencil on a string.
+func _make_sheet(i: int) -> Node3D:
+	var on := Node3D.new()
+	var d: Array = Town.door("gate_e" if PAPERS[i][0] == "gate" else PAPERS[i][0])
+	var out: Vector3 = d[1]
+	on.position = Vector3(d[0]) + out * 1.5 + out.cross(Vector3.UP) * 2.0 if PAPERS[i][0] != "gate" else Vector3(5.6, 0, -68.4)
+	on.rotation.y = atan2(out.x, out.z) if PAPERS[i][0] != "gate" else PI
+	add_child(on)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	TownKit.kind(st, TownKit.BRASS)
+	for s: float in [-1.0, 1.0]:
+		TownKit.tube(st, Vector3(0.34 * s, 0, 0.10), Vector3(0.10 * s, 1.75, 0), 0.028, 0.022, TownKit.GOLD, 7)
+	TownKit.tube(st, Vector3(0, 0, -0.45), Vector3(0, 1.7, -0.02), 0.028, 0.022, TownKit.GOLD, 7)
+	var board := Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 1.22, 0.08))
+	TownKit.kind(st, TownKit.MATTE)
+	Masonry.box(st, board, Vector3(0.70, 0.86, 0.03), Color("a8745a"))
+	Masonry.box(st, board * Transform3D(Basis(Vector3.BACK, 0.03), Vector3(0, 0, 0.02)), Vector3(0.60, 0.76, 0.01), Color("fffaf0"))
+	Masonry.box(st, board * Transform3D(Basis(Vector3.BACK, 0.03), Vector3(0, 0.29, 0.028)), Vector3(0.44, 0.03, 0.004), Color("7a5a9a"))
+	for k in 6:
+		Masonry.box(st, board * Transform3D(Basis(Vector3.BACK, 0.03), Vector3(-0.05 + 0.04 * (k % 3), 0.18 - 0.085 * k, 0.028)), Vector3(0.40 - 0.06 * (k % 3), 0.016, 0.004), [Color("6a7ab0"), Color("b05a7a"), Color("5a8a6a")][k % 3])
+	TownKit.tube(st, board * Vector3(0.28, -0.36, 0.05), board * Vector3(0.34, -0.60, 0.05), 0.014, 0.014, Color("ffcf5a"), 6)
+	_piece(st, on)
+	var body := StaticBody3D.new()
+	body.name = "Touch"
+	body.set_meta("story", "sky:paper%d" % i)
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(0.8, 1.8, 0.6)
+	shape.position.y = 0.9
+	body.add_child(shape)
+	on.add_child(body)
+	return on
+
 
 ## A brass hook in the ground, with a bow on it once it's been tied.
 func _make_tie(i: int) -> Node3D:

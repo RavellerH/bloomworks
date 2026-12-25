@@ -29,6 +29,7 @@ var _bulbs := {}
 var _many := {}                   # what -> MultiMeshInstance3D
 var _stand: Node3D
 var _look := 0.0
+var wonders: TownWonders
 var _night := -1.0
 
 
@@ -37,6 +38,8 @@ func _ready() -> void:
 	_turning = _material(TownKit.TURNING)
 	_tulips = _material(TownKit.TULIP)
 	_motes = _material(TownKit.MOTE)
+	wonders = TownWonders.new(_paint)
+	add_child(wonders)
 	_book_stand()
 	Township.changed.connect(_catch_up)
 	Township.grown.connect(_celebrate)
@@ -119,8 +122,11 @@ func _catch_up() -> void:
 		root.name = id
 		add_child(root)
 		_drawn[id] = [want, root]
+		wonders.forget(id)
 		if want > 0:
 			_dress(id, want, root)
+		if want == Township.TOP:
+			wonders.put_up(id, root, frame(id) if Town.BUILDINGS.has(id) else {})
 	if stale:
 		_draw_many("cogs", _cogs, TownKit.gear_flower, _turning)
 		_draw_many("bulbs", _bulbs, TownKit.tulip, _tulips)
@@ -187,6 +193,8 @@ func _dress(id: String, far: int, root: Node3D) -> void:
 				_front(st, f, f.xf, "houses", i + 40, far)
 				if far >= 2:
 					_brass(st, f, f.xf, "houses", i)
+				if far >= 3 and f.roof != "" and HOMES[i] != "tower_e":
+					wonders.roof_garden(st, f, i)
 		"gate":
 			for i in 2:
 				var f := frame(["gate_w", "gate_e"][i])

@@ -1188,6 +1188,8 @@ func _aim_hint() -> String:
 			return long_song.hint()
 		if aimed_object.begins_with("story|person:"):
 			return settlers.hint(aimed_object.get_slice(":", 1))
+		if aimed_object.begins_with("story|swan:"):
+			return skyworks.dock.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|tram:"):
 			return skyworks.tram.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|sky:"):

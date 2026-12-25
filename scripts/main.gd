@@ -341,6 +341,9 @@ func _ready() -> void:
 		if object.begins_with("person:"):
 			build.settlers.talk(object.get_slice(":", 1))
 			return
+		if object.begins_with("swan:"):
+			build.skyworks.dock.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("tram:"):
 			build.skyworks.tram.use(object.get_slice(":", 1))
 			return
