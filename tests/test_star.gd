@@ -38,6 +38,7 @@ func _init() -> void:
 	var island: GDScript = load("res://scripts/world/island.gd")
 	await process_frame
 	_check(not quests.accept("moira_star") and g._ask.collision_layer == 0, "she sleeps till there's a reason to ask")
+	story.set_flag("chapter_7")
 	story.set_flag("chapter_8")
 	story.set_flag("ever_home")
 	_check(quests.accept("moira_star"), "Moira has something to ask")
