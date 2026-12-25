@@ -132,6 +132,11 @@ func _ready() -> void:
 	quest_ui.player = player
 	quest_ui.build = build
 	add_child(quest_ui)
+	var hands := HandMagic.new()
+	hands.name = "HandMagic"
+	hands.player = player
+	add_child(hands)
+	quest_ui.hands = hands
 	var picker := RECIPE_PICKER.new()
 	picker.name = "RecipePicker"
 	add_child(picker)
@@ -529,6 +534,7 @@ func _ready() -> void:
 	wheel.player = player
 	wheel.build = build
 	wheel.graces = graces
+	wheel.journal = get_node("Journal")
 	add_child(wheel)
 	closet.player = player
 	add_child(closet)

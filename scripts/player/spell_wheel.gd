@@ -5,10 +5,10 @@ extends CanvasLayer
 ## Nothing comes of not bothering.
 
 const SPELLS := [["light", "A light to go by"], ["snack", "Something nice to eat"], ["petals", "A shower of petals"], ["star", "Send up a star"],
-	["butterflies", "Butterflies of light"], ["melody", "A tune out of the air"], ["umbrella", "An umbrella"], ["cat", "Call the cat"]]
+	["butterflies", "Butterflies of light"], ["melody", "A tune out of the air"], ["umbrella", "An umbrella"], ["cat", "Call the cat"], ["make", "Make a thing or two"]]
 ## The great spells, each learned somewhere a long way off. They join the wheel as they come.
 const GREAT := {"bloom": "Bloom, from the feet up", "echo": "Echo: what the air remembers", "nightfall": "Nightfall, for a while", "wing": "Wing, on your own back", "call": "Call her down", "lullaby": "Lullaby"}
-const COLOURS := {"bloom": "9fd87a", "echo": "a8d4ff", "nightfall": "5a5fc0", "wing": "ff9ad0", "call": "6b7cc9", "lullaby": "ffcf80", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
+const COLOURS := {"make": "ffcf8a", "bloom": "9fd87a", "echo": "a8d4ff", "nightfall": "5a5fc0", "wing": "ff9ad0", "call": "6b7cc9", "lullaby": "ffcf80", "light": "ffd873", "snack": "ffab7a", "petals": "ff9cc4", "star": "b9a4ff", "butterflies": "8fe8ff", "melody": "c9b6ff", "umbrella": "9fd8c8", "cat": "e8c08a"}
 const RADIUS := 168.0
 const LEAN := 34.0           # how far the mouse has to go before it means anything
 ## what -> [its name, what sort of thing it is, what she thinks when she fancies it].
@@ -30,6 +30,7 @@ var _left: BoneAttachment3D      # her other hand
 var _orb: Node3D
 var _shade: Umbrella
 var _bloom: BloomWalk
+var journal: CanvasLayer         # where she looks up how
 var _things: Array = []          # [node, how long is left, what to do each frame]
 var _fancy := ""                 # what she would like today; "" for nothing in particular
 var _fancy_day := 0
@@ -137,6 +138,11 @@ func _sign(what: String, at: Vector2, ink: Color, s: float) -> void:
 			_wheel.draw_arc(at + Vector2(10, 3) * s, 6.0 * s, -PI / 2.0, PI / 2.0, 14, ink, 3.0 * s, true)
 			for x: float in [-7.0, 1.0]:
 				_wheel.draw_arc(at + Vector2(x, -13) * s, 4.0 * s, PI / 2.0, PI * 1.5, 10, ink, 2.0 * s, true)
+		"make":      # two things on their way to being one
+			for x: float in [-1.0, 1.0]:
+				_wheel.draw_circle(at + Vector2(x * 13, x * 5) * s, 4.6 * s, ink, true, -1.0, true)
+				_wheel.draw_arc(at, 14.0 * s, PI * 0.5 - x * PI * 0.5 + 0.5, PI * 1.5 - x * PI * 0.5 - 0.7, 18, ink, 2.4 * s, true)
+			UiKit.star(_wheel, at, 9.0 * s, ink)
 		"petals":
 			for k in 5:
 				_wheel.draw_circle(at + Vector2.from_angle(k * TAU / 5.0 - PI / 2.0) * 10.0 * s, 7.0 * s, ink, true, -1.0, true)
@@ -239,6 +245,8 @@ func do(what: String) -> void:
 			build.say(StoryState.address("{Cat} is on the way. In its own time"))
 		"snack":
 			_snack()
+		"make":
+			journal.making()
 		"echo":
 			var there := get_tree().get_first_node_in_group("echoes")
 			player.cast(over + ahead * 1.5, "trace", Color(COLOURS.echo))

@@ -29,6 +29,7 @@ var _counts := ""
 var _kind := "hushcap"
 var _thing := ""              # what the page about things is open at
 var _seek := ""
+var hands: HandMagic
 var _leaf_no := 0            # which leaf of the scrapbook
 var _kept := ""              # what lies open on its right: "photo|file", "letter|n" or "flower|item"
 
@@ -66,6 +67,15 @@ func _ready() -> void:
 	Quests.changed.connect(func(): if _open: _fill())
 	Chapter.changed.connect(func(): if _open: _fill())
 	Gloomlings.changed.connect(func(): if _open and _tab == 3: _fill())
+
+
+## Opens it to make something by magic: at what somebody wants, if she can.
+func making() -> void:
+	for id: String in Quests.wanted_items():
+		if HandMagic.can(id):
+			_thing = id
+			break
+	open(5)
 
 
 ## Opens the book at one thing: what it is, what goes into it, and where that grows.
@@ -270,6 +280,25 @@ func _fill_thing() -> void:
 				Quests.looking_for = id
 				close())
 			row.add_child(b)
+	if Factory.recipe_for(_thing) != "":
+		var magic := HBoxContainer.new()
+		magic.add_theme_constant_override("separation", 8)
+		_right.add_child(magic)
+		var no := HandMagic.why_not(_thing)
+		if no != "":
+			magic.add_child(_words(no, 15, UiKit.INK_SOFT))
+		else:
+			var each := int(Factory.RECIPES[Factory.recipe_for(_thing)]["out"][_thing])
+			for times: int in [1, HandMagic.MOST]:
+				var b := Button.new()
+				b.text = "Make %s by magic" % ("it" if each == 1 else str(each)) if times == 1 else "Make %d" % (each * times)
+				b.disabled = not HandMagic.can(_thing, times) or hands.busy()
+				b.pressed.connect(func():
+					close()
+					hands.begin(_thing, times))
+				magic.add_child(b)
+			if not HandMagic.can(_thing):
+				magic.add_child(_words("There isn't enough in your bag yet", 15, UiKit.INK_SOFT))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

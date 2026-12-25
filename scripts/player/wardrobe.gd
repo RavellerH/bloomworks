@@ -387,7 +387,7 @@ func wear(next: Dictionary) -> void:
 				node.get_node("Band").material_override = Palette.toon(first.darkened(0.5))
 		match slot:
 			"hair":
-				_body.set_surface_override_material(BODY_CAP, _dyed(_own[BODY_CAP].get_shader_parameter("_MainTex"), first, first, 1, true))
+				_body.set_surface_override_material(BODY_CAP, _dyed(_fabric("hair_side"), first.darkened(0.14), first.darkened(0.14), 2, true))
 			"top":
 				_paint(_bodice, first, first if item in WHOLE_CLOTH else COTTON if item == "tails" else second)
 				if item in LONG_TOPS:   # the waistband under a long top is of the same cloth

@@ -96,6 +96,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		if place.x < 0.0:            # what meets in the middle meets there on anybody
 			place.x *= _wide if stance != "crossed" or k > 0.5 else _wide * 0.86
 		var point := Vector3(-out * 0.7, -0.25, 0.65) if place.y < 0.3 else Vector3(-out * 0.2, 1.0, 0.15)
+		if _doing == "conjure" and k > 0.3:      # palms up, on either side of it
+			point = Vector3(-out * 0.15, 0.25, 1.0)
 		if still != null and k < 0.5 and stance in MEETING:
 			point = Vector3(-out * MEETING[stance].x, MEETING[stance].y, MEETING[stance].z)
 		if place.z < 0.0 and place.y < 0.0:
