@@ -813,10 +813,52 @@ def manly(b, objects):
 	hips, chest, arm, neck, hand, elbow = at("C_Hips"), at("C_UpperChest"), at("L_UpperArm"), at("C_Neck"), at("L_Hand"), at("L_LowerArm")
 	thigh, shin = hip.z - knee.z, knee.z - ankle.z
 	leg = [(0.0, 1.05), (ankle.z, 1.06), (ankle.z + shin * 0.55, 1.05), (knee.z - shin * 0.34, 0.97), (knee.z - shin * 0.20, 0.90), (knee.z - shin * 0.02, 0.93), (knee.z + thigh * 0.18, 1.02), (knee.z + thigh * 0.50, 0.93), (hip.z - thigh * 0.18, 0.84), (hip.z, 0.86)]
-	wide = [(hip.z - 0.05, 0.86), (hips.z, 0.87), (hips.z + (chest.z - hips.z) * 0.42, 0.97), (chest.z, 1.09), (arm.z - 0.03, 1.13), (arm.z + 0.05, 1.08)]
+	wide = [(hip.z - 0.05, 0.88), (hips.z, 0.92), (hips.z + (chest.z - hips.z) * 0.42, 1.10), (chest.z, 1.11), (arm.z - 0.03, 1.13), (arm.z + 0.05, 1.08)]
 	deep = [(hips.z, 0.92), (hips.z + (chest.z - hips.z) * 0.42, 0.97), (chest.z + 0.03, 1.09), (arm.z + 0.03, 1.05)]
-	front = [(hips.z, 0.92), (hips.z + (chest.z - hips.z) * 0.45, 0.98), (chest.z - 0.02, 0.88), (chest.z + 0.06, 0.86), (arm.z + 0.02, 1.0)]   # a man's chest, under a waistcoat cut for a woman
 	middle = lambda z: hips.y + (chest.y - hips.y) * min(max((z - hips.z) / (chest.z - hips.z), 0), 1)
+	# The front is not hers made smaller: what he has on is laid flat from the belt up to the collarbones, with a man's chest in it.
+	low_z, high_z = hips.z + (chest.z - hips.z) * 0.30, arm.z - 0.005
+	rows, cols = 25, 17
+	reach = arm.x * 0.96
+	tops = [g for g, n in zip(b.garments, b.worn) if n.startswith("top_") or n == "bodice"]
+	every, faces = [], []
+	for vs, polys in tops:
+		k = len(every)
+		every += vs
+		faces += [tuple(k + i for i in p) for p in polys]
+	cloth = BVHTree.FromPolygons(every, faces)
+	depth = np.full((rows, cols), np.nan)
+	for i in range(rows):
+		z = low_z + (high_z - low_z) * i / (rows - 1)
+		for j in range(cols):
+			hits = [cloth.ray_cast(Vector((s * reach * j / (cols - 1), -1.0, z)), Vector((0, 1, 0)))[0] for s in (1, -1)]
+			hits = [middle(z) - h.y for h in hits if h is not None and h.y < middle(z)]
+			if hits:
+				depth[i, j] = max(hits)
+	for i in range(rows):
+		good = ~np.isnan(depth[i])
+		depth[i] = np.interp(np.arange(cols), np.arange(cols)[good], depth[i][good]) if good.any() else 0.08
+	for _ in range(2):
+		p = np.pad(depth, 1, mode="edge")
+		depth = (p[1:-1, 1:-1] * 2 + p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 6
+	flat = np.zeros((rows, cols))
+	for i in range(rows):
+		t = i / (rows - 1)
+		for j in range(cols):
+			u = j / (cols - 1)
+			line = depth[0, j] * (1 - t) + depth[-1, j] * t
+			pecs = 0.010 * math.exp(-((t - 0.70) / 0.20) ** 2) * math.exp(-((u - 0.42) / 0.34) ** 2)
+			flat[i, j] = max(depth[i, j] - line - pecs, 0.0)
+
+	def front(q):
+		i = min(max((q.z - low_z) / (high_z - low_z), 0), 1) * (rows - 1)
+		j = min(abs(q.x) / reach, 1) * (cols - 1)
+		i0, j0 = min(int(i), rows - 2), min(int(j), cols - 2)
+		di, dj = i - i0, j - j0
+		over = lambda g: (g[i0, j0] * (1 - di) + g[i0 + 1, j0] * di) * (1 - dj) + (g[i0, j0 + 1] * (1 - di) + g[i0 + 1, j0 + 1] * di) * dj
+		out = max(middle(q.z) - q.y, 1e-4)
+		return 1 - over(flat) * min(out / (over(depth) * 0.75), 1) / out   # what lies on top of something stays as far off it as it was
+
 	# The waist sits lower: jacket hem, belt and trouser top all come down together, and the seat with them.
 	drop = lambda z: 0.080 * min(1.0 - ease(z, hips.z + (chest.z - hips.z) * 0.30, chest.z), ease(z, knee.z + thigh * 0.45, hip.z - 0.02))
 	for o in objects:
@@ -841,7 +883,7 @@ def manly(b, objects):
 					limb.x = q.x
 				near = 1.0 - ease(out, arm.x * 0.80, arm.x * 1.02) if q.z > chest.z else 1.0
 				m = middle(q.z)
-				trunk = Vector((q.x * (1 + (along(q.z, wide) - 1) * near), m + (q.y - m) * (1 + (along(q.z, front if q.y < m else deep) - 1) * near), q.z))
+				trunk = Vector((q.x * (1 + (along(q.z, wide) - 1) * near), m + (q.y - m) * (1 + ((front(q) if q.y < m else along(q.z, deep)) - 1) * near), q.z))
 				new = trunk.lerp(limb, low)
 			elif q.z < neck.z + 0.10 and out < 0.09:   # the neck
 				k = 1.0 + 0.10 * (1.0 - ease(q.z, neck.z + 0.03, neck.z + 0.09))
@@ -969,10 +1011,6 @@ def wear(b, *pieces):
 		for p, was in zip(mesh.polygons, kept):
 			p.material_index = was.material_index
 			p.use_smooth = True
-			if name == "bodice" and getattr(b, "back", None) and (sum(verts[i].y for i in p.vertices) / len(p.vertices) > b.bone("J_Bip_C_UpperChest").y - 0.01 or abs(sum(verts[i].x for i in p.vertices)) / len(p.vertices) > 0.062):
-				if len(mesh.materials) == len(src.material_slots):   # a waistcoat is all one cloth behind
-					mesh.materials.append(cloth_material("main", "plain", b.back, b.back))
-				p.material_index = len(mesh.materials) - 1
 			for i, j in zip(p.loop_indices, was.loop_indices):
 				layer.data[i].uv = old[j].uv
 		for i, w in enumerate(weights):
@@ -981,6 +1019,20 @@ def wear(b, *pieces):
 			for bone, x in top:
 				g = o.vertex_groups.get(bone) or o.vertex_groups.new(name=bone)
 				g.add([i], x / s, "REPLACE")
+		if name == "bodice" and getattr(b, "back", None):   # a waistcoat is all one cloth behind, and its edge in front is cut straight
+			mesh.materials.append(cloth_material("main", "plain", b.back, b.back))
+			bm = bmesh.new()
+			bm.from_mesh(mesh)
+			for side in (1, -1):
+				bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(side * 0.062, 0, 0), plane_no=(1, 0, 0), dist=0.0004)
+			behind = b.bone("J_Bip_C_UpperChest").y - 0.01
+			for p in bm.faces:
+				at = p.calc_center_median()
+				if at.y > behind or abs(at.x) > 0.062:
+					p.material_index = len(mesh.materials) - 1
+			bm.to_mesh(mesh)
+			bm.free()
+			verts = [v.co.copy() for v in mesh.vertices]
 		b.gear.append(o)
 		if name == "bodice":
 			b.lining = BVHTree.FromPolygons(verts, [tuple(p.vertices) for p in mesh.polygons])
@@ -1167,7 +1219,7 @@ def scrolls(b):
 	for i, colour in enumerate(("f3e3bd", "e8cf9a", "f7ecd2")):
 		b.solid("Scroll", colour, lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.026, depth=0.4), "J_Bip_C_UpperChest", ((i - 1) * 0.05, y + 0.012 * (i % 2), z + 0.03 * i), (0, 0.25, 0))
 		b.solid("Ribbon", "c8503f", lambda: bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.0285, depth=0.03), "J_Bip_C_UpperChest", ((i - 1) * 0.05, y + 0.012 * (i % 2), z + 0.03 * i), (0, 0.25, 0))
-	belt(b, "6b4a32", GOLD, z, 0.035, 0.03)
+	belt(b, "6b4a32", GOLD, z, 0.035, 0.018)
 
 
 def outfit(b, top, tops, bottom, bottoms, *more, socks=None, stripe=None, boots=None, strong=0.0, sleeves=True, shirt=None):
