@@ -89,7 +89,7 @@ const EASE := {"garrick": 0.35, "rowan": 0.30, "barnaby": 0.45, "vesper": 0.55, 
 	"odile": 1.0, "zahra": 1.0, "moira": 0.85, "pippa": 0.9, "tobin": 0.5, "wren": 0.8, "lumi": 0.9, "nettie": 0.95}
 ## A mood on the face: the shapes that make it, what pops up over the head, and the sound that goes with it.
 const MOODS := {
-	"calm": [{}, "", "hm"],
+	"calm": [{"MTH_Up": 0.22, "BRW_Fun": 0.10}, "", "hm"],
 	"glad": [{"BRW_Fun": 0.5, "EYE_Fun": 0.45, "MTH_Fun": 0.6}, "", "hello"],
 	"joy": [{"BRW_Joy": 0.8, "EYE_Joy": 1.0, "MTH_Fun": 1.0}, "♪", "laugh"],
 	"oh": [{"BRW_Surprised": 1.0, "EYE_Surprised": 0.75, "MTH_O": 0.3}, "!", "gasp"],

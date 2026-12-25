@@ -55,6 +55,7 @@ var _marker_timer := 0.0
 var _word: Label3D          # something said in passing
 var _word_left := 0.0
 var _bearing: Bearing
+var _glance: Glance
 var _stride := 1.0          # metres a second at which their feet stay put
 var _pace := 1.5
 var _mood := "calm"
@@ -95,6 +96,7 @@ func _ready() -> void:
 	_pace = Gait.pace(_anim, _skeleton, _model.scale.x)
 	_hips = _skeleton.find_bone("Hips")
 	_bearing = Bearing.new()
+	_glance = Glance.new(_skeleton)
 	_bearing.stance = Manners.WHO[id].stance
 	_bearing.ease = Manners.EASE.get(id, 0.7)
 	_bearing.man = data.body in Gait.MEN
@@ -426,25 +428,42 @@ func _shape(ending: String, value: float) -> void:
 		_face_mesh.set_blend_shape_value(_shapes[ending], value)
 
 
+## The witch, when she's near or they are talking; else whatever goes by.
+func _looks_at() -> Vector3:
+	var her: Node3D = get_tree().get_first_node_in_group("player")
+	if her == null or not (_in_talk or _away < 3.6):
+		return Vector3.INF
+	return her.global_position + Vector3(0, 1.42, 0)
+
+
 ## Blinks now and then; while speaking the mouth runs through vowels.
 func _animate_face(delta: float) -> void:
 	if _face_mesh == null:
 		return
 	_feel(delta)
+	if _away < 14.0:
+		_glance.look(delta, _looks_at())
+		if _glance.moved and _blink > 0.3 and randf() < 0.5:
+			_blink = 0.0
 	_blink -= delta
 	if _blink < 0.0 and _mood not in ["joy", "love"]:
 		_shape("EYE_Close", sin(clampf(-_blink / 0.16, 0.0, 1.0) * PI))
 		if _blink < -0.16:
-			_blink = randf_range(1.6, 5.0)
+			_blink = 0.12 if randf() < 0.14 else randf_range(1.6, 5.0)      # sometimes twice
 			_shape("EYE_Close", 0.0)
 	if not _in_talk:
 		return
 	var beat := Time.get_ticks_msec() * 0.0085
+	if speaking:      # brows go up on the words that matter
+		_shape("BRW_Surprised", maxf(float(_felt.get("BRW_Surprised", 0.0)), 0.30 * pow(maxf(sin(beat * 0.37) * sin(beat * 0.23), 0.0), 2.0)))
 	for i in MOUTH.size():
 		var open := maxf(sin(beat * 2.3), 0.0) * 0.62 if speaking and int(beat) % MOUTH.size() == i else 0.0
 		var shape: int = _shapes.get(MOUTH[i], -1)
 		if shape >= 0:
 			_face_mesh.set_blend_shape_value(shape, lerpf(_face_mesh.get_blend_shape_value(shape), open, 1.0 - exp(-18.0 * delta)))
+
+
+const PACE := {"EYE": 9.0, "BRW": 5.0, "MTH": 3.2}
 
 
 ## Eases the face into the mood; while they are talking the mouth is left to the words.
@@ -454,7 +473,9 @@ func _feel(delta: float) -> void:
 		_felt.get_or_add(shape, 0.0)
 	for shape: String in _felt.keys():
 		var to: float = want.get(shape, 0.0) if not (speaking and shape.begins_with("MTH")) else 0.0
-		_felt[shape] = move_toward(_felt[shape], to, delta * 4.0)
+		_felt[shape] += (to - _felt[shape]) * (1.0 - exp(-delta * float(PACE[shape.left(3)])))       # eyes first, then brows; a smile takes its time
+		if absf(_felt[shape] - to) < 0.004:
+			_felt[shape] = to
 		_shape(shape, _felt[shape])
 		if _felt[shape] == 0.0 and not want.has(shape):
 			_felt.erase(shape)

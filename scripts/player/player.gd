@@ -48,6 +48,7 @@ var performing := &""
 var manner := "easy"         # how she holds herself when she stands about: one of Graces.STANDS
 var _bearing: Bearing
 var _poise: Poise
+var _glance: Glance
 var _twirl := -1.0           # how far round she is, 0 to 1; -1 when she isn't turning
 var _twirl_from := 0.0
 var _struck := ""            # a way of standing, for a picture
@@ -647,8 +648,22 @@ func _follow(delta: float) -> void:
 	camera.position = Vector3(0, 0, _reach - there)
 
 
+## At whoever she's talking to, or at the one who is dressing her; else wherever her eyes go.
+func _looks_at() -> Vector3:
+	if not controls_locked:
+		return Vector3.INF
+	for npc: Node3D in get_tree().get_nodes_in_group("npc"):
+		if npc.get("_in_talk") and npc.global_position.distance_to(global_position) < 4.0:
+			return npc.head_position()
+	return get_viewport().get_camera_3d().global_position
+
+
 func _process(delta: float) -> void:
 	wardrobe.face.blink(delta)
+	if not first_person:
+		if _glance == null:
+			_glance = Glance.new(_skeleton)
+		_glance.look(delta, _looks_at())
 	_follow(delta)
 
 
