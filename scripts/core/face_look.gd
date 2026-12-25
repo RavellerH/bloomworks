@@ -19,6 +19,10 @@ uniform float _Edge = 0.35;
 varying float _grain;
 varying float _gloss;
 varying vec2 _dent;
+varying vec3 rest;
+uniform int _Kind = 0;
+uniform float _Satin = 0.0;
+uniform float _ByUv = 0.0;
 uniform float _Pore = 420.0;
 uniform float _Lips = 0.0;
 uniform float _Rouge = 1.0;
@@ -46,6 +50,17 @@ float _point(float x, float end, float row) {
 	float soft = 0.10 + 0.22 * end + fwidth(x);     // seen edge on, a whole row blurs into one
 	return smoothstep(-soft, soft, half_wide - off) * smoothstep(1.0, 0.45, end / reach);
 }
+float _cloud3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = i.z * 57.31;
+	vec4 lo = vec4(_speck(i.xy + a), _speck(i.xy + vec2(1.0, 0.0) + a), _speck(i.xy + vec2(0.0, 1.0) + a), _speck(i.xy + vec2(1.0, 1.0) + a));
+	a += 57.31;
+	vec4 hi = vec4(_speck(i.xy + a), _speck(i.xy + vec2(1.0, 0.0) + a), _speck(i.xy + vec2(0.0, 1.0) + a), _speck(i.xy + vec2(1.0, 1.0) + a));
+	vec4 m = mix(lo, hi, f.z);
+	return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
+}
 float _pores(vec2 p) {
 	return _cloud(p) * 0.6 + _cloud(p * 2.1 + 7.0) * 0.4;
 }
@@ -58,7 +73,6 @@ uniform vec3 _Elbow;
 uniform vec3 _Wrist;
 uniform vec3 _Ankle;
 uniform vec3 _Knuckles[9];
-varying vec3 rest;
 vec3 _bent(vec3 c) {
 	vec3 m = vec3(abs(rest.x), rest.yz);
 	vec3 rose = vec3(1.0, 0.66, 0.62);
@@ -124,6 +138,10 @@ const LIGHT := """void light() {
 		float behind = pow(1.0 - max(dot(n, VIEW), 0.0), 3.2) * smoothstep(-0.35, 0.65, dot(-VIEW, LIGHT));
 		SPECULAR_LIGHT += l * lit.rgb * behind * _Edge * _Much;
 		SPECULAR_LIGHT += l * _gloss * up * (pow(max(dot(n, h), 0.0), 40.0) * 0.16 + pow(max(dot(n, h), 0.0), 240.0) * 0.5);
+		if (_Satin > 0.0) {      // a wide shine of the cloth's own colour, and a narrow one
+			float nh = max(dot(n, h), 0.0);
+			SPECULAR_LIGHT += l * _Satin * up * (lit.rgb * 2.2 * pow(nh, 9.0) * 0.16 + vec3(1.0, 0.97, 0.94) * pow(nh, 55.0) * 0.10);
+		}
 		if (_Strand > 0.0) {
 			vec3 down = (VIEW_MATRIX * vec4(0.0, -1.0, 0.0, 0.0)).xyz;
 			vec3 along = normalize(down - n * dot(down, n) + vec3(0.0001));
@@ -215,6 +233,50 @@ const LID := """
 
 ## Lashes and the line of the lid, darker than they came.
 const DARK := "	mainTex.rgb *= mix(1.0, 0.45, min(_Much * 0.5, 1.0));\n"
+## What a thing is made of (_Kind): cotton, wool, satin, leather, velvet, fur, gold. Threads are measured on the
+## body itself, so they're as fine on a sleeve as on a hem, and are gone before they could shimmer.
+enum { PLAIN, COTTON, WOOL, SATIN, LEATHER, VELVET, FUR, METAL }
+const THREADS := """
+	if (_Kind > 0) {
+		// Threads go round her and down her, along the sleeves and round those.
+		vec3 here = _ByUv > 0.5 ? vec3(mainUv * 0.25, 0.0) : rest;
+		vec2 at = _ByUv > 0.5 ? here.xy : abs(rest.x) > 0.175 && rest.y > 1.10 ? vec2(rest.x, atan(rest.z, rest.y - 1.26) * 0.052) : vec2(atan(rest.x, rest.z) * (rest.y > 0.92 ? 0.13 : 0.26), rest.y);
+		float wide = max(length(dFdx(here)), length(dFdy(here))) + 0.00001;
+		// Cloth is never quite flat: soft creases, a hand's breadth apart.
+		vec3 c = here * vec3(24.0, 11.0, 24.0);
+		float crease = _cloud3(c + _cloud3(c * 0.6 + 5.0) * 1.8);
+		float deep = _Kind == 3 ? 0.0042 : _Kind == 4 ? 0.0016 : _Kind == 7 ? 0.0 : 0.0032;
+		_dent += clamp(vec2(-dFdx(crease), dFdy(crease)) * deep / wide, vec2(-0.5), vec2(0.5)) * smoothstep(0.012, 0.004, wide) / 0.16;
+		mainTex.rgb *= 1.0 + (crease - 0.5) * 0.09 * step(0.0001, deep);
+		if (_Kind == 1 || _Kind == 2 || _Kind == 6) {
+			float f = _Kind == 2 ? 300.0 : _Kind == 6 ? 150.0 : 420.0;
+			float near = smoothstep(0.42, 0.14, wide * f);
+			vec2 p = at * f;
+			float thread;
+			vec2 tilt;
+			if (_Kind == 2) {      // a twill: ribs that run aslant
+				float s = p.x + p.y;
+				thread = 0.5 + 0.5 * sin(s * 6.2832);
+				tilt = vec2(cos(s * 6.2832)) * 0.5;
+			} else if (_Kind == 6) {
+				thread = _pores(p);
+				tilt = vec2(_pores(p + vec2(0.4, 0.0)) - thread, _pores(p + vec2(0.0, 0.4)) - thread) * 4.0;
+			} else {               // over one and under the next
+				float over = step(0.5, fract((floor(p.x) + floor(p.y)) * 0.5));
+				vec2 q = fract(p) - 0.5;
+				thread = over > 0.25 ? cos(q.x * 3.1416) : cos(q.y * 3.1416);
+				tilt = over > 0.25 ? vec2(q.x, 0.0) : vec2(0.0, q.y);
+			}
+			mainTex.rgb *= 1.0 + (thread - 0.62) * (_Kind == 6 ? 0.55 : 0.24) * near;
+			_dent += tilt * 1.4 * near;
+		} else if (_Kind == 4) {   // leather: a fine pebble, worn paler where it bends
+			float near = smoothstep(0.9, 0.3, wide * 240.0);
+			float grain = _cloud3(here * 240.0) * 0.6 + _cloud3(here * 510.0) * 0.4;
+			_dent += clamp(vec2(-dFdx(grain), dFdy(grain)) * 0.0007 / wide, vec2(-0.6), vec2(0.6)) * near / 0.16;
+			mainTex.rgb *= 1.0 + (grain - 0.5) * 0.15 * near + (crease - 0.5) * 0.16;
+		}
+	}
+"""
 ## Hair, a strand at a time: fine lines along it, no two as light, that come to a point at the ends (_Wisp).
 const STRANDS := """
 	_grain = (dot(mainTex.rgb, vec3(0.34)) - 0.45) * 0.6;
@@ -248,6 +310,8 @@ static var _shaped := {}
 static func over(code: String, extra := "", more := "") -> String:
 	if more == BENDS:
 		code = code.replace("void vertex() {", "void vertex() {\n	rest = CUSTOM0.yxz;")
+	else:
+		code = code.replace("void vertex() {", "void vertex() {\n	rest = vec3(0.0);")
 	var i := code.find("void light() {")
 	code = code.substr(0, i) + LIGHT
 	if extra != "" and extra != STRANDS:
@@ -582,9 +646,25 @@ static func person(body: Node3D, man: bool) -> void:
 				cloth(mat, true)
 				mat.set_shader_parameter("_Strand", 0.9)
 			elif "CLOTH" in name or name.begins_with("Wear"):
-				_recode(mat)
+				_recode(mat, THREADS)
 				mat.next_pass = null
-				cloth(mat)
+				mat.set_shader_parameter("_ByUv", 1.0)
+				cloth(mat, false, _made_of(name))
+
+
+## The townsfolk's clothes, by the name of the cloth: Wear_<role>_<picture>_<colour>_<colour>.
+static func _made_of(name: String) -> int:
+	if "Shoes" in name:
+		return LEATHER
+	var part := name.split("_")
+	if part.size() < 3:
+		return COTTON
+	match part[1]:
+		"gold":
+			return METAL
+		"cotton":
+			return COTTON
+	return FUR if part[2] == "fur" else SATIN if part[2] in ["petal", "stars"] else WOOL if part[2] in ["own", "vines", "folds"] else COTTON
 
 
 ## Shade on skin that is the skin's own colour with a little red in it, not pink.
@@ -629,11 +709,13 @@ static func bends(mat: ShaderMaterial, bones: Skeleton3D) -> void:
 	mat.set_shader_parameter("_Knuckles", knuckles)
 
 
-## What cloth and hair ask of the light.
-static func cloth(mat: ShaderMaterial, hair := false) -> void:
+## What cloth and hair ask of the light, by what they are made of.
+static func cloth(mat: ShaderMaterial, hair := false, kind := PLAIN) -> void:
+	mat.set_shader_parameter("_Kind", kind)
+	mat.set_shader_parameter("_Satin", {SATIN: 1.0, LEATHER: 0.55, METAL: 2.6, VELVET: 0.12}.get(kind, 0.0))
 	mat.set_shader_parameter("_Much", 1.2)
 	mat.set_shader_parameter("_Cast", 0.75 if hair else 0.85)
 	mat.set_shader_parameter("_Blood", 0.0)
 	mat.set_shader_parameter("_Sheen", 0.0 if hair else 0.12)
 	mat.set_shader_parameter("_Strand", 1.5 if hair else 0.0)
-	mat.set_shader_parameter("_Edge", 0.75 if hair else 0.4)
+	mat.set_shader_parameter("_Edge", 0.75 if hair else {VELVET: 1.6, FUR: 0.9, WOOL: 0.55}.get(kind, 0.4))

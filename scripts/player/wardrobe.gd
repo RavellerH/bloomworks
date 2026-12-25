@@ -63,6 +63,7 @@ const NO_BLOOMERS := ["rider", "breeches", "wide", "balloon", "shorts", "kain"]
 const LONG_TOPS := ["coat", "tunic", "kebaya", "tails"]
 const LEGGED := ["breeches", "wide", "balloon", "shorts", "kain", "long", "gown", "bloom", "dusk", "fall", "leaf", "quince", "rider"]
 ## Hair pictures that run from root to tip, so its ends can be let fray.
+const SILKS := ["skirt_gown", "skirt_bloom", "skirt_dusk", "skirt_fall", "skirt_leaf", "skirt_quince", "skirt_train", "top_kebaya", "back_shawl", "back_bow", "back_wings", "neck_scarf"]
 const WISPS := ["hair_bangs", "hair_bangs1", "hair_bob", "hair_side", "hair_side1", "hair_straight"]
 ## Tops whose cloth runs right up over the shoulders.
 const WHOLE_CLOTH := ["shirt", "tunic", "robe"]
@@ -241,7 +242,7 @@ static func _stock() -> void:
 			break
 	code = code.insert(end, "	float off_ground = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;   // or the ground would have her shoes\n	POSITION = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + _Under * smoothstep(0.02, 0.13, off_ground) / max(length(VERTEX), 0.1)), 1.0);\n")
 	_cloth = Shader.new()
-	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS)
+	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.THREADS + FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS)
 	_veil = Shader.new()
 	_veil.code = FaceLook.veil(_cloth.code)
 
@@ -295,7 +296,7 @@ static func with_height(mesh: Mesh) -> ArrayMesh:
 
 
 ## Cloth in two colours. mode: see the shader.
-func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, hair := false) -> ShaderMaterial:
+func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, hair := false, kind := FaceLook.COTTON) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = _cloth
 	var like: ShaderMaterial = _own[BODY_JACKET]
@@ -307,7 +308,7 @@ func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, hair := f
 	mat.set_shader_parameter("_ShadeColor", Color(0.70, 0.66, 0.86))
 	mat.set_shader_parameter("_EmissionColor", Color.BLACK)
 	mat.set_shader_parameter("_Mode", mode)
-	FaceLook.cloth(mat, hair)
+	FaceLook.cloth(mat, hair, FaceLook.PLAIN if hair else kind)
 	return mat
 
 
@@ -319,6 +320,21 @@ func _fabric(name: String) -> Texture2D:
 	return load(FABRICS + ("" if name.begins_with("hair_") else "fabric_") + name + ".png")
 
 
+## What a piece is made of, by what it is.
+static func _made_of(piece: String, picture: String, trim: bool) -> int:
+	if picture == "fur":
+		return FaceLook.FUR
+	if picture in ["petal", "wing", "lace"]:
+		return FaceLook.SATIN if picture != "lace" else FaceLook.COTTON
+	if piece.begins_with("feet") or piece.begins_with("hands") or piece in ["extra_belt", "extra_satchel", "skirt_breeches"]:
+		return FaceLook.LEATHER
+	if trim or piece in SILKS:
+		return FaceLook.SATIN
+	if piece.begins_with("back") or piece.begins_with("top_coat") or piece.begins_with("top_tails") or piece.begins_with("hat"):
+		return FaceLook.VELVET if piece in ["back_hood", "back_stars"] else FaceLook.WOOL
+	return FaceLook.COTTON
+
+
 func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 	for s in mi.mesh.get_surface_count():
 		var tag: String = (mi.mesh as ArrayMesh).surface_get_name(s)
@@ -327,7 +343,7 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 		var mat: Material
 		match role:
 			"gold":
-				mat = _dyed(_fabric("plain"), GOLD, GOLD)
+				mat = _dyed(_fabric("plain"), GOLD, GOLD, 0, false, FaceLook.METAL)
 			"cotton":
 				mat = _dyed(_fabric(picture), COTTON, COTTON)
 			"glow":
@@ -345,9 +361,9 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 					ends.shader = _veil
 					mat.next_pass = ends
 			"trim":
-				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0)
+				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, true))
 			_:
-				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0)
+				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, false))
 		mi.set_surface_override_material(s, mat)
 
 
@@ -395,7 +411,7 @@ func wear(next: Dictionary) -> void:
 						if (_bodice.mesh as ArrayMesh).surface_get_name(s) == "trim:plain":
 							_bodice.set_surface_override_material(s, _hide if item in ["kebaya", "tails"] else _dyed(_fabric("plain"), first, first))
 			"feet":
-				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1))
+				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1, false, FaceLook.LEATHER))
 			"legs":
 				var hose := _dyed(_fabric("plain"), first, second, 3 if item == "striped" else 4)
 				if item == "bare":
