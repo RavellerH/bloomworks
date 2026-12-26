@@ -422,6 +422,11 @@ static func raw_of(item: String) -> Array[String]:
 	return out
 
 
+## Has anybody asked her for one of these, just now?
+func wants(item: String) -> bool:
+	return Chapter.current().get("need", {}).has(item) or active().any(func(id: String) -> bool: return QUESTS[id].get("need", {}).has(item))
+
+
 ## What somebody is waiting for and the bag is short of, and everything that goes into making it.
 func wanted_items() -> Array[String]:
 	var out: Array[String] = []

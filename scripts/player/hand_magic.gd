@@ -37,7 +37,7 @@ static func why_not(item: String) -> String:
 		return "It grows. It doesn't want making"
 	if Factory.ITEMS[item].kind in ["key", "keepsake"]:
 		return "Something like this wants a proper table, and some thought"
-	if int(Factory.RECIPES[how].tier) > reach():
+	if int(Factory.RECIPES[how].tier) > reach() and not Quests.wants(item):   # what somebody has asked her for, she can always manage
 		return "It's more than two hands can hold together yet" if int(Factory.RECIPES[how].tier) <= 4 else "Only a machine is patient enough for this"
 	return ""
 

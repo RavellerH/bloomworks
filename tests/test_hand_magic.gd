@@ -19,6 +19,10 @@ func _init() -> void:
 	_check(magic.cost("glass_jar", 1) == {"quartz": 2, "moon_glass": 0}, "the glass is made on the way")
 	_check(not magic.can("quartz") and not magic.can("moon_gate_key"), "what grows isn't made, nor what the story keeps")
 	_check(magic.why_not("starmetal_ingot") != "", "some of it wants a machine")
+	_check(magic.why_not("moonsilver_bar") != "" and not root.get_node("Quests").wants("moonsilver_bar"), "nor a bar of Moonsilver")
+	root.get_node("Quests").accepted["odile_moonsilver"] = true
+	_check(magic.why_not("moonsilver_bar") == "", "unless somebody has asked her for one")
+	root.get_node("Quests").accepted.erase("odile_moonsilver")
 	var before: int = magic.reach()
 	story.set_flag("chapter_2")
 	_check(magic.reach() > before, "and it grows with the story")
