@@ -174,7 +174,7 @@ const QUESTS := {
 		["quest:orin_song", "Stars twinkle because of the air. This one has stopped. It looks as if it's listening."],
 		["verse:cloudmere", "At school they hum this tune when they fold the sheets. They didn't know that it's part of a song."],
 		["verse:hollowhearth", "The miners knew a verse, too. They used to sing somebody to sleep down there."],
-		["verse:pearlhaven", "They even know a verse under the sea. Everybody has one part, and thinks that it's the whole song."],
+		["verse:pearlhaven", "Even Pearlhaven had a verse. Everybody has one part, and thinks that it's the whole song."],
 		["song_whole", "It isn't a song about a star. You sing it TO a star. I sang all of it, and I got goosebumps."],
 		["long_song", "They heard us the first time. They only wanted to be sure that we meant it. I did."],
 	]},

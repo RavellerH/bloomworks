@@ -37,7 +37,7 @@ const VERSES := [
 			"I sang it to her last week. With the eyes in, this time. She shut them."]},
 	{"at": "pearlhaven", "of": "Pearlhaven", "who": "marlow", "where": "Pearlhaven's went under with it. Marlow was only a day's row away",
 		"lines": ["The tide's gone out to turn the key,", "it won't be long, it's only the sea.", "It takes the sand, it brings it home.", "Nobody ever sank alone."],
-		"told": ["Pearlhaven's? You'd want somebody from Pearlhaven. ...Ah. Yes. I see the difficulty.",
+		"told": ["Pearlhaven's? You'd want somebody from Pearlhaven, and there's nobody there to ask. ...You'll have to make do with me.",
 			"I had it off their ferryman. He sang it at everybody who looked green. I looked very green. I bought it from him, as a joke: one song, one copper. He wrote me out a receipt.",
 			"“The tide's gone out to turn the key, it won't be long, it's only the sea. It takes the sand, it brings it home. Nobody ever sank alone.”",
 			"I've still got the receipt. It's the only thing that I've never once been tempted to sell. You can have the song. No charge. It wasn't ever mine."]},

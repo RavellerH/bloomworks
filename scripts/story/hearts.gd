@@ -65,7 +65,7 @@ const TALKS := {
 	},
 	"marlow": {
 		2: ["Go on, guess what I paid for this hat. Lower. Lower. It was a gift, I just like watching people guess.", "Trading's only listening, really. People tell you what they need while they're telling you what they want.", "You don't haggle. It's unsettling. I've started undercharging you out of nerves."],
-		5: ["I came to Moonwell for one market day. That was six years ago.", "I had a route: three islands, never two nights in one bed. Then the boat was late, and the light went gold, and I thought, one more day.", "I still keep a packed bag under the counter. In case I turn out to be the sort of man who leaves.", "I looked in it yesterday. It's full of your empty potion bottles. I don't know when that happened."],
+		5: ["I came to Moonwell for one night. That was six years ago.", "I had a route: three islands, never two nights in one bed. Then I'd no boat, and the next one out was late, and the light went gold, and I thought, one more day.", "I still keep a packed bag under the counter. In case I turn out to be the sort of man who leaves.", "I looked in it yesterday. It's full of your empty potion bottles. I don't know when that happened."],
 		8: ["I'm going to do something bad for business and tell you the truth.", "Everything on my stall has a price, because it's easier than saying what a thing is worth to me.", "You're not on the stall. You've never been on the stall. I'd not know what to write on the card.", "They have a thing here, a Moon Ribbon. Silk and moon dye, off a loom. You can't buy one. I've tried to stock them, and everybody just laughs at me."],
 	},
 	"juniper": {
