@@ -54,6 +54,18 @@ const EASY := [0.24, 0.36]      # for whatever has none of its own: nobody holds
 ## forearms), where it goes, which way the fingers point]. For the right one.
 const FACE := {"chin": [0.36, Vector3(-0.012, -0.040, 0.030), Vector3(0.50, 0.80, -0.20)], "think": [0.36, Vector3(-0.012, -0.040, 0.030), Vector3(0.50, 0.80, -0.20)],
 	"glasses": [0.62, Vector3(-0.060, 0.080, 0.000), Vector3(0.25, 0.85, -0.30)], "hush": [0.66, Vector3(0.0, 0.050, 0.030), Vector3(0.25, 0.95, -0.05)], "giggle": [0.42, Vector3(-0.010, 0.012, 0.045), Vector3(0.60, 0.75, -0.10)]}
+## Arms folded as men fold them. For the right one and then the left: how far down the other upper arm the hand goes
+## in, how far inside of it, how far forward; then where each elbow points, and how much each hand looks up.
+const FOLDS := {
+	"marlow": [0.62, 1.376, 0.037, 0.719, 1.273, -0.049, 1.479, 0.609, 0.967, 1.2, 0.111, -0.172],
+	"fennick": [0.606, 1.38, 0.034, 0.728, 1.325, -0.055, 1.14, 0.911, 0.463, 1.2, 0.076, -0.122],
+	"orin": [0.692, 1.668, 0.025, 0.803, 1.052, -0.039, 1.166, 1.2, 0.755, 1.2, 0.066, 0.187],
+	"rowan": [0.633, 1.509, 0.033, 0.823, 1.419, -0.068, 1.267, 1.116, 0.569, 1.2, 0.102, -0.154],
+	"vesper": [0.699, 1.862, 0.023, 0.855, 1.107, -0.04, 1.116, 1.155, 0.966, 1.195, 0.179, 0.193],
+	"garrick": [0.733, 1.674, 0.021, 0.701, 1.097, -0.033, 1.436, 1.2, 0.717, 1.2, 0.118, 0.423],
+	"barnaby": [0.723, 1.934, 0.017, 0.95, 1.352, -0.05, 1.007, 1.2, 0.561, 1.2, 0.087, 0.102],
+}
+var fold: Array = FOLDS.orin
 const LAID := {"crossed": 0.0, "clasped": 0.030, "shy": 0.030, "lap": 0.030}      # the right hand lies on the left
 
 
@@ -164,7 +176,7 @@ func _process_modification_with_delta(delta: float) -> void:
 			continue
 		var place: Vector3 = still if still != null else moved
 		var weight := _hold * (1.0 if still != null else k)
-		bends = rest[2] if still != null else does[5]
+		bends = (rest[2] if stance != "crossed" or not man else Vector3(fold[6 + i * 2], -1.0, fold[7 + i * 2])) if still != null else does[5]
 		var there := not met.is_empty() and still != null
 		if there:
 			place = met[i][0]
@@ -218,7 +230,16 @@ func _meet(skel: Skeleton3D, what: String) -> Array:
 	var palm: float = at.Left[2] * 0.36        # from the wrist to the middle of the hand
 	var goal := {}
 	var way := {}
-	if what == "crossed":
+	if what == "crossed" and man:          # both hands out of sight, each between the other arm and the ribs
+		var f := fold
+		way = {"Right": Vector3(0.74, f[10], -0.66).normalized(), "Left": Vector3(-0.70, f[11], -0.70).normalized()}
+		goal = {"Right": at.Left[0] + Vector3(-0.10, -0.66 * at.Left[1], 0.10), "Left": at.Right[0] + Vector3(0.10, -0.66 * at.Left[1], 0.08)}
+		for turn in 4:                         # each arm lies where the other lets it
+			var el := _elbow(at.Left[0], goal.Left, at.Left[1], at.Left[2], Vector3(f[8], -1.0, f[9]))
+			var er := _elbow(at.Right[0], goal.Right, at.Right[1], at.Right[2], Vector3(-f[6], -1.0, f[7]))
+			goal = {"Right": at.Left[0].lerp(el, f[0]) + Vector3(-thick.x * f[1], 0.0, f[2]) - way.Right * palm,
+				"Left": at.Right[0].lerp(er, f[3]) + Vector3(thick.x * f[4], 0.0, f[5]) - way.Left * palm}
+	elif what == "crossed":
 		way = {"Right": Vector3(0.93, 0.30, -0.16).normalized(), "Left": Vector3(-0.68, 0.24, -0.70).normalized()}
 		goal = {"Right": at.Left[0] + Vector3(-0.10, -0.62 * at.Left[1], 0.10), "Left": at.Right[0] + Vector3(0.10, -0.70 * at.Left[1], 0.10)}
 		for turn in 4:                         # each arm lies where the other lets it
@@ -265,7 +286,7 @@ func _touch(skel: Skeleton3D, side: String, ahead: Vector3, long: float) -> Vari
 	var by := "Left" if side == "Right" else "Right"
 	var up := skel.get_bone_global_pose(_bones[by + "UpperArm"]).origin
 	var low := skel.get_bone_global_pose(_bones[by + "LowerArm"]).origin
-	if side == "Right" and stance == "crossed" and _act < 0.5:
+	if side == "Right" and stance == "crossed" and not man and _act < 0.5:
 		return up.lerp(low, 0.70) + _off(up, low) * (girth.sleeve(skel, by, 0, 0.70, _off(up, low)) + 0.016) - ahead * long * 0.36
 	if side == "Left" and (stance == "chin" and _act < 0.5 or _doing == "think" and _act > 0.5):
 		return low + Vector3(0.0, -girth.sleeve(skel, by, 1, 0.06, Vector3.DOWN) - 0.014, 0.012) - ahead * long * 0.36
@@ -298,7 +319,7 @@ func _keep_clear(skel: Skeleton3D, delta: float) -> void:
 		var ahead := (held.basis.orthonormalized() * finger_axis(skel, side)).normalized()
 		var long := elbow.distance_to(wrist)
 		var push := Vector3.ZERO
-		var tucked := side == "Left" and stance == "crossed" and _hold > 0.5 and _act < 0.5   # out of sight, under the other arm
+		var tucked := (side == "Left" or man) and stance == "crossed" and _hold > 0.5 and _act < 0.5   # out of sight, under the other arm
 		if side == "Right" and _hold > 0.5 and (_act > 0.5 and _doing in FACE or _act < 0.5 and stance in FACE):
 			tucked = true
 		for part: Array in [[0.0, 0.012]] if tucked else [[0.0, 0.012], [0.30, 0.0], [0.62, -0.006]]:      # wrist, palm, fingertips
@@ -329,7 +350,7 @@ func _keep_clear(skel: Skeleton3D, delta: float) -> void:
 		var outward := Vector3(1.0 if side == "Left" else -1.0, 0.15, 0.0)
 		var sign_ := 1.0 if pole.cross(outward).dot(line) > 0.0 else -1.0
 		var swing := 0.0
-		if wide > 0.02:
+		if wide > 0.02 and not (tucked and man and stance == "crossed"):
 			for k in 6:
 				var e := shoulder + line * along + pole.rotated(line, sign_ * k * 0.22) * wide
 				var mid := girth.out(e.lerp(shoulder + line * d, 0.45), 0.034 + over, now).length()

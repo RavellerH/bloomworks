@@ -120,6 +120,7 @@ func _ready() -> void:
 	_bearing.stance = Manners.WHO[id].stance
 	_bearing.ease = Manners.EASE.get(id, 0.7)
 	_bearing.man = data.body in Gait.MEN
+	_bearing.fold = Bearing.FOLDS.get(id, _bearing.fold)
 	if Manners.MEN.has(id):
 		_bearing.apart = 0.07
 		var bones: Skeleton3D = body.get_node("GeneralSkeleton")
