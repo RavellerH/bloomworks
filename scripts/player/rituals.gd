@@ -226,8 +226,7 @@ func _hang_glass(at: Vector3, turn: Basis) -> void:
 	disc.radial_segments = 48
 	_glass.mesh = disc
 	var paint := ShaderMaterial.new()
-	paint.shader = Shader.new()
-	paint.shader.code = MIRROR
+	paint.shader = Shade.of(MIRROR)
 	paint.set_shader_parameter("seen", _view.get_texture())
 	_glass.material_override = paint
 	_glass.layers = 1 << 9

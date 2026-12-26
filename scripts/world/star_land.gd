@@ -251,8 +251,7 @@ func _beam(at: Vector3, tint: Color, r: float, tall: float) -> MeshInstance3D:
 	mesh.cap_top = false
 	mesh.cap_bottom = false
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = StarLight.BEAM.replace("1.0 - UV.y", "clamp(UV.y * 2.0, 0.0, 1.0)").replace("smoothstep(0.0, 0.02, UV.y)", "1.0")
+	mat.shader = Shade.of(StarLight.BEAM.replace("1.0 - UV.y", "clamp(UV.y * 2.0, 0.0, 1.0)").replace("smoothstep(0.0, 0.02, UV.y)", "1.0"))
 	mat.set_shader_parameter("tint", tint)
 	return _mesh(mesh, mat, at + Vector3(0, tall / 2.0, 0), false)
 

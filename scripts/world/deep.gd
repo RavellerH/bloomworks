@@ -229,8 +229,7 @@ func _exit_tree() -> void:
 
 static func _shader(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = code
+	m.shader = Shade.of(code)
 	return m
 
 

@@ -211,8 +211,7 @@ func _make_star() -> void:
 	_star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_star.custom_aabb = AABB(Vector3.ONE * -1.0, Vector3.ONE * 2.0)
 	var look := ShaderMaterial.new()
-	look.shader = Shader.new()
-	look.shader.code = """shader_type spatial;
+	look.shader = Shade.of("""shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform float strength = 1.0;
 void vertex() {
@@ -228,6 +227,6 @@ void fragment() {
 	float halo = pow(max(1.0 - r, 0.0), 3.0) * 0.35;
 	ALBEDO = (vec3(1.0) * core * 1.6 + vec3(0.62, 0.82, 1.0) * (rays * 1.1 + halo)) * strength;
 }
-"""
+""")
 	_star.material_override = look
 	add_child(_star)

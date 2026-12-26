@@ -119,8 +119,7 @@ static func pane() -> ShaderMaterial:
 	if _pane:
 		return _pane
 	_pane = ShaderMaterial.new()
-	_pane.shader = Shader.new()
-	_pane.shader.code = "
+	_pane.shader = Shade.of("
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 uniform vec4 houses[%d];           // middle x and z, and half as wide and deep
@@ -146,7 +145,7 @@ void fragment() {
 	ALBEDO = now.rgb;
 	ALPHA = now.a;
 }
-" % [PANES, PANES]
+" % [PANES, PANES])
 	var houses := PackedVector4Array()
 	for id: String in Town.BUILDINGS:
 		var mid := Town.center(id)

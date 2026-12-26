@@ -115,8 +115,7 @@ static func _draw(type: String, dir: int, arms: Array, shut: bool) -> Array:
 		_glass.rim_enabled = true
 		_glass.rim = 0.7
 		_liquid = ShaderMaterial.new()
-		_liquid.shader = Shader.new()
-		_liquid.shader.code = LIQUID
+		_liquid.shader = Shade.of(LIQUID)
 	var solid := []
 	var glass := []
 	var core := []

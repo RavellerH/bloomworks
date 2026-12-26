@@ -87,8 +87,7 @@ func rain(over: Vector3, across: float) -> void:
 	_rain = MultiMeshInstance3D.new()
 	_rain.multimesh = mm
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = RAIN
+	mat.shader = Shade.of(RAIN)
 	mat.set_shader_parameter("show", 0.0)
 	_rain.material_override = mat
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

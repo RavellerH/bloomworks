@@ -48,8 +48,7 @@ func _ready() -> void:
 
 static func _material(code: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = code
+	mat.shader = Shade.of(code)
 	return mat
 
 

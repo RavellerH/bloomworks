@@ -90,8 +90,7 @@ func _init(face: MeshInstance3D, body: MeshInstance3D) -> void:
 		face.set_surface_override_material(s, _own[s])
 	if _skin == null:
 		var code := TOON.code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
-		_skin = Shader.new()
-		_skin.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 mainTex = texture(_MainTex, mainUv);
+		_skin = Shade.of("shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 mainTex = texture(_MainTex, mainUv);
 	mainTex.rgb *= skin;
 	mainTex.rgb = mix(mainTex.rgb, mainTex.rgb * vec3(0.62, 0.42, 0.34), texture(freckles, mainUv).r * 0.8);
 	mainTex.rgb = mix(mainTex.rgb, blush_dye * mix(vec3(1.0), skin, 0.45), texture(blush, mainUv).r * 0.62);
@@ -107,7 +106,7 @@ uniform vec3 blush_dye : source_color;
 uniform vec3 lids_dye : source_color;
 uniform vec3 lips_dye : source_color;
 uniform vec3 mark_dye : source_color;
-uniform vec4 _ShadeColor""")
+uniform vec4 _ShadeColor"""))
 		_skin.code = FaceLook.over(_skin.code, FaceLook.EXTRA[SKIN])
 		# eyes, brows and lashes: only the light and dark of their own picture
 		var dye := "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_BLEND\n" + code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 mainTex = texture(_MainTex, mainUv);
@@ -117,8 +116,7 @@ uniform vec3 second_dye : source_color;
 uniform float bright = 0.15;
 uniform vec4 _ShadeColor""")
 		for s: int in [IRIS, BROW, LASH, LINE]:
-			_dye[s] = Shader.new()
-			_dye[s].code = FaceLook.over(dye, FaceLook.EXTRA.get(s, ""), FaceLook.WHERE)
+			_dye[s] = Shade.of(FaceLook.over(dye, FaceLook.EXTRA.get(s, ""), FaceLook.WHERE))
 
 
 ## How much paler or darker than the skin she came with. The toon light deepens colours, so deep tones

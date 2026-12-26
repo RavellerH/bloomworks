@@ -24,8 +24,7 @@ static var _paint: ShaderMaterial
 static func run(from: Node, a: Vector3, b: Vector3, tint: Color, seconds := 0.7, lift := 0.6, wide := 0.05, wait := 0.0) -> void:
 	if _paint == null:
 		_paint = ShaderMaterial.new()
-		_paint.shader = Shader.new()
-		_paint.shader.code = PAINT
+		_paint.shader = Shade.of(PAINT)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var along := (b - a).normalized()

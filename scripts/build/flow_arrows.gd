@@ -76,8 +76,7 @@ func _layer(extra: String, faint: float) -> MultiMesh:
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = PAINT % extra
+	mat.shader = Shade.of(PAINT % extra)
 	mat.set_shader_parameter("edge", EDGE)
 	mat.set_shader_parameter("faint", faint)
 	mat.set_shader_parameter("hat", load("res://assets/ui/flow_hat.png"))

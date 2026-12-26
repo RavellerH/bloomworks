@@ -172,8 +172,7 @@ void fragment() {
 
 static func paint(code: String, noise: Texture2D) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = code.replace("LIGHTS", EverLight.LIGHTS)
+	mat.shader = Shade.of(code.replace("LIGHTS", EverLight.LIGHTS))
 	if "sampler2D drift" in code:
 		mat.set_shader_parameter("drift", noise)
 	return mat

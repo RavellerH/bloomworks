@@ -9,8 +9,7 @@ static func sheet(tone: String) -> ColorRect:
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = TONE
+	mat.shader = Shade.of(TONE)
 	mat.set_shader_parameter("tone", TONES.keys().find(tone))
 	rect.material = mat
 	return rect
@@ -92,8 +91,7 @@ func _ready() -> void:
 	_tone = ColorRect.new()
 	_tone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var film := ShaderMaterial.new()
-	film.shader = Shader.new()
-	film.shader.code = TONE
+	film.shader = Shade.of(TONE)
 	_tone.material = film
 	_tone.visible = false
 	_tone.mouse_filter = Control.MOUSE_FILTER_IGNORE

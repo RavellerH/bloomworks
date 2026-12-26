@@ -51,10 +51,8 @@ static func of(body: String, clip: String, tint := Color("b4dcff")) -> EchoFigur
 	it._anim.add_animation_library(&"ual", Gait.of(body, it._body.get_node("GeneralSkeleton"), true))
 	it._paint = ShaderMaterial.new()
 	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = GLOW
-		_under = Shader.new()
-		_under.code = FIRST
+		_shader = Shade.of(GLOW)
+		_under = Shade.of(FIRST)
 	it._paint.shader = _shader
 	it._paint.render_priority = 2
 	it._shape = ShaderMaterial.new()

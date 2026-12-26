@@ -76,8 +76,7 @@ static func _on(p: Vector2, up: float) -> Vector3:
 
 
 func _ready() -> void:
-	_mat.shader = Shader.new()
-	_mat.shader.code = FLOW
+	_mat.shader = Shade.of(FLOW)
 	var way := line()
 	_mat.set_shader_parameter("long", (way.size() - 1) * 0.5)
 	var light := SurfaceTool.new()

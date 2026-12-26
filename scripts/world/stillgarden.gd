@@ -194,15 +194,14 @@ func _ready() -> void:
 	_crack.mesh = QuadMesh.new()
 	_crack.mesh.size = Vector2(1.5, 2.2)
 	var cold := ShaderMaterial.new()
-	cold.shader = Shader.new()
-	cold.shader.code = """shader_type spatial;
+	cold.shader = Shade.of("""shader_type spatial;
 render_mode unshaded, blend_add, shadows_disabled, depth_draw_never;
 void fragment() {
 	vec2 p = UV;
 	float seam = exp(-abs(p.x - 0.5 - 0.02 * sin(p.y * 30.0)) * 70.0);
 	float breath = exp(-abs(p.x - 0.5) * 7.0) * (0.55 + 0.45 * sin(TIME * 0.9 + p.y * 5.0));
 	ALBEDO = (vec3(0.8, 0.9, 1.0) * seam + vec3(0.45, 0.6, 1.0) * breath * 0.35) * smoothstep(0.0, 0.1, p.y) * smoothstep(1.0, 0.9, p.y);
-}"""
+}""")
 	_crack.material_override = cold
 	_crack.position.z = 0.30
 	_crack.visible = false
@@ -254,8 +253,7 @@ func _build() -> void:
 	world.fog_sky_affect = 0.0
 	_light = sun(Color("b9c4ff"), 0.55, Vector3(deg_to_rad(-38), deg_to_rad(140), 0), true)
 	_ground = ShaderMaterial.new()
-	_ground.shader = Shader.new()
-	_ground.shader.code = GROUND
+	_ground.shader = Shade.of(GROUND)
 	_ground.set_shader_parameter("mask", _seen_mask)
 	_ground.set_shader_parameter("drift", noise)
 	_ground.set_shader_parameter("middle", middle)
@@ -375,8 +373,7 @@ func _walls() -> void:
 ## A plain material for many things at once, that knows where it stands and how far the spring has come.
 func _own(body: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = """shader_type spatial;
+	mat.shader = Shade.of("""shader_type spatial;
 render_mode diffuse_burley;
 uniform sampler2D mask : filter_linear, repeat_disable;
 uniform vec3 middle;
@@ -395,7 +392,7 @@ void fragment() {
 %s
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
-}""" % body
+}""" % body)
 	mat.set_shader_parameter("mask", _seen_mask)
 	mat.set_shader_parameter("middle", middle)
 	_plants.append(mat)
@@ -500,8 +497,7 @@ func _hang_snow() -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
 	_flakes = ShaderMaterial.new()
-	_flakes.shader = Shader.new()
-	_flakes.shader.code = FLAKES
+	_flakes.shader = Shade.of(FLAKES)
 	_flakes.set_shader_parameter("mask", _seen_mask)
 	_flakes.set_shader_parameter("middle", middle)
 	_flakes.set_shader_parameter("petal", Mirrormere._petal())
@@ -965,8 +961,7 @@ func _wood(st: SurfaceTool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = """shader_type spatial;
+	mat.shader = Shade.of("""shader_type spatial;
 render_mode diffuse_burley;
 varying vec3 p;
 void vertex() { p = VERTEX; }
@@ -977,7 +972,7 @@ void fragment() {
 	ALBEDO = mix(c, vec3(0.30, 0.44, 0.16), moss * 0.34);
 	EMISSION = vec3(1.0, 0.74, 0.40) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * 0.28;
 	ROUGHNESS = 0.9;
-}"""
+}""")
 	mi.material_override = mat
 	return mi
 

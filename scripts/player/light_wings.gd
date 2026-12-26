@@ -40,8 +40,7 @@ func put_away() -> void:
 
 func _ready() -> void:
 	_paint = ShaderMaterial.new()
-	_paint.shader = Shader.new()
-	_paint.shader.code = """shader_type spatial;
+	_paint.shader = Shade.of("""shader_type spatial;
 render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 uniform float open = 0.0;
 varying vec2 at;
@@ -54,7 +53,7 @@ void fragment() {
 	float glint = 0.6 + 0.4 * sin(TIME * 3.0 + at.y * 20.0 + COLOR.r * 30.0);
 	ALBEDO = c * (0.16 + 0.34 * pow(edge, 0.6) * (1.0 - at.y * 0.4) + quill * 0.5) + vec3(1.0, 0.95, 0.8) * fleck * glint * 0.7;
 	ALBEDO *= open * 0.8;
-}"""
+}""")
 	for s: float in [-1.0, 1.0]:
 		var hinge := Node3D.new()
 		hinge.position = Vector3(0.05 * s, 0.08, 0)

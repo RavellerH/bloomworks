@@ -147,8 +147,7 @@ func _ready() -> void:
 static func born() -> ShaderMaterial:
 	if _born == null:
 		_born = ShaderMaterial.new()
-		_born.shader = Shader.new()
-		_born.shader.code = BORN
+		_born.shader = Shade.of(BORN)
 	return _born
 
 
@@ -179,8 +178,7 @@ func _disc(tint: Color, halo: bool) -> MeshInstance3D:
 static func seal(tint: Color, halo := false) -> MeshInstance3D:
 	if _circle == null:
 		_circle = ShaderMaterial.new()
-		_circle.shader = Shader.new()
-		_circle.shader.code = CIRCLE
+		_circle.shader = Shade.of(CIRCLE)
 		_flat = PlaneMesh.new()
 		_flat.size = Vector2(2, 2)
 	var mi := MeshInstance3D.new()

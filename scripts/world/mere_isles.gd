@@ -239,8 +239,7 @@ static var _shaders := {}
 
 static func _shader(code: String) -> Shader:
 	if not _shaders.has(code):
-		_shaders[code] = Shader.new()
-		_shaders[code].code = code
+		_shaders[code] = Shade.of(code)
 	return _shaders[code]
 
 

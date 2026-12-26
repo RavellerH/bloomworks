@@ -293,8 +293,7 @@ func _build_gate() -> void:
 	sheet.size = Vector2.ONE * 7.2
 	film.mesh = sheet
 	_film = ShaderMaterial.new()
-	_film.shader = Shader.new()
-	_film.shader.code = FILM
+	_film.shader = Shade.of(FILM)
 	film.material_override = _film
 	film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_gate.add_child(film)
@@ -415,8 +414,7 @@ func _build_river() -> void:
 	_river_mesh = MeshInstance3D.new()
 	_river_mesh.mesh = st.commit()
 	_river = ShaderMaterial.new()
-	_river.shader = Shader.new()
-	_river.shader.code = RIVER
+	_river.shader = Shade.of(RIVER)
 	_river_mesh.material_override = _river
 	_river_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_river_mesh)

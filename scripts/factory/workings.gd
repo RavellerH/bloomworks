@@ -52,8 +52,7 @@ void fragment() {
 ## The same ring by itself, for something that isn't a machine: turning slowly, with half its letters lit.
 static func still(tint: Color) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = DIAL.replace("is = INSTANCE_CUSTOM;", "is = vec4(0.5 + 0.5 * sin(TIME * 0.35), 1.0, 0.0, 0.0);").replace("tint = COLOR;", "tint = vec4(%f, %f, %f, 1.0);" % [tint.r, tint.g, tint.b])
+	mat.shader = Shade.of(DIAL.replace("is = INSTANCE_CUSTOM;", "is = vec4(0.5 + 0.5 * sin(TIME * 0.35), 1.0, 0.0, 0.0);").replace("tint = COLOR;", "tint = vec4(%f, %f, %f, 1.0);" % [tint.r, tint.g, tint.b]))
 	return mat
 
 
@@ -70,8 +69,7 @@ func _ready() -> void:
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(2, 2)
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = DIAL
+	mat.shader = Shade.of(DIAL)
 	flat.material = mat
 	_dials.transform_format = MultiMesh.TRANSFORM_3D
 	_dials.use_colors = true

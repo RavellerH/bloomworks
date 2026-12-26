@@ -892,8 +892,7 @@ func _ticket(under: Node3D, at: Vector3, text: String) -> Node3D:
 ## White, and then the blue that comes up it from the hem.
 func _dye_cloth() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = "
+	mat.shader = Shade.of("
 shader_type spatial;
 render_mode cull_back;
 uniform float up = -0.15;
@@ -916,7 +915,7 @@ void fragment() {
 	RIM = 0.35;
 	RIM_TINT = 0.6;
 }
-"
+")
 	return mat
 
 

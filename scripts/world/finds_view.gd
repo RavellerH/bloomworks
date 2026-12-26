@@ -44,8 +44,7 @@ func _ready() -> void:
 	for what: String in ["starshard", "golden_sprout", "moon_pearl", "lost_goods", "diary_page"]:
 		models[what] = load("res://assets/sites/find_%s.glb" % what)
 		var mat := ShaderMaterial.new()
-		mat.shader = Shader.new()
-		mat.shader.code = RAY
+		mat.shader = Shade.of(RAY)
 		mat.set_shader_parameter("tint", {"starshard": Color("9fc4ff"), "golden_sprout": Color("ffd777"), "moon_pearl": Color("f0d0ff"), "lost_goods": Color("ffd98a"), "diary_page": Color("8fb8ff")}[what])
 		_rays[what] = mat
 	var beam := CylinderMesh.new()
@@ -102,8 +101,7 @@ static func glimmer(size: float, strong: float) -> MeshInstance3D:
 	mi.mesh = QuadMesh.new()
 	mi.mesh.size = Vector2(size, size) * 2.0
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = GLIMMER
+	mat.shader = Shade.of(GLIMMER)
 	mat.set_shader_parameter("strong", strong)
 	mi.material_override = mat
 	mi.position.y = size * 0.55

@@ -196,8 +196,7 @@ func _stars_out() -> void:
 	_dome = MultiMeshInstance3D.new()
 	_dome.multimesh = mm
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = StarFlock.DOME
+	mat.shader = Shade.of(StarFlock.DOME)
 	_dome.material_override = mat
 	_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dome.position = spot()

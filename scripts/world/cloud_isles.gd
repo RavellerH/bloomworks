@@ -166,8 +166,7 @@ func _show(mesh: Mesh, paint: Material, at := Vector3.ZERO, shadow := false) -> 
 
 static func _paint(code: String) -> ShaderMaterial:
 	var paint := ShaderMaterial.new()
-	paint.shader = Shader.new()
-	paint.shader.code = code
+	paint.shader = Shade.of(code)
 	return paint
 
 

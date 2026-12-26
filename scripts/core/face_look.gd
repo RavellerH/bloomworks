@@ -667,8 +667,7 @@ static func person(body: Node3D, man: bool) -> void:
 					var ends: ShaderMaterial = mat.duplicate()
 					var key := "veil" + str(hash(mat.shader.code))
 					if not _made.has(key):
-						_made[key] = Shader.new()
-						_made[key].code = veil(mat.shader.code)
+						_made[key] = Shade.of(veil(mat.shader.code))
 					ends.shader = _made[key]
 					mat.next_pass = ends
 			elif "CLOTH" in name or name.begins_with("Wear"):

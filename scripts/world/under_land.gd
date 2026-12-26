@@ -1059,14 +1059,13 @@ func _flocks() -> void:
 			wing.add_vertex(v)
 	var bird := wing.commit()
 	var paint := ShaderMaterial.new()
-	paint.shader = Shader.new()
-	paint.shader.code = """shader_type spatial;
+	paint.shader = Shade.of("""shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
 void vertex() {
 	float beat = sin(TIME * 5.0 + INSTANCE_CUSTOM.r * 40.0) * smoothstep(-0.4, 0.6, sin(TIME * 0.6 + INSTANCE_CUSTOM.r * 9.0));
 	VERTEX.y += abs(VERTEX.x) * beat * 0.55;
 }
-void fragment() { ALBEDO = vec3(0.92, 0.93, 0.92); EMISSION = vec3(0.12); }"""
+void fragment() { ALBEDO = vec3(0.92, 0.93, 0.92); EMISSION = vec3(0.12); }""")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	for hub: Vector3 in [Vector3(-60, 96, 20), Vector3(40, 150, -260), Vector3(-190, 170, 60), Vector3(140, 70, 300)]:

@@ -495,8 +495,7 @@ func _shape(k: int) -> Node3D:
 static func _fire() -> Node3D:
 	var node := Node3D.new()
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = "
+	mat.shader = Shade.of("
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
 uniform float high = 0.6;
@@ -512,7 +511,7 @@ void fragment() {
 	ALBEDO = c * up * up * 0.9;
 	ALPHA = up;
 }
-"
+")
 	var wall := MeshInstance3D.new()
 	var tube := CylinderMesh.new()
 	tube.top_radius = 0.10

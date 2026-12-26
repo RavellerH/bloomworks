@@ -41,8 +41,7 @@ var _seen := Vector3(0.5, 0.5, 1.0)
 func _init() -> void:
 	layer = 0
 	visible = false
-	_paint.shader = Shader.new()
-	_paint.shader.code = LEAF
+	_paint.shader = Shade.of(LEAF)
 	_leaf.material = _paint
 	_leaf.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE

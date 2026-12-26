@@ -55,8 +55,7 @@ func _ready() -> void:
 		multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -500, 0)))
 		multimesh.set_instance_custom_data(i, Color(-9999, 1, 0, 0))
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = SHADER
+	mat.shader = Shade.of(SHADER)
 	material_override = mat
 	custom_aabb = AABB(Vector3(-600, -60, -600), Vector3(1200, 300, 1200))
 

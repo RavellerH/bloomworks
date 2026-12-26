@@ -158,8 +158,7 @@ static func pencil(page: String, wide: float) -> Control:
 	if which < 0:
 		return box
 	if _paper == null:
-		_paper = Shader.new()
-		_paper.code = ON_PAPER
+		_paper = Shade.of(ON_PAPER)
 	var sheet := ColorRect.new()
 	sheet.custom_minimum_size = Vector2(wide, wide)
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -184,8 +183,7 @@ static func pencil(page: String, wide: float) -> Control:
 func _ready() -> void:
 	if _paint == null:
 		_paint = ShaderMaterial.new()
-		_paint.shader = Shader.new()
-		_paint.shader.code = IN_AIR
+		_paint.shader = Shade.of(IN_AIR)
 		_paint.set_shader_parameter("tints", TINTS.map(func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)))
 	_whole = _disc(31, WHOLE)
 	_whole.set_instance_shader_parameter("ground", 0.45)

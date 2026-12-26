@@ -54,8 +54,7 @@ static var _lace: Shader
 
 
 func _ready() -> void:
-	_lace = Shader.new()
-	_lace.code = LACE
+	_lace = Shade.of(LACE)
 	var x := START
 	_pad(Vector3(x, HIGH, 0))
 	for k in WAYS.size():

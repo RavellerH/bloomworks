@@ -121,8 +121,7 @@ static func _shown(st: SurfaceTool, glow: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = """shader_type spatial;
+	mat.shader = Shade.of("""shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 uniform float glow = 0.0;
 varying float h;
@@ -140,7 +139,7 @@ void fragment() {
 	BACKLIGHT = c * 0.25;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;
-}"""
+}""")
 	mat.set_shader_parameter("glow", glow)
 	mi.material_override = mat
 	return mi

@@ -325,12 +325,11 @@ func _library() -> void:
 
 func _simple(glow: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = """shader_type spatial;
+	mat.shader = Shade.of("""shader_type spatial;
 varying vec3 dye;
 uniform float glow = 0.0;
 void vertex() { dye = pow(INSTANCE_CUSTOM.rgb, vec3(2.2)); }
-void fragment() { ALBEDO = dye; EMISSION = dye * glow; ROUGHNESS = 0.8; }"""
+void fragment() { ALBEDO = dye; EMISSION = dye * glow; ROUGHNESS = 0.8; }""")
 	mat.set_shader_parameter("glow", glow)
 	return mat
 
@@ -492,13 +491,12 @@ func _lamps() -> void:
 ## There's a light in her that isn't falling on her from anywhere. She is as solid as you please.
 func _thin(who: SchoolPerson) -> void:
 	var sheen := ShaderMaterial.new()
-	sheen.shader = Shader.new()
-	sheen.shader.code = """shader_type spatial;
+	sheen.shader = Shade.of("""shader_type spatial;
 render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
 	ALBEDO = vec3(0.50, 0.74, 1.0) * (0.05 + rim * 0.8) * (0.85 + 0.15 * sin(TIME * 1.4));
-}"""
+}""")
 	for part: MeshInstance3D in who.find_children("*", "MeshInstance3D", true, false):
 		part.material_overlay = sheen
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -878,8 +878,7 @@ func _make_badge() -> MeshInstance3D:
 		_badge_mesh = QuadMesh.new()
 		_badge_mesh.size = Vector2(0.62, 0.62)
 		var look := ShaderMaterial.new()
-		look.shader = Shader.new()
-		look.shader.code = BADGE
+		look.shader = Shade.of(BADGE)
 		_badge_mesh.material = look
 	var badge := MeshInstance3D.new()
 	badge.mesh = _badge_mesh

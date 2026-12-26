@@ -33,7 +33,7 @@ func _init() -> void:
 	var story: Node = root.get_node("StoryState")
 	var path: String = main.slot_path(SLOT)
 	var before := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
-	for flag: String in ["star_home", "under:in", "spell:call"]:
+	for flag: String in ["chapter_8", "under:in", "spell:call"]:
 		story.set_flag(flag)
 	root.get_node("Quests").accept("rowan_cloud")
 	var home := Vector3(-60, load("res://scripts/world/island.gd").height(-60, 60) + 0.3, 60)

@@ -167,8 +167,7 @@ func _fence(a: Vector2, b: Vector2) -> void:
 
 func _rill() -> void:
 	var wet := ShaderMaterial.new()
-	wet.shader = Shader.new()
-	wet.shader.code = """shader_type spatial;
+	wet.shader = Shade.of("""shader_type spatial;
 render_mode cull_disabled;
 void fragment() {
 	float a = sin(UV.x * 9.0 + sin(UV.y * 5.0 - TIME * 3.0) * 1.2 + UV.y * 1.5 - TIME * 1.1);
@@ -177,7 +176,7 @@ void fragment() {
 	ALBEDO = mix(vec3(0.30, 0.66, 0.80), vec3(0.93, 0.99, 1.0), clamp(foam, 0.0, 1.0));
 	ROUGHNESS = 0.25;
 	EMISSION = ALBEDO * 0.12;
-}"""
+}""")
 	var mouth: Vector2 = RILL[0][0]
 	_stand("spout", Vector3(mouth.x - 1.0, 0.1, mouth.y), PI / 2.0)
 	var fall := MeshInstance3D.new()

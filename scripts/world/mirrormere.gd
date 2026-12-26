@@ -199,8 +199,7 @@ func _raise() -> void:
 			both.set_pixel(x, y, Color(a.get_pixel(x, y).r, b.get_pixel(x, y).r, 0))
 	both.generate_mipmaps()
 	_sky = ShaderMaterial.new()
-	_sky.shader = Shader.new()
-	_sky.shader.code = SKY
+	_sky.shader = Shade.of(SKY)
 	_sky.set_shader_parameter("drift", ImageTexture.create_from_image(both))
 	_world = Environment.new()
 	_world.background_mode = Environment.BG_SKY
@@ -223,8 +222,7 @@ func _raise() -> void:
 	sheet.mesh = PlaneMesh.new()
 	sheet.mesh.size = Vector2(WIDE, WIDE)
 	_water = ShaderMaterial.new()
-	_water.shader = Shader.new()
-	_water.shader.code = WATER
+	_water.shader = Shade.of(WATER)
 	_water.set_shader_parameter("drift", _sky.get_shader_parameter("drift"))
 	sheet.material_override = _water
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -285,8 +283,7 @@ func _ready() -> void:
 	_shimmer.mesh = QuadMesh.new()
 	_shimmer.mesh.size = Vector2(0.60, 1.62)
 	var paint := ShaderMaterial.new()
-	paint.shader = Shader.new()
-	paint.shader.code = EVENING
+	paint.shader = Shade.of(EVENING)
 	_shimmer.material_override = paint
 	_shimmer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shimmer.position = Vector3(0, 0, 0.0)
@@ -509,8 +506,7 @@ func _dust() -> GPUParticles3D:
 
 static func _sparkle() -> ShaderMaterial:
 	var paint := ShaderMaterial.new()
-	paint.shader = Shader.new()
-	paint.shader.code = STAR
+	paint.shader = Shade.of(STAR)
 	return paint
 
 

@@ -77,8 +77,7 @@ func _ready() -> void:
 static func _piece(name: String) -> Node3D:
 	if _skin == null:
 		_skin = ShaderMaterial.new()
-		_skin.shader = Shader.new()
-		_skin.shader.code = SKIN
+		_skin.shader = Shade.of(SKIN)
 	var node := ShopInteriors.furnish((load(MODELS % name) as PackedScene).instantiate(), Transform3D(), 1, true)
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		if mi.name == "Paint":

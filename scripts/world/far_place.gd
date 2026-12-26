@@ -442,8 +442,7 @@ func _input(event: InputEvent) -> void:
 
 func sky(code: String) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = code
+	mat.shader = Shade.of(code)
 	world = Environment.new()
 	world.background_mode = Environment.BG_SKY
 	world.sky = Sky.new()

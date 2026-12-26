@@ -67,8 +67,7 @@ static func bark() -> ShaderMaterial:
 	picture.width = 256
 	picture.height = 256
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = BARK_SHADER
+	mat.shader = Shade.of(BARK_SHADER)
 	mat.set_shader_parameter("grain", picture)
 	return mat
 

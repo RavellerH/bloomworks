@@ -209,7 +209,6 @@ void fragment() {
 
 static func paint(code: String, noise: Texture2D) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = code.replace("LIGHTS", LIGHTS)
+	mat.shader = Shade.of(code.replace("LIGHTS", LIGHTS))
 	mat.set_shader_parameter("drift", noise)
 	return mat

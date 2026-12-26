@@ -71,8 +71,7 @@ func _lighthouse(p: Vector3) -> void:
 	ray.position = Vector3(35, 0, 0)
 	ray.rotation.z = PI / 2.0
 	var glow := ShaderMaterial.new()
-	glow.shader = Shader.new()
-	glow.shader.code = """shader_type spatial;
+	glow.shader = Shade.of("""shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 varying float along;
 void vertex() { along = 0.5 - VERTEX.y / 70.0; }
@@ -80,7 +79,7 @@ void fragment() {
 	float rim = pow(abs(dot(NORMAL, VIEW)), 1.5);
 	ALBEDO = vec3(1.0, 0.93, 0.72) * 0.45 * rim * pow(max(1.0 - along, 0.0), 2.0);
 }
-"""
+""")
 	ray.material_override = glow
 	ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam.add_child(ray)

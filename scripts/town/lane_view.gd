@@ -554,8 +554,7 @@ func _washing(south: int, north: int) -> Node3D:
 
 static func _wash() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = "
+	mat.shader = Shade.of("
 shader_type spatial;
 render_mode cull_disabled;
 void vertex() {
@@ -567,15 +566,14 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	BACKLIGHT = ALBEDO * 0.35;
 }
-"
+")
 	return mat
 
 
 static func _pane() -> ShaderMaterial:
 	if _glass == null:
 		_glass = ShaderMaterial.new()
-		_glass.shader = Shader.new()
-		_glass.shader.code = "
+		_glass.shader = Shade.of("
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 instance uniform float lamp = 0.0;
@@ -586,7 +584,7 @@ void fragment() {
 	vec3 dark = vec3(0.022, 0.028, 0.07);
 	ALBEDO = mix(day, mix(dark, vec3(1.05, 0.52, 0.16), max(lit, lamp)), night);
 }
-"
+")
 	return _glass
 
 

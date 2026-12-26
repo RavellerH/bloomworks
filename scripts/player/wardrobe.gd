@@ -183,8 +183,7 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 	_head = head
 	_stock()
 	_hide = ShaderMaterial.new()
-	_hide.shader = Shader.new()
-	_hide.shader.code = "shader_type spatial; void fragment() { discard; }"
+	_hide.shader = Shade.of("shader_type spatial; void fragment() { discard; }")
 	for mi: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh.get_surface_count() == 6:
 			_body = mi
@@ -241,10 +240,8 @@ static func _stock() -> void:
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
 	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
 	code = FaceLook.tucked(code)
-	_cloth = Shader.new()
-	_cloth.code = "shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.THREADS + FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS)
-	_veil = Shader.new()
-	_veil.code = FaceLook.veil(_cloth.code)
+	_cloth = Shade.of("shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.THREADS + FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS))
+	_veil = Shade.of(FaceLook.veil(_cloth.code))
 
 
 static func _bone(name: String) -> String:

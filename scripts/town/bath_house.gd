@@ -81,8 +81,7 @@ func _water() -> void:
 	pool.mesh.size = WATER
 	pool.position = POOL + Vector3(0, 0.33, 0)
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = "
+	mat.shader = Shade.of("
 shader_type spatial;
 render_mode cull_disabled;
 varying vec2 at;
@@ -100,7 +99,7 @@ void fragment() {
 	SPECULAR = 0.6;
 	ALPHA = 0.86;
 }
-"
+")
 	pool.material_override = mat
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pool)

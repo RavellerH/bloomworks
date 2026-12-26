@@ -37,12 +37,11 @@ static func plant() -> ArrayMesh:
 
 func _ready() -> void:
 	_mat = ShaderMaterial.new()
-	_mat.shader = Shader.new()
-	_mat.shader.code = Foliage.SHADER.code.replace("void vertex() {", """uniform float now = 0.0;
+	_mat.shader = Shade.of(Foliage.SHADER.code.replace("void vertex() {", """uniform float now = 0.0;
 void vertex() {
 	float age = now - INSTANCE_CUSTOM.a * 1000.0;
 	float grown = smoothstep(0.0, 0.7, age) * (1.0 + 0.45 * exp(-age * 2.5) * sin(age * 9.0)) * smoothstep(%f, %f, age);
-	VERTEX *= max(grown, 0.0);""" % [STAYS, STAYS - 2.5])
+	VERTEX *= max(grown, 0.0);""" % [STAYS, STAYS - 2.5]))
 	_mat.set_shader_parameter("sway", 0.2)
 	_mat.set_shader_parameter("tint_leaves", false)
 	_mat.set_shader_parameter("flat_normals", true)
