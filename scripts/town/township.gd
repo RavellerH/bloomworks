@@ -95,7 +95,7 @@ var _seen := 1
 
 
 static func open() -> bool:
-	return StoryState.has_flag("chapter_8")
+	return StoryState.has_flag("chapter_4")
 
 
 func at(id: String) -> int:
@@ -213,7 +213,7 @@ func gifts() -> Dictionary:
 func _process(_delta: float) -> void:
 	if level.is_empty() or Town.day() <= paid_day or Town.hour() < 6.0:
 		return
-	if StoryState.has_flag("town_begun") and not StoryState.has_flag("town:amabel"):
+	if StoryState.has_flag("town_begun") and StoryState.has_flag("chapter_8") and not StoryState.has_flag("town:amabel"):
 		StoryState.set_flag("town:amabel")
 		arrived.emit()
 	if paid_day > 0:

@@ -63,7 +63,7 @@ func _init() -> void:
 	ride.move(Vector3(-1049, 120, 0), PI / 2.0)
 	await create_timer(0.4).timeout
 	_check(not g.going, "and there's nothing out there, till somebody has")
-	story.set_flag("star_home")
+	story.set_flag("chapter_8")
 	load("res://scripts/player/light_wings.gd").give(player)
 	_check(quests.accept("rowan_cloud"), "Rowan has logged a cloud")
 	ride.move(Vector3(-1049, 120, 0), PI / 2.0)

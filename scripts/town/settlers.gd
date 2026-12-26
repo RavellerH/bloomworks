@@ -62,7 +62,7 @@ static func now(id: String) -> Array:
 
 func _come_and_go() -> void:
 	for id: String in DAYS:
-		var come: bool = StoryState.has_flag(DAYS[id][0])
+		var come: bool = StoryState.has_flag(DAYS[id][0]) and (id == "pell" or StoryState.has_flag("town:amabel"))
 		if come and not _here.has(id):
 			var one := SchoolPerson.new()
 			one.id = id

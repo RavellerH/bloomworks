@@ -561,6 +561,137 @@ def whiskers(b, colour, beard=True):
 			b.solid("Beard", colour, lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1), "J_Bip_C_Head", (x, y, z0 - 0.008 - 0.012 * (1 - abs(f))), (0.2, f * 0.4, 0), (0.017, 0.016, 0.032 - 0.008 * abs(f)))
 
 
+def stubble(b, colour, deep=0.68):
+	"""A short, neat beard, painted into the skin itself: along the jaw from ear to ear, round the mouth, thinner at its edges."""
+	eye = b.eyes().z
+	mesh, world = b.face.data, b.face.matrix_world
+	at = np.array([world @ p.co for p in mesh.vertices])
+	chin = float(at[np.abs(at[:, 0]) < 0.01][:, 2].min())
+	slot = next(i for i, s in enumerate(b.face.material_slots) if "SKIN" in s.material.name)
+	side = 1024
+	where = np.full((side, side, 3), np.nan)
+	uv = mesh.uv_layers.active.data
+	mesh.calc_loop_triangles()
+	for tri in mesh.loop_triangles:
+		if tri.material_index != slot:
+			continue
+		t = np.array([uv[i].uv for i in tri.loops]) * side
+		p = at[list(tri.vertices)]
+		lo, hi = np.floor(t.min(0)).astype(int) - 1, np.ceil(t.max(0)).astype(int) + 1
+		lo, hi = np.maximum(lo, 0), np.minimum(hi, side - 1)
+		gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+		d = (t[1][1] - t[2][1]) * (t[0][0] - t[2][0]) + (t[2][0] - t[1][0]) * (t[0][1] - t[2][1])
+		if abs(d) < 1e-9:
+			continue
+		u = ((t[1][1] - t[2][1]) * (gx + 0.5 - t[2][0]) + (t[2][0] - t[1][0]) * (gy + 0.5 - t[2][1])) / d
+		v = ((t[2][1] - t[0][1]) * (gx + 0.5 - t[2][0]) + (t[0][0] - t[2][0]) * (gy + 0.5 - t[2][1])) / d
+		w = 1 - u - v
+		inside = (u > -0.05) & (v > -0.05) & (w > -0.05)
+		where[gy[inside], gx[inside]] = (u[..., None] * p[0] + v[..., None] * p[1] + w[..., None] * p[2])[inside]
+	ease = lambda x, lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((x - lo) / (hi - lo), 0, 1))
+	x, h = np.abs(where[..., 0]), (where[..., 2] - chin) / (eye - chin)
+	line = 0.19 + 0.50 * np.clip(x / 0.066, 0, 1.15) ** 4.0
+	jaw = 1 - ease(h, line - 0.05, line + 0.09)
+	lip = 1 - ease(np.hypot(x / 0.024, (h - 0.335) / 0.088), 0.86, 1.12)
+	arch = 0.452 - 1.9 * x      # it comes down toward the corners of the mouth
+	above = ease(h, arch - 0.055, arch - 0.030) * (1 - ease(h, arch + 0.004, arch + 0.040)) * (1 - ease(x, 0.018, 0.030)) * (0.35 + 0.65 * ease(x, 0.001, 0.007)) * 0.72
+	beside = 0.85 * ease(x, 0.018, 0.025) * (1 - ease(x, 0.026, 0.036)) * (1 - ease(h, 0.33, 0.42))
+	much = np.nan_to_num(np.maximum(np.maximum(jaw, beside) * (1 - lip), above))
+	rough = np.random.default_rng(7).random((side, side))
+	hairs = sum(np.roll(rough, k, 0) for k in range(5)) / 5     # short strokes, all one way
+	much = np.clip(much * (0.80 + 0.75 * (hairs - 0.5)), 0, 1) * deep
+	ink = rgb(colour)
+	for image in textures(b.face.material_slots[slot].material):
+		w, tall = image.size
+		px = np.empty(len(image.pixels), dtype=np.float32)
+		image.pixels.foreach_get(px)
+		px = px.reshape(tall, w, 4)
+		rows, cols = (np.arange(tall) * side // tall), (np.arange(w) * side // w)
+		k = much[rows][:, cols][..., None]
+		px[..., :3] = px[..., :3] * (1 - k) + (px[..., :3] * 0.25 + ink * 0.75) * k
+		image.pixels.foreach_set(px.ravel())
+		image.pack()
+
+
+def sweep(b):
+	"""The fringe lifted off his brow and laid to one side."""
+	eye, world = b.eyes(), b.hair.matrix_world
+	back = world.inverted()
+	top, front = eye.z + 0.088, b.face_front(eye.z + 0.04, 0.02)
+	ease = lambda x, lo, hi: (lambda t: t * t * (3 - 2 * t))(min(max((x - lo) / (hi - lo), 0.0), 1.0))
+	for v in b.hair.data.vertices:
+		q = world @ v.co
+		k = (1 - ease(q.y, front + 0.030, front + 0.062)) * (1 - ease(q.x if q.x > 0 else -q.x * 1.25, 0.062, 0.100))
+		if q.z < top and k > 0:
+			under = top - q.z
+			q.x += k * under * 0.55
+			q.z += k * under * 0.60
+			q.y -= k * 0.004 * min(under / 0.04, 1)
+			v.co = back @ q
+	b.hair.data.update()
+
+
+def fork(b, cord, metal):
+	"""A small tuning fork on a cord."""
+	neck, on = b.bone("J_Bip_C_Neck").z, np.array([o.matrix_world @ v.co for o in b.gear for v in o.data.vertices] + [Vector(q) for q in b.verts])
+	def lies(x, z):
+		near = on[(np.abs(on[:, 0] - x) < 0.018) & (np.abs(on[:, 2] - z) < 0.018)]
+		return float(near[:, 1].min()) - 0.006
+	pts = [(f * 0.052, z, 0) for f, z in ((k / 8 - 1, neck + 0.004 - 0.125 * (1 - abs(k / 8 - 1) ** 1.6)) for k in range(17))]
+	deep = [lies(x, z) for x, z, _ in pts]
+	for _ in range(6):
+		deep = [min(deep[i], (deep[max(i - 1, 0)] + deep[i] + deep[min(i + 1, 16)]) / 3) for i in range(17)]
+	pts = [(x, y, z) for (x, z, _), y in zip(pts, deep)]
+	b.tube("Cord", cord, pts, 0.0022, "J_Bip_C_UpperChest", sides=6)
+	_, y, z = pts[8]
+	y -= 0.004
+	b.tube("Stem", metal, [(0, y, z), (0, y, z - 0.022)], 0.0030, "J_Bip_C_UpperChest", sides=8)
+	b.tube("Fork", metal, [(-0.0085, y, z - 0.068), (-0.0085, y, z - 0.034), (-0.006, y, z - 0.025), (0, y, z - 0.022), (0.006, y, z - 0.025), (0.0085, y, z - 0.034), (0.0085, y, z - 0.068)], 0.0030, "J_Bip_C_UpperChest", sides=8)
+
+
+def tail(b, colour, ribbon):
+	"""Hair tied low at the back, short enough to stay off the collar."""
+	head = b.bone("J_Bip_C_Head")
+	v = np.array([b.hair.matrix_world @ p.co for p in b.hair.data.vertices])
+	z = head.z + 0.035
+	back = float(v[np.abs(v[:, 2] - z) < 0.02][:, 1].max())
+	for k, (dx, length, r) in enumerate(((0, 0.135, 0.021), (-0.012, 0.115, 0.015), (0.013, 0.120, 0.015), (0.004, 0.095, 0.013))):
+		pts = [(dx * math.sin(t * 2.4) * 1.6, back - 0.012 + 0.052 * math.sin(min(t * 1.9, 1.9)) - 0.012 * t + 0.003 * k, z + 0.012 - length * t ** 1.25) for t in np.linspace(0, 1, 9)]
+		b.tube("Tail", colour, pts, r, "J_Bip_C_Head", taper=True)
+	b.tube("TailTie", ribbon, [(math.sin(a) * 0.020, back + 0.014, z + 0.006 + math.cos(a) * 0.020) for a in (2 * math.pi * i / 16 for i in range(16))], 0.0055, "J_Bip_C_Head", closed=True)
+
+
+def gloves(b, colour, cuff):
+	"""Leather over the hands, and a turned cuff at the wrist."""
+	names = {g.index: g.name for g in b.body.vertex_groups}
+	mesh, world = b.body.data, b.body.matrix_world
+	hand = lambda v: sum(g.weight for g in v.groups if kind_of(names[g.group]) not in ("LowerArm", "UpperArm", "Shoulder") and names[g.group].split("_")[2:3] in (["L"], ["R"]) and any(k in names[g.group] for k in ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")))
+	on = [hand(v) > 0.45 for v in mesh.vertices]
+	leather = bpy.data.materials.new("Glove")
+	keep = [p for p in mesh.polygons if all(on[i] for i in p.vertices)]
+	order = sorted({i for p in keep for i in p.vertices})
+	at = {i: k for k, i in enumerate(order)}
+	new = bpy.data.meshes.new("Gloves")
+	normal = world.to_3x3()
+	new.from_pydata([tuple(world @ mesh.vertices[i].co + (normal @ mesh.vertices[i].normal).normalized() * 0.0016) for i in order], [], [tuple(at[i] for i in p.vertices) for p in keep])
+	o = bpy.data.objects.new("Gloves", new)
+	bpy.context.scene.collection.objects.link(o)
+	new.materials.append(cloth_material("main", "plain", colour, colour))
+	layer = new.uv_layers.new(name="UVMap")
+	for p in new.polygons:
+		p.use_smooth = True
+		for l in p.loop_indices:
+			q = new.vertices[new.loops[l].vertex_index].co
+			layer.data[l].uv = (q.x * 3, q.y * 3)
+	for i in order:
+		for g in mesh.vertices[i].groups:
+			(o.vertex_groups.get(names[g.group]) or o.vertex_groups.new(name=names[g.group])).add([at[i]], g.weight, "REPLACE")
+	b.gear.append(o)
+	for s in (-1, 1):
+		wrist = b.bone(f"J_Bip_{'L' if s > 0 else 'R'}_Hand")
+		b.tube("Cuff", cuff, [(wrist.x - s * 0.012, wrist.y + math.sin(a) * 0.036, wrist.z + math.cos(a) * 0.031) for a in (2 * math.pi * i / 20 for i in range(20))], 0.0065, f"J_Bip_{'L' if s > 0 else 'R'}_LowerArm", closed=True)
+
+
 # Age: soft creases at the eyes, cheeks and brow, half-moon spectacles low on the nose, a bun.
 def elder(b, crease, hair):
 	eye = b.eyes()
@@ -792,7 +923,7 @@ def brawn(b, much=1.0):
 
 
 # The grown men. Their clothes are cut on the witch, and the samples under them are slight.
-MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Corwin", "Pell", "Folk_C", "Folk_D")
+MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Alaric", "Osbert", "Hollis", "Tavren", "Corwin", "Pell", "Folk_C", "Folk_D")
 
 
 def manly(b, objects):
@@ -999,6 +1130,16 @@ def wear(b, *pieces):
 			near_arm = [sum(k for bone, k in w.items() if kind_of(bone) in ("UpperArm", "LowerArm", "Hand", "Shoulder")) / (sum(w.values()) or 1) > 0.16 for w in weights]
 			cotton = {i for i, sl in enumerate(src.material_slots) if sl.material.name.startswith("cotton")}
 			kept = [p for p in kept if not any(bare[i] for i in p.vertices) and not (name != "bodice" and p.material_index in cotton and any(near_arm[i] for i in p.vertices))]
+		if getattr(b, "rolled", None) and (name == "bodice" or name.startswith("top_")):   # turned up to the elbow, and the turn-up sits there
+			for s in (-1, 1):
+				upper, elbow = b.bone(f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm"), b.bone(f"J_Bip_{'L' if s > 0 else 'R'}_LowerArm")
+				end = abs(elbow.x) - 0.012
+				kept = [p for p in kept if s * sum(verts[i].x for i in p.vertices) / len(p.vertices) < end]
+				ring = [q for q in verts if end - 0.035 < s * q.x < end + 0.005 and q.z > elbow.z - 0.12]
+				if ring and name != "bodice":
+					r = float(np.percentile([math.hypot(q.y - elbow.y, q.z - elbow.z) for q in ring], 70))
+					for k, (dx, more) in enumerate(((-0.030, 0.002), (-0.016, 0.005), (-0.002, 0.003))):
+						b.tube("TurnUp", b.rolled, [(s * (end + dx), elbow.y + math.sin(a) * (r + more), elbow.z + math.cos(a) * (r + more)) for a in (2 * math.pi * i / 24 for i in range(24))], 0.0115, f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm", closed=True)
 		mesh = bpy.data.meshes.new(name)
 		mesh.from_pydata([tuple(v) for v in verts], [], [tuple(p.vertices) for p in kept])
 		o = bpy.data.objects.new(name, mesh)
@@ -1387,6 +1528,17 @@ def rowan(b):
 		b.solid("Stud", GOLD, lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.012), f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm", (at.x + s * 0.02, at.y - 0.060, at.z + 0.045))
 
 
+def alaric(b):
+	b.rolled = "24365c"
+	outfit(b, "top_tails", ("24365c", "b8924a"), "legs_breeches", ("3a3a46", "2a2a34"), boots=("2c2422", "4a3a30"), strong=0.92, shirt="efe6d6")
+	stubble(b, "2a211f")
+	sweep(b)
+	collar(b, "24365c", 0.027, 0.006)
+	tail(b, "2a262c", "24365c")
+	gloves(b, "4a3428", "5e4433")
+	fork(b, "4a3428", "d8c08a")
+
+
 def elowen(b):
 	outfit(b, "top_robe", ("dfe9f2", "8fc8e0"), None, None, ("extra_belt", "7a8aa8", "8fc8e0"))
 	chain(b, "c8d4f0", "8fe8ff", 0.10)
@@ -1705,6 +1857,7 @@ PEOPLE = {
 	"Juniper": ("Sendagaya_Shibu", "Vivi", "8a5f3f", "6fae5a", [("Shoes", "7a5236", None)], juniper),
 	"Bramble": ("HairSample_Female", "Sendagaya_Shibu", "f3ece6", "8a6a4a", [("Shoes", "6a4236", None)], bramble),
 	"Garrick": ("Sakurada_Fumiriya", "HairSample_Male", "4a4650", "8a6a3a", [("Shoes", "2f2624", None)], garrick),
+	"Alaric": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "2f2a30", "9a6a3a", [("Shoes", "2c2422", None)], alaric),
 	"Rowan": ("Sakurada_Fumiriya", "Sakurada_Fumiriya", "8a3f28", "4f8a6a", [("Shoes", "2a2530", None)], rowan),
 	"Elowen": ("HairSample_Female", "Sendagaya_Shino", "dcebf2", "6fc8e8", [("Shoes", "8a94ac", None)], elowen),
 	"Pippa": ("Vivi", "HairSample_Female", "e8894a", "6fae5a", [("Shoes", "7a3f36", None)], pippa),
@@ -1756,6 +1909,7 @@ LOOKS = {
 	"Wren": ((0.97, 0.88, 0.83), {"MTH_Fun": 0.5}),
 	"Bramble": ((0.90, 0.78, 0.70), {"EYE_Joy": 0.2, "MTH_Fun": 0.7}),
 	"Garrick": ((0.70, 0.50, 0.38), {"MTH_Fun": 0.25}),
+	"Alaric": ((0.84, 0.66, 0.54), {"MTH_Fun": 0.22, "EYE_Sorrow": 0.12}),
 	"Rowan": ((0.92, 0.78, 0.68), {"MTH_Fun": 0.3}),
 	"Elowen": ((0.97, 0.94, 0.95), {"MTH_Fun": 0.3, "EYE_Sorrow": 0.15}),
 	"Pippa": ((0.95, 0.82, 0.72), {"MTH_Fun": 1.0, "EYE_Joy": 0.2}),

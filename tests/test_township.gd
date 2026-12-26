@@ -41,8 +41,8 @@ func _init() -> void:
 	_check(most >= ship.RANKS[-1][1] + 10, "there's more than enough to be had: %d" % most)
 
 	shops.coins = 1000
-	_check(not ship.invest("bakery"), "not before the story's done")
-	story.set_flag("chapter_8")
+	_check(not ship.invest("bakery"), "not before the lighthouse is lit")
+	story.set_flag("chapter_4")
 	await create_timer(0.4).timeout
 	_check(growth._stand.visible, "the book's on its stand")
 	_check(not ship.invest("bakery") and shops.coins == 1000, "it wants a few more things")

@@ -42,7 +42,7 @@ func _ready() -> void:
 	var body: Node3D = Baked.person(who.body)
 	body.rotation.y = PI
 	_model.add_child(body)
-	_model.scale = Vector3.ONE * (0.86 if who.get("small", false) else 1.0)
+	_model.scale = Vector3.ONE * (0.86 if who.get("small", false) else who.get("tall", 1.0))
 	_anim = body.get_node("AnimationPlayer")
 	_anim.add_animation_library(&"ual", Gait.of(who.body, body.get_node("GeneralSkeleton"), true))
 	_skeleton = body.get_node("GeneralSkeleton")
