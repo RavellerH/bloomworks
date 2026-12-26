@@ -198,7 +198,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		_palm[side] = _looks(what, side, place)
 		_reach(skel, side, Vector3(place.x * out, place.y, place.z), point.normalized(), weight, true)
 		if girth:
-			_close(skel, side, SHUT.get(what, EASY) if side == "Right" or what not in ["chin", "think"] else [0.42, 0.50], absf(k * 2.0 - 1.0) * weight)
+			_close(skel, side, what, SHUT.get(what, EASY) if side == "Right" or what not in ["chin", "think"] else [0.42, 0.50], absf(k * 2.0 - 1.0) * weight)
 	_keep_clear(skel, delta)
 
 
@@ -400,13 +400,22 @@ func _looks(what: String, side: String, place: Vector3) -> Vector3:
 
 ## A finger half open, each closing a little more than the one before it, as a hand does when nobody thinks of it.
 static func loose(skel: Skeleton3D, bone: int, side: String, finger: String, joint: String) -> Quaternion:
+	if HandPoses.has("easy"):
+		return HandPoses.of("easy", skel, bone)
 	var rest := skel.get_bone_rest(bone).basis.get_rotation_quaternion()
 	var across := skel.get_bone_global_rest(bone).basis.orthonormalized().inverse() * Vector3(0, 0, 1)
 	var curl: float = {"Index": 0.16, "Middle": 0.26, "Ring": 0.34, "Little": 0.40}.get(finger, 0.0) * {"Proximal": 1.0, "Intermediate": 1.35, "Distal": 0.8}.get(joint, 0.0)
 	return rest * Quaternion(across, curl * (1.0 if side == "Right" else -1.0))
 
 
-func _close(skel: Skeleton3D, side: String, much: Array, w: float) -> void:
+func _close(skel: Skeleton3D, side: String, what: String, much: Array, w: float) -> void:
+	if HandPoses.has(what):
+		for finger: String in FINGERS + ["Thumb"]:
+			for joint: String in ["Metacarpal", "Proximal", "Intermediate", "Distal"]:
+				var bone := skel.find_bone(side + finger + joint)
+				if bone >= 0:
+					skel.set_bone_pose_rotation(bone, skel.get_bone_pose_rotation(bone).slerp(HandPoses.of(what, skel, bone), w))
+		return
 	for finger: String in FINGERS:
 		for joint: Array in [["Proximal", 1.0], ["Intermediate", 1.25], ["Distal", 0.8]]:
 			var bone := skel.find_bone(side + finger + joint[0])
