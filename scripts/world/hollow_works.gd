@@ -60,10 +60,13 @@ func _ready() -> void:
 	add_child(cave)
 	cave.grow(plan)
 	hollow.cave = cave
+	var stands := Node3D.new()
+	add_child(stands)
 	for p: Array in plan.props:
-		_set_down(p[0], Vector2(p[1], p[2]), p[3], p[4])
+		_set_down(p[0], Vector2(p[1], p[2]), p[3], p[4]).reparent(stands)
 		if p[5] > 0.0:
 			_drum(Vector2(p[1], p[2]), p[5], 5.0)
+	Solid.each(stands, func(x: float, z: float) -> float: return cave.floor_at(Vector2(x, z)))
 	for r: Array in plan.rails:
 		var n := int(r[0].distance_to(r[1]) / 2.0)
 		for k in n:

@@ -195,10 +195,16 @@ func _make() -> void:
 	_flower()
 	_make_star()
 	var small := _begin()
+	var soft := _begin()             # and what gives way when she walks through it
+	_lavender(soft)
 	_furnish(small)
-	_plant(small)
-	_string_lights(small)
-	_mesh(small, _small, null, false)
+	_plant(soft)
+	_string_lights(soft)
+	var stands := Node3D.new()
+	_small.add_child(stands)
+	_mesh(small, stands, null, false)
+	_mesh(soft, _small, null, false)
+	Solid.each(stands, _floor)
 	_dome()
 	for p: Vector3 in [Vector3(0, 6.5, 0), at("dock", 0, -2) + Vector3(0, 5, 0), at("glass") + Vector3(0, 4, 0), at("work", 0, 2) + Vector3(0, 4, 0), at("market") + Vector3(0, 5, 0), at("garden") + Vector3(0, 5, 0), at("homes") + Vector3(0, 5, 0)]:
 		var lamp := OmniLight3D.new()
@@ -419,7 +425,17 @@ func _make_star() -> void:
 
 # ---- what's on it ----
 
-func _furnish(st: SurfaceTool) -> void:
+## How high one stands there.
+func _floor(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	for name: String in TERRACES:
+		var c := at(name)
+		if p.distance_to(Vector2(c.x, c.z)) < float(TERRACES[name][3]) + 0.5:
+			return c.y
+	return 0.0
+
+
+func _lavender(st: SurfaceTool) -> void:
 	for name: String in TERRACES:                       # lavender, all the way round
 		var t: Array = TERRACES[name]
 		var c := at(name)
@@ -429,6 +445,9 @@ func _furnish(st: SurfaceTool) -> void:
 				continue
 			var p := c + Vector3(cos(a), 0, sin(a)) * (float(t[3]) - 0.75)
 			_sprig(st, p, Color("a98ae0") if k % 3 else Color("c8b0f4"), 6)
+
+
+func _furnish(st: SurfaceTool) -> void:
 	_door(st)
 	_glasshouse(st)
 	_workshop(st)

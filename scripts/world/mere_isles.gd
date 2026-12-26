@@ -11,7 +11,7 @@ const RIBBON := Vector3(-94, 0, -22)
 const MUSIC := Vector3(92, 0, -6)
 const GOWN := Vector3(0, 0, -128)
 const MOON := Vector3.ZERO
-const SOLID := ["mere_nest", "mere_door", "mere_arch", "mere_willow", "mere_spool", "mere_box", "mere_stage", "mere_gown", "mere_lamp"]
+const SOLID := ["mere_nest", "mere_door", "mere_arch", "mere_willow", "mere_spool", "mere_box", "mere_stage", "mere_gown", "mere_lamp", "mere_wheel"]
 
 const STAND := """shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx, fog_disabled;
