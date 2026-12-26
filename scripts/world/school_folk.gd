@@ -19,6 +19,7 @@ const WHO := {
 	"hesper": {"name": "Hesper Yarrow", "role": "Apothecary, before", "body": "Hesper", "voice": "moira", "day": []},
 	"ottoline": {"name": "Ottoline Vane", "role": "Headmistress of the night school", "body": "Ottoline", "voice": "odile", "day": []},
 	"corwin": {"name": "Corwin Hale", "role": "Clockmaker", "body": "Corwin", "voice": "vesper", "day": []},
+	"pell": {"name": "Alder Pell", "role": "Courier to Aurelune", "body": "Pell", "voice": "barnaby", "day": []},
 	"mirelle": {"name": "Mirelle", "role": "Musician", "body": "Mirelle", "voice": "zahra", "day": []},
 	"linnea": {"name": "Linnea Fairweather", "role": "Gardener, upwards", "body": "Linnea", "voice": "juniper", "day": []},
 	"sunniva": {"name": "Sunniva", "role": "Net-mender", "body": "Sunniva", "voice": "odile", "day": []},
@@ -31,7 +32,7 @@ const WHO := {
 	"posy": {"name": "Posy", "role": "First-year", "body": "Posy", "voice": "pippa", "small": true,
 		"day": [[0, Vector3(-8.0, 0, -0.9), 0.2], [8, Vector3(9.8, 0, -4.1), -2.7], [15, Vector3(-9.3, 0, 1.0), 0.9], [19, Vector3(-8.0, 0, -0.9), 0.2]]},
 }
-const BELOW := ["garrick_below", "hesper", "ottoline", "maelis", "tavren", "fenna", "corwin", "mirelle", "linnea", "sunniva", "dot", "dash"]   # not at the school: under the mountain, and further off
+const BELOW := ["garrick_below", "hesper", "ottoline", "maelis", "tavren", "fenna", "corwin", "mirelle", "linnea", "sunniva", "dot", "dash", "pell"]   # not at the school: under the mountain, and further off
 ## In order: "needs" is a flag it waits for, "sets" one it leaves. choices: [what she says, the answer, what they come back to].
 const TALKS := {
 	"tansy": [
@@ -132,11 +133,11 @@ static var _small := {}
 
 
 static func _book(id: String) -> Array:
-	return TALKS[id] if TALKS.has(id) else SettlerWords.TALKS[id]
+	return TALKS[id] if TALKS.has(id) else PellWords.TALKS[id] if PellWords.TALKS.has(id) else SettlerWords.TALKS[id]
 
 
 static func _asides(id: String) -> Array:
-	return SMALL[id] if SMALL.has(id) else SettlerWords.SMALL[id]
+	return SMALL[id] if SMALL.has(id) else PellWords.SMALL[id] if PellWords.SMALL.has(id) else SettlerWords.SMALL[id]
 
 
 static func next(id: String) -> int:

@@ -243,6 +243,10 @@ func _draw_chart() -> void:
 			_disc(found, 9.0, Color("7fc8b8"))
 			UiKit.star(_chart, found, 6.0, UiKit.CREAM)
 			_touch(found, Secrets.ALL[id].name, "A keeper's secret")
+		if Stall.opened():
+			var stall := _screen(_uv(Stall.spot))
+			_disc(stall, 7.0, Color("8a6aa8"))
+			_touch(stall, "Moira's stall", "%d coins in the box" % Stall.box if Stall.box > 0 else "Mr Pell comes by before supper")
 		var goal := Chapter.target()
 		if goal != Vector3.INF:
 			var at := _screen(_uv(goal))

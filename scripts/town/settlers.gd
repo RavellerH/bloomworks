@@ -4,6 +4,7 @@ extends Node3D
 ## (or with something in it), keeps their own hours, walks where they're going, and has a good deal to say (settler_words.gd).
 
 const PACE := 1.45
+const GATE := Vector3(0.9, 0, -65.0)   # by the one gate there is
 const NEAR := 45.0                 # nearer than this they walk; further off, they've simply gone
 ## The flag that brings them, and by the hour: [from, where, which way they look, what they're doing ("" for
 ## indoors, behind that door)].
@@ -14,6 +15,7 @@ const DAYS := {
 	"sunniva": ["town:rank4", [[0, Vector3(-19.4, 0, -97.4), 1.4, ""], [8, Vector3(-10.4, 0, -90.6), 1.2, "ual/Idle_Talking"], [13, Vector3(-2.0, 0, -72.5), 0.2, "ual/Idle"], [17, Vector3(-10.4, 0, -90.6), 1.2, "ual/Idle"], [21, Vector3(-19.4, 0, -97.4), 1.4, ""]]],
 	"dot": ["town:rank4", [[0, Vector3(-19.4, 0, -94.6), 1.4, ""], [9, Vector3(4.2, 0, -81.0), -2.2, "ual/Dance"], [12, Vector3(-12.8, 0, -91.4), 1.0, "ual/Idle_Talking"], [15, Vector3(7.8, 0, -92.4), -1.4, "ual/Dance"], [20, Vector3(-19.4, 0, -94.6), 1.4, ""]]],
 	"dash": ["town:rank4", [[0, Vector3(-19.4, 0, -95.4), 1.4, ""], [9, Vector3(5.8, 0, -80.2), -2.5, "ual/Dance"], [12, Vector3(-11.8, 0, -90.2), 1.4, "ual/Idle_Talking"], [15, Vector3(8.4, 0, -90.8), -1.6, "ual/Idle"], [20, Vector3(-19.4, 0, -95.4), 1.4, ""]]],
+	"pell": ["guide_done", [[0, Vector3(-19.4, 0, -98.6), 1.3, ""], [15.8, Vector3.ZERO, 0.7, "ual/Idle"], [19.5, Vector3(-19.4, 0, -98.6), 1.3, ""]]],      # out by the stall (Stall.beside)
 }
 ## And once there's somewhere over the town, when they're up there: [from, till, where, facing, doing].
 const UP := {
@@ -48,14 +50,14 @@ func _process(delta: float) -> void:
 
 
 static func now(id: String) -> Array:
-	var up: Array = UP[id]
-	if StoryState.has_flag("town:high") and Town.hour() >= up[0] and Town.hour() < up[1]:
+	var up: Array = UP.get(id, [99])
+	if up[0] < 24 and StoryState.has_flag("town:high") and Town.hour() >= up[0] and Town.hour() < up[1]:
 		return [up[0], up[2], up[3], up[4]]
 	var out: Array = DAYS[id][1][0]
 	for one: Array in DAYS[id][1]:
 		if Town.hour() >= one[0]:
 			out = one
-	return out
+	return out if out[1] != Vector3.ZERO else [out[0], Stall.beside(), out[2], out[3]]
 
 
 func _come_and_go() -> void:
@@ -103,6 +105,8 @@ func _come_and_go() -> void:
 				it.clip = _doing(to)
 			else:
 				var path: Array[Vector3] = [to[1]]
+				if (it.position.z > GATE.z) != (to[1].z > GATE.z):
+					path.push_front(GATE)
 				_way[id] = Footpaths.round_things(it.position, path)
 		elif it.clip != _doing(to):
 			it.look(to[2])

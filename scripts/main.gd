@@ -362,6 +362,11 @@ func _ready() -> void:
 		page_panel.open(Chapter.PAGES[id].map(StoryState.address))
 		build.say("A page from a blue notebook. That makes %d of %d" % [Finds.count("diary_page", true), Finds.count("diary_page")]))
 	add_child(LetterBox.new())
+	var stall_panel := StallPanel.new()
+	stall_panel.name = "StallPanel"
+	stall_panel.player = player
+	add_child(stall_panel)
+	Stall.collected.connect(func(paid: int): build.say("Mr Pell has been by the stall. %d coins are waiting in the box" % paid))
 	Letters.changed.connect(func():
 		if Letters.waiting >= 0 and playing:
 			build.say("There's a letter in the box by the workshop path"))
@@ -391,6 +396,20 @@ func _ready() -> void:
 			build.skyworks.use(object.get_slice(":", 1))
 			return
 		if object == "townbook":
+			return
+		if object == "stall:box" and Stall.opened():
+			var got: int = Stall.empty_box()
+			if got > 0:
+				Sound.play("coin", -6.0)
+				build.say("%d coins. “%s”" % [got, Stall.slip])
+			return
+		if object.begins_with("stall"):
+			if Stall.opened():
+				stall_panel.open()
+				return
+			get_tree().get_first_node_in_group("stall").lift()
+			Stall.open_up()
+			build.say("Moira's old stall. Put out what you can spare, and somebody will be by for it before supper")
 			return
 		if object == "letterbox":
 			var letter: Array = Letters.open()
@@ -915,6 +934,7 @@ func save_game(note := "Saved") -> bool:
 		"flowers": Flowers.to_save(),
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
+		"stall": Stall.to_save(),
 		"township": Township.to_save(),
 		"warmth": Warmth.to_save(),
 		"finds": Finds.to_save(),
@@ -1163,6 +1183,7 @@ func load_game(slot := "") -> void:
 	Flowers.from_save(data.get("flowers", {}))
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
+	Stall.from_save(data.get("stall", {}))
 	Township.from_save(data.get("township", {}))
 	Warmth.from_save(data.get("warmth", {}))
 	Finds.from_save(data.get("finds", {}))

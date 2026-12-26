@@ -413,6 +413,8 @@ func _ground(p: Vector2, max_slope: float, barren_ok := false) -> float:
 		return NAN
 	if Countryside.taken(p) or Gloomlings.keeps_clear(p):
 		return NAN
+	if p.distance_to(Vector2(Stall.SPOTS[0].x, Stall.SPOTS[0].z)) < 3.0:
+		return NAN
 	for site: Array in Island.PEAK_SITES.values():
 		if p.distance_to(site[0]) < site[1] + 4.0:
 			return NAN

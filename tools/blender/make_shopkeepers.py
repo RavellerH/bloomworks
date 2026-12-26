@@ -792,7 +792,7 @@ def brawn(b, much=1.0):
 
 
 # The grown men. Their clothes are cut on the witch, and the samples under them are slight.
-MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Corwin", "Folk_C", "Folk_D")
+MEN = ("Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Corwin", "Pell", "Folk_C", "Folk_D")
 
 
 def manly(b, objects):
@@ -1491,6 +1491,13 @@ def corwin(b):
 	glasses(b, "c9a24e", 0.024)
 
 
+def pell(b):
+	outfit(b, "top_tails", ("31558f", "e8bd62"), "legs_breeches", ("6a5a4a", "4c4036"), ("extra_belt", "5a3a28", GOLD), boots=("4a3022", "6a4a34"), strong=0.65)
+	whiskers(b, "cfcdd8")
+	scarf(b, "b8434f", "b8434f")
+	shoulder_bag(b, "8a5a3c", "5a3a28")
+
+
 def mirelle(b):
 	outfit(b, "top_bell", ("c8506e", "ffd9a8"), "skirt_long", ("5a2f58", "ffd9a8"))
 	lute(b)
@@ -1713,6 +1720,7 @@ PEOPLE = {
 	"Posy": ("Vivi", "Sendagaya_Shino", "4a2f28", "a86fc0", [("Shoes", "4a3a6a", None)], posy),
 	"Amabel": ("HairSample_Female", "Darkness_Shibu", "b8705a", "5fa8a0", [("Shoes", "5a3a30", None)], amabel),
 	"Corwin": ("Sakurada_Fumiriya", "HairSample_Male", "9a9ca8", "6a86b0", [("Shoes", "2a2530", None)], corwin),
+	"Pell": ("Sakurada_Fumiriya", "HairSample_Male", "eeeae6", "5a7a8a", [("Shoes", "3a2a20", None)], pell),
 	"Mirelle": ("HairSample_Female", "Victoria_Rubin", "33243a", "b0703a", [("Shoes", "4a2438", None)], mirelle),
 	"Linnea": ("HairSample_Female", "Sendagaya_Shino", "ecd58e", "6fa8d0", [("Shoes", "7a5236", None)], linnea),
 	"Sunniva": ("HairSample_Female", "Sendagaya_Shibu", "6a3a2a", "7a8a4a", [("Shoes", "5a3a2a", None)], sunniva),
@@ -1765,6 +1773,7 @@ LOOKS = {
 	"Posy": ((0.50, 0.32, 0.23), {"MTH_Fun": 0.8, "EYE_Joy": 0.12}),
 	"Amabel": ((0.97, 0.86, 0.79), {"MTH_Fun": 0.45, "BRW_Fun": 0.2}),
 	"Corwin": ((0.88, 0.73, 0.63), {"MTH_Fun": 0.25}),
+	"Pell": ((0.86, 0.68, 0.56), {"MTH_Fun": 0.5, "EYE_Joy": 0.15}),
 	"Mirelle": ((0.48, 0.31, 0.23), {"MTH_Fun": 0.7, "EYE_Joy": 0.1}),
 	"Linnea": ((0.98, 0.90, 0.84), {"MTH_Fun": 0.6, "EYE_Joy": 0.1}),
 	"Sunniva": ((0.80, 0.60, 0.47), {"MTH_Fun": 0.5}),

@@ -19,7 +19,7 @@ const RUN := {
 	true: {"Chest": [0.35, 1.0], "UpperChest": [0.35, 1.0], "Neck": [0.5, 0.6], "Head": [0.5, 0.5]},
 	false: {"Hips": [0.25, 1.0], "Chest": [0.55, 0.85], "UpperChest": [0.55, 0.85], "Neck": [0.6, 0.6], "Head": [0.6, 0.5], "UpperArm": [0.0, 0.8], "LowerArm": [0.12, 0.85]},
 }
-const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Corwin", "Tobin", "Folk_C", "Folk_D", "Folk_F"]
+const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Osbert", "Hollis", "Tavren", "Corwin", "Pell", "Tobin", "Folk_C", "Folk_D", "Folk_F"]
 ## Whoever has a hem at her ankles: smaller, quicker steps, and no heel kicked up through the cloth behind.
 const GOWNS := ["Moira", "Thessaly", "Pim", "Wren", "Juniper", "Bramble", "Tansy", "Hesper", "Amabel", "Mirelle", "Folk_A", "Folk_B"]
 const HEM := {"UpperLeg": [0.18, 0.62], "LowerLeg": [0.85, 0.12]}
