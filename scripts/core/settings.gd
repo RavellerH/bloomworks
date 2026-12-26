@@ -7,7 +7,7 @@ signal changed
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"full_screen": false, "window": Vector2i.ZERO, "interface": 1.0, "vsync": true, "view_angle": 50.0,
-	"mouse_speed": 1.0, "invert_y": false, "camera_ease": 0.35, "talk_view": 1, "day_length": 0,
+	"mouse_speed": 1.0, "invert_y": false, "camera_ease": 0.35, "talk_view": 1, "day_span": 1,
 	"quiet_caves": false,
 	"bright": 1.0, "contrast": 1.0, "colour": 1.0, "warmth": 0.0, "nights": 1.0, "glow": 1.0, "haze": 1.0, "shade": 1, "distance_blur": true,
 	"master": 0.8, "music": 0.7, "effects": 0.8, "surroundings": 0.8, "workshop": 0.7, "voices": 0.8, "soften": true,
@@ -39,6 +39,8 @@ func _ready() -> void:
 	if file.load(PATH) == OK:
 		for key in DEFAULTS:
 			values[key] = file.get_value("settings", key, DEFAULTS[key])
+		if not file.has_section_key("settings", "day_span"):      # once called day_length, and shorter by itself
+			values.day_span = maxi(int(file.get_value("settings", "day_length", 0)), DEFAULTS.day_span)
 	for key in DEFAULTS:
 		if values[key] != DEFAULTS[key] or BUSES.has(key):
 			_apply(key)

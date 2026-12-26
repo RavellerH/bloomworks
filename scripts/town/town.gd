@@ -14,7 +14,7 @@ extends Node
 signal friendship_changed(id: String)
 
 const SECONDS_PER_HOUR := 50.0  # a 20-minute day
-const DAYS := [1.0, 1.5, 2.0]     # how much longer it lasts (Settings: day_length)
+const DAYS := [1.0, 1.5, 2.0]     # how much longer it lasts (Settings: day_span)
 const START_HOUR := 9.0
 const PLAZA := Vector3(0, 0, -88)
 const PLAZA_SIZE := 30.0
@@ -297,6 +297,9 @@ const NPCS := {
 var minutes := START_HOUR * 60.0  # game minutes since day 1, 00:00
 var debug_clock_frozen := false
 var witch: CharacterBody3D   # the player, for people to step round
+var pace := 1.0              # how fast the clock goes: slower where she'd like to stay
+var held := false            # a festival that would be over by now, but she's still at it
+var _still := 0.0            # seconds she has stood and looked
 var waiting := false         # the day stands still while she reads, or is away from the window
 var friendship: Dictionary = {}   # npc id -> hearts
 var _warmth: Dictionary = {}      # npc id -> points toward the next heart
@@ -305,8 +308,33 @@ var _talk_count: Dictionary = {}
 
 
 func _process(delta: float) -> void:
-	if not debug_clock_frozen and not waiting:
-		minutes += delta * 60.0 / SECONDS_PER_HOUR / DAYS[Settings.values.day_length]
+	if debug_clock_frozen or waiting:
+		return
+	_still = _still + delta if witch and witch.velocity.length() < 0.3 else 0.0
+	var feast := at_festival()
+	pace = lerpf(pace, SLOWLY if feast or lingers() else 1.0, 1.0 - exp(-1.5 * delta))
+	var next: float = minutes + delta * 60.0 / SECONDS_PER_HOUR / DAYS[Settings.values.day_span] * pace
+	var over: float = floorf(minutes / 1440.0) * 1440.0 + float(Festival.about().closes) * 60.0 - 3.0
+	held = feast and next > over
+	minutes = maxf(minutes, over) if held else next
+
+
+const SLOWLY := 0.33
+const LOOKS := 5.0            # seconds of standing still, to be looking at the sky
+const FEAST := 34.0           # metres from the fountain that are still the festival
+
+
+## She's in the square, and there's a festival in it.
+func at_festival() -> bool:
+	return witch != null and Festival.is_open() and Vector2(witch.global_position.x - PLAZA.x, witch.global_position.z - PLAZA.z).length() < FEAST and absf(witch.global_position.y - PLAZA.y) < 12.0
+
+
+## A talk, or a sunrise or a sunset that she has stopped to look at.
+func lingers() -> bool:
+	if witch == null:
+		return false
+	var h := hour()
+	return witch.controls_locked or _still > LOOKS and (h > 5.3 and h < 6.9 or h > 17.2 and h < 19.4)
 
 
 func debug_set_hour(value: float) -> void:

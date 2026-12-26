@@ -1600,11 +1600,16 @@ func _name_the_place() -> void:
 
 
 var _away := false
+var _stayed := false         # past the end of a festival
 
 
 func _process(delta: float) -> void:
 	Town.witch = player
 	Town.waiting = _autosave_on and playing and (_away or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE or (_hud._help.visible and player.velocity.length() < 0.5))
+	if Town.held and not _stayed:
+		build.say("Nobody wants to go home yet. It goes on for as long as you stay")
+		build._message_timer = 7.0
+	_stayed = Town.held or _stayed and Festival.is_open()
 	if playing and Town.hour() >= 21.0 and not StoryState.has_flag("knows_sleep"):   # once, on the first late evening
 		StoryState.set_flag("knows_sleep")
 		if not Decor.items.values().any(func(it: Dictionary) -> bool: return it.type == "bed"):
