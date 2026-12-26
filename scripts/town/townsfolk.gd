@@ -1,10 +1,16 @@
 extends CharacterBody3D
 ## An unnamed townsperson who drifts between spots on one tier of town: strolling, chatting,
-## browsing stalls, sitting on benches. One of four plain Folk bodies, their cloth recoloured.
+## browsing stalls, sitting on benches. One of four plain Folk bodies, each with hair, height, build
+## and years of their own, their cloth recoloured.
 
 const MATERIAL_SLOTS := {"Wear_main": "top", "Wear_trim": "bottom", "Shoes": "shoes"}
 const BODIES := ["Folk_A", "Folk_B", "Folk_C", "Folk_D"]
 const CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
+const CUTS := {"Folk_A": ["Folk_A", "Folk_B", "Celandine", "Sorrel"], "Folk_B": ["Folk_B", "Folk_A", "Celandine", "Sorrel"], "Folk_C": ["Folk_C"], "Folk_D": ["Folk_D"]}
+const PAINTED := {"Folk_A": Color(0.42, 0.285, 0.207), "Folk_B": Color(0.6, 0.377, 0.224), "Folk_C": Color(0.275, 0.216, 0.2), "Folk_D": Color(0.43, 0.4, 0.46), "back": Color(0.7, 0.686, 0.714),
+	"Celandine": Color(0.78, 0.78, 0.84), "Sorrel": Color(0.7, 0.35, 0.22)}   # the colour each head of hair was painted in
+const HAIR: Array[Color] = [Color("2e2622"), Color("453229"), Color("5c4030"), Color("7a5238"), Color("8f4f30"), Color("a8683a"), Color("b88a55"), Color("cfae78")]
+const SILVER: Array[Color] = [Color("7d7a7c"), Color("a39e9e"), Color("c4beb8")]
 const GRAVITY := 14.0
 const SHOW_RANGE := 40.0
 const FAR_STEPS := 4        # out of sight they walk in steps this many ticks long
@@ -13,6 +19,9 @@ const FAR_STEPS := 4        # out of sight they walk in steps this many ticks lo
 var spots: Array = []
 var seed_value := 0
 var night_owl := false
+var old := false
+var hair := Color.WHITE
+var cut := ""
 
 var _rng := RandomNumberGenerator.new()
 var _model: Node3D
@@ -36,6 +45,19 @@ var _saved := [0.0]
 var _far := false
 var _settled := false      # standing on the ground with nowhere to go: nothing to work out
 
+static var _cuts := {}
+
+
+## The years, in the back.
+class Stoop extends SkeletonModifier3D:
+	const BENT := {"Spine": 0.09, "Chest": 0.12, "Neck": -0.05, "Head": -0.09}
+
+	func _process_modification() -> void:
+		var bones := get_skeleton()
+		for bone: String in BENT:
+			var i := bones.find_bone(bone)
+			bones.set_bone_pose_rotation(i, Quaternion(Vector3.RIGHT, BENT[bone]) * bones.get_bone_pose_rotation(i))
+
 
 func _ready() -> void:
 	_rng.seed = seed_value
@@ -58,21 +80,76 @@ func _ready() -> void:
 		spring.queue_free()
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_model.scale = Vector3.ONE * _rng.randf_range(0.9, 1.04)
+	var tall := _rng.randf_range(0.9, 1.04)
+	var own := RandomNumberGenerator.new()
+	own.seed = seed_value + 11
+	old = own.randf() < 0.22
+	var broad := tall * own.randf_range(0.95, 1.09)
+	_model.scale = Vector3(broad, tall, broad)
 	_anim = body.get_node("AnimationPlayer")
 	_body = body
 	_skeleton = body.get_node("GeneralSkeleton")
 	_anim.add_animation_library(&"ual", Gait.of(who, _skeleton, true))
-	_pace = Gait.pace(_anim, _skeleton, _model.scale.x)
-	_step = _pace / (Gait.stride(_anim, _skeleton) * _model.scale.x)
+	_pace = Gait.pace(_anim, _skeleton, tall) * (0.78 if old else 1.0)
+	_step = _pace / (Gait.stride(_anim, _skeleton) * tall)
 	_hips = _skeleton.find_bone("Hips")
 	if who in Gait.GOWNS:
 		_skeleton.add_child(Drape.new())
+	if old:
+		_skeleton.add_child(Stoop.new())
+	_comb(who, own)
 	dress_for(Season.about())
 	add_to_group("townsfolk")
 	_wait = _rng.randf_range(0.0, 6.0)
 	_anim.play(CLIPS.idle)
 	_anim.seek(_rng.randf() * 2.0)
+
+
+## A head of hair of their own: whose cut it is, and its colour, brows and all.
+func _comb(who: String, own: RandomNumberGenerator) -> void:
+	cut = CUTS[who][own.randi() % CUTS[who].size()]
+	var shades := SILVER if old else HAIR
+	hair = shades[own.randi() % shades.size()]
+	var mine: MeshInstance3D = _skeleton.get_node("Hair001")
+	if cut != who:
+		var lent: Array = _cut(cut)
+		mine.mesh = lent[0]
+		mine.skin = lent[1]
+	for mi: MeshInstance3D in _skeleton.find_children("*", "MeshInstance3D", false, false):
+		for s in mi.mesh.get_surface_count():
+			var plain := mi.mesh.surface_get_material(s) as ShaderMaterial
+			if plain == null or not ("_HAIR" in plain.resource_name or "FaceBrow" in plain.resource_name):
+				continue
+			var from: Color = PAINTED["back" if "HairBack" in plain.resource_name else cut]
+			var tint := hair * 0.72 if "FaceBrow" in plain.resource_name else Color(hair.r / from.r, hair.g / from.g, hair.b / from.b)
+			tint.a = 1.0
+			var mat := _dyed(plain, tint)
+			if plain.next_pass:
+				mat.next_pass = _dyed(plain.next_pass, tint)
+			mi.set_surface_override_material(s, mat)
+
+
+static func _dyed(plain: ShaderMaterial, tint: Color) -> ShaderMaterial:
+	var mat := plain.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("_Color", tint)
+	mat.set_shader_parameter("_ShadeColor", tint * Color(0.86, 0.84, 0.88))
+	return mat
+
+
+## Somebody's hair, to sit on any head: held by the head alone.
+static func _cut(whose: String) -> Array:
+	if not _cuts.has(whose):
+		var body := Baked.person(whose)
+		var bones: Skeleton3D = body.get_node("GeneralSkeleton")
+		var worn: MeshInstance3D = bones.get_node("Hair001")
+		var skin := Skin.new()
+		var head := bones.get_bone_global_rest(bones.find_bone("Head")).affine_inverse()
+		for i in worn.skin.get_bind_count():
+			var bone := bones.find_bone(worn.skin.get_bind_name(i))
+			skin.add_named_bind("Head", head * bones.get_bone_global_rest(bone) * worn.skin.get_bind_pose(i))
+		_cuts[whose] = [worn.mesh, skin]
+		body.free()
+	return _cuts[whose]
 
 
 ## New clothes for the time of year (see Season.ALL): the same person always picks the same way.
