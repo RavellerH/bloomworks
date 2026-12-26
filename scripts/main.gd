@@ -74,11 +74,14 @@ func _ready() -> void:
 	add_child(WorldTerrain.new())
 	_make_ore_patches()
 
-	add_child(FactoryView.new())
+	var machines := FactoryView.new()
+	add_child(machines)
 	add_child(Couriers.new())
 	add_child(BrookView.new())
-	add_child(StructureView.new())
-	add_child(DecorView.new())
+	var pieces := StructureView.new()
+	add_child(pieces)
+	var things := DecorView.new()
+	add_child(things)
 
 	player = PLAYER.new()
 	player.position = Vector3(0, 1, 6)
@@ -90,6 +93,10 @@ func _ready() -> void:
 	build.player = player
 	$DayNight.follow = player
 	build.cast.connect(player.cast)
+	build.raising.machines = machines
+	build.raising.pieces = pieces
+	build.raising.things = things
+	build.raising.player = player
 	add_child(build)
 
 	for id in Factory.STARTING_ITEMS:

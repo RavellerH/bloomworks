@@ -5,6 +5,8 @@ extends RefCounted
 ## id) or "ground", and before and after are what stood there, {} for nothing. Costs go back to the bag and come
 ## out of it again as they would by hand.
 
+signal worked(changed: Array, first: int)     # by hand: from e[first] to the other (2 before, 3 after)
+
 const REMEMBERS := 100
 ## What of a machine is a choice, rather than what it happens to be holding.
 const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "link", "to", "to_dir", "to_h", "arch", "from", "rails", "shut", "shards", "sprout"]
@@ -46,6 +48,7 @@ func note(changed: Array) -> bool:
 	if _done.size() > REMEMBERS:
 		_done.pop_front()
 	_undone.clear()
+	worked.emit(changed, 2)
 	return true
 
 
@@ -59,7 +62,9 @@ func undo() -> String:
 		return "Nothing to undo"
 	var step: Array = _done.pop_back()
 	_undone.append(step)
-	return _words("Undone", step, _apply(step, 2))
+	var failed := _apply(step, 2)
+	worked.emit(step, 3)
+	return _words("Undone", step, failed)
 
 
 func redo() -> String:
@@ -67,7 +72,9 @@ func redo() -> String:
 		return "Nothing to do again"
 	var step: Array = _undone.pop_back()
 	_done.append(step)
-	return _words("Done again", step, _apply(step, 3))
+	var failed := _apply(step, 3)
+	worked.emit(step, 2)
+	return _words("Done again", step, failed)
 
 
 static func _words(what: String, step: Array, failed: int) -> String:

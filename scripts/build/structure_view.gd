@@ -40,6 +40,7 @@ var _cell_of := {}     # key -> Vector3i
 var _hidden := {}      # key -> Array[MeshInstance3D] drawn by the merge instead
 var _merged := {}      # Vector3i -> Array of merged MeshInstance3D (one per shadow setting)
 var _dirty := {}       # Vector3i -> true
+var raising := {}      # key -> true: still coming together (see Raising)
 
 
 var _painted := {}
@@ -825,7 +826,7 @@ func _merge_cell(cell: Vector3i) -> void:
 	var to_local := global_transform.affine_inverse()
 	var groups := {}  # [material, shadow] -> SurfaceTool
 	for key in _cell_of:
-		if _cell_of[key] != cell:
+		if _cell_of[key] != cell or raising.has(key):
 			continue
 		for mi: MeshInstance3D in _hidden[key]:
 			var xform := to_local * mi.global_transform

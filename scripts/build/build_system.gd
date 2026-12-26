@@ -81,6 +81,7 @@ var _ghost_bad: Material
 ## Furniture placement: where the ghost sits, its turn, and a fine grid drawn round the cursor.
 var decor_yaw := 0.0
 var edits := Edits.new()
+var raising := Raising.new()
 var blueprint: Blueprint
 var _turn := 0                   # quarter turns of the copy
 var _copy_from := Vector2i.MAX   # the tile a copy was begun on
@@ -123,6 +124,8 @@ func _ready() -> void:
 	add_child(_grid)
 	var arrows := FlowArrows.new()
 	arrows.build = self
+	add_child(raising)
+	edits.worked.connect(raising.watch)
 	add_child(arrows)
 	_land.build = self
 	add_child(_land)
@@ -249,6 +252,7 @@ func set_tool(t: String) -> void:
 	if _frame:
 		_frame.visible = false
 	_remake_ghost()
+	Raising.ready_for(t)
 	tool_changed.emit(t)
 
 
