@@ -113,7 +113,7 @@ static func puff(st: SurfaceTool, rng: RandomNumberGenerator, centre: Vector3, r
 	for idx: int in arrays[Mesh.ARRAY_INDEX]:
 		var v := verts[idx]
 		var p := centre + v * radius * 0.64 * squash
-		_vertex(st, p, _soft(p, centre, crown), _shade(low, high, v.y, 0.52), Vector2.ZERO, Vector2.ZERO)
+		_vertex(st, p, _soft(p, centre, crown), _shade(low, high, v.y, 0.6), Vector2.ZERO, Vector2(0, 1))   # UV2.y: leaves in the shade, not bark
 	var turn := rng.randf() * TAU
 	for i in cards:
 		var y := 1.0 - 2.0 * (i + 0.5) / cards

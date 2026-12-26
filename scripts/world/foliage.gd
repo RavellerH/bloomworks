@@ -535,20 +535,42 @@ func _flower_mesh() -> ArrayMesh:
 		var h := rng.randf_range(0.28, 0.46)
 		var lean := Vector3(cos(a), 0, sin(a)) * 0.06
 		_blade(st, base, lean, h, 0.012, Color("4f8a3c"), Color("6fb85a"))
-		_blob(st, base + lean * h * 0.45 + Vector3(0, h, 0), 0.065, Color(1, 1, 1, 0), 0.15, Color(-1, 0, 0), Vector3.ONE, Vector2i(5, 2))
+		_head(st, base + lean * h * 0.45 + Vector3(0, h, 0), (lean * 6.0 + Vector3(0, 1, 0)).normalized(), rng.randf_range(0.085, 0.11), rng.randf() * TAU)
 	return st.commit()
 
 
-func _bush_mesh() -> ArrayMesh:
+## A flower's face: five cupped petals, darker towards a yellow heart.
+static func _head(st: SurfaceTool, at: Vector3, up: Vector3, r: float, turn: float) -> void:
+	var u := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.FORWARD).normalized()
+	var v := up.cross(u)
+	var deep := Color(0.62, 0.58, 0.62, 0)
+	var pale := Color(1, 1, 1, 0)
+	for i in 5:
+		var a := turn + TAU * i / 5.0
+		var out := u * cos(a) + v * sin(a)
+		var side := up.cross(out)
+		var mid := at + out * r * 0.62 + up * r * 0.34
+		var tip := at + out * r + up * r * 0.42
+		var line := [[at, deep], [mid - side * r * 0.42, pale], [mid + side * r * 0.42, pale], [tip - side * r * 0.2, pale], [tip + side * r * 0.2, pale]]
+		for k: int in [0, 1, 2, 1, 3, 2, 2, 3, 4]:
+			st.set_color(line[k][1])
+			st.add_vertex(line[k][0])
+	for i in 5:
+		for p: Vector3 in [at + up * r * 0.30, at + (u * cos(TAU * i / 5.0) + v * sin(TAU * i / 5.0)) * r * 0.2 + up * r * 0.16, at + (u * cos(TAU * (i + 1) / 5.0) + v * sin(TAU * (i + 1) / 5.0)) * r * 0.2 + up * r * 0.16]:
+			st.set_color(Color("f0c04a"))
+			st.add_vertex(p)
+
+
+func _bush_mesh(leafy := 1.0) -> ArrayMesh:
 	var st := TreeKit.begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var low := Color("3f7a3a")
 	var high := Color("94cf6c")
-	TreeKit.puff(st, rng, Vector3(0, 0.4, 0), 0.52, Vector3(0, 0.1, 0), low, high, 11)
+	TreeKit.puff(st, rng, Vector3(0, 0.4, 0), 0.52, Vector3(0, 0.1, 0), low, high, int(11 * leafy))
 	for i in 4:
 		var a := TAU * i / 4.0 + rng.randf_range(-0.3, 0.3)
-		TreeKit.puff(st, rng, Vector3(cos(a) * 0.42, rng.randf_range(0.22, 0.34), sin(a) * 0.42), rng.randf_range(0.32, 0.42), Vector3(0, 0.1, 0), low, high, 7)
+		TreeKit.puff(st, rng, Vector3(cos(a) * 0.42, rng.randf_range(0.22, 0.34), sin(a) * 0.42), rng.randf_range(0.32, 0.42), Vector3(0, 0.1, 0), low, high, int(7 * leafy))
 	return TreeKit.finish(st)
 
 

@@ -59,12 +59,12 @@ void fragment() {
 	} else if (skin == 1) {
 		leaf *= mix(0.80, 1.10, texture(grain, vec2((spot.x + spot.z) * 2.2, spot.y * 0.3)).r);
 	}
-	ALBEDO = mix(leaf, tint, step(0.5, petal));
+	ALBEDO = mix(leaf, tint * COLOR.rgb, step(0.5, petal));
 	if (flat_normals) {   // a blade is lit the same from either side, and the light comes through it
 		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		BACKLIGHT = leaf * 0.25;
 	}
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
-	EMISSION = tint * glow * step(0.5, petal);
+	EMISSION = tint * COLOR.rgb * glow * step(0.5, petal);
 }

@@ -91,6 +91,7 @@ void fragment() {
 const LAND := """shader_type spatial;
 render_mode diffuse_burley;
 uniform float awake = 0.0;
+uniform sampler2D drift : filter_linear_mipmap, repeat_enable;
 varying vec3 p;
 varying vec3 n;
 void vertex() { p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = NORMAL; }
@@ -99,6 +100,11 @@ void fragment() {
 	float seam = sin(p.y * 1.9 + sin(p.x * 0.21 + p.z * 0.17) * 3.0) * 0.5 + 0.5;
 	float cliff = 1.0 - smoothstep(0.35, 0.75, n.y);
 	c *= 1.0 - 0.22 * seam * cliff;
+	float patch = texture(drift, p.xz * 0.021).r * 0.65 + texture(drift, p.zx * 0.13 + 0.4).g * 0.35;
+	float blades = texture(drift, p.xz * 0.83).r * 0.6 + texture(drift, p.zx * 1.7 + 0.3).g * 0.4;
+	c = mix(c, c * mix(vec3(0.62, 0.70, 0.74), vec3(1.40, 1.36, 1.10), smoothstep(0.32, 0.68, patch)) * mix(1.0, mix(0.84, 1.14, smoothstep(0.3, 0.7, blades)), smoothstep(40.0, 6.0, -VERTEX.z)), 1.0 - cliff);
+	float bed = texture(drift, vec2(p.x + p.z, p.y * 3.0) * 0.06).r;
+	c *= mix(1.0, mix(0.72, 1.22, smoothstep(0.3, 0.7, bed)), cliff);
 	vec2 cell = floor(p.xz * 2.2 + p.y * cliff * 2.2);
 	float luck = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5);
 	float gem = step(0.985, luck) * cliff;

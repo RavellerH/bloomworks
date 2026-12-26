@@ -506,6 +506,22 @@ func many(mesh: Mesh, items: Array, mat: Material, shadows := false) -> MultiMes
 	return mmi
 
 
+## Many of one thing, in squares, so that what's behind her isn't drawn.
+func _patches(mesh: Mesh, items: Array, mat: Material, side: float, until := 0.0, shadows := false, from := 0.0) -> void:
+	var squares := {}
+	for one: Array in items:
+		var o: Vector3 = one[0].origin
+		squares.get_or_add(Vector2i(floori(o.x / side), floori(o.z / side)), []).append(one)
+	for key: Vector2i in squares:
+		var c := Vector3((key.x + 0.5) * side, squares[key][0][0].origin.y, (key.y + 0.5) * side)
+		var mmi := many(mesh, squares[key].map(func(one: Array) -> Array: return [Transform3D(one[0].basis, one[0].origin - c), one[1]]), mat, shadows)
+		mmi.position = c
+		if until > 0.0:
+			mmi.visibility_range_end = until
+		if from > 0.0:
+			mmi.visibility_range_begin = from
+
+
 ## A burst of petals or stars round a place (from the middle).
 func burst(where: Vector3, colours: Array, many_: int, size := 0.14, up := 1.0) -> void:
 	var p := CPUParticles3D.new()

@@ -54,7 +54,7 @@ void fragment() {
 		}
 	}
 	NORMAL = crown_normal;
-	if (UV2.x < 0.5 && COLOR.a > 0.5) {   // furrows up the trunk
+	if (UV2.x < 0.5 && UV2.y < 0.5 && COLOR.a > 0.5) {   // furrows up the trunk
 		vec4 g = texture(grain, UV * vec2(1.5, 0.45));
 		vec4 rough = texture(grain, UV * 0.8 + 0.3);
 		float deep = g.r * 0.7 + rough.g * 0.3;

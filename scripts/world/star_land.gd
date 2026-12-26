@@ -39,6 +39,7 @@ var _land: ShaderMaterial
 var _pale: ShaderMaterial
 var _falls: ShaderMaterial
 var _petals: ShaderMaterial
+var _lawn: ShaderMaterial
 var _sun: DirectionalLight3D
 var _rain: CPUParticles3D
 var _motes: CPUParticles3D
@@ -89,7 +90,10 @@ func _build() -> void:
 	_petals.set_shader_parameter("sway", 0.12)
 	_petals.set_shader_parameter("tint_leaves", false)
 	_petals.set_shader_parameter("flat_normals", true)
-	_petals.set_shader_parameter("glow", 0.5)
+	_petals.set_shader_parameter("glow", 0.16)
+	_lawn = ShaderMaterial.new()
+	_lawn.shader = Foliage.SHADER
+	_lawn.set_shader_parameter("flat_normals", true)
 	_floor_of_cloud(Vector3.ZERO)
 	var first := get_child_count()
 	_islands()
@@ -423,6 +427,13 @@ func _the_nest() -> void:
 			continue
 		flowers.append(_flower(rng, on_nest(Vector3(p.x, 0, p.y)), 1.15))
 	many(BloomWalk.plant(), flowers, _petals)
+	var grass := []
+	for i in 11000:
+		var p := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * NEST_WIDE * 0.96
+		if p.length() < 21.0 and p.length() > 14.5 or p.distance_to(Vector2(SEATS.x, SEATS.z)) < 3.0 or p.distance_to(Vector2(SHOES.x, SHOES.z)) < 1.6:
+			continue
+		grass.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.25)), on_nest(Vector3(p.x, -0.03, p.y))), Color("7fb8c4").lerp(Color("a6cfc0"), rng.randf())])
+	_patches(Foliage.tuft(9, 2, 1.7), grass, _lawn, 24.0, 75.0)
 	var trees := []
 	var tree := TreeKit.tree(5, Color("5a5480"), 7.0, 8, 3.0, 2.2, Color(0.62, 0.70, 0.98, 0), Color(1.10, 1.06, 1.20, 0), 16)
 	for i in 15:

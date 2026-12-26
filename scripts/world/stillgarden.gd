@@ -527,7 +527,7 @@ func _furnish() -> void:
 	put.call("sites/quiet_stone", -52.0, 6.0, 0.4, 1.0)
 	var kit := Foliage.new()
 	kit._blobs.frequency = 1.6
-	var bush: ArrayMesh = kit._bush_mesh()
+	var bush: ArrayMesh = kit._bush_mesh(2.2)
 	kit.free()
 	var green := TreeKit.material("leaf", 0.01, true)
 	green.shader = _springing(TreeKit.SHADER.code, true)
@@ -555,21 +555,65 @@ func _furnish() -> void:
 	many(bush, rows, green, true)
 
 
+var _arched: ArrayMesh
+
+
+## Where the arch goes, 0 at one foot and 1 at the other, `r` outside its middle line.
+static func _over(t: float, r: float, z: float) -> Vector3:
+	const LEG := 0.31
+	if t < LEG:
+		return Vector3(1.75 + r, 2.44 * t / LEG, z)
+	if t > 1.0 - LEG:
+		return Vector3(-1.75 - r, 2.44 * (1.0 - t) / LEG, z)
+	var a := PI * (t - LEG) / (1.0 - 2.0 * LEG)
+	return Vector3(cos(a) * (1.75 + r), 2.44 + sin(a) * (1.35 + r), z)
+
+
+## Bent wood in pairs, laced together with withies, standing in stone shoes; bleached by a long winter.
+func _arch_mesh() -> ArrayMesh:
+	if _arched:
+		return _arched
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var wood := Color("a08d78")
+	var bar := func(line: Array, thick: float, colour: Color, sides: int) -> void:
+		var rings := []
+		for p: Vector3 in line:
+			var c := colour.lerp(Color("cbbfae"), rng.randf() * 0.5)
+			rings.append([p, thick * rng.randf_range(0.88, 1.1), thick * rng.randf_range(0.88, 1.1), c, c.darkened(0.28)])
+		Loft.skin(st, rings, sides, true, 0.0, 2)
+	for z: float in [-0.35, 0.35]:
+		for r: float in [0.0, 0.16]:
+			var line := []
+			for i in 25:
+				line.append(_over(i / 24.0, r + rng.randf_range(-0.012, 0.012), z + rng.randf_range(-0.012, 0.012)))
+			bar.call(line, 0.052 if r == 0.0 else 0.034, wood, 8)
+		for i in 26:       # laced between the two
+			bar.call([_over((i + 0.3) / 26.6, 0.0, z), _over((i + 1.3) / 26.6, 0.16, z)], 0.014, wood.darkened(0.2), 5)
+		for s: float in [-1.0, 1.0]:
+			Masonry.lathe(st, Vector3(1.83 * s, -0.25, z), [[0.0, 0.23], [0.34, 0.21], [0.42, 0.15], [0.421, 0.0]], Color("a9a4b2"), 12)
+	for i in 15:           # rungs across, and a slant between every two
+		var t := 0.03 + 0.94 * i / 14.0
+		bar.call([_over(t, 0.05, -0.43), _over(t, 0.05, 0.0), _over(t, 0.05, 0.43)], 0.026, wood.darkened(0.08), 6)
+		if i < 14:
+			var way := 1.0 if i % 2 else -1.0
+			bar.call([_over(t, 0.05, -0.35 * way), _over(t + 0.94 / 14.0, 0.05, 0.35 * way)], 0.015, wood.darkened(0.2), 5)
+	_arched = st.commit()
+	return _arched
+
+
 ## An arch to walk under, with roses on it that only show when the spring gets that far.
 func _arch(at_: Vector3, yaw: float) -> void:
 	var it := Node3D.new()
 	it.position = at_
 	it.rotation.y = yaw
 	add_child(it)
-	var iron := Color("e8e2f0")
-	for z: float in [-0.35, 0.35]:
-		for s: float in [-1.0, 1.0]:
-			it.add_child(Palette.cyl(0.045, 0.05, 2.5, iron, Vector3(1.75 * s, 1.2, z)))
-		for i in 12:
-			var a := PI * (i + 0.5) / 12.0
-			var bar := Palette.cyl(0.04, 0.04, 0.48, iron, Vector3(cos(a) * 1.75, 2.44 + sin(a) * 1.35, z))
-			bar.rotation.z = a + (PI / 2.0 - a) * 0.12
-			it.add_child(bar)
+	var frame := MeshInstance3D.new()
+	frame.mesh = _arch_mesh()
+	frame.material_override = Palette.vertex_paint()
+	it.add_child(frame)
 	var roses := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(at_)

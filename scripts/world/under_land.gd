@@ -643,7 +643,7 @@ static func _thatch(st: SurfaceTool, top: Vector3, tip: Vector3, wide: float, up
 	for i in 4:
 		for k in 4:
 			var x0 := k * 0.5 - 1.0
-			for q: Array in [on.call(i, x0), on.call(i, x0 + 0.5), on.call(i + 1, x0), on.call(i + 1, x0), on.call(i, x0 + 0.5), on.call(i + 1, x0 + 0.5)]:
+			for q: Array in [on.call(i, x0), on.call(i + 1, x0), on.call(i, x0 + 0.5), on.call(i + 1, x0), on.call(i + 1, x0 + 0.5), on.call(i, x0 + 0.5)]:
 				st.set_normal(q[1])
 				st.set_color(q[2])
 				st.add_vertex(q[0])
@@ -678,7 +678,7 @@ func _houses() -> void:
 				var p := foot + Vector3(sin(a), 0, cos(a)) * (r * 1.02 + 0.05) + Vector3(0, y + 0.03 * sin(k * 2.0), 0)
 				var q := foot + Vector3(sin(a + TAU / 40.0), 0, cos(a + TAU / 40.0)) * (r * 1.02 + 0.05) + Vector3(0, y + 0.03 * sin(k * 2.0 + 2.0), 0)
 				Masonry.box(walls, Transform3D(Basis.looking_at(q - p, Vector3.UP), (p + q) / 2.0), Vector3(0.09, 0.13, p.distance_to(q) * 1.06), wood.darkened(0.30))
-		Masonry.lathe(roof, foot, [[3.2, r + 0.25], [5.0, r * 0.62], [7.3, 0.15], [7.6, 0.0]], Color("33421f"), 20)
+		Masonry.lathe(roof, foot, [[3.2, r + 0.25], [5.0, r * 0.62], [7.3, 0.15], [7.6, 0.0]], Color("55692f"), 20)
 		for k in 7:       # a roof of great leaves, laid like scales
 			var out := (r + 1.5) * (1.0 - k * 0.142)
 			var y := 2.62 + k * 0.76
@@ -736,22 +736,6 @@ func _houses() -> void:
 
 
 # ---- green things ----
-
-## Many of one thing, in squares, so that what's behind her isn't drawn.
-func _patches(mesh: Mesh, items: Array, mat: Material, side: float, until := 0.0, shadows := false, from := 0.0) -> void:
-	var squares := {}
-	for one: Array in items:
-		var o: Vector3 = one[0].origin
-		squares.get_or_add(Vector2i(floori(o.x / side), floori(o.z / side)), []).append(one)
-	for key: Vector2i in squares:
-		var c := Vector3((key.x + 0.5) * side, squares[key][0][0].origin.y, (key.y + 0.5) * side)
-		var mmi := many(mesh, squares[key].map(func(one: Array) -> Array: return [Transform3D(one[0].basis, one[0].origin - c), one[1]]), mat, shadows)
-		mmi.position = c
-		if until > 0.0:
-			mmi.visibility_range_end = until
-		if from > 0.0:
-			mmi.visibility_range_begin = from
-
 
 static func _tree_mesh(seed: int) -> ArrayMesh:
 	return TreeKit.tree(seed, Color("6a5a44"), 10.0, 9, 4.4, 2.5, Color(0.48, 0.56, 0.44, 0), Color(0.98, 1.0, 0.86, 0), 15)
@@ -897,7 +881,7 @@ func _growth() -> void:
 			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.3)), Vector3(x, y - 0.03, z))
 			var luck := rng.randf()
 			if luck < 0.80:
-				grass.append([xf, Color("a8c878").lerp(Color("d8dc88"), rng.randf())])
+				grass.append([xf, Color("84ac5c").lerp(Color("b4c070"), rng.randf())])
 			elif luck < 0.90:
 				blooms.append([xf, [Color("ffffff"), Color("ffd66b"), Color("ff9fb0"), Color("b9a4ff")][rng.randi() % 4]])
 			elif p.length() > spot[1] * 0.55:
