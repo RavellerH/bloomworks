@@ -48,14 +48,14 @@ const BUILDINGS := {
 	"books": {"name": "Quill & Candle", "tile": Vector2i(-9, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 3, "tier": 1, "roof": "roof_auto"},
 	"lab": {"name": "Copper Kettle Lab", "tile": Vector2i(-4, -34), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 2, "tier": 1, "chimney": true},
 	"observatory": {"name": "", "tile": Vector2i(-4, -40), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_flat"},
-	"tower_e": {"name": "", "tile": Vector2i(3, -40), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
+	"tower_e": {"name": "", "tile": Vector2i(2, -41), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_hip"},
 }
 
 ## Where a shopkeeper stands: metres to the side (away from the door) and back from the middle of the
 ## shop. They get there down the lane behind the door (see tools/blender/make_interiors.py).
 const COUNTERS := {
 	"cafe": Vector2(1.4, 2.15), "bakery": Vector2(1.3, 2.05), "tailor": Vector2(1.5, 2.1), "hats": Vector2(1.7, 2.1), "apothecary": Vector2(1.6, 2.1),
-	"inn": Vector2(2.3, 1.3), "store": Vector2(1.7, 2.15), "books": Vector2(1.5, 2.1), "lab": Vector2(1.3, 2.1), "guild": Vector2(1.4, 4.4),
+	"inn": Vector2(2.3, 1.3), "store": Vector2(1.7, 2.15), "books": Vector2(1.5, 2.1), "lab": Vector2(1.3, 2.1), "guild": Vector2(1.4, 4.4), "tower_e": Vector2(1.95, -2.02),
 }
 const LANE := -2.0
 
@@ -178,7 +178,7 @@ const NPCS := {
 	},
 	"isolde": {
 		"name": "Isolde Quillfeather", "role": "Mayor", "home": "tower_e", "body": "Isolde",
-		"schedule": [[0, "inside:tower_e", "idle"], [7, "spot:overlook", "idle"], [10, "plaza:1", "talk"], [12, "front:guild", "talk"], [15, "spot:terrace", "idle"], [18, "plaza:3", "idle"], [20, "spot:citadel", "idle"], [22, "inside:tower_e", "idle"]],
+		"schedule": [[0, "inside:tower_e", "idle"], [7, "spot:overlook", "idle"], [10, "plaza:1", "talk"], [12, "front:guild", "talk"], [15, "spot:terrace", "idle"], [18, "plaza:3", "idle"], [20, "counter:tower_e", "sit"], [22, "inside:tower_e", "idle"]],
 		"likes": "moon_potion",
 		"lines": ["Forty years I've climbed these stairs. They were shorter once, I'm certain of it.", "You have Moira's way of looking at a broken thing. As if it were only resting.", "There were more of us when I was young, and more lamps to be proud of. It's the winters, dear. People like to be warm.", "The Moon Gate? Old stone, dear. Old stone sleeps.", "If you hear a hum under the plaza at night, it is only the pipes. Good evening."],
 	},

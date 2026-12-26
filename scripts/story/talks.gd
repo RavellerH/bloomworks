@@ -130,6 +130,11 @@ func begin(npc: Node3D) -> void:
 			_choices = Supper.ANSWERS
 			camera.waiting = true
 			dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]])))
+	elif id == "isolde" and not MayorDesk.invited():
+		camera.begin(npc)
+		_tell(npc, MayorDesk.INVITES, func():
+			StoryState.set_flag("desk_invited")
+			_after = build.say.bind("Isolde's room is in the east tower, beside the Guild Hall"))
 	elif Stories.due(id):
 		camera.begin(npc)
 		var beat := str(int(Stories.met.get(id, 0)))

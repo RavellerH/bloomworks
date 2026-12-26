@@ -217,6 +217,8 @@ func _draw_chart() -> void:
 			_banner(at, Biomes.LIST[biome].name, 15)
 		for place: String in PLACES:
 			_banner(_screen(_ground(PLACES[place])), place, 15)
+		if MayorDesk.lane() != "" and _zoom > 1.6:
+			_note(_screen(_ground(Vector2(0, -70))) + Vector2(0, 18), MayorDesk.lane())
 		for sky: String in SkyIslands.LIST:
 			var isle: Dictionary = SkyIslands.LIST[sky]
 			_note(_screen(_uv(Vector3(isle.center.x, isle.y, isle.center.y))) + Vector2(0, 40), "%d m up" % int(isle.y))

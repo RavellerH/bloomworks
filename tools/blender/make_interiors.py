@@ -107,7 +107,7 @@ def loose():
 
 
 # What can be sat on: how high her hips go, and how far forward of the middle.
-SEATS = {"chair": (0.62, 0.02), "stool": (0.62, 0), "sofa": (0.60, 0.05), "armchair": (0.60, 0.05), "long_bench": (0.60, 0)}
+SEATS = {"chair": (0.62, 0.02), "stool": (0.62, 0), "sofa": (0.60, 0.05), "armchair": (0.60, 0.05), "long_bench": (0.60, 0), "high_chair": (0.60, 0)}
 
 
 def put(fn, *args, x=0.0, y=0.0, z=0.0, yaw=0.0, solid=None, size=1.0, **kw):
@@ -1795,6 +1795,169 @@ def guild():
 	light(-1.6, -3.6, 2.1, "ffd9a0", 5.0, 0.6)
 
 
+# ---- the mayor's room, in the east tower ------------------------------------------------------------------------------------
+
+def curtained_bed(w=1.62, d=2.10):
+	"""Its head to the wall; curtains tied back at the posts."""
+	B((w, d, 0.16), WALNUT, (0, -d / 2, 0.24), bev=0.03)
+	B((w - 0.10, d - 0.10, 0.22), CREAM, (0, -d / 2, 0.42), bev=0.08, seg=3)
+	B((w - 0.02, d * 0.66, 0.15), PLUM, (0, -d * 0.63, 0.49), bev=0.06, seg=3)
+	B((w - 0.01, 0.24, 0.155), LINEN, (0, -d * 0.31, 0.495), bev=0.05, seg=3)
+	for k in range(3):
+		B((w + 0.002, 0.025, 0.152), GOLD, (0, -d * (0.45 + 0.20 * k), 0.492), bev=0.01)
+	for s in (-1, 1):
+		B((0.62, 0.36, 0.17), LINEN, (s * 0.37, -0.28, 0.63), (-22, 0, 0), 0.07, 3)
+	B((0.38, 0.26, 0.14), HONEY, (0, -0.47, 0.64), (-26, 0, 0), 0.06, 3)
+	prism([(-w / 2, 0.1), (w / 2, 0.1), (w / 2, 1.12), (w * 0.30, 1.30), (0, 1.40), (-w * 0.30, 1.30), (-w / 2, 1.12)], 0.07, WALNUT, (0, 0, 0))
+	T(0.15, 0.016, GOLD, (0, -0.075, 1.12), (90, 0, 0), 24)
+	S(0.09, MOON, (0, -0.075, 1.12), (1, 0.4, 1), 14)
+	for sx in (-1, 1):
+		for y in (-0.05, -d + 0.05):
+			x = sx * (w / 2 - 0.02)
+			L([(0.055, 0), (0.055, 0.34), (0.035, 0.42), (0.048, 0.72), (0.032, 0.95), (0.036, 2.34)], WALNUT, (x, y, 0), seg=14)
+			S(0.05, GOLD, (x, y, 2.40), seg=10)
+			for k in range(5):                      # tied back
+				t = (k / 4 - 0.5) * 0.30
+				inn = -1 if y < -1 else 1
+				a, m, b = (x, y + inn * -(0.02 + 0.10 * k), 2.26), (x + sx * 0.012, y - inn * (0.03 + 0.018 * k), 1.12), (x + sx * 0.01, y - inn * (0.02 + 0.045 * k), 0.30)
+				R(a, m, 0.040, "7a5a9a", 8, 0.026)
+				R(m, b, 0.026, "7a5a9a", 8, 0.044)
+			T(0.066, 0.013, GOLD, (x + sx * 0.012, y - (-1 if y < -1 else 1) * 0.065, 1.12), seg=12)
+	B((w + 0.04, d + 0.02, 0.05), WALNUT, (0, -d / 2, 2.29), bev=0.012)
+	B((w - 0.08, d - 0.10, 0.012), "f0e4f8", (0, -d / 2, 2.258), bev=0)
+	for k in range(11):
+		x = -w / 2 + (k + 0.5) * w / 11
+		S(w / 21, "7a5a9a", (x, -d - 0.005, 2.235), (1, 0.4, 1.3), 8)
+		R((x - w / 22, -d - 0.02, 2.275), (x + w / 22, -d - 0.02, 2.275), 0.012, GOLD, 6)
+	for k in range(14):
+		for sx in (-1, 1):
+			S(d / 27, "7a5a9a", (sx * (w / 2 + 0.005), -(k + 0.5) * d / 14, 2.235), (0.4, 1, 1.3), 8)
+
+
+def mayors_desk():
+	"""Its back to the window: she looks up from it, over the town."""
+	B((1.90, 0.80, 0.06), WALNUT, (0, 0, 0.77), bev=0.02)
+	B((1.60, 0.56, 0.008), "5a7a5a", (0, -0.04, 0.803), bev=0)
+	for s in (-1, 1):
+		B((0.46, 0.70, 0.72), OAK, (s * 0.68, 0, 0.38), bev=0.015)
+		for k in range(3):
+			B((0.38, 0.03, 0.19), PINE, (s * 0.68, -0.355, 0.17 + k * 0.22), bev=0.01)
+			S(0.020, GOLD, (s * 0.68, -0.385, 0.17 + k * 0.22), seg=8)
+	B((1.0, 0.03, 0.40), OAK, (0, 0.32, 0.55), bev=0.01)
+	for k in range(5):                              # the papers that she's putting off
+		B((0.23, 0.31, 0.004), ("fff4e0", "f6e8cc", "fffaf0")[k % 3], (-0.05 + 0.01 * k, -0.10, 0.812 + k * 0.004), (0, 0, (-7, 4, -2, 9, 1)[k]), 0)
+	for k in range(6):
+		B((0.15 - 0.03 * (k % 3), 0.003, 0.002), "8a7a90", (-0.02, -0.02 - k * 0.028, 0.831), bev=0)
+	inkwell = [(0, 0), (0.045, 0), (0.045, 0.045), (0.02, 0.06), (0.02, 0.075), (0, 0.075)]
+	L(inkwell, NAVY, (0.30, 0.06, 0.806), seg=12)
+	R((0.30, 0.06, 0.86), (0.40, 0.13, 1.10), 0.005, CREAM, 5)
+	B((0.05, 0.004, 0.17), LINEN, (0.385, 0.12, 1.06), (0, 22, 35), 0.002)
+	C(0.03, 0.03, 0.07, WALNUT, (0.48, -0.10, 0.806), seg=10)
+	C(0.034, 0.034, 0.02, RED, (0.48, -0.10, 0.80), seg=10)
+	lamp = [(0, 0), (0.09, 0), (0.07, 0.03), (0.018, 0.05), (0.018, 0.27), (0, 0.27)]
+	L(lamp, GOLD, (-0.70, 0.12, 0.80), seg=16)
+	L([(0.15, 0.25), (0.07, 0.40), (0.06, 0.40), (0.13, 0.25)], WARM, (-0.70, 0.12, 0.80), seg=18)
+	cup(0.72, -0.12, 0.80, "e3f0f4")
+
+
+def town_plan(w=1.45, h=1.05):
+	"""Moonwell from above, in ink and water: the ring of the plaza, the terraces, and a light for every house."""
+	B((w + 0.12, 0.05, h + 0.12), GOLD, (0, -0.025, 0), bev=0.02)
+	B((w, 0.02, h), "f3e4c0", (0, -0.045, 0), bev=0)
+	for rx, rz, z, c in ((0.60, 0.42, 0.0, "cfe0b0"), (0.48, 0.24, 0.12, "bcd498"), (0.32, 0.12, 0.26, "a8c586")):
+		C(1, 1, 0.006, c, (0, -0.056 - 0.002 * rx, z), (90, 0, 0), 36)
+		loose()[-1].matrix_basis = Matrix.Translation((0, -0.056 - (0.62 - rx) * 0.012, z)) @ Matrix.Diagonal((rx, 1, rz, 1)) @ Matrix.Rotation(math.radians(90), 4, "X")
+	T(0.115, 0.010, "c8a06a", (0, -0.070, -0.16), (90, 0, 0), 28)
+	S(0.030, "8fc8e0", (0, -0.070, -0.16), (1, 0.3, 1), 12)
+	R((0, -0.068, -0.27), (0, -0.068, -0.42), 0.008, "c8a06a", 6)
+	R((0, -0.066, -0.05), (0, -0.068, 0.26), 0.008, "c8a06a", 6)
+	for x, z in ((-0.30, -0.08), (-0.34, -0.22), (-0.22, -0.30), (0.24, -0.06), (0.30, -0.18), (0.22, -0.30), (-0.22, 0.10), (-0.36, 0.14), (0.16, 0.10), (0.28, 0.12), (0.38, 0.18), (-0.18, 0.29), (0.0, 0.32), (0.19, 0.29)):
+		B((0.050, 0.02, 0.038), "b0705a", (x, -0.072, z), bev=0.004)
+		prism([(-0.032, 0), (0.032, 0), (0, 0.030)], 0.012, "8a4a4a", (x, -0.066, z + 0.018))
+		S(0.008, FIRE, (x, -0.085, z), seg=6)
+	for s in (-1, 1):
+		C(0.018, 0.018, w * 0.10, GOLD, (s * (w / 2 + 0.05), -0.05, 0), (0, 90, 0), 8)
+
+
+def gifts(row, x0, x1, y, z, room):
+	"""One thing from everybody, on the shelf that she won't let anyone dust."""
+	at = lambda k, n: x0 + (k + 0.5) * (x1 - x0) / n
+	if row == 0:
+		B((0.30, 0.20, 0.16), "8a6a4a", (at(0, 3), y, z + 0.08), bev=0.02)                     # the mine's first lamp-box
+		T(0.055, 0.016, IRON, (at(0, 3), y - 0.11, z + 0.09), (90, 0, 0), 14)
+		sacks_at = at(1, 3)
+		L([(0, 0), (0.10, 0.01), (0.12, 0.09), (0.05, 0.17), (0.07, 0.21), (0, 0.20)], "d9c39a", (sacks_at, y, z), seg=12)     # seeds for two bad years
+		books(at(2, 3) - 0.14, at(2, 3) + 0.14, y, z, room)
+	elif row == 1:
+		dome(at(0, 4), y, z, 0.11, lambda a, b, c, **k: loaf(a, b, c))
+		jar(at(1, 4), y, z, "9dc48a", 0.2, 0.06)
+		C(0.05, 0.05, 0.10, ROSE, (at(2, 4), y, z + 0.05), (90, 0, 0), 14)
+		C(0.062, 0.062, 0.012, OAK, (at(2, 4), y - 0.05, z + 0.062), (90, 0, 0), 14)
+		mug(at(3, 4), y, z, HONEY, 0.055)
+	elif row == 2:
+		before = loose()
+		clockbird()
+		put_small([o for o in loose() if o not in before], at(0, 4), y, z, 0.2)
+		R((at(1, 4) - 0.12, y, z + 0.035), (at(1, 4) + 0.12, y, z + 0.035), 0.030, "f3dfb2", 12)
+		T(0.032, 0.006, RED, (at(1, 4), y, z + 0.035), (0, 90, 0), 12)
+		crystal(at(2, 4), y, z, 0.20, MOON)
+		C(0.05, 0.07, 0.02, GOLD, (at(3, 4), y, z))
+		L([(0, 0.14), (0.02, 0.13), (0.035, 0.09), (0.06, 0.03), (0.06, 0.02), (0, 0.02)], GOLD, (at(3, 4), y, z), seg=14)
+	elif row == 3:
+		pot(at(0, 3), y, z, CLAY, 0.55, "f4b6cf")
+		candle(at(1, 3), y, z, 0.14)
+		for k, c in enumerate(("9aa8b8", "d9b8a0", "b8c8a8")):
+			S(0.035 - 0.004 * k, c, (at(2, 3) - 0.07 + k * 0.065, y - 0.03, z + 0.025), (1, 0.8, 0.7), 9)
+	else:
+		# the lantern that she held for a friend, once. It's never been lit since
+		x = (x0 + x1) / 2
+		C(0.075, 0.075, 0.02, IRON, (x, y, z))
+		C(0.055, 0.055, 0.15, GLASS, (x, y, z + 0.02), seg=10)
+		for k in range(4):
+			R((x + 0.062 * math.cos(k * TAU / 4 + 0.8), y + 0.062 * math.sin(k * TAU / 4 + 0.8), z + 0.02), (x + 0.062 * math.cos(k * TAU / 4 + 0.8), y + 0.062 * math.sin(k * TAU / 4 + 0.8), z + 0.17), 0.006, IRON, 5)
+		C(0.080, 0.02, 0.06, IRON, (x, y, z + 0.17), seg=10)
+		T(0.035, 0.006, IRON, (x, y, z + 0.255), (90, 0, 0), 12)
+
+
+def put_small(parts, x, y, z, high):
+	lo, hi = Vector((9, 9, 9)), Vector((-9, -9, -9))
+	for o in parts:
+		for c in o.bound_box:
+			q = o.matrix_basis @ Vector(c)
+			lo, hi = Vector(map(min, lo, q)), Vector(map(max, hi, q))
+	k = high / (hi.z - lo.z)
+	M = Matrix.Translation((x - (lo.x + hi.x) / 2 * k, y - (lo.y + hi.y) / 2 * k, z - lo.z * k)) @ Matrix.Scale(k, 4)
+	for o in parts:
+		o.matrix_basis = M @ o.matrix_basis
+
+
+def mayor():
+	put(mayors_desk, x=1.95, y=-2.95, yaw=180)
+	put(high_chair, PLUM, x=1.95, y=-2.02, yaw=0)
+	wall("back", 2.55, curtained_bed)
+	put(home("stool", tint={"Lilac": HONEY}), x=1.35, y=3.55)
+	put(lambda: candle(0, 0, 0, 0.12), x=1.35, y=3.55, z=0.62)
+	wall("back", -0.35, town_plan, z=1.72)
+	wall("back", -0.35, chest_of_drawers, 1.5, WALNUT, OAK, 3, 0.86)
+	put(lambda: pot(0, 0, 0, TEAL, 0.7, "f4b6cf"), x=-0.85, y=3.62, z=0.87)
+	put(lambda: teapot(0, 0, 0, "e3f0f4"), x=0.10, y=3.62, z=0.87)
+	put(lambda: cup(0, 0, 0, "e3f0f4"), x=-0.18, y=3.55, z=0.87)
+	wall("left", 1.05, hearth, 1.9)
+	wall("right", 0.10, case, 1.5, 2.50, 0.34, 5, gifts, WALNUT, PLUM)
+	put(round_rug, 1.30, PLUM, NAVY, HONEY, x=0.55, y=0.35)
+	put(home("armchair", tint={"Sky": PLUM, "Pink": HONEY}), x=1.35, y=0.45, yaw=-80)
+	put(home("armchair", tint={"Sky": "5a7a8a", "Pink": CREAM}), x=-0.35, y=0.35, yaw=75)
+	put(round_table, "e8dcf4", 0.30, 0.56, x=0.50, y=0.40)
+	put(lambda: cake(0, 0, 0, PINK, 0.09, 0.07), x=0.50, y=0.40, z=0.57)
+	put(home("chandelier"), x=0.5, y=0.3, z=CEIL, size=1.0)
+	put(home("plant"), x=3.45, y=-3.45, size=1.2)
+	put(pile, 5, x=0.62, y=-3.45)
+	light(-3.0, 1.05, 0.9, "ff9a4d", 5.0, 1.3, True)
+	light(0.5, 0.2, 2.0, "ffd9a0", 6.0, 1.2, True)
+	light(1.5, -2.6, 1.5, "ffcf8a", 3.6, 0.9)
+	light(2.4, 2.2, 1.7, "ffd9c0", 4.0, 0.7)
+
+
 # ---- the rooms themselves ---------------------------------------------------------------------------------------------------
 # shop: [fit-out, half its depth, mirrored (its door is on the other side), ceiling, beams, curtains]
 SHOPS = {
@@ -1808,6 +1971,7 @@ SHOPS = {
 	"books": [books_shop, 4, False, "efe2cc", "8a5f4c", "6a4a86"],
 	"lab": [lab, 4, False, "e3e8ea", "82828f", "5f8a96"],
 	"guild": [guild, 6, False, "ece6f3", "7a6078", "7a3a4a"],
+	"tower_e": [mayor, 4, True, "f3eafa", "7a5a78", PLUM],
 }
 
 

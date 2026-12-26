@@ -366,6 +366,10 @@ func _ready() -> void:
 	stall_panel.name = "StallPanel"
 	stall_panel.player = player
 	add_child(stall_panel)
+	var mayor_panel := MayorPanel.new()
+	mayor_panel.name = "MayorPanel"
+	mayor_panel.player = player
+	add_child(mayor_panel)
 	Stall.collected.connect(func(paid: int): build.say("Mr Pell has been by the stall. %d coins are waiting in the box" % paid))
 	Letters.changed.connect(func():
 		if Letters.waiting >= 0 and playing:
@@ -396,6 +400,10 @@ func _ready() -> void:
 			build.skyworks.use(object.get_slice(":", 1))
 			return
 		if object == "townbook":
+			return
+		if object == "desk":
+			if StoryState.has_flag("met_mayor"):
+				mayor_panel.open()
 			return
 		if object == "stall:box" and Stall.opened():
 			var got: int = Stall.empty_box()

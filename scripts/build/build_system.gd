@@ -1317,6 +1317,8 @@ func _aim_hint() -> String:
 			return skyworks.tram.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|sky:"):
 			return skyworks.hint(aimed_object.get_slice(":", 1))
+		if aimed_object == "story|desk":
+			return MayorDesk.hint()
 		if aimed_object == "story|stall":
 			return "E  Put something out on the stall" if Stall.opened() else "E  Lift the old sheet"
 		if aimed_object == "story|stall:box" and Stall.opened():

@@ -82,6 +82,7 @@ func _ready() -> void:
 	add_child(TownGrowth.new())
 	add_child(CaravanView.new())
 	add_child(StallView.new())
+	add_child(MayorDesk.new())
 	for id in Town.NPCS:
 		if Town.NPCS[id].get("caravan", false) or Town.NPCS[id].has("later"):
 			continue

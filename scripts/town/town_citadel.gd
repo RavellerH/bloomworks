@@ -29,6 +29,16 @@ func _ready() -> void:
 	_bridge(upper.z - 1.6, 6.2, 6.4)
 	_citadel(Vector3(0, 6.0, -166.95))
 	_dome(Town.center("observatory") + Vector3(0, 9.24, 0))
+	var corner := Town.center("tower_e") + Vector3(4.0, 0, 4.0)       # a turret on the mayor's tower
+	add_child(_skin(Palette.cyl(1.0, 0.15, 1.6, CREAM, corner + Vector3(0, 4.3, 0)), "brick", CREAM))
+	add_child(_skin(Palette.cyl(1.0, 1.0, 6.2, CREAM, corner + Vector3(0, 8.2, 0)), "brick", CREAM))
+	add_child(Palette.cyl(1.18, 1.18, 0.22, Color("cbbfd9"), corner + Vector3(0, 11.4, 0)))
+	add_child(Palette.cyl(0.0, 1.35, 3.8, ROOF, corner + Vector3(0, 13.4, 0)))
+	add_child(Palette.cyl(0.03, 0.03, 0.8, Color("f0c24a"), corner + Vector3(0, 15.6, 0)))
+	for a: float in [0.0, PI / 2.0]:
+		var pane := Palette.box(Vector3(0.5, 1.1, 0.1), Color("ffe08a"), corner + Vector3(sin(a), 0, cos(a)) * 0.97 + Vector3(0, 9.2, 0), true)
+		pane.rotation.y = a
+		add_child(pane)
 
 
 func _process(_delta: float) -> void:

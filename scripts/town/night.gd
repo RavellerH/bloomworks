@@ -90,6 +90,9 @@ static func bed(id: String) -> Array:
 		var f := room(home)
 		var at: Vector3 = f.at.call(2.65, 2.72)
 		return [at, f.yaw, 0.5, f.at.call(1.55, 2.5)]
+	if home == "tower_e":
+		var f := room(home)
+		return [f.at.call(2.55, 2.85), f.yaw, 0.55, f.at.call(1.45, 2.2)]
 	if ROLLS.has(id):
 		var camp: Array = Island.PEAK_SITES.camp
 		var from: Vector3 = ROLLS[id]
