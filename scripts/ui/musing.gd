@@ -12,6 +12,7 @@ var main: Node
 var player: CharacterBody3D
 var build: Node
 var talks: Node
+var knacks: Knacks
 var _words: Label
 var _moon: Control
 var _row: HBoxContainer
@@ -77,7 +78,11 @@ func _look() -> void:
 
 ## Whether there's nothing else to listen to, or to read.
 func _alone() -> bool:
-	return main.playing and not player.controls_locked and not build.menu_open and build.message == "" and not main._scene.playing() and not talks.camera.active()
+	return main.playing and not player.controls_locked and not build.menu_open and build.message == "" and not main._scene.playing() and not talks.camera.active() and not (knacks and knacks.showing())
+
+
+func speaking() -> bool:
+	return _left > 0.0 or not _queue.is_empty()
 
 
 func _process(delta: float) -> void:

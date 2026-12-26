@@ -19,6 +19,7 @@ const GOAL_GOES := 0.6
 var player: CharacterBody3D
 var build: Node
 var guide: Guide
+var _known := {}           # a star in the list of keys -> what she has to know for it
 var debug_text: Callable   # the developers' readout (F3)
 
 var _clock: Label
@@ -319,7 +320,16 @@ func _make_help() -> void:
 	grid.add_theme_constant_override("v_separation", 7)
 	column.add_child(grid)
 	for entry: Array in HELP:
-		grid.add_child(UiKit.key_row([entry], 15))
+		var row := UiKit.key_row([entry], 15)
+		grid.add_child(row)
+		if Knacks.KEYS.has(entry[0]):
+			var star := Control.new()
+			star.custom_minimum_size = Vector2(16, 16)
+			star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			star.draw.connect(func(): UiKit.star(star, Vector2(8, 8), 7.0, UiKit.GOLD))
+			row.add_child(star)
+			_known[star] = Knacks.KEYS[entry[0]]
+	column.add_child(UiKit.label("A star: you know that one", 13))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -329,6 +339,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_help") and not busy:
 		_help.visible = not _help.visible
+		for star: Control in _known:
+			star.visible = Knacks.knows(_known[star])
 	elif event.is_action_pressed("nudge") and not busy and _by_puzzle:
 		Nudges.ask()
 	elif event.is_action_pressed("debug_readout"):

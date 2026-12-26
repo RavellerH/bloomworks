@@ -403,6 +403,8 @@ func _ready() -> void:
 			return
 		if Chapter.PAGES.has(done):
 			page_panel.open(Chapter.PAGES[done].map(StoryState.address))
+			if done == "letter_found":
+				page_panel.closed.connect(_sat_up, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		elif done.begins_with("chapter_") or done == "gate_turned":
 			_play_scene(done)
 		else:
@@ -451,6 +453,15 @@ func _ready() -> void:
 	musing.build = build
 	musing.talks = talks
 	add_child(musing)
+	var knacks := Knacks.new()
+	knacks.name = "Knacks"
+	knacks.main = self
+	knacks.player = player
+	knacks.build = build
+	knacks.hud = _hud
+	knacks.musing = musing
+	musing.knacks = knacks
+	add_child(knacks)
 	build.hollow = Hollow.new()
 	build.hollow.player = player
 	build.hollow.build = build
@@ -959,6 +970,20 @@ func meet_witch(slot := "") -> void:
 const ARRIVAL := ["A letter with a key in it", "To our new witch{, name},\n\nCongratulations on your certificate. The School of Practical Magic writes that you passed everything, and set fire to only one of the examiners.\n\nYour grandmother Moira had a workshop here in Moonwell. She went travelling eleven years ago, and she has not come back. The town has been a little dimmer every year since. I have kept a list.\n\nThe council has voted. The workshop is yours, and so is the plot by the lake, with the fence round it. The key is in the envelope. It is warm. We don't know why.\n\nPlease come. We can offer you clean air, a great many moonpetals, and buns.\n\nVesper Vale, Guildmaster\n\nP.S. She always said that somebody would come. I've aired a bed. — Barnaby"]
 
 
+## Who else has been looking after the egg.
+func _sat_up() -> void:
+	var book := Painting.new()
+	_town_view.add_child(book)
+	var e := _nest.at(NestProps.EGG) + Vector3(0, 0.8, 0)
+	var eye := {"from": e + Vector3(3.2, 1.0, 3.0), "to": e + Vector3(2.8, 0.9, 2.6), "look": e, "fov": 42.0}
+	_scene.score = "cine_tender"
+	_scene.play([
+		book.shot("egg", "So there had been two of them sitting up with it.", Vector3(0.38, 0.55, 0.62), Vector3(0.46, 0.52, 0.78), 6.0, eye),
+		book.shot("egg", "One who couldn't get up any more, and one who couldn't go home.", Vector3(0.46, 0.52, 0.78), Vector3(0.52, 0.50, 0.98), 7.0, eye),
+	])
+	_scene.ended.connect(book.queue_free, CONNECT_ONE_SHOT)
+
+
 ## What was in the envelope, before she reads what it says.
 func _invite() -> void:
 	var letter := Invitation.new()
@@ -1405,6 +1430,7 @@ func _play_scene(id: String) -> void:
 		var shut := _gate.yard(Vector3(0.6, 0.05, 2.0))
 		var ring := _gate.middle()
 		var sky: DayNightEnvironment = past.sky
+		var eye := {"from": mayor + Vector3(-1.0, 0.0, 1.9), "to": mayor + Vector3(-0.7, 0.0, 1.6), "look": mayor, "fov": 32.0}
 		_scene.play([
 			{"from": step + Vector3(-1.5, 5.2, 13.5), "to": step + Vector3(-0.8, 3.6, 10.5), "look": step + Vector3(0, 1.8, 0), "time": 5.5, "fov": 50.0,
 				"text": "When the last lantern was lit, the mayor of Moonwell put down her stick and asked for quiet."},
@@ -1412,10 +1438,15 @@ func _play_scene(id: String) -> void:
 				"text": "“I have something to tell you. I have been eleven years not telling it.”", "at": 0.0, "act": func(): speaker.speaking = true},
 			{"from": step + Vector3(1.4, 2.0, -1.4), "to": step + Vector3(0.8, 2.1, -1.8), "look": step + Vector3(-0.4, 1.0, 5.0), "time": 7.0, "fov": 52.0,
 				"text": "“The Moon Gate never broke. Moira and I put it to sleep, because it was drinking someone dry.”"},
-			{"from": mayor + Vector3(-1.0, 0.0, 1.9), "to": mayor + Vector3(-0.7, 0.0, 1.6), "look": mayor, "time": 8.0, "fov": 32.0,
-				"text": "“She's a dragon. We've been calling her the old bones. She lifted this island out of the flood, and she has held it up for three hundred years.”"},
+			past.book.shot("flood", "“She's a dragon. We've been calling her the old bones. When the flood came, she lay down round the last village that was left.”", Vector3(0.5, 0.52, 0.80), Vector3(0.45, 0.50, 0.92), 7.5, eye),
+			past.book.shot("lift", "“Then she put her back under the island, and she lifted. She has held it up for three hundred years.”", Vector3(0.46, 0.62, 0.84), Vector3(0.55, 0.42, 0.92), 7.5, eye),
+			past.book.shot("promise", "“The first people promised that she should never have to do it alone. They came and said good evening to her, every night.”", Vector3(0.40, 0.58, 0.80), Vector3(0.52, 0.48, 0.92), 7.5, eye),
+			past.book.shot("glory", "“And for a good long while, they did.”", Vector3(0.55, 0.45, 0.80), Vector3(0.50, 0.50, 0.98), 5.0, eye),
+			past.book.shot("gate", "“Then they built the Gate, to share a little of it out. It was kindly meant. It was only ever supposed to drip.”", Vector3(0.50, 0.45, 0.78), Vector3(0.50, 0.54, 0.96), 7.0, eye),
+			past.book.shot("forgot", "“But there was always one more lamp to light. We remembered the tap. We forgot that there was anybody on the other end of it.”", Vector3(0.52, 0.36, 0.72), Vector3(0.42, 0.66, 0.78), 8.0, eye),
 			{"from": bench + Vector3(1.6, 1.5, 4.6), "to": bench + Vector3(0.9, 1.35, 3.7), "look": bench + Vector3(0, 0.95, 0), "time": 7.0, "fov": 40.0,
 				"text": "“She told me on the bench, eleven years ago, at four o'clock. ‘You don't want to know,’ she said.”", "at": 0.0, "act": func():
+					past.book.visible = false
 					past.sheet.visible = true
 					past.tea.visible = true
 					sky.recall = 16.0
@@ -1453,6 +1484,7 @@ func _play_scene(id: String) -> void:
 					speaker._mood = "sad"
 					_nest._place_moira()
 					gran._bearing.held = ""},
+			past.book.shot("dark", "“And people began to pack. I stood on the bridge, and I waved to them, and I told them that it was only the winters.”", Vector3(0.44, 0.75, 0.52), Vector3(0.52, 0.75, 0.52), 7.5, eye),
 			{"from": mayor + Vector3(0.5, 0.05, 2.1), "to": mayor + Vector3(0.35, 0.03, 1.7), "look": mayor, "time": 8.5, "fov": 32.0,
 				"text": "“We promised to look after her, and we forgot. I knew. And I let you think that it was the winters, or that it was you.”", "at": 0.0, "act": func():
 					past.over.call()
@@ -1600,6 +1632,8 @@ func _play_scene(id: String) -> void:
 		for npc: Node3D in get_tree().get_nodes_in_group("npc"):
 			folk[npc.id] = npc
 		var past := _the_past()       # the same bench
+		var book := Painting.new()
+		_town_view.add_child(book)
 		var bench: Vector3 = past.bench
 		Town.minutes = (Town.day() - 1) * 1440.0 + 18.1 * 60.0
 		_nest.hatchling.visible = false
@@ -1670,8 +1704,9 @@ func _play_scene(id: String) -> void:
 					_nest.settle()},
 			{"from": Vector3(-12, 26, 60), "to": Vector3(-12, 40, 78), "look": Vector3(0, 6, -60), "look_to": Vector3(0, 12, -110), "time": 7.0, "fov": 56.0,
 				"text": "You could see it from the sea. The first boat was in before the week was out, with somebody's kettle in it, and somebody's cat."},
+			book.shot("home", "And after that there was hardly a morning without one.", Vector3(0.50, 0.56, 0.78), Vector3(0.50, 0.48, 0.98), 7.0, {"from": Vector3(-12, 40, 78), "to": Vector3(-12, 40, 78), "look": Vector3(0, 12, -110), "fov": 56.0}),
 			{"from": Vector3(-12, 40, 78), "to": Vector3(-12, 48, 90), "look": Vector3(0, 12, -110), "look_to": Vector3(0, 18, -120), "time": 6.0, "fov": 56.0,
-				"text": "Chapter Eight  ·  Good Evening"},
+				"text": "Chapter Eight  ·  Good Evening", "at": 0.0, "act": book.queue_free},
 			{"from": Vector3(-12, 48, 90), "to": Vector3(-12, 54, 100), "look": Vector3(0, 18, -120), "look_to": Vector3(0, 24, -120), "time": 6.0, "fov": 56.0,
 				"text": "That was hers. There are a good many other stories in Moonwell, and most of them have been waiting for you to ask."},
 		])
@@ -1694,6 +1729,8 @@ func _the_past() -> Dictionary:
 	var sheet := PhotoMode.sheet("old")
 	sheet.visible = false
 	layer.add_child(sheet)
+	var book := Painting.new()
+	_town_view.add_child(book)
 	var tea := Node3D.new()
 	tea.visible = false
 	tea.position = bench
@@ -1713,9 +1750,9 @@ func _the_past() -> Dictionary:
 			hand = _hand_of(npc, "RightHand")
 	var follow := func(): lamp.global_position = hand.global_position + Vector3(0, -0.04, 0)
 	get_tree().process_frame.connect(follow)
-	return {"bench": bench, "sheet": sheet, "tea": tea, "lamp": lamp, "sky": get_node("DayNight"), "over": func():
+	return {"bench": bench, "sheet": sheet, "book": book, "tea": tea, "lamp": lamp, "sky": get_node("DayNight"), "over": func():
 		get_tree().process_frame.disconnect(follow)
-		for node: Node in [layer, tea, lamp, hand]:
+		for node: Node in [layer, book, tea, lamp, hand]:
 			node.queue_free()}
 
 
