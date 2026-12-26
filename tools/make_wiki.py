@@ -31,6 +31,19 @@ subprocess.run([GODOT, "--headless", "--path", str(HERE), "-s", "res://tools/wik
 D = json.loads(DATA.read_text(encoding="utf-8"))
 ITEMS, RECIPES = D["Factory"]["ITEMS"], D["Factory"]["RECIPES"]
 MACHINES = {k: m for k, m in D["Factory"]["MACHINES"].items() if m["category"] != "none"}
+CROP = (0.21, 0.205, 0.58)    # the part of the chart that is the island: left, top, how much of it
+
+
+def on_island(v):
+	"""The same places, on that part."""
+	if isinstance(v, dict):
+		return {k: on_island(x) for k, x in v.items()}
+	if isinstance(v, list) and len(v) == 2 and all(isinstance(x, float) for x in v):
+		return [(v[0] - CROP[0]) / CROP[2], (v[1] - CROP[1]) / CROP[2]]
+	return [on_island(x) for x in v] if isinstance(v, list) else v
+
+
+D["map"], D["sources"] = on_island(D["map"]), on_island(D["sources"])
 SHOPS, WORTH, PEOPLE, SOURCES, MAP = D["Shops"]["LIST"], D["Shops"]["WORTH"], D["people"], D["sources"], D["map"]
 DECOR, PIECES, GLOOMS, WEAR = D["Decor"]["ITEMS"], D["Structures"]["PIECES"], D["Gloomlings"]["KINDS"], D["wear"]
 SOON = D["version"] == NOT_OUT_YET
@@ -440,7 +453,7 @@ class Tongue:
 		t = self.t
 		pins = "".join(self.pin(uv, "things", ITEMS[i]["name"], self.pic("item_" + i)) for i, spots in SOURCES.items() for r, uv in spots if "biome" in ITEMS[i] or r == "sky")
 		pins += "".join(self.pin(MAP["sights"][k], "sights", self.w(n), dot="#5f8fb0") for k, n in W.SIGHTS.items())
-		pins += "".join(self.pin(uv, "finds", ITEMS[k.split(":")[0]]["name"], self.pic("item_" + k.split(":")[0])) for k, uv in MAP["finds"].items() if not k.startswith("diary_page"))
+		pins += "".join(self.pin(uv, "finds", ITEMS[k.split(":")[0]]["name"], self.pic("item_" + k.split(":")[0])) for k, uv in MAP["finds"].items() if k.split(":")[0] in ITEMS and not k.startswith("diary_page"))
 		pins += "".join(self.pin(uv, "secrets", W.SECRET_NAMES[k] if self.i == 0 else D["Secrets"]["ALL"][k]["name"], dot="#e0668f") for k, uv in MAP["secrets"].items())
 		pins += "".join(self.pin(uv, "glooms", next(g["who"][k][0] for g in GLOOMS.values() if k in g["who"]), self.pic("gloom_" + k)) for k, uv in MAP["gloomlings"].items())
 		marks = [uv for i, spots in SOURCES.items() for r, uv in spots if "biome" in ITEMS[i] or r == "sky"] + list(MAP["sights"].values()) + list(MAP["places"].values())
@@ -729,7 +742,8 @@ def pictures():
 		im.save(OUT / "shot" / f"{f}.jpg", quality=82, optimize=True, progressive=True)
 	for src in (HERE / "docs/img/wiki").glob("*.jpg"):
 		shutil.copy(src, OUT / "shot" / src.name)
-	im = Image.open(HERE / "assets/ui/map/island.jpg").convert("RGB").resize((1800, 1200), Image.LANCZOS)
+	im = Image.open(HERE / "assets/ui/map/island.jpg").convert("RGB")
+	im = im.crop([round(s * k) for s, k in ((im.width, CROP[0]), (im.height, CROP[1]), (im.width, CROP[0] + CROP[2]), (im.height, CROP[1] + CROP[2]))]).resize((1800, 1200), Image.LANCZOS)
 	im.save(OUT / "shot/island.jpg", quality=80, optimize=True, progressive=True)
 	for src, to in [("MarcellusSC-Regular.ttf", "marcellus.woff"), ("Nunito.ttf", "nunito.woff")]:
 		subset.main([str(HERE / "assets/ui/fonts" / src), "--unicodes=U+0020-024F,U+2010-2026,U+2190-2193", "--flavor=woff", "--layout-features=*", f"--output-file={OUT / 'font' / to}"])

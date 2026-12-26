@@ -164,8 +164,8 @@ SECRET_NAMES = {"grove": "Jamur yang mengingat", "desert": "Jam matahari tanpa m
 
 CHAPTERS = ["Kota yang Meredup", "Kehangatan Pinjaman", "Yang Diingat Akar", "Cahaya yang Jujur", "Bagi Rata", "Kata Isolde", "Arah Sebaliknya", "Selamat Malam"]
 STEPS = [
-    "Ambil permintaan air mancur dari papan serikat dan bantu Vesper", "Wali kota melihat air mancur menyala. Bicaralah dengan Isolde", "Tanyakan kamar Moira kepada Barnaby di Crescent Inn",
-    "Buka peti di kamar Moira, di bagian belakang Crescent Inn", "Tunjukkan jurnal yang robek kepada Thessaly di Quill & Candle", "Temukan pemandian air panas di sisi barat Frostpeak. Fajar, lalu siang, lalu malam",
+    "Tanyakan soal air mancur yang kering di papan serikat, atau tempelkan telingamu ke sana", "Wali kota melihat air mancur menyala. Bicaralah dengan Isolde", "Tanyakan kamar Moira kepada Barnaby di Crescent Inn",
+    "Buka peti di kamar Moira, di bagian belakang Crescent Inn", "Tunjukkan jurnal yang robek kepada Thessaly di Quill & Candle", "Temukan pemandian air panas di sisi barat Frostpeak. Ada tiga batu, masing-masing berukir satu jam: beri setiap kristal warna langit pada jam itu",
     "Ambil yang disembunyikan batu-batu itu", "Tanyakan arti halaman itu kepada Isolde",
     "Masih ada empat halaman yang hilang. Tunjukkan yang pertama kepada Thessaly", "Tanyakan 'dengarkan dulu' kepada Fennick di Copper Kettle Lab", "Bawakan Fennick bahan untuk corong pendengar",
     "Temukan bengkel tempa tua di tepi timur Ember Crater. Perhatikan celah-celah yang bernapas, lalu bunyikan lonceng dengan urutan yang sama", "Bengkelnya terbuka. Ambil yang disimpan di dalamnya",
