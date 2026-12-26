@@ -413,6 +413,9 @@ func _ready() -> void:
 			return
 		if object == "townbook":
 			return
+		if object.begins_with("count:"):
+			build.count.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("dish:"):
 			build.kitchen.use(object.get_slice(":", 1))
 			return
@@ -533,6 +536,9 @@ func _ready() -> void:
 	moments.main = self
 	add_child(moments)
 	quest_ui.moments = moments
+	build.count = CountDay.new()
+	build.count.main = self
+	add_child(build.count)
 	build.kitchen = Kitchen.new()
 	build.kitchen.main = self
 	add_child(build.kitchen)

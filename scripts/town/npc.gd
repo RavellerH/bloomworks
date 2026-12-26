@@ -720,7 +720,7 @@ func _own_spot() -> Vector3:
 		var bed := Night.bed(id)
 		return Town.place(_place)[0] if bed.is_empty() else bed[3]
 	var at := Vector3(Town.place(_place)[0])
-	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or _place.begins_with("meet:") or _place.begins_with("by:") or _place.begins_with("visit:") or Town.away(_place):
+	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or _place.begins_with("meet:") or _place.begins_with("by:") or _place.begins_with("visit:") or _place.begins_with("count:") or Town.away(_place):
 		return at
 	return ElbowRoom.beside(at, self)
 

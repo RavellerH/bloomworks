@@ -318,6 +318,8 @@ func _chat(npc: Node3D) -> void:
 		text = remark
 	elif text == "" and Festival.is_open() and _chats == 0:
 		text = Festival.about().says.get(id, "")
+	elif text == "" and CountDay.is_open() and _chats == 0:
+		text = CountDay.SAYS.get(id, "")
 	elif text == "" and Hearts.stage(id) != "" and _chats % 2 == 0:
 		text = Hearts.sweet_line(id)
 	if text == "" and _chats > 0 and Before.untold(id):

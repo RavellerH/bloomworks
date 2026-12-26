@@ -71,6 +71,15 @@ static func _blank() -> AStarGrid2D:
 	return grid
 
 
+## Something put out for the day, or taken in again: `what` in meters, x and z.
+static func block(what: Rect2, there: bool) -> void:
+	var a := (what.position - FROM) / STEP
+	var b := (what.end - FROM) / STEP
+	for y in range(ceili(a.y), floori(b.y) + 1):
+		for x in range(ceili(a.x), floori(b.x) + 1):
+			_grid.set_point_solid(Vector2i(x, y), there)
+
+
 static func felt_out() -> bool:
 	return _grid != null
 

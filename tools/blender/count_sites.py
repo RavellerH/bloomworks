@@ -1,8 +1,10 @@
 # The long table of Counting Day, on the plaza (scripts/town/count_day.gd): the table with the ledger on it, and what
 # everybody puts down, in three lots so that it fills while one watches. Its front is -Y; the top is at 0.78.
 import math
+import random
 import make_interiors as mi
 from make_interiors import B, C, S, T, R, L, OAK, PINE, WALNUT, GOLD, IRON, COPPER, LINEN
+from worn import uneven
 
 TOP = 0.80
 CRUST = "c98a4b"
@@ -24,8 +26,15 @@ def count_table():
 	B((0.62, 0.40, 0.03), WALNUT, (0, -0.20, 0.835), (16, 0, 0), 0.008)
 	for s in (-1, 1):
 		B((0.27, 0.35, 0.030), "f7ead0", (s * 0.137, -0.205, 0.866), (16, s * 3, 0), 0.006)
-		for k in range(6):
-			B((0.20 - 0.03 * (k % 3), 0.006, 0.002), "8c705c", (s * 0.137, -0.33 + k * 0.045, 0.846 + k * 0.0130), (16, s * 3, 0), 0)
+		rng = random.Random(s + 5)
+		for k in range(13):     # a hand that writes small, in words of different lengths
+			y = -0.350 + k * 0.0235
+			u = -0.108
+			while u < 0.100:
+				w = min(rng.uniform(0.010, 0.036), 0.106 - u)
+				if rng.random() < 0.90 and not (k in (4, 9) and u > 0.0):
+					B((w, 0.0032, 0.0012), rng.choice(("5d4a44", "6e5a52", "54423e")), (s * 0.137 + u + w / 2, y, 0.8845 + (y + 0.205) * math.tan(math.radians(16)) - s * (u + w / 2) * math.tan(math.radians(3))), (16, s * 3, rng.uniform(-3, 3)), 0)
+				u += w + 0.007
 	B((0.022, 0.40, 0.004), "d0628a", (0.02, -0.235, 0.880), (16, 0, 0), 0)
 	L([(0, 0), (0.035, 0), (0.040, 0.03), (0.020, 0.05), (0.022, 0.06), (0, 0.06)], "4d6a80", (0.42, -0.20, 0.794), seg=16)
 	R((0.42, -0.20, 0.83), (0.50, -0.14, 1.03), 0.004, "efe6d6", 8)
@@ -35,14 +44,21 @@ def count_table():
 def count_things_a():
 	x = -3.05          # Bramble's loaf, on a cloth
 	B((0.34, 0.28, 0.006), LINEN, (x, -0.12, TOP), (0, 0, 9), 0)
-	S(0.12, CRUST, (x, -0.12, TOP + 0.060), (1.25, 0.95, 0.62), 18)
-	for k in range(3):
-		B((0.012, 0.13, 0.010), "f0d5a0", (x - 0.06 + k * 0.06, -0.12, TOP + 0.128 - 0.010 * abs(k - 1)), (0, 0, 24), 0.003)
+	uneven(L([(0, 0), (0.095, 0), (0.118, 0.018), (0.120, 0.045), (0.105, 0.080), (0.070, 0.104), (0.030, 0.113), (0, 0.114)], CRUST, (x, -0.12, TOP + 0.004), seg=40, scale=(1.32, 0.92, 1)), 0.009, 14.0, 2)
+	for k in range(4):          # where the knife went, and it opened
+		c = x - 0.085 + k * 0.057
+		h = 0.108 - 0.020 * abs(k - 1.5) ** 1.5
+		uneven(S(0.05, "edc88c", (c, -0.12, TOP + h + 0.010), (0.20, 1.10 - 0.16 * abs(k - 1.5), 0.17), 16), 0.004, 30.0, k)
+		uneven(S(0.05, "9a5c2a", (c - 0.013, -0.12, TOP + h + 0.013), (0.10, 1.12 - 0.16 * abs(k - 1.5), 0.14), 14), 0.004, 30.0, k + 5)
+	rng = random.Random(3)
+	for k in range(26):         # flour, and crumbs
+		S(rng.uniform(0.0015, 0.004), "f3dcb2", (x + rng.uniform(-0.15, 0.15), -0.12 + rng.uniform(-0.12, 0.12), TOP + 0.005), (1, 1, 0.5), 5)
 	x = -2.55          # Pim's buns
 	L([(0, 0), (0.09, 0), (0.15, 0.022), (0.145, 0.026), (0.085, 0.008), (0, 0.008)], "e9eef4", (x, 0.12, TOP), seg=26)
 	for k in range(5):
 		a = k * math.tau / 5
-		S(0.046, "e3a860", (x + 0.075 * math.cos(a), 0.12 + 0.075 * math.sin(a), TOP + 0.045), (1, 1, 0.75), 12)
+		uneven(S(0.046, "d99a50", (x + 0.075 * math.cos(a), 0.12 + 0.075 * math.sin(a), TOP + 0.043), (1, 1, 0.78), 18), 0.005, 24.0, k)
+		S(0.030, "f1cf8d", (x + 0.075 * math.cos(a), 0.12 + 0.075 * math.sin(a), TOP + 0.062), (1, 1, 0.52), 14)
 	S(0.046, "e3a860", (x, 0.12, TOP + 0.085), (1, 1, 0.75), 12)
 	x = -2.15          # Juniper's seeds, for two bad years
 	for k in range(4):
@@ -54,8 +70,18 @@ def count_things_a():
 		C(0.014, 0.016, 0.022, PINE, (x + (k - 1) * 0.10, 0.10 - 0.05 * (k % 2), TOP + 0.122), seg=10)
 	x = -1.25          # Nettie's mittens, none of them a pair
 	for k in range(3):
-		B((0.09, 0.13, 0.030), ("d97a6a", "7fae9a", "e2b45a")[k], (x + (k - 1) * 0.12, -0.16, TOP + 0.016), (0, 0, k * 14 - 12), 0.014, 2)
-		B((0.095, 0.035, 0.034), LINEN, (x + (k - 1) * 0.12 + 0.012 * (k - 1), -0.232, TOP + 0.017), (0, 0, k * 14 - 12), 0.010)
+		a = math.radians(k * 14 - 12)
+		wool = ("b8604f", "6b9484", "c39a4a")[k]
+		o = (x + (k - 1) * 0.125, -0.16)
+		at = lambda u, v: (o[0] + u * math.cos(a) - v * math.sin(a), o[1] + u * math.sin(a) + v * math.cos(a))
+		hand = uneven(S(0.05, wool, (*at(0, 0.012), TOP + 0.016), (0.84, 1.42, 0.34), 22), 0.004, 40.0, k)
+		hand.rotation_euler.z = a
+		thumb = uneven(S(0.022, wool, (*at(0.046, -0.012), TOP + 0.014), (0.78, 1.55, 0.62), 14), 0.003, 40.0, k + 4)
+		thumb.rotation_euler.z = a - 0.6
+		for j in range(5):      # the ribbed cuff, row by row
+			p = at(0, -0.054 - j * 0.0085)
+			rib = S(0.036, ("e6dccb", "d9cdb8")[j % 2], (p[0], p[1], TOP + 0.0155), (1.0, 0.16, 0.40), 16)
+			rib.rotation_euler.z = a
 
 
 def count_things_b():
@@ -89,7 +115,18 @@ def count_things_b():
 def count_things_c():
 	x = 2.15           # Odile's coat, with nobody's name in it
 	for k in range(3):
-		B((0.30 - k * 0.012, 0.22 - k * 0.01, 0.034), ("5f6fa8", "6b7cb8", "5f6fa8")[k], (x, 0.08, TOP + 0.018 + k * 0.034), (0, 0, k * 2), 0.014, 2)
+		fold = B((0.30 - k * 0.012, 0.22 - k * 0.01, 0.030), ("4d5b8c", "55649a", "4d5b8c")[k], (x, 0.08, TOP + 0.016 + k * 0.031), (0, 0, k * 2.4 - 2), 0)
+		import bpy
+		bpy.context.view_layer.objects.active = fold
+		for kind, name in (("SUBSURF", "a"),):
+			m = fold.modifiers.new(name, kind)
+			m.subdivision_type = "SIMPLE"
+			m.levels = m.render_levels = 4
+			bpy.ops.object.modifier_apply(modifier=name)
+		for v in fold.data.vertices:      # thick cloth, folded: round at the fold and sagging a bit between
+			edge = max(abs(v.co.x) / 0.15, abs(v.co.y) / 0.11)
+			v.co.z *= 1.0 - 0.45 * max(edge - 0.80, 0.0) / 0.2
+		uneven(fold, 0.006, 11.0, k)
 	for k in range(3):
 		S(0.012, GOLD, (x - 0.07 + k * 0.07, -0.02, TOP + 0.105), (1, 1, 0.5), 8)
 	x = 2.52           # Orin's chart of the winter's weather
@@ -99,7 +136,7 @@ def count_things_c():
 	B((0.20, 0.27, 0.004), "ecdcb2", (x, 0.10, TOP + 0.003), (0, 0, -8), 0)
 	for k in range(5):
 		B((0.13, 0.005, 0.002), "8c705c", (x + 0.005 * k - 0.01, 0.18 - k * 0.030, TOP + 0.006), (0, 0, -8), 0)
-	C(0.024, 0.022, 0.008, "b8455a", (x + 0.03, 0.00, TOP + 0.004), seg=14)
+	uneven(L([(0, 0), (0.026, 0), (0.027, 0.004), (0.020, 0.008), (0.017, 0.006), (0, 0.006)], "a83c50", (x + 0.03, 0.00, TOP + 0.004), seg=26), 0.005, 40.0, 3)
 	x = 3.05           # Marlow's scales, for once with nobody's thumb on them
 	C(0.055, 0.045, 0.016, GOLD, (x, -0.10, TOP), seg=18)
 	R((x, -0.10, TOP), (x, -0.10, TOP + 0.24), 0.008, GOLD, 10)

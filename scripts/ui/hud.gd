@@ -510,7 +510,7 @@ func _process(delta: float) -> void:
 	if _clock.text != time:
 		_clock.text = time
 		_sky.queue_redraw()
-	_day.text = "Day %d%s" % [Town.day(), "  ·  %s" % Festival.about().name if Festival.today() else ("  ·  %s" % Weather.title() if Weather.title() != "" else ("  ·  %s" % Season.about().name))]
+	_day.text = "Day %d%s" % [Town.day(), "  ·  %s" % Festival.about().name if Festival.today() else "  ·  Counting Day" if CountDay.today() else ("  ·  %s" % Weather.title() if Weather.title() != "" else ("  ·  %s" % Season.about().name))]
 	_show_quest()
 	_show_card()
 	_show_prompt()

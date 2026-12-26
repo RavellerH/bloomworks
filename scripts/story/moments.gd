@@ -43,6 +43,7 @@ const ALL := {
 	"came_home": [3, "Somebody's window", "decor_candle", "There's a light in a house that wasn't there. They've hung the washing out already.", ""],
 	"the_lane": [3, "The whole of the lane", "loom", "I went up it after dark and counted the windows. I needn't have counted. I just wanted to.", ""],
 	"glad": [3, "Glad of us", "giving_bowl", "It's not a thing that one can see. The ground's warmer. Juniper has taken her shoes off.", ""],
+	"counted": [3, "What holds it up", "decor_table", "A loaf, a hinge, a key, a coat with no name in it. I had wondered what held the town up. It was all on the one table.", "Twice a year there's a long table out in the square"],
 	"rails": [3, "Down where it's quiet", "moonrail_post", "All those years in the dark, and it only wanted somebody to ask it to go.", ""],
 	"mended": [3, "Mended", "decor_mirror", "You can't see the join. I know where it is, though, and I'm fond of it.", ""],
 	"song": [3, "The long song", "decor_music_box", "It has so many verses. I'm in one of them. I hadn't expected that.", ""],
@@ -107,6 +108,7 @@ static func happened(id: String) -> bool:
 		"came_home": return _homes() >= 1
 		"the_lane": return _homes() >= 10
 		"glad": return Warmth.stage() >= 3
+		"counted": return CountDay.seen(0) or CountDay.seen(1)
 		"rails": return StoryState.has_flag("rails_run")
 		"mended": return StoryState.has_flag("mere:mended")
 		"song": return StoryState.has_flag("long_song")
