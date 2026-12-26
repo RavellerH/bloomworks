@@ -50,9 +50,13 @@ func _init() -> void:
 	for id: String in finds.spots():
 		if id.begins_with("lost_goods"):
 			finds.take(id)
-	_check(f.totals.get("lost_goods", 0) == 5 and quests.deliverable_for("marlow") == "marlow_lost_goods", "five crates to bring back")
+	_check(f.totals.get("lost_goods", 0) == 5 and main.build.tales.word("marlow") == "marlow_lost_goods", "five crates to bring back")
 	var before: int = shops.coins
-	quests.deliver("marlow_lost_goods")
+	main.build.tales.heard("marlow")
+	for flag: String in ["labels", "asked", "hung", "slate"]:
+		root.get_node("StoryState").set_flag("tale:sea:" + flag)
+	main.build.tales.heard("marlow")
+	main.build.tales.talks._after = Callable()
 	_check(shops.coins == before + 120 and f.totals.rose_dye == 1 and f.totals.gold_dye == 1 and int(f.totals.get("lost_goods", 0)) == 0, "Marlow pays, and hands over two dyes")
 
 	f.totals = {"rose_dye": 4, "gold_dye": 4, "tide_dye": 4}

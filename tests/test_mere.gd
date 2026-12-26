@@ -74,7 +74,7 @@ func _init() -> void:
 	_check(not story.wanted_by("isolde"), "Isolde hears nothing yet")
 	state.set_flag("mere:dress")
 	state.set_flag("mere:sat")
-	_check(story.wanted_by("isolde") and not story.wanted_by("pim") and tale.clue().contains("henceforth"), "then she does")
+	_check(story.wanted_by("isolde") and not story.wanted_by("pim") and tale.clue().contains("Isolde"), "then she does")
 	state.set_flag("mere:met")
 	state.set_flag("mere:dance")
 	_check(not story.wanted_by("isolde") and tale.clue().contains("broom"), "and one may fly")

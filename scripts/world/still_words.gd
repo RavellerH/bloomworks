@@ -7,12 +7,12 @@ extends RefCounted
 const HERBS := {
 	"rosemary": {"name": "Rosemary", "for": "remembering", "hint": "E  Tell it something you remember", "woken": "It uncurls slowly, the way one does at a name. The whole bed smells of a kitchen that you used to know"},
 	"lavender": {"name": "Lavender", "for": "rest", "hint": "E  Sit down beside it", "woken": "It never minded the snow. It only wanted somebody else to stop as well"},
-	"chamomile": {"name": "Chamomile", "for": "shy things", "hint": "It's blushing. It might manage, if nobody were looking", "woken": "All at once, behind your back, and then a great many small faces pretending that they'd always been there"},
+	"chamomile": {"name": "Chamomile", "for": "shy things", "hint": "It's shy. Turn your back on it, and it may open", "woken": "All at once, behind your back, and then a great many small faces pretending that they'd always been there"},
 	"mint": {"name": "Mint", "for": "high spirits", "hint": "E  Catch it", "woken": "Caught! It isn't a bit sorry. It's all over the path, and it's laughing"},
 	"elder": {"name": "Elder", "for": "good manners", "hint": "An elder likes to be asked nicely.   G  Curtsy", "woken": "The old tree bends, just as far as you did, and comes up again covered in lace"},
 	"sage": {"name": "Sage", "for": "mending", "hint": "E  Pour it something kind   (2 Glowcap Salve, 2 Dew Tonic)", "woken": "It drinks it down to the root. You can see each leaf get the news"},
-	"thyme": {"name": "Thyme", "for": "time", "hint": "The dial has stopped. It might go round, if somebody went round with it", "woken": "The shadow comes round with you, and round, and catches up. Somewhere a clock that's been holding its breath lets go"},
-	"mugwort": {"name": "Mugwort", "for": "dreams", "hint": "It's asleep, and dreaming in the dark. LMB sparks would light those three little lamps", "woken": "Silver, right to the top. It was awake the whole time, on the inside"},
+	"thyme": {"name": "Thyme", "for": "time", "hint": "The sundial has stopped. Walk round it, and it may start again", "woken": "The shadow comes round with you, and round, and catches up. Somewhere a clock that's been holding its breath lets go"},
+	"mugwort": {"name": "Mugwort", "for": "dreams", "hint": "It's asleep in the dark. Light the three little lamps with sparks (LMB)", "woken": "Silver, right to the top. It was awake the whole time, on the inside"},
 	"rue": {"name": "Rue", "for": "being sorry", "hint": "E  Say good morning to it", "woken": ""},
 }
 

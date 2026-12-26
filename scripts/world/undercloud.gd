@@ -297,7 +297,7 @@ func hint(tag: String) -> String:
 		"dragon":
 			return "E  Up you get" if ride.state == "down" else ""
 		"front":
-			return "E  Go in" if has("asked") else "It's shut. It has been since she came. Maelis would know"
+			return "E  Go in" if has("asked") else "It's shut. Ask Maelis about it"
 		"boxes":
 			return "E  Thirty-nine boxes" if has("box") else "E  Read the lids" if has("log") else "Forty boxes, with a name on every lid"
 		"log":
@@ -625,32 +625,32 @@ func mind(delta: float) -> void:
 
 func clue() -> String:
 	if has("home"):
-		return "Fly out over the sea, and you're home" if ride.state == "ridden" else "It's stopping by, this evening" if _late > 0.5 else "There's soup, under the tree"
+		return "To go home, fly out over the sea" if ride.state == "ridden" else "All done here. Look up: something is stopping by this evening" if _late > 0.5 else "All done here. There's soup under the tree, whenever you like"
 	if not has("hello"):
-		return "Somebody's under the tree. There's room for her to lie down" if ride.state == "ridden" else "Talk to whoever is under the tree"
+		return "Land by the great tree. Somebody is under it" if ride.state == "ridden" else "Talk to whoever is under the tree"
 	if not has("tavren"):
-		return "Ask about the ship. Tavren's at the side door of her"
+		return "Ask Tavren about the ship, at its side door"
 	if not has("fenna"):
-		return "Ask Fenna, too. She's by the stepping stones"
+		return "Ask Fenna about the ship, too. She's by the stepping stones"
 	if not has("asked"):
-		return "Three people, three stories. Maelis is the third"
+		return "Ask Maelis about the ship, too"
 	if not has("hold"):
-		return "Nobody's ever asked to see the front of the ship"
+		return "Go in at the front of the ship"
 	if not has("log"):
-		return "There's a book, right at the front"
+		return "Read the book at the very front of the ship"
 	if not has("box"):
-		return "They're names. Read the lids"
+		return "Read the names on the lids of the forty boxes"
 	if not has("given"):
-		return "There was a leaf by the name. Take it to Maelis"
+		return "Take the leaf you found to Maelis"
 	if not has("told"):
-		return "Maelis has something to say"
+		return "Talk to Maelis"
 	if awake() < 3:
 		if not has("stone:flat"):
-			return "Say good morning to the stone on the great flat tower. There's room to land"
+			return "Land on the wide flat tower, and say good morning to the stone there"
 		if not has("stone:thin"):
-			return "The thin tower's too thin for a dragon. There are leaves going up beside it, and you've got wings"
-		return "The ring only listens if you go through it"
-	return "Maelis ought to hear it"
+			return "The thin tower is too small for a dragon. Land beside it, then open your wings (Space) where the leaves blow upwards, and say good morning to the stone on top"
+		return "Fly through the great ring"
+	return "Tell Maelis"
 
 
 ## What's written on the map of it: [where, what it's called].

@@ -575,7 +575,7 @@ func hint(tag: String) -> String:
 		"bell":
 			if not open():
 				return ""
-			return "E  Ring it, and wait" if _dark() else "A small bell, of the mountain's own silver. It wants the dark"
+			return "E  Ring it, and wait" if _dark() else "A small bell, of the mountain's own silver. It only answers after dark"
 		"door":
 			return "E  Back down the stair"
 		"person":
@@ -591,7 +591,7 @@ func hint(tag: String) -> String:
 				return "It goes on weaving by itself, a little"
 			if not has("warp"):
 				return "E  Thread it   (3 Moon Silk, 6 Cloud Thread)"
-			return "E  Weave" if _threads.all(func(t: Array) -> bool: return t[1]) else "Three ends of the lights are hanging down. They want fetching"
+			return "E  Weave" if _threads.all(func(t: Array) -> bool: return t[1]) else "Three ends of light are hanging down. Catch them first"
 		"thread":
 			return "E  Catch the end" if has("warp") and not _threads[int(which)][1] and not has("shawl") else ""
 		"candle":
@@ -599,7 +599,7 @@ func hint(tag: String) -> String:
 		"floor":
 			if has("home"):
 				return "E  Dance"
-			return "E  Bring the dark in" if ready_for_it() else "A floor to dance on. It's waiting for something to be danced in, and something to be danced under"
+			return "E  Bring the dark in" if ready_for_it() else "The dance floor. The ball can begin once the shawl is woven and the girls are in bed"
 		"chart":
 			return "E  Look at the great chart"
 	return ""
@@ -930,18 +930,18 @@ func _process(_delta: float) -> void:
 
 func clue() -> String:
 	if has("home"):
-		return "There's a place laid for you, whenever you like" if has("chart") else "One room more, across the bridge to the right: the great chart"
+		return "All done here. There's a place laid for you, whenever you like" if has("chart") else "One more room to see: the great chart, across the bridge to the right"
 	if not has("hello"):
-		return "All the lamps are lit. Somebody must have lit them"
+		return "Somebody lit all these lamps. Go and talk to them"
 	if heard() < STEPS.size():
-		return "Ask the air, where it's the shape of somebody   (%d of %d)" % [heard(), STEPS.size()]
+		return "Find the places where the air is shaped like a person, and ask it (E)   (%d of %d)" % [heard(), STEPS.size()]
 	if not has("song"):
-		return "Four lines have got out of their books in the library. They go in an order"
+		return "In the library, read out the four loose lines of the song in the right order"
 	if not has("shawl"):
-		return "The great loom hasn't been threaded for a long time"
+		return "Thread the great loom   (3 Moon Silk, 6 Cloud Thread)" if not has("warp") else "Catch the three hanging ends of light, then weave at the loom"
 	if not has("beds"):
 		return "Say good night to the girls: put out the candle by each bed"
-	return "It's the evening of the ball. Go through to the floor"
+	return "It's the evening of the ball. Go to the dance floor, and bring the dark in (E)"
 
 
 func target() -> Vector3:

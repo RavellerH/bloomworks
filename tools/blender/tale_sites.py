@@ -297,4 +297,124 @@ def tale_ticket():
 	B((0.150, 0.0035, 0.088), "efe0c0", (0, 0.022, 0.044), (14, 0, 0), 0.001)
 
 
-ALL = (tale_stand, tale_pole, tale_gown, tale_sash, tale_crate, tale_bottle, tale_hat, tale_plait, tale_hank_blue, tale_hank_butter, tale_hank_rose, tale_cup, tale_trestle, tale_stick, tale_salve, tale_jar, tale_cake, tale_petal, tale_ticket)
+def tale_sea_crate():
+	"""A crate that has been to the bottom: shut, roped, white with salt to half its height, and lived on."""
+	rng = random.Random(21)
+	wood = ("a98a66", "9c7c58", "b3946e", "8f7252")
+	for s in (-1, 1):
+		for k in range(4):
+			B((0.60, 0.020, 0.088), wood[(k + (s > 0)) % 4], (rng.uniform(-0.003, 0.003), s * 0.200, 0.052 + k * 0.094), (rng.uniform(-1, 1), rng.uniform(-0.8, 0.8), 0), 0.005)
+			B((0.020, 0.40, 0.088), wood[(k + 2 + (s > 0)) % 4], (s * 0.290, 0, 0.052 + k * 0.094), (0, rng.uniform(-1, 1), 0), 0.005)
+		for w in (-1, 1):
+			B((0.040, 0.036, 0.385), "7d6248", (s * 0.270, w * 0.182, 0.1925), bev=0.006)
+			for k in range(4):
+				S(0.0055, "8a5a3c", (s * 0.268, w * 0.2115, 0.052 + k * 0.094), (1, 0.5, 1), 8)
+	for k in range(4):
+		uneven(B((0.62, 0.104, 0.020), wood[(k * 3) % 4], (0, -0.162 + k * 0.108, 0.392), (rng.uniform(-0.6, 0.6), 0, 0), 0.005), 0.0015, 14)
+	for s in (-1, 1):
+		B((0.050, 0.42, 0.014), "7d6248", (s * 0.20, 0, 0.408), bev=0.004)
+	for k in range(260):       # salt, thick at the foot and thinner as it goes up
+		h = rng.random() ** 2.2 * 0.26
+		a, b = rng.uniform(-0.29, 0.29), rng.uniform(-0.19, 0.19)
+		x, y = ((a, rng.choice((-1, 1)) * 0.211) if rng.random() < 0.6 else (rng.choice((-1, 1)) * 0.301, b))
+		S(rng.uniform(0.004, 0.011), "eee6dc", (x, y, 0.012 + h), (1, 1, 0.7), 6)
+	for k in range(26):        # and those who have moved in
+		a = rng.uniform(-0.26, 0.26)
+		s = rng.choice((-1, 1))
+		z, r = rng.uniform(0.03, 0.20), rng.uniform(0.009, 0.017)
+		C(r, r * 0.55, r * 1.1, ("d8cdc2", "cbbdb4", "e4dad0")[k % 3], (a, s * 0.212, z), (90 if s < 0 else -90, 0, 0), 9)
+	for x in (-0.13, 0.13):    # rope, twice round, and knotted on the lid
+		for q in (0.0, 0.022):
+			pts = [(x + q, -0.222, 0.0), (x + q, -0.222, 0.40), (x + q, -0.205, 0.424), (x + q, 0.205, 0.424), (x + q, 0.222, 0.40), (x + q, 0.222, 0.0)]
+			for a, b in zip(pts, pts[1:]):
+				R(a, b, 0.0095, "c4ab82", 7)
+	S(0.026, "b89d74", (0.14, 0.0, 0.432), (1.2, 1, 0.8), 10)
+	R((0.14, 0.0, 0.436), (0.20, -0.07, 0.424), 0.008, "c4ab82", 6)
+	B((0.150, 0.100, 0.003), "f3e6c8", (-0.02, -0.02, 0.4045), (0, 0, 7), 0)
+	for k in range(4):
+		B((0.110 - 0.02 * (k % 2), 0.005, 0.0012), "6a5848", (-0.022 + 0.005 * k, 0.012 - k * 0.020, 0.4066), (0, 0, 7), 0)
+	S(0.012, "a8443c", (0.036, -0.046, 0.4068), (1, 1, 0.35), 12)
+
+
+def tale_slate():
+	"""A slate as large as a tea tray, in driftwood, with a ledge and the end of a chalk on it."""
+	rng = random.Random(4)
+	uneven(B((0.92, 0.022, 0.66), "3d4450", (0, 0, 0), bev=0.003), 0.0012, 20)
+	for s in (-1, 1):
+		uneven(R((-0.53, 0.004, s * 0.352), (0.53, 0.004, s * 0.345), 0.034, "b7a58d", 12, 0.029), 0.004, 9)
+		uneven(R((s * 0.478, 0.004, -0.40), (s * 0.484, 0.004, 0.40), 0.031, "a99679", 12, 0.027), 0.004, 9)
+		for w in (-1, 1):
+			for k in range(3):
+				T(0.040, 0.0065, "cdb991", (s * 0.478, 0.004, w * (0.350 + 0.013 * (k - 1))), (0, 0, 0), 16)
+	uneven(B((0.62, 0.075, 0.018), "a99679", (0, -0.048, -0.372), bev=0.005), 0.0015, 18)
+	C(0.0085, 0.0085, 0.052, "f4efe4", (0.17, -0.058, -0.354), (0, 90, 12), 12)
+	C(0.0085, 0.0070, 0.024, "f0b8c4", (0.09, -0.050, -0.354), (0, 90, -30), 12)
+	for k in range(14):
+		S(rng.uniform(0.003, 0.006), "ded8cc", (rng.uniform(-0.25, 0.28), rng.uniform(-0.075, -0.03), -0.361), (1, 1, 0.3), 6)
+
+
+def _flag(at, along, w, h, col, tail, blow):
+	"""Cloth on a line: it hangs from two corners, belly out with the wind, and a hem of a darker thread."""
+	import bmesh
+	bm = bmesh.new()
+	nx, nz = 6, 7
+	sides = []
+	for off in (0.0, 0.004):
+		grid = []
+		for i in range(nz + 1):
+			v = i / nz
+			row = []
+			for k in range(nx + 1):
+				u = k / nx * 2 - 1
+				half = w / 2 * (1 - (v if tail == "point" else 0.10 * v))
+				z = -h * v + (0.24 * h * v ** 3 * (1 - abs(u)) if tail == "swallow" else 0)
+				out = blow * v * (0.65 + 0.35 * math.cos(u * 2.2)) + 0.018 * math.sin(u * 4 + v * 5) * v + off
+				row.append(bm.verts.new((at[0] + out, at[1] + u * half * along, at[2] + z)))
+			grid.append(row)
+		sides.append(grid)
+	for g, flip in ((sides[0], False), (sides[1], True)):
+		for i in range(nz):
+			for k in range(nx):
+				f = (g[i][k], g[i][k + 1], g[i + 1][k + 1], g[i + 1][k])
+				if len({v.co.to_tuple(5) for v in f}) == 4:
+					bm.faces.new(f[::-1] if flip else f)
+				else:
+					bm.faces.new((f[2], f[1], f[0]) if flip else f[:3])
+	for g in sides:
+		for row in g[1:]:
+			if (row[0].co - row[-1].co).length < 0.001:      # the point of it
+				for v in row[1:]:
+					v.co = row[0].co
+	rim = [(i, 0) for i in range(nz + 1)] + [(nz, k) for k in range(1, nx + 1)] + [(i, nx) for i in range(nz - 1, -1, -1)] + [(0, k) for k in range(nx - 1, 0, -1)]
+	for (a, b), (c, d) in zip(rim, rim[1:] + rim[:1]):       # one piece of cloth, with two sides to it
+		if (sides[0][a][b].co - sides[0][c][d].co).length > 0.001:
+			bm.faces.new((sides[0][a][b], sides[0][c][d], sides[1][c][d], sides[1][a][b]))
+	bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+	mi.keep(bm, col)
+
+
+def tale_season():
+	"""Forty yards of bunting along both sides of the pier at Pearlhaven (make_sites.pier: 13 m along -Y, posts at 0.92)."""
+	rng = random.Random(40)
+	cols = ("e88f86", "f2d59a", "8fc0c4", "f4ece0", "c3a5d6", "e9b3c4")
+	n = 0
+	for s in (-1, 1):
+		posts = [-0.5, -5.4, -10.3]
+		for y in posts:
+			uneven(R((s * 0.92, y, 0.42), (s * 0.94, y, 2.62), 0.034, "a08a6c", 10, 0.026), 0.003, 8)
+			for k in range(4):
+				T(0.040, 0.008, LINEN, (s * 0.92, y, 0.50 + 0.017 * k), seg=14)
+			S(0.045, "f0c870", (s * 0.94, y, 2.65), (1, 1, 1.15), 14)
+		for a, b in zip(posts, posts[1:]):
+			sag = lambda t: 2.56 - 0.42 * (1 - (2 * t - 1) ** 2)
+			m = 20
+			for k in range(m):
+				t0, t1 = k / m, (k + 1) / m
+				R((s * 0.94, a + (b - a) * t0, sag(t0)), (s * 0.94, a + (b - a) * t1, sag(t1)), 0.0065, "d8c8a4", 6)
+			for k in range(11):
+				t = (k + 0.5) / 11
+				_flag((s * 0.94, a + (b - a) * t, sag(t)), 1, 0.33, 0.40 + rng.uniform(-0.02, 0.02), cols[n % 6], "point" if n % 2 else "swallow", 0.07 + rng.uniform(-0.03, 0.05))
+				n += 1
+
+
+ALL = (tale_sea_crate, tale_slate, tale_season, tale_stand, tale_pole, tale_gown, tale_sash, tale_crate, tale_bottle, tale_hat, tale_plait, tale_hank_blue, tale_hank_butter, tale_hank_rose, tale_cup, tale_trestle, tale_stick, tale_salve, tale_jar, tale_cake, tale_petal, tale_ticket)

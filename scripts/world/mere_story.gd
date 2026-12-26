@@ -228,21 +228,21 @@ static func ready_for_dress() -> bool:
 
 func clue() -> String:
 	if has("home"):
-		return "The one under your feet is you, from now on. Stay as long as you like"
+		return "All done here. Stay as long as you like, or go home through the glass"
 	if has("dance"):
-		return "Take your broom, if you like. There are stars in every direction. The glass will see you home"
+		return "You may fly here on your broom now. Go home through the glass when you're ready"
 	if has("met"):
-		return "They're both waiting for somebody to be first. Go to them"
+		return "Go to the two of them, and put their hands together"
 	if has("sat"):
-		return "Take the ribbon to somebody who has her tea at four, and says 'henceforth'"
+		return "Go home through the glass, and give the ribbon to Isolde"
 	if has("dress"):
-		return "She's gone out to the middle of the water, where the moon will be"
+		return "Go out to the middle of the water, and sit down beside her"
 	if ready_for_dress():
-		return "The great dress has a light on in it. She's looking at it, and trying not to"
+		return "Go to the great dress with the light in it. She's looking at it"
 	var left := {"ribbon": "a reel of ribbon", "music": "a music box", "letters": "a willow with letters in it"}
 	var names: Array = STEPS.filter(func(s: String) -> bool: return not has(s)).map(func(s: String) -> String: return left[s])
 	var last: String = names.pop_back()
-	return "Somebody walks under your feet, and does as you do. Follow the lamps: %s" % (last if names.is_empty() else "%s and %s" % [", ".join(names), last])
+	return "Follow the lamps to %s" % (last if names.is_empty() else "%s and %s" % [", ".join(names), last])
 
 
 ## Where the lamps would have her go next, or INF.

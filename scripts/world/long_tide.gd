@@ -105,7 +105,7 @@ func hint() -> String:
 		return "It's waking up"
 	var n := _company()
 	if n < 3:
-		return "It's as cold as the sea floor. A spark helps, but nothing holds the warmth in. Umbrels might (%d of 3)" % n
+		return "It's as cold as the sea floor. Sparks help, but the warmth won't stay. Bring three umbrels to hold it in (%d of 3)" % n
 	return "Throw sparks at the cold where it lies thickest (LMB)   ·   %d of %d" % [_left.count(0.0), COLD.size()]
 
 

@@ -608,7 +608,7 @@ func _ready() -> void:
 		else:
 			if done == "bowl_set":
 				plan.close_up()
-			build.say({"bowl_set": "The bowl begins to hum. It wants to be given something", "poured_back": "The rings are full to the brim. The Gate is waiting",
+			build.say({"bowl_set": "The bowl begins to hum. Pour something into it", "poured_back": "The rings are full to the brim. The Gate is waiting",
 				"egg_answered": "Behind you, somebody puts down a bucket"}[done]))
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()

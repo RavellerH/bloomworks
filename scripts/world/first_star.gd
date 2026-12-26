@@ -730,28 +730,28 @@ func _storm(delta: float) -> void:
 
 func clue() -> String:
 	if _then_at == "song":
-		return "1, 2, 3, 4: give them back their tune" if _round < ROUNDS.size() else ""
+		return "Listen, then play their tune back to them with 1, 2, 3 and 4" if _round < ROUNDS.size() else ""
 	if _then_at == "down":
-		return "Down, to the only light there is"
+		return "Glide down to the light, all the way below"
 	if _then_at == "under":
-		return "Hold Space"
+		return "Hold Space to lift"
 	if has("home"):
-		return "Fly out past the weather, and you're home"
+		return "To go home, fly out through the storm clouds"
 	if not has("storm"):
-		return "There's weather all round it. She isn't worried"
+		return "Fly through the storm clouds. She isn't worried"
 	if not all_three():
-		return "She's remembering something. There's a light on it" if a_light() == "" else "E   Let her remember"
+		return "Fly to the next light on the island. She remembers something there" if a_light() == "" else "E   Land, and let her remember"
 	if not has("empty"):
-		return "The middle of it" if a_light() == "" else "E   Come down"
+		return "Fly to the middle of the island" if a_light() == "" else "E   Come down"
 	if not has("shoes"):
-		return "Somebody else has been here"
+		return "Somebody else has been here. Look at the row of shoes"
 	if not has("letter"):
-		return "There's something under the saucer"
+		return "Look under the saucer"
 	if not has("sung"):
-		return "There's a ring of stones, by her chin. Ask the air"
+		return "Go to the ring of stones by her chin, and ask the air (E)"
 	if not has("lit"):
-		return "There's a lamp, right up at the top. The water goes that way"
-	return "There's only one way down"
+		return "Follow the water up to the top, and light the lamp there"
+	return "Jump from the top and glide down on your wings (Space)"
 
 
 func target() -> Vector3:

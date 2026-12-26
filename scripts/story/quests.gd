@@ -68,13 +68,12 @@ const QUESTS := {
 	},
 	"marlow_lost_goods": {
 		"type": "side", "giver": "marlow", "title": "What the Sea Kept",
-		"summary": "Marlow lost five crates when his boat sank. They're in the drowned town beside Pearlhaven, in the sea to the south-west. Dive down and bring them back.",
-		"need": {"lost_goods": 5},
+		"summary": "Marlow lost five crates when his boat sank. They're in the drowned town beside Pearlhaven, in the sea to the south-west. He says that it's all in the past, but he'd like them back.",
+		"need": {}, "parts": {"lost_goods": 5}, "after": "tale:sea:told",
 		"prereq": ["boat_chest"],
 		"sets": ["marlow_goods_done"],
 		"gives": {"rose_dye": 1, "gold_dye": 1}, "coins": 120,
 		"board": true, "repeatable": false,
-		"thanks": "All five. And dry! I was bound for Pearlhaven when the rain came, you know. They had a garden there, under the water. People crossed three seas to look at it. Every colour was poured on by hand. These two were meant for it. I think they still are.",
 	},
 	"wren_pearl_hat": {
 		"type": "side", "giver": "wren", "title": "A Hat for the Tide",

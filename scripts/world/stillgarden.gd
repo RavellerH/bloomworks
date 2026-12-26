@@ -1072,7 +1072,7 @@ func hint(tag: String) -> String:
 			if _stag.ridden:
 				return ""
 			if not has("stag"):
-				return "E  Brush the snow off" if woken() == HERB_ORDER.size() else "A snowdrift. It's a good deal too tidy"
+				return "E  Brush the snow off" if woken() == HERB_ORDER.size() else "A snowdrift. It's a good deal too tidy. Wake the herbs first"
 			return "E  Get on"
 		"chair":
 			return "E  Pull out the chair" if has("met") and not has("home") and _cared.is_empty() else ""
@@ -1082,7 +1082,7 @@ func hint(tag: String) -> String:
 			if has(which):
 				return "%s, for %s" % [StillWords.HERBS[which].name, StillWords.HERBS[which]["for"]]
 			if which == "rue" and has("rue_told"):
-				return "It won't. Not for you. It's waiting for somebody"
+				return "It won't wake for you. It's waiting for Sorrel"
 			if which == "rue" and not has("green"):
 				return "Rue, for being sorry. It has its back to you"
 			if which == "mint" and _mint == MINT_RUN.size() - 1:
@@ -1500,20 +1500,20 @@ func _how_green() -> float:
 
 func clue() -> String:
 	if has("home"):
-		return "It's a morning, and it's going to go on being one. Hesper has a book"
+		return "All done here. Sit with Hesper, whenever you like"
 	if has("met"):
-		return "Hesper is sitting down. Kettle, basin, brush"
+		return "Look after Hesper: put the kettle on, fill the basin, brush her hair"
 	if has("rue_told"):
-		return "Somebody ought to tell Sorrel. She's behind her counter, most afternoons"
+		return "Tell Sorrel. She's behind her counter in town, most afternoons"
 	if has("green"):
-		return "One bit of white left, by the thyme"
+		return "Go to the last patch of snow, by the thyme"
 	if has("stag"):
-		return "The spring runs where the stag runs. Take it into the corners   (%d of 100)" % roundi(_green * 100.0)
+		return "Ride the stag over the snow until the whole garden is green   (%d of 100)" % roundi(_green * 100.0)
 	if woken() == HERB_ORDER.size():
-		return "A snowdrift by the north wall is breathing"
+		return "A snowdrift by the north wall is breathing. Brush the snow off it"
 	if not has("hello"):
-		return "There's somebody at the end of the table"
-	return "Each herb wants something different. Read the slates.   %d of %d are up" % [woken(), HERB_ORDER.size()]
+		return "Talk to whoever is sitting at the end of the table"
+	return "Wake the herbs. The slate beside each one says what it needs   (%d of %d are up)" % [woken(), HERB_ORDER.size()]
 
 
 func target() -> Vector3:

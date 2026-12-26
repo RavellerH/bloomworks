@@ -126,7 +126,10 @@ const QUESTS := {
 	]},
 	"marlow_lost_goods": {"ask": "Why does Marlow keep saying that it's all in the past?", "notes": [
 		["quest:marlow_lost_goods", "Marlow said twice that it's all in the past. I only asked how deep the water is. Something happened there."],
-		["marlow_goods_done", "Marlow is whistling again. He could talk about the night that he lost his boat, and he got his crates back."],
+		["tale:sea:labels", "Everything in the crates had been paid for, by people at Pearlhaven. And Marlow rowed the other way."],
+		["tale:sea:asked", "He's never asked anybody what happened to them. He's afraid of the answer. I'm going to look."],
+		["tale:sea:slate", "They got away! All of them, in nine trips. And they were worried about HIM."],
+		["marlow_goods_done", "He did the right thing that night, and it took him six years to find out. I'm glad that somebody wrote it down."],
 	]},
 	"wren_pearl_hat": {"ask": "Who is the girl with the hat in Wren's dream?", "notes": [
 		["quest:wren_pearl_hat", "Wren has had the same dream three nights in a row. I'd want to know what it means, too."],

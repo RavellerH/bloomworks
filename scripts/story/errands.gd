@@ -51,6 +51,34 @@ const TALES := {
 				"'Would these still fit?'"],
 			"thanks": "I told them that they would. I didn't look at my boots once. ...You know, I've sold things to people all my life, and I don't think that I'd ever given one of them something before. It doesn't half make your chest go funny. Is it always like this? Is this what you do all day?", "scene": true},
 	],
+	"marlow_lost_goods": [
+		{"done": "tale:sea:brought", "who": "marlow", "parts": true, "clue": "Bring Marlow his five lost crates, from the drowned town beside Pearlhaven",
+			"lines": ["All five. And dry! Well, I never. Put them down. Anywhere. Not there. There.",
+				"No, no, don't look at the lids. It's stock, that's all. Buttons and whatnot. It's all in the past.",
+				"...They've still got the labels on, haven't they? I was rather hoping that the sea would've had the labels."]},
+		{"done": "tale:sea:labels", "thing": "crates", "clue": "Read the labels on the crates beside Marlow's stall", "hint": "E  Read the labels",
+			"page": ["On the lids, in Marlow's best writing", "MRS ORIEL, on the pier. Forty yards of bunting, for the first day of the season. Paid.\n\nTHE SCHOOL. Chalks. Every colour that there is. Paid.\n\nTHE GARDENERS. One rose dye, one gold, for pouring on the coral. Paid.\n\nTHE FERRYMAN. One hat that stays on. Paid.\n\nTHE HOUSE ON THE END. One very small bed, in pieces. They say there's no hurry. There's a bit of a hurry. Paid.\n\n\nAll for Pearlhaven."]},
+		{"done": "tale:sea:asked", "who": "marlow", "clue": "Ask Marlow who the crates were for",
+			"lines": ["They paid me in advance, you see. All of them. I had the money in this pocket. This one, here.",
+				"I was a day's row off when the rain came. The boat went out from under me, and there was me, and one oar, and two ways to row. I could see where their lights had been. And I rowed the other way.",
+				"I've been here for six years, and I've sold things to sailors every day of it. And I've never once asked any of them what happened to the people at Pearlhaven. I say, 'It's all in the past.' It's a very good thing to say. Everybody stops talking.",
+				"Because as long as I don't ask, you see, they might all be all right."],
+			"choices": [
+				["\"You only had one oar, Marlow.\"", "...One oar. Yes. I leave that bit out, when I tell it to myself. I always give the fellow two."],
+				["\"I'll go and look.\"", "Would you? I'd go. I've got my hat on, look. I've had my hat on for six years. ...You go. I'll stand here, and be busy."],
+				["(Put the lid straight on the smallest one)", "That's the bed. It says 'this way up' on it, and you've... yes. You're holding it as if somebody was still waiting for it."]],
+			"thanks": "Take them the rest of the way, would you? Only as far as the pier. I'd like it to say 'delivered', somewhere. Even if there's nobody there to sign."},
+		{"done": "tale:sea:hung", "thing": "pier", "clue": "Take the crates to the pier at Pearlhaven, on the sandy island in the south-west", "hint": "E  Put the crates down, and hang up the bunting"},
+		{"done": "tale:sea:slate", "thing": "slate", "clue": "There's writing on the slate by the door of the beach hut, beside the pier. Read it", "hint": "E  Read the slate",
+			"page": ["In chalk, by the door of the hut", "NINE TRIPS TODAY.\n\n1st, the school, and the teacher, and the school's hen\n2nd and 3rd, the pier, both sides\n4th, Mrs Oriel. Wouldn't leave the piano. Left the piano\n5th and 6th, the gardeners, wet already\n7th, the house on the end. All THREE of them!\n8th, went back for the cat. Cat had gone on the 2nd\n9th, me\n\nEverybody over to Long Stairs. Everybody dry, more or less.\n\n\nFinch still not in. Finch, if you read this: I hope that you had the sense to turn round."]},
+		{"done": "tale:sea:told", "who": "marlow", "clue": "Tell Marlow what it says on the slate",
+			"lines": ["You've been. No, don't tell me. ...Tell me what the weather's like.",
+				"Nine trips? In that tub? He could hardly get it round the bay on a... And the hen. He took the hen.",
+				"Three of them. In the house on the end. So it came, then. In the middle of all that, it just went ahead and came.",
+				"...He says what? About me? They were standing on that pier with the sea coming up through the boards, and they were worried about ME?",
+				"'I hope that you had the sense to turn round.' Well, I did. I did have the sense. I've been ashamed of it for six years, and it's been written on a wall the whole time that it was the right thing to do."],
+			"thanks": "Long Stairs. That's on the evening boat! I'll want a bigger bed. That one'll be six. ...Here, this was the gardeners'. Rose, and gold. They used to pour them on the coral by hand, down in the garden south of the pier, and people crossed three seas to look at it. I'd try it, if I were you. And I'm never saying that it's all in the past again. It isn't. It's at Long Stairs, with a hen.", "scene": true},
+	],
 	"wren_lost_colour": [
 		{"done": "tale:wren:brought", "who": "wren", "parts": true, "clue": "Bring Wren the Sweet Elixir for her dye",
 			"lines": ["You've GOT it! Stand back! Stand forward! In it goes, and... oh! Oh, look! Peach! It's the peachiest peach there's ever BEEN!",
@@ -227,6 +255,9 @@ var _gown_ticket: Node3D
 var _hat_ticket: Node3D
 var _pole: Node3D
 var _bracket: Node3D
+var _sea_crates: Array[Node3D] = []        # by the stall, and then on the pier
+var _landed: Array[Node3D] = []
+var _season: Node3D
 var _on_show := {}               # what has gone to the window: "gown", "hat"
 
 
@@ -353,7 +384,7 @@ func hint(what: String) -> String:
 				return "It wants a Moonpetal here. They grow in the meadow"
 			return at.hint
 	return {"gown": "Odile's. It isn't for sale" if _on_show.has("gown") else "A white dress, on the last stand. It has never been sold", "hat": "Four colours, in one ribbon. It isn't for sale" if _on_show.has("hat") else "A hat with no ribbon yet",
-		"crate": "A crate, with five dents in the straw", "bed": "Six Moonpetals, all looking at the mountain", "bracket": "A copper lamp with a curl on it. It's crooked. Somebody was laughing"}.get(what, "")
+		"crate": "A crate, with five dents in the straw", "slate": "NINE TRIPS TODAY, it says. All the way down, in chalk", "bed": "Six Moonpetals, all looking at the mountain", "bracket": "A copper lamp with a curl on it. It's crooked. Somebody was laughing"}.get(what, "")
 
 
 func use(what: String) -> void:
@@ -376,7 +407,7 @@ func use(what: String) -> void:
 			build.say(at.say)
 			build._message_timer = 12.0
 		else:
-			call({"gown": "_dye", "crate": "_pack", "hat": "_tie", "bed": "_plant"}[what])
+			call({"gown": "_dye", "crate": "_pack", "hat": "_tie", "bed": "_plant", "pier": "_hang"}[what])
 		_refresh()
 		return
 
@@ -447,6 +478,42 @@ func _pack() -> void:
 	_busy = false
 	StoryState.set_flag("tale:marlow:packed")
 	build.say("They fit as if they'd been there before. The dents are old. And there's a bit of paper down the side, in the straw")
+	_refresh()
+
+
+## One after another out of her bag, and then the first of them opens, and the season comes up along the posts.
+func _hang() -> void:
+	_busy = true
+	_moves.clear()
+	player.cast(_place.pier, "gather")
+	for k in _landed.size():
+		var one := _landed[k]
+		one.visible = true
+		one.scale = Vector3.ONE * 0.01
+		var tw := one.create_tween()
+		_moves.append(tw)
+		tw.tween_interval(0.32 * k)
+		tw.tween_property(one, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(Sound.at.bind("step_wood_1", _place.pier, -8.0))
+	var game := _game
+	await get_tree().create_timer(2.4).timeout
+	if game != _game:
+		return
+	var cloth: Node3D = _season.get_child(0)
+	cloth.visible = true
+	cloth.scale = Vector3(1, 0.02, 1)
+	var up := cloth.create_tween()
+	_moves.append(up)
+	up.tween_property(cloth, "scale", Vector3.ONE, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Sound.at("silk", _place.pier, -4.0)
+	player._light._burst(_place.pier + Vector3(0, 1.6, 0), Color("ffe0b0"), 30, 2.4, 1.8, Vector3(0, 0.3, 0), 0.05)
+	build.say("Forty yards, up one side and down the other. The wind has a look at it, and likes it")
+	await get_tree().create_timer(2.2).timeout
+	if game != _game:
+		return
+	_busy = false
+	StoryState.set_flag("tale:sea:hung")
+	build.say("There's a slate by the door of the hut, with writing on it")
 	_refresh()
 
 
@@ -586,6 +653,19 @@ func shots(id: String) -> Array:
 				{"from": _place.crate + look * 1.5 + side * 0.5 + Vector3(0, 1.15, 0), "to": _place.crate + look * 1.1 + side * 0.3 + Vector3(0, 0.95, 0), "look": _place.crate + Vector3(0, 0.12, 0), "time": 5.6, "fov": 38.0,
 					"text": "There's a new list in the crate now. It's got the names on it. Somebody has drawn a small chair beside each of them."},
 			]
+		"marlow_lost_goods":
+			var stall: Vector3 = Town.place("stall:0")[0]
+			var look: Vector3 = Town.place("stall:0")[1]
+			var side := look.cross(Vector3.UP)
+			var pier: Transform3D = pier_at()
+			return [
+				{"from": stall + look * 3.4 - side * 1.0 + Vector3(0, 1.6, 0), "to": stall + look * 2.8 - side * 0.7 + Vector3(0, 1.5, 0), "look": stall + Vector3(0, 1.3, 0), "time": 6.0, "fov": 42.0,
+					"text": "Four crates went on the evening boat. On the smallest one he wrote, 'Sorry I'm late. You'll have grown out of this. Tell me how tall.'"},
+				{"from": pier * Vector3(5.5, 2.6, 17.0), "to": pier * Vector3(4.0, 2.2, 15.5), "look": pier * Vector3(0, 1.6, 5.0), "time": 6.4, "fov": 48.0, "at": 0.2, "act": func() -> void: Sound.play("sea_bell", -16.0),
+					"text": "And at Pearlhaven, on a pier with nobody on it, forty yards of bunting went up and down in the wind. It was six years late for the first day of the season."},
+				{"from": pier * Vector3(2.6, 1.7, 1.5), "to": pier * Vector3(1.6, 1.8, 1.0), "look": pier * Vector3(0, 1.9, 12.0), "time": 6.0, "fov": 50.0,
+					"text": "Somebody had better be there for the next one."},
+			]
 		"wren_lost_colour":
 			var out: Vector3 = Town.door("hats")[1]
 			var side := out.cross(Vector3.UP)
@@ -695,6 +775,39 @@ func _ready() -> void:
 		_bottles.append(b)
 	_ears.crate = _ear("crate", _crate, Vector3(0, 0.2, 0), Vector3(0.75, 0.5, 0.6))
 
+	var left: Vector3 = Town._with_surface(stall[0] - stall[1].cross(Vector3.UP) * 2.75)
+	var pile := _group(left, atan2(stall[1].x, stall[1].z) - 0.12)
+	var pier := pier_at()
+	_season = _group(pier.origin, pier.basis.get_euler().y)
+	_model("tale_season", _season, 1, true)
+	for k in 5:
+		for on: Array in [[pile, _sea_crates, Transform3D(Basis(Vector3.UP, [0.05, -0.09, 0.12, 0.02, -0.2][k]), Vector3([-0.33, 0.33, -0.30, 0.34, 0.02][k], [0.0, 0.0, 0.0, 0.0, 0.42][k], [0.24, 0.26, -0.24, -0.22, 0.02][k]))],
+				[_season, _landed, Transform3D(Basis(Vector3.UP, [0.1, 1.5, -0.15, 0.2, 0.0][k]), Vector3([-0.52, -0.50, 0.55, -0.50, -0.5][k], [0.0, 0.0, 0.0, 0.42, 0.0][k], [11.2, 10.5, 11.5, 11.2, 9.8][k]))]]:
+			var one := Node3D.new()
+			on[0].add_child(one)
+			one.transform = on[2]
+			_model("tale_sea_crate", one, 1, true)
+			on[1].append(one)
+	for under: Node3D in [pile, _season]:
+		Solid.each(under, func(_x: float, _z: float) -> float: return 0.0)
+	_ears.crates = _ear("crates", pile, Vector3(0, 0.4, 0), Vector3(1.5, 0.9, 1.0))
+	_ears.pier = _ear("pier", _group(pier * Vector3(0, 0, 9.0), pier.basis.get_euler().y), Vector3(0, 0.9, 0), Vector3(1.7, 1.8, 5.5))
+	var hut := hut_at()
+	var slate := _group(hut * Vector3(-1.36, 1.98, 1.09), hut.basis.get_euler().y)
+	_model("tale_slate", slate, 1, true)
+	for line: Array in [["NINE TRIPS TODAY.", 0.235, 0.00105], ["1  school + hen\n2, 3  pier\n4  Mrs O. (no piano)\n5, 6  gardeners\n7  end house. THREE!\n8  cat\n9  me", 0.03, 0.00072], ["Finch still not in.", -0.245, 0.00092]]:
+		var chalk := Label3D.new()
+		chalk.text = line[0]
+		chalk.font = UiKit.hand_font()
+		chalk.font_size = 52
+		chalk.pixel_size = line[2]
+		chalk.outline_size = 0
+		chalk.modulate = Color(0.94, 0.92, 0.86, 0.88)
+		chalk.position = Vector3(-0.02, line[1], 0.0135)
+		chalk.visibility_range_end = 14.0
+		slate.add_child(chalk)
+	_ears.slate = _ear("slate", slate, Vector3(0, 0, 0.1), Vector3(1.1, 0.9, 0.4))
+
 	for k in CUP_COUNT / 5:
 		var p := FLOWER_AT + Vector3(-1.25 + k * 0.5, 0, 0.86 + 0.05 * sin(k * 2.0))
 		p = Town._with_surface(p)
@@ -711,11 +824,22 @@ func _ready() -> void:
 	_bed_light.position = FLOWER_AT + Vector3(0, 0.7, 1.1)
 	var bed := _group(Town._with_surface(FLOWER_AT + Vector3(0, 0, 0.9)), 0.0)
 	_ears.bed = _ear("bed", bed, Vector3(0, 0.3, 0), Vector3(3.2, 0.7, 0.7))
-	_place = {"gown": _gown.global_position, "hat": _hat.global_position, "crate": _crate.global_position, "bed": bed.global_position, "bracket": _bracket.global_position, "bench": low}
+	_place = {"gown": _gown.global_position, "hat": _hat.global_position, "crate": _crate.global_position, "bed": bed.global_position, "bracket": _bracket.global_position, "bench": low, "crates": pile.global_position, "pier": pier * Vector3(0, 0.2, 9.0), "slate": slate.global_position}
 	_lay_cups()
 	StoryState.changed.connect(_refresh)
 	Quests.changed.connect(_refresh)
 	_refresh()
+
+
+## The pier and the hut at Pearlhaven, as Reef._beach puts them down.
+static func pier_at() -> Transform3D:
+	var foot := Reef.shore(Reef.HUT, 0.25)
+	return Transform3D(Reef._facing(Vector2.from_angle(Reef.HUT)), Vector3(foot.x, 0.35, foot.y))
+
+
+static func hut_at() -> Transform3D:
+	var out := Vector2.from_angle(Reef.HUT)
+	return Transform3D(Reef._facing(out), Reef.on_ground(Reef.shore(Reef.HUT + 0.24, 1.7) - out * 2.5) + Vector3(0, -0.15, 0))
 
 
 func _group(at: Vector3, yaw: float) -> Node3D:
@@ -914,6 +1038,16 @@ func _refresh() -> void:
 			_petals[k].rotation.y = 0.0
 	for stick: Node3D in get_tree().get_nodes_in_group("tale_stick"):
 		stick.visible = Quests.is_active("juniper_facing")
+	for one in _sea_crates:
+		one.visible = _has("tale:sea:brought") and not _has("tale:sea:asked")
+	for k in _landed.size():
+		_landed[k].visible = _has("tale:sea:hung") and (k == 2 or not _has("tale:sea:told"))
+		_landed[k].scale = Vector3.ONE
+	_season.get_child(0).visible = _has("tale:sea:hung")
+	_season.get_child(0).scale = Vector3.ONE
+	for what: String in ["crates", "pier", "slate"]:
+		_ears[what].collision_layer = 2 if step("marlow_lost_goods").get("thing", "") == what else 0
+	_ears.slate.collision_layer = 2
 	for what: String in ["gown", "hat", "crate", "bed"]:
 		var due: bool = TALES.keys().any(func(id: String) -> bool: return step(id).get("thing", "") == what)
 		var there := {"gown": true, "hat": _hat.visible, "crate": _crate.visible, "bed": n > 0}
