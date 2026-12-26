@@ -23,7 +23,13 @@ var things: DecorView
 var player: CharacterBody3D
 var _jobs: Array[Dictionary] = []
 var _flying := 0
+var arcane := Arcane.new()
 var _laid: Array[String] = []  # pieces that are up, and wait to be drawn with the others
+
+
+func _ready() -> void:
+	add_child(arcane)
+	arcane.player = player
 
 
 # ---- taking a machine into its parts ----
@@ -155,6 +161,7 @@ func watch(changed: Array, first := 2) -> void:
 	if not on:
 		return
 	var order := 0
+	var began := _jobs.size()
 	for e: Array in changed:
 		if e[0] == "ground":
 			continue
@@ -166,6 +173,23 @@ func watch(changed: Array, first := 2) -> void:
 		elif after.is_empty() and not before.is_empty():
 			_scatter(e[0], e[1], before, order)
 			order += 1
+	_encircle(_jobs.slice(began))
+
+
+## A circle under it, or one great one when it's a row or a whole house.
+func _encircle(jobs: Array[Dictionary]) -> void:
+	var all := AABB()
+	var long := 0.0
+	for job in jobs:
+		var box := AABB(job.at.origin, Vector3.ZERO)
+		for p: Dictionary in job.parts:
+			box = box.expand(p.home.origin)
+		all = box if job == jobs[0] else all.merge(box)
+		long = maxf(long, job.wait + job.long)
+		if jobs.size() == 1:
+			arcane.open(box.get_center() * Vector3(1, 0, 1) + Vector3(0, job.at.origin.y, 0), clampf(Vector2(box.size.x, box.size.z).length() * 0.5 + 0.75, 0.9, 4.0), box.size.y + 0.25 if job.up and job.kind != "decor" else 0.0, maxf(job.wait - WAITS, 0.0), job.long + WAITS, Arcane.GOLD if job.up else Arcane.ROSE)
+	if jobs.size() > 1:
+		arcane.open(all.get_center() * Vector3(1, 0, 1) + Vector3(0, all.position.y, 0), clampf(Vector2(all.size.x, all.size.z).length() * 0.5 + 1.2, 2.0, 14.0), all.size.y + 0.3 if jobs[0].up else 0.0, 0.0, long, Arcane.GOLD if jobs[0].up else Arcane.ROSE)
 
 
 func _raise(kind: String, key: Variant, order: int) -> void:
@@ -320,6 +344,13 @@ func _job(job: Dictionary, parts: Array, at: Transform3D) -> void:
 		else:
 			p.off = out * 0.9 + Vector3(randf_range(-0.3, 0.3), randf_range(0.55, 1.15), randf_range(-0.3, 0.3))
 			p.turn = Vector3(randf_range(-1.0, 1.0), randf_range(-1.8, 1.8), randf_range(-1.0, 1.0))
+		p.skins = p.node.find_children("*", "MeshInstance3D", true, false)
+		if p.node is MeshInstance3D:
+			p.skins.append(p.node)
+		var tint := Arcane.GOLD if job.up else Arcane.ROSE
+		for mi: MeshInstance3D in p.skins:
+			mi.material_overlay = Arcane.born()
+			mi.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 		p.home = at * p.home
 		p.off = at.basis * p.off
 		p.node.visible = not job.up
@@ -382,6 +413,13 @@ func _move(job: Dictionary, p: Dictionary) -> void:
 		away = k * k
 		size = 1.0 - k * k
 	p.node.transform = Transform3D(Basis.from_euler(p.turn * away) * home.basis.scaled(Vector3.ONE * maxf(size, 0.001)), home.origin + p.off * away)
+	var light := 1.0 - smoothstep(0.45, 1.0, k) if job.up else smoothstep(0.0, 0.7, k)
+	if light != p.get("light", -1.0):
+		p.light = light
+		for mi: MeshInstance3D in p.skins:
+			mi.set_instance_shader_parameter("light", light)
+	if k < 0.9 and player and player.global_position.distance_to(home.origin) < 30.0:
+		arcane.thread(p.node.position, sin(PI * k), Arcane.GOLD if job.up else Arcane.ROSE)
 	if job.up and k >= 0.72 and not p.has("down"):
 		p.down = true
 		Sound.at("tap", home.origin, -17.0, 0.16, 45)

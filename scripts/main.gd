@@ -97,6 +97,7 @@ func _ready() -> void:
 	build.raising.pieces = pieces
 	build.raising.things = things
 	build.raising.player = player
+	build.raising.arcane.player = player
 	add_child(build)
 
 	for id in Factory.STARTING_ITEMS:

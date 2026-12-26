@@ -621,6 +621,11 @@ func cast(point: Vector3, how: String, glow := Color.TRANSPARENT) -> void:
 
 
 ## The wand comes to hand for a spell or a building tool, and goes when neither has been wanted a while.
+## Where a spell leaves her.
+func wand_tip() -> Vector3:
+	return _trail.global_position if _wand.visible and not _spell.bare() else _hand.global_position
+
+
 func _hold_wand(delta: float) -> void:
 	if swimming and not _spell.busy():
 		_wand_for = 0.0

@@ -46,7 +46,7 @@ func _init() -> void:
 	var node: Node3D = r.machines._machine_nodes[at]
 	_check(r.busy() and not node.visible, "its parts are on their way")
 	await _settle(r)
-	_check(node.visible and r.get_child_count() == 0, "and then it stands there itself")
+	_check(node.visible and r.get_child_count() == 1, "and then it stands there itself")
 	await create_timer(0.5).timeout
 	_check(node.scale.is_equal_approx(Vector3.ONE), "at its own size")
 
@@ -57,13 +57,13 @@ func _init() -> void:
 	var low: Dictionary = r._jobs[0].parts.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.home.origin.y < b.home.origin.y else b)
 	_check(top.wait < low.wait, "from the top")
 	await _settle(r)
-	_check(r.get_child_count() == 0, "and nothing is left of it")
+	_check(r.get_child_count() == 1, "and nothing is left of it")
 
 	build.edits.redo()
 	await process_frame
 	f.remove(at)
 	await _settle(r)
-	_check(r.get_child_count() == 0 and r._flying == 0, "taken away half way up, its parts go too")
+	_check(r.get_child_count() == 1 and r._flying == 0, "taken away half way up, its parts go too")
 
 	var keys := []
 	for x in 60:
@@ -74,7 +74,7 @@ func _init() -> void:
 	_check(r._flying <= r.MOST, "a big floor doesn't fill the air")
 	await _settle(r)
 	_check(r.pieces.raising.is_empty() and r._flying == 0, "and is drawn with the rest of the house afterwards")
-	_check(r.get_child_count() == 0, "with no board left over")
+	_check(r.get_child_count() == 1, "with no board left over")
 
 	for line in _failures:
 		print("FAIL: ", line)
