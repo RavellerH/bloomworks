@@ -33,6 +33,8 @@ signal released
 
 var wand_out := false            # her fingers close round it
 var close_up := false            # seen through her own eyes: hands held higher
+var work: Array = []             # at a table: [where her right hand goes, which way it points, whether it holds something]
+var _at_work := 0.0
 var _what := ""
 var _t := 0.0
 var _weight := 0.0
@@ -68,7 +70,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _bones.is_empty():
 		for b in ["Spine", "Chest", "UpperChest", "Head", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"]:
 			_bones[b] = skel.find_bone(b)
-	_grip = move_toward(_grip, 1.0 if wand_out else 0.0, delta * 7.0)
+	_grip = move_toward(_grip, 1.0 if wand_out or (not work.is_empty() and work[2]) else 0.0, delta * 7.0)
 	if _what != "":
 		_t += delta
 		if not _loose and _t >= RELEASE[_what]:
@@ -82,11 +84,17 @@ func _process_modification_with_delta(delta: float) -> void:
 	else:
 		_weight = move_toward(_weight, 1.0, delta / EASE_IN)
 	var idle := _grip * (1.0 - (_weight if _what != "" else 0.0))
-	if idle > 0.01:
+	if idle > 0.01 and work.is_empty():
 		var up := Vector3(0, 0.30 if close_up else 0.0, 0)
 		_reach(skel, "Right", Vector3(-READY[0].x, READY[0].y, READY[0].z) + up, Vector3(-READY[1].x, READY[1].y, READY[1].z).normalized(), idle * 0.85, false)
 	if _weight > 0.001 and _what != "":
 		_gesture(skel, smoothstep(0.0, 1.0, _weight), delta)
+	_at_work = move_toward(_at_work, 1.0 if not work.is_empty() else 0.0, delta * 4.0)
+	if not work.is_empty():
+		var back := skel.global_transform.affine_inverse()
+		var shoulder := skel.get_bone_global_pose(_bones.RightUpperArm).origin
+		var arm := shoulder.distance_to(skel.get_bone_global_pose(_bones.RightLowerArm).origin) + skel.get_bone_global_pose(_bones.RightLowerArm).origin.distance_to(skel.get_bone_global_pose(_bones.RightHand).origin)
+		_reach(skel, "Right", (back * (work[0] as Vector3) - shoulder) / (arm * 0.97), (back.basis * (work[1] as Vector3)).normalized(), smoothstep(0.0, 1.0, _at_work), not work[2])
 	if _grip > 0.01 or (_what != "" and bare() and _weight > 0.01):
 		_fingers(skel)
 

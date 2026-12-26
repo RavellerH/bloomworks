@@ -654,21 +654,11 @@ def glass_case(w=1.9):
 		loaf(x, 0.05, 0.88, "bun" if k % 2 == 0 else "plait")
 
 
-def dough_table():
-	home("table")()
-	for x, y in ((-0.45, 0.1), (-0.25, -0.18), (-0.05, 0.12)):
-		S(0.10, "fbe8c8", (x, y, 0.80), (1.1, 1, 0.55))
-	R((0.18, -0.20, 0.82), (0.58, -0.06, 0.82), 0.038, PINE, 12)
-	R((0.10, -0.23, 0.82), (0.66, -0.03, 0.82), 0.014, WALNUT)
-	L([(0, 0), (0.10, 0), (0.17, 0.12), (0.155, 0.12), (0.09, 0.03), (0, 0.03)], "a9c4c9", (0.45, 0.22, 0.78), seg=18)
-	C(0.13, 0.13, 0.01, LINEN, (0.45, 0.22, 0.87), seg=16)
-
-
 def bakery():
 	wall("back", 2.55, oven, solid=True)
 	wall("back", 0.05, ledge, 1.9, spread(crock, 0.24), z=1.50)
 	wall("back", 0.05, ledge, 1.9, spread(jar, 0.20, col="f3e2c0"), z=2.05)
-	put(dough_table, x=0.15, y=3.42)
+	put(home("table"), x=0.15, y=2.5)      # where one cooks (scripts/story/kitchen.gd)
 	put(glass_case, 2.0, x=0.30, y=1.15)
 	put(counter, 1.75, "f7d9c4", "e9a58c", OAK, x=2.42, y=1.15)
 	put(till, x=1.95, y=1.20, z=0.96, solid=False)
@@ -687,7 +677,7 @@ def bakery():
 	for x in (0.3, 2.4):
 		put(pendant, CLAY, 0.60, x=x, y=1.1, z=CEIL)
 	put(pendant, "f7d9c4", 0.62, x=1.55, y=-1.55, z=CEIL, r=0.24)
-	put(utensils, x=0.15, y=3.0, z=CEIL)
+	put(utensils, x=0.15, y=3.55, z=CEIL)
 	light(2.4, 2.4, 1.1, "ff9a4d", 4.5, 1.3, True)
 	light(1.2, 0.2, 2.0, reach=6.5, energy=1.0)
 	light(1.6, -2.4, 1.9, reach=5.0, energy=0.7)

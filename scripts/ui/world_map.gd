@@ -247,6 +247,12 @@ func _draw_chart() -> void:
 			_disc(found, 9.0, Color("7fc8b8"))
 			UiKit.star(_chart, found, 6.0, UiKit.CREAM)
 			_touch(found, Secrets.ALL[id].name, "A keeper's secret")
+		for id: String in Dishes.ALL:
+			if Dishes.flag(id, "asked") and not Dishes.flag(id, "made"):
+				var to: Vector3 = Kitchen.BED if not Dishes.flag(id, "onions") else Town.center("bakery")
+				var spot := _screen(_ground(Vector2(to.x, to.z)))
+				_disc(spot, 7.0, Color("d6a24e"))
+				_touch(spot, "Two large onions" if not Dishes.flag(id, "onions") else "Oma Bramble's table", Dishes.ALL[id].asked if not Dishes.flag(id, "onions") else "She's cleared it for you")
 		if WeaversLane.asked():
 			var lane := _screen(_ground(WeaversLane.at(4.0)))
 			_disc(lane, 7.0, Color("d6a24e"))

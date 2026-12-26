@@ -401,6 +401,9 @@ func _ready() -> void:
 			return
 		if object == "townbook":
 			return
+		if object.begins_with("dish:"):
+			build.kitchen.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("lane:"):
 			build.lane.use(object.get_slice(":", 1))
 			return
@@ -513,6 +516,9 @@ func _ready() -> void:
 	build.lane.main = self
 	add_child(build.lane)
 	add_child(LightChannel.new())
+	build.kitchen = Kitchen.new()
+	build.kitchen.main = self
+	add_child(build.kitchen)
 	build.skyworks = Skyworks.new()
 	build.skyworks.main = self
 	add_child(build.skyworks)

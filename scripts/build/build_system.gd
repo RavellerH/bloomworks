@@ -59,6 +59,7 @@ var star: FirstStar
 var under: Undercloud
 var settlers: Settlers
 var lane: LaneView
+var kitchen: Kitchen
 var skyworks: Skyworks
 var dragon: DragonRide
 var long_song: LongSong
@@ -1318,6 +1319,8 @@ func _aim_hint() -> String:
 			return skyworks.tram.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|sky:"):
 			return skyworks.hint(aimed_object.get_slice(":", 1))
+		if aimed_object.begins_with("story|dish:"):
+			return kitchen.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|lane:"):
 			return WeaversLane.hint(aimed_object.get_slice(":", 1))
 		if aimed_object == "story|desk":

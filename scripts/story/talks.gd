@@ -135,6 +135,19 @@ func begin(npc: Node3D) -> void:
 		_tell(npc, MayorDesk.INVITES, func():
 			StoryState.set_flag("desk_invited")
 			_after = build.say.bind("Isolde's room is in the east tower, beside the Guild Hall"))
+	elif id == "bramble" and Dishes.wants_asking() != "":
+		var dish := Dishes.wants_asking()
+		camera.begin(npc)
+		_tell(npc, Dishes.ALL[dish].ask, func():
+			StoryState.set_flag("dish:%s:asked" % dish)
+			_after = build.say.bind(Dishes.ALL[dish].asked))
+	elif Dishes.brings(id) != "" and not Festival.is_open():
+		var dish := Dishes.brings(id)
+		camera.begin(npc)
+		_tell(npc, Dishes.eating(dish), func():
+			StoryState.set_flag("dish:%s:eaten" % dish)
+			Town.warm(id, 5)
+			Sound.play("cup", -8.0))
 	elif id == "isolde" and WeaversLane.wants_asking():
 		camera.begin(npc)
 		_tell(npc, WeaversLane.ASK, func():
