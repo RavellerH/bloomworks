@@ -512,6 +512,7 @@ func _ready() -> void:
 	build.lane = LaneView.new()
 	build.lane.main = self
 	add_child(build.lane)
+	add_child(LightChannel.new())
 	build.skyworks = Skyworks.new()
 	build.skyworks.main = self
 	add_child(build.skyworks)

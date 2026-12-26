@@ -26,6 +26,8 @@ var _turning: Array = []      # [node, axis, turns a second]
 
 ## Whether a place is taken: a field, a mill, a keeper's secret. Nothing is planted there.
 static func taken(p: Vector2, margin := 0.0) -> bool:
+	if LightChannel.keeps(p, margin):
+		return true
 	for clear: Array in CLEAR:
 		if p.distance_to(clear[0]) < clear[1] + margin:
 			return true

@@ -505,7 +505,7 @@ static func status_line(cell: Vector2i) -> String:
 	if def.has("well"):
 		return "%d things thrown in" % int(m.get("thrown", 0))
 	if def.has("gives"):
-		return ("%d things given back" if Warmth.at_gate(cell) else "%d things given back · too far from the Moon Gate to warm it") % int(m.get("given", 0))
+		return ("%d things given back" if Warmth.at_gate(cell) else "%d things given back · too far from the Moon Gate, or from the old channel in front of the town") % int(m.get("given", 0))
 	if def.has("capacity"):
 		var out := "everything" if m.out_filter == Factory.FILTER_ANY else filter_name(m.out_filter).to_lower()
 		return "%d things, %d of %d slots · sends out %s" % [Factory.held(cell), Factory.slots_used(cell), int(def.slots), out]

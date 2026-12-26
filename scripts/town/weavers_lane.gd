@@ -64,9 +64,10 @@ static func high(s: float) -> float:
 	if _way.is_empty():
 		for i in int(long()) + 2:
 			var top := -INF
-			for off: float in [-2.4, -1.2, 0.0, 1.2, 2.4]:
-				var p := at(i, off)
-				top = maxf(top, Island.height(p.x, p.y))
+			for off: float in [-3.2, -2.4, -1.2, 0.0, 1.2, 2.4, 3.2]:
+				for ahead: float in [-0.5, 0.0, 0.5]:
+					var p := at(i + ahead, off)
+					top = maxf(top, Island.height(p.x, p.y))
 			_way.append(top + 0.10)
 		var crown := -INF
 		for k in 24:
@@ -87,6 +88,14 @@ static func high(s: float) -> float:
 static func paved(s: float, off := 0.0) -> Vector3:
 	var p := at(s, off)
 	return Vector3(p.x, high(s), p.y)
+
+
+## Whether something of hers goes over the lane there: the paving leaves room for it.
+static func crossed(s: float) -> bool:
+	for off: float in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+		if Factory.machines.has(Factory.world_to_cell(paved(s, off))):
+			return true
+	return false
 
 
 ## Where a house stands: its floor, facing the lane, with the door at the uphill end.

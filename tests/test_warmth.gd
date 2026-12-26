@@ -70,6 +70,13 @@ func _init() -> void:
 	_check(warmth.total == 0.0 and stones._drawn == 0, "a new game starts at nothing")
 	warmth.from_save(kept)
 	_check(is_equal_approx(warmth.total, was) and stones._drawn == 5, "and an old one goes on")
+	var channel: GDScript = load("res://scripts/story/light_channel.gd")
+	var mouth: Vector2i = factory.world_to_cell(Vector3(channel.MOUTH.x, 0, channel.MOUTH.y))
+	was = warmth.total
+	_check(factory.place("giving_bowl", mouth, 0) and factory.accept(mouth, "wood", mouth + Vector2i(1, 0)) and is_equal_approx(warmth.total - was, warmth.worth("wood")), "a bowl in front of the town gives to the Gate as well")
+	for cell: Vector2i in factory.source_nodes:
+		var p: Vector3 = factory.cell_to_world(cell)
+		_check(not channel.keeps(Vector2(p.x, p.z)), "nothing that's gathered is in the channel")
 	_check(warmth.written(1234567.8) == "1,234,567" and warmth.written(12.0) == "12", "numbers can be read")
 	for f in _failures:
 		print("FAIL: ", f)

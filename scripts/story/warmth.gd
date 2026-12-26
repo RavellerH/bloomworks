@@ -62,9 +62,10 @@ static func _reckon() -> void:
 			return
 
 
+## By the Gate itself, or by the mouth of the old channel that runs to it (LightChannel).
 static func at_gate(cell: Vector2i) -> bool:
 	var at := Factory.cell_to_world(cell)
-	return Vector2(at.x, at.z).distance_to(Island.PEAK_SITES.gate[0]) < NEAR
+	return Vector2(at.x, at.z).distance_to(Island.PEAK_SITES.gate[0]) < NEAR or LightChannel.at_mouth(Vector2(at.x, at.z))
 
 
 ## How many of the stages have come.

@@ -259,6 +259,14 @@ func _pave() -> void:
 		for i in int(ceil(b - a)):
 			var s := a + i
 			var e := minf(s + 1.0, b)
+			if WeaversLane.crossed((s + e) * 0.5):
+				for end: Array in [[s, 1.0], [e, -1.0]]:
+					if WeaversLane.crossed(end[0] - end[1] * 0.5):
+						continue
+					var l := WeaversLane.paved(end[0], -WeaversLane.HALF * end[1])
+					var r := WeaversLane.paved(end[0], WeaversLane.HALF * end[1])
+					_quad(edge, [l, r, r - Vector3(0, 1.6, 0), l - Vector3(0, 1.6, 0)])
+				continue
 			_quad(top, [WeaversLane.paved(s, -WeaversLane.HALF), WeaversLane.paved(e, -WeaversLane.HALF), WeaversLane.paved(e, WeaversLane.HALF), WeaversLane.paved(s, WeaversLane.HALF)])
 			for side: float in [-1.0, 1.0]:
 				var inner := side * WeaversLane.HALF
