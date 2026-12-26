@@ -216,6 +216,7 @@ class Tongue:
 		self.page("life.html", nav["life"], t("Wajah, kucing, foto, bunga, lahan rumah, dan cara bermain.", "Her face, the cat, photographs, flowers, the home plot and ways to play."), self.life)
 		self.page("wardrobe.html", nav["wardrobe"], t("Semua pakaian dan setelan.", "Every garment and ready-made look."), self.wardrobe)
 		self.page("story.html", nav["story"], t("Langkah cerita utama dan Rahasia Penjaga, tertutup di balik peringatan spoiler.", "The main story's steps and the Keepers' Secrets, behind spoiler warnings."), self.story)
+		self.page("roadmap.html", nav["roadmap"], t("Apa yang akan datang di versi-versi berikutnya.", "What is coming in the next versions."), self.roadmap)
 		(OUT / self.code / "search.json").write_text(json.dumps(self.search, ensure_ascii=False), encoding="utf-8")
 
 	def home(self):
@@ -235,6 +236,15 @@ class Tongue:
 <p>{t("Bloomworks: Witch of Moonwell adalah game otomasi tiga dimensi yang santai. Kamu memetik bahan, menyusun pita terbang dan kuali supaya ramuan dibuat sendiri, lalu membangun rumah, berteman dengan warga, dan mencari tahu kenapa pulau ini meredup. Tidak ada listrik, rasa lapar, atau kalah. Pertarungan kecil hanya ada di Hollowhearth, jauh di bawah gunung, dan bisa dimatikan di pengaturan.",
 	"Bloomworks: Witch of Moonwell is a cozy 3D automation game. You gather ingredients, set out ribbons and cauldrons until the potions make themselves, build a house, make friends in town and find out why the island has dimmed. There is no power grid, no hunger and no losing. The only scuffles are in Hollowhearth, deep under the mountain, and a setting turns them off.")}</p>
 <div class="shots">{"".join(f'<img src="{self.up}shot/{f}.jpg" alt="{esc(a)}" loading="lazy">' for f, a in shots)}</div>"""
+
+	def roadmap(self):
+		t = self.t
+		body = f"""<h1>{t("Yang akan datang", "What’s coming")}</h1>
+<p class="lead">{t("Rencana bisa berubah, dan lebih baik terlambat daripada terburu-buru. Simpananmu tetap terpakai di setiap versi.", "Plans can change, and late is better than rushed. Your saves carry over to every version.")}</p>
+<p>{t("Yang bisa diunduh sekarang", "Out now")}: <a href="{REPO}/releases">{D["version"]}</a></p>"""
+		for version, name, what in W.ROADMAP:
+			body += f'<h2>{(version + ": ") if version else ""}{self.w(name)}</h2><ul>{"".join(f"<li>{self.w(k)}</li>" for k in what)}</ul>'
+		return body
 
 	def start(self):
 		t = self.t

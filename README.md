@@ -4,7 +4,7 @@
 
 **A cozy alchemy automation game about a young witch, her grandmother's workshop, and an island that has dimmed.**
 
-[**Download for Windows**](https://github.com/RavellerH/bloomworks/releases) · [**Wiki** (Indonesia / English)](https://ravellerh.github.io/bloomworks/) · [Report a problem](https://github.com/RavellerH/bloomworks/issues)
+[**Download for Windows**](https://github.com/RavellerH/bloomworks/releases) · [**Wiki** (Indonesia / English)](https://ravellerh.github.io/bloomworks/) · [What's coming](https://ravellerh.github.io/bloomworks/en/roadmap.html) · [Report a problem](https://github.com/RavellerH/bloomworks/issues)
 
 Pick a few moonpetals, set out some flying ribbons and a cauldron, and let the potions make themselves. Then build a house, choose a hat, make friends in town, and find out why the island has gone quiet. There is no power grid, no hunger and no losing. The only scuffles are deep under the mountain, with creatures who turn friendly once their stone crust cracks, and a setting turns even those off.
 
@@ -38,7 +38,7 @@ The keys, a first-potion guide, every recipe and a map are in the [wiki](https:/
 
 Bloomworks: Witch of Moonwell adalah game otomasi alkimia yang santai. Kamu mewarisi bengkel nenek, membuat jalur ramuan yang bekerja sendiri, membangun rumah, mendandani penyihirmu, berteman dengan warga kota, dan mencari tahu kenapa pulau ini meredup. Tidak ada listrik, rasa lapar, atau kalah. Pertarungan kecil hanya ada jauh di bawah gunung, melawan makhluk yang jadi ramah begitu kulit batunya retak, dan itu pun bisa dimatikan di pengaturan.
 
-[Unduh untuk Windows](https://github.com/RavellerH/bloomworks/releases) · [Wiki bahasa Indonesia](https://ravellerh.github.io/bloomworks/id/index.html)
+[Unduh untuk Windows](https://github.com/RavellerH/bloomworks/releases) · [Wiki bahasa Indonesia](https://ravellerh.github.io/bloomworks/id/index.html) · [Yang akan datang](https://ravellerh.github.io/bloomworks/id/roadmap.html)
 
 Ekstrak **semua** isi zip ke folder baru, lalu buka `Bloomworks.exe` dan klik **Main**. Mulai 0.9.9 kamu cukup mengunduh zip sekali: kalau ada versi baru, jendela itu memberi tahu dan hanya mengunduh yang berubah. Petunjuk lengkap ada di `BACA DULU.txt`.
 

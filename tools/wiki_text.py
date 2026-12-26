@@ -15,6 +15,7 @@ NAV = [
     ("building", ("Rumah & dekor", "House & decor")),
     ("life", ("Keseharian", "Everyday life")), ("wardrobe", ("Busana", "Wardrobe")),
     ("story", ("Cerita", "Story")),
+    ("roadmap", ("Rencana", "Roadmap")),
 ]
 
 KEYS = {
@@ -188,3 +189,25 @@ STEPS = [
 ]
 
 SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celana", "back": "Jubah", "legs": "Stoking", "feet": "Sepatu", "hands": "Sarung tangan", "neck": "Leher", "eyes": "Kacamata", "extra": "Tambahan"}
+
+# What players may look forward to: [version, name, [what]]. No dates, no story.
+ROADMAP = [
+    ("0.12", ("Daun dan Tanah", "Leaves and Ground"), [
+        ("Rumput, pasir, semak, bunga, pohon kelapa, dan rumput laut dibuat ulang dengan daun dan tekstur sungguhan", "Grass, sand, bushes, flowers, palms and seaweed redone with real leaves and texture"),
+        ("Quest sampingan dipoles: model baru, adegan lebih jelas", "Side quests polished: new models and clearer scenes"),
+        ("Game memakai memori lebih sedikit", "The game uses less memory")]),
+    ("0.13", ("Kehidupan di Luar Tembok", "Life Outside the Walls"), [
+        ("Orang bekerja di seluruh pulau: memetik bunga, memancing, memotong es", "People at work across the island: picking flowers, fishing, cutting ice"),
+        ("Lebih banyak tempat berkumpul di kota, dan lebih banyak yang terjadi di sana", "More places in town where people meet, and more going on there")]),
+    ("0.14", ("Lebih Mudah Dibaca", "Easier to Read"), [
+        ("Layar mesin dan pabrik yang lebih sederhana, lalu menu lainnya", "Simpler machine and factory screens, then the rest of the menus"),
+        ("Game memperkenalkan setiap fitur saat kamu sampai di sana", "The game shows you every feature as you reach it"),
+        ("Wajah yang lebih hidup", "Livelier faces")]),
+    ("0.15", ("Kota yang Bekerja", "A Town at Work"), [
+        ("Ikuti perjalanan kain, dari domba sampai baju festival", "Follow cloth all the way from the sheep to the festival clothes"),
+        ("Jalan-jalan baru di Kota Bawah", "More streets in the Lower Town"),
+        ("Teman mampir ke rumahmu dan memakai perabotmu", "Friends drop by your house and use your furniture")]),
+    ("", ("Nanti", "Later"), [
+        ("Tempat baru untuk didatangi, di luar Moonwell", "Somewhere new to travel to, beyond Moonwell"),
+        ("Sesudah itu pulau-pulau lain, satu per satu", "After that, more islands, one at a time")]),
+]
