@@ -53,6 +53,8 @@ const GESTURES := {
 	"conjure": [3.1, Vector3(0.20, -0.26, 0.66), Vector3(0.20, -0.26, 0.66), Vector3(0.05, 0.05, 0.02), 0.9, Vector3(0.9, -0.9, -0.2), Vector3(0.12, 0, 0), 0.02],
 	"carry": [4.0, Vector3(0.34, -0.62, 0.32), null, Vector3.ZERO, 0.0, Vector3(0.9, -0.4, -0.4), Vector3(0.05, 0, 0), 0.0],
 	"carry_left": [4.0, null, Vector3(0.34, -0.62, 0.32), Vector3.ZERO, 0.0, Vector3(0.9, -0.4, -0.4), Vector3(0.05, 0, 0), 0.0],
+	"letter": [4.0, Vector3(-0.02, -0.34, 0.50), Vector3(-0.02, -0.34, 0.50), Vector3(0, 0.008, 0), 0.3, Vector3(0.7, -1.0, -0.3), Vector3(0.24, 0, 0.04), 0.0],
+	"treasure": [4.0, Vector3(-0.17, -0.26, 0.40), Vector3(-0.17, -0.31, 0.42), Vector3(0, 0.008, 0), 0.3, Vector3(0.7, -1.0, -0.3), Vector3(0.28, 0, 0.04), 0.0],
 	"sigh": [1.8, null, null, Vector3.ZERO, 0.0, Vector3(0.5, -1, 0), Vector3(0.26, 0, 0.05), 0.10],
 }
 ## Everybody: how they stand, what they do when nobody is looking, how high the voice is, and what

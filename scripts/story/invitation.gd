@@ -61,7 +61,7 @@ func _process(_delta: float) -> void:
 	var out := (b - a).slide(Vector3.UP).cross(Vector3.UP).normalized()
 	if out.z < 0.0:                       # both of them stand looking south
 		out = -out
-	var middle := (a + b) * 0.5 + out * 0.05 + Vector3(0, 0.03, 0)
+	var middle := (a + b) * 0.5 + Vector3(0, 0.022, 0)
 	_letter.global_transform = Transform3D(Basis.looking_at(out, Vector3.UP) * Basis(Vector3.RIGHT, 0.12), middle)
 	_key.global_transform = Transform3D(Basis.looking_at(out, Vector3.UP) * Basis(Vector3.RIGHT, 0.12 + 1.35 * _lift), middle + Vector3(0, 0.005 + _lift * 0.09 + sin(Time.get_ticks_msec() * 0.002) * 0.004 * _lift, 0))
 	_light.global_position = middle + Vector3(0, 0.16, 0) + out * 0.16
@@ -72,7 +72,7 @@ func _hold(who: Node3D) -> void:
 		hand.queue_free()
 	_holds.clear()
 	var bones: Skeleton3D = who.find_child("GeneralSkeleton", true, false)
-	for side: String in ["RightHand", "LeftHand"]:
+	for side: String in ["RightMiddleProximal", "LeftMiddleProximal"]:
 		var hold := BoneAttachment3D.new()
 		bones.add_child(hold)
 		hold.bone_name = side
@@ -87,7 +87,7 @@ func play() -> void:
 	player.velocity = Vector3.ZERO
 	player._model.rotation.y = PI
 	player._yaw.rotation.y = PI
-	player.strike("grace/cradle")
+	player.strike("grace/letter")
 	_hold(player)
 	visible = true
 	_key.visible = false
@@ -114,15 +114,15 @@ func play() -> void:
 				Sound.play("note", -14.0, 0.8)
 				create_tween().tween_property(self, "_lift", 1.0, 2.6).set_trans(Tween.TRANS_SINE)
 				_shine(0.22, 2.6)},
-		{"from": palms + Vector3(-0.40, 0.10, 0.80), "to": palms + Vector3(-0.22, 0.08, 0.62), "look": palms + Vector3(0, -0.02, 0), "time": 7.0, "fov": 28.0,
+		{"from": palms + Vector3(-0.40, 0.42, 0.72), "to": palms + Vector3(-0.22, 0.36, 0.56), "look": palms + Vector3(0, -0.02, 0), "time": 7.0, "fov": 28.0,
 			"text": "Somebody had held on to it for a long time, with both hands, before they let it go.", "at": 0.0, "act": func():
 				sky.recall = 22.0
 				_letter.visible = false
-				_lift = 0.6
+				_lift = 0.0
 				_light.light_energy = 0.5
 				gran.visible = true
 				gran.process_mode = Node.PROCESS_MODE_INHERIT
-				gran.smile_for(kept, Vector3(0, 0, 1), "cradle")
+				gran.smile_for(kept, Vector3(0, 0, 1), "treasure")
 				_hold(gran)},
 		{"from": door + out * 26.0 + side * 9.0 + Vector3(0, 15.0, 0), "to": door + out * 13.0 + side * 4.0 + Vector3(0, 6.5, 0), "look": door + Vector3(0, 3.0, 0), "time": 7.5, "fov": 46.0,
 			"text": "And a long way under the clouds, in a small town that had got used to the dark, somebody was airing a bed.", "at": 0.0, "act": func():

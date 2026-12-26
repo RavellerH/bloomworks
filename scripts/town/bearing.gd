@@ -43,11 +43,13 @@ const BENDS := 0.80          # as far as a wrist goes, in radians, without anybo
 const TURNS := 2.30          # and as far as a forearm turns
 const NEAR := 0.022          # from the middle of a hand to what it lies on
 ## Where the palms look: "in" to their own body, "me" to whoever is in front, "up", "each" to the other hand.
-const PALMS := {"wave": "me", "shrug": "up", "conjure": "up", "point_up": "me", "cheer": "me", "stretch": "up", "clap": "each", "box": "each", "curtsy": "down", "twirl": "down", "hem": "in", "hammer": "each", "sip": "each", "hug": "in", "hug_down": "in", "kiss": "in", "hat": "down", "hush": "each"}
+const PALMS := {"wave": "me", "shrug": "up", "conjure": "up", "point_up": "me", "cheer": "me", "stretch": "up", "clap": "each", "box": "each", "curtsy": "down", "twirl": "down", "hem": "in", "hammer": "each", "sip": "each", "hug": "in", "hug_down": "in", "kiss": "in", "hat": "down", "hush": "each", "letter": "up", "treasure": "up"}
 const RAISED := ["wave", "point_up", "cheer"]
 ## How far the fingers close, beyond what they do by themselves: the first one, and the other three.
 const SHUT := {"point_up": [0.0, 1.35], "hush": [0.0, 1.35], "box": [1.25, 1.35], "hammer": [1.2, 1.3], "hat": [0.45, 0.5], "glasses": [0.25, 0.9], "curtsy": [0.7, 0.8], "sip": [0.8, 0.85], "brush": [0.9, 1.0], "chin": [0.80, 1.05], "think": [0.80, 1.05], "hem": [0.6, 0.7],
+	"wave": [0.08, 0.14], "clap": [0.05, 0.08], "cheer": [0.10, 0.16], "letter": [0.40, 0.52], "treasure": [0.50, 0.62],
 	"clasped": [0.10, 0.16], "shy": [0.40, 0.50], "lap": [0.40, 0.50], "crossed": [0.24, 0.30], "hips": [0.25, 0.45], "one_hip": [0.25, 0.45]}
+const EASY := [0.24, 0.36]      # for whatever has none of its own: nobody holds their fingers straight
 ## A hand at the face, from the chin of whoever it is: [how far along the hand, from the wrist, that place is (in
 ## forearms), where it goes, which way the fingers point]. For the right one.
 const FACE := {"chin": [0.36, Vector3(-0.012, -0.040, 0.030), Vector3(0.50, 0.80, -0.20)], "think": [0.36, Vector3(-0.012, -0.040, 0.030), Vector3(0.50, 0.80, -0.20)],
@@ -195,8 +197,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		var what := _doing if k > 0.5 and moved != null else stance
 		_palm[side] = _looks(what, side, place)
 		_reach(skel, side, Vector3(place.x * out, place.y, place.z), point.normalized(), weight, true)
-		if girth and SHUT.has(what):
-			_close(skel, side, SHUT[what] if side == "Right" or what not in ["chin", "think"] else [0.42, 0.50], absf(k * 2.0 - 1.0) * weight)
+		if girth:
+			_close(skel, side, SHUT.get(what, EASY) if side == "Right" or what not in ["chin", "think"] else [0.42, 0.50], absf(k * 2.0 - 1.0) * weight)
 	_keep_clear(skel, delta)
 
 
