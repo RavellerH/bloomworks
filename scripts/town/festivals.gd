@@ -41,7 +41,7 @@ const ALL := {
 			"thessaly": "The first festival is in the ledger. 'Lanterns, forty. Rain, none. Marriages, three.' Somebody drew a little heart by it.",
 			"orin": "I can't see a single star for all this light. I came anyway. I even brought the good scarf.",
 			"nettie": "Look what I found under a bench! I don't know either! Isn't it a wonderful night?",
-			"zahra": "We time the whole road for this. Nine years. Tell nobody that the caravan has a favourite.",
+			"zahra": "We time the whole road for this. Thirteen years. Tell nobody that the caravan has a favourite.",
 			"kito": "I tried to draw it once, from the hill. It came out as one dot. I kept the dot.",
 			"lumi": "They're clapping on the wrong beat! All of them! Together! It's the best sound in the world!",
 			"moira": "I could see these from up there, you know. A little smudge of gold. I used to say good evening to it.",
@@ -70,7 +70,7 @@ const ALL := {
 		"dance": "Somebody had braided the ribbons wrong, so everyone danced it wrong, and it was better.",
 		"says": {
 			"pim": "Petal tarts! Eat them before they open. I mean it. The ones that open get everywhere.",
-			"odile": "I've been asked to repair eleven hems and it's not even dark. Nobody can kneel in a flower bed with dignity.",
+			"odile": "I've been asked to repair six hems and it's not even dark. Nobody can kneel in a flower bed with dignity.",
 			"marlow": "I sold a bouquet to a man standing in a field of flowers. I'm not proud. I'm a little proud.",
 			"vesper": "The flowers were asked to open at five. They opened at five. I have never felt so listened to.",
 			"wren": "No hats tonight! Crowns only! I have been awake for two days and I have never been happier!",

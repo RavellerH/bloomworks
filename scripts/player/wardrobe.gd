@@ -35,7 +35,7 @@ const SLOTS := {
 	"skirt": ["Skirt & trousers", {
 		"plain": ["Plain skirt", ["skirt_plain"]], "stars": ["Star-stitched skirt", ["skirt_stars"]], "tiers": ["Three tiers", ["skirt_tiers"]],
 		"petals": ["Petal skirt", ["skirt_petals"]], "pleats": ["Pleated skirt", ["skirt_pleats"]], "train": ["Trailing overskirt", ["skirt_train"]],
-		"long": ["Long embroidered skirt", ["skirt_long"]], "gown": ["Ball gown", ["skirt_gown"]], "bloom": ["Gown of petals", ["skirt_bloom"]], "dusk": ["Gown of dusk", ["skirt_dusk"]], "fall": ["Gown of falling stars", ["skirt_fall"]], "leaf": ["Gown of the great tree", ["skirt_leaf"]], "quince": ["Gown with eleven pockets", ["skirt_quince"]], "rider": ["Dragon-rider's skirts", ["skirt_rider"]], "kain": ["Batik wrap", ["skirt_kain"]],
+		"long": ["Long embroidered skirt", ["skirt_long"]], "gown": ["Ball gown", ["skirt_gown"]], "bloom": ["Gown of petals", ["skirt_bloom"]], "dusk": ["Gown of dusk", ["skirt_dusk"]], "fall": ["Gown of falling stars", ["skirt_fall"]], "leaf": ["Gown of the great tree", ["skirt_leaf"]], "quince": ["Gown with a dozen pockets", ["skirt_quince"]], "rider": ["Dragon-rider's skirts", ["skirt_rider"]], "kain": ["Batik wrap", ["skirt_kain"]],
 		"breeches": ["Riding breeches", ["legs_breeches"]], "wide": ["Wide trousers", ["legs_wide"]], "balloon": ["Balloon trousers", ["legs_balloon"]], "shorts": ["Pumpkin shorts", ["legs_shorts"]],
 	}],
 	"back": ["Cape", {

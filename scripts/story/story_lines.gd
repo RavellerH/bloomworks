@@ -83,7 +83,7 @@ const MEETINGS := {
 			"lines": ["That's Odile's shop, up there. She'll still be cutting something. She always bites her lip when she cuts.", "I've got the pad under my coat. The one with the circles. I got as far as her door on Monday. And on Tuesday. And I had a bun, and came home.", "She's my best friend, and she's so good at it. It's like standing beside a cathedral with a paper hat on. I don't want her to be kind about it. That'd be the worst thing. Kind."],
 			"choices": [
 				["She might need circles.", "Need them? Odile? ...She did say that the sleeve on the blue one had been 'sulking'. Circles don't sulk. Hm. HM.", "I keep thinking about it. That she might NEED them. I walked past her door and I didn't even have a bun!"],
-				["I'll walk you to the door.", "And if I run? ...You'd let me run, wouldn't you? You'd just run with me. All right. Not tonight. But I know who's coming.", "I practised. Walking to her door. I did it eleven times and I waved at you every time. You weren't there. It still worked."]]},
+				["I'll walk you to the door.", "And if I run? ...You'd let me run, wouldn't you? You'd just run with me. All right. Not tonight. But I know who's coming.", "I practised. Walking to her door. I did it seven times and I waved at you every time. You weren't there. It still worked."]]},
 	],
 	"vesper": [
 		{"hearts": 3, "place": "plaza:4", "hours": [20.0, 24.0], "act": "idle", "goal": "Vesper counts the lamps by the fountain, any evening after 8. You may join in",
@@ -94,9 +94,9 @@ const MEETINGS := {
 				["(Count them together)", "You're counting the reflections in the fountain. ...No. No, leave them in. It's a better number.", "Eighty-six, with the reflections. I have adopted your method. The council was not informed."]]},
 		{"hearts": 6, "place": "spot:overlook_b", "hours": [5.0, 9.0], "act": "idle", "goal": "Vesper will be on the citadel overlook at sunrise, any morning from 5 to 9, without the list",
 			"ask": ["I have been advised to take a morning off. By Sorrel. In writing.", "I thought of the overlook, at sunrise. I am not going to bring the list. I should like a witness."],
-			"lines": ["I've been here for twenty minutes, and I have thought of eleven things. I can feel them queueing.", "I was nine when the clock tower stopped. Everyone stood about, waiting for someone to do something. I remember thinking, that will be me. I'll be the one who does it.", "And I have been. I've been the one who does it, every day, ever since. I am very tired, and I'd be frightened to death if anybody else tried."],
+			"lines": ["I've been here for twenty minutes, and I have thought of eight things. I can feel them queueing.", "I was nine when the clock tower stopped. Everyone stood about, waiting for someone to do something. I remember thinking, that will be me. I'll be the one who does it.", "And I have been. I've been the one who does it, every day, ever since. I am very tired, and I'd be frightened to death if anybody else tried."],
 			"choices": [
-				["What if I took one of the eleven?", "Which? They're all... the drain. Would you take the drain? I've just felt it leave. How extraordinary. There are ten.", "The drain is done, and I didn't do it. It isn't how I'd have done it. I have gone back to look at it four times. It's fine. It's still fine."],
+				["What if I took one of the eight?", "Which? They're all... the drain. Would you take the drain? I've just felt it leave. How extraordinary. There are ten.", "The drain is done, and I didn't do it. It isn't how I'd have done it. I have gone back to look at it four times. It's fine. It's still fine."],
 				["Tell me what you like, not what you do.", "Like? I like... pears. And the sound of a door that has been hung properly. And this. I like this. I didn't know the light did that.", "Pears, a door that's hung properly, sunrise. I have had to start a second list. This one's much more pleasant."]]},
 	],
 	"garrick": [
@@ -116,10 +116,10 @@ const MEETINGS := {
 	"odile": [
 		{"hearts": 3, "place": "plaza:2", "hours": [19.0, 24.0], "act": "idle", "goal": "Odile is people-watching by the fountain, any evening after 7. She has saved you a place",
 			"ask": ["You work too hard, and it shows in your shoulders. Come and stand about with me instead.", "By the fountain, of an evening. I watch how people walk. It's the best show in town, and nobody knows they're in it."],
-			"lines": ["There. He's bought new shoes, and he wants somebody to notice. Good evening! Lovely shoes! ...Did you see? He grew an inch.", "That's all it is, you know. The whole trade. You notice somebody, out loud.", "My mother dressed queens. She never once told me that I looked nice. She said that I looked 'correct'. I was correct for nineteen years.", "Then I got on a boat."],
+			"lines": ["There. He's bought new shoes, and he wants somebody to notice. Good evening! Lovely shoes! ...Did you see? He grew an inch.", "That's all it is, you know. The whole trade. You notice somebody, out loud.", "My mother dressed queens. She never once told me that I looked nice. She said that I looked 'correct'. I was correct for eighteen years.", "Then I got on a boat."],
 			"choices": [
 				["You look nice.", "...Well. I walked straight into that. No, don't take it back. I'm going to stand here and have it for a moment.", "I caught myself in the shop glass this morning, and I thought, she looks nice. In your voice, I might add. Very presumptuous of you."],
-				["I like you better incorrect.", "Darling, so do I. There's a button on this coat that doesn't match. I sewed it on the day I landed. It's my favourite thing I own.", "I've sold eleven coats this month with one wrong button. They think it's a fashion. It's a flag."]]},
+				["I like you better incorrect.", "Darling, so do I. There's a button on this coat that doesn't match. I sewed it on the day I landed. It's my favourite thing I own.", "I've sold six coats this month with one wrong button. They think it's a fashion. It's a flag."]]},
 		{"hearts": 6, "place": "spot:overlook_b", "hours": [17.0, 23.0], "act": "idle", "goal": "Odile has had a letter, and would like to not open it with you, on the citadel overlook, any evening after 5",
 			"ask": ["I've had a letter. From home. Don't make that face, nobody's died. I'd recognise the paper.", "I'm going up to the overlook to not open it. You could come and help me to not open it."],
 			"lines": ["It's her hand. You could rule lines with it.", "Twenty-two years. She'll have heard about the shop. She'll have found something wrong with the shop.", "Or she hasn't. That's the one that keeps me up. What if it only says that she's proud? What on earth would I do with that? I've built a whole person out of her not saying it."],
@@ -159,12 +159,12 @@ const MEETINGS := {
 			"lines": ["I've looked at the water. I've been here for an hour, and nothing's happened. Is that right? Is that how it goes?", "I keep turning round to look for the gate. I've picked the only spot by the pools where you can nearly see it.", "It's funny. I know when every person in this town comes home. I know their footsteps. I could tell you yours in the dark. ...I didn't mean to say that one aloud."],
 			"choices": [
 				["What do mine sound like?", "Quick. Then you stop, because you've seen something. Then quick again. I always know that I've got time to straighten my collar.", "Quick, stop, quick. That was you, just now. I had my collar straight before you'd got to the corner."],
-				["(Turn him round to face the hills)", "You can't just... oh. Oh, there's a whole hill on this side. Has that been there the entire time?", "I went back to the pools. I stood facing the hill. For eleven minutes, on purpose. I might be getting good at this."]]},
+				["(Turn him round to face the hills)", "You can't just... oh. Oh, there's a whole hill on this side. Has that been there the entire time?", "I went back to the pools. I stood facing the hill. For ten minutes, on purpose. I might be getting good at this."]]},
 	],
 	"marlow": [
 		{"hearts": 3, "place": "spot:gate", "hours": [5.0, 9.0], "act": "idle", "goal": "Marlow is at the south gate at dawn, any morning before 9. No customers",
 			"ask": ["You're an early sort of person, aren't you? I can tell. You've got straw on you.", "I go down to the south gate before opening. No stock, no patter. Come and see what I look like with my mouth shut."],
-			"lines": ["Morning. ...See? I can do it. Eleven whole seconds.", "I stand here and look at the road. I did it every day of my first year. I'd have my bag on my shoulder, and I'd say, right then, off you go, Marlow. And I'd think of one more thing to sell.", "These days I don't bring the bag. I just come to check that I'm still not going."],
+			"lines": ["Morning. ...See? I can do it. Twelve whole seconds.", "I stand here and look at the road. I did it every day of my first year. I'd have my bag on my shoulder, and I'd say, right then, off you go, Marlow. And I'd think of one more thing to sell.", "These days I don't bring the bag. I just come to check that I'm still not going."],
 			"choices": [
 				["And are you?", "Still not going. Ask me tomorrow. ...No, honestly, do ask me. I'd like to be asked.", "Still not going! I'd have told you at the gate, but you weren't there, so I told a goat. It took it very well."],
 				["I'd miss you, if you did.", "That's... you can't just SAY that to a man before breakfast. There's supposed to be some haggling first.", "You said that you'd miss me. I've been trying to put a price on it, out of habit. I keep running out of noughts."]]},

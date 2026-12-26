@@ -84,6 +84,11 @@ static func build_machine_mesh(type: String) -> Node3D:
 				var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 				if src:
 					mi.set_surface_override_material(i, _machine_material(type, mi.name, src))
+		if Factory.recipes_for(type).any(func(rid: String) -> bool: return Factory.RECIPES[rid]["in"].size() > 1):
+			for side in ["right"] if FlowArrows.spares(type) else ["left", "right"]:
+				var horn := build_machine_mesh("way_beside_" + side)
+				horn.name = "WayBeside" + side
+				root.add_child(horn)
 		return root
 	if Factory.MACHINES.get(type, {}).has("brook"):
 		return BrookView.sample(type)
@@ -494,9 +499,15 @@ static func status_line(cell: Vector2i) -> String:
 			var needs := Factory.still_needs(cell)
 			var stuck := Factory.in_the_way(cell)
 			if not stuck.is_empty() and not needs.is_empty():
-				return "Needs %s, but %s is first on the ribbon %s. %s" % [inputs_text(needs), Factory.ITEMS[stuck[0]].name, "behind" if stuck[1] == "behind" else "on the " + stuck[1], "Choose what it makes (E), and it takes in a stack of each" if m.selected_recipe == "" and Factory.recipes_for(m.type).size() > 1 else "Let that ribbon end in a chest facing this: a chest hands over only what is wanted"]
+				var what: String = Factory.ITEMS[stuck[0]].name
+				var way := "Lead %s in on its own ribbon, at a purple arrow" % inputs_text(needs)
+				if m.selected_recipe == "" and Factory.recipes_for(m.type).size() > 1:
+					way = "Press E and choose what it makes. Then it takes in plenty of each"
+				elif FlowArrows.open_sides(cell).is_empty():
+					way = "Put a chest at the end of that ribbon, facing this machine. A chest hands over only what is needed"
+				return "Needs %s. The ribbon %s is full of %s. %s" % [inputs_text(needs), "behind" if stuck[1] == "behind" else "on the " + stuck[1], what, way]
 			return "Has %s. Waiting for %s" % [inputs_text(m.in_items), inputs_text(needs)] if not needs.is_empty() else "Holding %s" % inputs_text(m.in_items)
-		return "Nothing in it yet. E: make something from your bag" if m.selected_recipe == "" else "Waiting for %s" % inputs_text(Factory.still_needs(cell))
+		return "Nothing in it yet. E: make something from your bag" if m.selected_recipe == "" else "Waiting for %s%s" % [inputs_text(Factory.still_needs(cell)), ". Each can come in on its own ribbon, at the purple arrows" if Factory.still_needs(cell).size() > 1 else ""]
 	if def.has("speed"):
 		return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
 	if def.has("brook"):
@@ -884,6 +895,57 @@ func _make_badge() -> MeshInstance3D:
 	return badge
 
 
+## What a waiting machine has of each thing it needs, when that's more than one: [[item id, has, needs], ...].
+static func parts_of(cell: Vector2i) -> Array:
+	var m: Dictionary = Factory.machines[cell]
+	if Factory.MACHINES[m.type].get("role", "") != "processor" or m.recipe != "" or m.output != "" or not m.side.is_empty():
+		return []
+	var lacks := Factory.still_needs(cell)
+	if lacks.is_empty() or (m.selected_recipe == "" and m.in_items.is_empty()):
+		return []
+	var out := []
+	for id: String in Factory.RECIPES[m.selected_recipe]["in"] if m.selected_recipe != "" else m.in_items.merged(lacks):
+		var has := int(m.in_items.get(id, 0))
+		out.append([id, has, has + int(lacks.get(id, 0)) if lacks.has(id) else mini(has, int(Factory.RECIPES[m.selected_recipe]["in"][id])) if m.selected_recipe != "" else has])
+	return out if out.size() > 1 else []
+
+
+## Those, in a row over its badge, each with how many there are.
+func _show_parts(badge: Node3D, parts: Array) -> void:
+	while badge.get_child_count() < 1 + parts.size() * 2:
+		var one := Sprite3D.new()
+		one.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		one.pixel_size = 0.0021
+		one.render_priority = 2
+		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		badge.add_child(one)
+		var much := Label3D.new()
+		much.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		much.font = UiKit.body_font()
+		much.font_size = 64
+		much.outline_size = 22
+		much.outline_modulate = Color("2a1c40")
+		much.pixel_size = 0.0030
+		much.render_priority = 4
+		much.outline_render_priority = 3
+		badge.add_child(much)
+	for i in (badge.get_child_count() - 1) / 2:
+		var one: Sprite3D = badge.get_child(1 + i * 2)
+		var much: Label3D = badge.get_child(2 + i * 2)
+		one.visible = i < parts.size()
+		much.visible = one.visible
+		if not one.visible:
+			continue
+		var there: bool = parts[i][1] >= parts[i][2]
+		var x := (i - (parts.size() - 1) / 2.0) * 0.66
+		one.texture = UiKit.item_icon(parts[i][0])
+		one.offset = Vector2(x / one.pixel_size, 0.62 / one.pixel_size)
+		one.modulate = Color(0.9, 0.9, 0.9) if there else Color(0.72, 0.62, 0.72, 0.85)
+		much.text = "%d/%d" % [parts[i][1], parts[i][2]]
+		much.offset = Vector2(x / much.pixel_size, 0.36 / much.pixel_size)
+		much.modulate = Color("c9f5c0") if there else Color("ffb3cd")
+
+
 ## What a machine's badge shows: [item id, how far along 0..1, ring colour], or [] for none.
 static func badge_of(cell: Vector2i) -> Array:
 	var m: Dictionary = Factory.machines[cell]
@@ -928,6 +990,7 @@ func _show_badges(t: float) -> void:
 		badge.visible = not state.is_empty()
 		if state.is_empty():
 			continue
+		_show_parts(badge, parts_of(cell))
 		var icon: Sprite3D = badge.get_child(0)
 		icon.texture = UiKit.item_icon(state[0])
 		badge.set_instance_shader_parameter("progress", clampf(state[1], 0.0, 1.0))

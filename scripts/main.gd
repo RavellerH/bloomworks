@@ -396,6 +396,9 @@ func _ready() -> void:
 		if object.begins_with("sup:"):
 			build.supper.use(object.trim_prefix("sup:"))
 			return
+		if object.begins_with("tale:"):
+			build.tales.use(object.trim_prefix("tale:"))
+			return
 		if object.begins_with("person:"):
 			build.settlers.talk(object.get_slice(":", 1))
 			return
@@ -501,6 +504,12 @@ func _ready() -> void:
 	build.supper.talks = talks
 	add_child(build.supper)
 	build.supper.said.connect(func(text: String): build.say(text))
+	build.tales = Errands.new()
+	build.tales.main = self
+	build.tales.player = player
+	build.tales.build = build
+	build.tales.talks = talks
+	add_child(build.tales)
 	_calling = Calling.new()
 	_calling.main = self
 	add_child(_calling)
@@ -548,6 +557,10 @@ func _ready() -> void:
 	build.kitchen = Kitchen.new()
 	build.kitchen.main = self
 	add_child(build.kitchen)
+	build.kitchen.beside = Beside.new()
+	build.kitchen.beside.main = self
+	build.kitchen.beside.talks = talks
+	add_child(build.kitchen.beside)
 	build.skyworks = Skyworks.new()
 	build.skyworks.main = self
 	add_child(build.skyworks)
@@ -1740,7 +1753,7 @@ func _play_scene(id: String) -> void:
 			{"from": gran.global_position + Vector3(-1.5, 1.45, -0.9), "to": gran.global_position + Vector3(-1.2, 1.42, -0.7), "look": gran.global_position + Vector3(0, 1.36, 0), "time": 5.5, "fov": 36.0,
 				"text": "“Good evening,” said Moira.", "at": 0.6, "act": func(): gran.speaking = true},
 			{"from": Frostpeak.before_her(7.4, 4.4, 0.6), "to": Frostpeak.before_her(6.6, 3.8, 0.4), "look": Frostpeak.before_her(1.6, 0.1, 0.0), "time": 5.5, "fov": 44.0,
-				"text": "And on the east ridge, someone who had not said a word in three hundred years said one. “Home.”", "at": 0.0, "act": func(): gran.speaking = false},
+				"text": "And on the east ridge, someone who had not said a word out loud in three hundred years said one. “Home.”", "at": 0.0, "act": func(): gran.speaking = false},
 			{"from": e + Vector3(-7.5, 3.0, -1.5), "to": e + Vector3(-9.0, 4.0, -2.0), "look": e + Vector3(2, 2.0, 0.5), "look_to": e + Vector3(60, 11, 15), "time": 6.5, "fov": 52.0,
 				"text": "It isn't far, if you've got wings. She had two, and used them more or less in turns.", "at": 0.0, "act": func():
 					_nest.fly_home(17.0)

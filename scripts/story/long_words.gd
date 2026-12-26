@@ -67,7 +67,7 @@ const TOWN := [
 	[Vector3(-1.9, 1.7, 12.6), Vector3(-1.4, 1.55, 11.4), Vector3(0, 1.15, 9.0), Vector3(0, 1.15, 9.0), 7.5, 38.0, "“Well,” said Oma Bramble. “Somebody's got to.”"],
 	[Vector3(7.5, 2.4, 13.5), Vector3(-4.5, 3.2, 15.5), Vector3(0, 1.4, 7.0), Vector3(0, 1.6, 5.0), 10.5, 52.0, "And then it was Pim, with her mouth full. And then Fennick, who only knew the one line, and did it four times. And then it was everybody, and there was nobody left over to listen."],
 	[Vector3(3.9, 1.7, 9.8), Vector3(3.4, 1.6, 9.1), Vector3(2.3, 1.35, 6.4), Vector3(2.3, 1.35, 6.4), 8.5, 36.0, "Moira had the tune. The mayor of Moonwell hadn't sung since she was nine. It turned out that she'd been saving it."],
-	[Vector3(-3.0, 5.0, 18.0), Vector3(-5.0, 15.0, 27.0), Vector3(0, 2.0, 4.0), Vector3(0, 12.0, -30), 9.0, 58.0, "Over the clouds a school bell rang, six o'clock, at a quarter to ten at night. And eleven seconds afterwards, from the north, another."],
+	[Vector3(-3.0, 5.0, 18.0), Vector3(-5.0, 15.0, 27.0), Vector3(0, 2.0, 4.0), Vector3(0, 12.0, -30), 9.0, 58.0, "Over the clouds a school bell rang, six o'clock, at a quarter to ten at night. And nine seconds afterwards, from the north, another."],
 ]
 const HERS := [
 	[Vector3(-7.0, 2.8, -3.8), Vector3(-5.6, 2.4, -3.4), Vector3(14, -4, 24), Vector3(-7, 5.0, 24), 10.0, 60.0, "And then somebody joined in underneath all of it, very low, who'd known the first verse the whole time. She'd only been waiting to be asked."],

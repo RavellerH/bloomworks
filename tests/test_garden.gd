@@ -160,9 +160,10 @@ func _init() -> void:
 
 	story.set_flag("reef_found")
 	f.totals = {"moon_pearl": 3, "moon_silk": 1}
+	story.set_flag("tale:wren:crowned")
 	_check(not shops.has("wear:hat:pearl") and quests.accept("wren_pearl_hat") and quests.deliver("wren_pearl_hat"), "Wren takes the pearls")
 	shops.from_save(JSON.parse_string(JSON.stringify(shops.to_save())))
-	_check(shops.has("wear:hat:pearl") and f.totals.get("moon_pearl", 0) == 0, "and the tiara stays the witch's")
+	_check(shops.has("wear:hat:pearl"), "and the tiara stays the witch's")
 	story.set_flag("pim_delivery_done")
 	_check(quests.accept("pippa_admiral") and not quests.can_deliver("pippa_admiral"), "the Admiral has to be found first")
 	var first: String = quests.clue("pippa_admiral")

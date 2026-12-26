@@ -90,7 +90,7 @@ if __name__ == "__main__":
 	version = re.search(r'config/version="(.+?)"', (ROOT / "project.godot").read_text(encoding="utf-8")).group(1)
 	new = Path(a.new or ROOT / f"export/Bloomworks-{version}-windows.zip")
 	version = release(new)[0]
-	olds = a.old if a.old is not None else [p for p in (ROOT / "export").glob("Bloomworks-*-windows.zip") if PACK in zipfile.ZipFile(p).namelist() and order(release(p)[0]) < order(version)]
+	olds = a.old if a.old is not None else [p for p in [*(ROOT / "export").glob("Bloomworks-*-windows.zip"), *Path("D:/Bloomworks_arsip").glob("Bloomworks-*-windows.zip")] if PACK in zipfile.ZipFile(p).namelist() and order(release(p)[0]) < order(version)]
 	out = Path(a.out or ROOT / "export/update" / version)
 	out.mkdir(parents=True, exist_ok=True)
 	patches = dict(packet(o, new, out) for o in olds)

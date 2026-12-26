@@ -485,6 +485,7 @@ BUILDERS = {
 	"ember_hearth": lambda: furnace(True), "loom": loom, "dye_vat": dye_vat,
 	"grand_alembic": grand_alembic, "jarring_table": jarring_table, "whisking_basin": whisking_basin,
 	"comet_carousel": comet_carousel, "aether_sieve": aether_sieve, "transmutation_mirror": transmutation_mirror,
+	"way_beside_left": lambda: craft.way_beside(paint, 1), "way_beside_right": lambda: craft.way_beside(paint, -1),
 	"enchanting_altar": enchanting_altar, "big_trunk": big_trunk, "rain_barrel": rain_barrel, "cistern": cistern,
 }
 

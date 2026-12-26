@@ -1,11 +1,13 @@
 class_name Musing
 extends CanvasLayer
-## What she thinks, when something turns up: a line in her own hand, low in the middle of the screen, that waits
-## until nobody is talking and goes by itself. It is in the journal afterwards (Wonders).
+## What she thinks, when something turns up: a line on a soft dark ground at the top of the screen, that waits
+## until nobody is talking and goes by itself. If somebody cuts it short it comes again. It is in the journal afterwards (Wonders).
 
 const FIRST := 0.9             # a breath, before a thought
-const STAYS := 2.4
-const PER_LETTER := 0.050
+const STAYS := 3.0
+const PER_LETTER := 0.062
+const SIZE := 23
+const WIDE := 620.0
 const MOST := 3                # waiting, at once
 
 var main: Node
@@ -15,7 +17,8 @@ var talks: Node
 var knacks: Knacks
 var _words: Label
 var _moon: Control
-var _row: HBoxContainer
+var _row: PanelContainer
+var _said := ""
 var _thought := {}
 var _queue: Array[String] = []
 var _left := 0.0
@@ -24,29 +27,39 @@ var _quiet := 0.0
 
 func _ready() -> void:
 	layer = 4
-	_row = HBoxContainer.new()
+	_row = PanelContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_row.add_theme_constant_override("separation", 10)
-	_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_row.offset_bottom = -132
-	_row.offset_top = -132
+	_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_row.offset_top = 92
+	var ground := StyleBoxFlat.new()
+	ground.bg_color = Color("2a1c40", 0.82)
+	ground.set_corner_radius_all(18)
+	ground.set_border_width_all(1)
+	ground.border_color = Color("cdb8ff", 0.45)
+	ground.content_margin_left = 18.0
+	ground.content_margin_right = 22.0
+	ground.content_margin_top = 11.0
+	ground.content_margin_bottom = 12.0
+	_row.add_theme_stylebox_override("panel", ground)
 	add_child(_row)
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 14)
+	_row.add_child(line)
 	_moon = Control.new()
 	_moon.custom_minimum_size = Vector2(26, 26)
 	_moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_moon.draw.connect(_draw_moon)
-	_row.add_child(_moon)
-	_words = UiKit.label("", 30, Color("fbf0ff"))
-	_words.add_theme_font_override("font", UiKit.hand_font())
-	_words.add_theme_color_override("font_outline_color", Color("2a1c40"))
-	_words.add_theme_constant_override("outline_size", 11)
-	_words.add_theme_constant_override("line_spacing", -4)
-	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.add_child(_moon)
+	_words = UiKit.label("", SIZE, Color("fff8ff"))
+	var leaning := FontVariation.new()
+	leaning.base_font = UiKit.body_font()
+	leaning.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.14, 1.0), Vector2.ZERO)
+	_words.add_theme_font_override("font", leaning)
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.add_child(_words)
+	line.add_child(_words)
 	_row.modulate.a = 0.0
 	StoryState.changed.connect(_look)
 	Quests.changed.connect(_look)
@@ -78,7 +91,7 @@ func _look() -> void:
 
 ## Whether there's nothing else to listen to, or to read.
 func _alone() -> bool:
-	return main.playing and not player.controls_locked and not build.menu_open and build.message == "" and not main._scene.playing() and not talks.camera.active() and not (knacks and knacks.showing())
+	return main.playing and not player.controls_locked and not build.menu_open and build.message == "" and not main._scene.playing() and not talks.camera.active() and not (knacks and knacks.showing()) and not main._hud._goal.visible
 
 
 func speaking() -> bool:
@@ -90,20 +103,35 @@ func _process(delta: float) -> void:
 	_quiet = _quiet + delta if alone else 0.0
 	if _left > 0.0:
 		_left -= delta
-		if player.controls_locked or build.menu_open:      # somebody has begun to talk: it can go
-			_left = minf(_left, 0.25)
+		if (player.controls_locked or build.menu_open) and _left > 0.5:      # somebody has begun to talk
+			if _left > 1.6:
+				_queue.push_front(_said)
+			_left = 0.25
 		_row.modulate.a = move_toward(_row.modulate.a, 1.0 if _left > 0.5 else 0.0, delta * (2.2 if _left > 0.5 else 3.0))
 		return
 	_row.modulate.a = move_toward(_row.modulate.a, 0.0, delta * 3.0)
 	if _queue.is_empty() or _quiet < FIRST:
 		return
-	var text := StoryState.address(_queue.pop_front())
-	_words.text = text
-	var wide := UiKit.hand_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide > 760.0 else TextServer.AUTOWRAP_OFF
-	_words.custom_minimum_size.x = clampf(wide / 2.0 + 60.0, 420.0, 760.0) if wide > 760.0 else 0.0
+	_said = _queue.pop_front()
+	var text := StoryState.address(_said)
+	_words.text = _in_lines(text)
+	_row.reset_size()
 	_left = STAYS + text.length() * PER_LETTER
 	_quiet = 0.0
+
+
+## Broken where it gets too wide, into lines of about the same length.
+func _in_lines(text: String) -> String:
+	var wide := func(s: String) -> float: return UiKit.body_font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
+	var most: float = wide.call(text) / ceilf(wide.call(text) / WIDE) * 1.08
+	var lines := PackedStringArray([""])
+	for word in text.split(" "):
+		var longer := (lines[-1] + " " + word).strip_edges()
+		if lines[-1] != "" and wide.call(longer) > most:
+			lines.append(word)
+		else:
+			lines[-1] = longer
+	return "\n".join(lines)
 
 
 func _draw_moon() -> void:

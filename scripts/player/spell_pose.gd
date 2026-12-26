@@ -34,7 +34,9 @@ signal released
 var wand_out := false            # her fingers close round it
 var close_up := false            # seen through her own eyes: hands held higher
 var work: Array = []             # at a table: [where her right hand goes, which way it points, whether it holds something]
+var work_left: Array = []        # and the other hand: [where it goes, which way its fingers point]
 var _at_work := 0.0
+var _left_at_work := 0.0
 var _what := ""
 var _t := 0.0
 var _weight := 0.0
@@ -95,6 +97,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		var shoulder := skel.get_bone_global_pose(_bones.RightUpperArm).origin
 		var arm := shoulder.distance_to(skel.get_bone_global_pose(_bones.RightLowerArm).origin) + skel.get_bone_global_pose(_bones.RightLowerArm).origin.distance_to(skel.get_bone_global_pose(_bones.RightHand).origin)
 		_reach(skel, "Right", (back * (work[0] as Vector3) - shoulder) / (arm * 0.97), (back.basis * (work[1] as Vector3)).normalized(), smoothstep(0.0, 1.0, _at_work), not work[2])
+	_left_at_work = move_toward(_left_at_work, 1.0 if not work_left.is_empty() else 0.0, delta * 4.0)
+	if not work_left.is_empty():
+		var back := skel.global_transform.affine_inverse()
+		var shoulder := skel.get_bone_global_pose(_bones.LeftUpperArm).origin
+		var arm := shoulder.distance_to(skel.get_bone_global_pose(_bones.LeftLowerArm).origin) + skel.get_bone_global_pose(_bones.LeftLowerArm).origin.distance_to(skel.get_bone_global_pose(_bones.LeftHand).origin)
+		_reach(skel, "Left", (back * (work_left[0] as Vector3) - shoulder) / (arm * 0.97), (back.basis * (work_left[1] as Vector3)).normalized(), smoothstep(0.0, 1.0, _left_at_work), true)
 	if _grip > 0.01 or (_what != "" and bare() and _weight > 0.01):
 		_fingers(skel)
 

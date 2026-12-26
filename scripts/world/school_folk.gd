@@ -98,7 +98,7 @@ const TALKS := {
 		{"lines": ["Mm. Sit. You've come a long way, and it's cold in the wind.", "Osbert. I cook. There's nothing to it. You look at who's come in, and you make what they need. People think it's about food.",
 			"You need soup. Everybody who comes back needs soup."],
 			"choices": [["How can you tell?", "It's in the way they hold the door. You held it for the draught, so that it could go out first. That's soup. Soup with bread.", "You held the door differently today. That's pie. I've put one in."],
-				["Is there anything that you need?", "...Well. Do you know, I've cooked for two hundred a day for nineteen years, and I've not been asked that. Somebody to say if there's too much pepper.", "It was too much pepper. You had some on your nose, and you said that it was lovely. I put in less. I've been smiling about it."]]},
+				["Is there anything that you need?", "...Well. Do you know, I've cooked for two hundred a day for seventeen years, and I've not been asked that. Somebody to say if there's too much pepper.", "It was too much pepper. You had some on your nose, and you said that it was lovely. I put in less. I've been smiling about it."]]},
 		{"needs": "school:osbert:0", "lines": ["The little one with the feet eats when she's told that it's flying food. It's potatoes. I'm not proud of it.", "You can tell children nearly anything, so long as it's potatoes."]},
 	],
 	"hollis": [

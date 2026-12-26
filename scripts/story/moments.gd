@@ -13,7 +13,7 @@ const ALL := {
 	"by_hand": [0, "With my own two hands", "item_wind_charm", "No kettle, no ribbon, no wheel. I asked it nicely and it turned into something else.", "Not everything needs a machine. The page about things knows how"],
 	"workshop": [0, "It hums by itself", "ribbon", "I went to have my tea, and when I came back there was more of it than there had been. Nobody was even looking.", "Ten machines would make a proper hum"],
 	"works": [0, "A hundred things turning", "comet_carousel", "I can hear it from the path now. It sounds like a very large cat.", ""],
-	"door": [0, "A door that shuts", "wall_door_arch", "Walls, and a door in them. I went in and out of it eleven times.", "Walls, and something to hang a door in"],
+	"door": [0, "A door that shuts", "wall_door_arch", "Walls, and a door in them. I went in and out of it a dozen times.", "Walls, and something to hang a door in"],
 	"cosy": [0, "Where things go", "decor_armchair", "I moved the chair back to where it was to begin with. That's how one knows that it's a home.", "It's very empty, for a room. Ten things would do it"],
 	"supper": [0, "Cooked for somebody", "decor_bread_oven", "It isn't the soup. I had thought that it was the soup.", "Oma Bramble's table is wide enough for two"],
 	"walk": [1, "Over the first hill", "waystone", "The path goes on after the last house. I don't know why that surprised me.", "The path goes on, after the last house"],

@@ -46,6 +46,15 @@ func _init() -> void:
 					tried += 1
 					sim.machines.erase(at + sim.DIRS[d])
 				sim.machines.erase(at)
+	var kiln := Vector2i(40, 40)
+	_put(sim, kiln, "kiln", 0)
+	sim.select_recipe(kiln, "sunstone_lens")
+	for d in [2, 3, 1]:      # the back, the left, the right
+		if arrows.open_sides(kiln).size() != 3 - arrows.ribbons_into(kiln):
+			_failures.append("a kiln with %d ribbons has %s open" % [arrows.ribbons_into(kiln), arrows.open_sides(kiln)])
+		_put(sim, kiln + sim.DIRS[d], "ribbon", (d + 2) % 4)
+	if arrows.ribbons_into(kiln) != 3 or not arrows.open_sides(kiln).is_empty():
+		_failures.append("three ribbons fill a kiln's three ways in")
 	print("sides tried ", tried)
 	for f in _failures:
 		print("FAIL ", f)

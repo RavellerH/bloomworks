@@ -24,7 +24,7 @@ const MEETINGS := [
 		{"say": [[1, "What if it had WINGS?"], [0, "It's a bonnet."], [1, "Small ones!"], [0, "...Folded back? Along the brim?"], [1, "Yes! Like it's only just landed!"], [0, "I hate how good that is."]],
 			"ask": [1, "Wings! On a bonnet! What sort? You pick!"],
 			"answers": [["Moth wings, soft and grey.", "MOTH! Oh, it'll look like dusk! I'm going to cry on the felt!", "Moth. Yes. I have exactly the velvet."], ["A little dragon's.", "It could go to a WEDDING! It could go to a FIGHT!", "I'll need wire. And a drink of water."]]},
-		{"say": [[0, "Somebody told a girl in my shop that she couldn't wear yellow."], [1, "WHO?"], [0, "Her aunt."], [1, "What did you do?"], [0, "I cut her eleven yards of yellow."]],
+		{"say": [[0, "Somebody told a girl in my shop that she couldn't wear yellow."], [1, "WHO?"], [0, "Her aunt."], [1, "What did you do?"], [0, "I cut her nine yards of yellow."]],
 			"ask": [0, "Did anybody ever tell you that you couldn't wear a thing?"],
 			"answers": [["Yes. I'd still like to.", "Then come by, any day at all. Bring nothing but the wish. We'll do the rest.", "And I'll do the HAT! It's going to be so much hat!"], ["No, and they'd better not.", "That's my girl. Stand up straight and say it again to the mirror.", "I'm going to embroider that on something!"]]}]},
 	{"who": ["marlow", "barnaby"], "hours": [11.1, 12.0], "days": [0, 2], "at": ["", "by:stall.0"], "talks": [

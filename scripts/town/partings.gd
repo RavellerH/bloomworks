@@ -12,7 +12,7 @@ const BYE := {
 	"pim": ["Take a bun! No? Next time, then.", "Come back when it's warm! The bread, I mean.", "Bye! Mind the flour!"],
 	"odile": ["Shoulders back, darling. There.", "Do come and touch things again.", "Go on. Be seen."],
 	"marlow": ["Off already? And I was about to be charming.", "Go well. No charge.", "If you find anything odd, I'm buying."],
-	"vesper": ["Thank you. That was not on my list, and I enjoyed it.", "Good day. I have eleven letters. It can be twelve.", "Do go carefully. I say that to everybody. I mean it."],
+	"vesper": ["Thank you. That was not on my list, and I enjoyed it.", "Good day. I have nine letters. It can be ten.", "Do go carefully. I say that to everybody. I mean it."],
 	"wren": ["BYE! Hold on to your hat! I MEAN it!", "Come back and I'll have finished it! Probably!", "Wait! No. Nothing! BYE!"],
 	"juniper": ["Mind the seedlings on your way.", "Go gently.", "I'll tell the beans that you came by."],
 	"isolde": ["Off you go, dear. Take a peppermint.", "Lovely to see you, dear. It always is.", "Go the pretty way. It's no longer, really."],
@@ -63,7 +63,7 @@ const AGAIN := {
 ## Some days have gone by.
 const WHILE := {
 	"barnaby": ["There she is. I've kept your chair from getting cold. Mostly by sitting in it.", "Well, now. Sit, sit. Tell me all of it, or none of it. The soup's the same either way."],
-	"pim": ["Oh, it's you! I've made eleven new things since! Nine of them are nice!"],
+	"pim": ["Oh, it's you! I've made six new things since! Five of them are nice!"],
 	"odile": ["Darling. Turn round. Yes. Wherever you've been, it agreed with you."],
 	"marlow": ["Look who the tide brought in. I've three stories saved up, and one of them's true."],
 	"vesper": ["You have been busy with something you like. One can tell. I am glad of it."],

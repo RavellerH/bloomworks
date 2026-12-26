@@ -979,16 +979,17 @@ func _note(id: String, active: bool) -> PanelContainer:
 	head.add_child(UiKit.label("repeatable" if Quests.is_repeatable(id) else String(q.type).replace("_", " "), 13, UiKit.GOLD_DEEP))
 	text.add_child(_words(q.summary, 14))
 	if Wonders.about(id) != "":
-		var known := Wonders.thoughts(Wonders.QUESTS[id])
+		var known := Wonders.thoughts(Wonders.QUESTS.get(id, Wonders.CHAPTERS[0]))
 		text.add_child(_hand(Wonders.about(id) if known.is_empty() or not active else StoryState.address(known[-1]), 20))
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 6)
 	text.add_child(foot)
-	for item: String in q.need:
+	var parts: Dictionary = Quests.need_of(id) if active else q.get("parts", q.need)
+	for item: String in parts:
 		var have := int(Factory.totals.get(item, 0))
-		foot.add_child(UiKit.item_tile(item, "%d/%d" % [have, q.need[item]], 48.0, have < int(q.need[item])))
+		foot.add_child(UiKit.item_tile(item, "%d/%d" % [have, parts[item]], 48.0, have < int(parts[item])))
 	if active:
-		var where := _words(("Go and see %s, %s" if q.need.is_empty() else "Take it to %s, %s") % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else (Quests.clue(id) if q.has("clues") else "Still gathering"), 14, UiKit.OK if ready else UiKit.INK_SOFT)
+		var where := _words(("Go and see %s, %s" if q.need.is_empty() else "Take it to %s, %s") % [Quests.npc_name(q.giver).get_slice(" ", 0), Town.whereabouts(q.giver)] if ready else (Quests.clue(id) if q.has("clues") or q.has("parts") else "Still gathering"), 14, UiKit.OK if ready else UiKit.INK_SOFT)
 		where.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		foot.add_child(where)
 		if Quests.followed != id:

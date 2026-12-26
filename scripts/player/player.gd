@@ -92,6 +92,7 @@ var _hand: Node3D
 var _zoom := TP_DISTANCE
 var _eye := Vector3.INF        # what the camera follows: where she's drawn, and a little behind her on steps
 var _height := FOOT_CAMERA_HEIGHT
+var _lid := INF                # as high as it can go, under whatever is over her head
 var _reach := TP_DISTANCE     # how far back it is just now, on its way to where the arm says
 var _was_at := Vector3.ZERO    # where she was a step ago, and where she is
 var _now_at := Vector3.ZERO
@@ -669,6 +670,18 @@ func _between() -> Vector3:
 	return _was_at.lerp(_now_at, Engine.get_physics_interpolation_fraction()) - _now_at
 
 
+## How much room there is above her: a jump in a low room takes her head up to the ceiling, not the camera through it.
+func _look_up(delta: float) -> void:
+	var from := global_position + Vector3(0, 0.9, 0)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 2.6, 0), collision_mask, [get_rid()])
+	ray.hit_from_inside = false
+	var over := {} if flying or swimming or _held != null else get_world_3d().direct_space_state.intersect_ray(ray)
+	if over.is_empty():
+		_lid = INF if _lid > global_position.y + 3.4 else _lid + 3.0 * delta
+	else:
+		_lid = minf(over.position.y - 0.28, _lid + 3.0 * delta)
+
+
 ## The camera goes with her, as she's drawn: over steps smoothly, in from a wall quickly, and out again slowly.
 func _follow(delta: float) -> void:
 	_drawn.position = _between()
@@ -681,7 +694,7 @@ func _follow(delta: float) -> void:
 		_eye.x = lerpf(_eye.x, at.x, k)
 		_eye.z = lerpf(_eye.z, at.z, k)
 		_eye.y = lerpf(_eye.y, at.y, 1.0 - exp(-minf(soft, 16.0) * delta) if not first_person and _held == null else 1.0)
-	_yaw.global_position = _eye + Vector3(0, _height, 0)
+	_yaw.global_position = Vector3(_eye.x, minf(_eye.y + _height, _lid), _eye.z)
 	if first_person:
 		_reach = 0.0
 		return
@@ -716,6 +729,7 @@ func _physics_process(delta: float) -> void:
 	_was_at = global_position
 	_move(delta)
 	_now_at = global_position
+	_look_up(delta)
 
 
 func _move(delta: float) -> void:

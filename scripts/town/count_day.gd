@@ -50,7 +50,7 @@ const PENNY := [
 	"Mr Penny, from the capital: Good morning. One witch. I'll put you under 'light, heat and sundries'. I do hope that that's all right.",
 	"Mr Penny: I came on foot. It's only three days. They did offer me a broom. I'm sure that they're very safe.",
 	"Mr Penny: Mr Barnaby has given me the empty room. I asked what I owed for it, and he laughed until he had to sit down.",
-	"Mr Penny: I count eleven towns. The others tell me what they've got. This one shows me what it's for. I haven't a column for that.",
+	"Mr Penny: I count eight towns. The others tell me what they've got. This one shows me what it's for. I haven't a column for that.",
 	"Mr Penny: Nobody here has asked me what they get for it. I've got it all written out, too. I practised.",
 ]
 const LEDGER := [

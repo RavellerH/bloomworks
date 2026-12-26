@@ -46,11 +46,11 @@ func _init() -> void:
 		story.set_flag(step.done)
 	_check(nudges.puzzle() == "", "and then there's nothing more to ask")
 	var quests: Node = root.get_node("Quests")
-	quests.accept("marlow_market_crate")
+	quests.accept("odile_blue_hem")
 	var kept: Dictionary = quests.to_save()
 	quests.followed = ""
 	quests.from_save(kept)
-	_check(quests.followed == "marlow_market_crate", "what she follows is kept")
+	_check(quests.followed == "odile_blue_hem", "what she follows is kept")
 	for f in _failures:
 		print("FAIL: ", f)
 	print("PASS" if _failures.is_empty() else "FAILED %d" % _failures.size())

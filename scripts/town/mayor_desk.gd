@@ -5,9 +5,9 @@ extends Node3D
 ## A choice is a StoryState flag: "matter:lamps:1".
 
 const MATTERS := [
-	{"id": "overlook", "from": "From eleven people, who hadn't talked to one another", "says": "There's nothing on the overlook but the view. We all go up there to look at it, and then we stand about, and then we go home because of our feet. Could it have some company?",
+	{"id": "overlook", "from": "From nine people, who hadn't talked to one another", "says": "There's nothing on the overlook but the view. We all go up there to look at it, and then we stand about, and then we go home because of our feet. Could it have some company?",
 		"choices": [["A swing. For whoever wants it most", "Pippa was first, and Tobin was second. Mr Barnaby was third. He'd gone up there to see that it was safe, and it took him an hour."],
-			["A bench, with room on it", "Two of the eleven have met on it now. They've each written to thank me for the other one."],
+			["A bench, with room on it", "Two of the nine have met on it now. They've each written to thank me for the other one."],
 			["Flowers, and let the view do the talking", "Juniper went up with a trowel before breakfast. She says that they've the best room in town, and that they know it."]]},
 	{"id": "lamps", "from": "From Captain Thorne, at the gate", "says": "The new glass has come for the street lamps. They want to know what colour. I said, 'lamp colour'. They said that there are three.",
 		"choices": [["Honey, like a kitchen with somebody in it", "Everybody says that the evenings have got longer. They haven't. They're only not hurrying home."],

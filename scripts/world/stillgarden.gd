@@ -1,7 +1,7 @@
 class_name Stillgarden
 extends FarPlace
 ## The garden behind the good jars at the apothecary's, where it has been the same snowy evening for
-## nineteen years. Nine herbs as tall as trees are asleep in it; each wakes to something different, and
+## fifteen years. Nine herbs as tall as trees are asleep in it; each wakes to something different, and
 ## where one wakes the spring runs out from its foot. How much of the ground is green is painted into a
 ## picture (`_mask`), which the ground, the grass, the trees and the hanging snow all read.
 ## The words are in StillWords.
@@ -1247,7 +1247,7 @@ func _meet() -> void:
 		2: [0.0, func(): sorrel.speaking = false],
 		3: [0.0, func(): sorrel.speaking = true],
 		4: [0.0, func(): sorrel.speaking = false],
-	}, "Nineteen years late for supper", func():
+	}, "Fifteen years late for supper", func():
 		mark("met")
 		_seat_her())
 

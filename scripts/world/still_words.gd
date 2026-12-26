@@ -48,9 +48,9 @@ const RUE := [
 const TOLD := [
 	"You've been in my cupboard for a while. Did you find the jar? ...What's that in your hair? That's a snowdrop. It's the wrong time of year for a snowdrop.",
 	"Say that again. ...No. Don't. I heard you. Hesper Yarrow. With soup.",
-	"I went out for snowdrops, and when I came back there was a wall where the door had been. Nineteen years. I thought I'd made it too strong. The draught. I've never told anybody what I thought.",
+	"I went out for snowdrops, and when I came back there was a wall where the door had been. Fifteen years. I thought I'd made it too strong. The draught. I've never told anybody what I thought.",
 	"She said, 'It isn't you, Sorrel, I'm only tired.' And I wrote down the dose. I've still got the paper. I look at it when I'm feeling too pleased with myself.",
-	"She KNEW? ...Get my bag. No. Leave the bag. Get the basin. The blue one, and the kettle, and the hairbrush. I know exactly what she needs. I've known it for nineteen years.",
+	"She KNEW? ...Get my bag. No. Leave the bag. Get the basin. The blue one, and the kettle, and the hairbrush. I know exactly what she needs. I've known it for fifteen years.",
 ]
 const MEET := [
 	[Vector3(3.4, 1.7, 2.4), Vector3(2.7, 1.6, 2.0), Vector3(0, 1.3, 0.3), Vector3(0, 1.35, 0.3), 6.0, 42.0, "“You're late,” said Hesper, without turning round. “I've kept it warm. Did you find any...”"],
@@ -63,13 +63,13 @@ const MEET := [
 const CARES := {
 	"kettle": ["E  Put the kettle on", "“I can do that,” she said. “I know you can,” said Sorrel. “Sit still”"],
 	"basin": ["E  Fill the blue basin", "Hot water, and a fistful of your lavender. She put her feet in, and said a word that isn't in any herbal"],
-	"brush": ["E  Brush her hair", "It took a long time. There were nineteen years in it, and a good many twigs. About halfway through, her shoulders came down"],
+	"brush": ["E  Brush her hair", "It took a long time. There were fifteen years in it, and a good many twigs. About halfway through, her shoulders came down"],
 }
 const MORNING := [
 	[Vector3(1.6, 1.4, -2.5), Vector3(1.15, 1.32, -1.95), Vector3(-0.1, 0.98, 0), Vector3(-0.05, 1.02, 0), 8.5, 36.0, "“It hurts,” said Hesper Yarrow. “Here. It has for ages.” It was the first time that she'd ever said it to anybody."],
-	[Vector3(1.1, 1.5, 0.75), Vector3(0.85, 1.46, 0.55), Vector3(-0.85, 1.38, -0.55), Vector3(-0.85, 1.38, -0.55), 8.0, 32.0, "“I know,” said Sorrel. “I've got something for that. I've had nineteen years to get it right.”"],
+	[Vector3(1.1, 1.5, 0.75), Vector3(0.85, 1.46, 0.55), Vector3(-0.85, 1.38, -0.55), Vector3(-0.85, 1.38, -0.55), 8.0, 32.0, "“I know,” said Sorrel. “I've got something for that. I've had fifteen years to get it right.”"],
 	[Vector3(9.0, 2.6, 1.6), Vector3(10.4, 2.3, 0.2), Vector3(17.6, 0.9, -5.7), Vector3(17.6, 2.6, -5.7), 7.0, 40.0, "And over by the wall, with nobody asking it to, the last one lifted its head."],
-	[Vector3(-14, 3.0, 26), Vector3(-20, 13.0, 40), Vector3(0, 3.0, -10), Vector3(0, 12.0, -60), 11.0, 60.0, "It was morning. It had been trying to be morning for nineteen years."],
+	[Vector3(-14, 3.0, 26), Vector3(-20, 13.0, 40), Vector3(0, 3.0, -10), Vector3(0, 12.0, -60), 11.0, 60.0, "It was morning. It had been trying to be morning for fifteen years."],
 	[Vector3(9, 2.4, 12), Vector3(12, 3.6, 16), Vector3(0, 1.2, 0), Vector3(0, 1.4, 0), 8.0, 48.0, "The snow let go, all of it at once. And it wasn't snow."],
 ]
 const AFTER := {

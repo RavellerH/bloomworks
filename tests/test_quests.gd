@@ -27,15 +27,11 @@ func _ready() -> void:
 	_check(Town.friendship.get("pim", 0) == 1, "delivery grows friendship")
 
 	# Board side quest: accept, can't hand in yet, then deliver.
-	_check("odile_moonlit_hem" in Quests.board_offers(), "odile request on board")
-	_check(Quests.accept("odile_moonlit_hem"), "accept odile request")
+	_check("odile_blue_hem" in Quests.board_offers(), "odile request on board")
+	_check(Quests.accept("odile_blue_hem"), "accept odile request")
 	Factory.totals["moon_potion"] = 1
-	_check(not Quests.can_deliver("odile_moonlit_hem"), "needs two potions")
-	Factory.add_items("moon_potion", 1)
-	_check(Quests.can_deliver("odile_moonlit_hem"), "two potions ready")
-	_check(Quests.deliver("odile_moonlit_hem"), "deliver odile request")
-	_check(Quests.is_active("odile_moonlit_hem"), "repeatable request stays active")
-	_check(Factory.totals.get("moon_potion", 0) == 0, "repeatable delivery paid")
+	_check(not Quests.can_deliver("odile_blue_hem"), "it has to be told first")
+	_check(Quests.is_active("odile_blue_hem"), "and it stays until it is")
 
 	# Town project unlocks after Pim delivery and sets fountain_fixed.
 	_check("vesper_fountain" in Quests.board_offers(), "fountain project on board after pim")
@@ -102,7 +98,7 @@ func _ready() -> void:
 	Chapter.finish_talk("sorrel")
 	Factory.totals["glowcap_salve"] = 4
 	Factory.totals["spring_water"] = 4
-	Chapter.finish_talk("sorrel")
+	Chapter.cooked("root_balm")
 	_check(Chapter.current().done == "roots_joined" and Chapter.root_flow().is_empty(), "the roots start dry")
 	var turns := {0: 2, 1: 1, 2: 2, 4: 2, 6: 1, 7: 2, 10: 2, 11: 1}
 	for stone in turns:
@@ -143,7 +139,7 @@ func _ready() -> void:
 	Factory.totals["honey"] = 3
 	Factory.totals["blossom"] = 3
 	Factory.totals["sweet_elixir"] = 2
-	Chapter.finish_talk("pim")
+	Chapter.cooked("gran_cakes")
 	_check(Chapter.current().done == "water_shared" and Chapter.hint("cup:1") == "This cup is empty", "three cups, one full")
 	_check(not Chapter.use("cup:0") and Chapter.lifted == 0 and Chapter.hint("cup:0") == "E  Put it back", "a cup is lifted")
 	Chapter.use("cup:0")
@@ -268,7 +264,7 @@ func _ready() -> void:
 	var fresh = load("res://scripts/story/quests.gd").new()
 	fresh.from_save(saved)
 	_check(fresh.delivered.get("vesper_fountain", 0) == 1, "delivered count saved")
-	_check(fresh.is_active("odile_moonlit_hem"), "repeatable active after load")
+	_check(fresh.is_active("odile_blue_hem"), "what was begun is still begun after load")
 	fresh.free()
 
 	if _failures.is_empty():

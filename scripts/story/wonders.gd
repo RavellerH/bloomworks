@@ -43,8 +43,8 @@ const CHAPTERS := [
 		["oil_asked", "'Whoever lit them is a friend.' What a lovely thing to build into a door. Who was the last friend?"],
 		["oil_made", "Perhaps it just burned out. Stars must. ...On that very same night, though? My fingers have gone all prickly."],
 		["lamps_lit", "All nine. It's so pretty that I forgot to go in. It only wanted somebody to be patient with it."],
-		["page_4", "It was Gran. She put out a little boy's star, and she knew that he'd named it after his mother. Oh, Gran."],
-		["page_4_read", "He thought that he'd done it. A little boy, sitting up there in his scarf, saying sorry to the sky. I had to look at my shoes."],
+		["page_4", "It was Gran. She put out Orin's star, and she knew that he'd named it after his mother. Oh, Gran."],
+		["page_4_read", "He thought that he'd done it. A boy, sitting up there in his scarf, saying sorry to the sky. I had to look at my shoes."],
 		["chapter_4", "There. One light, and I made it myself, with my own two hands. ...So whose were all the others?"],
 	]},
 	{"ask": "Whose light have we been burning?", "notes": [
@@ -63,7 +63,7 @@ const CHAPTERS := [
 		["chapter_6", "Nobody shouted. They were only hurt. And then Pim blew her lamp out, and I couldn't see any more, and it wasn't the dark."],
 	]},
 	{"ask": "Can a tap be turned the other way?", "notes": [
-		["drawing_seen", "It works in nine drawings out of eleven. He was so happy. I hadn't the heart to ask about the two."],
+		["drawing_seen", "It works in seven drawings out of nine. He was so happy. I hadn't the heart to ask about the two."],
 		["gate_turned", "There's a keyhole. Of course there is. She never could shut a thing once, if she could shut it twice."],
 		["key_asked", "'It is persuaded.' With silk, and good manners. I do like whoever made this."],
 		["gate_open", "It's open, and nothing's coming out. It's listening. ...Oh. It's our turn."],
@@ -100,21 +100,29 @@ const QUESTS := {
 		["sup:ask:fennick", "He's going to wash, and come in by the door. I'm so fond of him that it hurts a bit."],
 		["sup:home", "I thought that it was going to be a sad one. It was only three kind people, being careful of each other. I'm so full. And not of soup."],
 	]},
-	"odile_moonlit_hem": {"ask": "Who is all that blue for?", "notes": [
-		["quest:odile_moonlit_hem", "She said that it's for a customer. She said it with rather a lot of pins in her mouth, and she'd gone pink."],
-		["odile_hem_done", "There's a dress at the back that never gets sold. I touched the sleeve. She saw me, and she didn't mind."],
+	"odile_blue_hem": {"ask": "Who is all that blue for?", "notes": [
+		["quest:odile_blue_hem", "She said that it's for a customer. She said it with rather a lot of pins in her mouth, and she'd gone pink."],
+		["tale:odile:dyed", "It went up the dress like an evening. I'd let go of the hem by then. I just wanted to see where it would stop."],
+		["tale:odile:label", "One finger's width lower on the left. Oh, Odile. How many springs has it hung there?"],
+		["odile_hem_done", "She didn't look in one single window. I keep thinking about that. I think I'll wear the thing at the back of my own wardrobe."],
 	]},
-	"marlow_market_crate": {"ask": "Where do Marlow's boats go?", "notes": [
-		["quest:marlow_market_crate", "Five bottles, for a boat that he isn't going on. He's wrapped every one of them like a present."],
-		["marlow_crate_done", "'Somewhere brighter,' he said. And then he looked at the sea for so long that I nearly took his arm."],
+	"marlow_unsigned": {"ask": "Where do Marlow's boats go?", "notes": [
+		["quest:marlow_unsigned", "Five bottles, for a boat that he isn't going on. He's wrapped every one of them like a present."],
+		["tale:marlow:list", "'Asked if the light's on. Asked twice.' He writes down everything that he couldn't answer."],
+		["tale:marlow:told", "He rowed all night toward somewhere that he'd only ever heard people miss."],
+		["marlow_crate_done", "Somebody measured the cat. With a ruler. So that they'd be sure. I'm not crying, it's windy."],
 	]},
-	"wren_ribbon_hat": {"ask": "What colour is she trying to get?", "notes": [
-		["quest:wren_ribbon_hat", "It isn't pink. It isn't gold, either. There are forty ribbons on her floor, all of them lovely, and none of them's right."],
-		["wren_hat_done", "She held it up to the gap over the mountain, and shut one eye. Oh. It isn't for a hat at all, is it?"],
+	"wren_lost_colour": {"ask": "What colour is she trying to get?", "notes": [
+		["quest:wren_lost_colour", "It isn't pink. It isn't gold, either. There are forty ribbons on her floor, all of them lovely, and none of them's right."],
+		["tale:wren:brought", "She stopped shouting. That's how I knew. I didn't know that she had a small voice."],
+		["tale:wren:barnaby", "He couldn't tell me what colour the star was. He could tell me exactly what colour Nell was, looking at it."],
+		["tale:wren:sorrel", "She's bought the same pink thread for years, and she's never wondered why. I didn't say a word. I only took it very carefully."],
+		["wren_hat_done", "Four people looked at one star, and they all saw something of their own. I wonder what I'd have seen."],
 	]},
-	"juniper_garden_glow": {"ask": "What are the flower beds leaning toward?", "notes": [
-		["quest:juniper_garden_glow", "She's put a little stick by each of them, to show which way they lean. She talks to them while she does it."],
-		["juniper_garden_done", "I planted them facing the path. By the time I'd brushed off my skirt, they'd all turned round."],
+	"juniper_facing": {"ask": "What are the flower beds leaning toward?", "notes": [
+		["quest:juniper_facing", "She's put a little stick by each of them, to show which way they lean. She talks to them while she does it."],
+		["tale:juniper:turned", "I planted them facing the path. By the time I'd brushed off my skirt, they'd all turned round."],
+		["juniper_garden_done", "She'd been turning them back every morning, by herself, in case it was her. I wonder how many of us do that."],
 	]},
 	"marlow_lost_goods": {"ask": "Why does he keep on saying that it's in the past?", "notes": [
 		["quest:marlow_lost_goods", "'It's all in the past,' he said. Twice. With such a big smile. I'd only asked how deep it was."],
@@ -122,10 +130,11 @@ const QUESTS := {
 	]},
 	"wren_pearl_hat": {"ask": "Who wears a hat under the sea?", "notes": [
 		["quest:wren_pearl_hat", "Three nights running, the same dream. I'd want to know as well."],
+		["tale:wren:pearls", "She can't swim. She's making it anyway. I don't think I've ever heard of anything braver, for a hat."],
 		["pearl_hat", "It smells of salt, and it catches the light like the inside of a shell. She made it out of a DREAM. I'm never taking it off."],
 	]},
 	"pippa_admiral": {"ask": "How does a fish win at hide-and-seek?", "notes": [
-		["quest:pippa_admiral", "Eleven days. Either he's very good at it, or they're being very sweet to him."],
+		["quest:pippa_admiral", "Six days. Either he's very good at it, or they're being very sweet to him."],
 		["admiral_1", "He looked straight at me before he went. He WAITED till I'd seen him. The little darling."],
 		["admiral_3", "He isn't getting away. He's showing me round."],
 		["admiral_5", "He likes being found. He just doesn't want it to be over. I was exactly the same at his age. Whatever his age is."],
@@ -150,7 +159,7 @@ const QUESTS := {
 		["mere:dance", "She'd thought that it was shame. It was only somebody being frightened for her. I wish that somebody had told them both sooner."],
 	]},
 	"orin_bell": {"ask": "Who's answering the bell?", "notes": [
-		["quest:orin_bell", "It'll be an echo. ...Eleven seconds late, though? He's gone quite pale. I'll go. I like a bell."],
+		["quest:orin_bell", "It'll be an echo. ...Nine seconds late, though? He's gone quite pale. I'll go. I like a bell."],
 		["ever:in", "Every one of these lamps has been trimmed. Somebody still does them, all by herself, every night."],
 		["ever:hello", "She'd laid a place. Every night, for three hundred years, for whoever it was going to be. And it was me."],
 		["ever:echo:hall", "Two sisters, and one bell cast in two. So it never was an echo. She's been answering her sister."],
@@ -217,22 +226,26 @@ const QUESTS := {
 		["still:up", "There's nothing wrong with any of these. They've only been told to wait. Who by?"],
 		["still:green", "'I'd sooner you left it, dear.' She patted my hand when she said it. That isn't how you talk about a plant."],
 		["still:rue_told", "She knew. And she sent Sorrel out for flowers, so as not to say so. And Sorrel's blamed herself ever since."],
-		["still:met", "'It isn't you, I'm only tired.' And it was true. She'd told her the truth, and it took nineteen years to get there."],
+		["still:met", "'It isn't you, I'm only tired.' And it was true. She'd told her the truth, and it took fifteen years to get there."],
 	]},
 	"garrick_lamps": {"ask": "What's the curl for?", "notes": [
 		["quest:garrick_lamps", "It doesn't hold any weight. He's told me so twice, and he's drawn it three times, and he went a bit red."],
+		["tale:garrick:back", "'It does nothing. LEAVE IT ON.' He'd turned that side to the wall. Why do people do that, with the nicest thing they've got to say?"],
 		["copper_lamp", "It isn't for anything. It's only pretty. I think he'd forgotten that he was allowed."],
 	]},
 	"fennick_music_box": {"ask": "What would you keep in a box that remembers?", "notes": [
 		["quest:fennick_music_box", "He's had the same idea four times today. Every time, he was just as pleased to see it. I never want that to stop."],
+		["tale:fennick:night", "It listened to him all night. I wonder what I sound like, when I think there's nobody in."],
 		["music_box", "He gave it to me before he'd played with it himself. He never waits to find out if it's good. I'll tell him, then."],
 	]},
 	"odile_moonsilver": {"ask": "Who's it for, if nobody could ever afford it?", "notes": [
 		["quest:odile_moonsilver", "She's got a whole drawer of these. Lovely things, that nobody asked for. She shut it rather quickly."],
+		["tale:odile:bars", "'What would YOU like?' I nearly looked behind me, to see who she was asking."],
 		["moonsilver_hat", "'Wear it to buy bread.' I'm going to. I'm going to wear it to buy bread, and stand up very straight."],
 	]},
 	"fennick_cable_car": {"ask": "Why has nobody mended the cable car?", "notes": [
 		["quest:fennick_cable_car", "Everybody says that it's broken. Nobody's been up to look. I do seem to hear that a good deal, lately."],
+		["tale:cable:basket", "A nine, and then an eight, and all the way down. And after the one, nobody came. I want to run up that mountain."],
 		["cable_fixed", "All those years, just hanging there. It only wanted somebody to say, 'Go on, then. I'm watching.'"],
 	]},
 }

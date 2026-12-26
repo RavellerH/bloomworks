@@ -15,7 +15,7 @@ const LINERS := 24           # places in the ring around the fountain
 
 ## What someone says after a dance.
 const DANCED := {
-	"odile": "You lead with your elbows. Don't ever change.", "marlow": "I stepped on you eleven times and you only sold me out twice.",
+	"odile": "You lead with your elbows. Don't ever change.", "marlow": "I stepped on you seven times and you only sold me out twice.",
 	"juniper": "I counted out loud, didn't I. I always count out loud.", "fennick": "No injuries! NO injuries! That's a personal best!",
 	"amabel": "I'd worked out all the angles. And then you laughed, and I forgot every one, and it went much better.",
 	"orin": "I watched my feet the whole time. Then I watched you, and my feet were fine.", "zahra": "You dance like someone who has always known the road. Again next time.",

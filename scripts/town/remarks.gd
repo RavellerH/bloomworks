@@ -38,7 +38,7 @@ const NEWS := {
 		"moira": "In my day we'd have pulled it up with the Bloomflow, and been so pleased with ourselves. And look. They only asked."},
 	"under_home": {
 		"kito": "There's an island WEST of the west? I've got the edge of the map there. I drew a whale on it. I'm going to have to move the whale.",
-		"thessaly": "Thirty-one people, and a history that fits on a bowl. I've got eleven hundred books, and I'm not sure that they say much more. Would she lend me the bowl?",
+		"thessaly": "Thirty-one people, and a history that fits on a bowl. I've got twelve hundred books, and I'm not sure that they say much more. Would she lend me the bowl?",
 		"marlow": "Forty boxes, with a name on every lid. I've carried cargo all my life, and I never once put it down as gently as that.",
 		"orin": "I looked at that cloud through the telescope, last night. I won't tell you what I thought I saw. It had windows.",
 		"wren": "Is that a real FEATHER? From a real... from a what? Nobody will tell me from a WHAT!",
@@ -116,7 +116,7 @@ const NEWS := {
 		"bramble": "There's a mushroom following you about. It wiped its feet. It can stay.",
 		"thessaly": "The old ledgers call them 'the small lost'. I'd always read that as a spelling mistake."},
 	"cable_fixed": {
-		"elowen": "The cable car came up by itself this morning, quite empty, and went down again. I waved. It would have been rude not to.",
+		"elowen": "The cable car came up by itself this morning, with a loaf in it, still warm, and nobody. I waved. It would have been rude not to.",
 		"rowan": "The cable's running. I've ridden it twice. For safety."},
 	"wished": {
 		"nettie": "You've got a wishing well at your place? Does it do refunds?",

@@ -84,7 +84,7 @@ const ALL := {
 			["pippa", "tobin", "Pippa has wished for a horse, a boat and a volcano. Tobin wished that they'd be let stay up until the end. They have been."],
 		],
 		"after": {
-			"orin": "I've had that telescope for eleven years. It had never once occurred to me to point it the other way.",
+			"orin": "I've had that telescope for nineteen years. It had never once occurred to me to point it the other way.",
 			"pippa": "I haven't got the volcano yet! It's only been a FEW DAYS! They're probably BUSY!",
 			"tobin": "I stayed awake for all of it. I didn't even need the pinching. Pippa needed the pinching.",
 			"kito": "I drew the dark. I used up a whole pencil. It's my best one.",

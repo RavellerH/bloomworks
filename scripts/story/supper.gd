@@ -42,7 +42,7 @@ const PIECES := {
 const TAG := ["Scratched underneath, with a nail", "F. BRASSWHISTLE\n\nNUMBER 1\n\n\n(please don't laugh)"]
 const TOLD := [
 	"You've been under her chair. ...Sit down a minute. No, I'll stand.",
-	"That's Nell's. There was a fever, that winter. Eleven of them had it. The doctor off the boat gave her a week. Sorrel put him out of the door. She brewed forty pots and she didn't sleep, and she got her up out of that bed. She gave us a year. Nell saw the apples twice.",
+	"That's Nell's. There was a fever, that winter. Nine of them had it. The doctor off the boat gave her a week. Sorrel put him out of the door. She brewed forty pots and she didn't sleep, and she got her up out of that bed. She gave us a year. Nell saw the apples twice.",
 	"You can't, can you? You can't go up to somebody and say, 'Thank you for the year.' There isn't a way to say it. So I make soup.",
 	"And the box, I've had that lit every night since. It was the one thing that kept her feet warm. Fennick's a marvel. I thought he knew.",
 ]
@@ -56,7 +56,7 @@ const CARRY := {
 	"sorrel": [
 		"Well? You've got a face like a message. Out with it.",
 		"He said that? He said, 'She gave us a year'?",
-		"He's got it down as a year. I've got it down as the one that I didn't... Eleven of them, and ten of them walk past this window every day, and I've never once counted those.",
+		"He's got it down as a year. I've got it down as the one that I didn't... Nine of them, and eight of them walk past this window every day, and I've never once counted those.",
 		"What time does he shut? No. Never mind what time he shuts. I'm bringing my own salt.",
 	],
 	"fennick": [
@@ -328,7 +328,7 @@ func shots() -> Array:
 	var chair := Town._in_shop("inn", CHAIR.x, CHAIR.y)
 	return [
 		{"from": step + out * 3.6 + side * 1.9 + Vector3(0, 1.7, 0), "to": step + out * 2.7 + side * 1.5 + Vector3(0, 1.55, 0), "look": step + Vector3(0, 1.25, 0), "time": 5.6, "fov": 42.0,
-			"text": "Sorrel was early. She stood outside with a twist of salt in her pocket, and counted to eleven."},
+			"text": "Sorrel was early. She stood outside with a twist of salt in her pocket, and counted to twenty."},
 		{"from": _in(-0.6, -4.5, 1.75), "to": _in(0.0, -4.5, 1.6), "look": _in(1.9, -4.55, 0.85), "time": 5.4, "fov": 50.0,
 			"text": "Barnaby laid four places. Then he moved all the spoons, and then he moved them back.", "at": 0.0, "act": func(): _npc("sorrel").unpose()},
 		_face("sorrel", _in(1.75, -4.05, 1.32), 4.4, "“It wants salt,” said Sorrel."),
@@ -337,7 +337,7 @@ func shots() -> Array:
 		{"from": chair + Vector3(1.05, 0.62, 0.62), "to": chair + Vector3(0.82, 0.48, 0.50), "look": chair + Vector3(0, 0.20, 0), "time": 6.2, "fov": 34.0,
 			"text": "It was still warm. Somebody had put a new spring in it, eleven times, and not once very well."},
 		_face("fennick", _in(1.45, -5.02, 1.30), 4.8, "“You mended it,” said Fennick. “You KEPT it.”", _feel.bind("fennick", "joy", "heart")),
-		_face("sorrel", _in(1.65, -4.05, 1.30), 6.2, "“Four thousand and eleven,” said Sorrel, to her spoon. “Bowls. I wrote them down. I thought that it was what I owed you.”"),
+		_face("sorrel", _in(1.65, -4.05, 1.30), 6.2, "“Four thousand and six,” said Sorrel, to her spoon. “Bowls. I wrote them down. I thought that it was what I owed you.”"),
 		_face("barnaby", _in(1.62, -5.02, 1.32), 6.4, "“It's what I owe YOU,” said Barnaby. “For the year. She saw the apples twice.”", _feel.bind("barnaby", "sad")),
 		{"from": _in(-0.9, -3.1, 1.9), "to": _in(-0.5, -3.4, 1.75), "look": _in(1.75, -4.6, 0.95), "time": 5.0, "fov": 46.0,
 			"text": "Nobody said anything, for about as long as it takes to pass the salt."},

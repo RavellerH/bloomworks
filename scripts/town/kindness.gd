@@ -47,7 +47,7 @@ const FRIENDS := {
 		"dress": "You look... hang on, I had a word. It's gone. It was a really good word! You look like THAT!",
 		"ask": ["How are you? I'm asking quietly! Did you hear how quietly?", "YES! Sorry! Yes. That's so good. I'm going to be happy about it for hours.", "Oh. Then I'm turning everything off. Listen. There. That's the quietest it's been in here for years.", "...I'm not even fidgeting. Look at my hands. That's you, that is.", "You were tired! I invented you a pillow! It exploded! Then I bought you one! It's normal!"]},
 	"thessaly": {"gives": ["moon_dye", 1, "A bottle that has been waiting on my shelf for the right person. I looked it up. It's you.", "I found this pressed behind the poetry. Things that hide behind poetry ought to go to someone kind."],
-		"dress": "How very becoming. I looked for a better word, and I do have eleven dictionaries.",
+		"dress": "How very becoming. I looked for a better word, and I do have four dictionaries.",
 		"ask": ["Tell me about your day, if you'd like to. I'm good at beginnings.", "I should like to keep that. Not in a book. Just keep it.", "Then we'll call this the end of a chapter. One is allowed to put the book down.", "People think that a library is for reading. It's for this.", "You sounded worn thin the last time. I've left a cushion in the window seat. It has your name on it. Lightly, in pencil."]},
 	"orin": {"gives": ["star_ore", 2, "Two pieces came down on the roof last night. They were quite near each other. I thought that was nice.", "I had been saving this for a special occasion. Then I thought, why should it wait?"],
 		"dress": "You've changed something. Forgive me, I notice small changes in bright things. It's my work.",

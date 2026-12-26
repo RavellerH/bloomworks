@@ -15,7 +15,6 @@ const QUESTS := {
 		"prereq": ["first_potion_brewed"],
 		"sets": ["pim_delivery_done"],
 		"board": false, "repeatable": false,
-		"thanks": "Sweet Elixir! The whole cafe smells like summer now. Come by any time, little witch.",
 	},
 	"vesper_fountain": {
 		"type": "town_project", "giver": "vesper", "title": "Moonwell Fountain",
@@ -39,41 +38,33 @@ const QUESTS := {
 		"board": false, "repeatable": false,
 		"thanks": "She's coming Sundays. ...She's bringing her own salt. And Fennick's going to make one for every bench round that fountain, and I've ordered them, all four, with money, and he wouldn't let go of my hand. Here. It isn't much. You carried it further than I'd managed.",
 	},
-	"odile_moonlit_hem": {
-		"type": "side", "giver": "odile", "title": "Moonlit Hem",
-		"summary": "Odile wants two Moon Potions for a moonlit-blue dye bath.",
-		"need": {"moon_potion": 2},
-		"prereq": [],
-		"sets": ["odile_hem_done"],
-		"board": true, "repeatable": true,
-		"thanks": "Moonlit blue! Hold still, I'll pin the hem while it's still warm.",
+	"odile_blue_hem": {
+		"type": "side", "giver": "odile", "title": "The One at the Back",
+		"summary": "Odile wants two Moon Potions, for the blue that a white thing goes under a full moon. It's for a customer, she says. She says it rather fast.",
+		"need": {}, "parts": {"moon_potion": 2}, "after": "tale:odile:own",
+		"prereq": ["pim_delivery_done"], "sets": ["odile_hem_done"], "gives": {"moon_dye": 2}, "coins": 40,
+		"board": true, "repeatable": false,
 	},
-	"marlow_market_crate": {
-		"type": "side", "giver": "marlow", "title": "Market Crate",
-		"summary": "Marlow needs five Moon Potions for the next trading boat.",
-		"need": {"moon_potion": 5},
-		"prereq": [],
-		"sets": ["marlow_crate_done"],
-		"board": true, "repeatable": true,
-		"thanks": "Five bottles, all sealed. The trading boat leaves at dusk — perfect timing.",
+	"marlow_unsigned": {
+		"type": "side", "giver": "marlow", "title": "No Name on the Parcel",
+		"summary": "Marlow wants five Moon Potions for the evening boat. He isn't on it. He has never sent a bill for any of them, which isn't like him.",
+		"need": {}, "parts": {"moon_potion": 5}, "after": "tale:marlow:home",
+		"prereq": ["chapter_1"], "sets": ["marlow_crate_done"], "gives": {"glass_jar": 3}, "coins": 80,
+		"board": true, "repeatable": false,
 	},
-	"wren_ribbon_hat": {
-		"type": "side", "giver": "wren", "title": "Ribbon Hat",
-		"summary": "Wren is short of Sweet Elixir for her ribbon-dyeing batch.",
-		"need": {"sweet_elixir": 2},
-		"prereq": [],
-		"sets": ["wren_hat_done"],
-		"board": true, "repeatable": true,
-		"thanks": "These ribbons will glow pink by tonight. You've made a milliner very happy.",
+	"wren_lost_colour": {
+		"type": "side", "giver": "wren", "title": "What Colour Was It?",
+		"summary": "Wren has dyed forty ribbons, and none of them is the colour that she's trying to remember. Two Sweet Elixir might do it. She won't say what it's the colour of.",
+		"need": {}, "parts": {"sweet_elixir": 2}, "after": "tale:wren:home",
+		"prereq": ["chapter_2"], "sets": ["wren_hat_done"], "gives": {"rose_dye": 1, "gold_dye": 1}, "coins": 60,
+		"board": true, "repeatable": false,
 	},
-	"juniper_garden_glow": {
-		"type": "side", "giver": "juniper", "title": "Garden Glow",
-		"summary": "Juniper wants six Moonpetals to edge the plaza flower beds.",
-		"need": {"moonpetal": 6},
-		"prereq": [],
-		"sets": ["juniper_garden_done"],
-		"board": true, "repeatable": true,
-		"thanks": "Moonpetals along the whole bed! The garden will hum tonight.",
+	"juniper_facing": {
+		"type": "side", "giver": "juniper", "title": "Facing the Path",
+		"summary": "There are six gaps along Juniper's bed. She'd like somebody else to plant them, and she'd like them to face the path. She was quite particular about that.",
+		"need": {}, "parts": {"moonpetal": 6}, "after": "tale:juniper:home",
+		"prereq": ["fountain_fixed"], "sets": ["juniper_garden_done"], "gives": {"honey": 3}, "coins": 40,
+		"board": true, "repeatable": false,
 	},
 	"marlow_lost_goods": {
 		"type": "side", "giver": "marlow", "title": "What the Sea Kept",
@@ -88,16 +79,15 @@ const QUESTS := {
 	"wren_pearl_hat": {
 		"type": "side", "giver": "wren", "title": "A Hat for the Tide",
 		"summary": "Wren has dreamt of a hat three nights running, and it's under the sea every time. Three Moon Pearls and a length of Moon Silk would get it out. Pearls lie at the bottom of Starfall Lake and all round the island.",
-		"need": {"moon_pearl": 3, "moon_silk": 1},
+		"need": {}, "parts": {"moon_pearl": 3, "moon_silk": 1}, "after": "tale:wren:crowned",
 		"prereq": ["reef_found"],
 		"sets": ["pearl_hat"],
 		"wears": ["wear:hat:pearl"],
 		"board": true, "repeatable": false,
-		"thanks": "Don't look yet. Don't look. ...There! It isn't really a hat, is it? It's what the sea wears when it's going out. I kept nothing back, not one pearl. It's yours. It wouldn't look at anybody else.",
 	},
 	"pippa_admiral": {
 		"type": "side", "giver": "pippa", "title": "The Admiral",
-		"summary": "Pippa and Tobin are playing hide-and-seek with a fish in Starfall Lake. He's called the Admiral, he has a hat, and he's been winning for eleven days, because he hides at the bottom.",
+		"summary": "Pippa and Tobin are playing hide-and-seek with a fish in Starfall Lake. He's called the Admiral, he has a hat, and he's been winning for six days, because he hides at the bottom.",
 		"need": {}, "after": "admiral_5",
 		"clues": ["Tobin says he'll begin at the old arch on the desert side of the lake. Everybody begins there.", "Bubbles going off toward the keeper's little island. Look underneath, not on top.",
 			"He went north. There's a clam at that end of the lake. Tobin says it can keep a secret.", "Off he goes, toward home. The arch on Moonwell's side, then?", "Where would you go last, if you'd been everywhere? Tobin says: where you began."],
@@ -126,13 +116,13 @@ const QUESTS := {
 		"need": {}, "after": "mere:home", "marks": ["mere:seen", "mere:mended", "mere:ribbon", "mere:music", "mere:letters", "mere:dress", "mere:sat", "mere:dance"],
 		"clues": ["Look into the tall glass on the right-hand wall at Thimble & Thread.", "The crack wants glass, dew, and silk to hold it: 2 Glass Lenses, 4 Moon Dew and 1 Moon Silk.", "Step through the glass, and follow the lamps.", "There's more to see on the water. Follow the lamps.",
 			"There's one more light to follow, out on the water.", "The great dress has a light on in it.", "She's gone out to the middle of the water. She might not want to talk.", "Take the ribbon to somebody who has her tea at four, and says 'henceforth'.", "The glass will take you home."],
-		"prereq": ["chapter_6"], "sets": ["mirror_heard"], "gives": {"moon_silk": 3}, "coins": 120,
+		"prereq": ["chapter_4"], "sets": ["mirror_heard"], "gives": {"moon_silk": 3}, "coins": 120,
 		"board": true, "repeatable": false,
 		"thanks": "My aunt made that dress. She made it for a girl who never came to fetch it, and she'd never let anybody sell it, and she never would say why. …Pink, you say. With the ribbon. Oh, I'm going to have to sit down. No, I'm not crying, I'm measuring.",
 	},
 	"orin_bell": {
 		"type": "side", "giver": "orin", "title": "An Answer at Six",
-		"summary": "Since the school bell was mended Orin has listened for it every evening. Eleven seconds after it, from the north, where there's only sea, something answers. He has hung up a little bell by the stargazing spot, and he can't bring himself to ring it.",
+		"summary": "Since the school bell was mended Orin has listened for it every evening. Nine seconds after it, from the north, where there's only sea, something answers. He has hung up a little bell by the stargazing spot, and he can't bring himself to ring it.",
 		"need": {}, "after": "ever:home", "marks": ["ever:in", "ever:hello", "ever:echo:hall", "ever:song", "ever:shawl", "ever:beds"],
 		"clues": ["Ring the little bell by the stargazing spot, up behind the citadel. After dark.", "All the lamps are lit. Somebody must have lit them.", "Ask the air, wherever it's the shape of somebody.", "Four lines have got out of their books in the library.", "The great loom wants 3 Moon Silk and 6 Cloud Thread, and three ends of the lights.", "Say good night to the girls: a candle by each bed.", "It's the evening of the ball."],
 		"prereq": ["bell_mended"], "sets": ["ever_heard"], "gives": {"star_ore": 4, "moon_dye": 3}, "coins": 150,
@@ -168,7 +158,7 @@ const QUESTS := {
 	},
 	"amabel_tram": {
 		"type": "side", "giver": "amabel", "title": "No Front, and No Back",
-		"summary": "In the white city, where Amabel grew up, the trams have got a front and a back, and it matters a great deal which end you get in at. She drew one without, when she was nineteen. She's had the drawing in her sleeve ever since. Oma Bramble's knees have never once been up to the overlook, and it's given Amabel an idea.",
+		"summary": "In the white city, where Amabel grew up, the trams have got a front and a back, and it matters a great deal which end you get in at. She drew one without, when she was twenty. She's had the drawing in her sleeve ever since. Oma Bramble's knees have never once been up to the overlook, and it's given Amabel an idea.",
 		"need": {}, "after": "town:tram", "marks": ["tram:made", "tram:tie0", "tram:tie1", "tram:tie2"],
 		"clues": ["8 Copper Leaf, 8 Moon Silk, 4 Glowing Lanterns and 6 Starmetal, on her drawing table.", "Tie the ribbon on by the plaza. It's on the grass, below the inn.", "Tie it at the overlook, by the Guild Hall, where the knees don't go.", "And by the old cable car, north of the walls.", "Tell Amabel that it holds."],
 		"prereq": ["town:birds_told", "town:rank3"], "sets": ["town:tram_told"], "gives": {"moon_silk": 4}, "coins": 320,
@@ -182,26 +172,26 @@ const QUESTS := {
 		"clues": ["10 Timber Frames, 10 Starmetal, 8 Stormglass and 3 Moonsilver, on her drawing table.", "There's a sheet by the door of the bakery.", "There's one by the observatory.", "And one at the south gate.", "There's a sheet on her own table that's been folded up very small.", "Amabel ought to hear them."],
 		"prereq": ["town:tram_told", "town:rank4"], "sets": ["town:dock_told"], "gives": {"aether_foam": 3}, "coins": 460,
 		"board": true, "repeatable": false,
-		"thanks": "You read mine. It was in my sleeve, and now it isn't. ...Did you notice? I asked them what they'd TAKE. And there isn't one of them that wrote down anything that was only for themselves. I've been working out for eleven years what it would take to hold a town up. I had it the wrong way round. I ought to have asked what a town holds up.",
+		"thanks": "You read mine. It was in my sleeve, and now it isn't. ...Did you notice? I asked them what they'd TAKE. And there isn't one of them that wrote down anything that was only for themselves. I've been working out for ten years what it would take to hold a town up. I had it the wrong way round. I ought to have asked what a town holds up.",
 	},
 	"amabel_sky": {
 		"type": "side", "giver": "amabel", "title": "It Isn't Heavy",
-		"summary": "She was nineteen, and she drew a town. They asked her what it was for, and she said, 'It's so that people can see each other's roofs', and they laughed, and she put it in her sleeve. It's a big drawing. She's been unfolding it, a bit at a time, ever since she came. She says that there's only one part missing, and that it isn't one she can make.",
+		"summary": "She was twenty, and she drew a town. They asked her what it was for, and she said, 'It's so that people can see each other's roofs', and they laughed, and she put it in her sleeve. It's a big drawing. She's been unfolding it, a bit at a time, ever since she came. She says that there's only one part missing, and that it isn't one she can make.",
 		"need": {}, "after": "high:in", "marks": ["sky:made", "town:high", "high:in"],
 		"clues": ["20 Starmetal, 8 Aether Foam, 14 Stormglass, 4 Astral Elixir and 24 Elder Sap, on her drawing table.", "Come to the fountain, after dark. Everybody's coming.", "Go up and see. The tram goes there now, and so do the swans.", "Find Amabel. She may be a while saying anything."],
 		"prereq": ["town:dock_told", "town:ready"], "sets": ["town:sky_told"], "gives": {"aether_foam": 4, "starmetal_ingot": 4}, "coins": 900,
 		"wears": ["look:27", "wear:skirt:quince", "wear:back:quince"],
 		"board": true, "repeatable": false,
-		"thanks": "...Sorry. I'm all right. I only came round the corner, and there was somebody's washing up. In the sky. With pegs. ...The one before fell down because it took. It never once asked. This one only stays up if somebody waters the edge, and says good evening to it, and I lay awake thinking what if they forget. And Isolde said, 'My dear. We've been remembering the fountain for three hundred years.' ...I've made you something. I've put eleven pockets in it. Nobody ever gives one pockets.",
+		"thanks": "...Sorry. I'm all right. I only came round the corner, and there was somebody's washing up. In the sky. With pegs. ...The one before fell down because it took. It never once asked. This one only stays up if somebody waters the edge, and says good evening to it, and I lay awake thinking what if they forget. And Isolde said, 'My dear. We've been remembering the fountain for three hundred years.' ...I've made you something. I've put a dozen pockets in it. Nobody ever gives one pockets.",
 	},
 	"rowan_cloud": {
 		"type": "side", "giver": "rowan", "title": "The Wrong Way About",
-		"summary": "Rowan logs what goes past the gate. For eleven evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",
+		"summary": "Rowan logs what goes past the gate. For twelve evenings running there's been a cloud, out over the west, and it goes against the wind. It gets so far, and it stops, and it stands there. He's put it down as 'inconvenient'. He can't leave his post to look into it, and you've got somebody who can fly.",
 		"need": {}, "after": "under:home", "marks": ["under:in", "under:hello", "under:tavren", "under:fenna", "under:asked", "under:hold", "under:box", "under:given", "under:stone:flat", "under:stone:thin", "under:stone:ring"],
 		"clues": ["Call the old dragon, and fly west. Keep on going when the island stops.", "There's a tree, by the near end of it, and somebody under the tree.", "Ask Tavren about the ship.", "Ask Fenna about the ship.", "Now ask Maelis.", "Nobody's ever asked to see the front of the ship.", "Read the book, and then the lids.", "There was a leaf by the name. Take it to Maelis.", "Say good morning to the stone on the great flat tower.", "And to the one on the thin tower. The leaves are going up beside it.", "Fly through the ring in the river.", "Maelis ought to hear it."],
 		"prereq": ["star_home"], "sets": ["under_heard"], "gives": {"cloud_thread": 8, "moon_silk": 4}, "coins": 260,
 		"board": true, "repeatable": false,
-		"thanks": "So it was looking for somebody. ...I had it down as 'inconvenient'. Eleven evenings. I'd like to put that right. Give me a moment, I want to get the spelling. There. 'Cloud, one. From the west. Expected.' I'll leave the lamp on the gate a bit later, I think. In case any more of them have got the wrong island.",
+		"thanks": "So it was looking for somebody. ...I had it down as 'inconvenient'. Twelve evenings. I'd like to put that right. Give me a moment, I want to get the spelling. There. 'Cloud, one. From the west. Expected.' I'll leave the lamp on the gate a bit later, I think. In case any more of them have got the wrong island.",
 	},
 	"moira_star": {
 		"type": "side", "giver": "moira", "title": "One of Them",
@@ -220,37 +210,33 @@ const QUESTS := {
 			"One bit of white is left, by the thyme.", "Tell Sorrel who's in there.", "Kettle, basin, brush."],
 		"prereq": ["chapter_3"], "sets": ["still_heard"], "gives": {"glowcap_salve": 4, "moonbloom": 2}, "coins": 120,
 		"board": true, "repeatable": false,
-		"thanks": "I go on Sundays. She's got opinions about my shelves. ...I've had a nineteen-year-old headache, and I didn't know that it was a headache. I thought that it was just what my head was like. Here. Don't say anything. I'm perfectly all right. That's what's so odd.",
+		"thanks": "I go on Sundays. She's got opinions about my shelves. ...I've had a fifteen-year-old headache, and I didn't know that it was a headache. I thought that it was just what my head was like. Here. Don't say anything. I'm perfectly all right. That's what's so odd.",
 	},
 	"garrick_lamps": {
 		"type": "side", "giver": "garrick", "title": "The Curly Bit",
 		"summary": "Garrick would like to make a lamp bracket again, the way he did at sixteen, with the curl that holds no weight. He needs four Copper Leaf. Copperbloom grows in Hollowhearth, and an Ember Hearth beats it flat.",
-		"need": {"copper_leaf": 4}, "prereq": ["hollow_met"], "sets": ["copper_lamp"], "wears": ["decor:copper_lamp"],
+		"need": {}, "parts": {"copper_leaf": 4}, "after": "tale:garrick:home", "prereq": ["hollow_met"], "sets": ["copper_lamp"], "wears": ["decor:copper_lamp"],
 		"board": true, "repeatable": false,
-		"thanks": "Hold that end. ...There. It doesn't do anything, the curl. It's just nice. I'd forgotten that I liked that. Hang it by your door, so I can see it from the road.",
 	},
 	"fennick_music_box": {
 		"type": "side", "giver": "fennick", "title": "It Sings Back",
 		"summary": "Fennick has an idea for a box that remembers tunes. He's had it four times today. It needs a Singing Lens, from the Echo Crystal by the still water in Hollowhearth.",
-		"need": {"singing_lens": 1}, "prereq": ["hollow_met"], "sets": ["music_box"], "wears": ["decor:music_box"],
+		"need": {}, "parts": {"singing_lens": 1}, "after": "tale:fennick:home", "prereq": ["hollow_met"], "sets": ["music_box"], "wears": ["decor:music_box"],
 		"board": true, "repeatable": false,
-		"thanks": "It's DOING it! I hummed at it, and it hummed BACK, and it was BETTER than me! It's yours! Take it before I put wheels on it!",
 	},
 	"odile_moonsilver": {
 		"type": "side", "giver": "odile", "title": "Something for the Evening",
 		"summary": "Odile has drawn a diadem that nobody could afford and nothing could be made from. Then somebody showed her Moonsilver. Two bars, she says, and an evening without interruptions.",
-		"need": {"moonsilver_bar": 2}, "prereq": ["hollow_met"], "sets": ["moonsilver_hat"], "wears": ["wear:hat:moonsilver"],
+		"need": {}, "parts": {"moonsilver_bar": 2}, "after": "tale:odile:crowned", "prereq": ["hollow_met"], "sets": ["moonsilver_hat"], "wears": ["wear:hat:moonsilver"],
 		"board": true, "repeatable": false,
-		"thanks": "Stand still. No, stand as you like. ...There. I wouldn't change a thing, and I've been trying to for a full minute. Wear it to something important. Wear it to buy bread.",
 	},
 	"fennick_cable_car": {
 		"type": "side", "giver": "fennick", "title": "The Sunday Cable",
 		"summary": "The cable car up Frostpeak came off its wheel years ago. Fennick is sure it only wants eight planks, something to drink and some encouragement.",
-		"need": {"plank": 8, "moon_potion": 2},
+		"need": {}, "parts": {"plank": 8, "moon_potion": 2}, "after": "tale:cable:home",
 		"prereq": [],
 		"sets": ["cable_fixed"],
 		"board": true, "repeatable": false,
-		"thanks": "It MOVED! Up! AND down! In that order! The lower station's up behind the fields. Sit on the bench side, the other side's all view!",
 	},
 }
 
@@ -306,6 +292,8 @@ func can_deliver(id: String) -> bool:
 func clue(id: String) -> String:
 	if id == Supper.ID:
 		return Supper.clue()
+	if Errands.TALES.has(id):
+		return Errands.clue(id)
 	var clues: Array = QUESTS[id].get("clues", [])
 	var got: int = QUESTS[id].marks.filter(StoryState.has_flag).size() if QUESTS[id].has("marks") else Admiral.found()
 	return clues[mini(got, clues.size() - 1)] if not clues.is_empty() else ""
@@ -422,9 +410,14 @@ static func raw_of(item: String) -> Array[String]:
 	return out
 
 
+## What somebody is waiting for her to bring, now.
+func need_of(id: String) -> Dictionary:
+	return Errands.need(id) if Errands.TALES.has(id) else QUESTS[id].need
+
+
 ## Has anybody asked her for one of these, just now?
 func wants(item: String) -> bool:
-	return Chapter.current().get("need", {}).has(item) or active().any(func(id: String) -> bool: return QUESTS[id].get("need", {}).has(item))
+	return Chapter.current().get("need", {}).has(item) or active().any(func(id: String) -> bool: return need_of(id).has(item))
 
 
 ## What somebody is waiting for and the bag is short of, and everything that goes into making it.
@@ -432,7 +425,7 @@ func wanted_items() -> Array[String]:
 	var out: Array[String] = []
 	var ask: Array[Dictionary] = [Chapter.current().get("need", {})]
 	for id in active():
-		ask.append(QUESTS[id].get("need", {}))
+		ask.append(need_of(id))
 	var look: Array[String] = []
 	for need in ask:
 		for item: String in need:

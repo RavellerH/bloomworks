@@ -77,7 +77,7 @@ instance uniform float halo = 0.0;
 
 " + MARKS + "
 void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
+	vec2 p = UV * 2.0 - 1.0 + vec2(0.0011, 0.0013);      // never quite in the middle, where an angle has no answer
 	float r = length(p);
 	float a = atan(p.y, p.x) + 3.14159265;
 	float there = step(a / 6.28318, drawn * 1.02);

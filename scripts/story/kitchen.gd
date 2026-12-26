@@ -22,6 +22,8 @@ const GOLD := Color("dc9a3a")
 const DARK := Color("6e3517")
 
 var main: Node
+var steps: Array = STEPS
+var beside: Beside                    # the same table, when somebody else is standing at it too
 var dish := ""
 var _step := -1
 var _done := 0.0
@@ -118,6 +120,14 @@ func _refresh() -> void:
 	_pull.collision_layer = 2 if _bed.visible and not out else 0
 
 
+func _about() -> Dictionary:
+	return Dishes.ALL[dish]
+
+
+func _key(step: String) -> String:
+	return KEYS[step]
+
+
 func busy() -> bool:
 	return _step >= 0
 
@@ -125,6 +135,10 @@ func busy() -> bool:
 func hint(what: String) -> String:
 	if what == "onions":
 		return "E  Pull up two large onions" if _fetching() != "" else "Two onions, among the roses. They're doing very well"
+	if beside and beside.wanted(what) != "":
+		return beside.hint(what)
+	if what == "counter":
+		return ""
 	var id := Dishes.ready_to_cook()
 	return "E  Cook: %s" % Dishes.ALL[id].name if id != "" else "It's been scrubbed so often that it's worn a dip in the middle"
 
@@ -145,8 +159,11 @@ func use(what: String) -> void:
 			StoryState.set_flag("dish:%s:onions" % wanted)
 			main.build.say("Two large onions. They come up with a squeak. Oma Bramble's table is waiting")
 		return
+	if beside and beside.wanted(what) != "":
+		beside.use(what)
+		return
 	var id := Dishes.ready_to_cook()
-	if id != "" and not busy():
+	if what == "table" and id != "" and not busy():
 		begin(id)
 
 
@@ -160,7 +177,7 @@ func begin(id: String) -> void:
 	_back = player.global_position
 	player.controls_locked = true
 	player.velocity = Vector3.ZERO
-	player.global_position = to_global(Vector3(-0.02, 0.03, -0.80))
+	player.global_position = to_global(Vector3(0.22, 0.03, -0.80))
 	player._model.rotation.y = global_rotation.y + PI
 	for node in _still:
 		node.visible = false
@@ -286,7 +303,7 @@ func _show_card() -> void:
 	_card = VBoxContainer.new()
 	_card.add_theme_constant_override("separation", 9)
 	paper.add_child(_card)
-	for line: String in Dishes.ALL[dish].card:
+	for line: String in _about().card:
 		var l := UiKit.label(line, 19, UiKit.INK)
 		l.add_theme_font_override("font", UiKit.hand_font())
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -334,8 +351,8 @@ func _go(n: int) -> void:
 	_busy = 0.55
 	for i in _card.get_child_count():
 		_card.get_child(i).modulate.a = 1.0 if i == n + 1 or i == 0 else 0.55
-	_say_keys(KEYS[STEPS[n]])
-	match STEPS[n]:
+	_say_keys(_key(steps[n]))
+	match steps[n]:
 		"chop":
 			_hold("cook_knife", 0.24)
 		"honey":
@@ -558,7 +575,7 @@ func _reach_for(delta: float) -> void:
 	var to := m
 	var lean := Vector3(-0.15, -0.70, 0.62)
 	var pressed := _held
-	match STEPS[_step]:
+	match steps[_step]:
 		"chop":
 			to = Vector3(clampf(m.x, -0.36, 0.14), TOP + 0.17 - 0.13 * _dip, BOARD.z + 0.05)
 			lean = Vector3(0.0, -0.25, 1.0)
@@ -584,6 +601,8 @@ func _reach_for(delta: float) -> void:
 	var spell: SpellPose = main.player._spell
 	var hand := _tip - lean * _long
 	spell.work = [to_global(hand), global_basis * lean, _tool != null]
+	var other := Vector3(0.24, TOP + 0.05, -0.42) if steps[_step] in ["chop", "toast"] else Vector3(PAN.x + 0.20, _things.pan.position.y + 0.12, PAN.z - 0.07)
+	spell.work_left = [to_global(other), global_basis * Vector3(-0.35, -0.30, 0.9).normalized()]
 
 
 # ---- what she does ----
@@ -606,7 +625,7 @@ func _input(event: InputEvent) -> void:
 func _press() -> void:
 	if _busy > 0.0:
 		return
-	match STEPS[_step]:
+	match steps[_step]:
 		"chop":
 			_cut()
 		"stir":
@@ -711,10 +730,10 @@ func _after(seconds: float, what: Callable) -> void:
 
 
 func _next() -> void:
-	if _step + 1 >= STEPS.size():
+	if _step + 1 >= steps.size():
 		_finish()
 	else:
-		if STEPS[_step] == "chop":
+		if steps[_step] == "chop":
 			main.player.wardrobe.face.mood = ""
 			main.player.wardrobe.face._hold(0.0)
 		Sound.play("page", -14.0)
@@ -729,8 +748,8 @@ func _process(delta: float) -> void:
 	_line.modulate.a = clampf(_spoken * 1.5, 0.0, 1.0)
 	_busy = maxf(_busy - delta, 0.0)
 	var pressed := _held and _busy <= 0.0
-	_sizzle.volume_db = move_toward(_sizzle.volume_db, -20.0 if STEPS[_step] == "stir" else -60.0, delta * 60.0)
-	match STEPS[_step]:
+	_sizzle.volume_db = move_toward(_sizzle.volume_db, -20.0 if steps[_step] == "stir" else -60.0, delta * 60.0)
+	match steps[_step]:
 		"honey":
 			_honey(pressed, delta)
 		"stir":
@@ -885,6 +904,7 @@ func end() -> void:
 	_step = -1
 	var player: CharacterBody3D = main.player
 	player._spell.work = []
+	player._spell.work_left = []
 	if _tool:
 		_tool.queue_free()
 		_tool = null

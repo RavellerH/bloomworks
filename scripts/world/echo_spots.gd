@@ -9,7 +9,7 @@ const NEAR := 9.0
 ## things said, and how it is written down.
 const ALL := {
 	"fountain": {"at": Vector3(5.2, 0, -82.0), "who": [["Wren", Vector3(-0.6, 0, 0), 1.2, "ual/Idle_Talking"], ["Pippa", Vector3(0.6, 0, 0.1), -1.2, "ual/Idle"]], "name": "Two girls and a tea tray",
-		"said": ["“If we're caught,” said one girl to the other, “I'll say that it was me.” “You always say that it was you.” “I know. I'm working up to it being true.”", "They were about eleven. One of them had the mayor's best tea tray up the back of her coat."]},
+		"said": ["“If we're caught,” said one girl to the other, “I'll say that it was me.” “You always say that it was you.” “I know. I'm working up to it being true.”", "They were about twelve. One of them had the mayor's best tea tray up the back of her coat."]},
 	"stair": {"at": Vector3(-20.0, 0, -96.0), "who": [["Juniper", Vector3(0, 0, 0), 0.2, "ual/Idle"]], "name": "The third stair",
 		"said": ["Somebody comes down in the dark at five in the morning, on the sides of her feet, so as not to wake a man who's been awake for ten minutes.", "Squeak. “Oh, you,” she says, to the stair. She sounds very fond of it."]},
 	"stall": {"at": Vector3(9.5, 0, -95.0), "who": [["Marlow", Vector3(0, 0, 0), 0.0, "ual/Idle"]], "name": "One more day",

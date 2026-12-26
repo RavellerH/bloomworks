@@ -33,7 +33,7 @@ const NOTES := [
 	["chapter_1", "She put the Moon Gate to sleep herself, and Isolde held the lantern. That was the night the star went out. I asked Isolde what the tap's on, and she talked about pages."],
 	["chapter_2", "Something under this island is warm, and it's what has kept every cauldron going. Moira gave a little back, once. She only had two hands."],
 	["chapter_3", "It's ill, and it's lonely, and it isn't angry. Somebody promised it something, once. The book doesn't say what."],
-	["chapter_4", "Gran and Isolde did it on purpose, and told nobody. The star was the lamp of the Moon Gate. Orin was nine, and he's thought ever since that it was something he did."],
+	["chapter_4", "Gran and Isolde did it on purpose, and told nobody. The star was the lamp of the Moon Gate. Orin was only seventeen, and he thought that he'd worn it out with looking."],
 	["chapter_5", "The bones on the ridge are a dragon. She lifted this island out of the flood, and she's holding it up still. We promised to look after her, and we forgot. If she goes out, we go down. And Isolde knew."],
 	["chapter_6", "Isolde told everybody, from the step. Sorrel had thought that it was her hands. Orin wouldn't look at her. Then Pim blew her lamp out, and so did all the rest of them."],
 	["chapter_7", "It goes the other way now. They all came, and nobody had called them. That's the promise. It's only three hundred years late. You can't see through her any more."],

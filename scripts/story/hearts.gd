@@ -101,7 +101,7 @@ const TALKS := {
 	"zahra": {
 		2: ["Sit. Not as a customer. The fire's free, and so is the bad coffee.", "You ask what's over the next hill and then you actually wait for the answer. That's rarer than star ore.", "Every town has someone we look for when we come round the bend. I hadn't had one here before."],
 		5: ["I told you a woman with your eyes rode with us for a season. I didn't tell you what she said when she left.", "'If a young witch ever opens my workshop, be good to her, and don't tell her I asked you to.'", "So I came to be good to you as a favour. I'm telling you now because it stopped being a favour some time ago.", "She walked off toward the mountain in the snow, singing. She was not a sad woman. Remember that, when you find the sad parts."],
-		8: ["Nine years I've led this caravan, and I've never once looked back at a town. It's bad luck. The snails notice.", "Last time, I looked back until the road turned.", "My people have a word for someone who isn't family, and is. It doesn't translate. Kito says it means 'the one who gets the good cup'.", "So. This is the good cup. Drink up, it's the bad coffee. And take these for the road, even if it's only the road home."],
+		8: ["Thirteen years I've led this caravan, and I've never once looked back at a town. It's bad luck. The snails notice.", "Last time, I looked back until the road turned.", "My people have a word for someone who isn't family, and is. It doesn't translate. Kito says it means 'the one who gets the good cup'.", "So. This is the good cup. Drink up, it's the bad coffee. And take these for the road, even if it's only the road home."],
 	},
 }
 
@@ -184,7 +184,7 @@ const JEALOUS := {
 	"fennick": "You gave him a present! That's fine! I'm fine! I've only bent ONE spoon!",
 	"orin": "I understand that you gave somebody a gift this morning. I looked at Saturn for a while. Saturn has rings, and it doesn't make a fuss.",
 	"rowan": "You were seen handing over a parcel at the... it's none of my business. I logged it. I've crossed it out. It's a very neat crossing-out.",
-	"vesper": "I understand that there was a gift this morning, for somebody else. Quite right, too. I have tidied one drawer eleven times. It's an excellent drawer.",
+	"vesper": "I understand that there was a gift this morning, for somebody else. Quite right, too. I have tidied one drawer four times. It's an excellent drawer.",
 	"garrick": "Heard you gave a fellow a present. That's kind. ...Hit an anvil for a bit. Anvil's fine.",
 }
 

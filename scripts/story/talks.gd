@@ -104,7 +104,10 @@ func begin(npc: Node3D) -> void:
 	elif quest != "":
 		camera.begin(npc)
 		Quests.deliver(quest)
-		dialogue.say(id, Quests.delivery_line(quest))
+		if quest == "pim_sweet_delivery":
+			_tell(npc, Errands.CUPS.lines, _tale_answers.bind(Errands.CUPS.choices))
+		else:
+			dialogue.say(id, Quests.delivery_line(quest))
 	elif not Chapter.lines_for(id).is_empty():
 		camera.begin(npc)
 		_tell(npc, Chapter.lines_for(id), func():
@@ -130,6 +133,10 @@ func begin(npc: Node3D) -> void:
 			_choices = Supper.ANSWERS
 			camera.waiting = true
 			dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]])))
+	elif Errands.word(id) != "" and not Festival.is_open():
+		camera.begin(npc)
+		var asked := Errands.choices(id)
+		_tell(npc, Errands.lines(id), build.tales.heard.bind(id) if asked.is_empty() else _tale_answers.bind(asked))
 	elif id == "isolde" and not MayorDesk.invited():
 		camera.begin(npc)
 		_tell(npc, MayorDesk.INVITES, func():
@@ -233,6 +240,13 @@ func _school(npc: Node3D) -> void:
 			_beat = "school:%d" % words.talk
 			camera.waiting = true
 			dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]])))
+
+
+func _tale_answers(answers: Array) -> void:
+	_beat = "tale"
+	_choices = answers
+	camera.waiting = true
+	dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]]))
 
 
 ## What the witch can say to somebody who has just told her something. It is remembered.
@@ -408,6 +422,19 @@ func _reply(key: String) -> void:
 		_beat = ""
 		camera.waiting = false
 		_tell(npc, [said, Supper.PLATES], Supper.heard.bind(npc.id))
+		return
+	if _beat == "tale" and key.to_int() in range(1, _choices.size() + 1):
+		var said: String = _choices[key.to_int() - 1][1]
+		_choices = []
+		_beat = ""
+		camera.waiting = false
+		var id := Errands.word(npc.id)
+		var last: String = Errands.CUPS.thanks if id == "" else Errands.step(id).thanks
+		if id == "":
+			StoryState.set_flag("tale:pim:%s" % key)
+			_tell(npc, [said, last], func(): pass)
+		else:
+			_tell(npc, [said, last], build.tales.heard.bind(npc.id, key.to_int() - 1))
 		return
 	if _beat == "where" and key.to_int() in range(1, _choices.size() + 1):
 		var place: String = _choices[key.to_int() - 1][1]

@@ -34,6 +34,10 @@ var _quiet := -1.0                     # seconds since the witch last knocked, -
 var _where := ""                       # where Moira is: "", "isle", "hatching" or "town"
 
 
+var _cloud: MultiMeshInstance3D
+var _smelt := false
+
+
 func _ready() -> void:
 	var isle: Dictionary = SkyIslands.LIST.sky_west
 	position = Vector3(isle.center.x, 0, isle.center.y)
@@ -363,7 +367,50 @@ func _say(word: String) -> void:
 	tw.chain().tween_callback(tap.queue_free)
 
 
+## Until the Gate pours, there's a cloud on this island that never goes anywhere, and nobody who flies by finds
+## anything in it. The pictures that a scene shows from far off are another matter.
+func _keep_cloud() -> void:
+	var main := get_parent()
+	var near: bool = main.player.global_position.distance_to(position + Vector3(0, SkyIslands.LIST.sky_west.y, 0)) < 160.0
+	var on: bool = near and not StoryState.has_flag("chapter_7") and not (main._scene and main._scene.playing())
+	if on == (_cloud != null):
+		if on and not _smelt and main.player.global_position.distance_to(at(EGG)) < 14.0:
+			_smelt = true
+			said.emit("Every other cloud up here blows away. This one doesn't. It smells, very faintly, of tea")
+		return
+	for node in get_children():
+		if node is Node3D and node != moira and node != hatchling:
+			node.visible = not on
+			if node is StaticBody3D and on:
+				node.set_meta("layer", node.collision_layer)
+				node.collision_layer = 0
+			elif node is StaticBody3D and node.has_meta("layer"):
+				node.collision_layer = node.get_meta("layer")
+	if not on:
+		_cloud.queue_free()
+		_cloud = null
+		_refresh()
+		return
+	_cloud = MultiMeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.material = Mist.tint
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = 26
+	for i in 26:
+		var a := i * 2.4
+		var r := 1.3 * sqrt(i)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(9.0 + i % 4, 4.6 + i % 3, 1.0)), at(Vector3(cos(a) * r, 1.4 + (i % 5) * 0.8, sin(a) * r)) - position))
+		mm.set_instance_custom_data(i, Color(fposmod(i * 0.37, 1.0), 0.9, 0, 0))
+	_cloud.multimesh = mm
+	_cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_cloud)
+
+
 func _process(delta: float) -> void:
+	_keep_cloud()
 	var t := Time.get_ticks_msec() * 0.001
 	_wobble = move_toward(_wobble, 0.0, delta * 0.9)
 	_egg.rotation = Vector3(sin(t * 31.0) * _wobble * 0.22, 0, cos(t * 27.0) * _wobble * 0.3)

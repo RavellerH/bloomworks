@@ -226,7 +226,7 @@ const LINES := {
 		"evening": ["When the fire's lit, we're home. When it's out, we're travelling. It's a very simple house to keep."],
 		"rain": ["The snails are happy, so nobody else is allowed to complain.", "Rain on canvas. I was born to that sound. I still can't sleep properly under tiles."],
 		"petals": ["In the east they say a petal on your sleeve means news. In the west they say it means a tree."],
-		"lantern": ["Your town hangs up lanterns for one season. We've had ours lit for nine years. I like to think that you caught it from us."],
+		"lantern": ["Your town hangs up lanterns for one season. We've had ours lit for thirteen years. I like to think that you caught it from us."],
 		"bloom": ["We carried a cherry branch over two mountains, for a woman who missed them. It had one flower left. She said it was plenty."],
 		"harvest": ["This is when people trade like kings. Full shelves make generous hands. Remember that when you're choosing whom to envy."],
 		"stars": ["The cold roads are the loud ones. We all sing. It's either that, or listen to our teeth."],

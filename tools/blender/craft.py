@@ -307,6 +307,20 @@ def way_in(paint, body=-0.55):
 		slab("Horn leg", (x, -0.86, 0.15), (0.07, 0.07, 0.31), paint("cedar"), 0.01)
 
 
+def way_beside(paint, side, body=-0.5):
+	"""The same horn, somewhat smaller, for a side: what is made of several things can be fed from several sides."""
+	made = [
+		soften(_shell("Side horn", [(-0.985, 0.33, 0.32, 0.80), (-0.90, 0.315, 0.335, 0.785), (body, 0.19, 0.43, 0.69)], paint("cedar"), 0.032), 0.008),
+		soften(_shell("Side horn rim", [(-0.995, 0.355, 0.295, 0.825), (-0.945, 0.355, 0.295, 0.825)], paint("violet"), 0.05), 0.011),
+		slab("Side horn throat", (0, body - 0.04, 0.56), (0.36, 0.02, 0.24), paint("soot"), 0),
+	]
+	made += [slab("Side horn leg", (x, -0.86, 0.165), (0.06, 0.06, 0.34), paint("cedar"), 0.01) for x in (-0.24, 0.24)]
+	made += [slab("Side horn strap", (0, -0.80, 0.80), (0.58, 0.05, 0.018), paint("brass"), 0.004, (-0.22, 0, 0))]
+	bpy.context.view_layer.update()
+	for one in made:
+		one.matrix_world = Matrix.Rotation(-side * math.pi / 2, 4, "Z") @ one.matrix_world
+
+
 def way_out(paint, body=0.55):
 	"""A brass slide at the front that lets things down on to the next ribbon, with the way worked in it."""
 	length = 1.03 - body

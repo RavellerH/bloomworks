@@ -167,7 +167,7 @@ func _room() -> void:
 		_door.add_child(Palette.box(Vector3(0.12, 0.1, 0.1), GOLD, Vector3(0, 1.55 + sin(a) * 0.14, 0.57 + cos(a) * 0.14), true))
 	_door_shape = _solid(Vector3(0.12, 2.05, 1.12), Vector3(0, 1.03, 0), r)
 	_door_glow = _light(Color("ffb060"), 0.6, 3.0, Vector3(0.6, 0.5, 0), r)
-	_bed(_group(Vector3(-2.9, 0, -2.6), r))
+	_bed(_group(Vector3(-2.72, 0, -2.6), r))
 	_trunk(_group(Vector3(-3.15, 0, 0.3), r, PI / 2.0))
 	_desk(_group(Vector3(-2.6, 0, 3.25), r, PI))
 	r.add_child(Palette.box(Vector3(2.0, 0.02, 2.4), Color("6f5fd0"), Vector3(-1.9, 0.02, 0.2)))

@@ -807,7 +807,7 @@ func _process(delta: float) -> void:
 	if _marker.text == "" and Waterway.has_reason(id):
 		_marker.text = "?"
 		_marker.modulate = Color("8fc8ff")
-	if _marker.text == "" and Supper.word(id) != "":
+	if _marker.text == "" and (Supper.word(id) != "" or Errands.word(id) != ""):
 		_marker.text = "?"
 		_marker.modulate = Color("ffc88a")
 	if _marker.text == "" and Company.asks(id):

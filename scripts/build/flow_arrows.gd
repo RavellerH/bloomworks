@@ -4,6 +4,7 @@ extends Node3D
 ## gold where a machine hands things on, small and lilac where it takes them in, pink for leftovers.
 ## Those on what stands round about come up when she takes a tool or turns it, and fade again; the
 ## ones right by the cursor stay, faintly. With empty hands, the machine she looks at shows its own.
+## One that is waiting for something shows as well where that can still come in, with a picture of it.
 
 const NEAR := 7            # cells round the cursor
 const OUT := Color("ffb52e")
@@ -13,6 +14,7 @@ const EDGE := Color("4a2e78")
 const HIGH := 1.15
 const STAYS := 2.5        # seconds the ones round about are there before they fade
 const FADES := 2.0
+const WAITS := 3           # cells: with a ribbon in hand, the waiting machines this near show their doors
 const REST := 0.2          # seconds before it looks again when nothing seems to have changed
 
 const PAINT := """shader_type spatial;
@@ -54,6 +56,7 @@ var _seen := []
 var _wait := 0.0
 var _shown := 0.0          # how long the ones round about have been there
 var _for := []             # what they came up for
+var _signs: Array[Sprite3D] = []
 var _fading: ShaderMaterial
 
 
@@ -120,6 +123,54 @@ static func spares(type: String) -> bool:
 	return Factory.MACHINES.get(type, {}).get("role", "") == "processor" and Factory.recipes_for(type).any(func(rid: String) -> bool: return Factory.RECIPES[rid].has("byproduct") or Factory.RECIPES[rid].out.size() > 1)
 
 
+## The sides something can still be led in at.
+static func open_sides(cell: Vector2i) -> Array:
+	var m: Dictionary = Factory.machines[cell]
+	return ins(m.type, int(m.dir)).filter(func(d: int) -> bool:
+		var by := Factory.feeder(cell, d)
+		return not Factory.machines.has(by) or (Factory.beside(by, Factory.machines[by].dir) != cell and Factory.MACHINES[Factory.machines[by].type].has("speed")))
+
+
+static func ribbons_into(cell: Vector2i) -> int:
+	return range(4).filter(func(d: int) -> bool:
+		var by := Factory.feeder(cell, d)
+		return Factory.machines.has(by) and Factory.beside(by, Factory.machines[by].dir) == cell and Factory.MACHINES[Factory.machines[by].type].has("speed")).size()
+
+
+## Where a waiting machine can still be given what it lacks: an arrow in, and what is wanted over it.
+func _doors(cell: Vector2i, into: Array, signs: Array) -> void:
+	if not Factory.machines.has(cell):
+		return
+	var m: Dictionary = Factory.machines[cell]
+	if Factory.MACHINES[m.type].get("role", "") != "processor" or m.recipe != "" or m.output != "" or (m.selected_recipe == "" and m.in_items.is_empty()):
+		return
+	var lacks := Factory.still_needs(cell).keys()
+	if lacks.is_empty():
+		return
+	var at := Factory.cell_to_world(cell) + Vector3(0, Factory.height_of(cell), 0)
+	var sides := open_sides(cell)
+	for i in sides.size():
+		_point(at, sides[i], false, into)
+		signs.append([at + Vector3(Factory.DIRS[sides[i]].x, 0, Factory.DIRS[sides[i]].y) * Factory.CELL * 0.72 + Vector3(0, HIGH + 0.75, 0), lacks[i % lacks.size()]])
+
+
+func _put_signs(signs: Array) -> void:
+	while _signs.size() < signs.size():
+		var one := Sprite3D.new()
+		one.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		one.pixel_size = 0.0028
+		one.no_depth_test = true
+		one.render_priority = 6
+		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(one)
+		_signs.append(one)
+	for i in _signs.size():
+		_signs[i].visible = i < signs.size()
+		if _signs[i].visible:
+			_signs[i].global_position = signs[i][0]
+			_signs[i].texture = UiKit.item_icon(signs[i][1])
+
+
 func _process(delta: float) -> void:
 	var why := [build.tool, build.dir, build.menu_open] if build.tool != "" else ["", build.aimed_cell, build.has_aim]
 	if why != _for:
@@ -137,6 +188,7 @@ func _process(delta: float) -> void:
 	var by := []
 	var gone := _shown > STAYS + FADES
 	var here := []
+	var signs := []
 	var holding: bool = Factory.MACHINES.has(build.tool)
 	if build.has_aim and not build.menu_open and (holding or build.tool == ""):
 		var at: Vector2i = build.aimed_cell
@@ -155,11 +207,18 @@ func _process(delta: float) -> void:
 					_point(build._ghost.position, d, false, here)
 				if spares(build.tool):
 					_point(build._ghost.position, (build.dir + 3) % 4, true, here, 1.2, SPARE)
-		elif build.aimed_object.begins_with("cell|") and not gone:
-			_mark(at, there)
+			if Factory.MACHINES[build.tool].has("speed") or Factory.MACHINES[build.tool].has("span"):
+				for x in range(at.x - WAITS, at.x + WAITS + 1):
+					for y in range(at.y - WAITS, at.y + WAITS + 1):
+						_doors(Vector2i(x, y), here, signs)
+		elif build.aimed_object.begins_with("cell|"):
+			if not gone:
+				_mark(at, there)
+			_doors(at, here, signs)
 	_fill(_there, there)
 	_fill(_by, by)
 	_fill(_here, here)
+	_put_signs(signs)
 
 
 func _mark(cell: Vector2i, into: Array) -> void:

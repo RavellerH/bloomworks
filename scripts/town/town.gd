@@ -159,7 +159,7 @@ const NPCS := {
 		"name": "Vesper Vale", "role": "Guildmaster", "home": "house4", "hat": "top_hat", "body": "Vesper",
 		"schedule": [[0, "inside:house4", "idle"], [9, "front:guild", "idle"], [12, "seat:3", "sit"], [14, "plaza:4", "idle"], [16, "counter:guild", "idle"], [20, "inside:house4", "idle"]],
 		"likes": "moon_potion",
-		"hello": "You found us, then. Vesper Vale, Guildmaster. I wrote the letter. I wrote it four times. I am very glad that you read one of them, little witch.",
+		"hello": "You found us, then. Vesper Vale, Guildmaster. I wrote to you. I wrote it four times. And before I'd found a stamp you were on your way, with a letter that wasn't mine, and a key that I know nothing about. ...I am very glad that you read it, little witch, whoever's it was.",
 		"lines": ["The guild posts requests on the board. Your workshop could take a few.", "One day we'll light the old clock tower again.", "A town grows when its makers do."],
 	},
 	"wren": {
@@ -223,7 +223,7 @@ const NPCS := {
 		"name": "Zahra Emberlane", "role": "Caravan Leader", "home": "", "caravan": true, "body": "Zahra",
 		"schedule": [[0, "spot:camp_fire", "idle"], [7, "spot:camp_counter", "talk"], [12, "spot:camp_snail", "idle"], [13, "spot:camp_counter", "talk"], [20, "spot:camp_fire", "idle"]],
 		"likes": "wind_charm",
-		"lines": ["Welcome to every road at once. Look, touch, haggle. In that order.", "Coin is heavy and tells no stories. We barter.", "If you have a workshop that never sleeps, I have an order that would suit it.", "We have circled this island nine years. Only here do the lanterns lean toward the mountain.", "A woman with your eyes once rode with us for a season. She paid in potions and never said where she was going."],
+		"lines": ["Welcome to every road at once. Look, touch, haggle. In that order.", "Coin is heavy and tells no stories. We barter.", "If you have a workshop that never sleeps, I have an order that would suit it.", "We have circled this island thirteen years. Only here do the lanterns lean toward the mountain.", "A woman with your eyes once rode with us for a season. She paid in potions and never said where she was going."],
 	},
 	"kito": {
 		"name": "Kito Farrow", "role": "Mapmaker", "home": "", "caravan": true, "body": "Kito", "hat": "straw_hat",

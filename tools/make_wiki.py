@@ -564,7 +564,7 @@ class Tongue:
 		body += self.table([t("Mulai", "From"), t("Tempat", "Place")], day)
 		if quests:
 			again = f' <span class="chip">{t("berulang", "repeatable")}</span>'
-			body += f'<h2>{t("Permintaan", "Requests")}</h2>' + self.table([t("Permintaan", "Request"), t("Yang dibutuhkan", "Needs")], [[esc(q["title"]) + (again if q["repeatable"] else ""), self.items(q["need"]) or t("Dicari, bukan dikumpulkan", "Something to be found")] for q in quests])
+			body += f'<h2>{t("Permintaan", "Requests")}</h2>' + self.table([t("Permintaan", "Request"), t("Yang dibutuhkan", "Needs")], [[esc(q["title"]) + (again if q["repeatable"] else ""), self.items(q.get("parts") or q["need"]) or t("Dicari, bukan dikumpulkan", "Something to be found")] for q in quests])
 		if id_ in D["Hearts"]["KEEPSAKES"]:
 			body += f'<h2>{t("Hadiah pagi setelah menikah", "In the morning, once married")}</h2><p>{self.items(D["Hearts"]["KEEPSAKES"][id_])}</p>'
 		return body

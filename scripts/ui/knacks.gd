@@ -14,6 +14,7 @@ const FIRST_DAY := ["row", "turn", "away", "run", "broom", "bag", "journal", "ca
 const ALL := [
 	["row", "Hold LMB", "and draw a whole row at once", ""],
 	["turn", "R", "Turn it round", "rotate_build"],
+	["sides", "Ribbons", "can go in at the back and at the sides. Use one for each ingredient", ""],
 	["material", "T", "Build it out of something else", "cycle_material"],
 	["away", "Q", "Put it away, and have your hands free", ""],
 	["run", "Shift", "Run", "sprint"],
@@ -195,6 +196,8 @@ func _wants(what: String) -> bool:
 			return tool in RibbonPath.BANDS or piece
 		"turn":
 			return Factory.MACHINES.has(tool) or build.is_decor(tool)
+		"sides":
+			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) < 2
 		"material":
 			return piece and Structures.pieces.size() >= 3
 		"away":
@@ -239,6 +242,8 @@ func _did(what: String) -> bool:
 			return build._lay.size() > 1 or build._drag_ghosts.size() > 1
 		"away":
 			return _tool == "" and Input.is_action_pressed("tool_none")
+		"sides":
+			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) >= 2
 		"broom":
 			return player.flying
 		"down":
@@ -246,6 +251,12 @@ func _did(what: String) -> bool:
 		"make":
 			return _made
 	return false
+
+
+## Whether what stands there is making something out of more than one thing.
+func _several(cell: Vector2i) -> bool:
+	var m: Dictionary = Factory.machines.get(cell, {})
+	return m.get("selected_recipe", "") != "" and Factory.RECIPES[m.selected_recipe]["in"].size() > 1
 
 
 func _somebody_near() -> bool:

@@ -42,6 +42,7 @@ var _touch: Node3D
 var _bag_owes := false
 var _prompt: PanelContainer
 var _prompt_text := ""
+const CARD_WIDE := 330.0       # a line in the machine card goes no further than this
 var _card: PanelContainer
 var _card_box: VBoxContainer
 var _card_key := ""
@@ -424,8 +425,8 @@ func _request(id: String) -> Array:
 	var q: Dictionary = Quests.quest(id)
 	if Quests.can_deliver(id):
 		return []
-	var out := [["", "%s  %s" % [Wonders.about(id) if q.has("clues") else q.title + ":", Quests.progress_text(id)]]]
-	for item: String in Factory.bag_missing(q.need):
+	var out := [["", "%s  %s" % [Wonders.about(id) if q.has("clues") or q.has("parts") else q.title + ":", Quests.progress_text(id)]]]
+	for item: String in Factory.bag_missing(Quests.need_of(id)):
 		out.append(["", UiKit.how_to_get(item)])
 		break
 	return out
@@ -572,7 +573,7 @@ func _seat(p: Control, preset: Control.LayoutPreset, down: float) -> void:
 ## knows where to find it again.
 func _announce(delta: float) -> void:
 	var step := Chapter.current()
-	var key: String = "%s|%d|%s" % [step.get("done", ""), Waterway.stage(), Supper.clue() if _supper() else ""] if not step.is_empty() and not guide.on() and StoryState.has_flag("pim_delivery_done") else ""
+	var key: String = "%s|%d|%s" % [step.get("done", ""), Waterway.stage(), Quests.clue(Quests.followed) if _tale() else ""] if not step.is_empty() and not guide.on() and StoryState.has_flag("pim_delivery_done") else ""
 	if _goal_left > 0.0:
 		var was := _goal_left
 		_goal_left -= delta
@@ -605,9 +606,10 @@ func _announce(delta: float) -> void:
 	create_tween().tween_property(_goal, "modulate:a", 1.0, 0.3)
 
 
-## Whether it's the soup that she's following up.
-func _supper() -> bool:
-	return Quests.followed == Supper.ID and Quests.is_active(Supper.ID) and not Quests.can_deliver(Supper.ID)
+## Whether it's one of the small stories that she's following up.
+func _tale() -> bool:
+	var on: String = Quests.followed
+	return (on == Supper.ID or Errands.TALES.has(on)) and Quests.is_active(on) and not Quests.can_deliver(on)
 
 
 func _show_quest() -> void:
@@ -646,16 +648,16 @@ func _show_quest() -> void:
 	else:
 		_quest_title.text = Wonders.question()
 		_quest_text.text = Chapter.goal()
-	var soup: bool = _supper() and not guide.on() and not Hollow.within(player.global_position) and not Mirrormere.within(player.global_position) and FarPlace.at(player.global_position) == null
+	var soup: bool = _tale() and not guide.on() and not Hollow.within(player.global_position) and not Mirrormere.within(player.global_position) and FarPlace.at(player.global_position) == null
 	if soup:
-		_quest_title.text = Wonders.about(Supper.ID)
-		_quest_text.text = Supper.clue()
-		to = Supper.target(player.global_position)
+		_quest_title.text = Wonders.about(Quests.followed)
+		_quest_text.text = Quests.clue(Quests.followed)
+		to = Supper.target(player.global_position) if Quests.followed == Supper.ID else Errands.target(Quests.followed, player.global_position)
 	var under := Hollow.within(player.global_position) or Mirrormere.within(player.global_position) or FarPlace.at(player.global_position) != null
 	var wild := Vector3.INF      # where the first thing she is short of grows
 	var wild_name := ""
-	if not guide.on() and not under and not soup:
-		var need: Dictionary = step.get("need", {})
+	if not guide.on() and not under and (not soup or not Quests.need_of(Quests.followed).is_empty()):
+		var need: Dictionary = step.get("need", {}) if not soup else Quests.need_of(Quests.followed)
 		for id in Quests.QUESTS:
 			if need.is_empty() and Quests.QUESTS[id].type != "side" and Quests.is_active(id):
 				need = Quests.QUESTS[id].need
@@ -827,13 +829,18 @@ func _show_card() -> void:
 		var recipe: String = m.recipe if m.recipe != "" else m.selected_recipe
 		if Factory.RECIPES.has(recipe):
 			_card_box.add_child(UiKit.recipe_row(Factory.RECIPES[recipe], 38.0))
-		_card_status = UiKit.label("", 14)
+		_card_status = UiKit.label("", 15)
 		_card_box.add_child(_card_status)
 		var how := FactoryView.recipe_line(cell).split("·")[0].strip_edges()
 		if how != "" and not how.begins_with("E:"):
 			var note := UiKit.label(how, 13, UiKit.INK_SOFT)
 			_card_box.add_child(note)
-	_card_status.text = FactoryView.status_line(cell)
+	var says := FactoryView.status_line(cell)
+	if says != _card_status.text:
+		_card_status.text = says
+		var long := UiKit.body_font().get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > CARD_WIDE
+		_card_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+		_card_status.custom_minimum_size.x = CARD_WIDE if long else 0.0
 	var size := _card_status.text.length()
 	if size != _card_size or key != _card_drawn:
 		_card_size = size
