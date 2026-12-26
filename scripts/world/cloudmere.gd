@@ -6,6 +6,7 @@ extends Node3D
 ## Nothing of it is built until somebody is there (see CloudIsles). The school's front looks along +Z.
 
 signal said(text: String)
+signal invited                  # she has the letter with the key in it in her hands
 signal went_down(first: bool)
 signal talk(who: Node3D)         # to somebody indoors
 signal slept(at: Vector3)
@@ -36,7 +37,6 @@ const CERTIFICATE := ["The School of Practical Magic", "Know everybody, by this 
 var player: CharacterBody3D
 var scene: Cutscene
 var pages: CanvasLayer
-var letter: Array = []
 var _isles: CloudIsles
 var _rooms: SchoolRooms
 var _glass: Glasshouse
@@ -524,7 +524,7 @@ func _talk() -> void:
 		if first:
 			StoryState.set_flag("cloud_met")
 			pages.open(CERTIFICATE.map(_address))
-			pages.closed.connect(func(): pages.open(letter.map(_address)), CONNECT_ONE_SHOT | CONNECT_DEFERRED), CONNECT_ONE_SHOT)
+			pages.closed.connect(func(): invited.emit(), CONNECT_ONE_SHOT | CONNECT_DEFERRED), CONNECT_ONE_SHOT)
 
 
 static func _address(line: String) -> String:

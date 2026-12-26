@@ -281,7 +281,7 @@ func _ready() -> void:
 	build.cloud.player = player
 	build.cloud.scene = _scene
 	build.cloud.pages = _page_panel
-	build.cloud.letter = ARRIVAL
+	build.cloud.invited.connect(_invite)
 	add_child(build.cloud)
 	build.cloud.said.connect(func(text: String): build.say(text))
 	build.cloud.slept.connect(func(at: Vector3):
@@ -957,6 +957,18 @@ func meet_witch(slot := "") -> void:
 
 ## The letter that came with the key in it.
 const ARRIVAL := ["A letter with a key in it", "To our new witch{, name},\n\nCongratulations on your certificate. The School of Practical Magic writes that you passed everything, and set fire to only one of the examiners.\n\nYour grandmother Moira had a workshop here in Moonwell. She went travelling eleven years ago, and she has not come back. The town has been a little dimmer every year since. I have kept a list.\n\nThe council has voted. The workshop is yours, and so is the plot by the lake, with the fence round it. The key is in the envelope. It is warm. We don't know why.\n\nPlease come. We can offer you clean air, a great many moonpetals, and buns.\n\nVesper Vale, Guildmaster\n\nP.S. She always said that somebody would come. I've aired a bed. — Barnaby"]
+
+
+## What was in the envelope, before she reads what it says.
+func _invite() -> void:
+	var letter := Invitation.new()
+	letter.player = player
+	letter.scene = _scene
+	letter.nest = _nest
+	letter.sky = get_node("DayNight")
+	add_child(letter)
+	letter.play()
+	_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 
 
 ## How she came here: out of the cloud, over the town, to the workshop.
