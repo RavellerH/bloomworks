@@ -49,6 +49,7 @@ var _nest: NestProps
 var _guide: Guide
 var _page_panel: CanvasLayer
 var musing: Musing
+var _calling: Calling
 var _biome_look := 2.0
 var _rituals: Rituals
 var _tea: TeaParty
@@ -441,6 +442,9 @@ func _ready() -> void:
 	build.supper.talks = talks
 	add_child(build.supper)
 	build.supper.said.connect(func(text: String): build.say(text))
+	_calling = Calling.new()
+	_calling.main = self
+	add_child(_calling)
 	musing = Musing.new()
 	musing.main = self
 	musing.player = player
@@ -1130,6 +1134,7 @@ func load_game(slot := "") -> void:
 	_rituals.from_save(data.player.get("care", {}))
 	_devotion.from_save(data.player.get("devotion", {}))
 	_make_good()
+	_calling.catch_up()
 	musing.settle()
 	for i in mini(data.hotbar.size(), build.HOTBAR_SIZE):
 		var id: String = data.hotbar[i]

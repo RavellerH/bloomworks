@@ -396,6 +396,8 @@ func _fill_story() -> void:
 		for id: String in Quests.active():
 			if Quests.QUESTS[id].has("clues") and Wonders.QUESTS.has(id):
 				open.insert(0 if id == Quests.followed else open.size(), Wonders.QUESTS[id])
+		if StoryState.has_flag("calling:first"):
+			open.append(Wonders.CALLING)
 		for wonder: Dictionary in open:      # what she's wondering first, and what she's sure of after
 			_wonder(sheet, wonder)
 		sheet.add_child(_hand("For certain", 27))

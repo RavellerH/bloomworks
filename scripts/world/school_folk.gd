@@ -71,6 +71,9 @@ const TALKS := {
 				["Did you listen to it first?", "Listen? To a potion? ...It was sort of growling. Oh. OH.", "I listened to one! It hummed! So I waited, and it stopped, and it was FINISHED! That's all you have to do?!"]]},
 		{"needs": "school:basil:0", "lines": ["When I've passed I'm going to live under a mountain and be friends with something enormous.", "Miss Applewhite says that I've got to finish my peas first. I don't see what they've got to do with it."]},
 		{"needs": "hollow_met", "lines": ["You've BEEN there? Under the mountain? With things made of STONE? And they were soft in the MIDDLE?", "I KNEW it. I've always said that. I've said it about the head cook."]},
+		{"needs": "calling:desk", "lines": ["Is it TRUE that you did the one with the COGS? Nobody does the one with the cogs!", "Miss Celandine says that if I still want to on Thursday, I can have your desk. I still want to. I've washed my hands and EVERYTHING."],
+			"choices": [["Ask it how it is, before you ask it to do anything.", "How it IS? ...I asked the desk. I think it's all right. I think it's been lonely.", "I made a circle and it HELD something! It was only a pea. It went round for a whole hour. I was so proud of that pea."],
+				["You'll be the only one in the room. It's rather nice.", "I won't, though. You were there. So that's two of us.", "I'm never the only one in there. I can feel where you leaned. There's a dent."]]},
 	],
 	"posy": [
 		{"lines": ["Hello. I collect questions. I've four hundred and twelve. I don't mind if there isn't an answer. Those are the good ones.",

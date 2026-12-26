@@ -49,6 +49,14 @@ void fragment() {
 }
 "
 
+## The same ring by itself, for something that isn't a machine: turning slowly, with half its letters lit.
+static func still(tint: Color) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = DIAL.replace("is = INSTANCE_CUSTOM;", "is = vec4(0.5 + 0.5 * sin(TIME * 0.35), 1.0, 0.0, 0.0);").replace("tint = COLOR;", "tint = vec4(%f, %f, %f, 1.0);" % [tint.r, tint.g, tint.b])
+	return mat
+
+
 var view: FactoryView
 var hopping := {}              # item id -> [Transform3D, ...], for FactoryView to draw with what is on the ribbons
 var _dials := MultiMesh.new()

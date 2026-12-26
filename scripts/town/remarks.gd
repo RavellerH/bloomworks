@@ -128,6 +128,21 @@ const NEWS := {
 		"fennick": "I counted your machines from the hill! I ran out of fingers and used Tobin's! It's BEAUTIFUL and it doesn't even RATTLE!",
 		"vesper": "Your workshop now makes more in a day than the guild did in my first year. I'm not upset. I've had it framed.",
 		"moira": "It's grown, my love. I stood at the gate and couldn't find the old cauldron for all the new ones. Then I heard it. It still sings flat."},
+	"calling": {
+		"fennick": "You did the one with the CIRCLES? At school? I wrote off for that, I was nine. They said there wasn't a class. There was a desk, they said. ...Was it a good desk?",
+		"vesper": "I looked for your profession in the town's list of professions. It is not there. I have added a line. I used the good ink.",
+		"barnaby": "Fellow at the bar asked me what you do. I said, she draws a ring on the ground, and things look after themselves. He says, what's that called? I said, manners.",
+		"sorrel": "You ask it first, and then you light it. Most people do it backwards, and blame the pot. Who taught you that? ...One desk. Hm. It was a good desk.",
+		"thessaly": "There are three books on your subject. Two of them are the same book. The third has been out for sixty years, and I should so like to know who has it.",
+		"moira": "Thessaly's looking for a book, my love, and I've had it for sixty years. I never got past page nine. I kept it for whoever could.",
+		"isolde": "Moira used to say that what this town wanted was a witch with more than two hands. And here you are, dear, with a whole meadow of them.",
+		"pim": "They light up when they're thinking! Your kettles! Could the oven have one? Only so that I know it's listening.",
+		"amabel": "I work out how much a thing can bear. You, um, ask it. I didn't know that there was a subject for that. I think I'd have liked to be asked.",
+		"marlow": "Nineteen harbours I've been in, and I never met another one of you. That's rare goods. I'm not selling anything. I'm only saying.",
+		"garrick": "Old rails have letters under them. Same as yours. Dad said it was somebody being polite.",
+		"orin": "You draw it so that it goes on when you've left the room. I suppose that's all a sky is. Somebody's very good Thursday.",
+		"kito": "I asked at every port for another one of your sort, for the corner of the map where the signs go. I've had to draw you a sign to yourself.",
+		"juniper": "You put your hand flat on the ground before you draw. I saw. I do that. I didn't know that it was a subject."},
 	"factory": {
 		"fennick": "Your place is up to twenty machines! TWENTY! Do they talk to each other? Mine argue.",
 		"barnaby": "There's a hum from your meadow in the evenings now. The guests ask what it is. I tell them it's company."},
@@ -247,6 +262,8 @@ static func _happened(what: String) -> bool:
 			return Secrets.all_found()
 		"big_factory":
 			return Factory.machines.size() >= 80
+		"calling":
+			return Factory.machines.size() >= 6
 		"factory":
 			return Factory.machines.size() >= 20
 		"home":

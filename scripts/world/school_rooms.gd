@@ -67,6 +67,7 @@ func _ready() -> void:
 	touch("panel", Vector3(0.3, 0.7, 0.8), Vector3(-19.85, 0.40, -3.35))
 	touch("bed", Vector3(1.3, 0.8, 2.1), BED + Vector3(0, 0.4, 0))
 	touch("slate", Vector3(3.6, 1.5, 0.3), Vector3(8, 1.85, -5.85))
+	_small_desk(Vector3(4.52, 0, 2.3))
 	touch("pins", Vector3(0.3, 1.3, 1.9), Vector3(3.85, 1.7, 1.7))
 	lesson = SchoolLesson.new()
 	add_child(lesson)
@@ -75,6 +76,37 @@ func _ready() -> void:
 	touch("brew", Vector3(1.0, 1.0, 1.0), SchoolLesson.POT + Vector3(0, 0.5, 0))
 	folk = SchoolFolk.new()
 	add_child(folk)
+
+
+## By the wall of the big classroom: one desk, for a subject with one pupil. The ring on the lid still turns.
+func _small_desk(at: Vector3) -> void:
+	var desk := Node3D.new()
+	desk.position = at
+	desk.rotation.y = PI / 2.0
+	add_child(desk)
+	var wood := Color("8a5a48")
+	var dark := Color("6a4238")
+	var brass := Color("d9a94e")
+	desk.add_child(Palette.box(Vector3(0.84, 0.05, 0.56), wood, Vector3(0, 0.70, 0)))
+	desk.add_child(Palette.box(Vector3(0.76, 0.12, 0.48), dark, Vector3(0, 0.615, 0)))
+	for x: float in [-0.35, 0.35]:
+		for z: float in [-0.21, 0.21]:
+			desk.add_child(Palette.cyl(0.022, 0.032, 0.56, dark, Vector3(x, 0.28, z)))
+	desk.add_child(Palette.cyl(0.17, 0.17, 0.05, Color("b9a0d8"), Vector3(0, 0.45, 0.58)))
+	desk.add_child(Palette.cyl(0.03, 0.05, 0.43, dark, Vector3(0, 0.215, 0.58)))
+	desk.add_child(Palette.cyl(0.19, 0.20, 0.025, brass, Vector3(-0.10, 0.737, 0.02)))
+	desk.add_child(Palette.cyl(0.155, 0.155, 0.012, Color("2c1e50"), Vector3(-0.10, 0.755, 0.02)))
+	for book: Array in [[Vector3(0.28, 0.745, -0.05), "7a5a9a", 0.12], [Vector3(0.275, 0.785, -0.045), "5a8a84", -0.10]]:
+		var one := Palette.box(Vector3(0.19, 0.038, 0.26), Color(book[1]), book[0])
+		one.rotation.y = book[2]
+		desk.add_child(one)
+	var ring := MeshInstance3D.new()
+	ring.mesh = PlaneMesh.new()
+	ring.mesh.size = Vector2(0.31, 0.31)
+	ring.material_override = Workings.still(Arcane.GOLD)
+	ring.position = Vector3(-0.10, 0.763, 0.02)
+	desk.add_child(ring)
+	touch("desk", Vector3(1.0, 0.9, 0.9), at + Vector3(0, 0.45, 0), PI / 2.0)
 
 
 ## Something she can look at or use (see Cloudmere.use): it doesn't stand in her way.

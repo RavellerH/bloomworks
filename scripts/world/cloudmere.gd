@@ -370,6 +370,8 @@ func hint(what: String) -> String:
 			return "E  Sleep in your old bed"
 		"slate":
 			return "E  Read the board"
+		"desk":
+			return "E  Look in the smallest desk"
 		"glass":
 			return "" if on() else ("E  Go into the glasshouse" if StoryState.has_flag("glass_open") else "The glasshouse. It's raining in there, in one corner")
 		"glassout", "puff", "pot", "storm":
@@ -423,6 +425,9 @@ func use(what: String) -> void:
 				pages.open(SchoolLesson.BOARD)
 			else:
 				said.emit("“A potion is finished when it stops asking.” Somebody has drawn a frog underneath")
+		"desk":
+			StoryState.set_flag("calling:desk")
+			pages.open(Calling.DESK.map(_address))
 		"glass":
 			if StoryState.has_flag("glass_open"):
 				go_in_glass()
@@ -495,6 +500,21 @@ func _talk() -> void:
 		[over, "Headmistress Celandine: “Well, look at you{, name}. You've got soot on your nose. Quite right.”"],
 		[close, "“I tell the first-years about you. I leave out the examiner. They find out about him by themselves.”"],
 	])
+	if not on() and not StoryState.has_flag("calling:desk"):
+		lines.append([her, "“Your desk's where it was, by the way. In the classroom, by the wall. I hadn't the heart to move it.”"])
+	if not on() and StoryState.has_flag("calling:desk") and not StoryState.has_flag("calling:head"):
+		StoryState.set_flag("calling:head")
+		lines = [
+			[over, "Headmistress Celandine: “You found your desk. Nobody else has sat in it. They ask me what it's for, and then they go and do Brooms.”"],
+			[close, "“It was taught in every room here, once. And then, for three hundred years, hardly anybody wanted it. I never found out what had frightened them.”"],
+			[her, "“So a girl put up her hand and asked for it, and I thought: well. Perhaps it has only been waiting for somebody who listens.”"],
+		]
+	elif not on() and StoryState.has_flag("calling:took") and StoryState.has_flag("calling:head") and not StoryState.has_flag("calling:told"):
+		StoryState.set_flag("calling:told")
+		lines = [
+			[close, "Headmistress Celandine: “A tap. So that was what frightened them. ...They built the cleverest thing that anybody ever built, and it only took.”"],
+			[her, "“Then I'm glad that it was you, dear. You'd have asked it first.”"],
+		]
 	scene.kept = "The certificate, and the letter" if first else ""
 	scene.play(lines.map(func(l: Array) -> Dictionary: return l[0].merged({"time": clampf(l[1].length() * 0.058, 4.5, 8.0), "text": StoryState.address(l[1])})))
 	Sound.at("voice_hm", c, -6.0, 0.05)

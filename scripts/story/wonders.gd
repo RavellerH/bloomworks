@@ -245,8 +245,21 @@ static func known(flag: String) -> bool:
 	return StoryState.has_flag(flag)
 
 
+## The subject that she took, and nobody else did (Calling).
+const CALLING := {"ask": "What is it for, the one thing that only I was taught?", "notes": [
+	["calling:first", "A circle, some letters, and ask it nicely. There was one desk for this at school, and it was mine. I wish they could see."],
+	["calling:goes", "It's carrying on without me. That's my whole subject, really. A kindness that doesn't stop when you go to bed."],
+	["calling:many", "Celandine said it was for patient people. I said I wasn't one. She said, 'No, dear. But you mind.'"],
+	["calling:desk", "It's so small. I must have sat with my knees up by my ears. And I never once wanted to be in the other room."],
+	["calling:tap", "A tap that runs for three hundred years, all by itself. That isn't potions. Oh dear. That's my subject."],
+	["calling:gave", "Gran only had two hands, so she gave one potion back. Mine could do it while I'm asleep. ...Is that what I'm for?"],
+	["calling:took", "Somebody as clever as anything made a machine that only takes. And then they stopped asking it how it was."],
+	["calling:turned", "Same circles. Same letters. It only wanted turning round. I should like to tell that to a very small desk."],
+]}
+
+
 static func all() -> Array:
-	return CHAPTERS + QUESTS.values()
+	return CHAPTERS + QUESTS.values() + [CALLING]
 
 
 ## The question of the chapter she is in, or "" once it's all told.

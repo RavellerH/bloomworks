@@ -24,6 +24,7 @@ const LINES := {
 const NOTES := [
 	["", "Moonwell. Three hundred years old, and known everywhere for its light and its potions. It isn't very bright now. Nobody says so. They look at the lamps, and then they're nice to me."],
 	["", "My grandmother was its witch. Moira. One night, eleven years ago, she went away, and there hasn't been a witch since. I'm the first."],
+	["calling:first", "What I do has a name, though hardly anybody's heard it. Arcane technology. A circle to hold a thing, letters to ask it, teeth to pass it on. I was the only one who took it."],
 	["", "The same night, a star went out over the mountain. They called it theirs."],
 	["fountain_fixed", "The fountain wasn't broken. It was asleep. When it woke, people came out of their houses and didn't say anything."],
 	["met_mayor", "Isolde says that Moira is only travelling, and that I mustn't fret. She said it very quickly."],
