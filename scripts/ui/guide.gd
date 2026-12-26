@@ -181,7 +181,7 @@ static func best_line() -> Dictionary:
 			line.pot = first.end
 			var second := _follow(first.end)
 			score = 3 + mini(second.ribbons, 2)
-			if Factory.machines.has(second.end) and Factory.machines[second.end].has("contents"):
+			if _keeps(second.end):
 				score = 6
 			else:
 				line.next = _wanted(second, "chest")
@@ -191,6 +191,12 @@ static func best_line() -> Dictionary:
 			most = score
 			best = line
 	return best
+
+
+## Whether a potion can be kept there.
+static func _keeps(cell: Vector2i) -> bool:
+	var def: Dictionary = Factory.MACHINES[Factory.machines[cell].type] if Factory.machines.has(cell) else {}
+	return def.has("capacity") and not def.has("accepts_kind")
 
 
 static func _is(cell: Vector2i, type: String) -> bool:

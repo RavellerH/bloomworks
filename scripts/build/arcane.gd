@@ -156,12 +156,6 @@ static func born() -> ShaderMaterial:
 func open(at: Vector3, reach: float, tall: float, wait: float, long: float, tint := GOLD) -> void:
 	if _circles.size() >= MOST:
 		return
-	if _circle == null:
-		_circle = ShaderMaterial.new()
-		_circle.shader = Shader.new()
-		_circle.shader.code = CIRCLE
-		_flat = PlaneMesh.new()
-		_flat.size = Vector2(2, 2)
 	var top := at.y                 # it lies on the ground, wherever that is highest
 	for k in 12:
 		var q := at + Vector3(reach * (0.95 if k % 2 else 0.55), 0, 0).rotated(Vector3.UP, k * TAU / 12.0)
@@ -175,14 +169,26 @@ func open(at: Vector3, reach: float, tall: float, wait: float, long: float, tint
 
 
 func _disc(tint: Color, halo: bool) -> MeshInstance3D:
+	var mi := seal(tint, halo)
+	mi.visible = false
+	add_child(mi)
+	return mi
+
+
+## A circle by itself, for whoever wants one: flat, a metre round its middle (see _say for how far it's drawn).
+static func seal(tint: Color, halo := false) -> MeshInstance3D:
+	if _circle == null:
+		_circle = ShaderMaterial.new()
+		_circle.shader = Shader.new()
+		_circle.shader.code = CIRCLE
+		_flat = PlaneMesh.new()
+		_flat.size = Vector2(2, 2)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _flat
 	mi.material_override = _circle
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_instance_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	mi.set_instance_shader_parameter("halo", 1.0 if halo else 0.0)
-	mi.visible = false
-	add_child(mi)
 	return mi
 
 
@@ -225,7 +231,7 @@ func _process(delta: float) -> void:
 	_draw_threads()
 
 
-func _say(mi: MeshInstance3D, drawn: float, fade: float, flash: float, turn: float) -> void:
+static func _say(mi: MeshInstance3D, drawn: float, fade: float, flash: float, turn: float) -> void:
 	mi.set_instance_shader_parameter("drawn", drawn)
 	mi.set_instance_shader_parameter("fade", fade)
 	mi.set_instance_shader_parameter("flash", flash)

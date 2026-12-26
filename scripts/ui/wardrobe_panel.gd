@@ -10,7 +10,7 @@ const NEAR := 1.7
 const FAR := 4.6
 const FACE_NEAR := 0.95
 ## The pages about herself -> [name, the parts of WitchFace on it].
-const FACE := {"skin": ["Skin", ["skin"]], "form": ["Shape", []], "eyes": ["Eyes", ["eyes", "other", "brows", "lashes"]], "smile": ["Expression", ["shape", "mouth"]], "make_up": ["Make-up", ["lids", "blush", "lips"]], "marks": ["Freckles & marks", ["freckles", "mark"]], "cat": ["Your cat", []]}
+const FACE := {"skin": ["Skin", ["skin"]], "form": ["Shape", []], "iris": ["Eyes", ["eyes", "other", "brows", "lashes"]], "smile": ["Expression", ["shape", "mouth"]], "make_up": ["Make-up", ["lids", "blush", "lips"]], "marks": ["Freckles & marks", ["freckles", "mark"]], "cat": ["Your cat", []]}
 const CAT_NAMES := ["Miso", "Pepper", "Sable", "Biscuit the Third", "Mochi", "Soot", "Clove", "Tempeh", "Comet", "Button", "Kopi", "Onion", "Professor", "Nimbus", "Thimble"]
 const NAMES := ["Luna", "Hazel", "Ophelia", "Sable", "Clementine", "Noor", "Sekar", "Laras", "Melati", "Mirabel", "Odette", "Ivy", "Saffron", "Yuki", "Thea", "Wulan", "Juno", "Briar", "Rowena", "Anindya"]
 
@@ -240,7 +240,7 @@ func _on_drag(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_drag = event.pressed
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			_far = clampf(_far + (0.25 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -0.25), FACE_NEAR if FACE.has(_slot) else NEAR, FAR)
+			_far = clampf(_far + (0.25 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -0.25), FACE_NEAR if _is_near(_slot) else NEAR, FAR)
 	elif event is InputEventMouseMotion and _drag:
 		_turn -= event.relative.x * 0.010
 
@@ -252,7 +252,7 @@ func _process(delta: float) -> void:
 	ahead = ahead.normalized().rotated(Vector3.UP, _turn)
 	var close_up := clampf((3.6 - _far) / (3.6 - NEAR), 0.0, 1.0)
 	var tall: float = lerpf(0.92, 1.34 if _slot in ["looks", "hair", "hat", "neck", "eyes", "top", "extra"] else (0.35 if _slot == "feet" else 0.95), close_up)
-	if FACE.has(_slot):
+	if _is_near(_slot):
 		var eyes: float = (player._skeleton.global_transform * player._skeleton.get_bone_global_pose(player._head_bone).origin).y + 0.02 - player.global_position.y
 		tall = lerpf(0.92, eyes, clampf((FAR - _far) / (FAR - 2.0), 0.0, 1.0))
 	if _slot == "cat":
@@ -263,7 +263,7 @@ func _process(delta: float) -> void:
 	var at := player.global_position + Vector3(0, tall + (0.25 if player.flying else 0.0), 0)
 	var wide := get_viewport().get_visible_rect().size
 	var aside := ahead.cross(Vector3.UP).normalized() * _far * tan(deg_to_rad(_camera.fov / 2.0)) * (690.0 / wide.y)
-	_camera.look_at_from_position(at + ahead * _far + Vector3(0, 0.03 if FACE.has(_slot) else 0.12, 0) - aside, at - aside)
+	_camera.look_at_from_position(at + ahead * _far + Vector3(0, 0.03 if _is_near(_slot) else 0.12, 0) - aside, at - aside)
 	# What was cut away stays cut away for a while: at the very edge of a wall her breathing would switch it on and off.
 	var cut := _through(ahead, aside)
 	if cut > 0.06:
@@ -291,16 +291,21 @@ func _through(ahead: Vector3, aside: Vector3) -> float:
 	return 0.05 if room >= _far else clampf(_far - room + 0.06, 0.05, _far - 0.5)
 
 
+## What is on her face is looked at from close by.
+func _is_near(slot: String) -> bool:
+	return FACE.has(slot) or slot == "eyes"
+
+
 func _open_slot(slot: String) -> void:
-	if FACE.has(slot) != FACE.has(_slot) or not _tabs[slot].has_theme_stylebox_override("normal"):
-		_far = 1.0 if FACE.has(slot) else 3.6
-		_turn = -0.12 if FACE.has(slot) else 0.35
+	if _is_near(slot) != _is_near(_slot) or not _tabs[slot].has_theme_stylebox_override("normal"):
+		_far = 1.0 if _is_near(slot) else 3.6
+		_turn = -0.12 if _is_near(slot) else 0.35
 	if slot == "cat":
 		_far = 1.7
 		var beside: Vector3 = player._model.global_basis.orthonormalized() * Vector3(-0.75, 0, -0.55)
 		_cat.posed = _cat._ground(player.global_position + beside, player.global_position.y)
 	elif _slot == "cat":
-		_far = 1.0 if FACE.has(slot) else 3.6
+		_far = 1.0 if _is_near(slot) else 3.6
 		_cat.posed = Vector3.INF
 	_slot = slot
 	_show_hat(not FACE.has(slot) or slot == "cat")

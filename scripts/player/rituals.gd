@@ -111,6 +111,7 @@ func bathe(pos: Vector3, yaw: float) -> void:
 
 
 func _sit(id: int, it: Dictionary) -> void:
+	Cutscene.melt(get_tree())
 	_at = id
 	_use = Decor.ITEMS[it.type].use
 	var turn := Basis(Vector3.UP, it.yaw)
@@ -145,6 +146,7 @@ func _sit(id: int, it: Dictionary) -> void:
 func end() -> void:
 	if _at == -1:
 		return
+	Cutscene.melt(get_tree())
 	_hat(true)
 	if _use == "bath":
 		_did["bathed"] = Town.day()

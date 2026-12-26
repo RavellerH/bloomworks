@@ -69,6 +69,29 @@ func _init() -> void:
 	edits.redo()
 	_check(not f.machines.has(Vector2i(8, 8)), "no chest without the makings")
 
+	# A copy laid over something of hers leaves it as it is, and so does taking the copy back.
+	f.creative = true
+	f.place("cauldron", Vector2i(20, 0), 1)
+	f.select_recipe(Vector2i(20, 0), "moon_potion")
+	f.place("chest", Vector2i(20, 3), 0)
+	f.paint(Vector2i(20, 3), "b8a3e3")
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	main._autosave_on = false
+	await create_timer(1.0).timeout
+	var stood: Dictionary = edits.state_of("machine", Vector2i(20, 3))
+	var kept := 0
+	for cell: Vector2i in [Vector2i(20, 0), Vector2i(20, 3)]:
+		kept += int(f.machines.has(cell))
+	_check(kept == 2, "both stand")
+	main.build.blueprint = blueprint.copied(blueprint.tile_of(f.cell_to_world(Vector2i(20, 0))), blueprint.tile_of(f.cell_to_world(Vector2i(20, 0))))
+	_check(main.build.blueprint.machines.size() > 0, "a cauldron copied")
+	main.build.has_aim = true
+	main.build.aim_point = f.cell_to_world(Vector2i(20, 3)) + Vector3(0, f.machines[Vector2i(20, 3)].h, 0)
+	main.build._paste()
+	main.build.edits.undo()
+	_check(f.machines.has(Vector2i(20, 3)) and edits.state_of("machine", Vector2i(20, 3)) == stood, "what stood there still does, as it was")
+
 	if _failures.is_empty():
 		print("PASS test_edits")
 	else:

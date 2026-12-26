@@ -82,14 +82,14 @@ const SPOTS := {
 	"overlook": [Vector3(-5.6, 6, -146.5), Vector3(0, 0, 1), 2],
 	"overlook_b": [Vector3(-2.4, 6, -146.5), Vector3(0, 0, 1), 2],
 	"overlook_c": [Vector3(-8.6, 6, -146.5), Vector3(0, 0, 1), 2],
-	"pools_far": [Vector3(31, 0, -115.2), Vector3(1, 0, 0), 0],
+	"pools_far": [Vector3(35.2, 0, -115.6), Vector3(1, 0, 0), 0],
 	"roses": [Vector3(-44, 0, -120.6), Vector3(0, 0, 1), 0],
 	"citadel_b": [Vector3(7.7, 6, -153.8), Vector3(-0.3, 0, 1), 2],
 	"citadel": [Vector3(6.2, 6, -154), Vector3(0, 0, 1), 2],
 	"stargazing": [Vector3(-19, 6, -157), Vector3(-1, 0, 0.3), 2],
 	"boats": [Vector3(4.75, 0, -87.45), Vector3(-1, 0, -0.1), 0],
 	"terrace": [Vector3(8.5, 3, -111), Vector3(0, 0, 1), 1],
-	"pools": [Vector3(31, 0, -112), Vector3(1, 0, 0), 0],
+	"pools": [Vector3(34.6, 0, -109.4), Vector3(1, 0, 0), 0],
 	"gate": [Vector3(-2.6, 0, -70), Vector3(0, 0, 1), 0],
 	"camp_counter": [Vector3(17.35, 0, -52.7), Vector3(-0.48, 0, 0.88), 0],
 	"camp_fire": [Vector3(19.1, 0, -46.4), Vector3(0.75, 0, -0.65), 0],
@@ -98,7 +98,7 @@ const SPOTS := {
 	"camp_stage": [Vector3(21.0, 0, -44.8), Vector3(-0.3, 0, -1), 0],
 	"gate_post": [Vector3(2.6, 0, -70), Vector3(0, 0, 1), 0],
 	"gate_walk": [Vector3(3.4, 0, -76.5), Vector3(-0.4, 0, -1), 0],
-	"pools_edge": [Vector3(28.6, 0, -108.6), Vector3(0.8, 0, -0.5), 0],
+	"pools_edge": [Vector3(34.4, 0, -106.4), Vector3(0.8, 0, -0.5), 0],
 	"mine_door": [Vector3(47.0, 8, -189.0), Vector3(0.1, 0, 1), 0],
 	"mine_anvil": [Vector3(55.35, 8, -189.25), Vector3(0, 0, 1), 0],
 	"drafting": [Vector3(9.9, 3, -114.4), Vector3(0.1, 0, 1), 1],
@@ -379,6 +379,8 @@ func _by_day(id: String) -> Array:
 		return CountDay.spot(id)
 	if Together.helping(id):
 		return Together.eve_spot(id)
+	if id == "sorrel" and Chapter.current().get("cook", "") == "root_balm":   # waiting to make it with her
+		return ["counter:apothecary", "idle"]
 	var now := _timetable(id)
 	if Devotion.helping(id) and not Stories.due(id):
 		return ["yours:work", "kneel"]
@@ -457,9 +459,9 @@ func place_name(p: String) -> String:
 			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
 		return "at the caravan camp"
-	return {"high_work": "up in Highbloom", "high_work_b": "up in Highbloom", "high_oven": "up in Highbloom", "high_stage": "up in Highbloom", "high_door": "up in Highbloom", "high_garden": "up in Highbloom", "gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the pools", "mine_door": "at the old mine", "boats": "by the fountain", "mine_anvil": "at the old mine", "drafting": "at her drawing table, on the middle terrace", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
-		"overlook": "on the citadel overlook", "overlook_b": "on the citadel overlook", "overlook_c": "on the citadel overlook", "pools_far": "by the pools", "roses": "in the flower beds", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
-		"terrace": "on the middle terrace", "pools": "by the pools", "gate": "at the south gate"}[arg]
+	return {"high_work": "up in Highbloom", "high_work_b": "up in Highbloom", "high_oven": "up in Highbloom", "high_stage": "up in Highbloom", "high_door": "up in Highbloom", "high_garden": "up in Highbloom", "gate_post": "at the south gate", "gate_walk": "just inside the south gate", "pools_edge": "by the stream", "mine_door": "at the old mine", "boats": "by the fountain", "mine_anvil": "at the old mine", "drafting": "at her drawing table, on the middle terrace", "abbey": "at the abbey on Frostpeak", "abbey_wall": "at the abbey on Frostpeak",
+		"overlook": "on the citadel overlook", "overlook_b": "on the citadel overlook", "overlook_c": "on the citadel overlook", "pools_far": "by the stream", "roses": "in the flower beds", "citadel_b": "in the citadel yard", "citadel": "in the citadel yard", "stargazing": "at the stargazing spot",
+		"terrace": "on the middle terrace", "pools": "by the stream", "gate": "at the south gate"}[arg]
 
 
 static func _stalls() -> Array[Vector3]:

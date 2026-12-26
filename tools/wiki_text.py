@@ -114,7 +114,7 @@ ROLES = {
 PLACES = {
     "at home": "di rumah", "at a table outside Moonbean Cafe": "di meja luar Moonbean Cafe", "at the abbey on Frostpeak": "di biara Frostpeak", "at the caravan camp": "di kemah karavan", "at the market stalls": "di lapak pasar",
     "at the observatory": "di observatorium", "at the old mine": "di tambang tua", "at the south gate": "di gerbang selatan", "at the stargazing spot": "di tempat melihat bintang", "by the fountain": "di dekat air mancur",
-    "by the pools": "di dekat kolam", "in the citadel yard": "di halaman benteng", "in the citadel's east tower": "di menara timur benteng", "in the flower beds": "di petak bunga", "just inside the south gate": "di balik gerbang selatan",
+    "by the stream": "di tepi parit", "in the citadel yard": "di halaman benteng", "in the citadel's east tower": "di menara timur benteng", "in the flower beds": "di petak bunga", "just inside the south gate": "di balik gerbang selatan",
     "on the citadel overlook": "di balkon pandang benteng", "on the middle terrace": "di teras tengah", "in the gatehouse": "di rumah gerbang",
 }
 

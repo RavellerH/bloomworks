@@ -645,7 +645,7 @@ func _paste() -> void:
 		if m[1].has("to"):
 			var there := _support(Vector2i(m[1].to[0], m[1].to[1]), m[1].to_h)
 			m[1].to_h = there.get("h", m[1].to_h)
-		if Edits.put_machine(m[0], m[1]):
+		if not Factory.machines.has(m[0]) and Edits.put_machine(m[0], m[1]):
 			links.append(m)
 			for cell: Vector2i in Factory.cells_of(m[0]):
 				changed.append(["machine", cell, {}, {}])
@@ -952,7 +952,7 @@ func _interact() -> void:
 		var id := aimed_object.trim_prefix("find|")
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Finds.take(id):
 			var item: String = Finds.item_of(id)
-			_cast("gather")
+			_fetch(item)
 			if item == "diary_page":
 				notebook_found.emit("diary_%d" % Finds.count(item, true))
 				return
@@ -965,7 +965,7 @@ func _interact() -> void:
 		var patch := aimed_object.trim_prefix("bloom|")
 		if (player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH) and Flowers.pick(patch):
 			var flower: String = Flowers.flower_of(patch)
-			_cast("gather")
+			_fetch(flower)
 			get_tree().create_timer(1.1).timeout.connect(func(): player.grace("sniff"))
 			if Memories.press(flower):
 				say("%s. One goes in your scrapbook. It means: %s" % [Factory.ITEMS[flower].name, Flowers.LANGUAGE[flower][2]])
@@ -1038,6 +1038,15 @@ func _interact() -> void:
 	if id != "":
 		say("+1 %s" % Factory.ITEMS[id].name)
 		gathered.emit(id)
+		_fetch(id)
+
+
+## Calls a thing over to her hand.
+func _fetch(item: String) -> void:
+	if player and Factory.ITEMS.has(item):
+		player.fetches = item
+		_cast("gather", Color(Factory.ITEMS[item].color).lerp(SpellLight.GLOWS.gather, 0.4))
+	else:
 		_cast("gather")
 
 

@@ -134,6 +134,9 @@ func _ready() -> void:
 	seasons.turned.connect(func(kind: String): if playing and not Festival.is_open(): build.say(Season.ALL[kind].begins))
 	foliage = Foliage.new()
 	add_child(foliage)
+	var trunks := Trunks.new()
+	trunks.player = player
+	add_child(trunks)
 	add_child(Landmarks.new())
 	add_child(Mist.new())
 	plan.player = player
@@ -1013,8 +1016,14 @@ func save_game(note := "Saved") -> bool:
 		build.say("Couldn't save: %s" % error_string(FileAccess.get_open_error()))
 		return false
 	file.store_string(JSON.stringify(data, "\t"))
+	file.flush()
+	var trouble := file.get_error()
 	file.close()
-	DirAccess.rename_absolute(path + ".tmp", path)
+	if trouble == OK:
+		trouble = DirAccess.rename_absolute(path + ".tmp", path)
+	if trouble != OK:
+		build.say("Couldn't save: %s. Your last save is still there" % error_string(trouble))
+		return false
 	_autosave_left = AUTOSAVE_SECONDS
 	Sound.play("saved", -12.0)
 	build.say("%s (Slot %s)" % [note, current_slot.right(1)])
@@ -1026,13 +1035,24 @@ static func slot_path(slot: String) -> String:
 
 
 ## Day and save time of a slot, or {} when it's empty or unreadable.
+## {} for an empty slot. `trouble` says why a save that's there can't be opened.
 static func slot_info(slot: String) -> Dictionary:
 	if not FileAccess.file_exists(slot_path(slot)):
 		return {}
-	var data = JSON.parse_string(FileAccess.get_file_as_string(slot_path(slot)))
-	if not data is Dictionary:
-		return {}
+	var data = _read_save(slot)
+	if data is String:
+		return {"name": "", "day": 0, "saved_at": "", "trouble": data}
 	return {"name": str(data.get("story", {}).get("witch_name", "")), "day": int(data.get("day", 1)), "saved_at": str(data.get("saved_at", "")).replace("T", " ")}
+
+
+## What a slot holds, or, in words, why it can't be read.
+static func _read_save(slot: String) -> Variant:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(slot_path(slot)))
+	if not data is Dictionary or not data.get("factory") is Dictionary or not data.get("player") is Dictionary or not data.get("hotbar") is Array:
+		return "This save is damaged"
+	if int(data.get("version", 0)) > SAVE_VERSION:
+		return "This save is from a newer version of Bloomworks"
+	return data
 
 
 ## The most recently saved slot, or "" when there are no saves.
@@ -1041,7 +1061,7 @@ static func latest_slot() -> String:
 	var best_time := ""
 	for slot in SLOTS:
 		var info := slot_info(slot)
-		if not info.is_empty() and info.saved_at >= best_time:
+		if not info.is_empty() and not info.has("trouble") and info.saved_at >= best_time:
 			best = slot
 			best_time = info.saved_at
 	return best
@@ -1174,7 +1194,7 @@ func _show_rank() -> void:
 ## The places that can only be got to by magic. Made afresh for every game that's opened, so that nothing of
 ## the last one is left standing in them.
 func _far_places() -> void:
-	if build.dragon:
+	if build.dragon and build.dragon.mount:
 		build.dragon.vanish()
 	for old: FarPlace in FarPlace.all.duplicate():
 		old.forget()
@@ -1208,20 +1228,17 @@ func _far_places() -> void:
 
 
 func load_game(slot := "") -> void:
-	if slot != "":
-		current_slot = slot
-	var path := slot_path(current_slot)
-	playing = true
-	if not FileAccess.file_exists(path):
+	if slot == "":
+		slot = current_slot
+	if not FileAccess.file_exists(slot_path(slot)):
 		build.say("No save yet (F5 to save)")
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not data is Dictionary or not data.has("factory"):
-		build.say("Save file is damaged")
+	var data = _read_save(slot)
+	if data is String:
+		build.say(data)
 		return
-	if int(data.get("version", 0)) > SAVE_VERSION:
-		build.say("This save is from a newer version of Bloomworks")
-		return
+	current_slot = slot      # only now: a save that won't open must not be the one that's written over
+	playing = true
 	build.edits.forget()
 	_far_places()
 	if player.wings:
@@ -1255,6 +1272,9 @@ func load_game(slot := "") -> void:
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)
 	player.hold(null)
 	player.stand_up()
+	player.set_flying(false)
+	player.gliding = false
+	build.tales.start_over()
 	var p: Array = data.player.position
 	player.position = Vector3(p[0], p[1], p[2])
 	player.velocity = Vector3.ZERO

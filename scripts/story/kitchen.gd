@@ -171,6 +171,7 @@ func use(what: String) -> void:
 
 func begin(id: String) -> void:
 	dish = id
+	Cutscene.melt(get_tree())
 	var player: CharacterBody3D = main.player
 	if player.first_person:
 		player.set_first_person(false)
@@ -927,6 +928,7 @@ func end() -> void:
 	_cooked = 0.0
 	_flame = null
 	_circle = null
+	Cutscene.melt(get_tree())
 	for node in _still:
 		node.visible = true
 	player.wardrobe.face.mood = ""

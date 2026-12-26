@@ -60,7 +60,7 @@ const ITEMS := {
 	"starlight_tonic": {"name": "Starlight Tonic", "color": Color("8ef4e8"), "kind": "potion"},
 	"faerie_cordial": {"name": "Faerie Cordial", "color": Color("ffc8ef"), "kind": "potion"},
 	"glowcap_salve": {"name": "Glowcap Salve", "color": Color("7ff0b0"), "kind": "potion"},
-	"moon_dew": {"name": "Moon Dew", "color": Color("8fd3ff"), "kind": "liquid"},
+	"moon_dew": {"name": "Moon Dew", "color": Color("d6d0ff"), "kind": "liquid"},
 	"dew_tonic": {"name": "Dew Tonic", "color": Color("a6e6ff"), "kind": "potion"},
 	"dew_jar": {"name": "Jarred Dew", "color": Color("b8ecff"), "kind": "potion"},
 	"aether_foam": {"name": "Aether Foam", "color": Color("bfe9ff"), "kind": "potion"},

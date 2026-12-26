@@ -8,6 +8,7 @@ signal next_line(npc: Node3D)
 signal ended
 signal reply(key: String)
 
+const BUSHES := 7.0
 const CHAT := 3         # lines in one idle chat before they part
 const GLIDE := 3.6
 const RETURN_TIME := 0.7
@@ -26,6 +27,7 @@ enum View {BACK, CALM, CLOSE}   # Settings: talk_view
 
 var player: CharacterBody3D
 var dialogue: CanvasLayer
+var _bushes: Array = []          # round those who are talking (_look_for_bushes)
 var npc: Node3D
 var waiting := false     # for an answer, before the next line can come
 var paused := false      # while a panel is open over the conversation
@@ -98,10 +100,12 @@ func begin(who: Node3D, lines := CHAT) -> void:
 	make_current()
 	player.controls_locked = true
 	player.velocity = Vector3.ZERO
+	player.step_down()
 	if player.first_person:
 		player._set_fp_head_hidden(false)
 		_player_head_hidden = true
 	npc.start_talk(player.global_position)
+	_look_for_bushes()
 	_hidden = hide_layers(get_parent(), dialogue)
 	_side = 1.0
 	set_process(true)
@@ -135,6 +139,7 @@ func finish() -> void:
 	last = npc
 	npc.stop_talk()
 	npc = null
+	_put_back()
 	for who in _others:
 		who.stop_talk()
 	_others.clear()
@@ -209,6 +214,52 @@ func _spot(angle: Array) -> Vector3:
 	return face + back * reach + side * off + Vector3(0, angle[2], 0)
 
 
+## Bushes have nothing solid about them, so a ray goes through: [middle, how wide, which multimesh, which one of it, how it stood].
+func _look_for_bushes() -> void:
+	_bushes.clear()
+	for stand: MultiMeshInstance3D in get_tree().get_nodes_in_group("tall_plants"):
+		if stand.get_meta("kind") != "bush":
+			continue
+		var mm := stand.multimesh
+		var here := stand.global_transform.affine_inverse() * npc.global_position
+		if not mm.get_aabb().grow(BUSHES).has_point(here):
+			continue
+		var wide := mm.mesh.get_aabb().size.x * 0.5
+		var tall := mm.mesh.get_aabb().size.y
+		for i in mm.instance_count:
+			var t := mm.get_instance_transform(i)
+			if t.basis.x != Vector3.ZERO and t.origin.distance_to(here) < BUSHES:
+				var big := t.basis.get_scale().x
+				_bushes.append([stand.global_transform * (t.origin + Vector3(0, tall * 0.5 * big, 0)), wide * big, mm, i, t])
+
+
+## Whether a bush is where the camera would be, or between it and a face.
+func _in_leaves(spot: Vector3, seen: Array) -> bool:
+	for bush: Array in _bushes:
+		if bush[0].distance_to(spot) < bush[1] + 0.3:
+			return true
+		for at: Vector3 in seen:
+			if Geometry3D.get_closest_point_to_segment(bush[0], spot, at).distance_to(bush[0]) < bush[1] * 0.8:
+				return true
+	return false
+
+
+## No better place than this one: what still hangs in the picture is gone until they've done talking.
+func _part_leaves(spot: Vector3, face: Vector3) -> void:
+	var between := [npc.global_position + Vector3(0, 0.6, 0), player.global_position + Vector3(0, 0.6, 0)]
+	for bush: Array in _bushes:
+		if bush.size() == 5 and (Geometry3D.get_closest_point_to_segment(bush[0], between[0], between[1]).distance_to(bush[0]) < bush[1] * 0.8 or bush[0].distance_to(spot) < bush[1] + 0.25 or Geometry3D.get_closest_point_to_segment(bush[0], spot, face).distance_to(bush[0]) < bush[1] * 0.75):
+			bush[2].set_instance_transform(bush[3], Transform3D(Basis().scaled(Vector3.ZERO), bush[4].origin))
+			bush.append(true)
+
+
+func _put_back() -> void:
+	for bush: Array in _bushes:
+		if bush.size() == 6:
+			bush[2].set_instance_transform(bush[3], bush[4])
+	_bushes.clear()
+
+
 ## Whether a place is good to look from: with air round it, and nothing between it and whoever is to be seen.
 func _open(angle: Array, side: float) -> bool:
 	var spot := _at(angle, side)
@@ -216,16 +267,18 @@ func _open(angle: Array, side: float) -> bool:
 	var room := PhysicsShapeQueryParameters3D.new()
 	room.shape = _ball
 	room.transform.origin = spot
-	room.collision_mask = 1
+	room.collision_mask = 1 | Solid.BIG
 	room.exclude = [player.get_rid()]
 	if not space.intersect_shape(room, 1).is_empty():
 		return false
 	var seen := [_face(), _face() - Vector3(0, 0.45, 0)]
 	if angle[4] == "both":
 		seen.append(player.global_position + Vector3(0, 1.35, 0))
+	if _in_leaves(spot, seen):
+		return false
 	for at: Vector3 in seen:
 		for way: Array in [[at, spot], [spot, at]]:
-			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1, [player.get_rid()])).is_empty():
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1 | Solid.BIG, [player.get_rid()])).is_empty():
 				return false
 	return true
 
@@ -251,7 +304,7 @@ func _choose(angle: Array) -> Array:
 func _short(angle: Array, side: float) -> Vector3:
 	var face := _face()
 	var spot := _at(angle, side)
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(face, spot, 1))
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(face, spot, 1 | Solid.BIG))
 	return spot if hit.is_empty() else face + (hit.position - face) * 0.88
 
 
@@ -312,6 +365,12 @@ func _process(delta: float) -> void:
 	global_transform = global_transform.interpolate_with(goal, k)
 	fov = lerpf(fov, angle[3], k)
 	attributes.dof_blur_far_distance = global_position.distance_to(face) + 1.0
+	_part_leaves(global_position, face)
+	for folk in get_tree().get_nodes_in_group("npc"):       # somebody on their way past stands still until they're out of the picture
+		if folk == npc or folk in _others or folk._route.is_empty():
+			continue
+		if Geometry3D.get_closest_point_to_segment(folk.global_position + Vector3(0, 1.3, 0), global_position, face).distance_to(folk.global_position + Vector3(0, 1.3, 0)) < 2.2:
+			folk.wait_a_moment()
 	for folk in get_tree().get_nodes_in_group("townsfolk"):
 		var near := Geometry3D.get_closest_point_to_segment(folk.global_position + Vector3(0, 1.3, 0), global_position, face)
 		if near.distance_to(folk.global_position + Vector3(0, 1.3, 0)) < 0.75:

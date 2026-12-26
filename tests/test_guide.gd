@@ -29,6 +29,11 @@ func _init() -> void:
 	_check(guide.best_line().next.size() == 3 and guide.best_line().next[2] == ["chest", Vector2i(5, 1), 1], "then two ribbons and a chest")
 	factory.place("big_trunk", Vector2i(3, 1), 0)
 	_check(not guide.best_line().has("next") and guide.best_line().pot == Vector2i(2, 1), "any storage will do, ribbons or none")
+	factory.remove(Vector2i(3, 1))
+	factory.place("rain_barrel", Vector2i(3, 1), 0)
+	_check(guide.best_line().has("next"), "but not a Rain Barrel: no potion goes in there")
+	factory.remove(Vector2i(3, 1))
+	factory.place("big_trunk", Vector2i(3, 1), 0)
 	factory.source_nodes[Vector2i(0, 5)] = "moonpetal"
 	factory.place("gatherer", Vector2i(0, 5), 1)
 	_check(not guide.best_line().has("next"), "the furthest line counts")

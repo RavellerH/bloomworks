@@ -41,6 +41,7 @@ func _ready() -> void:
 			values[key] = file.get_value("settings", key, DEFAULTS[key])
 		if not file.has_section_key("settings", "day_span"):      # once called day_length, and shorter by itself
 			values.day_span = maxi(int(file.get_value("settings", "day_length", 0)), DEFAULTS.day_span)
+		values.day_span = clampi(int(values.day_span), 0, 2)      # Town.DAYS
 	for key in DEFAULTS:
 		if values[key] != DEFAULTS[key] or BUSES.has(key):
 			_apply(key)

@@ -85,6 +85,45 @@ func _init() -> void:
 	await create_timer(0.3).timeout
 	_check(main.get_child_count() == many, "nothing piles up: %d, and it was %d" % [main.get_child_count(), many])
 
+	# A save that won't open changes nothing: not where she is, and not which slot is written to.
+	var other: String = main.slot_path("slot_2")
+	var had := FileAccess.get_file_as_string(other) if FileAccess.file_exists(other) else ""
+	for bad: String in ['{"version": 99999, "factory": {}, "player": {}, "hotbar": []}', '{"version": 1, "fact', ""]:
+		var f := FileAccess.open(other, FileAccess.WRITE)
+		f.store_string(bad)
+		f.close()
+		main.load_game("slot_2")
+		_check(main.current_slot == SLOT, "the slot stays")
+		_check(main.slot_info("slot_2").has("trouble"), "it's told to be damaged, not empty")
+		_check(main.latest_slot() != "slot_2", "and isn't offered to go on with")
+		main.save_game()
+		_check(FileAccess.get_file_as_string(other) == bad, "and isn't written over")
+	DirAccess.remove_absolute(other)
+	main.load_game("slot_2")
+	_check(main.current_slot == SLOT, "nor an empty one")
+	if had != "":
+		FileAccess.open(other, FileAccess.WRITE).store_string(had)
+	DirAccess.make_dir_absolute(path + ".tmp")
+	_check(not main.save_game(), "a save that couldn't be written says so")
+	DirAccess.remove_absolute(path + ".tmp")
+
+	# In the air, and half way through planting, when another game is opened.
+	player.set_flying(true)
+	main.build.tales._busy = true
+	main.build.tales._days["wren_lost_colour"] = 3
+	root.get_node("Quests").looking_for = "wood"
+	main.load_game(SLOT)
+	_check(not player.flying and not player.gliding, "on her feet")
+	_check(not main.build.tales._busy and main.build.tales._days.is_empty() and root.get_node("Quests").looking_for == "", "nothing of the other game goes on")
+	await create_timer(0.4).timeout
+	for n in 6:
+		story.set_flag("tale:juniper:petal%d" % (n + 1))
+	story.flags.erase("tale:juniper:planted")
+	main.save_game()
+	main.load_game(SLOT)
+	_check(story.has_flag("tale:juniper:planted"), "six planted is planted")
+	await create_timer(0.4).timeout
+
 	for flag: String in ["mere:dance", "ever:shawl", "star:sung"]:      # closed in the middle of being given something
 		story.set_flag(flag)
 	story.flags.erase("spell:wing")

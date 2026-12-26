@@ -40,6 +40,8 @@ const FLIGHT_CAMERA_HEIGHT := 1.17
 const BROOM_SPEED := 14.0
 const BROOM_BOOST := 24.0
 const BROOM_LIFT := 7.0
+const GLIDE_SPEED := 6.0            # off the broom, high up: she sinks softly, and goes where she likes
+const GLIDE_SINK := [1.6, 7.0]      # near the ground, and high over it
 const WAND := preload("res://assets/characters/wand.glb")
 const WAND_STAYS := 2.2     # seconds the wand stays out after its last use
 
@@ -55,6 +57,7 @@ var _struck := ""            # a way of standing, for a picture
 var _whim := 9.0             # seconds until she does something with her hands of her own accord
 var first_person := false
 var flying := false
+var gliding := false          # on her way down, after getting off in the air
 var swimming := false
 var _down_for := 0.0        # how long she has flown downward, till she has the way of it
 var soaked := 0.0           # how wet her clothes are, 0..1 (Traces)
@@ -93,6 +96,7 @@ var _zoom := TP_DISTANCE
 var _eye := Vector3.INF        # what the camera follows: where she's drawn, and a little behind her on steps
 var _height := FOOT_CAMERA_HEIGHT
 var _lid := INF                # as high as it can go, under whatever is over her head
+var _close := false          # the camera is so near that she's in its way
 var _reach := TP_DISTANCE     # how far back it is just now, on its way to where the arm says
 var _was_at := Vector3.ZERO    # where she was a step ago, and where she is
 var _now_at := Vector3.ZERO
@@ -104,6 +108,8 @@ var _cast_at := Vector3.ZERO
 var _cast_glow := Color.WHITE
 var _spell: SpellPose
 var _light: SpellLight
+var fetches := ""             # an item that the next spell brings to her hand
+var _fetched := ""
 var _wand: Node3D
 var _wand_for := 0.0
 var _trail: GPUParticles3D
@@ -116,6 +122,7 @@ var _stroke := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
+	collision_mask = 1 | Solid.LAYER
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -146,6 +153,7 @@ func _ready() -> void:
 	var camera_probe := SphereShape3D.new()
 	camera_probe.radius = 0.16
 	_arm.shape = camera_probe
+	_arm.collision_mask = 1 | Solid.BIG
 	_arm.spring_length = TP_DISTANCE
 	_arm.margin = 0.2
 	_pitch.add_child(_arm)
@@ -219,7 +227,7 @@ func _build_body() -> void:
 	_trail = SpellLight.trail()
 	_trail.position.y = 0.27
 	_wand.add_child(_trail)
-	_spell.released.connect(func(): _light.send(_cast_how, _trail if _wand.visible and not _spell.bare() else _hand, _cast_at, _cast_glow))
+	_spell.released.connect(func(): _light.send(_cast_how, _trail if _wand.visible and not _spell.bare() else _hand, _cast_at, _cast_glow, _fetched))
 
 	for mi: MeshInstance3D in _skeleton.find_children("*", "MeshInstance3D", true, false):
 		for s_idx in mi.mesh.get_surface_count():
@@ -338,6 +346,7 @@ func set_flying(on: bool) -> void:
 	if on == flying:
 		return
 	flying = on
+	gliding = false
 	if on:
 		resting = ""
 	_broom.visible = on
@@ -518,6 +527,37 @@ func free_her() -> void:
 	set_flying(true)
 
 
+## Up on a chair or a crate when somebody begins to talk: she gets down beside it first.
+func step_down() -> void:
+	if flying or swimming or resting != "" or _held != null:
+		return
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.4
+	q.shape = cap
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	var here := global_position
+	var lower := 0
+	var to := Vector3.INF
+	for far: float in [0.7, 1.0, 1.3, 1.7]:
+		for k in 12:
+			var at := here + Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * far
+			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.6, 0), at - Vector3(0, 1.4, 0), collision_mask, [get_rid()]))
+			if down.is_empty() or down.position.y > here.y - 0.25:
+				continue
+			lower += int(far == 1.3)
+			at.y = down.position.y
+			q.transform = Transform3D(Basis(), at + Vector3(0, 0.85, 0))
+			if to == Vector3.INF and space.intersect_shape(q, 1).is_empty():
+				to = at
+	if lower >= 7 and to != Vector3.INF:
+		global_position = to + Vector3(0, 0.03, 0)
+		velocity = Vector3.ZERO
+
+
 ## Something graceful, by its name in Manners.GESTURES; walking off ends it.
 func grace(what: String) -> void:
 	_bearing.start(what)
@@ -618,6 +658,9 @@ func cast(point: Vector3, how: String, glow := Color.TRANSPARENT) -> void:
 	_cast_glow = glow if glow.a > 0.0 else SpellLight.GLOWS[how]
 	_cast_left = SpellPose.length(how)
 	_spell.begin(how, point)
+	_light.gather_up(how, _trail, point, _cast_glow)
+	_fetched = fetches
+	fetches = ""
 	_trail.material_override = SpellLight.paint(_cast_glow)
 
 
@@ -655,6 +698,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_first_person(not first_person)
 	elif event.is_action_pressed("toggle_broom") and not _held is Mount:
 		set_flying(not flying)
+		gliding = not flying and not swimming and not diving and wings == null and not is_on_floor()
 	elif event.is_action_pressed("release_mouse"):
 		menu_requested.emit()
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -722,6 +766,21 @@ func _process(delta: float) -> void:
 			_glance = Glance.new(_skeleton)
 		_glance.look(delta, _looks_at())
 	_follow(delta)
+	var close := not first_person and camera.current and not controls_locked and _reach < (0.80 if _close else 0.62)
+	if close != _close:      # her back isn't all there is to see when a wall leaves no room
+		_close = close
+		_model.visible = not close
+
+
+## The higher she is, the quicker, and slower and slower towards the ground; Ctrl brings her down sooner.
+func _glide(dir: Vector3, delta: float) -> void:
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * 80.0, collision_mask, [get_rid()]))
+	var high: float = global_position.y - maxf(hit.position.y, Island.SEA_LEVEL) if not hit.is_empty() else global_position.y - Island.SEA_LEVEL
+	var sink := clampf(high * 0.24, GLIDE_SINK[0], GLIDE_SINK[1])
+	if Input.is_action_pressed("fly_down") and not controls_locked:
+		sink = minf(sink * 2.0, 10.0)
+	velocity = velocity.lerp(Vector3(dir.x * GLIDE_SPEED, -sink, dir.z * GLIDE_SPEED), 1.0 - exp(-2.6 * delta))
+	move_and_slide()
 
 
 func _physics_process(delta: float) -> void:
@@ -768,7 +827,10 @@ func _move(delta: float) -> void:
 		_dive(input, delta)
 	elif swimming:
 		_swim(dir, delta)
+	elif gliding and not is_on_floor():
+		_glide(dir, delta)
 	else:
+		gliding = false
 		if not is_on_floor():
 			velocity.y -= GRAVITY * delta
 			if wings:
@@ -792,6 +854,8 @@ func _move(delta: float) -> void:
 			free_her()
 
 	_mind_water(delta)
+	if swimming:
+		gliding = false
 
 	_body.rotation.y = lerp_angle(_body.rotation.y, PI + (SIDE_SADDLE if flying else 0.0), 8.0 * delta)
 

@@ -79,8 +79,14 @@ func _shape(id: String, color: Color) -> void:
 				var pos := Vector3(cos(a) * 0.087, 0.105 + 0.022 * (i % 3), sin(a) * 0.072)
 				_rock(pos, Vector3(0.19, 0.19, 0.19), color.darkened(0.05 * i), a)
 			_box(Vector3(0, 0.026, 0), Vector3(0.22, 0.053, 0.05), LEAF)
-		"spring_water", "honey", "moon_dew", "dew_jar", "glowcap_salve", "glass_jar":
+		"spring_water", "honey", "dew_jar", "glowcap_salve", "glass_jar":
 			_jar(id, color)
+		"moon_dew":      # a round flask with a drop for a stopper, so it isn't taken for water
+			_rock(Vector3(0, 0.115, 0), Vector3(0.29, 0.23, 0.29), color.darkened(0.12))
+			_ring(Vector3(0, 0.115, 0), 0.142, 0.014, BRASS)
+			_cylinder(Vector3(0, 0.235, 0), 0.05, 0.062, 0.07, color.lightened(0.1), 10)
+			_ring(Vector3(0, 0.268, 0), 0.054, 0.012, BRASS)
+			_crystal(Vector3(0, 0.262, 0), 0.052, 0.13, Color("fff2c1"), 0.0)
 		"moon_potion", "sweet_elixir", "starlight_tonic", "faerie_cordial", "dew_tonic", "aether_foam", "astral_elixir", "moon_dye", "rose_dye", "gold_dye", "tide_dye":
 			_bottle(id, color)
 		"plank":

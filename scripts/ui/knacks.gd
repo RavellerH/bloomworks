@@ -19,6 +19,7 @@ const ALL := [
 	["away", "Q", "Put it away, and have your hands free", ""],
 	["run", "Shift", "Run", "sprint"],
 	["broom", "F", "It's a long way. Your broom is quicker", ""],
+	["glide", "W A S D", "Float down wherever you like. Ctrl is quicker", ""],
 	["bag", "I", "See what's in your bag", "toggle_bag"],
 	["journal", "J", "Your journal, and what you've been wondering", "quest_log"],
 	["catalog", "Tab", "Everything that you can build", "build_menu"],
@@ -198,6 +199,8 @@ func _wants(what: String) -> bool:
 			return Factory.MACHINES.has(tool) or build.is_decor(tool)
 		"sides":
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) < 2
+		"glide":
+			return player.gliding
 		"material":
 			return piece and Structures.pieces.size() >= 3
 		"away":
@@ -246,6 +249,8 @@ func _did(what: String) -> bool:
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) >= 2
 		"broom":
 			return player.flying
+		"glide":
+			return player.gliding and Vector2(player.velocity.x, player.velocity.z).length() > 3.0 and player._in_air > 2.5
 		"down":
 			return Input.is_action_pressed("remove") and build.tool == "" and not build.edits._done.is_empty()
 		"make":

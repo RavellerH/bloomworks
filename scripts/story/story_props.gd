@@ -224,7 +224,7 @@ func _desk(d: Node3D) -> void:
 	_solid(Vector3(1.5, 0.85, 0.7), Vector3(0, 0.42, 0), d)
 
 
-## Three stones south of the pools, each carved with its hour, and a slab with the page beneath.
+## Three stones south of the stream, each carved with its hour, and a slab with the page beneath.
 func _springs() -> void:
 	var s: Array = Island.PEAK_SITES.springs
 	var site := _group(Vector3(s[0].x, s[2], s[0].y), self)

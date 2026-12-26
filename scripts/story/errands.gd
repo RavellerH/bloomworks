@@ -204,6 +204,8 @@ var player: CharacterBody3D
 var build: Node
 var talks: Node
 var _busy := false
+var _game := 0                   # which game this is: what was begun in the one before doesn't end in this one
+var _moves: Array[Tween] = []
 var _look := 0.0
 var _days := {}                  # since when something has been waited for
 var _seen_away := 0.0
@@ -379,6 +381,23 @@ func use(what: String) -> void:
 		return
 
 
+## Another game has been opened. What was in the middle of happening isn't, there.
+func start_over() -> void:
+	_game += 1
+	for tw in _moves:
+		tw.kill()
+	_moves.clear()
+	_busy = false
+	_days.clear()
+	_seen_away = 0.0
+	_vat.visible = false
+	for one in _petals:
+		one.remove_meta("turned")
+	if planted() >= _petals.size():
+		StoryState.set_flag("tale:juniper:planted")
+	_refresh()
+
+
 ## The hem goes down into the blue, and the blue comes up it.
 func _dye() -> void:
 	_busy = true
@@ -387,6 +406,7 @@ func _dye() -> void:
 	Sound.at("pour", _place.gown, -6.0)
 	build.say("Down it goes. For a moment nothing happens at all")
 	var tw := create_tween()
+	_moves = [tw]
 	tw.tween_property(_vat, "scale", Vector3.ONE, 0.8).from(Vector3(0.05, 1, 0.05)).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.5)
 	tw.tween_callback(func() -> void:
@@ -406,6 +426,7 @@ func _dye() -> void:
 
 func _pack() -> void:
 	_busy = true
+	_moves.clear()
 	player.cast(_place.crate, "gather")
 	for k in _bottles.size():
 		var b := _bottles[k]
@@ -414,11 +435,15 @@ func _pack() -> void:
 		b.position = home + Vector3(0, 0.55, 0)
 		b.scale = Vector3.ONE * 0.01
 		var tw := b.create_tween()
+		_moves.append(tw)
 		tw.tween_interval(0.35 * k)
 		tw.tween_property(b, "scale", Vector3.ONE, 0.2)
 		tw.tween_property(b, "position", home, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		tw.tween_callback(Sound.at.bind("glass", _place.crate, -16.0))
+	var game := _game
 	await get_tree().create_timer(2.6).timeout
+	if game != _game:
+		return
 	_busy = false
 	StoryState.set_flag("tale:marlow:packed")
 	build.say("They fit as if they'd been there before. The dents are old. And there's a bit of paper down the side, in the straw")
@@ -427,6 +452,7 @@ func _pack() -> void:
 
 func _tie() -> void:
 	_busy = true
+	_moves.clear()
 	player.cast(_place.hat, "gather")
 	Sound.at("silk", _place.hat, -8.0)
 	build.say("Over, and under. The blue, and the yellow, and the rose")
@@ -435,17 +461,23 @@ func _tie() -> void:
 		var h: Node3D = _hanks[who]
 		var from := h.global_position
 		var tw := h.create_tween()
+		_moves.append(tw)
 		tw.tween_method(func(t: float) -> void:
 			var a := t * TAU * 2.0 + _hanks.keys().find(who) * TAU / 3.0
 			h.global_position = from.lerp(over + Vector3(cos(a), 0, sin(a)) * 0.16 * (1.0 - t * 0.6), smoothstep(0.0, 0.35, t))
 			h.scale = Vector3.ONE * (1.0 - smoothstep(0.75, 1.0, t) * 0.99), 0.0, 1.0, 3.2)
+	var game := _game
 	await get_tree().create_timer(3.0).timeout
+	if game != _game:
+		return
 	_plait.visible = true
 	_plait.scale = Vector3.ONE * 1.25
 	_plait.create_tween().tween_property(_plait, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sound.at("made", _place.hat, -8.0)
 	player._light._burst(over - Vector3(0, 0.15, 0), Color("ffd9b0"), 22, 0.3, 1.4, Vector3(0, 0.2, 0), 0.04)
 	await get_tree().create_timer(0.7).timeout
+	if game != _game:
+		return
 	_busy = false
 	StoryState.set_flag("tale:wren:plaited")
 	build.say("None of them is the right colour. All of them together, with your eyes half shut, is a star")
@@ -453,7 +485,7 @@ func _tie() -> void:
 
 
 func _plant() -> void:
-	if int(Factory.totals.get("moonpetal", 0)) < 1:
+	if int(Factory.totals.get("moonpetal", 0)) < 1 or planted() >= _petals.size():
 		return
 	_busy = true
 	Factory.spend({"moonpetal": 1})
@@ -466,11 +498,15 @@ func _plant() -> void:
 	one.create_tween().tween_property(one, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sound.at("rustle", one.global_position, -6.0)
 	StoryState.set_flag("tale:juniper:petal%d" % (n + 1))
+	if n + 1 >= _petals.size():      # both at once: she may save and quit before the flower is up
+		StoryState.set_flag("tale:juniper:planted")
+	var game := _game
 	await get_tree().create_timer(0.8).timeout
+	if game != _game:
+		return
 	_busy = false
 	if n + 1 >= _petals.size():
 		_seen_away = 0.0
-		StoryState.set_flag("tale:juniper:planted")
 		build.say("Six, in a row, all looking at you. You've got earth on your skirt")
 	_refresh()
 
@@ -612,6 +648,7 @@ func _ready() -> void:
 	var gown := _model("tale_gown", _gown, ShopInteriors.LAMPLIT)
 	for mi: MeshInstance3D in gown.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = _cloth
+	Solid.wrap(_gown)
 	_vat = Palette.cyl(0.62, 0.62, 0.02, Color("6f8fe6"), Vector3(0, 0.02, 0), true, 48)
 	(_vat as MeshInstance3D).layers = ShopInteriors.LAMPLIT
 	_vat.visible = false

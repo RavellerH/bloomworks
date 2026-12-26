@@ -22,7 +22,6 @@ const NPC_LAYER := 4
 const NOTICES := 5.5       # this near, they look over at her now and then
 const ATTENDS := 2.4       # and this near, when she stops, they turn to her
 const LINGERS := 0.7       # seconds she stands there first
-const TALKS := 1.7         # from farther off than this they come up to her to talk
 
 var id := ""
 var _model: Node3D
@@ -78,13 +77,11 @@ var _hat: Node3D
 var _quilt: MeshInstance3D
 var _col: CollisionShape3D
 var _stays := false        # talks from their chair
-var _coming := false       # up to her, to talk
 var _finish := 0.0         # seconds to leave off what they were doing first
 var _attend := 0.0         # seconds they go on facing her after she's moved off
 var _linger := 0.0         # how long she's been standing there
 var _heed := 0.0           # seconds they go on looking her way
 var _heedless := randf_range(0.0, 2.0)   # and till they look again
-var _home := Vector3.INF   # where they came from to talk
 
 
 func _ready() -> void:
@@ -216,28 +213,17 @@ func start_talk(from: Vector3) -> void:
 		var to := (from - global_position).slide(Vector3.UP)
 		_stays = _activity == "sit" and _route.is_empty() and not _posed and _with == null and absf((Town.place(_place)[1] as Vector3).signed_angle_to(to, Vector3.UP)) < 1.25
 		_finish = 0.7 if _activity in ["kneel", "dance"] and _route.is_empty() else 0.0
-		_coming = not _stays and not _posed and to.length() > TALKS and to.length() < 7.0 and absf(from.y - global_position.y) < 0.7 and _may_leave() and _open_to(from)
-		_home = global_position if _coming and _route.is_empty() else Vector3.INF
 	_in_talk = true
 	_talk_face = from - global_position
 	_label.visible = false
 	_marker.visible = false
 
 
-## Not from behind a counter, or out of a house.
-func _may_leave() -> bool:
-	return not ["counter:", "stall:", "visit:", "inside:", "yours:", "garden:"].any(func(p: String) -> bool: return _place.begins_with(p)) and not Town.indoors(_place)
-
-
-## Nothing in the way that they would have to walk through.
-func _open_to(from: Vector3) -> bool:
-	var space := get_world_3d().direct_space_state
-	for up: float in [0.35, 1.1]:
-		var way := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, up, 0), from + Vector3(0, up, 0), 1)
-		way.exclude = [get_rid()] + ([Town.witch.get_rid()] if Town.witch else [])
-		if not space.intersect_ray(way).is_empty():
-			return false
-	return true
+## On their way past two people who are talking: they stop short of walking between them and whoever is looking.
+func wait_a_moment() -> void:
+	if _talk_timer < 0.2 and not _in_talk and not _posed:
+		_talk_face = -_model.global_basis.z
+		_talk_timer = 0.4
 
 
 ## See Bearing.hint().
@@ -249,7 +235,7 @@ func hint(what: String) -> void:
 func part(from: Vector3, words: String) -> void:
 	if _posed or abed != "" or _with:
 		return
-	if not _stays and _home == Vector3.INF:
+	if not _stays:
 		_talk_face = (from - global_position).slide(Vector3.UP).normalized()
 	_talk_timer = 1.9
 	_heed = 3.5
@@ -408,7 +394,6 @@ func stop_talk() -> void:
 	_mood = "calm"
 	speaking = false
 	pausing = false
-	_coming = false
 	_finish = 0.0
 	for ending in MOUTH:
 		_shape(ending, 0.0)
@@ -815,21 +800,6 @@ func _process(delta: float) -> void:
 		_marker.modulate = Color("8fe0d8")
 
 
-## The last few steps to her.
-func _come_up(delta: float) -> void:
-	var to := (Town.witch.global_position - global_position).slide(Vector3.UP)
-	_talk_face = to
-	_face(to)
-	var before := global_position
-	velocity.x = to.normalized().x * _pace
-	velocity.z = to.normalized().z * _pace
-	move_and_slide()
-	_play(&"ual/Walk")
-	_anim.speed_scale = _pace / _stride
-	if to.length() < TALKS - 0.25 or before.distance_to(global_position) < _pace * delta * 0.3:
-		_coming = false
-
-
 func _under_roof() -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.9, 0), global_position + Vector3(0, 7.0, 0), 1)).is_empty()
 
@@ -914,19 +884,12 @@ func _physics_process(delta: float) -> void:
 			_finish -= delta
 			_play(ACTIVITY_CLIPS[_activity])
 			return
-		if _coming:
-			_come_up(delta)
-			return
 		_face(_talk_face)
 		_play(&"ual/Idle_Talking" if speaking or not _in_talk else &"ual/Idle")
 		move_and_slide()
 		return
 
 	_stays = false
-	if _home != Vector3.INF:     # back to where they were standing
-		_route = [_home]
-		_spot = _home
-		_home = Vector3.INF
 	if _attend > 0.0 and _route.is_empty() and _spot != Vector3.INF:
 		velocity.x = 0.0
 		velocity.z = 0.0

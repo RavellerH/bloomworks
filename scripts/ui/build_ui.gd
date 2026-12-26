@@ -425,7 +425,7 @@ func _choose(id: String) -> void:
 
 func _entry_button(id: String) -> Button:
 	var b := Button.new()
-	if _first_match == "":
+	if _first_match == "" or (not _known(_first_match) and _known(id)):
 		_first_match = id
 	b.custom_minimum_size = Vector2(98, 110)
 	var afford: bool = Factory.can_pay(build.cost_of(id))

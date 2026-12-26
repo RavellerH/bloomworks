@@ -1,13 +1,13 @@
 class_name Musing
 extends CanvasLayer
-## What she thinks, when something turns up: a line on a soft dark ground at the top of the screen, that waits
+## What she thinks, when something turns up: a card at the top of the screen, with a thinking bubble's dots under it, that waits
 ## until nobody is talking and goes by itself. If somebody cuts it short it comes again. It is in the journal afterwards (Wonders).
 
 const FIRST := 0.9             # a breath, before a thought
-const STAYS := 3.0
-const PER_LETTER := 0.062
-const SIZE := 23
-const WIDE := 620.0
+const STAYS := 3.5
+const PER_LETTER := 0.07
+const SIZE := 27
+const WIDE := 700.0
 const MOST := 3                # waiting, at once
 
 var main: Node
@@ -32,34 +32,34 @@ func _ready() -> void:
 	_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_row.offset_top = 92
-	var ground := StyleBoxFlat.new()
-	ground.bg_color = Color("2a1c40", 0.82)
-	ground.set_corner_radius_all(18)
-	ground.set_border_width_all(1)
-	ground.border_color = Color("cdb8ff", 0.45)
-	ground.content_margin_left = 18.0
-	ground.content_margin_right = 22.0
-	ground.content_margin_top = 11.0
-	ground.content_margin_bottom = 12.0
+	var ground := UiKit.panel(16.0, 24)
+	ground.content_margin_left = 20.0
+	ground.content_margin_right = 28.0
+	ground.border_color = UiKit.LILAC
+	ground.shadow_color = Color("2a1c40", 0.35)
+	ground.shadow_size = 10
 	_row.add_theme_stylebox_override("panel", ground)
+	_row.draw.connect(_draw_dots)
 	add_child(_row)
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override("separation", 14)
+	line.add_theme_constant_override("separation", 18)
 	_row.add_child(line)
 	_moon = Control.new()
-	_moon.custom_minimum_size = Vector2(26, 26)
+	_moon.custom_minimum_size = Vector2(54, 54)
 	_moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_moon.draw.connect(_draw_moon)
 	line.add_child(_moon)
-	_words = UiKit.label("", SIZE, Color("fff8ff"))
-	var leaning := FontVariation.new()
-	leaning.base_font = UiKit.body_font()
-	leaning.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.14, 1.0), Vector2.ZERO)
-	_words.add_theme_font_override("font", leaning)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	column.add_theme_constant_override("separation", 0)
+	line.add_child(column)
+	column.add_child(UiKit.heading("You think", 17, UiKit.GOLD_DEEP))
+	_words = UiKit.label("", SIZE, Color("3a2340"))
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_child(_words)
+	column.add_child(_words)
 	_row.modulate.a = 0.0
 	StoryState.changed.connect(_look)
 	Quests.changed.connect(_look)
@@ -135,11 +135,20 @@ func _in_lines(text: String) -> String:
 
 
 func _draw_moon() -> void:
-	var c := Vector2(13, 13)
-	for part: Array in [[13.0, Color("2a1c40")], [10.5, Color("ffe2a0")]]:
-		var shape := PackedVector2Array()
-		for i in 15:
-			shape.append(c + Vector2.from_angle(lerpf(-1.9, 1.9, i / 14.0) + PI) * part[0])
-		for i in 15:
-			shape.append(c + Vector2(4.0, 0) + Vector2.from_angle(lerpf(1.75, -1.75, i / 14.0) + PI) * part[0] * 0.82)
-		_moon.draw_colored_polygon(shape, part[1])
+	var c := Vector2(27, 27)
+	_moon.draw_circle(c, 27.0, Color("4a2f78"), true, -1.0, true)
+	var shape := PackedVector2Array()
+	for i in 15:
+		shape.append(c + Vector2(-2, 0) + Vector2.from_angle(lerpf(-1.9, 1.9, i / 14.0) + PI) * 15.0)
+	for i in 15:
+		shape.append(c + Vector2(4, 0) + Vector2.from_angle(lerpf(1.75, -1.75, i / 14.0) + PI) * 12.3)
+	_moon.draw_colored_polygon(shape, Color("ffe2a0"))
+	UiKit.star(_moon, c + Vector2(11, -7), 5.0, Color("fff8ec"))
+
+
+## Smaller and smaller, down towards her.
+func _draw_dots() -> void:
+	var at := Vector2(_row.size.x * 0.5, _row.size.y)
+	for dot: Array in [[17.0, 8.0], [36.0, 5.0]]:
+		_row.draw_circle(at + Vector2(0, dot[0]), dot[1] + 2.0, UiKit.LILAC, true, -1.0, true)
+		_row.draw_circle(at + Vector2(0, dot[0]), dot[1], UiKit.CREAM, true, -1.0, true)

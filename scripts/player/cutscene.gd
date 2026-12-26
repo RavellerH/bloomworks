@@ -47,6 +47,8 @@ func playing() -> bool:
 
 
 func play(shots: Array) -> void:
+	if not plain:
+		melt(get_tree())
 	_shots = shots if plain else shots.map(_run_up)
 	_index = 0
 	_going = 0.0
@@ -189,17 +191,22 @@ func _go_back(delta: float) -> void:
 	set_process(false)
 
 
-func _lift_the_dark() -> void:
+## What was last seen melts into what is seen now, wherever the camera has jumped to.
+static func melt(tree: SceneTree, seconds := 0.55) -> void:
+	var image := tree.root.get_texture().get_image()
+	if image == null or image.is_empty():
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 40
-	var dark := ColorRect.new()
-	dark.color = Color(0.09, 0.07, 0.15)
-	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(dark)
-	get_parent().add_child(layer)
+	var last := TextureRect.new()
+	last.texture = ImageTexture.create_from_image(image)
+	last.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	last.set_anchors_preset(Control.PRESET_FULL_RECT)
+	last.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(last)
+	tree.root.add_child(layer)
 	var tw := layer.create_tween()
-	tw.tween_property(dark, "color:a", 0.0, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(last, "modulate:a", 0.0, seconds).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(layer.queue_free)
 
 
@@ -219,6 +226,6 @@ func _stop() -> void:
 		set_process(true)
 	else:
 		player.camera.make_current()
-		_lift_the_dark()
+		melt(get_tree(), 0.7)
 	player.controls_locked = false
 	ended.emit()

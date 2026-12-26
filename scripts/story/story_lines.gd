@@ -64,8 +64,8 @@ const MEETINGS := {
 				["(Eat the whole slice)", "...You had the crust. People leave the crust if they're being polite. You HAD the CRUST. Oh, the birds are going to be furious.", "I kept back another loaf from the birds. Then I ate it. I had the crust. You were right about the crust."],
 				["It needs more salt.", "It DOES! I KNEW it did! Nobody ever tells me! Do you know how lonely it is, being told that everything's lovely?", "More salt! You said so, and I did it, and Nan walked through the kitchen and STOPPED. She only stopped for a second. But she stopped."],
 				["Why do the birds get it?", "Because birds can't be disappointed in me. ...Huh. That sounded much more sensible inside my head.", "I gave one of the loaves to Barnaby instead of the birds. He wasn't disappointed. He asked if there was jam."]]},
-		{"hearts": 6, "place": "spot:pools_edge", "hours": [18.0, 23.0], "act": "idle", "goal": "Pim has something to show you by the pools, any evening after 6",
-			"ask": ["Come and find me by the pools this evening. Or tomorrow's. I'm there most nights now.", "I'm not upset. I'm the other thing. I don't know what it's called. Just come."],
+		{"hearts": 6, "place": "spot:pools_edge", "hours": [18.0, 23.0], "act": "idle", "goal": "Pim has something to show you by the stream, any evening after 6",
+			"ask": ["Come and find me by the stream this evening. Or tomorrow's. I'm there most nights now.", "I'm not upset. I'm the other thing. I don't know what it's called. Just come."],
 			"lines": ["Careful, it's damp. Look. I brought two. This one's Nan's bun, exactly how she does it. And this one's got orange peel in it.", "Nobody's ever put orange peel in it. I've been here for an hour with one in each hand, as if one of them's going to tell on me.", "What if it's better? I never thought of that before. I've always been scared of it being worse. What do I do if it's better?"],
 			"choices": [
 				["Then there are two good buns.", "...Two. You can have two. It isn't a competition, it's a TRAY. Why did nobody ever say that to me? Here. Orange first.", "Two good buns! I say it when I'm rolling out. It's a very good thing to roll out to."],
@@ -154,12 +154,12 @@ const MEETINGS := {
 			"choices": [
 				["I'll put a tick on yours.", "You can't put a tick on a... it isn't on the... ...All right. Yes. Would you? It's the one with the horseshoe.", "That tick on my door. In chalk. It's rained twice since then, and I've gone over it both times. For the record."],
 				["Leave a lantern lit when you go out.", "That's against... no. No, it isn't. I've just always assumed that it was. It would be there, wouldn't it? When I came round the corner.", "I leave it lit now. The lantern. It's only a cot and a kettle in there. But I come round the corner, and I think, oh, somebody's in."]]},
-		{"hearts": 6, "place": "spot:pools_far", "hours": [18.0, 23.0], "act": "idle", "goal": "Rowan is off duty by the pools, any evening after 6, and doesn't know what one does",
-			"ask": ["I've been told to try standing somewhere that isn't the gate. For an hour. The mayor was laughing when she said it, but it's still an order.", "I thought I'd go to the pools. I don't know what people do there. If you were passing, you could tell me if I was doing it wrong."],
-			"lines": ["I've looked at the water. I've been here for an hour, and nothing's happened. Is that right? Is that how it goes?", "I keep turning round to look for the gate. I've picked the only spot by the pools where you can nearly see it.", "It's funny. I know when every person in this town comes home. I know their footsteps. I could tell you yours in the dark. ...I didn't mean to say that one aloud."],
+		{"hearts": 6, "place": "spot:pools_far", "hours": [18.0, 23.0], "act": "idle", "goal": "Rowan is off duty by the stream, any evening after 6, and doesn't know what one does",
+			"ask": ["I've been told to try standing somewhere that isn't the gate. For an hour. The mayor was laughing when she said it, but it's still an order.", "I thought I'd go to the stream. I don't know what people do there. If you were passing, you could tell me if I was doing it wrong."],
+			"lines": ["I've looked at the water. I've been here for an hour, and nothing's happened. Is that right? Is that how it goes?", "I keep turning round to look for the gate. I've picked the only spot by the stream where you can nearly see it.", "It's funny. I know when every person in this town comes home. I know their footsteps. I could tell you yours in the dark. ...I didn't mean to say that one aloud."],
 			"choices": [
 				["What do mine sound like?", "Quick. Then you stop, because you've seen something. Then quick again. I always know that I've got time to straighten my collar.", "Quick, stop, quick. That was you, just now. I had my collar straight before you'd got to the corner."],
-				["(Turn him round to face the hills)", "You can't just... oh. Oh, there's a whole hill on this side. Has that been there the entire time?", "I went back to the pools. I stood facing the hill. For ten minutes, on purpose. I might be getting good at this."]]},
+				["(Turn him round to face the hills)", "You can't just... oh. Oh, there's a whole hill on this side. Has that been there the entire time?", "I went back to the stream. I stood facing the hill. For ten minutes, on purpose. I might be getting good at this."]]},
 	],
 	"marlow": [
 		{"hearts": 3, "place": "spot:gate", "hours": [5.0, 9.0], "act": "idle", "goal": "Marlow is at the south gate at dawn, any morning before 9. No customers",

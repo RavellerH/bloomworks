@@ -12,7 +12,7 @@ const GESTURES := {
 	"remove": [[0.0, Vector3(0.10, -0.10, 0.80), Vector3(0.0, -0.3, 1.0), 0.0], [0.13, Vector3(-0.26, 0.02, 0.82), Vector3(-0.5, 0.0, 0.9), -10.0], [0.24, Vector3(0.02, -0.34, 0.80), Vector3(0.0, -0.7, 0.8), 0.0],
 		[0.33, Vector3(0.34, -0.02, 0.80), Vector3(0.5, 0.0, 0.9), 8.0], [0.46, Vector3(0.28, 0.80, 0.46), Vector3(0.15, 1.0, 0.0), 12.0], [0.74, Vector3(0.20, 0.10, 0.66), Vector3(0.1, 0.8, 0.5), 0.0]],
 	"gather": [[0.0, Vector3(0.14, -0.35, 0.60), Vector3(0.0, -0.2, 1.0), 0.0], [0.20, Vector3(0.02, -0.08, 0.98), Vector3(0.0, 0.1, 1.0), -14.0], [0.34, Vector3(0.02, -0.02, 0.94), Vector3(0.0, 0.6, 0.8), -12.0],
-		[0.56, Vector3(-0.12, 0.02, 0.44), Vector3(-0.2, 1.0, 0.3), 4.0], [0.82, Vector3(-0.10, -0.04, 0.42), Vector3(-0.2, 1.0, 0.3), 2.0]],
+		[0.52, Vector3(0.10, 0.20, 0.86), Vector3(0.1, 1.0, 0.5), -4.0], [0.80, Vector3(-0.06, 0.04, 0.52), Vector3(-0.2, 1.0, 0.4), 5.0], [1.05, Vector3(-0.06, 0.00, 0.50), Vector3(-0.2, 1.0, 0.4), 3.0]],
 	"paint": [[0.0, Vector3(-0.30, 0.10, 0.78), Vector3(-0.7, 0.2, 0.8), -8.0], [0.12, Vector3(-0.42, 0.24, 0.74), Vector3(-0.9, 0.3, 0.7), -14.0], [0.34, Vector3(0.50, 0.12, 0.74), Vector3(-0.3, -0.1, 1.0), 14.0],
 		[0.44, Vector3(0.54, -0.02, 0.70), Vector3(0.7, -0.1, 0.8), 14.0], [0.66, Vector3(-0.38, -0.14, 0.78), Vector3(0.3, 0.0, 1.0), -12.0], [0.88, Vector3(0.02, -0.12, 0.76), Vector3(-0.2, 0.1, 1.0), 0.0]],
 	"trace": [[0.0, Vector3(0.02, 0.30, 0.82), Vector3(0.0, 0.4, 1.0), 0.0], [0.12, Vector3(0.30, 0.06, 0.84), Vector3(0.35, 0.05, 1.0), 6.0], [0.24, Vector3(0.02, -0.22, 0.84), Vector3(0.0, -0.3, 1.0), 2.0],
@@ -191,7 +191,7 @@ static func finger_axis(skel: Skeleton3D, side := "Right") -> Vector3:
 ## Closes her hand round the wand, or opens it to call something over.
 func _fingers(skel: Skeleton3D) -> void:
 	var open := _what != "" and bare()
-	var curl := lerpf(0.0, 0.95, _grip) if not open else 0.16 + 0.5 * smoothstep(0.36, 0.56, _t) * _weight
+	var curl := lerpf(0.0, 0.95, _grip) if not open else 0.10 + 0.55 * smoothstep(0.72, 0.86, _t) * _weight
 	for finger: String in FINGERS:
 		for part: Array in [["Proximal", 1.0], ["Intermediate", 1.25], ["Distal", 0.8]]:
 			var i := skel.find_bone("Right%s%s" % [finger, part[0]])

@@ -7,6 +7,7 @@ const OURS := {
 	"godot-vrm (character add-on)": "res://addons/vrm/LICENSE",
 	"Godot-MToon-Shader (character shader)": "res://addons/Godot-MToon-Shader/LICENSE",
 	"Animations": "res://assets/animations/ual_LICENSE.txt",
+	"Forest": "res://assets/world/forest/CREDITS.md",
 	"Townsfolk": "res://assets/characters/npcs/LICENSE.txt",
 	"Wardrobe": "res://assets/characters/wear/LICENSE.txt",
 	"Font: Marcellus SC": "res://assets/ui/fonts/MarcellusSC-OFL.txt",
