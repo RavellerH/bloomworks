@@ -240,7 +240,7 @@ func _ground() -> void:
 		_yard.add_child(slab)
 	for i in 8:   # the drowsy years left moss on the lowest step
 		var a := rng.randf() * TAU
-		_ball(rng.randf_range(0.3, 0.6), Color("8fae62").darkened(rng.randf() * 0.15), PIVOT + Vector3(cos(a) * 5.3, 0.24, sin(a) * 5.3), _yard, Vector3(1.4, 0.4, 1.0))
+		_yard.add_child(ShopInteriors.furnish((load("res://assets/sites/moss_clump.glb") as PackedScene).instantiate(), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.4)), PIVOT + Vector3(cos(a) * 5.35, 0.23, sin(a) * 5.35)), 1, true))
 	for x: float in [-9.5, 9.5]:   # standing stones, so the hill reads from far away
 		for z: float in [-9.0, 3.0]:
 			var tall := 2.6 + rng.randf() * 0.9

@@ -423,7 +423,7 @@ def cabbage():
 	S(0.16, "a9cf7a", (0, 0, 0.17), seg=10)
 	for k in range(7):
 		a = k * TAU / 7
-		o = S(0.19, LEAF if k % 2 else "8fc06a", (math.cos(a) * 0.15, math.sin(a) * 0.15, 0.13), (1, 0.9, 0.22), 8)
+		o = S(0.19, LEAF if k % 2 else "8fc06a", (math.cos(a) * 0.15, math.sin(a) * 0.15, 0.13), (1, 0.9, 0.22), 10)
 		o.rotation_euler = (0, -0.75, a)
 
 
@@ -1189,15 +1189,48 @@ def fish_ribbon():
 		R((sx * 0.02, -0.29, -0.02), (sx * 0.07, -0.33, -0.10), 0.006, "bfe4ff", 4)
 
 
+def ribbon(at, out, long, wide, col, wave=0.0, drop=0.35, n=7):
+	"""A long soft leaf, seen from both sides, with a ruffle in its edge."""
+	import bmesh
+	from mathutils import Vector
+	bm = bmesh.new()
+	out = Vector(out).normalized()
+	side = out.cross(Vector((0, 0, 1))).normalized()
+	rows = []
+	for k in range(n + 1):
+		u = k / n
+		p = Vector(at) + out * long * u + Vector((0, 0, long * (0.45 * u - drop * 2.2 * u * u)))
+		w = wide * (math.sin(math.pi * min(0.12 + u * 0.9, 1.0)) ** 0.7 if k < n else 0.02)
+		ruffle = math.sin(k * 1.9 + wave) * wide * 0.35
+		rows.append((p + side * w + Vector((0, 0, ruffle)), p, p - side * w - Vector((0, 0, ruffle))))
+	for a, b in zip(rows, rows[1:]):
+		for i in (0, 1):
+			quad = (a[i], a[i + 1], b[i + 1], b[i])
+			for q in (quad, quad[::-1]):
+				bm.faces.new([bm.verts.new(v) for v in q])
+	return mi.keep(bm, col, smooth=False)
+
+
+def moss_clump():
+	"""A metre of it, low and uneven, for wherever nobody has swept."""
+	for k in range(13):
+		a, d = k * 2.4, 0.13 * math.sqrt(k)
+		S(0.16 - 0.005 * k, (MOSS, LEAF, "6a8f4c")[k % 3], (math.cos(a) * d, math.sin(a) * d, 0.04), (1.3, 1.2, 0.55), 8)
+
+
 def kelp():
 	pts = [(0, 0, 0)] + [(0.05 * math.sin(k * 1.3), 0.04 * math.cos(k * 1.7), k * 0.5) for k in range(1, 9)]
 	for p, q in zip(pts, pts[1:]):
-		R(p, q, 0.022, "4f8a5a", 5, 0.018)
+		R(p, q, 0.022, "4a6a3a", 5, 0.018)
 	for k in range(1, 9):
 		x, y, z = pts[k]
 		for s in (-1, 1):
-			S(0.17, "6fae5e" if (k + s) % 3 else "8cc46a", (x + s * 0.17, y + 0.03 * s, z - 0.12), (1.15, 0.16, 0.42), 8)
-	S(0.10, "a7d873", (pts[8][0], pts[8][1], 4.12), (0.5, 0.3, 1.5), 8)
+			a = k * 1.1 + (0 if s > 0 else math.pi)
+			d = (math.cos(a), math.sin(a), 0)
+			S(0.030, "8a9a4a", (x + d[0] * 0.05, y + d[1] * 0.05, z + 0.02), (1, 1, 1.4), 5)
+			ribbon((x + d[0] * 0.06, y + d[1] * 0.06, z + 0.03), d, 0.62 - 0.03 * k, 0.062, ("5c7a34", "6d8a3c", "7f9444")[(k + s) % 3], k * 1.7 + s)
+	for s in (0, 2.1, 4.2):
+		ribbon((pts[8][0], pts[8][1], 4.0), (math.cos(s), math.sin(s), 0), 0.36, 0.045, "9aa850", s, 0.05)
 
 
 def seagrass():
@@ -2007,7 +2040,7 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
 	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well,
 	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut,
-	fish_minnow, fish_round, fish_ribbon, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest,
+	fish_minnow, fish_round, fish_ribbon, moss_clump, kelp, seagrass, coral_branch, coral_fan, coral_cups, starfish, find_moon_pearl, drowned_arch, arch_light, sunken_boat, sea_chest,
 	palm, beach_hut, pier, shell_lamp, drowned_house_a, drowned_house_b, bell_tower, drowned_square, pearl_hall,
 	coral_brain, coral_tubes, coral_bed, mosaic_wall, find_lost_goods, find_diary_page,
 	tide_post, tide_bell, source_shell, sea_lamp, anemone_foot, anemone_petal,

@@ -193,3 +193,52 @@ static func tree(seed: int, bark: Color, height: float, puffs: int, spread: floa
 		limb(st, [fork - Vector3(0, height * 0.06, 0), fork.lerp(at, 0.5) - Vector3(0, spread * 0.08, 0), at], thick * 0.5, thick * 0.18, bark, bark.lightened(0.1), 5)
 		puff(st, rng, at, puff_size * rng.randf_range(0.85, 1.15) * (1.15 if top else 1.0), crown, low, high, cards, Vector3(1.0, 0.8, 1.0))
 	return finish(st)
+
+## A coconut palm: a ringed trunk that leans, a crown of long drooping fronds, each with its row of leaflets.
+static func palm(leaflets := 17) -> ArrayMesh:
+	var st := begin()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var top := Vector3(1.5, 8.2, 0.3)
+	var rings := 18
+	var last := Vector3(-0.05, -0.4, 0)
+	for i in rings:
+		var u := (i + 1) / float(rings)
+		var on := Vector3(1.5 * pow(u, 1.7), -0.4 + 8.6 * u, 0.3 * u)
+		var r := lerpf(0.21, 0.125, u) + 0.16 * pow(1.0 - u, 5.0)
+		limb(st, [last, on], r * 0.92, r * 1.10, Color("5f4d3a").lerp(Color("8a7257"), u), Color("7d6750").lerp(Color("ab9371"), u), 8)
+		last = on
+	for i in 6:
+		var a := i * TAU / 6.0 + 0.3
+		var nut := top + Vector3(cos(a) * 0.22, -0.20 - 0.08 * (i % 2), sin(a) * 0.22)
+		Masonry.lathe(st, nut - Vector3(0, 0.15, 0), [[0.0, 0.02], [0.05, 0.09], [0.14, 0.125], [0.24, 0.09], [0.30, 0.01]], [Color("7c8a3a"), Color("8a6a3c"), Color("9a9a48")][i % 3], 7)
+	for i in 17:
+		var old := i >= 15
+		var a := i * 2.4
+		var lift := 1.05 - i * 0.075
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := out.cross(Vector3.UP)
+		var long := rng.randf_range(3.3, 4.1) * (0.75 if old else 1.0)
+		var at := func(u: float) -> Vector3: return top + out * long * u * (1.0 - 0.14 * u) + Vector3(0, lift * 2.6 * u - 3.4 * u * u, 0)
+		var green := (Color("a07c46") if old else Color("3f7430").lerp(Color("7fa03e"), rng.randf()))
+		for k in leaflets:
+			var u := (k + 0.7) / leaflets
+			var here: Vector3 = at.call(u)
+			var ahead: Vector3 = at.call(minf(u + 0.05, 1.0)) - here if u < 0.95 else here - (at.call(u - 0.05) as Vector3)
+			var before: Vector3 = at.call(maxf(u - 1.0 / leaflets, 0.0))
+			ahead = ahead.normalized()
+			var broad := 0.95 * pow(sin(PI * (0.10 + 0.84 * u)), 0.7)
+			var up := side.cross(ahead).normalized()
+			if up.y < 0.0:
+				up = -up
+			var c := green.lerp(Color("c9cf6a"), u * 0.25 + rng.randf() * 0.10)
+			for v: Array in [[before - side * 0.022, c.darkened(0.2)], [here, c.darkened(0.1)], [before + side * 0.022, c.darkened(0.2)]]:
+				_vertex(st, v[0], up, v[1], Vector2.ZERO, Vector2.ZERO)
+			for s: float in [-1.0, 1.0]:
+				var tip := here + side * s * broad + ahead * broad * 0.55 + Vector3(0, -broad * rng.randf_range(0.28, 0.52), 0)
+				var wide := ahead * (1.55 / leaflets)
+				var mid := here.lerp(tip, 0.45) + up * 0.05
+				var n := (up + side * s * 0.45).normalized()
+				for v: Array in [[here, c.darkened(0.30)], [mid - wide, c.darkened(0.12)], [mid + wide, c.darkened(0.08)], [mid - wide, c.darkened(0.12)], [tip, c.lightened(0.08)], [mid + wide, c.darkened(0.08)]]:
+					_vertex(st, v[0], n, v[1], Vector2.ZERO, Vector2.ZERO)
+	return st.commit()

@@ -70,7 +70,44 @@ def C(r0, r1, h, col, loc=(0, 0, 0), rot=(0, 0, 0), seg=14):
 	return L([(0, 0), (r0, 0), (r1, h), (0, h)], col, loc, rot, seg, smooth=False)
 
 
+GREENS = {LEAF, LEAF2, MOSS, "6fae8a", "7cc08a", "8cc46a", "4f7a40", "6a8f4c", "5f8a4a"}
+
+
+def tuft(r, col, loc, scale):
+	"""Something growing: a dark cushion with small folded leaves all over it."""
+	import bmesh
+	import colorsys
+	import random
+	rng = random.Random(round(loc[0] * 131 + loc[1] * 517 + loc[2] * 977 + r * 7919, 3))
+	rgb = [int(col[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+	h, s, v = colorsys.rgb_to_hsv(*rgb)
+	shade = lambda ds, dv: "".join("%02x" % round(255 * c) for c in colorsys.hsv_to_rgb(h, min(s * ds, 1), min(v * dv, 1)))
+	keep(lathe([(0, -r * 0.8), (r * 0.7, -r * 0.4), (r * 0.78, r * 0.1), (r * 0.5, r * 0.6), (0, r * 0.78)], 6), shade(1.1, 0.55), loc, scale=scale)
+	ob = None
+	for part, tone in enumerate(((1.12, 0.74), (1.05, 0.92), (0.95, 1.08))):
+		bm = bmesh.new()
+		for i in range(15 if r >= 0.13 else 7):
+			up = rng.uniform(-0.35, 1.0)
+			a = rng.random() * TAU
+			flat = math.sqrt(1 - up * up)
+			out = Vector((math.cos(a) * flat, math.sin(a) * flat, up))
+			at = Vector([out[k] * r * scale[k] * 0.74 for k in range(3)])
+			side = out.cross(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0.4))).normalized()
+			along = (side.cross(out) + out * rng.uniform(0.25, 0.85) - Vector((0, 0, 0.25))).normalized()
+			long = r * rng.uniform(0.42, 0.72)
+			mid, tip = at + along * long * 0.45, at + along * long - Vector((0, 0, long * 0.18))
+			wide = side * long * rng.uniform(0.24, 0.34)
+			lift = along.cross(side) * long * 0.10
+			pts = [at, mid + wide + lift, tip, mid - wide + lift]
+			for order in ((0, 1, 2), (0, 2, 3), (2, 1, 0), (3, 2, 0)):
+				bm.faces.new([bm.verts.new(pts[k]) for k in order])
+		ob = keep(bm, shade(*tone), loc, smooth=False)
+	return ob
+
+
 def S(r, col, loc=(0, 0, 0), scale=(1, 1, 1), seg=12):
+	if seg < 10 and col in GREENS:
+		return tuft(r, col, loc, scale)
 	return L([(0, -r)] + [(r * math.cos(a), r * math.sin(a)) for a in [math.pi * (i / 6 - 0.5) for i in range(1, 6)]] + [(0, r)], col, loc, seg=seg, scale=scale)
 
 

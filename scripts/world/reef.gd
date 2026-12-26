@@ -106,13 +106,11 @@ func _palms() -> void:
 		if stands.any(func(t: Transform3D) -> bool: return Vector2(t.origin.x, t.origin.z).distance_to(p) < 3.6):
 			continue
 		var lean := (p - Biomes.REEF).angle() + rng.randf_range(-0.7, 0.7)   # out over the water, as they do
-		stands.append(Transform3D(Basis(Vector3.UP, -lean) * Basis(Vector3.BACK, rng.randf_range(-0.12, 0.02)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35)), Vector3(p.x, y - 0.15, p.y)))
-	var scene: Node = (load(MODELS % "palm") as PackedScene).instantiate()
+		stands.append(Transform3D(Basis(Vector3.UP, -lean) * Basis(Vector3.BACK, rng.randf_range(-0.12, 0.02)).scaled(Vector3.ONE * rng.randf_range(0.68, 1.05)), Vector3(p.x, y - 0.05, p.y)))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = (scene.find_child("Paint") as MeshInstance3D).mesh
-	scene.free()
+	mm.mesh = TreeKit.palm()
 	mm.instance_count = stands.size()
 	for i in stands.size():
 		mm.set_instance_transform(i, stands[i])
@@ -128,8 +126,7 @@ func _palms() -> void:
 		add_child(body)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = Deep._shader(Deep.PLANT_SKIN)
-	node.material_override.set_shader_parameter("bend", 0.0022)
+	node.material_override = TreeKit.material("leaf", 0.0012, false)
 	node.layers = 1
 	add_child(node)
 
