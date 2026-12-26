@@ -4,6 +4,9 @@ extends SpellPose
 ## (see Manners). Laid over the plain idle, with the arms reached into place as the witch's are.
 
 const EASE := 0.28
+const FOLDED := 0.30         # a wrist is never nearer to its own shoulder, in arms
+## Which way the fingers go in what is done with hands on oneself or together: inwards, up, forward.
+const FINGERTIPS := {"heart": Vector3(0.80, 0.55, 0.05), "bow": Vector3(0.80, 0.50, 0.05), "sniff": Vector3(0.40, 0.90, 0.15), "kiss": Vector3(0.35, 0.90, 0.25)}
 
 var stance := "easy"
 var standing := false        # on their feet with their hands free
@@ -125,14 +128,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	if held != "":
 		_doing = held
 		_at = minf(_at, float(Manners.GESTURES[held][0]) * 0.5)
+	var quick := EASE * (1.7 if stance == "behind" else 1.0)      # it's a longer way round
 	if _doing != "":
 		_at += delta
 		if _at > Manners.GESTURES[_doing][0] or not standing:
-			_act = move_toward(_act, 0.0, delta / EASE)
+			_act = move_toward(_act, 0.0, delta / quick)
 			if _act == 0.0:
 				_doing = ""
 		else:
-			_act = move_toward(_act, 1.0, delta / EASE)
+			_act = move_toward(_act, 1.0, delta / quick)
 	_seat = move_toward(_seat, 1.0 if sitting else 0.0, delta / EASE)
 	if _seat > 0.01 and _hold < 0.99:
 		_sit_easy(skel)
@@ -189,29 +193,68 @@ func _process_modification_with_delta(delta: float) -> void:
 				to = goes[i][0]
 			elif there and to.x < 0.0:
 				to.x *= _wide
-			place = place.lerp(to + beat, k)
+			place = _sweep(place, to + beat, k)
 			bends = bends.lerp(does[5], k)
 		place.y += sin(_breath * 1.6) * 0.008
+		if moved != null and place.length() < FOLDED * k and (goes.is_empty() or goes[i] == null):
+			place = place.normalized() * FOLDED * k
 		var out := -1.0 if side == "Right" else 1.0
 		if place.x < 0.0 and not there and (goes.is_empty() or goes[i] == null):     # what meets in the middle meets there on anybody
 			place.x *= _wide
-		var point := Vector3(-out * 0.7, -0.25, 0.65) if place.y < 0.3 else Vector3(-out * 0.2, 1.0, 0.15)
+		var point := Vector3(-out * 0.7, -0.25, 0.65).lerp(Vector3(-out * 0.2, 1.0, 0.15), smoothstep(0.12, 0.46, place.y))
 		if _doing == "conjure" and k > 0.3:      # palms up, on either side of it
 			point = Vector3(-out * 0.15, 0.25, 1.0)
-		if still != null and k < 0.5 and stance in MEETING:
-			point = Vector3(-out * MEETING[stance].x, MEETING[stance].y, MEETING[stance].z)
+		elif _doing in FINGERTIPS and k > 0.0:
+			var tips: Vector3 = FINGERTIPS[_doing]
+			point = point.lerp(Vector3(-out * tips.x, tips.y, tips.z), k)
+		if still != null and stance in MEETING:
+			point = Vector3(-out * MEETING[stance].x, MEETING[stance].y, MEETING[stance].z).lerp(point, smoothstep(0.25, 0.75, k))
 		if there:
 			point = (met[i][1] as Vector3).lerp(point, k if moved != null else 0.0)
 		if not goes.is_empty() and goes[i] != null:
 			point = point.lerp(goes[i][1], k)
-		if place.z < 0.0 and place.y < 0.0 and not there:
-			point = Vector3(-out * 0.9, -0.3, -0.2)
+		if not there:
+			point = point.lerp(Vector3(-out * 0.9, -0.3, -0.2), smoothstep(0.06, -0.10, place.z) * smoothstep(0.06, -0.10, place.y))
 		var what := _doing if k > 0.5 and moved != null else stance
 		_palm[side] = _looks(what, side, place)
+		if still == null and weight > 0.02 and weight < 1.0:      # from hanging down: round the shoulder too, not past it
+			place = _from_hanging(skel, side, place, weight)
 		_reach(skel, side, Vector3(place.x * out, place.y, place.z), point.normalized(), weight, true)
 		if girth:
 			_close(skel, side, what, SHUT.get(what, EASY) if side == "Right" or what not in ["chin", "think"] else [0.42, 0.50], absf(k * 2.0 - 1.0) * weight)
 	_keep_clear(skel, delta)
+
+
+## Where to reach for, so that reaching `w` of the way there from where the hand hangs is on the way of _sweep.
+func _from_hanging(skel: Skeleton3D, side: String, to: Vector3, w: float) -> Vector3:
+	var shoulder := skel.get_bone_global_pose(_bones[side + "UpperArm"]).origin
+	var elbow := skel.get_bone_global_pose(_bones[side + "LowerArm"]).origin
+	var wrist := skel.get_bone_global_pose(_bones[side + "Hand"]).origin
+	var now := (wrist - shoulder) / ((shoulder.distance_to(elbow) + elbow.distance_to(wrist)) * 0.97)
+	now.x *= -1.0 if side == "Right" else 1.0
+	return now + (_sweep(now, to, w) - now) / w
+
+
+## From one place to another as an arm goes: round its own shoulder, and round the body when one of the two is
+## behind it. Straight there is through both.
+static func _sweep(a: Vector3, b: Vector3, k: float) -> Vector3:
+	if k <= 0.0 or k >= 1.0:
+		return a.lerp(b, k)
+	var way: Array[Vector3] = [a]
+	if minf(a.z, b.z) < -0.12 and maxf(a.z, b.z) > 0.0 and minf(a.y, b.y) < -0.3:
+		way.append(Vector3(0.95, -0.80, -0.10))       # well out to the side, and only then to the front
+	if a.y < -0.1 and b.y > 0.1:
+		way.append(Vector3(0.30, -0.10, 0.85))        # up in front of them
+	elif way.size() == 2 and b.x < -0.2:
+		way.append(Vector3(0.25, -0.45, 0.85))        # and across from the front
+	way.append(b)
+	if way.size() == 2:
+		return a.lerp(b, k) if a.normalized().dot(b.normalized()) < -0.98 else a.normalized().slerp(b.normalized(), k) * maxf(lerpf(a.length(), b.length(), k), minf(minf(a.length(), b.length()), 0.42))
+	while way.size() > 1:
+		for i in way.size() - 1:
+			way[i] = way[i].lerp(way[i + 1], k)
+		way.pop_back()
+	return way[0]
 
 
 ## Hands that lie on one another, or on the other arm, go by where that is on this very body: [where the wrist
@@ -333,9 +376,14 @@ func _keep_clear(skel: Skeleton3D, delta: float) -> void:
 			var there: Variant = _touch(skel, side, ahead, long)
 			if there != null:
 				push = push.lerp((there as Vector3) - wrist, absf(_act * 2.0 - 1.0))
+				if side == "Left":
+					push += girth.out(wrist + push, NEAR, now)
 		var was: Array = _pushed[side]
 		was[0] = (was[0] as Vector3).lerp(push, soft)
 		var goal: Vector3 = wrist + was[0]
+		if not tucked:          # the easing lets a quick hand in; the body doesn't
+			for part: float in [0.0, 0.30, 0.62]:
+				goal += girth.out(goal + ahead * long * part, 0.0, now)
 		var a := shoulder.distance_to(elbow)
 		var line := goal - shoulder
 		var d := clampf(line.length(), absf(a - long) + 0.01, a + long - 0.002)
@@ -416,7 +464,7 @@ func _looks(what: String, side: String, place: Vector3) -> Vector3:
 			return Vector3(-out * 0.5, -1.0, 0.0).normalized()
 		"each":
 			return Vector3(-out, 0.0, -0.15).normalized()
-	return Vector3(-place.x * out if place.x > 0.0 else -out * 0.15, 0.0, -maxf(absf(place.z), 0.12) * signf(place.z)).normalized()
+	return Vector3(-place.x * out if place.x > 0.0 else -out * 0.15, 0.0, -maxf(absf(place.z), minf(absf(place.z) * 2.4, 0.12)) * signf(place.z)).normalized()
 
 
 ## A finger half open, each closing a little more than the one before it, as a hand does when nobody thinks of it.
