@@ -15,6 +15,8 @@ var far := PackedFloat32Array()    # by height, then round, from straight ahead 
 var bones := PackedInt32Array()
 var rests: Array[Transform3D] = []
 var backs: Array[Transform3D] = []
+var arm := Vector2(0.045, 0.036)   # how thick an upper arm is with its sleeve, and a forearm
+var chin := Vector3(0.0, 0.01, 0.075)   # from where the head turns
 var tops := PackedFloat32Array()   # where each bone's share of the body begins
 
 
@@ -34,8 +36,57 @@ static func of(who: String, skel: Skeleton3D) -> Girth:
 		Baked.keep("girth_" + who, g.far)
 	else:
 		g.far = kept
+	var thick: Variant = Baked.part("sleeve_" + who)
+	if thick == null:
+		g._feel_arms(skel)
+		Baked.keep("sleeve_" + who, g.arm)
+	else:
+		g.arm = thick
+	var low: Variant = Baked.part("chin_" + who)
+	if low == null:
+		g._find_chin(skel)
+		Baked.keep("chin_" + who, g.chin)
+	else:
+		g.chin = low
 	_made[who] = g
 	return g
+
+
+func _feel_arms(skel: Skeleton3D) -> void:
+	var from: Array[Vector3] = []
+	var way: Array[Vector3] = []
+	for pair: Array in [["LeftUpperArm", "LeftLowerArm"], ["LeftLowerArm", "LeftHand"]]:
+		from.append(skel.get_bone_global_rest(skel.find_bone(pair[0])).origin)
+		way.append(skel.get_bone_global_rest(skel.find_bone(pair[1])).origin - from[-1])
+	var far_out := [PackedFloat32Array(), PackedFloat32Array()]
+	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi.mesh.get_blend_shape_count() > 0:
+			continue
+		for s in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				for i in 2:
+					var along := (v - from[i]).dot(way[i]) / way[i].length_squared()
+					var off := (v - from[i] - way[i] * along).length()
+					if along > 0.45 and along < 0.9 and off < 0.13:
+						far_out[i].append(off)
+	for i in 2:
+		if far_out[i].size() > 8:
+			far_out[i].sort()
+			arm[i] = clampf(far_out[i][int(far_out[i].size() * 0.93)], 0.028, 0.095)
+
+
+func _find_chin(skel: Skeleton3D) -> void:
+	var turns := skel.get_bone_global_rest(skel.find_bone("Head")).origin
+	var most := -INF
+	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi.mesh.get_blend_shape_count() == 0:
+			continue
+		for s in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var p := v - turns
+				if absf(p.x) < 0.012 and p.z > 0.03 and p.y > -0.06 and p.z - p.y * 0.8 > most:
+					most = p.z - p.y * 0.8
+					chin = Vector3(0.0, p.y, p.z)
 
 
 func _measure(skel: Skeleton3D) -> void:

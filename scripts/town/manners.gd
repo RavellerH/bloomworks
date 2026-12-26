@@ -9,9 +9,9 @@ const STANCES := {
 	"easy": [],
 	"hips": [Vector3(0.16, -0.70, 0.12), Vector3(0.16, -0.70, 0.12), Vector3(1.0, -0.15, -0.55), Vector3.ZERO],
 	"one_hip": [Vector3(0.16, -0.70, 0.12), null, Vector3(1.0, -0.15, -0.55), Vector3(0, 0, 0.09)],
-	"crossed": [Vector3(-0.34, -0.40, 0.30), Vector3(-0.32, -0.50, 0.24), Vector3(1.0, -0.75, -0.10), Vector3(-0.02, 0, 0)],
+	"crossed": [Vector3(-0.34, -0.40, 0.30), Vector3(-0.32, -0.50, 0.24), Vector3(0.45, -1.0, 0.27), Vector3(-0.02, 0, 0)],
 	"behind": [Vector3(-0.20, -0.78, -0.30), Vector3(-0.20, -0.74, -0.30), Vector3(0.7, -0.6, -0.8), Vector3(-0.03, 0, 0)],
-	"clasped": [Vector3(-0.13, -0.68, 0.41), Vector3(-0.13, -0.70, 0.37), Vector3(0.6, -1.0, -0.1), Vector3(0.04, 0, 0)],
+	"clasped": [Vector3(-0.13, -0.84, 0.28), Vector3(-0.13, -0.84, 0.26), Vector3(0.75, -0.6, -0.5), Vector3(0.04, 0, 0)],
 	"chin": [Vector3(-0.24, -0.04, 0.34), Vector3(-0.32, -0.55, 0.27), Vector3(0.5, -1.0, -0.45), Vector3(0.05, 0, 0.10)],
 	"hem": [Vector3(0.36, -0.83, 0.10), Vector3(0.36, -0.83, 0.10), Vector3(1.0, -0.4, -0.5), Vector3(0.02, 0, 0.05)],
 	"skirt": [Vector3(0.36, -0.88, 0.15), Vector3(0.36, -0.88, 0.15), Vector3(0.8, -0.5, -0.6), Vector3.ZERO],      # clear of whatever she has on
