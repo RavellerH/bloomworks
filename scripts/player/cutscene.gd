@@ -172,6 +172,7 @@ static func _round(from: Vector3, to: Vector3, look: Vector3, look_to: Vector3, 
 func _name_them(on: bool) -> void:
 	for one in get_tree().get_nodes_in_group("npc"):
 		one._label.transparency = 0.0 if on else 1.0
+		one._marker.transparency = 0.0 if on else 1.0
 
 
 ## From wherever it was to over her shoulder, if that's near enough to go; else the light comes up on her.

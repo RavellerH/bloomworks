@@ -21,6 +21,8 @@ const STANCES := {
 ## Something done now and then: [seconds, right hand, left hand, how far they swing and which way, the
 ## swings a second, elbow, head (down, to the side, tilted), how far the back bends].
 const GESTURES := {
+	"hold": [1.6, Vector3(0.03, -0.24, 0.40), null, Vector3.ZERO, 0.0, Vector3(0.7, -0.9, 0.0), Vector3(0.10, 0, 0), 0.0],
+	"raise": [1.6, Vector3(0.16, 0.56, 0.32), null, Vector3(0, 0.02, 0), 1.2, Vector3(0.8, -0.7, 0.1), Vector3(-0.14, 0, 0), 0.0],
 	"wave": [1.7, Vector3(0.30, 0.62, 0.25), null, Vector3(0.20, 0, 0), 2.6, Vector3(0.9, -0.8, 0.0), Vector3(0, 0, 0.10), 0.0],
 	"shrug": [1.3, Vector3(0.46, -0.42, 0.42), Vector3(0.46, -0.42, 0.42), Vector3(0, 0.05, 0), 1.0, Vector3(0.6, -1.0, -0.1), Vector3(-0.04, 0, 0.16), 0.0],
 	"point_up": [1.5, Vector3(-0.02, 0.70, 0.36), null, Vector3(0, 0.05, 0.05), 2.2, Vector3(0.7, -0.8, 0.2), Vector3(-0.08, 0, 0), 0.0],

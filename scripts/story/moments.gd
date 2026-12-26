@@ -33,6 +33,7 @@ const ALL := {
 	"told": [2, "Trusted with it", "decor_tea_set", "They told me something that they don't tell. I only held it for them. That was all it wanted.", "People do say more, once they've known you a bit"],
 	"small": [2, "It isn't afraid now", "gloom_button", "I sat down, and I didn't do anything, and it came and sat by me and didn't do anything either.", "Something small in the grove is afraid. It wants somebody to go softly"],
 	"dance": [2, "The whole square, dancing", "decor_bunting", "I don't know the steps. It turned out that nobody knew the steps.", "On a festival night there's always room for one more in the ring"],
+	"together": [2, "All at once", "item_glowing_lantern", "I went round to every one of them. And then nobody gave the word, and we all did it.", "On a festival night there's something that wants everybody, and somebody to begin it"],
 	"picture": [2, "To keep", "decor_painting", "It's a bit crooked. So was the evening. I like it crooked.", "Some light won't be there tomorrow. There's a camera: K"],
 	"letter": [2, "News from the road", "decor_mailbox", "I read it standing by the box, and then I sat down on the step and read it again.", "The caravan goes round the bend, but it does write"],
 	"ribbon": [2, "The ribbon", "item_moon_ribbon", "I had practised it. I got the first word right.", ""],
@@ -98,6 +99,7 @@ static func happened(id: String) -> bool:
 		"told": return Stories.met.values().any(func(n: int) -> bool: return n >= 1)
 		"small": return not Gloomlings.friends.is_empty()
 		"dance": return not Festival.danced.is_empty()
+		"together": return not Festival.together.is_empty()
 		"picture": return not Memories.photos.is_empty()
 		"letter": return Letters.read > 0
 		"ribbon": return not Hearts.stages.is_empty()

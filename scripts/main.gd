@@ -413,6 +413,9 @@ func _ready() -> void:
 			return
 		if object == "townbook":
 			return
+		if object.begins_with("fest:"):
+			build.together.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("count:"):
 			build.count.use(object.get_slice(":", 1))
 			return
@@ -539,6 +542,9 @@ func _ready() -> void:
 	build.count = CountDay.new()
 	build.count.main = self
 	add_child(build.count)
+	build.together = Together.new()
+	build.together.main = self
+	add_child(build.together)
 	build.kitchen = Kitchen.new()
 	build.kitchen.main = self
 	add_child(build.kitchen)

@@ -27,6 +27,8 @@ var hung := 0                # things given at this one
 var wished := false
 var danced: Dictionary = {}  # id -> true
 var bests: Dictionary = {}   # festival -> most caught in one round of its game, ever
+var together: Dictionary = {}  # festival -> [the day it was last done together, how many times]
+var still := false           # nobody dances while something is being handed round
 var _gifts: Array = []       # what this one has already given, "hang|5", "wisp|12"
 var _of := 0                 # the day `hung` and the rest belong to
 var _was := ""
@@ -100,7 +102,7 @@ func call_soon() -> void:
 ## Where someone stands in the ring, and what they do there.
 func spot(id: String) -> Array:
 	var i: int = Town.NPCS.keys().find(id)
-	return ["fest:%d" % i, ["dance", "talk", "dance", "idle"][i % 4]]
+	return ["fest:%d" % i, "idle" if still else ["dance", "talk", "dance", "idle"][i % 4]]
 
 
 ## What one gift at the stand takes from the bag.
@@ -184,7 +186,7 @@ func hint(stand: String) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"called": called, "hung": hung, "wished": wished, "danced": danced.keys(), "best": bests.duplicate(), "gifts": _gifts.duplicate(), "of": _of}
+	return {"called": called, "hung": hung, "wished": wished, "danced": danced.keys(), "best": bests.duplicate(), "together": together.duplicate(true), "gifts": _gifts.duplicate(), "of": _of}
 
 
 func from_save(data: Dictionary) -> void:
@@ -196,6 +198,7 @@ func from_save(data: Dictionary) -> void:
 	if old is Dictionary:
 		for which in old:
 			bests[which] = int(old[which])
+	together = data.get("together", {}).duplicate(true)
 	_gifts = data.get("gifts", []).duplicate()
 	_of = int(data.get("of", 0))
 	danced = {}

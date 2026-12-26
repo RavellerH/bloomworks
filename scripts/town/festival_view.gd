@@ -180,6 +180,14 @@ func _drift(t: float) -> void:
 		_sky.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * maxf(size, 0.0001)), at))
 
 
+## Everything that shines at this one goes out, or comes back.
+func dim(on: bool) -> void:
+	for kind: String in _sets:
+		for node in _sets[kind].find_children("*", "", true, false):
+			if node is OmniLight3D or (node is MeshInstance3D and node.name == "Glow"):
+				node.visible = not on or kind != "stars"
+
+
 ## Sends every wish toward the mountain (the story does).
 func turn_north(on: bool) -> void:
 	_toward = Vector3(0.75, 0.75, -1.9) if on else Vector3(0.05, 1.0, -0.12)

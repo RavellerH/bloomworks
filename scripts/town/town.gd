@@ -377,6 +377,8 @@ func _by_day(id: String) -> Array:
 		return Festival.spot(id)
 	if CountDay.is_open():
 		return CountDay.spot(id)
+	if Together.helping(id):
+		return Together.eve_spot(id)
 	var now := _timetable(id)
 	if Devotion.helping(id) and not Stories.due(id):
 		return ["yours:work", "kneel"]
@@ -449,6 +451,8 @@ func place_name(p: String) -> String:
 			return "at the festival on the plaza"
 		"count":
 			return "at the long table in the square"
+		"eve":
+			return "in the square, getting it ready for tomorrow"
 		"isle":
 			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
@@ -593,6 +597,8 @@ func place(p: String) -> Array:
 			return [bed + Vector3(0, 0, 1.0), Vector3(0, 0, -1)]
 		"count":
 			return CountDay.stand(arg)
+		"eve":
+			return Together.eve_stand(arg.to_int())
 		"fest":   # the ring round the fountain on a festival night
 			var a := arg.to_int() * TAU / Festival.LINERS + 0.2
 			var ring := Vector3(cos(a), 0, sin(a)) * 6.3
