@@ -38,7 +38,18 @@ func _ready() -> void:
 		var then := _after
 		_after = Callable()
 		if then.is_valid():
-			then.call())
+			then.call()
+		elif not SchoolFolk.WHO.has(camera.last.id):
+			camera.last.part(player.global_position, Partings.bye(camera.last.id)))
+	dialogue.beat.connect(func(mark: String):
+		if camera.npc == null:
+			return
+		if mark == "…":
+			camera.npc.hint("aside")
+		elif mark == "?":
+			camera.npc.hint("tilt")
+		elif randf() < 0.28:
+			camera.npc.hint("nod"))
 	gifts.chosen.connect(_give)
 	dialogue.said.connect(func(text: String):
 		if camera.npc:
@@ -264,6 +275,8 @@ func _chat(npc: Node3D) -> void:
 	if text == "" and remark == "" and warm.is_empty() and _chats == 0 and Hearts.stage(id) != "married" and not Festival.is_open():
 		warm = Kindness.next(id, player.wardrobe.look)
 		remark = warm.get("say", "")
+	if text == "" and remark == "" and warm.is_empty() and _chats == 0 and Hearts.stage(id) != "married" and not Festival.is_open():
+		remark = Partings.opener(id)
 	if remark != "":
 		text = remark
 	elif text == "" and Festival.is_open() and _chats == 0:
@@ -321,6 +334,9 @@ func _replies(id: String) -> Array:
 
 func _reply(key: String) -> void:
 	var npc := camera.npc
+	if key.to_int() in range(1, _choices.size() + 1):
+		dialogue.muse()
+		npc.hint("aside" if randf() < 0.5 else "tilt")
 	if _beat == "sad" and key.to_int() in range(1, _choices.size() + 1):
 		var said: String = _choices[key.to_int() - 1][1]
 		_choices = []

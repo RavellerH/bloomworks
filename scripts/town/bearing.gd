@@ -31,6 +31,14 @@ var close := true            # near enough for it to be seen
 var _pushed := {"Left": [Vector3.ZERO, 0.0], "Right": [Vector3.ZERO, 0.0]}
 var _palm := {"Left": Vector3.ZERO, "Right": Vector3.ZERO}   # where each is to look; nothing, as the clip has it
 
+var regard := Vector3.INF     # what their head is turned to, in the world
+var _turned := Vector2.ZERO  # how far round it is by now: to the side, and up
+var _aside := 0.0            # seconds of looking away to think
+var _away := 1.0             # to which side
+var _tilt := 0.0             # seconds of a head on one side
+var _tilted := 0.0
+var _nodding := 0.0          # seconds left of a small nod
+
 const BENDS := 0.80          # as far as a wrist goes, in radians, without anybody noticing it
 const TURNS := 2.30          # and as far as a forearm turns
 const NEAR := 0.022          # from the middle of a hand to what it lies on
@@ -45,6 +53,46 @@ const SHUT := {"point_up": [0.0, 1.35], "hush": [0.0, 1.35], "box": [1.25, 1.35]
 const FACE := {"chin": [0.36, Vector3(-0.012, -0.040, 0.030), Vector3(0.50, 0.80, -0.20)], "think": [0.36, Vector3(-0.012, -0.040, 0.030), Vector3(0.50, 0.80, -0.20)],
 	"glasses": [0.62, Vector3(-0.060, 0.080, 0.000), Vector3(0.25, 0.85, -0.30)], "hush": [0.66, Vector3(0.0, 0.050, 0.030), Vector3(0.25, 0.95, -0.05)], "giggle": [0.42, Vector3(-0.010, 0.012, 0.045), Vector3(0.60, 0.75, -0.10)]}
 const LAID := {"crossed": 0.0, "clasped": 0.030, "shy": 0.030, "lap": 0.030}      # the right hand lies on the left
+
+
+## A little something with the head while they talk or listen: "aside", "tilt" or "nod".
+func hint(what: String) -> void:
+	match what:
+		"aside":
+			_aside = randf_range(0.8, 1.3)
+			_away = -_away
+		"tilt":
+			_tilt = randf_range(0.9, 1.5)
+		"nod":
+			_nodding = NOD
+
+
+const NOD := 0.62
+const ROUND := Vector2(1.15, 0.42)       # as far as a head goes without the rest: to the side, and up or down
+
+
+## The head goes to whatever they are attending to, the neck with it and the shoulders a little.
+func _regard(skel: Skeleton3D, delta: float) -> void:
+	_aside = maxf(_aside - delta, 0.0)
+	_tilt = maxf(_tilt - delta, 0.0)
+	_nodding = maxf(_nodding - delta, 0.0)
+	var to := Vector2.ZERO
+	if regard != Vector3.INF:
+		var way := skel.global_transform.affine_inverse() * regard - skel.get_bone_global_pose(_bones.Head).origin
+		to = Vector2(atan2(way.x, way.z), atan2(way.y, Vector2(way.x, way.z).length()))
+		to = to.clamp(-ROUND, ROUND) if absf(to.x) < 2.2 else Vector2.ZERO
+		if _aside > 0.0:
+			to += Vector2(0.34 * _away, 0.10)
+	_turned = _turned.lerp(to, 1.0 - exp(-(4.2 if regard != Vector3.INF else 2.4) * delta))
+	_tilted = lerpf(_tilted, 0.13 if _tilt > 0.0 else 0.0, 1.0 - exp(-5.0 * delta))
+	var nod := sin((1.0 - _nodding / NOD) * PI) * 0.17 if _nodding > 0.0 else 0.0
+	if _turned.length() + _tilted + nod < 0.004:
+		return
+	for part: Array in [["UpperChest", 0.12], ["Neck", 0.36], ["Head", 0.52]]:
+		var bone: int = _bones[part[0]]
+		_spin(skel, bone, Vector3.RIGHT, (nod - _turned.y) * float(part[1]))
+		_spin(skel, bone, Vector3.UP, _turned.x * float(part[1]))
+	_spin(skel, _bones.Head, Vector3.BACK, _tilted)
 
 
 func start(what: String) -> void:
@@ -75,6 +123,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _seat > 0.01 and _hold < 0.99:
 		_sit_easy(skel)
 	if _hold < 0.01:
+		_regard(skel, delta)
 		_keep_clear(skel, delta)
 		return
 	if upright:
@@ -102,6 +151,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		_spin(skel, _bones[bone], Vector3.RIGHT, head.x * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.UP, head.y * 0.5 * _hold)
 		_spin(skel, _bones[bone], Vector3.BACK, head.z * 0.5 * _hold)
+	_regard(skel, delta)
 	var met := _meet(skel, stance) if stance in LAID or stance in FACE else []
 	var goes := _meet(skel, _doing) if k > 0.0 and _doing in FACE else []
 	for side: String in ["Right", "Left"]:

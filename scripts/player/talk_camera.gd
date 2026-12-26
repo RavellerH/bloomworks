@@ -37,6 +37,8 @@ var _from := Transform3D()
 var _hidden: Array[CanvasLayer] = []
 var _player_head_hidden := false
 var _others: Array[Node3D] = []   # who else has been part of it
+var last: Node3D         # whom she has just left
+var _listens := 3.0      # till they nod, while she makes up her mind
 
 
 func _ready() -> void:
@@ -130,6 +132,7 @@ func finish() -> void:
 	if npc == null:
 		return
 	waiting = false
+	last = npc
 	npc.stop_talk()
 	npc = null
 	for who in _others:
@@ -229,6 +232,11 @@ func _process(delta: float) -> void:
 		return
 	player.face(npc.global_position, delta)
 	npc.speaking = dialogue.typing()
+	npc.pausing = dialogue.resting()
+	_listens = randf_range(2.6, 5.5) if npc.speaking else _listens - delta
+	if _listens < 0.0:
+		_listens = randf_range(3.5, 8.0)
+		npc.hint(["nod", "tilt", "tilt"].pick_random())
 	if Settings.values.talk_view == View.BACK:
 		attributes.dof_blur_far_distance = 60.0
 		return

@@ -10,6 +10,7 @@ var id := ""
 var who: Dictionary = {}
 var tag := "cloud"          # whose hint and use it is
 var speaking := false
+var pausing := false
 var clip := &"ual/Idle"
 var _place := "school"
 var _model := Node3D.new()
@@ -95,6 +96,10 @@ func stop_talk() -> void:
 		_shape(m, 0.0)
 
 
+func hint(_what: String) -> void:
+	pass
+
+
 func react(_text: String) -> void:
 	Sound.voice(who.voice, "hello")
 
@@ -133,4 +138,4 @@ func _process(delta: float) -> void:
 	if _talking:
 		var beat := Time.get_ticks_msec() * 0.0085
 		for i in MOUTH.size():
-			_shape(MOUTH[i], maxf(sin(beat * 2.3), 0.0) * 0.6 if speaking and int(beat) % MOUTH.size() == i else 0.0)
+			_shape(MOUTH[i], maxf(sin(beat * 2.3), 0.0) * 0.6 if speaking and not pausing and int(beat) % MOUTH.size() == i else 0.0)

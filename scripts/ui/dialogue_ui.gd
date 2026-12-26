@@ -9,6 +9,11 @@ const SIZE := Vector2(800, 168)
 const ROSE := Color("e0668f")
 
 signal said(text: String)
+signal beat(mark: String)      # a breath in the middle of it, and what it came after
+
+## Seconds taken for breath after each of these.
+const BREATH := {",": 0.13, ";": 0.20, ":": 0.20, ".": 0.30, "!": 0.26, "?": 0.32, "…": 0.46}
+const MUSE := 0.45       # and before answering her
 
 var _panel: PanelContainer
 var _face: TextureRect
@@ -23,6 +28,8 @@ var _open := 0.0
 var _shown := 0.0
 var _scene := false
 var _who := ""
+var _breath := 0.0       # till the next word
+var _muse := 0.0
 
 
 func _ready() -> void:
@@ -128,6 +135,8 @@ func say(id: String, text: String) -> void:
 	_panel.visible = true
 	_shown = 0.0
 	_text.visible_characters = 0
+	_breath = _muse
+	_muse = 0.0
 
 
 ## The replies open right now: [[key, words], ...]. TalkCamera listens for the keys.
@@ -176,8 +185,31 @@ func typing() -> bool:
 	return _panel.visible and _text.visible_characters >= 0 and _text.visible_characters < _text.get_total_character_count()
 
 
+## Between two words, with the mouth shut.
+func resting() -> bool:
+	return _breath > 0.0
+
+
+## The next thing said is an answer: it takes a moment to think of.
+func muse() -> void:
+	_muse = MUSE
+
+
 func reveal() -> void:
+	_breath = 0.0
 	_shown = 100000.0
+
+
+## The mark at which they stop for breath, if the words up to `n` end with one.
+static func breath_at(text: String, n: int) -> String:
+	if n <= 0 or n >= text.length() or text[n] != " ":
+		return ""
+	var i := n - 1
+	while i > 0 and text[i] in ["”", "'", "\"", ")"]:
+		i -= 1
+	if text[i] == "." and i > 1 and text[i - 1] == ".":
+		return "…"
+	return text[i] if BREATH.has(text[i]) else ""
 
 
 func close() -> void:
@@ -192,9 +224,22 @@ func _process(delta: float) -> void:
 	_bars[1].offset_top = -height
 	_replies.visible = _panel.visible and not typing()
 	if _panel.visible:
-		_shown += delta * LETTERS_PER_SECOND
 		var before := _text.visible_characters
-		_text.visible_characters = mini(int(_shown), _text.get_total_character_count())
+		if _breath > 0.0:
+			_breath -= delta
+		else:
+			_shown += delta * LETTERS_PER_SECOND
+		var upto := mini(int(_shown), _text.get_total_character_count())
+		if _shown < 90000.0:
+			for n in range(before + 1, upto + 1):
+				var mark := breath_at(_text.text, n)
+				if mark != "":
+					upto = n
+					_shown = n
+					_breath = BREATH[mark]
+					beat.emit(mark)
+					break
+		_text.visible_characters = upto
 		if _text.visible_characters / 3 != before / 3 and typing():
 			Sound.speak(_who)
 		_star.visible = not typing()
