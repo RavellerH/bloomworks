@@ -214,7 +214,9 @@ func _apply_time() -> void:
 	_ambient_energy = lerpf(0.24 * Taste.of("nights"), 0.30, daylight) * (1.0 + gloom * 0.35 * daylight)
 	if above and RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		_ambient_energy *= 0.55
-	_fog = 0.0015 + gloom * 0.0012 + mist * 0.0075 + sunset * 0.0007 if not above else 0.0005
+	_fog = 0.0012 + gloom * 0.0004 + mist * 0.0042 + sunset * 0.0005 if not above else 0.0005
+	if follow and not above:      # up in the air she sees a good deal further
+		_fog *= lerpf(1.0, 0.5, smoothstep(30.0, 120.0, follow.global_position.y))
 	environment.fog_sun_scatter = 0.10 + golden * 0.32
 	_saturation = lerpf(0.98, 1.12, daylight) - gloom * 0.12
 	_exposure = lerpf(0.94, 0.86, daylight)
