@@ -13,7 +13,7 @@ const KINDS := {
 	"mist": {"name": "Morning mist", "cloud": 0.35, "rain": 0.0, "mist": 1.0, "petals": 0.0},
 	"breeze": {"name": "Petal wind", "cloud": 0.12, "rain": 0.0, "mist": 0.0, "petals": 1.0},
 }
-const CHANCE := {"clear": 0.44, "clouds": 0.18, "rain": 0.22, "breeze": 0.16}
+const CHANCE := {"clear": 0.53, "clouds": 0.2, "rain": 0.07, "breeze": 0.2}
 
 var debug_kind := ""
 

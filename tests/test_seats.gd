@@ -1,5 +1,5 @@
 extends SceneTree
-## Every chair in every shop: she sits down, gets up, and can walk from there to the door.
+## Every chair in every shop, and up at Cloudmere: she sits down, gets up, and can walk from there to the door.
 ## Run: godot --headless --path . -s res://tests/test_seats.gd
 
 const STEP := 0.1
@@ -31,7 +31,7 @@ func _init() -> void:
 				continue
 			tried += 1
 			player.global_position = town.door(shop)[0] + Vector3(0, 0.1, 0)
-			main._use_seat(chair.get_meta("seat"))
+			main._use_seat(rooms.seat(chair))
 			await create_timer(0.1).timeout
 			player.stand_up()
 			for i in 20:
@@ -42,6 +42,30 @@ func _init() -> void:
 			if not out:
 				fails += 1
 			print("%s %s: up at %s %s" % [shop, chair.get_child(0).global_position.snappedf(0.01), at.snappedf(0.01), "ok" if out else "STUCK"])
+	var cloud = main.find_children("*", "Cloudmere", true, false)[0]
+	cloud.go_in()
+	await create_timer(3.0).timeout
+	var up := 0
+	for chair: Node3D in cloud._rooms.find_children("*", "StaticBody3D", true, false):
+		if not chair.has_meta("seat"):
+			continue
+		up += 1
+		var foot: Vector3 = chair.get_child(0).global_position
+		player.global_position = foot + Vector3(0, 0.1, 0.9)
+		main._use_seat(rooms.seat(chair))
+		await create_timer(0.1).timeout
+		var sat: float = player.global_position.distance_to(foot)
+		player.stand_up()
+		for i in 20:
+			await physics_frame
+		var off: float = player.global_position.distance_to(foot)
+		if sat > 1.0 or off > 2.0:
+			fails += 1
+			print("Cloudmere %s: sat %.1f m off, up %.1f m off" % [foot.snappedf(0.01), sat, off])
+	tried += up
+	if up == 0:
+		fails += 1
+		print("no seats found at Cloudmere")
 	print("%s: %d seats tried, failures %d" % ["FAIL" if fails else "PASS", tried, fails])
 	quit(1 if fails else 0)
 

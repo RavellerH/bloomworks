@@ -28,7 +28,7 @@ func _init() -> void:
 		if kind == "mist":
 			_check(n % 6 == 1, "mist comes in the morning")
 	_check(seen.size() == w.KINDS.size(), "every kind comes round, not just %s" % [seen])
-	_check(seen.rain > 60 and seen.rain < 180, "rain now and then, not %d times in 594" % seen.rain)
+	_check(seen.rain > 15 and seen.rain < 65, "rain once in a while, not %d times in 594" % seen.rain)
 
 	var wet := -1
 	for n in range(6, 600):

@@ -127,7 +127,7 @@ static func furnish(model: Node3D, at: Transform3D, layer: int, shadows := false
 			chair.add_child(shape)
 			room.add_child(chair)
 			var foot := Vector3(node.position.x, 0.03, node.position.z)
-			chair.set_meta("seat", [room.transform * foot, room.rotation.y + node.basis.orthonormalized().get_euler().y, Vector3(0, float(tag[2]) / 100.0, float(tag[3]) / 100.0)])
+			chair.set_meta("seat", [foot, node.basis.orthonormalized().get_euler().y, Vector3(0, float(tag[2]) / 100.0, float(tag[3]) / 100.0)])
 		elif node.name.begins_with("Light"):
 			var tag := String(node.name).split("_")   # Light, colour, reach, energy, flicker
 			var lamp := OmniLight3D.new()
@@ -142,3 +142,10 @@ static func furnish(model: Node3D, at: Transform3D, layer: int, shadows := false
 			room.add_child(lamp)
 	room.add_child(model)
 	return room
+
+
+## Where a chair stands in the world, wherever its room has been put: [foot, yaw, hips].
+static func seat(chair: Node3D) -> Array:
+	var own: Array = chair.get_meta("seat")
+	var room := chair.global_transform
+	return [room * (own[0] as Vector3), room.basis.orthonormalized().get_euler().y + float(own[1]), own[2]]

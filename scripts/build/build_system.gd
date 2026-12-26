@@ -1099,7 +1099,7 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "cable|" + hit.collider.get_meta("cable")
 	elif hit.collider.has_meta("seat"):
 		aimed_object = "seat|"
-		aimed_seat = hit.collider.get_meta("seat")
+		aimed_seat = ShopInteriors.seat(hit.collider)
 	elif hit.collider.has_meta("decor_id"):
 		aimed_object = "decor|%d" % hit.collider.get_meta("decor_id")
 	elif hit.collider.has_meta("piece_key"):
