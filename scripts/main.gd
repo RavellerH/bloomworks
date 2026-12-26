@@ -537,6 +537,10 @@ func _ready() -> void:
 	Township.shared.connect(func(coins: int, gifts: Dictionary):
 		build.say("The town's share: %d coins%s" % [coins, "".join(gifts.keys().map(func(i: String) -> String: return ", %d %s" % [gifts[i], Factory.ITEMS[i].name]))]))
 	Township.grown.connect(_show_growth)
+	Warmth.risen.connect(func(n: int):
+		if n > 0:
+			Sound.play("wake", -7.0)
+			build.say(Warmth.STAGES[n - 1][2]))
 	Township.ranked.connect(func(rank: int):
 		_new_rank = rank
 		_show_rank.call_deferred())
@@ -904,6 +908,7 @@ func save_game(note := "Saved") -> bool:
 		"secrets": Secrets.to_save(),
 		"shops": Shops.to_save(),
 		"township": Township.to_save(),
+		"warmth": Warmth.to_save(),
 		"finds": Finds.to_save(),
 		"gloomlings": Gloomlings.to_save(),
 		"cat": build.cat.to_save(),
@@ -1151,6 +1156,7 @@ func load_game(slot := "") -> void:
 	Secrets.from_save(data.get("secrets", {}))
 	Shops.from_save(data.get("shops", {}))
 	Township.from_save(data.get("township", {}))
+	Warmth.from_save(data.get("warmth", {}))
 	Finds.from_save(data.get("finds", {}))
 	Gloomlings.from_save(data.get("gloomlings", {}))
 	build.cat.from_save(data.get("cat", {}))

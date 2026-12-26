@@ -73,6 +73,9 @@ func _ready() -> void:
 		_wheel(i)
 	_build_lock()
 	_build_river()
+	var warmth := GateWarmth.new()
+	warmth.position = PIVOT
+	_yard.add_child(warmth)
 	_before = Chapter.rings.duplicate()
 	Chapter.changed.connect(_refresh)
 	_refresh()

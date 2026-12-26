@@ -505,7 +505,7 @@ static func status_line(cell: Vector2i) -> String:
 	if def.has("well"):
 		return "%d things thrown in" % int(m.get("thrown", 0))
 	if def.has("gives"):
-		return "%d potions given back" % int(m.get("given", 0))
+		return ("%d things given back" if Warmth.at_gate(cell) else "%d things given back · too far from the Moon Gate to warm it") % int(m.get("given", 0))
 	if def.has("capacity"):
 		var out := "everything" if m.out_filter == Factory.FILTER_ANY else filter_name(m.out_filter).to_lower()
 		return "%d things, %d of %d slots · sends out %s" % [Factory.held(cell), Factory.slots_used(cell), int(def.slots), out]
@@ -541,7 +541,7 @@ static func recipe_line(cell: Vector2i) -> String:
 	if def.has("teleport"):
 		return "E: travel to another waystone"
 	if def.has("gives"):
-		return "Takes potions from a ribbon and gives them back to the mountain"
+		return "Takes anything from a ribbon and gives it back · what took more making is warmer"
 	if def.has("sorts"):
 		return "E: set filters · Fwd %s · Left %s · Right %s" % [filter_name(m.filters[0]), filter_name(m.filters[1]), filter_name(m.filters[2])]
 	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":

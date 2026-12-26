@@ -222,7 +222,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check(StoryState.has_flag("bowl_set"), "a bowl by the Gate does")
-	_check(Factory.accept(by_gate, "moon_potion", by_gate + Vector2i(1, 0)) and not Factory.accept(by_gate, "wood", by_gate + Vector2i(1, 0)), "the bowl takes potions only")
+	_check(Factory.accept(by_gate, "moon_potion", by_gate + Vector2i(1, 0)) and not Factory.accept(by_gate, "moon_gate_key", by_gate + Vector2i(1, 0)), "the bowl takes anything but a key")
 	Factory.accept(Vector2i(3, 30), "moon_potion", Vector2i(4, 30))
 	_check(Chapter.poured == 1, "only what is given at the Gate counts")
 	Factory.add_items("sweet_elixir", 70)

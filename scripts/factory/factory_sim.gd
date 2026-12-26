@@ -19,7 +19,8 @@ signal titled(cell: Vector2i)
 signal hand_made(items: Dictionary)   # a batch made out of the bag, and gone back into it
 signal helper_left(id: String)     # its machine was taken down
 signal thrown(item: String)        # something dropped down a Wishing Well
-signal given(cell: Vector2i, count: int)   # potions poured away into a Giving Bowl
+signal given(cell: Vector2i, count: int)   # things poured away into a Giving Bowl
+signal poured(cell: Vector2i, item: String, count: int)
 
 const CELL := 2.0
 ## Machines sit at any height (ground, foundations, floors). Neighbours hand items across a
@@ -224,7 +225,7 @@ const MACHINES := {
 	"brook_burrow": {"name": "Brook Burrow", "category": "logistics", "cost": {"stone": 4, "quartz": 2}, "brook": 5, "burrow": 10, "color": Color("b9b4c9"), "collider": 0.8},
 	"brook_gate": {"name": "Sluice Gate", "category": "logistics", "cost": {"wood": 4, "quartz": 1}, "brook": 5, "gate": true, "color": Color("e8bd62"), "collider": 1.0},
 	"wishing_well": {"name": "Wishing Well", "category": "storage", "cost": {"stone": 20, "moonpetal": 10, "moon_glass": 2}, "well": true, "color": Color("8fb4ff"), "collider": 1.0, "label_y": 2.9},
-	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": "potion", "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
+	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": true, "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
 	# --- processing ---
 	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
 	"kiln": {"name": "Kiln", "category": "processing", "role": "processor", "cost": {"stone": 10, "wood": 6}, "color": Color("e8a87c"), "collider": 1.5, "label_y": 1.75},
@@ -723,19 +724,25 @@ func put(cell: Vector2i, id: String, count: int) -> int:
 	return n
 
 
-## Pours up to `count` of a potion from the bag into a Giving Bowl. Returns how many went.
+## Pours up to `count` of something from the bag into a Giving Bowl. Returns how many went.
 func give(cell: Vector2i, id: String, count: int) -> int:
 	var n := mini(count, int(totals.get(id, 0)))
-	if n <= 0 or ITEMS[id].kind != MACHINES[machines[cell].type].gives:
+	if n <= 0 or not gives_back(id) or not MACHINES[machines[cell].type].has("gives"):
 		return 0
 	add_items(id, -n)
-	_pour(cell, n)
+	_pour(cell, id, n)
 	return n
 
 
-func _pour(cell: Vector2i, n: int) -> void:
+## What may go into a Giving Bowl: anything but keys and keepsakes.
+static func gives_back(item: String) -> bool:
+	return ITEMS.has(item) and not ITEMS[item].kind in ["key", "keepsake"]
+
+
+func _pour(cell: Vector2i, id: String, n: int) -> void:
 	machines[cell].given = int(machines[cell].get("given", 0)) + n
 	given.emit(cell, n)
+	poured.emit(cell, id, n)
 
 
 ## What a chest sends out the side it faces: everything (any), nothing (none) or one item id.
@@ -1629,7 +1636,7 @@ func _carries_off(cell: Vector2i, item: String, from: Vector2i) -> bool:
 		return _candidate_recipes(m).any(func(rid: String) -> bool: return RECIPES[rid]["in"].has(item))
 	if def.has("capacity"):
 		return not def.has("accepts_kind") or ITEMS[item].kind == def.accepts_kind
-	return def.has("well") or (def.has("gives") and ITEMS[item].kind == def.gives) or (def.has("brook") and ITEMS[item].kind == "liquid")
+	return def.has("well") or (def.has("gives") and gives_back(item)) or (def.has("brook") and ITEMS[item].kind == "liquid")
 
 
 func _finish_recipe(m: Dictionary) -> void:
@@ -1826,8 +1833,8 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 			return false
 		_store(cell, item, 1)
 		return true
-	elif def.has("gives") and ITEMS[item].kind == def.gives:
-		_pour(cell, 1)
+	elif def.has("gives") and gives_back(item):
+		_pour(cell, item, 1)
 		return true
 	elif def.has("well") and not ITEMS[item].kind in ["key", "keepsake"]:
 		m.thrown = int(m.get("thrown", 0)) + 1

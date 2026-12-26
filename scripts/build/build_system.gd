@@ -321,6 +321,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):
 		set_tool("" if tool == PAINT else PAINT)
+	elif event.is_action_pressed("cycle_material") and tool == "" and has_aim and aimed_object.begins_with("cell|") and Factory.machines.has(aimed_cell) and Factory.MACHINES[Factory.machines[aimed_cell].type].has("gives"):
+		_offer = (_offer + 1) % maxi(_offerings().size(), 1)
 	elif event.is_action_pressed("cycle_material") and tool == "" and has_aim and _ride_hint(aimed_cell) != "":
 		driver.ride(aimed_cell, driver.ride_to(aimed_cell))
 	elif event.is_action_pressed("cycle_material") and tool == PAINT:
@@ -372,6 +374,7 @@ static func needs_flat(id: String) -> bool:
 	return Factory.MACHINES.has(id)
 
 
+var _offer := 0              # which of the things in her bag she means for a Giving Bowl
 const STEEP := 2.2           # metres of slope across one cell that a machine's stones will make up for
 
 
@@ -842,13 +845,17 @@ func _carries_machine(key: String) -> bool:
 	return false
 
 
-## The potion there is most of in the bag, for a Giving Bowl, or "".
-func _most_potions(cell: Vector2i) -> String:
-	var most := ""
-	for id: String in Factory.totals:
-		if Factory.ITEMS[id].kind == Factory.MACHINES[Factory.machines[cell].type].gives and int(Factory.totals[id]) > int(Factory.totals.get(most, 0)):
-			most = id
-	return most
+## What she would pour into a Giving Bowl: potions first, then whatever there's most of; T goes on to the next.
+func _offering() -> String:
+	var bag := _offerings()
+	return "" if bag.is_empty() else bag[_offer % bag.size()]
+
+
+func _offerings() -> Array:
+	var bag: Array = Factory.totals.keys().filter(func(id: String) -> bool: return Factory.gives_back(id) and int(Factory.totals[id]) > 0)
+	var first := func(id: String) -> int: return int(Factory.totals[id]) + (1000000 if Factory.ITEMS[id].kind == "potion" else 0)
+	bag.sort_custom(func(a: String, b: String) -> bool: return a < b if first.call(a) == first.call(b) else first.call(a) > first.call(b))
+	return bag
 
 
 ## Carriages, rafts and trains take her along to any stop they know the way to: the one she looks toward.
@@ -1000,9 +1007,9 @@ func _interact() -> void:
 		elif Factory.MACHINES[type].has("teleport"):
 			travel_requested.emit(aimed_cell)
 		elif Factory.MACHINES[type].has("gives"):
-			var potion := _most_potions(aimed_cell)
+			var potion := _offering()
 			if potion == "":
-				say("You have no potions with you")
+				say("You have nothing with you to pour")
 			else:
 				say("You pour in %d %s" % [Factory.give(aimed_cell, potion, 10), Factory.ITEMS[potion].name])
 				_cast("offer")
@@ -1376,8 +1383,8 @@ func _aim_hint() -> String:
 		elif def.has("teleport"):
 			use = "E  Travel   ·   "
 		elif def.has("gives"):
-			var potion := _most_potions(aimed_cell)
-			use = "E  Pour in %d %s   ·   " % [mini(10, Factory.totals[potion]), Factory.ITEMS[potion].name] if potion != "" else "Lead a ribbon of potions here   ·   "
+			var potion := _offering()
+			use = "E  Pour in %d %s%s   ·   T  Something else   ·   " % [mini(10, Factory.totals[potion]), Factory.ITEMS[potion].name, ", %s warmth" % Warmth.written(maxf(Warmth.worth(potion) * mini(10, Factory.totals[potion]), 1.0)) if Warmth.at_gate(aimed_cell) else ""] if potion != "" else "Lead a ribbon here, with anything on it   ·   "
 		elif def.has("capacity"):
 			use = _ride_hint(aimed_cell) + "E  Open   ·   " + ("Shift+E  Take all   ·   " if not _movable(aimed_cell) else "")
 		elif def.has("sorts"):

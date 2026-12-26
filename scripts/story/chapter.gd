@@ -233,7 +233,7 @@ const STEPS := [
 		]},
 	{"chapter": 6, "done": "gate_open", "object": "keyhole", "goal": "Make a Moon Gate Key at an Enchanting Altar and put it in the lock", "need": {"moon_gate_key": 1}},
 	{"chapter": 6, "done": "bowl_set", "build": "giving_bowl", "site": "gate", "near": 22.0, "goal": "Build a Giving Bowl beside the Moon Gate. (Tab, then Move)"},
-	{"chapter": 6, "done": "poured_back", "pour": 60, "site": "gate", "near": 22.0, "goal": "Lead a ribbon of potions into the Giving Bowl. Any potion will do"},
+	{"chapter": 6, "done": "poured_back", "pour": 60, "site": "gate", "near": 22.0, "goal": "Lead a ribbon into the Giving Bowl. Anything will do. What took more making is warmer"},
 	{"chapter": 6, "done": "chapter_7", "npc": "isolde", "goal": "The Gate is full. Isolde held the lantern when it was put to sleep. Go and fetch her",
 		"lines": [
 			"Full? You filled it? With that little line of ribbons I can see from my window? I thought you were making jam.",
