@@ -138,6 +138,7 @@ func begin() -> void:
 	_put(Vector3(2.0, 0.1, 14.5), 0.0)
 	var c := AT
 	scene.kept = "The last day of school"
+	scene.plain = true
 	scene.play([
 		{"from": c + Vector3(-34, 42, 128), "to": c + Vector3(-14, 31, 104), "look": c + Vector3(2, 0, 0), "time": 6.5, "fov": 46.0,
 			"text": "Above the clouds, where the weather is somebody else's business, there is a school."},

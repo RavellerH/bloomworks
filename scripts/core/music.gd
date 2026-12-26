@@ -5,6 +5,7 @@ extends Node
 
 const PATH := "res://assets/music/%s.ogg"
 const FADE := 4.0
+const CUE := 1.4              # and how quickly the song of a scene is there
 const SURE := 3.0             # how long somewhere has to be somewhere before the song changes
 const LEAST := 14.0           # and how long a song gets, once it has begun
 const ROUNDS := 2.0           # times through before a rest
@@ -56,6 +57,20 @@ func moment(what: String, seconds: float) -> void:
 	_look = 0.0
 
 
+## What a short scene is played to, unless something is playing already that it belongs to.
+func accompany(what: String, seconds: float) -> void:
+	if _moment_left <= 0.0:
+		moment(what, seconds + 1.0)
+
+
+## It's over, or she has seen enough of it: back to the song of the place.
+func let_go(what: String) -> void:
+	if _moment == what and _moment_left > 0.0:
+		_moment_left = 0.0
+		_played = LEAST
+		_look = 0.0
+
+
 ## The song for here and now.
 func wanted() -> String:
 	if not main.playing:
@@ -100,7 +115,7 @@ func _process(delta: float) -> void:
 		var p := _hands[i]
 		var to := (LOUD - (4.0 if talking and _moment_left <= 0.0 else 0.0)) if i == _which and song != "" else -60.0
 		var now := db_to_linear(p.volume_db)
-		p.volume_db = linear_to_db(maxf(move_toward(now, db_to_linear(to), delta / FADE), 0.001))
+		p.volume_db = linear_to_db(maxf(move_toward(now, db_to_linear(to), delta / (CUE if _moment_left > 0.0 and _moment.begins_with("cine_") else FADE)), 0.001))
 		if p.playing and i != _which and p.volume_db <= -59.0:
 			p.stop()
 	_played += delta
@@ -142,4 +157,4 @@ func play(what: String) -> void:
 	stream.loop = true
 	_hands[_which].stream = stream
 	_hands[_which].volume_db = -60.0
-	_hands[_which].play(float(_at.get(what, 0.0)))
+	_hands[_which].play(0.0 if what.begins_with("cine_") else float(_at.get(what, 0.0)))

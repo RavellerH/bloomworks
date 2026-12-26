@@ -248,6 +248,7 @@ func _begin() -> void:
 			guests[i].visible = true
 		var names: Array = guests.map(func(g: Node3D) -> String: return Town.NPCS[g.id].name.trim_prefix("Oma ").get_slice(" ", 0))
 		scene.kept = "Tea with %s" % (names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]])
+		scene.score = "cine_tender"
 		scene.play(_shots(at, places, guests, names))
 		scene.ended.connect(_over.bind(guests, back, names), CONNECT_ONE_SHOT))
 

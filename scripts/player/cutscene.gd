@@ -6,10 +6,16 @@ extends Camera3D
 ##
 ## A shot: {from, to: camera positions, look, look_to: what it faces, time: seconds, fov, text,
 ## at: when `act` (a Callable) runs, in seconds, roll, roll_to: how far over the camera is, in degrees}.
+##
+## The camera goes round what it looks at rather than past it, comes to a wide view from further off, and is
+## never quite still. A scene that's long enough has a song of its own (`score`; "none" for none).
 
 signal ended
 
 const GO_BACK := 0.9
+const WIDE := 9.0            # from here on it's a view, and not somebody's face
+const RUN_UP := 0.9          # how much further off a view begins, in lengths of its own way
+const LONG_ENOUGH := 9.0     # seconds, for a song
 
 var player: CharacterBody3D
 var dialogue: CanvasLayer
@@ -21,11 +27,18 @@ var _hidden: Array[CanvasLayer] = []
 var _leaving := 0.0          # a last moment of it, on the way back to her
 var _left_at := Transform3D()
 var keep_at := 1             # the shot it is taken in
+var score := "cine_wonder"
+var plain := false           # just as it is written: the first scene of all
+var _lens := CameraAttributesPractical.new()
+var _going := 0.0            # since the scene began
 var kept := ""               # what to write under a picture of it for the scrapbook; "" for none
 
 
 func _ready() -> void:
 	far = 3000.0
+	_lens.dof_blur_far_transition = 9.0
+	_lens.dof_blur_amount = 0.06
+	attributes = _lens
 	set_process(false)
 
 
@@ -34,8 +47,14 @@ func playing() -> bool:
 
 
 func play(shots: Array) -> void:
-	_shots = shots
+	_shots = shots if plain else shots.map(_run_up)
 	_index = 0
+	_going = 0.0
+	var long := 0.0
+	for shot: Dictionary in shots:
+		long += shot.time
+	if not plain and score != "none" and long >= LONG_ENOUGH:
+		Music.accompany(score, long)
 	_leaving = 0.0
 	_time = 0.0
 	_acted = false
@@ -58,6 +77,19 @@ func _input(event: InputEvent) -> void:
 			if event.is_action_pressed(action) and not event.is_echo() and (_index > 0 or _time > 1.5):
 				_skip()
 				return
+
+
+## A view is come upon from a little further back, as far as there's nothing in the way.
+func _run_up(shot: Dictionary) -> Dictionary:
+	var from: Vector3 = shot.from
+	var back: Vector3 = from - shot.to
+	if from.distance_to(shot.look) < WIDE or back.length() < 0.5:
+		return shot
+	var start := from + back.limit_length(14.0) * RUN_UP
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, start + back.normalized() * 1.5, 1))
+	if not hit.is_empty() or start.y < Island.height(start.x, start.z) + 1.5 and from.y > Island.height(from.x, from.z):
+		return shot
+	return shot.merged({"from": start}, true)
 
 
 ## A picture for the scrapbook, without the bars and what is written on them.
@@ -84,6 +116,7 @@ func _process(delta: float) -> void:
 		_go_back(delta)
 		return
 	_time += delta
+	_going += delta
 	var shot: Dictionary = _shots[_index]
 	if shot.has("act") and not _acted and _time >= shot.get("at", 0.0):
 		_acted = true
@@ -103,13 +136,36 @@ func _process(delta: float) -> void:
 
 func _frame() -> void:
 	var shot: Dictionary = _shots[_index]
-	var t := smoothstep(0.0, 1.0, _time / shot.time)
+	var x := clampf(_time / shot.time, 0.0, 1.0)
+	var t := smoothstep(0.0, 1.0, x)
+	if not plain:
+		t = lerpf(x, t, 0.55)      # still moving a little when the next one comes
 	if not current:
 		make_current()  # a conversation camera may still be gliding home
 	fov = shot.get("fov", 45.0)
-	var eye: Vector3 = shot.from.lerp(shot.to, t)
 	var at: Vector3 = shot.look.lerp(shot.get("look_to", shot.look), t)
+	var eye: Vector3 = shot.from.lerp(shot.to, t)
+	var off := eye.distance_to(at)
+	_lens.dof_blur_far_enabled = not plain and off < WIDE and Graphics.detail().blur
+	_lens.dof_blur_far_distance = off + 2.5
+	if not plain:
+		eye = _round(shot.from, shot.to, shot.look, shot.get("look_to", shot.look), t)
+		if off >= WIDE:
+			fov *= lerpf(1.04, 0.95, t)
+		at += Vector3(sin(_going * 0.71) + sin(_going * 1.13) * 0.5, sin(_going * 0.53 + 1.0) + sin(_going * 0.97) * 0.4, 0).rotated(Vector3.UP, atan2(eye.x - at.x, eye.z - at.z)) * off * 0.0022
 	look_at_from_position(eye, at, Vector3.UP.rotated((at - eye).normalized(), deg_to_rad(lerpf(shot.get("roll", 0.0), shot.get("roll_to", shot.get("roll", 0.0)), t))))
+
+
+## From one place to the other round what is being looked at.
+static func _round(from: Vector3, to: Vector3, look: Vector3, look_to: Vector3, t: float) -> Vector3:
+	var a := from - look
+	var b := to - look_to
+	var near := Vector2(a.x, a.z)
+	var last := Vector2(b.x, b.z)
+	if near.length() < 1.0 or last.length() < 1.0 or absf(near.angle_to(last)) > 2.4:
+		return from.lerp(to, t)
+	var flat := Vector2.from_angle(lerp_angle(near.angle(), last.angle(), t)) * lerpf(near.length(), last.length(), t)
+	return look.lerp(look_to, t) + Vector3(flat.x, lerpf(a.y, b.y, t), flat.y)
 
 
 ## Nobody's name hangs over them while it lasts.
@@ -149,6 +205,9 @@ func _lift_the_dark() -> void:
 func _stop() -> void:
 	_index = -1
 	keep_at = 1
+	Music.let_go(score)
+	score = "cine_wonder"
+	plain = false
 	set_process(false)
 	dialogue.caption("")
 	TalkCamera.show_layers(_hidden)

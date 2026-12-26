@@ -270,9 +270,19 @@ class Song:
 
 	def place(self, who, step_or_midi, at, long, v, pan=0.0, gain=1.0, far=0.35, midi=False):
 		m = step_or_midi if midi else self.note(step_or_midi)
+		gain *= self.grown(at)
 		sound = play(who, int(m), round(max(long, 0.05) * self.beat, 3), round(v * 8) / 8) * gain
 		i = int((at * self.beat + self.rng.normal(0, 0.006 * self.s.get("loose", 1.0))) * SR)
 		self.lay(sound, i, pan, far)
+
+	def grown(self, at):
+		"""How full the band is by now, for a song that builds: a share for every four bars."""
+		grow = self.s.get("grow")
+		if not grow:
+			return 1.0
+		x = min(max(at / (4 * self.beats) - 0.5, 0), len(grow) - 1)
+		k = int(x)
+		return grow[k] + (grow[min(k + 1, len(grow) - 1)] - grow[k]) * (x - k)
 
 	def lay(self, sound, i, pan, far):
 		where = (i + np.arange(len(sound))) % self.n
@@ -461,7 +471,7 @@ class Song:
 						continue
 					loud = {"x": 0.8, "X": 1.0, "o": 0.45}[mark] * self.rng.uniform(0.88, 1.05)
 					i = int((bar * self.beats + k / per_beat) * self.beat * SR + self.rng.normal(0, 0.004) * SR)
-					self.lay(DRUMS[what] * loud * gain, i, pan, 0.2)
+					self.lay(DRUMS[what] * loud * gain * self.grown(bar * self.beats) ** 1.6, i, pan, 0.2)
 
 	def made(self):
 		self.tune()
@@ -580,6 +590,13 @@ S = {
 		**{"with": [("strings", "pad", 0, 1.0, 0), ("strings", "pad", -1, .7, 0), ("harp", "fast", 0, .4, -.35), ("cello", "pulse", -1, .7, .15), ("bass", "oom", -1, .7, 0), ("celesta", "sparkle", 1, .4, .4)]}, drums=[("taiko", "X...o...x.o.....", .55, 0), ("tamb", "....x.......x...", .3, -.3)], room=3.6, wet=.8, loud=-19),
 	"long_song": dict(bpm=66, root=62, mode="major", a=[I, V, VI, IV], b=[II, IV, I, V], form="AABBCCC", lead=[("flute", 0, .6, 0), ("celesta", 1, .7, .15), ("violin", 1, .85, -.2), ("choir", 0, 1.0, 0), ("horn", 0, 1.0, .2), ("choir", 1, 1.1, 0), ("celesta", 1, .7, .1)], second=("strings", 0, .8, .2), legato=1.2,
 		**{"with": [("harp", "arp", 0, .55, -.3), ("strings", "pad", 0, .9, 0), ("choir", "pad", 0, .8, 0), ("cello", "long", -1, .6, .2), ("bell", "sparkle", 0, .4, .4)]}, drums=[("taiko", "o...............................", .5, 0)], room=4.2, wet=.95, loud=-20),
+	# For the short scenes: each begins with one player and ends with all of them.
+	"cine_wonder": dict(bpm=78, root=62, mode="lydian", a=[I, II, VI, V], b=[IV, I, II, V], form="ABACC", grow=[.45, .95, 1.0, 1.0, 1.0], lead=[("celesta", 1, .9, .1), ("flute", 1, .9, -.2), ("violin", 1, 1.0, -.2), ("horn", 0, 1.1, .15), ("choir", 1, .9, 0)], second=("strings", 0, .8, .2), legato=1.15,
+		**{"with": [("harp", "arp", 0, .7, -.35), ("strings", "pad", 0, 1.0, 0), ("cello", "long", -1, .7, .2), ("choir", "pad", 0, .5, 0), ("chime", "sparkle", 1, .45, .45)]}, drums=[("taiko", "o...............................", .45, 0)], room=4.0, wet=.9, loud=-20),
+	"cine_awe": dict(bpm=80, root=62, mode="minor", a=[I, VI, III, VII], b=[IV, VI, VII, V], form="ABACC", grow=[.4, .95, 1.0, 1.0, 1.0], lead=[("cello", 0, 1.0, -.15), ("horn", 0, 1.0, .2), ("violin", 1, 1.0, -.2), ("horn", 1, 1.15, .15), ("choir", 1, 1.0, 0)], second=("horn", 0, .8, .3), legato=1.15,
+		**{"with": [("strings", "pad", 0, 1.0, 0), ("strings", "pad", -1, .9, 0), ("choir", "pad", 0, .8, 0), ("cello", "pulse", -1, .7, .15), ("harp", "fast", 0, .35, -.35), ("bell", "sparkle", 0, .4, .4)]}, drums=[("taiko", "X.......o...o...", .6, 0)], room=4.4, wet=.95, loud=-19),
+	"cine_tender": dict(bpm=60, root=65, mode="major", a=[I, VI, IV, V], b=[II, III, IV, V], form="ABAC", grow=[.55, .95, 1.0, 1.0], lead=[("piano", 1, .9, .05), ("flute", 0, .8, -.2), ("violin", 1, .9, -.2), ("celesta", 1, .85, .1)], second=("cello", -1, .6, .2), legato=1.2,
+		**{"with": [("harp", "arp", 0, .5, -.3), ("strings", "pad", 0, .8, 0), ("cello", "long", -1, .55, .2)]}, room=3.6, wet=.85, loud=-22),
 }
 
 

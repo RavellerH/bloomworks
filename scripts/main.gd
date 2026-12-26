@@ -1175,6 +1175,7 @@ func _story_objective() -> String:
 func _hush_scene() -> void:
 	var c: Vector3 = Gloomlings.spots()[Gloomlings.BIG][0]
 	await get_tree().create_timer(1.0).timeout
+	_scene.score = "cine_tender"
 	_scene.play([
 		{"from": c + Vector3(6.5, 2.6, 6.0), "to": c + Vector3(5.2, 2.0, 5.0), "look": c + Vector3(0, 1.5, 0), "time": 5.0, "fov": 46.0,
 			"text": "Five breaths, and on the last one it forgot to be cold."},
@@ -1189,6 +1190,7 @@ func _hush_scene() -> void:
 func _tide_scene() -> void:
 	var c: Node3D = build.deep.tide._g.root
 	await get_tree().create_timer(1.0).timeout
+	_scene.score = "cine_awe"
 	_scene.play([
 		{"from": c.to_global(Vector3(5.2, 2.6, 8.8)), "to": c.to_global(Vector3(4.4, 2.3, 8.0)), "look": c.to_global(Vector3(0.6, 1.9, 4.2)), "time": 5.0, "fov": 48.0,
 			"text": "It looked at the umbrels first, one after another, and then at you."},
@@ -1226,8 +1228,12 @@ func _pearl_scene() -> void:
 const KEPT := {"fountain": "The day the fountain woke", "supper": "Four places", "chapter_6": "What Isolde said", "chapter_7": "The night we poured it back", "chapter_8": "Everybody, all together"}
 
 
+const SCORES := {"supper": "cine_tender", "chapter_1": "cine_awe", "chapter_2": "cine_awe", "chapter_4": "cine_awe", "chapter_5": "cine_awe", "chapter_6": "cine_tender"}
+
+
 func _play_scene(id: String) -> void:
 	_scene.kept = KEPT.get(id, "")
+	_scene.score = SCORES.get(id, "cine_wonder")
 	Sound.scene(id)
 	if id in Music.GREAT:
 		Music.moment("gate", 75.0)
