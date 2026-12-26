@@ -401,7 +401,7 @@ func _nearest(item: String) -> Vector3:
 		for cell: Vector2i in Factory.source_nodes:
 			if Factory.source_nodes[cell] == item:
 				var p := Factory.cell_to_world(cell)
-				p.y = Island.height(p.x, p.z)
+				p.y = SkyIslands.ground(p.x, p.z)
 				if Vector2(p.x - at.x, p.z - at.z).length() < Vector2(_near.x - at.x, _near.z - at.z).length():
 					_near = p
 	return _near
@@ -785,7 +785,7 @@ func _show_card() -> void:
 		_card_key = ""
 		return
 	var m: Dictionary = Factory.machines[cell]
-	var key := "%s|%s|%s" % [cell, m.type, m.recipe]
+	var key := "%s|%s|%s|%s" % [cell, m.type, m.recipe, m.get("title", "")]
 	if key != _card_key:
 		_card_key = key
 		for c in _card_box.get_children():
@@ -795,7 +795,7 @@ func _show_card() -> void:
 		head.add_theme_constant_override("separation", 10)
 		_card_box.add_child(head)
 		head.add_child(UiKit.picture(UiKit.tool_icon(m.type), 46))
-		head.add_child(UiKit.heading(Factory.MACHINES[m.type].name, 18))
+		head.add_child(UiKit.heading(Factory.title_of(cell), 18))
 		var recipe: String = m.recipe if m.recipe != "" else m.selected_recipe
 		if Factory.RECIPES.has(recipe):
 			_card_box.add_child(UiKit.recipe_row(Factory.RECIPES[recipe], 38.0))

@@ -9,7 +9,7 @@ signal worked(changed: Array, first: int)     # by hand: from e[first] to the ot
 
 const REMEMBERS := 100
 ## What of a machine is a choice, rather than what it happens to be holding.
-const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "link", "to", "to_dir", "to_h", "arch", "from", "rails", "shut", "shards", "sprout"]
+const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "title", "link", "to", "to_dir", "to_h", "arch", "from", "rails", "shut", "shards", "sprout"]
 
 var _done: Array = []
 var _undone: Array = []
@@ -158,6 +158,8 @@ static func choose(cell: Vector2i, s: Dictionary) -> void:
 		Factory.set_filter(cell, i, s.filters[i])
 	if s.has("out_filter"):
 		Factory.set_out_filter(cell, s.out_filter)
+	if s.has("title"):
+		Factory.set_title(cell, s.title)
 	if s.has("carries"):
 		Factory.set_carries(cell, s.carries)
 	if s.has("shards") or s.has("sprout"):

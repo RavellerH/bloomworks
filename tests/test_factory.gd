@@ -286,6 +286,25 @@ func _init() -> void:
 	_check(refund.stored("moon_potion") == 1 and refund.stored("moon_glass") == 1, "active inputs refunded")
 	_check(refund.stored("wood") == 6 and refund.stored("stone") == 4, "machine cost refunded")
 
+	# --- stops have names of their own ---
+	var post = _new_sim()
+	for i in 30:
+		post.place("broom_post", Vector2i(i, 0), 0)
+	var called := {}
+	for c in post.machines:
+		called[post.title_of(c)] = true
+	_check(called.size() == 30 and post.title_of(Vector2i(0, 0)).contains(" Post"), "thirty posts, thirty names")
+	post.set_title(Vector2i(3, 0), "  Home  ")
+	post.set_title(Vector2i(4, 0), "Home")
+	_check(post.title_of(Vector2i(3, 0)) == "Home" and post.title_of(Vector2i(4, 0)) == "Home 2", "a name of her own, told apart from another")
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(post.to_save()))
+	kept.machines[5].erase("title")
+	var older = _new_sim()
+	older.from_save(kept)
+	_check(older.title_of(Vector2i(3, 0)) == "Home" and older.title_of(Vector2i(5, 0)) != "Broom Post", "names are saved, and an older post is given one")
+	post.set_title(Vector2i(3, 0), "")
+	_check(post.title_of(Vector2i(3, 0)) != "", "never nameless")
+
 	# --- hand-gathering only on free source nodes ---
 	sim.source_nodes[Vector2i(0, 9)] = "moonpetal"
 	_check(sim.gather(Vector2i(0, 9)) == "moonpetal" and sim.totals.moonpetal == 4, "gather from free node")

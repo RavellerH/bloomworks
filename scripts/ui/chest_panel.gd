@@ -17,6 +17,7 @@ var _grids: Dictionary = {}    # "bag" / "chest" -> GridContainer
 var _tiles: Dictionary = {}    # side -> {item id: {tile, label}}
 var _orders: Dictionary = {}   # side -> the item ids laid out, in order
 var _title: Label
+var _name := LineEdit.new()
 var _icon: TextureRect
 var _room: Control
 var _sort := 0
@@ -81,6 +82,16 @@ func _frame(side: String) -> Control:
 	if side == "chest":
 		_icon = icon
 		_title = title
+		_name.max_length = StopNames.LONGEST
+		_name.placeholder_text = "Give it a name"
+		_name.tooltip_text = "Its name. Click to change it"
+		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_name.add_theme_font_override("font", UiKit.heading_font())
+		_name.add_theme_font_size_override("font_size", 19)
+		_name.select_all_on_focus = true
+		_name.text_submitted.connect(func(_text: String): _name.release_focus())
+		_name.focus_exited.connect(_call_it)
+		head.add_child(_name)
 		_room = Control.new()
 		_room.custom_minimum_size = Vector2(150, 44)
 		_room.draw.connect(_draw_room)
@@ -185,7 +196,10 @@ func open_for(cell: Vector2i) -> void:
 		return
 	_cell = cell
 	var m: Dictionary = Factory.machines[cell]
-	_title.text = Factory.MACHINES[m.type].name
+	_title.text = Factory.title_of(cell)
+	_name.visible = m.has("title")
+	_name.text = _title.text
+	_title.visible = not _name.visible
 	_icon.texture = UiKit.tool_icon(m.type)
 	var names := Factory.ITEMS.keys()
 	names.sort_custom(func(a, b):      # what's in here comes first, then what's in the bag, and then everything else
@@ -221,7 +235,7 @@ func open_for(cell: Vector2i) -> void:
 			var there := Factory.cell_to_world(other)
 			var biome := Biomes.dominant(there.x, there.z)
 			_dest_cells.append(other)
-			_dest.add_item("%s · %d m · %.0f s" % [Biomes.LIST[biome].name if biome != "" else "Countryside", int(Factory.way(cell, other)[1]), Factory.trip_time(cell, other)])
+			_dest.add_item("%s%s · %d m · %.0f s" % [Factory.title_of(other), " · " + Biomes.LIST[biome].name if biome != "" else "", int(Factory.way(cell, other)[1]), Factory.trip_time(cell, other)])
 		_dest.select(maxi(_dest_cells.find(Factory.link_of(cell)), 0))
 	_orders.clear()
 	_refresh()
@@ -231,7 +245,13 @@ func open_for(cell: Vector2i) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+func _call_it() -> void:
+	Factory.set_title(_cell, _name.text)
+	_name.text = Factory.title_of(_cell) if Factory.machines.has(_cell) else ""
+
+
 func close() -> void:
+	_name.release_focus()
 	visible = false
 	player.controls_locked = false
 	build.menu_open = false

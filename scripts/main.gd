@@ -1378,7 +1378,8 @@ func _play_scene(id: String) -> void:
 		var close_up := func(who: String, side: float) -> Dictionary:
 			var at: Vector3 = seats[who]
 			var to := (step - at).normalized()
-			return {"from": at + to * 1.9 + to.cross(Vector3.UP) * side + Vector3(0, 1.5, 0), "to": at + to * 1.6 + to.cross(Vector3.UP) * side * 0.7 + Vector3(0, 1.48, 0), "look": at + Vector3(0, 1.38, 0)}
+			var tall: float = folk[who].eye_height()
+			return {"from": at + to * 1.9 + to.cross(Vector3.UP) * side + Vector3(0, tall + 0.02, 0), "to": at + to * 1.6 + to.cross(Vector3.UP) * side * 0.7 + Vector3(0, tall, 0), "look": at + Vector3(0, tall - 0.1, 0)}
 		var view: FestivalView = get_node("FestivalView")
 		var face := Frostpeak.dragon_head.origin
 		var ahead := Frostpeak.dragon_head.basis.z.normalized()

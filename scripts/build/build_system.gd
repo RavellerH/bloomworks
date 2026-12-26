@@ -859,7 +859,7 @@ func _ride_hint(cell: Vector2i) -> String:
 	if to == Vector2i.MAX:
 		return ""
 	var by: String = {"carriage": "carriage", "raft": "raft", "rail": "train"}[Factory.MACHINES[Factory.machines[cell].type].courier]
-	return "T  Take the %s %d m %s   ·   " % [by, int(Factory.way(cell, to)[1]), _compass(Factory.cell_to_world(to) - Factory.cell_to_world(cell))]
+	return "T  Take the %s to %s, %d m %s   ·   " % [by, Factory.title_of(to), int(Factory.way(cell, to)[1]), _compass(Factory.cell_to_world(to) - Factory.cell_to_world(cell))]
 
 
 static func _compass(d: Vector3) -> String:

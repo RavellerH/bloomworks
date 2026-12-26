@@ -335,7 +335,9 @@ func _draw_travel() -> void:
 			_chart.draw_dashed_line(at, _screen(_uv(_machine_top(Factory.link_of(cell)))), UiKit.GOLD_DEEP, 2.0, 7.0)
 		_disc(at, 12.0, Color("8fd6ea") if stone else Color("d9b98a"))
 		_chart.draw_texture_rect(UiKit.tool_icon(m.type), Rect2(at - Vector2(10, 10), Vector2(20, 20)), false)
-		_touch(at, Factory.MACHINES[m.type].name, "")
+		if not stone and _zoom >= 1.8:
+			_note(at + Vector2(0, 27), m.title)
+		_touch(at, Factory.title_of(cell), "" if stone else Factory.MACHINES[m.type].name)
 
 
 func _machine_top(cell: Vector2i) -> Vector3:

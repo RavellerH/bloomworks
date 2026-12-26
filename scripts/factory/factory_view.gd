@@ -57,6 +57,8 @@ func _ready() -> void:
 	Factory.machine_removed.connect(_on_removed)
 	Factory.charmed.connect(_show_charms)
 	Factory.rails_changed.connect(func(): _face_rails.call_deferred())
+	Factory.titled.connect(func(cell: Vector2i):
+		get_tree().set_group("stop_%d_%d" % [cell.x, cell.y], "text", Factory.machines[cell].title))
 	Factory.machine_painted.connect(func(cell: Vector2i):
 		var paint: String = Factory.machines[cell].get("paint", "")
 		_tint(_machine_nodes[cell], Color(paint.get_slice(":", 0)) if paint != "" else Color(0, 0, 0, 0))
@@ -368,6 +370,9 @@ static func _procedural_mesh(type: String) -> Node3D:
 		"broom_post":
 			root.add_child(_cyl(0.6, 0.7, 0.3, stone, Vector3(0, 0.15, 0)))
 			root.add_child(_cyl(0.09, 0.11, 2.2, wood, Vector3(0, 1.4, 0)))
+			for z: float in [-0.135, 0.135]:
+				root.add_child(_box(Vector3(1.3, 0.42, 0.05), wood, Vector3(0, 1.55, z)))
+				root.add_child(_box(Vector3(1.22, 0.34, 0.07), Color("fff4e0"), Vector3(0, 1.55, z)))
 			root.add_child(_box(Vector3(1.2, 0.08, 0.8), wood, Vector3(0, 2.2, 0)))
 			var roof := _cyl(0.0, 0.85, 0.5, Color("b5654f"), Vector3(0, 2.55, 0))
 			roof.scale = Vector3(1, 1, 0.7)
@@ -588,6 +593,8 @@ func _on_added(cell: Vector2i) -> void:
 	if m.has("to"):
 		_arcs[cell] = _hang_arc(node, cell, m)
 	_stones(node, cell, m)
+	if m.has("title"):
+		_name_board(node, cell, m, def)
 	add_child(node)
 	_machine_nodes[cell] = node
 	_lively[cell] = _moving_parts(node, m.type)
@@ -601,6 +608,34 @@ func _on_added(cell: Vector2i) -> void:
 	if m.get("paint", "") != "":
 		_tint(node, Color(String(m.paint).get_slice(":", 0)))
 		_wear(cell)
+
+
+## A stop's name: on its own two boards, or over it where there is no post to nail them to.
+func _name_board(node: Node3D, cell: Vector2i, m: Dictionary, def: Dictionary) -> void:
+	var sides := [0.0, PI] if m.type == "broom_post" else [0.0]
+	for yaw: float in sides:
+		var words := Label3D.new()
+		words.name = "Title"
+		words.text = m.title
+		words.pixel_size = 0.0032
+		words.font_size = 48
+		words.modulate = Color("5a3d5c")
+		words.outline_size = 0
+		words.visibility_range_end = 32.0
+		if sides.size() == 2:
+			words.width = 370.0
+			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			words.line_spacing = -10.0
+			words.font_size = 40
+			words.position = Vector3(0, 1.55, 0.175).rotated(Vector3.UP, yaw)
+			words.rotation.y = yaw
+		else:
+			words.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			words.outline_size = 14
+			words.outline_modulate = Color("fff4e0")
+			words.position.y = float(def.get("label_y", 2.4)) + 0.75
+		words.add_to_group("stop_%d_%d" % [cell.x, cell.y])
+		node.add_child(words)
 
 
 # ---- One mesh for all of a machine that keeps still, shared by every machine like it ----

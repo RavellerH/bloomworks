@@ -15,6 +15,7 @@ signal rails_changed
 signal road_added
 signal gate_turned(cell: Vector2i)
 signal charmed(cell: Vector2i)
+signal titled(cell: Vector2i)
 signal hand_made(items: Dictionary)   # a batch made out of the bag, and gone back into it
 signal helper_left(id: String)     # its machine was taken down
 signal thrown(item: String)        # something dropped down a Wishing Well
@@ -606,6 +607,7 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		machines[cell]["cargo"] = {}
 		machines[cell]["carries"] = FILTER_ANY
 		machines[cell]["out_filter"] = FILTER_NONE
+		machines[cell]["title"] = _fresh_title(cell)
 	if MACHINES[type].has("brook"):
 		machines[cell]["liquid"] = ""
 		machines[cell]["fill"] = 0
@@ -759,6 +761,31 @@ func set_link(cell: Vector2i, target: Vector2i) -> bool:
 	if machines[target].link.is_empty() and machines[target].out_filter == FILTER_NONE:   # what comes to the end of its way is wanted there
 		machines[target].out_filter = FILTER_ANY
 	return true
+
+
+## What a machine is called: a stop's own name, or else what kind of thing it is.
+func title_of(cell: Vector2i) -> String:
+	var m: Dictionary = machines[cell]
+	return m.title if m.get("title", "") != "" else MACHINES[m.type].name
+
+
+## A name of her own choosing for a stop; an empty one gives it back a name from the land.
+func set_title(cell: Vector2i, text: String) -> void:
+	if not machines.has(cell) or not machines[cell].has("title"):
+		return
+	text = text.strip_edges().left(StopNames.LONGEST)
+	var name := StopNames.apart(text, _titles(cell)) if text != "" else _fresh_title(cell)
+	if name != machines[cell].title:
+		machines[cell].title = name
+		titled.emit(cell)
+
+
+func _titles(but: Vector2i) -> Array:
+	return machines.keys().filter(func(c: Vector2i) -> bool: return c != but and machines[c].has("title")).map(func(c: Vector2i) -> String: return machines[c].title)
+
+
+func _fresh_title(cell: Vector2i) -> String:
+	return StopNames.fresh(MACHINES[machines[cell].type].courier, cell_to_world(cell), _titles(cell))
 
 
 ## What a courier loads: FILTER_ANY or one item id.
@@ -1371,6 +1398,9 @@ func from_save(data: Dictionary) -> void:
 		roads.append({"by": saved.by, "a": Vector2i(saved.a[0], saved.a[1]), "b": Vector2i(saved.b[0], saved.b[1]), "path": path, "length": ArcPath.length(path)})
 	_ways.clear()
 	_brooks_stale = true
+	for cell: Vector2i in machines:
+		if MACHINES[machines[cell].type].has("courier") and str(machines[cell].get("title", "")) == "":
+			machines[cell]["title"] = _fresh_title(cell)
 	for cell: Vector2i in machines:
 		machine_added.emit(cell)
 	storage_changed.emit(totals)

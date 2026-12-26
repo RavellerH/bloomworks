@@ -10,7 +10,6 @@ signal reply(key: String)
 
 const CHAT := 3         # lines in one idle chat before they part
 const GLIDE := 3.6
-const CLOSEST := 1.25
 const RETURN_TIME := 0.7
 ## Angles, in turn: [metres back from the face, metres to the side, height over the face, fov, frame].
 ## "shoulder" starts behind the witch; "both" stands beside the pair.
@@ -19,6 +18,9 @@ const STALL_CALM := [1.12, 0.46, 0.10, 58.0, "face"]
 const CLOSE := [[0.85, 0.80, 0.14, 36.0, "shoulder"], [1.5, 0.5, -0.02, 32.0, "face"], [0.0, 2.7, -0.05, 42.0, "both"]]
 ## The calm way: far enough off to see their hands, and another place only now and then.
 const CALM := [[0.0, 3.1, 0.12, 44.0, "both"], [1.35, 1.10, 0.20, 42.0, "shoulder"]]
+## Where there isn't the room for those.
+const TIGHT := [[0.45, 0.62, 0.16, 48.0, "shoulder"], [1.15, 0.35, 0.10, 46.0, "face"], [0.95, 0.75, 0.30, 50.0, "face"], [0.3, 0.45, 0.62, 52.0, "shoulder"]]
+const NAMES := 1 << 12  # name tags and marks: not wanted in here
 const STAY := 4         # lines before the calm one moves
 enum View {BACK, CALM, CLOSE}   # Settings: talk_view
 
@@ -32,6 +34,10 @@ var _lines := CHAT
 var _side := 1.0
 var _since := 0.0        # how long it has been on its way to where it's going
 var _bound := []
+var _asked := []
+var _chosen := []        # [angle, side] it looks from
+var _look_again := 0.0
+var _ball := SphereShape3D.new()
 var _returning := 0.0
 var _from := Transform3D()
 var _hidden: Array[CanvasLayer] = []
@@ -50,6 +56,8 @@ func _ready() -> void:
 	Graphics.applied.connect(func(): lens.dof_blur_far_enabled = Graphics.detail().blur)
 	lens.dof_blur_far_enabled = Graphics.detail().blur
 	far = 2000.0
+	cull_mask &= ~NAMES
+	_ball.radius = 0.24
 	set_process(false)
 
 
@@ -83,6 +91,7 @@ func begin(who: Node3D, lines := CHAT) -> void:
 	_lines = lines
 	_line = 0
 	_since = 0.0
+	_asked = []
 	_returning = 0.0
 	global_transform = player.camera.global_transform
 	fov = player.camera.fov
@@ -95,15 +104,6 @@ func begin(who: Node3D, lines := CHAT) -> void:
 	npc.start_talk(player.global_position)
 	_hidden = hide_layers(get_parent(), dialogue)
 	_side = 1.0
-	var space := get_world_3d().direct_space_state
-	for s: float in [1.0, -1.0]:
-		_side = s
-		var clear := true
-		for angle: Array in _angles():
-			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(), _spot(angle), 1)).is_empty():
-				clear = false
-		if clear:
-			break
 	set_process(true)
 
 
@@ -205,16 +205,52 @@ func _spot(angle: Array) -> Vector3:
 	back = back.normalized() if back.length() > 0.05 else Vector3(0, 0, 1)
 	var side := back.cross(Vector3.UP) * _side
 	var reach: float = angle[0] + {"shoulder": apart, "both": apart * 0.5, "face": 0.0}[angle[4]]
-	return face + back * reach + side * angle[1] + Vector3(0, angle[2], 0)
+	var off: float = angle[1] * (clampf(Vector2(player.global_position.x - face.x, player.global_position.z - face.z).length() / 2.6, 1.0, 1.5) if angle[4] == "both" else 1.0)
+	return face + back * reach + side * off + Vector3(0, angle[2], 0)
 
 
-## The place for an angle, or as far toward it as nothing stands between.
-func _clear_spot(angle: Array, side := _side) -> Vector3:
-	var face := _face()
+## Whether a place is good to look from: with air round it, and nothing between it and whoever is to be seen.
+func _open(angle: Array, side: float) -> bool:
+	var spot := _at(angle, side)
+	var space := get_world_3d().direct_space_state
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = _ball
+	room.transform.origin = spot
+	room.collision_mask = 1
+	room.exclude = [player.get_rid()]
+	if not space.intersect_shape(room, 1).is_empty():
+		return false
+	var seen := [_face(), _face() - Vector3(0, 0.45, 0)]
+	if angle[4] == "both":
+		seen.append(player.global_position + Vector3(0, 1.35, 0))
+	for at: Vector3 in seen:
+		for way: Array in [[at, spot], [spot, at]]:
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1, [player.get_rid()])).is_empty():
+				return false
+	return true
+
+
+func _at(angle: Array, side: float) -> Vector3:
 	var kept := _side
 	_side = side
 	var spot := _spot(angle)
 	_side = kept
+	return spot
+
+
+## The angle asked for, on either side; or another; or, in a tight corner, close by.
+func _choose(angle: Array) -> Array:
+	for one: Array in [angle] + _angles().filter(func(a: Array) -> bool: return a != angle) + TIGHT:
+		for s: float in [_side, -_side]:
+			if _open(one, s):
+				return [one, s]
+	return []
+
+
+## As far toward the place as nothing stands between.
+func _short(angle: Array, side: float) -> Vector3:
+	var face := _face()
+	var spot := _at(angle, side)
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(face, spot, 1))
 	return spot if hit.is_empty() else face + (hit.position - face) * 0.88
 
@@ -245,16 +281,24 @@ func _process(delta: float) -> void:
 	var stall := angle in [STALL, STALL_CALM]
 	near = 0.42 if stall else 0.05
 	var face := _face()
-	if angle[4] == "both" and not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.3, 0), _spot(angle), 1, [player.get_rid()])).is_empty():
-		angle = angles.filter(func(a: Array) -> bool: return a[4] == "shoulder")[0]
-	var spot := _clear_spot(angle)
-	if not stall and spot.distance_to(face) < CLOSEST:   # a post or a door in the way: from somewhere else, then
-		for other: Array in angles:
-			for s: float in [_side, -_side]:
-				var there := _clear_spot(other, s)
-				if other[4] != "both" and there.distance_to(face) > spot.distance_to(face) + 0.1:
-					spot = there
-					angle = other
+	_look_again -= delta
+	if stall:
+		_chosen = [angle, _side]
+	elif [angle, npc] != _asked or (_look_again <= 0.0 and (_chosen.is_empty() or not _open(_chosen[0], _chosen[1]))):
+		_asked = [angle, npc]
+		_chosen = _choose(angle)
+	if _look_again <= 0.0:
+		_look_again = 0.3
+	var spot: Vector3
+	if stall:
+		spot = _short(angle, _side)
+	elif _chosen.is_empty():
+		angle = TIGHT[0]
+		var ways := [_short(angle, _side), _short(angle, -_side)]
+		spot = ways[0] if ways[0].distance_to(face) >= ways[1].distance_to(face) else ways[1]
+	else:
+		angle = _chosen[0]
+		spot = _at(angle, _chosen[1])
 	# The speaker sits above the speech box; "both" aims between the two.
 	var aim := face - Vector3(0, 0.17, 0)
 	if angle[4] == "both":

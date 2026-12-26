@@ -159,10 +159,12 @@ func _ready() -> void:
 	label.visibility_range_begin = 1.8      # too near to be read, and it would only be in the way
 	label.visibility_range_end = 12.0
 	add_child(label)
+	label.layers = TalkCamera.NAMES
 	_label = label
 
 	# Quest marker: "!" when they can take a delivery, "?" for an open board request.
 	_marker = Label3D.new()
+	_marker.layers = TalkCamera.NAMES
 	_marker.position.y = 2.45 if not data.has("size") else 2.05
 	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_marker.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
@@ -275,6 +277,7 @@ func murmur(text: String, seconds: float) -> void:
 		_word.width = 860
 		_word.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_word.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_word.layers = TalkCamera.NAMES
 		add_child(_word)
 	_word.position.y = 1.35 if abed != "" else _marker.position.y + 0.02
 	if abed == "":
@@ -494,6 +497,11 @@ func unpose() -> void:
 	_place = now[0]
 	_activity = now[1]
 	global_position = Vector3(Town.place(_place)[0]) + Vector3(0, 0.05, 0)
+
+
+## How far up their eyes are when they stand.
+func eye_height() -> float:
+	return _skeleton.get_bone_global_rest(_skeleton.find_bone("Head")).origin.y * _model.scale.y + 0.07
 
 
 func head_position() -> Vector3:
@@ -756,6 +764,14 @@ func _process(delta: float) -> void:
 		_word.outline_modulate.a = _word.modulate.a
 		_word.visible = _word_left > 0.0 and not _in_talk
 		_marker.visible = not _word.visible and not _in_talk
+	if _seen and (_label.visible or _word_left > 0.0):   # right beside the camera, words needn't shout
+		var eye := get_viewport().get_camera_3d()
+		var by := clampf(eye.global_position.distance_to(_label.global_position) / 3.2, 0.02, 1.0) if eye else 1.0
+		_label.scale = Vector3.ONE * by
+		if _word:
+			_word.scale = Vector3.ONE * by
+			_word.visible = _word.visible and by > 0.25
+		_label.layers = 0 if by < 0.25 else TalkCamera.NAMES
 	_marker_timer -= delta
 	if _marker_timer > 0.0:
 		return
@@ -766,10 +782,6 @@ func _process(delta: float) -> void:
 	_anim.active = _model.visible
 	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	_seen = _model.visible
-	var by := clampf(_away / 3.2, 0.2, 1.0)     # right beside the camera, words needn't shout
-	_label.scale = Vector3.ONE * by
-	if _word:
-		_word.scale = Vector3.ONE * by
 	_label.visible = abed == "" and not _in_talk and not (_place.begins_with("visit:") and _route.is_empty())
 	var near := _seen and cam.global_position.distance_to(global_position) < HAIR_RANGE
 	for spring in _springs:   # the skeleton calls on them through this; stopping the node itself doesn't stop that
