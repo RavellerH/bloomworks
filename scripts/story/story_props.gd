@@ -34,6 +34,11 @@ func _ready() -> void:
 	_springs()
 	_growth()
 	Chapter.changed.connect(_refresh)
+	Chapter.touched.connect(func(object: String, right: bool, _others: Array):
+		if right and object.begins_with("stone"):
+			var i := object.get_slice(":", 1).to_int()
+			LightThread.run(self, _crystals[i].global_position, _slab.global_position + Vector3(0, 0.55, 0), Chapter.STONE_COLORS[Chapter.stones[i]], 0.8, 1.1, 0.07)
+			LightThread.run(self, _crystals[i].global_position, _crystals[i].global_position + Vector3(0, 16, 0), Chapter.STONE_COLORS[Chapter.stones[i]], 1.4, 0.0, 0.12))
 	_refresh()
 
 

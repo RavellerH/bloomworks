@@ -252,7 +252,7 @@ func _ready() -> void:
 		for i in count:
 			Chapter.use("egg")
 		_check(Chapter.answer(), "%d knocks answered" % count)
-	_check(StoryState.has_flag("egg_answered") and Chapter.lines_for("moira").size() == 3, "Moira is home")
+	_check(StoryState.has_flag("egg_answered") and Chapter.lines_for("moira").size() == 4, "Moira is home")
 	Chapter.finish_talk("moira")
 	_check(StoryState.has_flag("chapter_8") and Chapter.current().is_empty() and Town.scheduled("moira")[0] != "isle:0", "the story ends, and Moira lives in town")
 	Town.minutes = 6.0 * 1440.0 + 12.0 * 60.0

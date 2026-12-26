@@ -4,9 +4,9 @@ extends SceneTree
 ##   godot --path . -s res://tools/render_map.gd -- <out.png>
 ## The numbers here must match WORLD_MAP's PITCH, SPAN and CENTRE (scripts/ui/world_map.gd).
 
-const SIZE := Vector2i(3600, 2400)
+const SIZE := Vector2i(4096, 2731)
 const PITCH := 52.0
-const SPAN := Vector2(1290.0, 860.0)
+const SPAN := Vector2(2100.0, 1400.0)
 const CENTRE := Vector3(0, 20, -5)
 
 
@@ -26,7 +26,8 @@ func _init() -> void:
 			g.visible = false
 		g.visibility_range_end = 0.0
 	for n in main.get_children():
-		if n.get_script() and n.get_script().resource_path.ends_with("mist.gd"):
+		if n.get_script() and (n.get_script().resource_path.ends_with("mist.gd") or n.get_script().resource_path.ends_with("world_rim.gd")):
+			n.set_process(false)
 			n.visible = false
 	main.player.visible = false
 	var view := SubViewport.new()

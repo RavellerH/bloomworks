@@ -243,3 +243,13 @@ func _apply_time() -> void:
 	if Mist.tint:
 		Mist.tint.set_shader_parameter("light", Color("52648a").lerp(Color("fffaf2"), daylight).lerp(Color("ffd0b0"), sunset * 0.5))
 		Mist.tint.set_shader_parameter("shade", Color("2f4163").lerp(Color("b4cbe0"), daylight).lerp(horizon, sunset * 0.4))
+	if WorldRim.tone:
+		var bright := Color("52648a").lerp(Color("fbf3ea") * lerpf(1.0, 0.86, gloom), daylight).lerp(Color("ffc9a4"), sunset * 0.6)
+		var dim := Color("26345a").lerp(Color("b9c6e2"), daylight).lerp(Color("a986ae"), sunset * 0.5)
+		for one: ShaderMaterial in [WorldRim.tone, WorldRim.isles, WorldRim.falls]:
+			one.set_shader_parameter("light", bright)
+			one.set_shader_parameter("shade", dim)
+			one.set_shader_parameter("horizon", horizon)
+			one.set_shader_parameter("sun", _sun.basis.z if _sun.visible else _moon.basis.z)
+		WorldRim.tone.set_shader_parameter("blush", Color("3b4a78").lerp(Color("e9d3da"), daylight).lerp(Color("ec8f80"), sunset * 0.7))
+		WorldRim.isles.set_shader_parameter("night", 1.0 - daylight)

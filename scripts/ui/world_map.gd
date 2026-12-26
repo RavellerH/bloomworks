@@ -5,9 +5,10 @@ extends CanvasLayer
 
 const CHART := preload("res://assets/ui/map/island.jpg")
 const PITCH := 52.0
-const SPAN := Vector2(1290.0, 860.0)
+const SPAN := Vector2(2100.0, 1400.0)
 const CENTRE := Vector3(0, 20, -5)
 const ZOOM_MAX := 5.0
+const NEAR := 1.63                 # how it opens: the island, all of it. The wheel goes back as far as the clouds
 const ROSE := Color("e0668f")
 const PLACES := {
 	"Workshop Meadow": Vector2(0, 48),
@@ -113,7 +114,7 @@ func set_open(open: bool) -> void:
 	if open:
 		_far = FarPlace.at(player.global_position) as Undercloud
 		_find_resources()
-		_zoom = 1.0
+		_zoom = 1.0 if _far else NEAR
 		_middle = Vector2(0.5, 0.5)
 		_old_mouse_mode = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -133,7 +134,7 @@ func _process(_delta: float) -> void:
 func _on_chart_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var held: Vector2 = _middle + (event.position - _chart.size / 2.0) / _picture()
-		_zoom = clampf(_zoom * (1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2), 1.0, ZOOM_MAX)
+		_zoom = clampf(_zoom * (1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2), 1.0, ZOOM_MAX * (1.0 if _far else NEAR))
 		_middle = held - (event.position - _chart.size / 2.0) / _picture()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_middle -= event.relative / _picture()
@@ -187,8 +188,16 @@ func _draw_chart() -> void:
 		_draw_far(size)
 		return
 	_chart.draw_texture_rect(CHART, Rect2(_chart.size / 2.0 - _middle * size, size), false)
+	_draw_isles()
 	if Highbloom.up():
 		_draw_highbloom()
+	if _zoom < NEAR * 0.8:      # so far out that there's only the island, and the others
+		if _shown.names:
+			_banner(_screen(_uv(Vector3(0, 0, 470))) + Vector2(0, 14), "Moonwell", 18)
+		if _elsewhere() == "":
+			_draw_player(_screen(_uv(player.global_position)), PITCH)
+		_frame()
+		return
 	if _shown.things:
 		for spot: Array in _resources:
 			var at := _screen(spot[1])
@@ -213,8 +222,8 @@ func _draw_chart() -> void:
 			_note(_screen(_uv(Vector3(isle.center.x, isle.y, isle.center.y))) + Vector2(0, 40), "%d m up" % int(isle.y))
 		if Highbloom.up():
 			var high := _screen(_uv(Highbloom.MIDDLE))
-			_banner(high + Vector2(-118.0 * sqrt(_zoom), -4), "Highbloom", 15)
-			_note(high + Vector2(-118.0 * sqrt(_zoom), 24), "%d m up" % int(Highbloom.MIDDLE.y))
+			_banner(high + Vector2(-118.0 * sqrt(_zoom / NEAR), -4), "Highbloom", 15)
+			_note(high + Vector2(-118.0 * sqrt(_zoom / NEAR), 24), "%d m up" % int(Highbloom.MIDDLE.y))
 	if _shown.people:
 		_draw_people()
 	if _shown.story:
@@ -276,7 +285,41 @@ func _draw_highbloom() -> void:
 			if pass_:
 				disc.append(disc[0])
 				_chart.draw_polyline(disc, UiKit.GOLD_DEEP, 1.4, true)
-	UiKit.star(_chart, _screen(_uv(Highbloom.MIDDLE)), 6.0 * sqrt(_zoom), Color("3b3568"))
+	UiKit.star(_chart, _screen(_uv(Highbloom.MIDDLE)), 6.0 * sqrt(_zoom / NEAR), Color("3b3568"))
+
+
+## The islands beyond the clouds. They're much further off than the paper goes, so they stand at the edge of it.
+func _draw_isles() -> void:
+	var k := _picture().x / SPAN.x
+	for one: Array in FarIsles.LIST:
+		var way := Vector2(one[0].x, one[0].z).normalized()
+		var spot := CENTRE + Vector3(way.x, 0, way.y) * minf(935.0 / maxf(absf(way.x), 0.01), 760.0 / maxf(absf(way.y), 0.01))
+		var at := _screen(_uv(spot))
+		var capital: bool = one[2] == "capital"
+		var r := (112.0 if capital else 58.0) * k
+		var rock := PackedVector2Array([Vector2(-1, 0), Vector2(1, 0), Vector2(0.72, 0.34), Vector2(0.40, 0.46), Vector2(0.12, 0.98), Vector2(-0.16, 0.70), Vector2(-0.42, 0.52), Vector2(-0.76, 0.28)])
+		var top := PackedVector2Array()
+		for i in 20:
+			top.append(at + Vector2.from_angle(TAU * i / 20.0) * Vector2(1.0, 0.24) * r)
+		for i in rock.size():
+			rock[i] = at + rock[i] * r
+		_chart.draw_colored_polygon(rock, Color("a797ac"))
+		rock.append(rock[0])
+		_chart.draw_polyline(rock, Color("6b4a5e"), maxf(1.2 * k, 1.0), true)
+		_chart.draw_colored_polygon(top, Color("a5c283"))
+		top.append(top[0])
+		_chart.draw_polyline(top, Color("6b4a5e"), maxf(1.2 * k, 1.0), true)
+		var houses: Array = [[-0.66, 0.34], [0.66, 0.34], [-0.42, 0.56], [0.42, 0.56], [-0.2, 0.74], [0.2, 0.74], [0.0, 1.05]] if capital else [[-0.5, 0.36], [0.46, 0.34], [-0.05, 0.86]]
+		for house: Array in houses:
+			var foot := at + Vector2(house[0], 0.06) * r
+			var wide := (0.10 if capital else 0.17) * r
+			var tall: float = house[1] * r * 0.7
+			_chart.draw_rect(Rect2(foot - Vector2(wide, tall), Vector2(wide * 2.0, tall)), Color("f6ead4"))
+			_chart.draw_colored_polygon(PackedVector2Array([foot + Vector2(-wide * 1.3, -tall), foot + Vector2(wide * 1.3, -tall), foot + Vector2(0, -tall - wide * 2.4)]), UiKit.GOLD if capital else Color("c47558"))
+			_chart.draw_polyline(PackedVector2Array([foot + Vector2(-wide, 0), foot + Vector2(-wide, -tall), foot + Vector2(0, -tall - wide * 2.4), foot + Vector2(wide, -tall), foot + Vector2(wide, 0)]), Color("6b4a5e"), maxf(0.9 * k, 1.0), true)
+		if _shown.names and capital:
+			_banner(at + Vector2(0, r * 1.05 + 16.0), "Aurelune", 15)
+		_touch(at, "Aurelune, the capital" if capital else "Another island", "A long way off, over the clouds")
 
 
 func _frame() -> void:
@@ -340,7 +383,7 @@ func _draw_travel() -> void:
 			_chart.draw_dashed_line(at, _screen(_uv(_machine_top(Factory.link_of(cell)))), UiKit.GOLD_DEEP, 2.0, 7.0)
 		_disc(at, 12.0, Color("8fd6ea") if stone else Color("d9b98a"))
 		_chart.draw_texture_rect(UiKit.tool_icon(m.type), Rect2(at - Vector2(10, 10), Vector2(20, 20)), false)
-		if not stone and _zoom >= 1.8:
+		if not stone and _zoom >= 1.8 * NEAR:
 			_note(at + Vector2(0, 27), m.title)
 		_touch(at, Factory.title_of(cell), "" if stone else Factory.MACHINES[m.type].name)
 
@@ -362,7 +405,7 @@ func _draw_people() -> void:
 		if mark != "":
 			_chart.draw_string(UiKit.body_font(), at + Vector2(-6, 5), mark, HORIZONTAL_ALIGNMENT_CENTER, 12, 13, UiKit.CREAM)
 		_touch(at, Town.NPCS[npc.id].name, Town.NPCS[npc.id].role)
-		if _zoom > 3.0:
+		if _zoom > 3.0 * NEAR:
 			_note(at + Vector2(0, 19), Town.NPCS[npc.id].name.get_slice(" ", 0))
 
 

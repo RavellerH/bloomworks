@@ -9,6 +9,7 @@ var player: CharacterBody3D
 var _shade: ColorRect
 var _title: Label
 var _text: Label
+var _margin: Control
 
 
 func _ready() -> void:
@@ -54,8 +55,12 @@ func _ready() -> void:
 	box.add_child(hint)
 
 
-func open(page: Array) -> void:
+func open(page: Array, flag := "") -> void:
 	_title.text = page[0]
+	if _margin:
+		_margin.free()
+	_margin = GivingPlan.pencil(flag, 150.0)
+	_text.add_sibling(_margin)
 	_text.text = page[1]
 	_shade.visible = true
 	Sound.play("page", -6.0)

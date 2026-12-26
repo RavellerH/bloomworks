@@ -60,13 +60,13 @@ func _init() -> void:
 	await process_frame
 	_check(not quests.accept("rowan_cloud"), "Rowan hasn't noticed yet")
 	ride.scoop()
-	ride.move(Vector3(-899, 120, 0), PI / 2.0)
+	ride.move(Vector3(-1049, 120, 0), PI / 2.0)
 	await create_timer(0.4).timeout
 	_check(not g.going, "and there's nothing out there, till somebody has")
 	story.set_flag("star_home")
 	load("res://scripts/player/light_wings.gd").give(player)
 	_check(quests.accept("rowan_cloud"), "Rowan has logged a cloud")
-	ride.move(Vector3(-899, 120, 0), PI / 2.0)
+	ride.move(Vector3(-1049, 120, 0), PI / 2.0)
 	for i in 60:
 		await create_timer(0.1).timeout
 		if g.scene.playing():

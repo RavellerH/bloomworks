@@ -51,7 +51,7 @@ func _init() -> void:
 	_check(player.global_position.distance_to(home) < 5.0, "and where she was")
 
 	build.dragon.scoop()
-	build.dragon.move(Vector3(-899, 120, 0), PI / 2.0)
+	build.dragon.move(Vector3(-1049, 120, 0), PI / 2.0)
 	await create_timer(0.3).timeout
 	_check(build.under.going, "on her way west")
 	main.load_game(SLOT)

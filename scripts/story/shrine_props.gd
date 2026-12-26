@@ -10,6 +10,7 @@ const WIDE := [0.40, 0.36, 0.32]
 const STONE := Color("9a96a4")
 const BAMBOO := Color("a9c46c")
 const WATER := Color("7fd6ea")
+const LIT := Color("ffd98a")
 const TABLE := Vector3(0, 0, -3.0)
 const TOP := 0.82
 const ALTAR := Vector3(0, 0, 5.6)
@@ -38,6 +39,13 @@ func _ready() -> void:
 		_lantern(Vector3(x, 0, -5.6))
 		_lantern(Vector3(x, 0, 4.0))
 	Chapter.changed.connect(_refresh)
+	Chapter.touched.connect(func(object: String, right: bool, others: Array):
+		if object.begins_with("cup"):
+			var i := object.get_slice(":", 1).to_int()
+			for k in 3:
+				LightThread.run(self, _cups[others[0]].global_position + Vector3(0, 0.9, 0), _cups[i].global_position + Vector3(0, 0.75, 0), WATER, 0.5, 0.5, 0.06, k * 0.14)
+			if right and i < 2:
+				LightThread.run(self, _cups[i].global_position + Vector3(0, 0.9, 0), global_transform * (ALTAR + Vector3(0, 1.4, 0)), LIT, 1.0, 1.4, 0.07, 0.5))
 	_refresh()
 
 

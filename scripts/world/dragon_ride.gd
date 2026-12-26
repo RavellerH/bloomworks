@@ -9,7 +9,7 @@ const LOW := 2.05            # how far her middle is from what she lies on
 const REACH := 15.0          # how near the ground is near enough to come down
 const ZOOM := 19.0
 const CEILING := 262.0       # over this, on the island, it's another sky
-const EDGE := 900.0
+const EDGE := 1050.0
 const SIDE := 4.6
 
 signal said(text: String)

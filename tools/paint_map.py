@@ -7,14 +7,14 @@ from PIL import Image
 from scipy import ndimage as nd
 
 PITCH = np.radians(52.0)
-SPAN = (1290.0, 860.0)
+SPAN = (2100.0, 1400.0)
 CENTRE = (0.0, 20.0, -5.0)
 SEA = -1.0
 SKY = [(140, -410, 70, 20), (230, -380, 95, 15), (320, -345, 120, 17.5), (375, -275, 85, 12.5), (-335, -325, 75, 10)]
 
 img = np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(np.float32) / 255.0
 H, W = img.shape[:2]
-K = W / 2400.0   # lengths below were chosen on a 2400 px picture
+K = W / 2400.0 * 1290.0 / SPAN[0]   # lengths below were chosen on a 2400 px picture
 
 
 def project(x, y, z):
@@ -87,6 +87,51 @@ for at, strength in ((13, 0.5), (29, 0.34), (50, 0.2), (76, 0.1)):
     line = np.clip(1.3 - np.abs(off + wobble * 7.0 - at), 0, 1) * strength
     line *= np.clip(wobble * 5.0 + 1.1, 0, 1)
     sea += (hexed("5f8f9b") - sea) * line[..., None]
+
+# The rim (WorldRim.reach): the wash goes on as far as that, and falls in threads into the clouds.
+def reach(a):
+    return 820 + 24 * np.sin(3 * a + 1) + 13 * np.sin(7 * a + 2) + 6 * np.sin(17 * a) + 2.5 * np.sin(41 * a + 0.6)
+
+
+def beyond(drop):
+    gx = (xx / W - 0.5) * SPAN[0] + CENTRE[0]
+    gz = ((yy / H - 0.5) * SPAN[1] + (SEA - drop - CENTRE[1]) * np.cos(PITCH)) / np.sin(PITCH) + CENTRE[2]
+    return np.hypot(gx, gz) - reach(np.arctan2(gz, gx)), np.arctan2(gz, gx)
+
+
+past, way = beyond(0.0)
+foot, _ = beyond(62.0)
+sea += (hexed("b9dedc") - sea) * ((0.42 + 0.35 * np.clip(1 - past / -260.0, 0, 1)) * (past < 0))[..., None]
+sky = np.zeros((H, W, 3), np.float32) + hexed("e9dfe9")
+rng = np.random.default_rng(12)
+heaps = np.zeros((H, W), np.float32)
+low = np.zeros((H, W), np.float32)
+order = []
+for k in range(1500):
+    a, r = rng.random() * 2 * np.pi, 840 + 640 * rng.random() ** 0.9
+    order.append((*project(np.cos(a) * r, -50.0, np.sin(a) * r), rng.uniform(16, 52)))
+for cu, cv, big in sorted(order, key=lambda o: o[1]):
+    rr = big / SPAN[0] * W
+    x0, x1, y0, y1 = int(max(cu - rr - 2, 0)), int(min(cu + rr + 2, W)), int(max(cv - rr - 2, 0)), int(min(cv + rr + 2, H))
+    if x0 >= x1 or y0 >= y1:
+        continue
+    bx, by = (xx[y0:y1, x0:x1] - cu) / rr, (yy[y0:y1, x0:x1] - cv) / rr
+    d = np.hypot(bx, by * 1.25)
+    ink_ = np.clip(1 - np.abs(d - 0.96) * rr / 1.8, 0, 1) * np.clip(0.1 - by, 0, 1) * 0.55
+    body = np.clip((1 - d) * rr / 1.5, 0, 1) * np.clip(1.15 - (by + 0.1) * 1.5, 0, 1)
+    tone = hexed("fffaf0") + (hexed("d9cfe6") - hexed("fffaf0")) * np.clip(by * 1.1 + 0.25, 0, 1)[..., None]
+    cut = sky[y0:y1, x0:x1]
+    cut += (tone - cut) * (body * 0.92)[..., None]
+    cut += (hexed("a893bd") - cut) * ink_[..., None]
+threads = nd.gaussian_filter1d(rng.standard_normal(4096), 1.2, mode="wrap")
+fall = np.interp(way, np.linspace(-np.pi, np.pi, 4096), threads / np.abs(threads).max())
+water = hexed("a9d5d6") + (hexed("fffdf6") - hexed("a9d5d6")) * np.clip(fall * 1.6 + 0.45, 0, 1)[..., None]
+south = (past >= 0) & (foot < 0)
+depth = np.clip(past / (past - foot + 1e-3), 0, 1)
+sky = np.where(south[..., None], sky + (water - sky) * (1 - depth ** 2.2)[..., None], sky)
+edge = np.clip(past * W / SPAN[0] + 0.5, 0, 1)[..., None]
+sea = sea * (1 - edge) + sky * edge
+sea += (hexed("6b8f9b") - sea) * (np.clip(1.4 - np.abs(past * W / SPAN[0]) / 1.6, 0, 1) * 0.65)[..., None]
 sea += (hexed("fffaf0") - sea) * (clouds * 0.9)[..., None]
 rim = np.clip(clouds, 0, 1) - nd.minimum_filter(clouds, 5)
 sea += (hexed("b7a5cf") - sea) * np.clip(rim, 0, 1)[..., None] * 0.6

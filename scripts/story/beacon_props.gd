@@ -38,6 +38,10 @@ func _ready() -> void:
 	_make_bowl()
 	_make_star()
 	Chapter.changed.connect(_refresh.bind(1.6))
+	Chapter.touched.connect(func(object: String, right: bool, others: Array):
+		if object.begins_with("lamp"):
+			for k: int in others:
+				LightThread.run(self, _flames[object.get_slice(":", 1).to_int()].global_position, _flames[k].global_position, LIT if Chapter.lamps[k] else BLUE, 0.45, 0.45))
 	_refresh(0.0)
 
 

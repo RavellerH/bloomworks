@@ -34,6 +34,12 @@ float ripple(vec2 p) {
 	return noise(p * 0.85 + vec2(TIME * 0.32, TIME * 0.17)) * 0.62 + noise(p * 2.1 - vec2(TIME * 0.41, TIME * -0.29)) * 0.38;
 }
 
+// The rim, where it all runs over: the same line as WorldRim.reach.
+float rim(vec2 p) {
+	float a = atan(p.y, p.x);
+	return 820.0 + 24.0 * sin(3.0 * a + 1.0) + 13.0 * sin(7.0 * a + 2.0) + 6.0 * sin(17.0 * a) + 2.5 * sin(41.0 * a + 0.6);
+}
+
 void vertex() {
 	vec2 here = floor(CAMERA_POSITION_WORLD.xz);
 	at = vec3(VERTEX.x + here.x, MODEL_MATRIX[3].y, VERTEX.z + here.y);
@@ -43,6 +49,13 @@ void vertex() {
 }
 
 void fragment() {
+	float brink = 1000.0;
+	if (dot(at.xz, at.xz) > 540000.0) {
+		brink = rim(at.xz) - length(at.xz);
+		if (brink < 0.0) {
+			discard;
+		}
+	}
 	float d = texture(depths, SCREEN_UV).r;
 	vec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, max(d, 0.0000001), 1.0);
 	vec3 bed = (INV_VIEW_MATRIX * vec4(back.xyz / back.w, 1.0)).xyz;
@@ -69,6 +82,7 @@ void fragment() {
 	float line = fract(under * 0.85 - TIME * 0.085 + torn * 0.30);
 	foam = max(foam, smoothstep(0.10, 0.03, abs(line - 0.5)) * smoothstep(1.5, 0.35, under) * smoothstep(0.35, 0.62, torn) * 0.75);
 	foam *= smoothstep(260.0, 90.0, far);
+	foam = max(foam, smoothstep(26.0, 0.0, brink + (noise(p * 0.07 + TIME * 0.05) - 0.5) * 26.0) * 0.85);
 
 	ALBEDO = mix(col, vec3(0.95, 0.99, 0.98), foam);
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);

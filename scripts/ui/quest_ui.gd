@@ -430,6 +430,7 @@ func _fill_story() -> void:
 	var page: Array = Chapter.PAGES[_page].map(StoryState.address)
 	_right.add_child(_hand(page[0], 36, HORIZONTAL_ALIGNMENT_CENTER))
 	_right.add_child(_hand(page[1], 23))
+	_right.add_child(GivingPlan.pencil(_page, 124.0))
 	var sketch := Control.new()
 	sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sketch.draw.connect(_draw_sketch.bind(sketch, SKETCHES.get(_page, "")))

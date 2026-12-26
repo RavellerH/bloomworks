@@ -6,6 +6,7 @@ extends Node
 signal changed
 signal rang(vent: int, right: bool)   # a forge bell was answered
 signal knocked                        # the witch knocked on the egg
+signal touched(object: String, right: bool, others: Array)   # part of a lock was moved, and what went with it
 signal raised(done: String)           # a step was finished by building something
 
 const CHAPTERS := [
@@ -220,6 +221,7 @@ const STEPS := [
 	{"chapter": 6, "done": "drawing_seen", "npc": "fennick", "goal": "Fennick has a drawing. It is mostly arrows",
 		"lines": [
 			"You came! Look! LOOK! This is the Gate, this is the town, this is her. All the arrows go this way. Three hundred years of arrows!",
+			"And the scribbles! In your gran's margins! I put one on top of the other, and held them up to the window! When, how fast, which way, who with, how much! It isn't five scribbles! It's ONE MACHINE! And she never drew the middle! She didn't know it! WE know it!",
 			"So we don't open it. We turn it ROUND. The same tap, the same pipe, only now we're the ones pouring! It wants a whole town's worth, every day, and that would flatten any witch alive! But it wouldn't flatten a WORKSHOP!",
 			"It's on the green hill east of the meadow. Three rings, three moons, three wheels. Every wheel drags two of the rings, because whoever built it was a horrible person, or in a hurry.",
 			"Get all three moons to the top, under the gold star, and the lock lets go. It can't break. It's been asleep. It'll only be grumpy.",
@@ -259,6 +261,7 @@ const STEPS := [
 		"lines": [
 			"Don't get up. No. Do get up{, name}. Let me look at you.",
 			"You've got soot on your nose. And you've turned my Gate round. I felt it, all the way up here. It was as if somebody had taken the other end of a very heavy table. I sat down on this bucket and cried like a kettle.",
+			"You'll have noticed the locks. When, how fast, which way, who with, and how much. I couldn't write down how to build a thing that gives back, because I didn't know. I only knew what it would have to know. So I made five locks out of it, and hoped for somebody who builds.",
 			"It never could hatch, you see. Not while its mother had nothing to do but give. There wasn't anything over. What you've all sent up is the first thing that she has ever been let keep, and look where she's put it.",
 		],
 		"choices": [
@@ -663,6 +666,7 @@ func use(object: String) -> bool:
 	if object.begins_with("stone"):
 		var i := object.get_slice(":", 1).to_int()
 		stones[i] = (stones[i] + 1) % STONE_COLORS.size()
+		touched.emit("stone:%d" % i, stones[i] == STONE_ANSWER[i], [])
 		if stones != STONE_ANSWER:
 			changed.emit()
 			return false
@@ -685,9 +689,13 @@ func use(object: String) -> bool:
 			return false
 	elif object.begins_with("lamp"):
 		var i := object.get_slice(":", 1).to_int()
+		var others := []
 		for k in 9:
 			if absi(k % 3 - i % 3) + absi(k / 3 - i / 3) <= 1:
 				lamps[k] = not lamps[k]
+				if k != i:
+					others.append(k)
+		touched.emit(object, lamps[i], others)
 		if false in lamps:
 			changed.emit()
 			return false
@@ -699,6 +707,8 @@ func use(object: String) -> bool:
 			var n := mini(cups[lifted], CUP_SIZES[i] - cups[i]) if lifted != i else 0
 			cups[lifted] -= n
 			cups[i] += n
+			if n > 0:
+				touched.emit(object, cups[i] == 4, [lifted, n])
 			lifted = -1
 		if cups != CUPS_SHARED:
 			changed.emit()

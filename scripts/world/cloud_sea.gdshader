@@ -12,6 +12,9 @@ uniform vec3 sun = vec3(0.3, 0.6, 0.5);
 uniform vec4 gap = vec4(0.0, 0.0, 55.0, 26.0);   // middle, half its length and half its width
 uniform vec2 gap_way = vec2(0.0, 1.0);
 uniform float tall = 34.0;
+uniform float broad = 1.0;                       // how large the heaps are
+uniform float bowl = 0.0;                        // how much higher it lies far out
+uniform vec2 melt = vec2(260.0, 1500.0);         // where it begins to go over into the sky, and where it has
 varying vec3 at;
 
 float puff(vec2 p) {
@@ -19,10 +22,11 @@ float puff(vec2 p) {
 	return sqrt(max(1.0 - d * d * 1.25, 0.0));
 }
 
-float heap(vec2 p) {
-	float broad = puff(p / 460.0 + TIME * 0.0003);
+float heap(vec2 q) {
+	vec2 p = q / broad;
+	float wide = puff(p / 460.0 + TIME * 0.0003);
 	float mid = puff(p / 150.0 + vec2(0.37, 0.11) - TIME * 0.0005);
-	return broad * 0.60 + mid * 0.29 + puff(p / 52.0 + vec2(0.71, 0.53) + TIME * 0.0009) * 0.11;
+	return wide * 0.60 + mid * 0.29 + puff(p / 52.0 + vec2(0.71, 0.53) + TIME * 0.0009) * 0.11;
 }
 
 float open_at(vec2 p) {
@@ -33,7 +37,7 @@ float open_at(vec2 p) {
 
 void vertex() {
 	at = VERTEX;
-	at.y = heap(VERTEX.xz) * tall - open_at(VERTEX.xz) * 13.0;
+	at.y = heap(VERTEX.xz) * tall - open_at(VERTEX.xz) * 13.0 + bowl * smoothstep(900.0, 3000.0, length(VERTEX.xz));
 	VERTEX = at;
 }
 
@@ -50,5 +54,5 @@ void fragment() {
 	float lit = clamp(dot(n, normalize(sun)) * 0.58 + 0.08 + (h - 0.66) * 1.35 + (fine - 0.7) * 0.18, 0.0, 1.0);
 	vec3 col = mix(shade.rgb, light.rgb, smoothstep(0.02, 0.92, lit));
 	col = mix(col, blush.rgb * max(light.r, light.g), smoothstep(0.8, 0.35, h) * smoothstep(0.1, 0.45, lit) * 0.55);
-	ALBEDO = mix(col, horizon.rgb, smoothstep(260.0, 1500.0, far) * 0.9);
+	ALBEDO = mix(col, horizon.rgb, smoothstep(melt.x, melt.y, far) * 0.9);
 }

@@ -64,22 +64,21 @@ func _ready() -> void:
 	_publish_ground()
 
 
-## The sea bed goes on past the edge of the terrain, so that its edge doesn't show through the water.
+## The sea bed goes on past the edge of the terrain as far as the rim, so that its edge doesn't show through the water.
 func _far_bed() -> void:
 	var half := Island.SIZE / 2.0
-	var far := 1600.0
 	var sand := StandardMaterial3D.new()
 	sand.albedo_color = Color(0.60, 0.50, 0.33).linear_to_srgb()
 	sand.roughness = 1.0
-	for side: Array in [[Vector2(0, -(half + far) / 2.0), Vector2(far * 2.0, far - half)], [Vector2(0, (half + far) / 2.0), Vector2(far * 2.0, far - half)], [Vector2(-(half + far) / 2.0, 0), Vector2(far - half, half * 2.0)], [Vector2((half + far) / 2.0, 0), Vector2(far - half, half * 2.0)]]:
-		var bed := MeshInstance3D.new()
-		var plane := PlaneMesh.new()
-		plane.size = side[1] + Vector2(4, 4)
-		plane.material = sand
-		bed.mesh = plane
-		bed.position = Vector3(side[0].x, -10.03, side[0].y)
-		bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(bed)
+	sand.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bed := MeshInstance3D.new()
+	bed.mesh = WorldRim._ring(180, [0.0, 1.0], func(a: float, t: float) -> Vector3:
+		var r := lerpf(half - 6.0, WorldRim.reach(a) - 4.0, t)
+		return Vector3(cos(a) * r, 0, sin(a) * r))
+	bed.material_override = sand
+	bed.position.y = -10.03
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bed)
 
 
 ## Rings of water round the eye, close together near it and wide apart toward the horizon.

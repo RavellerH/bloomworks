@@ -73,7 +73,9 @@ func _on_rang(vent: int, right: bool) -> void:
 	_hold = QUIET
 	_swing[vent] = 0.0
 	_breathe(vent)
-	if not right:
+	if right:
+		LightThread.run(self, _throats[vent].global_position + Vector3(0, 0.4, 0), _mouth_light.global_position, Color("ff9a5a"), 0.7, 1.2, 0.07)
+	else:
 		for i in 4:
 			_puffs[i].restart()
 

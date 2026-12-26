@@ -19,6 +19,7 @@ var _lead_in: Array[MeshInstance3D] = []
 var _lead_out: Array[MeshInstance3D] = []
 var _page: Node3D
 var _sprout: Node3D
+var _was := false
 
 
 func _ready() -> void:
@@ -33,6 +34,13 @@ func _ready() -> void:
 	_make_page()
 	_make_sprout()
 	Chapter.changed.connect(_refresh.bind(1.4))
+	StoryState.changed.connect(func():
+		var joined := StoryState.has_flag("roots_joined")
+		if joined and not _was and get_tree().get_nodes_in_group("player").any(func(p: Node3D) -> bool: return p.global_position.distance_to(global_position) < 40.0):
+			for k in 5:   # and on, the way that it wants to go
+				LightThread.run(self, global_position + Vector3(4.0 + k * 0.5, 5.0 + k, 0), global_position + Vector3(-90, 60, -95), LIT, 2.6, 26.0, 0.22, k * 0.28)
+		_was = joined)
+	_was = StoryState.has_flag("roots_joined")
 	_refresh(0.0)
 
 

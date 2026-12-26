@@ -31,6 +31,7 @@ var _new_rank := 0               # what the town has just become, till it's been
 ## The slot F5, F9 and autosave use. Set by the title menu; nothing saves until play starts.
 var current_slot := "slot_1"
 var playing := false
+var plan := GivingPlan.new()
 var player: CharacterBody3D
 var foliage: Foliage
 var build: Node3D
@@ -135,6 +136,9 @@ func _ready() -> void:
 	add_child(foliage)
 	add_child(Landmarks.new())
 	add_child(Mist.new())
+	plan.player = player
+	add_child(plan)
+	add_child(WorldRim.new())
 	add_child(SkyIslands.new())
 	var dialogue := DIALOGUE_UI.new()
 	add_child(dialogue)
@@ -220,6 +224,7 @@ func _ready() -> void:
 	add_child(ShrineProps.new())
 	_gate = GateProps.new()
 	add_child(_gate)
+	plan.lay(_gate)
 	_nest = NestProps.new()
 	add_child(_nest)
 	_nest.said.connect(func(text: String): build.say(text))
@@ -402,7 +407,7 @@ func _ready() -> void:
 		if not Chapter.use(object):
 			return
 		if Chapter.PAGES.has(done):
-			page_panel.open(Chapter.PAGES[done].map(StoryState.address))
+			page_panel.open(Chapter.PAGES[done].map(StoryState.address), done)
 			if done == "letter_found":
 				page_panel.closed.connect(_sat_up, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		elif done.begins_with("chapter_") or done == "gate_turned":
@@ -411,7 +416,8 @@ func _ready() -> void:
 			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow", "lamps_lit": "Nine lamps burn. The keeper's door swings open",
 				"water_shared": "Four and four. Something settles on the altar",
 				"gate_open": "The key turns by itself. Behind the lock, something stops pulling",
-				"nest_laid": "The egg settles, sighs, and knocks"}[done]))
+				"nest_laid": "The egg settles, sighs, and knocks"}[done] + (". In the air, in Gran's hand: %s" % GivingPlan.PARTS[done][1].to_lower() if GivingPlan.PARTS.has(done) else ""))
+			plan.teach(done))
 	var gifts := GiftPanel.new()
 	gifts.name = "GiftPanel"
 	add_child(gifts)
@@ -515,6 +521,8 @@ func _ready() -> void:
 		if done.begins_with("chapter_"):
 			_play_scene(done)
 		else:
+			if done == "bowl_set":
+				plan.close_up()
 			build.say({"bowl_set": "The bowl begins to hum. It wants to be given something", "poured_back": "The rings are full to the brim. The Gate is waiting",
 				"egg_answered": "Behind you, somebody puts down a bucket"}[done]))
 	build.board_requested.connect(quest_ui.open)
