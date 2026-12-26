@@ -354,22 +354,27 @@ func _grow(into: Container, item: String, count: int, deep: int, above: Array) -
 
 func _fill_story() -> void:
 	var chapter := Chapter.chapter()
-	_title(_left, Chapter.title(), Chapter.CHAPTERS[chapter].name)
+	var told := Chapter.current().is_empty() and StoryState.has_flag("chapter_8")
+	if told:
+		_title(_left, "Other stories in Moonwell", "Hers is told. These are for whenever you like")
+	else:
+		_title(_left, Chapter.title(), Chapter.CHAPTERS[chapter].name)
 	if not StoryState.has_flag("pim_delivery_done"):
 		_step(Quests.next_objective().trim_prefix("Objective: "), false)
-	else:
+	elif not told:
 		for step: Dictionary in Chapter.STEPS.filter(func(s): return s.get("chapter", 0) == chapter):
 			if StoryState.has_flag(step.done):
 				_step(step.goal, true)
 			else:
 				_step(Chapter.goal(), false)
 				break
-	for id: String in StoryLines.MEETINGS:
+	for id: String in StoryLines.MEETINGS if not told else {}:
 		if not Stories.waiting(id).is_empty():
 			_step(Stories.waiting(id).goal, false)
-	if Chapter.current().is_empty() and StoryState.has_flag("chapter_8"):
-		_step("The story is told. The workshop is yours", true)
-	_spring(_left)
+	if told:
+		_others()
+	else:
+		_spring(_left)
 	if StoryState.has_flag("diary_1"):
 		var blue := HBoxContainer.new()
 		blue.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -424,6 +429,61 @@ func _fill_story() -> void:
 	sketch.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sketch.draw.connect(_draw_sketch.bind(sketch, SKETCHES.get(_page, "")))
 	_right.add_child(sketch)
+
+
+## The stories that aren't Moira's: the ones begun, the people to go and talk to, and what the rest wait for.
+func _others() -> void:
+	var list := _scroll(_left)
+	var begun := Quests.active().filter(func(id: String) -> bool: return Quests.QUESTS[id].type != "main" and not Quests.is_repeatable(id))
+	if not begun.is_empty():
+		list.add_child(UiKit.heading("Begun", 18, UiKit.GOLD_DEEP))
+	for id: String in begun:
+		var ready := Quests.can_deliver(id)
+		var way := func():
+			Quests.followed = id
+			close()
+		_story_row(list, Quests.QUESTS[id].giver, Quests.QUESTS[id].title, "%s is waiting to hear" % Onward.first_name(Quests.QUESTS[id].giver) if ready else Quests.progress_text(id), way)
+	var open := Onward.ready()
+	if not open.is_empty():
+		list.add_child(UiKit.heading("Somebody to talk to", 18, UiKit.GOLD_DEEP))
+	for story in open:
+		var way := func():
+			Quests.followed = ""
+			Onward.picked = story.id
+			close()
+		_story_row(list, story.who, story.say, "Now %s" % Town.whereabouts(story.who), way)
+	_not_yet(list)
+
+
+func _not_yet(list: VBoxContainer) -> void:
+	var rest := Onward.later()
+	if rest.is_empty():
+		return
+	list.add_child(UiKit.heading("Not yet", 18, UiKit.GOLD_DEEP))
+	for story in rest:
+		_story_row(list, story.who, "", story.say)
+
+
+func _story_row(list: VBoxContainer, who: String, head: String, words: String, way := Callable()) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	list.add_child(row)
+	row.add_child(_face(who, 46.0 if way.is_valid() else 34.0))
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.add_theme_constant_override("separation", 0)
+	row.add_child(text)
+	if head != "":
+		text.add_child(_words(head, 17))
+	text.add_child(_words(words, 14, UiKit.INK_SOFT))
+	if way.is_valid():
+		var show := Button.new()
+		show.text = "Show me"
+		show.add_theme_font_size_override("font_size", 13)
+		show.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		show.pressed.connect(way)
+		row.add_child(show)
 
 
 func _wonder(into: VBoxContainer, wonder: Dictionary) -> void:
@@ -603,6 +663,7 @@ func _fill_requests() -> void:
 		board.add_child(_words("The board is empty for now.", 16, UiKit.INK_SOFT))
 	for id in offers:
 		board.add_child(_note(id, false))
+	_not_yet(board)
 
 
 func _scroll(side: VBoxContainer) -> VBoxContainer:
@@ -723,7 +784,7 @@ func _fill_people() -> void:
 		_centred("Would like to see you as “%s”" % Wishes.open_now(), 15, ROSE)
 	var marker := Quests.npc_marker(_who)
 	if marker != "":
-		_centred("Has something to say to you" if marker == "!" else "Has a request on the guild board", 15, ROSE)
+		_centred("Has something to say to you" if marker == "!" else "Has something to ask you", 15, ROSE)
 	var given: Array = Hearts.known.get(_who, [])
 	if not given.is_empty():
 		var gifts := HBoxContainer.new()

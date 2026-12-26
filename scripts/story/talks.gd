@@ -141,6 +141,15 @@ func begin(npc: Node3D) -> void:
 			dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]])))
 	elif Company.asks(id):
 		_company(npc)
+	elif Onward.offer(id) != "" and (Town.met(id) or not Before.LINES.has(id)) and not Festival.is_open():
+		camera.begin(npc)
+		var request := Onward.offer(id)
+		_tell(npc, Onward.ASKS[request], func():
+			Town.spoke(id)
+			_beat = "request:" + request
+			_choices = [[Onward.YES, Onward.THANKS], [Onward.NO, Onward.ANOTHER_DAY]]
+			camera.waiting = true
+			dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), c[0]])))
 	elif Hearts.talk_ready(id) > 0:
 		var at := Hearts.talk_ready(id)
 		camera.begin(npc)
@@ -348,6 +357,18 @@ func _reply(key: String) -> void:
 			camera.finish()
 		else:
 			_tell(npc, [said], func(): pass)
+		return
+	if _beat.begins_with("request") and key.to_int() in range(1, _choices.size() + 1):
+		var said: String = _choices[key.to_int() - 1][1]
+		var request := _beat.trim_prefix("request:")
+		_choices = []
+		_beat = ""
+		camera.waiting = false
+		if key == "1":
+			Quests.accept(request)
+		else:
+			Onward.put_off[request] = Town.day()
+		_tell(npc, [said], func(): pass)
 		return
 	if _beat == "supper" and key.to_int() in range(1, _choices.size() + 1):
 		var said: String = _choices[key.to_int() - 1][1]

@@ -242,6 +242,11 @@ func _draw_chart() -> void:
 			_disc(at, 12.0, ROSE)
 			UiKit.star(_chart, at, 8.0, UiKit.CREAM)
 			_touch(at, Chapter.title(), Chapter.goal())
+		elif StoryState.has_flag("chapter_8") and not Onward.next().is_empty():
+			var at := _screen(_uv(Town.place(Town.scheduled(Onward.next().who)[0])[0]))
+			_disc(at, 12.0, ROSE)
+			UiKit.star(_chart, at, 8.0, UiKit.CREAM)
+			_touch(at, "Another story", Onward.next().say)
 	if _shown.names and StoryState.has_flag("under:in"):
 		_banner(Vector2(148, _chart.size.y * 0.42), "←  Undercloud, over the sea", 15)
 	var away := _elsewhere()

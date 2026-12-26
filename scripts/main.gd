@@ -1537,7 +1537,7 @@ func _play_scene(id: String) -> void:
 			{"from": Vector3(-12, 26, 60), "to": Vector3(-12, 44, 84), "look": Vector3(0, 6, -60), "look_to": Vector3(0, 16, -120), "time": 8.0, "fov": 56.0,
 				"text": "Chapter Eight  ·  Good Evening"},
 			{"from": Vector3(-12, 44, 84), "to": Vector3(-12, 52, 96), "look": Vector3(0, 16, -120), "look_to": Vector3(0, 24, -120), "time": 6.0, "fov": 56.0,
-				"text": "The story is told. The workshop is yours."},
+				"text": "That was hers. There are a good many other stories in Moonwell, and most of them have been waiting for you to ask."},
 		])
 
 

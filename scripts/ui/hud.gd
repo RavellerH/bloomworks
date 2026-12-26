@@ -622,8 +622,12 @@ func _show_quest() -> void:
 		_quest_text.text = build.mere.story.clue() if build.mere.story else ""
 		to = build.mere.story.target() if build.mere.story else Vector3.INF
 	elif step.is_empty():
-		_quest_title.text = "Today"
-		_quest_text.text = Quests.next_objective().trim_prefix("Objective: ")
+		var on: String = Quests.followed if Quests.is_active(Quests.followed) else ""
+		var home := StoryState.has_flag("chapter_8")
+		_quest_title.text = Quests.QUESTS[on].title if on != "" and home else ("Another story" if home else "Today")
+		_quest_text.text = Quests.next_objective().trim_prefix("Objective: ") if on == "" or not home else Quests.progress_text(on)
+		if on == "" and home and not Onward.next().is_empty():
+			to = Town.place(Town.scheduled(Onward.next().who)[0])[0]
 		for id in Quests.QUESTS:
 			if Quests.QUESTS[id].type == "main" and Quests.is_active(id):
 				to = Town.place(Town.scheduled(Quests.QUESTS[id].giver)[0])[0]
@@ -678,6 +682,18 @@ func _show_quest() -> void:
 	for id in Quests.QUESTS:
 		if step.is_empty() and Quests.QUESTS[id].type == "main" and Quests.is_active(id):
 			who = Quests.QUESTS[id].giver
+	var other: Dictionary = Onward.next() if (step.is_empty() and StoryState.has_flag("chapter_8")) or Onward.picked != "" or (step.has("festival") and not Festival.lanterns_lit()) else {}
+	if step.is_empty() and who == "" and to != Vector3.INF and not other.is_empty():
+		who = other.who
+	elif not step.is_empty() and not other.is_empty() and not under and not soup and not guide.on() and not _by_puzzle and Quests.followed == "":
+		if Onward.picked != "":
+			who = other.who
+			to = Town.place(Town.scheduled(who)[0])[0]
+			_quest_title.text = "Another story"
+			_quest_text.text = "%s: %s" % [other.say, Town.whereabouts(who)]
+			more = []
+		elif more.is_empty():
+			more = [["", "Until then: %s, %s" % [other.say, Town.whereabouts(other.who)]]]
 	var asked: String = Quests.followed
 	if guide.on() or under or soup:
 		who = ""
@@ -698,7 +714,7 @@ func _show_quest() -> void:
 	if to == wild and wild != Vector3.INF:
 		_way_name = wild_name
 	_pointer.queue_redraw()
-	var has_way: bool = to != Vector3.INF and (guide.on() or soup or not step.is_empty() or _quest_title.text == "Today")
+	var has_way: bool = to != Vector3.INF and (guide.on() or soup or not step.is_empty() or _quest_title.text in ["Another story", "Today"] or who != "")
 	_needle.get_parent().visible = has_way
 	if has_way:
 		var d := to - player.global_position

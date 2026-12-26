@@ -473,7 +473,10 @@ func next_objective() -> String:
 			continue
 		if is_active(id):
 			return "Objective: %s — bring %s to %s." % [q.title, progress_text(id), npc_name(q.giver)]
-	return "The story is told. The workshop is yours."
+	var more := Onward.next()
+	if not more.is_empty():
+		return "%s: %s." % [more.say, Town.whereabouts(more.who)]
+	return "Nobody is waiting for anything. The day is yours."
 
 
 func to_save() -> Dictionary:
@@ -483,6 +486,8 @@ func to_save() -> Dictionary:
 func from_save(data: Dictionary) -> void:
 	accepted = {}
 	delivered = {}
+	Onward.put_off = {}
+	Onward.picked = ""
 	for id in data.get("accepted", {}):
 		if QUESTS.has(id):
 			accepted[id] = true
