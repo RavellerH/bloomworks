@@ -51,6 +51,8 @@ const GESTURES := {
 	"hug_down": [4.0, Vector3(-0.06, -0.52, 0.42), Vector3(-0.10, -0.60, 0.38), Vector3(0, 0.015, 0), 0.5, Vector3(1.0, -0.7, 0.0), Vector3(0.34, 0.0, 0.14), 0.12],
 	"cradle": [4.0, Vector3(-0.20, -0.30, 0.30), Vector3(-0.22, -0.36, 0.28), Vector3(0, 0.012, 0), 0.4, Vector3(0.8, -1.0, -0.4), Vector3(0.20, 0.10, 0.12), 0.0],
 	"conjure": [3.1, Vector3(0.20, -0.26, 0.66), Vector3(0.20, -0.26, 0.66), Vector3(0.05, 0.05, 0.02), 0.9, Vector3(0.9, -0.9, -0.2), Vector3(0.12, 0, 0), 0.02],
+	"carry": [4.0, Vector3(0.34, -0.62, 0.32), null, Vector3.ZERO, 0.0, Vector3(0.9, -0.4, -0.4), Vector3(0.05, 0, 0), 0.0],
+	"carry_left": [4.0, null, Vector3(0.34, -0.62, 0.32), Vector3.ZERO, 0.0, Vector3(0.9, -0.4, -0.4), Vector3(0.05, 0, 0), 0.0],
 	"sigh": [1.8, null, null, Vector3.ZERO, 0.0, Vector3(0.5, -1, 0), Vector3(0.26, 0, 0.05), 0.10],
 }
 ## Everybody: how they stand, what they do when nobody is looking, how high the voice is, and what

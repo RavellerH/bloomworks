@@ -28,7 +28,7 @@ const TALKS := {
 	},
 	"sorrel": {
 		2: ["Tongue. Hm. Other tongue. That's a joke. I make one a week.", "You're well. You could sleep more. You won't. I'll write it down anyway, so that later I can be right.", "Most people come to me when something hurts. You came to ask how I was. I had to think about it."],
-		5: ["There was a fever, the winter before Moira left. Eleven people in one week.", "I made the same draught I'd always made, and it did nothing. I thought I had done it wrong. I made it forty times. I stopped sleeping.", "It was the water, wasn't it? It was already going out of everything. I know that now. It wasn't my hands.", "I've known it for a month, and I still wake up and count the leaves. I'm told that's a symptom. I'm told you just wait."],
+		5: ["There was a fever, the winter before Moira left. Eleven people in one week.", "I made the same draught I'd always made, and it did nothing. I thought I had done it wrong. I made it forty times. I stopped sleeping.", "It was already going out of everything, by then. I can see that, on paper. I tell people that it was the water. I've never once told it to my hands.", "I still wake up and count the leaves. I'm told that's a symptom. I'm told you just wait."],
 		8: ["I slept. All night. I woke at nine like a criminal.", "I had a dream that somebody else was brewing it, and it worked, and I was just in the garden, not being needed. It was the nicest dream I've had in ten years.", "So I'm taking an apprentice. She's nine. She's already told me that my shelves are wrong. She's right.", "This is the draught. That one, the forty-first. It works now. I'd like you to be the one who has it."],
 	},
 	"thessaly": {

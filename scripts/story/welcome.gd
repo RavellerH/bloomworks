@@ -17,8 +17,8 @@ const GIFT := "look:18"
 const PIM := [
 	"You're HERE! You're really here! I said I wouldn't shout. I'm Pim. I bake. These are for you, they're still warm.",
 	"And that's your house! It's only little. Everybody did a wall. You can tell which one was Fennick's.",
-	"It's your gran's field, you know. Moira's. She was our witch, and then one night she went away, and we haven't had one since. Eleven years! And now there's you.",
-	"See the gap, up there over the mountain? That was our star. It went out the same night. It's all been a bit greyer since, and nobody will say so, so they'll just be very, very nice to you.",
+	"It's your gran's field, you know. Moira's. She was our witch, the first one in AGES, and then one night she went away, and we haven't had one since. Eleven years! And now there's you.",
+	"See the gap, up there over the mountain? That was our star. It went out the same night. It's all been a bit greyer since, and a lot of people moved away. Nobody will say so, so they'll just be very, very nice to you.",
 	"Barnaby aired the bed. Odile left a parcel on it. She says it isn't a present, it's an opinion.",
 	"You don't have to do anything today{, name}. You only have to have arrived. Come on, I'll walk you to the door!",
 ]

@@ -46,6 +46,8 @@ const ROLLS := {"zahra": Vector3(-3.1, 0.02, -1.4), "lumi": Vector3(0.9, 0.02, -
 const QUILTS := {"pim": "f2b8c6", "odile": "b9a2d8", "marlow": "e0a84a", "vesper": "7f86c4", "wren": "9fd0c8", "juniper": "a9cf8f", "garrick": "a8705a", "zahra": "b8434f", "kito": "5f9fb0", "lumi": "9b86dc"}
 const PANES := 24
 
+const LAMPS := [Color("fff0b3"), Color("ffe08a"), Color("ffd27a")]   # the glass of the street lamps, and the citadel's windows
+static var hushed := false         # everybody has put their lamp out (the story does)
 static var roused := {}            # id -> Town.minutes until which they stay up
 static var _pane: ShaderMaterial
 
@@ -156,8 +158,25 @@ void fragment() {
 	return _pane
 
 
+## Every lamp in town, out or lit again.
+static func hush(on: bool, tree: SceneTree) -> void:
+	hushed = on
+	for light: Node in tree.get_nodes_in_group("decor_light"):
+		if light.has_meta("street"):
+			if on:
+				light.set_meta("out", true)
+			else:
+				light.remove_meta("out")
+	for glass: Color in LAMPS:
+		var lamp := Palette.toon(glass, 1.0, true)
+		lamp.albedo_color = Color("4a4f6e") if on else glass
+		lamp.emission_energy_multiplier = 0.0 if on else 0.6
+
+
 ## Whether somebody in there has a light on. A lamp is left burning for whoever is still out.
 static func light_in(building: String) -> bool:
+	if hushed:
+		return false
 	var h := Town.hour()
 	if h >= TILL and h < 17.0 or Festival.is_open():
 		return true
@@ -176,6 +195,7 @@ static func light_in(building: String) -> bool:
 
 
 func _ready() -> void:
+	hushed = false
 	for id: String in Town.BUILDINGS:
 		_goal[id] = 1.0 if light_in(id) else 0.0
 	_show(INF)

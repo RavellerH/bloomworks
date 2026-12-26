@@ -39,6 +39,8 @@ func _ready() -> void:
 		_after = Callable()
 		if then.is_valid():
 			then.call()
+		elif camera.last.id == "moira" and StoryState.has_flag("chapter_8") and not StoryState.has_flag("little_asked"):
+			main._name_her()
 		elif not SchoolFolk.WHO.has(camera.last.id):
 			camera.last.part(player.global_position, Partings.bye(camera.last.id)))
 	dialogue.beat.connect(func(mark: String):

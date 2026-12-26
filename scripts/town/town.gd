@@ -180,7 +180,7 @@ const NPCS := {
 		"name": "Isolde Quillfeather", "role": "Mayor", "home": "tower_e", "body": "Isolde",
 		"schedule": [[0, "inside:tower_e", "idle"], [7, "spot:overlook", "idle"], [10, "plaza:1", "talk"], [12, "front:guild", "talk"], [15, "spot:terrace", "idle"], [18, "plaza:3", "idle"], [20, "spot:citadel", "idle"], [22, "inside:tower_e", "idle"]],
 		"likes": "moon_potion",
-		"lines": ["Forty years I've climbed these stairs. They were shorter once, I'm certain of it.", "You have Moira's way of looking at a broken thing. As if it were only resting.", "Moonwell was brighter when I was young. We were all very proud of how bright it was.", "The Moon Gate? Old stone, dear. Old stone sleeps.", "If you hear a hum under the plaza at night, it is only the pipes. Good evening."],
+		"lines": ["Forty years I've climbed these stairs. They were shorter once, I'm certain of it.", "You have Moira's way of looking at a broken thing. As if it were only resting.", "There were more of us when I was young, and more lamps to be proud of. It's the winters, dear. People like to be warm.", "The Moon Gate? Old stone, dear. Old stone sleeps.", "If you hear a hum under the plaza at night, it is only the pipes. Good evening."],
 	},
 	"barnaby": {
 		"name": "Barnaby Hollowell", "role": "Innkeeper", "home": "inn", "body": "Barnaby",
@@ -193,7 +193,7 @@ const NPCS := {
 		"name": "Sorrel Nightbloom", "role": "Apothecary", "home": "apothecary", "body": "Sorrel",
 		"schedule": [[0, "inside:apothecary", "idle"], [6, "garden:1", "idle"], [9, "front:apothecary", "talk"], [13, "plaza:1", "idle"], [14, "counter:apothecary", "idle"], [18, "spot:pools", "idle"], [20, "inside:apothecary", "idle"]],
 		"likes": "glowcap",
-		"lines": ["A pinch cures, a handful teaches you not to use a handful.", "My remedies fade faster than they used to. Same herbs, same hands. Something in the water is tired.", "Glowcaps sulk if you pick them at noon. Go at dusk and be polite.", "You look well. That is my professional opinion and it's free.", "Moira swore by hot springs up on Frostpeak. For the knees, she said. She had perfect knees."],
+		"lines": ["A pinch cures, a handful teaches you not to use a handful.", "My remedies fade faster than they used to. Same herbs, same water. I've had a good look at my hands.", "Glowcaps sulk if you pick them at noon. Go at dusk and be polite.", "You look well. That is my professional opinion and it's free.", "Moira swore by hot springs up on Frostpeak. For the knees, she said. She had perfect knees."],
 	},
 	"fennick": {
 		"name": "Fennick Brasswhistle", "role": "Inventor", "home": "lab", "body": "Fennick",
@@ -241,7 +241,7 @@ const NPCS := {
 		"name": "Moira", "role": "Your grandmother", "home": "inn", "later": true, "body": "Moira",
 		"schedule": [[0, "inside:inn", "idle"], [7, "spot:citadel_b", "talk"], [10, "seat:2", "sit"], [14, "plaza:0", "talk"], [17, "spot:citadel_b", "idle"], [21, "inside:inn", "idle"]],
 		"likes": "moon_potion",
-		"lines": ["I walked past the workshop this morning. I didn't go in. I only listened. It's a lovely noise.", "Barnaby kept my room. He'd even wound the clock. I had to go and stand in the corridor for a bit.", "You put things back where they came from. I only ever worked out how to stop taking them. That's the harder half, and you did it with ribbons.", "Isolde and I have eleven years of gossip to get through. We're up to the first spring.", "I'm not coming back to run it, dear. It's yours. I should only move all the spoons."],
+		"lines": ["I walked past the workshop this morning. I didn't go in. I only listened. It's a lovely noise.", "Barnaby kept my room. He'd even wound the clock. I had to go and stand in the corridor for a bit.", "You put things back where they came from. I only ever worked out how to stop taking them. That's the harder half, and you did it with ribbons.", "Isolde and I have tea at four. She brings the town and I bring the biscuits. We've eleven years to get through, and we're up to the first spring.", "I'm not coming back to run it, dear. It's yours. I should only move all the spoons."],
 	},
 	"amabel": {
 		"name": "Amabel Quince", "role": "Engineer", "home": "inn", "later": true, "since": "town:amabel", "body": "Amabel",

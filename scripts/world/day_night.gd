@@ -18,6 +18,10 @@ var _saturation := 1.12
 var _fog := 0.0015
 var _by_her: OmniLight3D       # after dark there's always a little light on her face
 var _borrowed := 0.0         # how much of a night she has called down (Nightfall)
+var recall := -1.0:                  # an hour a scene remembers, whatever it is now; -1 for none
+	set(value):
+		recall = value
+		_last_minute = -1
 var _borrowing: Tween
 var _below := false          # under the mountain
 var _beyond := false         # behind the looking glass, which has light of its own
@@ -171,7 +175,7 @@ func _apply_indoors() -> void:
 func _apply_time() -> void:
 	_last_minute = int(Town.minutes)
 	var above := follow != null and Cloudmere.up(follow.global_position)
-	var hour := Town.hour()
+	var hour := recall if recall >= 0.0 else Town.hour()
 	if _borrowed > 0.0 and hour > 5.0:
 		hour = lerpf(hour, maxf(hour, 23.4), _borrowed)
 	# The day is longer than the night, and takes its time about going.

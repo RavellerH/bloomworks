@@ -23,7 +23,7 @@ const CHAPTERS := [
 	{"ask": "What is it that keeps the cauldrons warm?", "notes": [
 		["page_2_traced", "A forge, up there, before there was even a town. Who were they keeping warm?"],
 		["horn_asked", "He hammered on it, and it went quiet. Well, I'd have gone quiet as well, poor thing."],
-		["horn_made", "They all call it the angry ground. I wonder if anybody's ever sat down beside it and asked."],
+		["horn_made", "They all call it the angry ground. I wonder if anybody but Gran's ever sat down beside it and asked."],
 		["forge_answered", "It breathes out, and then it breathes IN. Oh. I had my hand on it. It was like a sleeping cat."],
 		["page_2", "It isn't a temper. It's a fever. I know what I'd do for a fever. But rocks don't get them."],
 		["page_2_read", "Every kettle, every bun, every warm bath I've ever had. Somebody's been giving us all that, and we never said thank you."],
@@ -44,7 +44,7 @@ const CHAPTERS := [
 		["oil_made", "Perhaps it just burned out. Stars must. ...On that very same night, though? My fingers have gone all prickly."],
 		["lamps_lit", "All nine. It's so pretty that I forgot to go in. It only wanted somebody to be patient with it."],
 		["page_4", "It was Gran. She put out a little boy's star, and she knew that he'd named it after his mother. Oh, Gran."],
-		["page_4_read", "I thought he'd be furious. He was only glad that somebody else had cried about it."],
+		["page_4_read", "He thought that he'd done it. A little boy, sitting up there in his scarf, saying sorry to the sky. I had to look at my shoes."],
 		["chapter_4", "There. One light, and I made it myself, with my own two hands. ...So whose were all the others?"],
 	]},
 	{"ask": "Whose light have we been burning?", "notes": [
@@ -53,14 +53,14 @@ const CHAPTERS := [
 		["cakes_made", "It breathes. It sighs. It likes cake. ...I don't think that I ought to be calling her 'it'."],
 		["water_shared", "Four, and four. It's such a small, kind thing to have asked us for."],
 		["page_5", "The bones aren't bones. She's been lying there all this time, right in front of us, and we've been calling her a view."],
-		["page_5_read", "Isolde asked not to be told. And she's had to live with having asked. I only wanted to hold her hand."],
+		["page_5_read", "She KNEW. All that tea, and that smile, and she knew. I was so cross. And then I saw her hands, and I wasn't, much."],
 		["chapter_5", "She's so tired that I can see through her. And she's still holding us up. I put my cheek against her. She's warm."],
 	]},
 	{"ask": "How do you tell a whole town a thing like that?", "notes": [
 		["speech_asked", "She was doing her buttons up while she told me, and she'd got them one out. She's so frightened. She's going to do it anyway."],
 		["lights_asked", "Vesper's guessed. He's asked me not to say so. He straightened his cuffs, the way he does if he's upset."],
 		["festival_called", "What if they're cruel to her? Or what if they all just go home? I've got butterflies, and it isn't even my speech."],
-		["chapter_6", "Nobody shouted. I'd been holding my breath, and Isolde's hand, and I don't know which of them I let go of first."],
+		["chapter_6", "Nobody shouted. They were only hurt. And then Pim blew her lamp out, and I couldn't see any more, and it wasn't the dark."],
 	]},
 	{"ask": "Can a tap be turned the other way?", "notes": [
 		["drawing_seen", "It works in nine drawings out of eleven. He was so happy. I hadn't the heart to ask about the two."],
@@ -69,11 +69,11 @@ const CHAPTERS := [
 		["gate_open", "It's open, and nothing's coming out. It's listening. ...Oh. It's our turn."],
 		["bowl_set", "Three hundred years of taking. And all it ever wanted was a bowl, and somebody who'd remember to fill it."],
 		["poured_back", "It's going up. All those ribbons, all those evenings by myself. So that's what they were for. I'm not crying, it's the wind."],
-		["chapter_7", "Everybody was there. Everybody but Gran. 'The one thing she asked me to.' Gran, where ARE you?"],
+		["chapter_7", "Nobody had called them, and they all came. Everybody but Gran. 'The one thing she asked me to.' Gran, where ARE you?"],
 	]},
 	{"ask": "What did Gran go away to look after?", "notes": [
 		["letter_found", "An EGG. Eleven years, and she's been sitting on an egg. I'm going to hug her, and then I'm going to be so cross."],
-		["nest_asked", "It won't hatch for somebody who only takes. That's the whole story, isn't it? All curled up in one egg."],
+		["nest_asked", "It's been living on her. That's why she never came. It wasn't ever that she didn't want to. I'm going to need a minute."],
 		["nest_made", "I've had it against my cheek. It's the softest thing I've ever carried. And that tea was still warm. She isn't far."],
 		["nest_laid", "It knocked. I said, 'Come in.' I don't know why I said, 'Come in.' I've gone all silly."],
 		["egg_answered", "It can count, and it isn't even out yet. I'm going to be no use at all when it is. I'll only cry on it."],

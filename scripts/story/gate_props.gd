@@ -56,6 +56,7 @@ var _lock: StaticBody3D
 var _key: Node3D
 var _turning := false
 var _flow := 0.0
+var recalled := -1.0                   # how full it was, in a scene that remembers; -1 for none
 var _shown := false                    # a scene is showing the river, whatever the hour
 
 
@@ -98,6 +99,8 @@ func _process(delta: float) -> void:
 	var fill := 0.0
 	if StoryState.has_flag("gate_open"):
 		fill = 0.18 + 0.82 * clampf(Chapter.poured / 60.0, 0.0, 1.0)
+	if recalled >= 0.0:
+		fill = recalled
 	_film.set_shader_parameter("fill", fill)
 	_film.set_shader_parameter("flow", _flow)
 	_glow.visible = fill > 0.0

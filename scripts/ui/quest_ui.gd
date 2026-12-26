@@ -406,7 +406,12 @@ func _fill_story() -> void:
 		for wonder: Dictionary in open:      # what she's wondering first, and what she's sure of after
 			_wonder(sheet, wonder)
 		sheet.add_child(_hand("For certain", 27))
-		sheet.add_child(_hand("\n\n".join(Before.notes()), 21))
+		sheet.add_child(_hand(StoryState.address("\n\n".join(Before.notes())), 21))
+		if not Chapter.current().is_empty():
+			sheet.add_child(_hand("I still don't know", 27))
+			sheet.add_child(_hand(Chapter.OPEN[chapter][0], 21))
+			sheet.add_child(_hand("Who might", 27))
+			sheet.add_child(_hand(Chapter.OPEN[chapter][1], 21))
 	if StoryState.has_flag("journal_found"):
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER

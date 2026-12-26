@@ -3,6 +3,19 @@ extends CanvasLayer
 ## The camera (K). The world holds its pose: she stands how she is asked to, the lens goes round her, and
 ## what is taken goes into the scrapbook. Drag to go round, scroll to come closer, W A S D to move the frame.
 
+## A sheet over the whole picture in one of the TONES.
+static func sheet(tone: String) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = TONE
+	mat.set_shader_parameter("tone", TONES.keys().find(tone))
+	rect.material = mat
+	return rect
+
+
 ## What she does -> the clip (see ual_standard.glb). "" leaves her as she was.
 const POSES := {"": "As she was", "ual/Idle": "At ease", "ual/Idle_Talking": "Chatting", "ual/Dance": "Dancing", "ual/Walk_Formal": "A stroll", "ual/Sitting_Idle": "Sitting", "ual/Fixing_Kneeling": "Kneeling", "ual/Spell_Simple_Idle": "Casting", "ual/Idle_Torch": "Holding up a light", "ual/Crouch_Idle": "Peeking",
 	"grace/curtsy": "Curtsy", "grace/twirl": "Arms out", "grace/kiss": "A kiss", "grace/hair": "Hair back", "grace/heart": "Hand on heart", "grace/hem": "Skirt in hand"}

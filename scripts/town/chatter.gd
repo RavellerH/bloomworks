@@ -8,7 +8,7 @@ const FRIEND := 4            # hearts
 const DEAR := 8
 ## Lines in Town.NPCS that stop being so: id -> {which: once this has happened}.
 const OVER := {
-	"isolde": {3: "chapter_6", 4: "chapter_6"}, "barnaby": {1: "room_open"}, "sorrel": {1: "chapter_7"}, "fennick": {2: "page_5", 4: "cable_fixed"},
+	"isolde": {2: "chapter_6", 3: "chapter_6", 4: "chapter_6"}, "barnaby": {1: "room_open"}, "sorrel": {1: "chapter_6"}, "fennick": {2: "chapter_2", 4: "cable_fixed"},
 	"thessaly": {1: "chapter_5", 3: "chapter_8", 4: "chapter_7"}, "orin": {2: "chapter_8"}, "zahra": {4: "chapter_8"}, "kito": {1: "chapter_5", 3: "chapter_5"},
 	"lumi": {1: "chapter_7"}, "garrick": {0: "hollow_met"}, "elowen": {1: "chapter_7"},
 }
