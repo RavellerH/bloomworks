@@ -199,7 +199,7 @@ const QUESTS := {
 		"clues": ["Talk to the old dragon. She's on the high ledge on Frostpeak", "Fly up, much higher than you've ever been", "The dragon remembers something here. Go to the light", "She remembers something else. Go to the next light", "There's one more light, to the north", "Go to the middle of the island", "Somebody else has been here. Look around", "Listen by the ring of stones", "Go to the lamp at the very top", "Jump down, back to Moonwell"],
 		"prereq": ["chapter_8", "ever_home"], "sets": ["star_heard"], "gives": {"star_ore": 6, "cloud_thread": 6}, "coins": 200,
 		"board": true, "repeatable": false,
-		"thanks": "So that's what it was. Eleven years, I held her paw and told her that it was only a dream. ...She let you see it. She never let me. No, I'm not hurt, my love. I'd have cried, and she can't bear it. Sit down here. Tell me what colour it was.",
+		"thanks": "So that's what it was. Eleven years, I sat beside her and told her that it was only a dream. ...She let you see it. She never let me. No, I'm not hurt, my love. I'd have cried, and she can't bear it. Sit down here. Tell me what colour it was.",
 	},
 	"sorrel_stillroom": {
 		"type": "side", "giver": "sorrel", "title": "Behind the Good Jars",

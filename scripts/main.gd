@@ -1556,7 +1556,7 @@ func _play_scene(id: String) -> void:
 				"text": "“I have something to tell you. I have been eleven years not telling it.”", "at": 0.0, "act": func(): speaker.speaking = true},
 			{"from": step + Vector3(1.4, 2.0, -1.4), "to": step + Vector3(0.8, 2.1, -1.8), "look": step + Vector3(-0.4, 1.0, 5.0), "time": 7.0, "fov": 52.0,
 				"text": "“The Moon Gate never broke. Moira and I put it to sleep, because it was drinking someone dry.”"},
-			past.book.shot("flood", "“She's a dragon. We've been calling her the old bones. When the flood came, she lay down round the last village that was left.”", Vector3(0.5, 0.52, 0.80), Vector3(0.45, 0.50, 0.92), 7.5, eye),
+			past.book.shot("flood", "“She's a dragon. We've been calling her the old bones. When the flood came, she lay down round this village, to keep the water off.”", Vector3(0.5, 0.52, 0.80), Vector3(0.45, 0.50, 0.92), 7.5, eye),
 			past.book.shot("lift", "“Then she put her back under the island, and she lifted. She has held it up for three hundred years.”", Vector3(0.46, 0.62, 0.84), Vector3(0.55, 0.42, 0.92), 7.5, eye),
 			past.book.shot("promise", "“The first people promised that she should never have to do it alone. They came and said good evening to her, every night.”", Vector3(0.40, 0.58, 0.80), Vector3(0.52, 0.48, 0.92), 7.5, eye),
 			past.book.shot("glory", "“And for a good long while, they did.”", Vector3(0.55, 0.45, 0.80), Vector3(0.50, 0.50, 0.98), 5.0, eye),

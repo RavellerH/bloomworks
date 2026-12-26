@@ -81,12 +81,12 @@ const TALKS := {
 	"rowan": {
 		2: ["Name, business, and... oh. It's you. You don't have to stop. You always stop. Why do you stop?", "Nobody says good morning to a gate. You say good morning to it and then to me.", "I've logged it. 'Witch. Cheerful. No cargo.'"],
 		5: ["I saw her go. Moira. I was the one on the gate that night. I was nineteen.", "I said, 'Bit late for a walk.' She said, 'It is, isn't it?' And I opened it for her. I even held the lantern.", "Everyone asked, after. I said I hadn't noticed anything. I've been a very good captain ever since. I notice everything. I've got eleven years of notes on who comes back through that gate.", "I've never written down that I let her out. You're the first person I've reported it to."],
-		8: ["I told her. Moira. Or I wrote it down, at least, in the log, where it ought to have been. 'I held the lantern.' It has been a great weight off the page.", "There's a thing that I ought to report. I've gone about it like a log entry, because I didn't know how else to start. 'Evening. Clear. The witch came home at ten past nine.' I've got two hundred of those. It's only you. I stopped writing down anybody else.", "I am thirty years old, and I'm in charge of a gate, and I straighten my collar when I hear you on the path.", "Juniper told me that there's a ribbon for it. Moon silk and moon dye, off a loom. I'm not asking. The regulations don't... no. There aren't any regulations. I looked. I'm asking."],
+		8: ["I've put it right. About Moira. I wrote it down, in the log, where it ought to have been. 'I held the lantern.' It has been a great weight off the page.", "There's a thing that I ought to report. I've gone about it like a log entry, because I didn't know how else to start. 'Evening. Clear. The witch came home at ten past nine.' I've got two hundred of those. It's only you. I stopped writing down anybody else.", "I am thirty years old, and I'm in charge of a gate, and I straighten my collar when I hear you on the path.", "Juniper told me that there's a ribbon for it. Moon silk and moon dye, off a loom. I'm not asking. The regulations don't... no. There aren't any regulations. I looked. I'm asking."],
 	},
 	"vesper": {
 		2: ["Sit, if you like. The other chair is for people who are complaining.", "You haven't got a complaint? How restful. Nobody has used that chair for not complaining in years.", "I'm told I'm hard to read. I'm quite easy. I'm nearly always counting something."],
 		5: ["I was not the guild's first choice. I was the only one who'd read the rules.", "When Moira left, half the machines stopped, and everyone looked at me, and I hadn't the faintest idea. So I made a list. It got us through that week. I've been making it ever since.", "It's a very long list now. Some nights I add things I've already done, so that I can cross them out.", "You may laugh. I'd rather somebody did."],
-		8: ["I've something to show you. It's the list.", "Turn to the back. There. That's everything I was going to fix once there was time. The fountain. The lamps. The road. The gate.", "You've crossed off every one. I never told you about it. You simply went and did them. There's one line left, and it isn't a repair. It has only your name on it. I couldn't think what to put after it.", "I am told that there's a ribbon. Moon silk and moon dye, off a loom. There's no form for it, and no date by which I should need an answer. I only wanted it to be written down somewhere that I'd be very glad."],
+		8: ["I've something to show you. It's the list.", "Turn to the back. There. That's everything I was going to fix once there was time. The fountain. The lamps. The road. The drains.", "You've crossed off more of it than I have. I never told you about it. You simply went and did them. And there's a new line at the bottom, and it isn't a repair. It has only your name on it. I couldn't think what to put after it.", "I am told that there's a ribbon. Moon silk and moon dye, off a loom. There's no form for it, and no date by which I should need an answer. I only wanted it to be written down somewhere that I'd be very glad."],
 	},
 	"garrick": {
 		2: ["Mind the edge. ...You minded it. Good. People don't.", "I don't talk much. There's a mountain in there that does. You get out of the way of it.", "You can stay. You don't fidget."],
@@ -207,6 +207,10 @@ func tastes(id: String) -> Dictionary:
 
 func talks(id: String) -> Dictionary:
 	var out: Dictionary = TALKS.get(id, HeartTalks.TALKS.get(id, {}))
+	if id == "isolde" and StoryState.has_flag("chapter_8"):
+		var then: Array = out[5].duplicate()
+		then[2] = "Everyone laughed for a week. I was so angry. She did it again on Tuesday. It was the leeks, this time. I have never been so pleased to be so cross."
+		out = out.merged({5: then}, true)
 	if id == "sorrel" and Supper.has("home"):      # she needn't begin at the beginning
 		out = out.merged({5: [HeartTalks.FEVER_KNOWN] + out[5].slice(1)}, true)
 	return out
@@ -252,11 +256,16 @@ func give(id: String, item: String) -> String:
 
 # ---- Heart talks ----
 
+## What has to have happened, before they can talk about it.
+const WAITS := {"bramble|8": "chapter_8", "thessaly|8": "chapter_8", "elowen|8": "chapter_7", "sorrel|8": "chapter_6"}
+
+
 ## The hearts of a talk they are ready to have, or 0.
 func talk_ready(id: String) -> int:
 	for at: int in talks(id):
 		if Town.friendship.get(id, 0) >= at and not _heard.has("%s|%d" % [id, at]):
-			return at
+			var first: String = WAITS.get("%s|%d" % [id, at], "")
+			return at if first == "" or StoryState.has_flag(first) else 0
 	return 0
 
 

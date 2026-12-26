@@ -295,6 +295,9 @@ func _wake_up(which: String) -> void:
 	veil(func():
 		_then_at = ""
 		then[which].visible = false
+		for isle in _others:
+			isle.queue_free()
+		_others.clear()
 		now.visible = true
 		player._model.visible = true
 		player.camera.make_current()
@@ -302,6 +305,7 @@ func _wake_up(which: String) -> void:
 		player.performing = &""
 		ride.figure.shine(0.0)
 		ride.figure.scale = Vector3.ONE * DragonRide.BIG
+		ride.figure.held = 0.0
 		ride.mount.top = 21.0
 		mark(which)
 		_show_marks()
@@ -481,7 +485,9 @@ func _begin_under() -> void:
 func _heft(k: float) -> void:
 	var land: Node3D = then.under.get_node("Land")
 	land.position = SINKING + Vector3(0, 0.6 + 25.0 * k + sin(Time.get_ticks_msec() * 0.0013) * 0.25, 0)
-	ride.mount.global_position = middle + land.position - Vector3(0, 12.4, 0)
+	var big := lerpf(1.9, 4.4, smoothstep(0.1, 1.0, k))     # she grows under it
+	ride.figure.scale = Vector3.ONE * big
+	ride.mount.global_position = middle + land.position - Vector3(0, 9.6 + big * 1.47, 0)
 	ride.mount.yaw = 0.6
 	ride.mount.climb = 0.10 * k
 	ride._set_figure()
@@ -506,7 +512,120 @@ func _lifting(delta: float) -> void:
 		_then_at = "held"
 		Sound.play("swell", -4.0)
 		Music.moment("first_star", 60.0)
-		play(StarWords.MEMORIES.under.shut, then.under.get_node("Land").position, {}, "", _wake_up.bind("under"))
+		play(StarWords.MEMORIES.under.shut, then.under.get_node("Land").position, {0: [0.02, _lie_under], 1: [0.02, _all_of_her], 2: [0.02, _to_the_edge]}, "", func():
+			play(StarWords.PROMISE, then.under.get_node("Land").position, {1: [1.0, func():
+				for i in 5:
+					get_tree().create_timer(i * 0.9).timeout.connect(func(): Sound.play("voice_hello", -16.0, 0.85 + i * 0.12))]}, "", func():
+				_then_at = "promised"
+				player.controls_locked = true
+				busy = true
+				_eye.fov = 46.0
+				_eye.position = then.under.get_node("Land").position + Vector3(1.0, 4.0, 12.0)
+				_eye.look_at(middle + then.under.get_node("Land").position + Vector3(3, 4.6, 60))
+				_eye.make_current()
+				said.emit("They're waiting.   Press Space to say good evening back")))
+
+
+var _others: Array[Node3D] = []
+var _rising_up: Tween
+
+
+const VAST := 30.0
+
+
+## As big as she really was: the little one lies between her shoulders.
+func _lie_under() -> void:
+	var land: Node3D = then.under.get_node("Land")
+	(then.under.get_child(0) as Node3D).scale = Vector3(5, 1, 5)
+	ride.figure.scale = Vector3.ONE * VAST
+	ride.figure.held = 1.0
+	ride.figure.climb = 0.0
+	ride.figure.speed = 0.0
+	ride.mount.climb = 0.0
+	ride.mount.yaw = 0.35
+	ride._set_figure()
+	ride.mount.global_position += land.global_position - ride.figure.global_transform * Vector3(0, 1.45, -1.7)
+
+
+## Her face, close to, the size of a street, on the other side of all those lamps.
+func _look_at_them() -> void:
+	var land: Node3D = then.under.get_node("Land")
+	ride.mount.yaw = 0.0
+	ride._set_figure()
+	ride.mount.global_position += land.global_position + Vector3(10, 1, 124) - ride.figure._head.global_position
+
+
+## As big as she really was, with the little one on her head and all the others along her.
+func _all_of_her() -> void:
+	var land: Node3D = then.under.get_node("Land")
+	Sound.play("groan", -6.0, 0.5)
+	Sound.play("splash", -4.0, 0.45)
+	_lie_under()
+	var wing_l: Node3D = ride.figure._wings[0][0]
+	var wing_r: Node3D = ride.figure._wings[1][0]
+	for one: Array in [[ride.figure, Vector3(0, 1.55, 0.6), 2.9], [ride.figure, Vector3(0.1, 1.35, 2.7), 2.0], [ride.figure._tail[3], Vector3(0, 0.9, 0.3), 2.3], [ride.figure._tail[7], Vector3(0, 0.6, 0.2), 1.5], [ride.figure._neck[2], Vector3(0, 0.95, -0.3), 1.6],
+			[wing_l, Vector3(-3.0, 0.5, 0.6), 2.6], [wing_r, Vector3(3.0, 0.5, 0.6), 2.9]]:
+		var isle: Node3D = land.duplicate()
+		for who in isle.find_children("*", "EchoFigure", true, false):
+			who.free()
+		one[0].add_child(isle)
+		isle.position = one[1]
+		isle.rotation = Vector3(0, _others.size() * 1.3, 0)
+		isle.scale = Vector3.ONE * float(one[2]) / VAST
+		_others.append(isle)
+	var from := ride.mount.global_position
+	ride.mount.global_position = from - Vector3(0, 46, 0)
+	land.position.y -= 46.0
+	_rising_up = ride.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_rising_up.tween_property(ride.mount, "global_position", from, 7.5)
+	_rising_up.tween_property(land, "position:y", land.position.y + 46.0, 7.5)
+
+
+## Everybody comes down to the edge of it with a lamp, the smallest one in front.
+func _to_the_edge() -> void:
+	if _rising_up and _rising_up.is_running():      # it was skipped
+		_rising_up.custom_step(99.0)
+	var land: Node3D = then.under.get_node("Land")
+	_look_at_them()
+	var i := 0
+	for one: EchoFigure in land.find_children("*", "EchoFigure", true, false):
+		var a := PI / 2.0 + (i - 3.5) * 0.115
+		var r := 22.6 - absf(i - 3.5) * 0.25 - 0.5 * (i % 2)
+		one.position = Vector3(cos(a) * r, 27.0 * 0.07 * (1.0 - r * r / 729.0) - 0.05, sin(a) * r)
+		one.rotation.y = PI / 2.0 - a + PI
+		var lamp := ShopInteriors.furnish((load("res://assets/sites/fest_lantern_lit.glb") as PackedScene).instantiate(), Transform3D(Basis().scaled(Vector3.ONE * 1.15), one.position + Vector3(0.36, 0.95, 0.30)), 1, true)
+		land.add_child(lamp)
+		i += 1
+	var girl := EchoFigure.of("Linnet", "ual/Idle_Talking", Color("fff0d0"))
+	land.add_child(girl)
+	girl.position = Vector3(0, 0.45, 23.6)
+	girl.rotation.y = PI
+	girl._show(1.0)
+	for paint: ShaderMaterial in [girl._paint, girl._shape]:
+		paint.set_shader_parameter("foot", -9999.0)
+		paint.set_shader_parameter("here", 9999.0)
+	var glow := OmniLight3D.new()
+	glow.name = "Lamps"
+	glow.light_color = Color("ffb870")
+	glow.light_energy = 2.4
+	glow.omni_range = 16.0
+	glow.position = Vector3(0, 2.2, 22.5)
+	land.add_child(glow)
+
+
+## The first warm evening they had of her: a present, before anybody made a tap for it.
+func _answered() -> void:
+	_then_at = "answered"
+	Sound.play("breath", -2.0, 0.6)
+	Sound.play("swell", -5.0)
+	var land: Node3D = then.under.get_node("Land")
+	burst(land.position + Vector3(0, -3, 14), [Color("ffd79a"), Color("fff0c8"), Color("ffb870")], 220, 0.26, 3.2)
+	ride.create_tween().tween_method(ride.figure.shine, 0.0, 0.6, 2.5)
+	var glow: OmniLight3D = land.get_node("Lamps")
+	var tw := glow.create_tween().set_parallel()
+	tw.tween_property(glow, "light_energy", 5.0, 3.0)
+	tw.tween_property(glow, "omni_range", 46.0, 3.0)
+	play(StarWords.PROMISED, land.position, {0: [0.02, _look_at_them], 1: [0.02, _lie_under]}, "", _wake_up.bind("under"))
 
 
 # ---- the nest ----
@@ -680,6 +799,11 @@ func mind(delta: float) -> void:
 	if _then_at == "under" and not scene.playing() and not going:
 		_lifting(delta)
 		return
+	if _then_at == "promised" and not scene.playing() and not going:
+		_look_at_them()
+		if Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("interact"):
+			_answered()
+		return
 	if scene.playing() or going or busy:
 		return
 	if _then_at == "down":
@@ -735,6 +859,8 @@ func clue() -> String:
 		return "Glide down to the light, all the way below"
 	if _then_at == "under":
 		return "Hold Space to lift"
+	if _then_at == "promised":
+		return "Press Space to say good evening back"
 	if has("home"):
 		return "To go home, fly out through the storm clouds"
 	if not has("storm"):

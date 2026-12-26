@@ -8,7 +8,7 @@ const ASK := [
 ]
 const OFF := [
 	[Vector3(-19, 3, -27), Vector3(-15, 1, -24), Vector3(0, -3, -6), Vector3(0, -3, -8), 7.0, 46.0, "It had been a good while since anybody had asked her a thing, and then waited to hear."],
-	[Vector3(15, 1, -20), Vector3(11, 1.5, -17), Vector3(0, 1.0, -7), Vector3(0, 1.4, -7), 6.5, 40.0, "She didn't get up. She couldn't, with an island on her. She shut her eyes, and she breathed out, and the breath had wings."],
+	[Vector3(15, 1, -20), Vector3(11, 1.5, -17), Vector3(0, 1.0, -7), Vector3(0, 1.4, -7), 6.5, 40.0, "She didn't get up. She couldn't, with an island on her. She shut her eyes and dreamed, and the dream had wings. It was only a small one of her, about as big as a house. It was all that she could spare."],
 ]
 ## These two go along with her: [from, to (both from where she is), seconds, lens, words].
 const FIRST := [
@@ -27,7 +27,7 @@ const MEMORIES := {
 			[Vector3(0, 2, 16), Vector3(0, -6, 6), Vector3(0, -40, -50), Vector3(0, -90, -60), 8.0, 48.0, "Nobody had ever sung to one of them before. They'd been looked at a good deal. It isn't the same."],
 		]},
 	"down": {"title": "Down", "open": [
-			[Vector3(-14, 7, 20), Vector3(-9, 3, 15), Vector3(0, 0, 0), Vector3(0, 0, 0), 8.0, 46.0, "So she let go. It's the only thing you have to do. It took her a hundred years to think of it."],
+			[Vector3(-14, 7, 20), Vector3(-9, 3, 15), Vector3(0, 0, 0), Vector3(0, 0, 0), 8.0, 46.0, "So she let go. She was bigger than any mountain, up there. She made herself small on the way down, so as not to frighten anybody. They can, if they like."],
 		],
 		"shut": [
 			[Vector3(-17, 5.5, 13), Vector3(-13, 4.0, 10), Vector3(1, 2.0, -3), Vector3(1, 2.0, -3), 8.5, 48.0, "There was a fire about as big as a hat. There was a girl beside it. And round the pair of them, with her nose on her tail, was her sister, fast asleep."],
@@ -38,12 +38,23 @@ const MEMORIES := {
 			[Vector3(-34, 16, 52), Vector3(-26, 12, 44), Vector3(0, 0, 0), Vector3(0, -2, 0), 8.5, 50.0, "They stayed. Others came. There was an island, in the end, with people on it, and lamps. And one winter the island began to go down into the sea."],
 			[Vector3(1.4, 2.5, 9.0), Vector3(0.8, 2.2, 7.4), Vector3(0, 1.5, 0), Vector3(0, 1.5, 0), 7.5, 44.0, "Nobody asked her. She'd like that to be known. They were all of them far too busy saying goodbye to one another."],
 		],
-		"lines": ["It was a good deal heavier than she'd thought.", "It had an orchard on it. She could feel the roots.", "Somebody up there had started to sing. A bit flat. It ran in the family."],
+		"lines": ["It was a good deal heavier than she'd thought. So she stopped being small.", "It had an orchard on it. She could feel the roots. She got bigger still.", "Somebody up there had started to sing. A bit flat. It ran in the family."],
 		"shut": [
-			[Vector3(-22, 9, 34), Vector3(-34, 15, 50), Vector3(0, 0, 0), Vector3(0, -4, 0), 9.0, 50.0, "She got her back under it. It fitted, rather well. And she thought: I could stay like this. I shouldn't mind it."],
-			[Vector3(0, -6, 42), Vector3(0, -10, 60), Vector3(0, -7, 0), Vector3(0, -8, 0), 9.0, 46.0, "It wasn't taken from her. It was a present. It was only that nobody wrote it down, and then nobody knew, and then somebody came along with a tap."],
+			[Vector3(-22, 9, 34), Vector3(-34, 15, 50), Vector3(0, 0, 0), Vector3(0, -4, 0), 9.0, 50.0, "By then she was as big as she really was, and you couldn't have seen the end of her. It fitted, rather well. And she thought: I could stay like this. I shouldn't mind it."],
+			[Vector3(-430, 210, 420), Vector3(-330, 170, 520), Vector3(-40, -10, 60), Vector3(40, -10, 90), 11.0, 52.0, "And it wasn't only the one. There were islands all the way out, great big ones, with towns on them, and every one of them was going down. So she lifted every one that she could reach."],
+			[Vector3(17, 5.0, 33), Vector3(13, 4.0, 31), Vector3(3, 1.4, 20), Vector3(1, 1.4, 21), 8.0, 44.0, "When it had stopped shaking, they came to the edge with their lamps, and looked over. And they saw who it was."],
 		]},
 }
+
+## From the island, afterwards: what they promised her, what she does when she's bidden good evening, and what became of it.
+const PROMISE := [
+	[Vector3(4.6, 2.3, 28.5), Vector3(3.4, 2.1, 27.0), Vector3(0, 1.3, 21), Vector3(0, 1.3, 21), 9.0, 40.0, "“You shan't ever have to do it by yourself,” said the girl at the front. “I promise. One of us will come down here every night, and say good evening to you. So that you know there's somebody in.”"],
+	[Vector3(-9, 2.6, 29), Vector3(-6, 2.4, 28), Vector3(0, 1.2, 20), Vector3(0, 1.0, 20), 7.5, 42.0, "And then they all said it, one after another, down to the smallest. “Good evening. Good evening. Good evening, dear.”"],
+]
+const PROMISED := [
+	[Vector3(-10, 13, -30), Vector3(-15, 17, -38), Vector3(3, -1, 50), Vector3(3, -2, 50), 8.5, 48.0, "So she breathed out, and it was warm, and it went up through the whole island. They didn't have to light a fire that night. That was from her. She wanted them to have it."],
+	[Vector3(-90, 40, -110), Vector3(-190, 95, -210), Vector3(0, -5, 20), Vector3(60, -20, 120), 12.0, 50.0, "They came every night, for years and years. The ones who lived furthest from her head forgot first. Then somebody made a tap for the warm, and she got smaller. And in the end nobody knew that there'd been a promise."],
+]
 
 const EMPTY := [
 	[Vector3(-18, 16, 40), Vector3(-10, 11, 30), Vector3(0, 1, 0), Vector3(0, 0, 0), 9.0, 50.0, "And that was where they'd landed, all of them, one after another. It used to be so bright that you couldn't look at it."],

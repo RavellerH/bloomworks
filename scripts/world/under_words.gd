@@ -107,7 +107,7 @@ const READY := [
 ]
 const EVENING := [
 	[Vector3(19, 3.6, -0.5), Vector3(13, 2.7, 0.8), Vector3(-2, 1.3, 0), Vector3(-2, 1.3, 0), 9.5, 56.0, "They all came. Thirty-one of them, and every one had brought a lamp, and most of them had brought a second one in case somebody had forgotten."],
-	[Vector3(5.0, 1.9, 3.6), Vector3(3.6, 1.8, 3.0), Vector3(-1.2, 1.4, -0.6), Vector3(-1.2, 1.4, -0.6), 8.5, 40.0, "“What does one say?” said Maelis. “After all that. I've had three hundred years to think of it, and I've gone quite blank.”"],
+	[Vector3(5.0, 1.9, 3.6), Vector3(3.6, 1.8, 3.0), Vector3(-1.2, 1.4, -0.6), Vector3(-1.2, 1.4, -0.6), 8.5, 40.0, "“What does one say?” said Maelis. “After all that. We've had three hundred years to think of it, between us, and I've gone quite blank.”"],
 ]
 const SAY := ["“She got here.”", "“We're all right. Are you?”", "“Supper's at six.”"]
 const SAID := [

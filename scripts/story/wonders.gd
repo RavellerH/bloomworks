@@ -217,7 +217,7 @@ const QUESTS := {
 		["quest:moira_star", "Gran has been talking in her sleep for eleven years. She says that it's only a dream. I don't believe her."],
 		["star:in", "There's another place above the sky, and it's morning there! Nobody told me!"],
 		["star:song", "So this is how the lullaby began: a girl with a blanket sang it to somebody who couldn't sleep."],
-		["star:under", "Nobody made the dragon do it. She saw people saying goodbye to each other, and she lifted the island herself."],
+		["star:under", "It wasn't only our island. She lifted ALL of them! And they promised to say good evening to her, every night. That was the promise."],
 		["star:empty", "Seven dragons used to sleep here, and they're all gone. She only wanted somebody with her when she came to see."],
 		["star:letter", "They sang, and they never knew that anybody heard them. I want to find a way to tell them."],
 		["star:lit", "The light only says that somebody is home. That's all you want to know on the way back."],

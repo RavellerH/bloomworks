@@ -21,6 +21,7 @@ var climb := 0.0
 var rest := 0.0              # 0 flying, 1 lying down
 var sleepy := 0.0            # 1 is with her eyes shut
 var low := 0.0               # 1 is with her head right down
+var held := 0.0              # 1 is with her wings held out level
 var starlit := 0.0           # 1 is how she was when she was a star
 var _skin: ShaderMaterial
 var _neck: Array[Node3D] = []
@@ -226,6 +227,9 @@ func _process(delta: float) -> void:
 		var s: float = w[2]
 		w[0].rotation = Vector3(0.10 * cos(_beat) * work, lerpf(0.0, -s * 1.30, rest), s * lerpf(0.16 + up * lerpf(0.10, 0.62, work), 0.95, rest))
 		w[1].rotation = Vector3(0, lerpf(0.0, -s * 2.3, rest), s * lerpf(-0.10 + sin(_beat - 0.9) * lerpf(0.08, 0.50, work), -0.55, rest))
+		if held > 0.0:
+			w[0].rotation = w[0].rotation.lerp(Vector3(0, 0, s * (0.02 + up * 0.012)), held)
+			w[1].rotation = w[1].rotation.lerp(Vector3(0, 0, s * (-0.06 + up * 0.02)), held)
 	for i in NECK:
 		var k := i / float(NECK - 1)
 		var wave := sin(t * 0.9 - i * 0.5) * 0.025

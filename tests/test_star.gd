@@ -108,6 +108,17 @@ func _init() -> void:
 				if g._then_at == "held":
 					break
 			Input.action_release("jump")
+			for i in 60:
+				await create_timer(0.1).timeout
+				await _skip(g)
+				if g._then_at == "promised":
+					break
+			_check(g._then_at == "promised" and g.clue().begins_with("Press Space"), "they promise her, and they wait")
+			await create_timer(0.3).timeout
+			Input.action_press("jump")
+			await create_timer(0.2).timeout
+			Input.action_release("jump")
+			_check(g._then_at == "answered", "she says good evening back")
 			await _skip(g)
 		await create_timer(3.2).timeout
 		_check(g.has(which) and ride.state == "ridden" and player._model.visible and not player.controls_locked, "%s: and back" % which)

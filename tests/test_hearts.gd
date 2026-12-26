@@ -108,6 +108,12 @@ func _init() -> void:
 	_check(hearts.talk_ready("vesper") == 8 and hearts.talk_ready("garrick") == 8 and hearts.talk_ready("marlow") == 0, "an old save hears the new talk")
 	hearts.heard("garrick", 8)
 	hearts.from_save(JSON.parse_string(JSON.stringify(hearts.to_save())))
+	town.friendship["bramble"] = 8
+	for at in [2, 5]:
+		hearts.heard("bramble", at)
+	_check(hearts.talk_ready("bramble") == 0, "Bramble can't thank her for Moira before Moira is back")
+	root.get_node("StoryState").set_flag("chapter_8")
+	_check(hearts.talk_ready("bramble") == 8, "and then she does")
 	_check(hearts.talk_ready("garrick") == 0 and hearts.talk_ready("vesper") == 8, "and hears it once")
 	factory.add_items("moon_ribbon", 1)
 	factory.add_items("promise_lantern", 1)

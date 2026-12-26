@@ -14,7 +14,7 @@ const NEWS := {
 		"pim": "I sang with my mouth full! It was a bun! One of them came down and looked at the bun! So now I leave one on the sill, on the nights!",
 		"isolde": "I have been told that I can be heard from the harbour. I intend to be heard from the harbour again.",
 		"moira": "I used to be the one who knew how it ended. Do you know, I'd got it wrong? It doesn't. That's the whole point of the last line.",
-		"marlow": "A song, for one copper, forty years ago. It's the best bargain that I ever made, and I'd got it down as a joke.",
+		"marlow": "A song, for one copper, all those years ago. It's the best bargain that I ever made, and I'd got it down as a joke.",
 		"garrick": "...Whole town knows it now. I don't have to whisper it going home. ...I still whisper it.",
 		"elowen": "There's one that comes and sits on the abbey roof. I've stopped sweeping up there. It likes the leaves.",
 		"barnaby": "Seven new guests, none of them paying, all of them on the chimney. I've turned the sign to 'Full'. I've never been so proud.",

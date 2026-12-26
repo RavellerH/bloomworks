@@ -650,6 +650,20 @@ func _sinking_place() -> void:
 		var xf := Transform3D(Basis(Vector3.UP, -a - PI / 2.0), p)
 		var tall := rng.randf_range(2.6, 3.8)
 		Masonry.box(walls, xf * Transform3D(Basis(), Vector3(0, tall / 2.0, 0)), Vector3(3.4, tall, 3.0), Color("cfc2c0").lerp(Color("a99bc0"), rng.randf()))
+		for z: float in [-1.49, 1.49]:        # gables, and the timber in them
+			var front := xf * Transform3D(Basis(), Vector3(0, tall, z))
+			for s: float in [-1.0, 1.0]:
+				var half := [front * Vector3(-1.7 * s, 0, 0), front * Vector3(-1.7 * s, 0.13, 0), front * Vector3(0, 1.62, 0), front * Vector3.ZERO]
+				if s * z < 0.0:
+					half.reverse()
+				Masonry.quad(walls, half[0], half[1], half[2], half[3], Color("c4b6be"))
+			var beam := Color("5a4038")
+			for x: float in [-1.62, 0.0, 1.62]:
+				Masonry.box(walls, xf * Transform3D(Basis(), Vector3(x, tall / 2.0, z * 1.02)), Vector3(0.16, tall, 0.10), beam)
+			for y: float in [0.12, tall * 0.62, tall]:
+				Masonry.box(walls, xf * Transform3D(Basis(), Vector3(0, y, z * 1.02)), Vector3(3.44, 0.15, 0.11), beam)
+			Masonry.box(walls, front * Transform3D(Basis(), Vector3(0, 0.72, z * 0.02)), Vector3(0.13, 1.4, 0.10), beam)
+		Masonry.box(walls, xf * Transform3D(Basis(), Vector3(0.0, tall + 1.9, -0.6)), Vector3(0.5, 1.3, 0.5), Color("8d8494"))
 		for s: float in [-1.0, 1.0]:
 			Masonry.box(walls, xf * Transform3D(Basis(Vector3.BACK, -0.72 * s), Vector3(1.05 * s, tall + 0.85, 0)), Vector3(2.9, 0.22, 3.7), Color("7a4a62").lerp(Color("4f4a80"), rng.randf()))
 		add_child(Palette.box(Vector3(0.62, 0.78, 0.05), Color("ffd58a"), xf * Vector3(-0.8, 1.5, 1.52), true))
