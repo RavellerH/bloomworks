@@ -311,6 +311,7 @@ func _build_plaza() -> void:
 	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = MEADOW_LANE
+	material.set_shader_parameter("ground_map", load("res://assets/textures/ground.png"))
 	lane.material_override = material
 	add_child(lane)
 

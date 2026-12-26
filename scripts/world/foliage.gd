@@ -744,20 +744,60 @@ func _bamboo_mesh() -> ArrayMesh:
 func _cactus_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var green := Color("5f9a4f")
-	var light := Color("7fb865")
-	_tube(st, Vector3.ZERO, Vector3(0, 3.0, 0), 0.34, 0.3, green, light, 8)
-	_blob(st, Vector3(0, 3.0, 0), 0.3, light, 0.0, Color(-1, 0, 0), Vector3(1, 0.7, 1), Vector2i(8, 4))
-	for arm in [[Vector3(1, 0, 0), 1.3, 2.2], [Vector3(-0.6, 0, 0.8), 1.7, 2.6]]:
+	_ribbed(st, [[Vector3(0, -0.2, 0), 0.27], [Vector3(0.01, 0.35, 0), 0.31], [Vector3(-0.02, 1.4, 0.02), 0.35], [Vector3(0.02, 2.3, 0), 0.34], [Vector3(0.03, 2.85, 0), 0.29], [Vector3(0.03, 3.1, 0), 0.18], [Vector3(0.03, 3.2, 0), 0.02]], 11)
+	for arm: Array in [[Vector3(1, 0, 0), 1.25, 2.35], [Vector3(-0.6, 0, 0.8), 1.65, 2.8]]:
 		var dir: Vector3 = arm[0]
-		var rise: float = arm[2] - arm[1]
-		var start := Vector3(0, arm[1], 0)
-		var elbow := start + dir * 0.75
-		_tube(st, start, elbow, 0.2, 0.2, green, green, 7)
-		_tube(st, elbow, elbow + Vector3(0, rise, 0), 0.2, 0.18, green, light, 7)
-		_blob(st, elbow + Vector3(0, rise, 0), 0.18, light, 0.0, Color(-1, 0, 0), Vector3(1, 0.7, 1), Vector2i(7, 3))
-	_blob(st, Vector3(0.08, 3.2, 0), 0.12, Color(1, 1, 1, 0), 0.2, Color(-1, 0, 0), Vector3.ONE, Vector2i(6, 3))
+		var root := Vector3(0, arm[1], 0)
+		var top: float = arm[2] - arm[1]
+		_ribbed(st, [[root + dir * 0.18, 0.13], [root + dir * 0.46 + Vector3(0, 0.02, 0), 0.17], [root + dir * 0.68 + Vector3(0, 0.16, 0), 0.19], [root + dir * 0.76 + Vector3(0, 0.42, 0), 0.20], [root + dir * 0.75 + Vector3(0, top * 0.8, 0), 0.19], [root + dir * 0.75 + Vector3(0, top * 0.96, 0), 0.12], [root + dir * 0.75 + Vector3(0, top, 0), 0.01]], 8)
+	for i in 3:
+		var a := i * 2.2
+		_head(st, Vector3(0.03 + cos(a) * 0.13, 3.14, sin(a) * 0.13), Vector3(cos(a) * 0.5, 1, sin(a) * 0.5).normalized(), 0.13, a)
 	return st.commit()
+
+
+## A fleshy stem through `line` ([where, how thick]) with `ribs` folds down it: dark in the folds, worn pale
+## along the edges, and a tuft of spines every so often.
+func _ribbed(st: SurfaceTool, line: Array, ribs: int) -> void:
+	var fold := Color("35603c").srgb_to_linear()
+	var edge := Color("87a866").srgb_to_linear()
+	var sides := ribs * 4
+	var rows := []
+	for i in line.size():
+		var way: Vector3 = ((line[mini(i + 1, line.size() - 1)][0] as Vector3) - (line[maxi(i - 1, 0)][0] as Vector3)).normalized()
+		var u := way.cross(Vector3.FORWARD if absf(way.z) < 0.9 else Vector3.RIGHT).normalized()
+		var v := way.cross(u)
+		var row := []
+		for k in sides:
+			var a := TAU * k / sides
+			var out := u * cos(a) + v * sin(a)
+			var side: Vector3 = (v * cos(a) - u * sin(a)) * [0.0, 0.75, 0.0, -0.75][k % 4]
+			var deep: float = [1.0, 0.90, 0.80, 0.90][k % 4]
+			row.append([line[i][0] + out * line[i][1] * deep, (out + side + way * (0.9 if i >= line.size() - 2 else 0.0)).normalized(), edge.lerp(fold, [0.0, 0.55, 1.0, 0.55][k % 4])])
+		rows.append(row)
+	for i in rows.size() - 1:
+		for k in sides:
+			var n := (k + 1) % sides
+			for q: Array in [rows[i][k], rows[i + 1][k], rows[i][n], rows[i][n], rows[i + 1][k], rows[i + 1][n]]:
+				st.set_normal(q[1])
+				st.set_color(q[2])
+				st.add_vertex(q[0])
+	st.set_color(Color("e8dcc0").srgb_to_linear())
+	for i in rows.size() - 2:
+		for k in ribs:
+			var a: Array = rows[i][k * 4]
+			var b: Array = rows[i + 1][k * 4]
+			var many := maxi(1, roundi((a[0] as Vector3).distance_to(b[0]) / 0.2))
+			for q in many:
+				var p := (a[0] as Vector3).lerp(b[0], (q + 0.5 * (k % 2)) / many)
+				var along: Vector3 = ((b[0] as Vector3) - a[0]).normalized()
+				var out: Vector3 = a[1]
+				var across := out.cross(along)
+				st.set_normal(out)
+				for lean: Vector3 in [along * 0.8, across - along * 0.5, -across - along * 0.5]:
+					var wide := out.cross(lean).normalized() * 0.006
+					for t: Vector3 in [p - wide, p + wide, p + (out + lean * 0.8) * 0.055]:
+						st.add_vertex(t)
 
 
 func _dead_tree_mesh() -> ArrayMesh:

@@ -54,6 +54,10 @@ void fragment() {
 		}
 	}
 	NORMAL = crown_normal;
+	if (UV2.x < 0.5 && UV2.y > 0.5) {   // the inside of a crown: more leaves, further back
+		vec4 leaf = textureLod(cluster, fract(UV), clamp(log2(-VERTEX.z) - 1.0, 0.0, 6.0));
+		light = mix(0.55, (veined ? 0.42 + leaf.r * 1.05 : 0.78 + leaf.r * 0.34), smoothstep(0.2, 0.6, leaf.a));
+	}
 	if (UV2.x < 0.5 && UV2.y < 0.5 && COLOR.a > 0.5) {   // furrows up the trunk
 		vec4 g = texture(grain, UV * vec2(1.5, 0.45));
 		vec4 rough = texture(grain, UV * 0.8 + 0.3);

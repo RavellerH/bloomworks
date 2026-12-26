@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley;
 
 varying vec2 path_position;
+uniform sampler2D ground_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;   // as in terrain.gdshader
 
 float hash(vec2 p) {
 	uvec2 cell = uvec2(ivec2(p));
@@ -36,6 +37,9 @@ void fragment() {
 	vec2 local = fract(grid) - vec2(0.26 + seed * 0.41, 0.26 + hash(cell + 14.0) * 0.41);
 	float stone = (1.0 - smoothstep(0.085, 0.135, length(local * vec2(1.0, 1.6)))) * step(0.79, seed);
 	color = mix(color, vec3(0.42, 0.39, 0.32), stone * 0.68);
-	ALBEDO = mix(color, vec3(0.20, 0.315, 0.107), smoothstep(1.93, 2.41, edge) * 0.84);
+	vec4 near = texture(ground_map, path_position * 0.36) - 0.5;
+	float ruts = smoothstep(0.34, 0.0, abs(abs(path_position.x) - 0.95 + near.a * 0.2));
+	color *= (1.0 + near.g * 1.25) * (1.0 - ruts * 0.16);
+	ALBEDO = mix(color * (1.0 + near.r * smoothstep(1.7, 2.3, edge)), vec3(0.20, 0.315, 0.107), smoothstep(1.93, 2.41, edge) * 0.84);
 	ROUGHNESS = 0.95;
 }

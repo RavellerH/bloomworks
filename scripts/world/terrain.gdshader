@@ -61,7 +61,7 @@ uniform highp sampler2DArray _control_maps : repeat_disable;
 #define FILTER_METHOD filter_linear_mipmap_anisotropic
 
 uniform highp sampler2DArray _color_maps : source_color, FILTER_METHOD, repeat_disable;
-uniform highp sampler2DArray _texture_array_albedo : source_color, FILTER_METHOD, repeat_enable;
+uniform highp sampler2DArray _texture_array_albedo : source_color, filter_linear_mipmap, repeat_enable;   // soft pictures: ground_map brings what is sharp
 uniform highp sampler2DArray _texture_array_normal : hint_normal, FILTER_METHOD, repeat_enable;
 uniform vec3 _light_direction = vec3(0., 0., 0);
 uniform vec3 _light_color : source_color = vec3(1.0, 1.0, .735);
@@ -242,6 +242,11 @@ void vertex() {
 // The textures this pixel has read so far; a cell seldom mixes more than two or three.
 #define SLOTS 4
 #include "res://scripts/world/rock.gdshaderinc"
+uniform sampler2D ground_map : hint_default_white, filter_linear_mipmap, repeat_enable;   // tools/make_ground.py
+// Which grounds (Biomes.Tex) are turf, earth and wind-blown, a bit for each; the others are stone.
+#define TURF 0xB02
+#define EARTH 0xE4
+#define BLOWN 0x18
 
 // gv: where on the texture this pixel is, from above, or on a steep place from the side that it faces.
 vec4 ground_texture(const int id, const vec2 gv, const vec4 dd, inout ivec4 ids, inout vec4 seen[SLOTS]) {
@@ -266,9 +271,9 @@ vec4 ground_texture(const int id, const vec2 gv, const vec4 dd, inout ivec4 ids,
 
 void accumulate_material(const vec2 gv, const vec4 dd, const float up, const float weight, const float blend, const vec2 texture_weight,
 		const ivec2 texture_id, inout ivec4 ids, inout vec4 seen[SLOTS], inout vec4 total) {
-	float sharpness = fma(60., blend_sharpness, 4.);
+	float sharpness = mix(5., fma(60., blend_sharpness, 4.), smoothstep(0.55, 0.9, up));   // on a steep place a sharp edge follows the cells, like teeth
 	float lean = 1.;
-	if (blend < 1.0) {
+	if (blend < 1.0 || texture_id[1] == texture_id[0]) {
 		vec4 alb = ground_texture(texture_id[0], gv, dd, ids, seen);
 		total += vec4(alb.rgb, 1.0) * (exp2(sharpness * log2(weight + texture_weight[0] + alb.a)) * weight);
 		lean = up;
@@ -460,6 +465,10 @@ void fragment() {
 	// Passed to accumulate_material to avoid repeated decoding.
 	ivec4 t_id[2] = {ivec4(control >> uvec4(27u) & uvec4(0x1Fu)),
 		ivec4(control >> uvec4(22u) & uvec4(0x1Fu))};
+	if (min(normalize(w_normal).y, abs(normalize(cross(base_ddx, base_ddy)).y)) < 0.74) {   // sand doesn't stay on a cliff: sandstone from its foot up
+		t_id[0] += ivec4(equal(t_id[0], ivec4(4)));
+		t_id[1] += ivec4(equal(t_id[1], ivec4(4)));
+	}
 	ivec2 texture_ids[4] = ivec2[4](
 		ivec2(t_id[0].x, t_id[1].x),
 		ivec2(t_id[0].y, t_id[1].y),
@@ -492,6 +501,7 @@ void fragment() {
 	}
 
 	vec4 blends = vec4(control >> uvec4(14u) & uvec4(0xFFu)) * DIV_255;
+	vec3 lies = vec3((ivec3(TURF, EARTH, BLOWN) >> (blends.w > 0.5 ? t_id[1].w : t_id[0].w)) & ivec3(1));   // one corner will do: weighing all four costs a millisecond
 	vec4 dd = vec4(base_ddx.xz, base_ddy.xz);
 	vec2 ground_uv = v_vertex.xz;
 	float steep = smoothstep(0.84, 0.62, normalize(w_normal).y);
@@ -523,6 +533,18 @@ void fragment() {
 	ROUGHNESS = clamp(GROUND_ROUGHNESS - wetness, 0., 1.);
 	SPECULAR = specular;
 	vec3 ground_at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (steep < 0.98 && v_vertex_xz_dist < 130.0) {   // what lies on it, seen by somebody who stands there
+		float far = log2(max(dot(base_ddx.xz, base_ddx.xz), dot(base_ddy.xz, base_ddy.xz))) * 0.5 + 10.0;   // which mip, for a texel to the metre at 1024
+		vec3 kind = lies * (1.0 - steep) * smoothstep(130.0, 60.0, v_vertex_xz_dist);
+		float thick = textureLod(ground_map, ground_at.xz * 0.047, far - 4.4).a - 0.5;
+		vec3 look = ALBEDO * (1.0 + thick * (kind.x * 0.62 + kind.y * 0.40 + kind.z * 0.16));
+		look = mix(look, look * mix(vec3(0.94, 1.02, 1.03), vec3(1.10, 1.01, 0.82), clamp(0.5 + thick * 1.6, 0.0, 1.0)), kind.x);
+		if (v_vertex_xz_dist < 45.0) {
+			vec3 close = textureLod(ground_map, ground_at.xz * 0.36, far - 1.9).rgb - 0.5;
+			look *= 1.0 + dot(close, kind * vec3(1.25, 1.10, 0.62)) * smoothstep(45.0, 20.0, v_vertex_xz_dist);
+		}
+		ALBEDO = look;
+	}
 	if (steep > 0.02) {   // a face of rock: big blocks of it, beds that run through, smaller breaks close to
 		float off = distance(ground_at, v_camera_pos);
 		vec3 n = normalize(w_normal);
@@ -558,8 +580,8 @@ void fragment() {
 		}
 		ALBEDO = mix(ALBEDO, mix(stone, ALBEDO * mix(0.80, 1.05, open), pale), steep);
 		if (ground_at.z < -150.0) {   // on the north range snow lies on whatever is flat enough
-			float lies = smoothstep(0.56, 0.72, n.y + (mid.w - 0.6) * 0.25) * smoothstep(64.0, 92.0, ground_at.y + big.w * 14.0) * steep;
-			ALBEDO = mix(ALBEDO, vec3(0.80, 0.85, 0.94), lies);
+			float snow = smoothstep(0.56, 0.72, n.y + (mid.w - 0.6) * 0.25) * smoothstep(64.0, 92.0, ground_at.y + big.w * 14.0) * steep;
+			ALBEDO = mix(ALBEDO, vec3(0.80, 0.85, 0.94), snow);
 			ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.62, 0.86, 0.45), steep * smoothstep(0.56, 0.74, n.y) * smoothstep(44.0, 22.0, ground_at.y) * 0.8);
 		}
 		NORMAL = mat3(VIEW_MATRIX) * n;

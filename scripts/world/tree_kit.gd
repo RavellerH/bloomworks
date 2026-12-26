@@ -110,10 +110,11 @@ static func puff(st: SurfaceTool, rng: RandomNumberGenerator, centre: Vector3, r
 	sphere.rings = 3
 	var arrays := sphere.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var round_: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	for idx: int in arrays[Mesh.ARRAY_INDEX]:
 		var v := verts[idx]
 		var p := centre + v * radius * 0.64 * squash
-		_vertex(st, p, _soft(p, centre, crown), _shade(low, high, v.y, 0.6), Vector2.ZERO, Vector2(0, 1))   # UV2.y: leaves in the shade, not bark
+		_vertex(st, p, _soft(p, centre, crown), _shade(low, high, v.y, 0.62), round_[idx] * Vector2(4, 2), Vector2(0, 1))   # UV2.y: leaves in the shade, not bark
 	var turn := rng.randf() * TAU
 	for i in cards:
 		var y := 1.0 - 2.0 * (i + 0.5) / cards

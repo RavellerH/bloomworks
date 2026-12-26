@@ -51,6 +51,7 @@ func _ready() -> void:
 		terrain.material.shader_override = GROUND_SHADER
 		terrain.material.shader_override_enabled = true
 		terrain.material.set_shader_param("stone_map", load("res://assets/textures/rock.png"))
+		terrain.material.set_shader_param("ground_map", load("res://assets/textures/ground.png"))
 	var sea := MeshInstance3D.new()
 	sea.mesh = _sheet()
 	sea.material_override = ShaderMaterial.new()
