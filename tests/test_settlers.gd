@@ -44,7 +44,7 @@ func _init() -> void:
 	await create_timer(0.6).timeout
 	_check(town.here("amabel") and get_nodes_in_group("npc").any(func(n: Node) -> bool: return n.id == "amabel"), "Amabel's at the gate")
 
-	for rank: String in ["town:rank2", "town:rank3", "town:rank4"]:
+	for rank: String in ["guide_done", "town:rank2", "town:rank3", "town:rank4"]:
 		story.set_flag(rank)
 	await create_timer(1.0).timeout
 	_check(settlers._here.size() == settlers.DAYS.size(), "and the rest of them")

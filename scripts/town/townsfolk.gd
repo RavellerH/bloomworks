@@ -266,6 +266,9 @@ func _physics_process(delta: float) -> void:
 	to.y = 0.0
 	if to.length() < (1.0 if spot[2] == "sit" and _stuck > 0.1 else 0.3):   # the edge of the bench is as near as they get
 		_stuck = 0.0
+		if spot[2] == "sit" and absf(global_position.y - spot[0].y - 0.5) < 0.3:   # they climbed on to it: down again, to sit
+			global_position.y = spot[0].y
+			_settled = true
 		ElbowRoom.shift(self, _model, Vector3(spot[0].x, global_position.y, spot[0].z))
 		_face(spot[1])
 		_play(CLIPS[spot[2]])
@@ -305,7 +308,7 @@ func _pick() -> int:
 		var taken := false
 		if spots[k][2] == "sit":
 			for other in get_tree().get_nodes_in_group("townsfolk"):
-				if other != self and (other._target == k or other._sitting == k):
+				if other != self and (other._target == k or other._sitting == k) and other.spots[k][0] == spots[k][0]:
 					taken = true
 		elif ElbowRoom.taken(spots[k][0], self):
 			taken = true

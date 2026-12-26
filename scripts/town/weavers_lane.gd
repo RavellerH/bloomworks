@@ -14,6 +14,7 @@ const SIZE := Vector2(5.3, 6.0)
 ## How far up the lane, and which side of it: -1 the wall's, 1 the meadow's.
 const PLOTS := [[5.0, -1], [10.4, 1], [10.4, -1], [15.8, 1], [15.8, -1], [21.2, 1], [21.2, -1], [26.6, 1], [26.6, -1], [32.0, 1]]
 const A_STAGE := 2
+const BATH := 10                      # not a house: the bath house, by the place at the top (BathHouse)
 const ASK := ["I've been counting beds, dear. I do it when I can't sleep. It's better than sheep. One knows where they all are.",
 	"A family came to the inn last night. Three of them, and a clock in a blanket. Somebody'd told them that there were lamps in the Gate again.",
 	"Barnaby was full. So he gave them his own room, and he's been telling us since breakfast how much he's always liked the settle.",
@@ -90,6 +91,9 @@ static func paved(s: float, off := 0.0) -> Vector3:
 
 ## Where a house stands: its floor, facing the lane, with the door at the uphill end.
 static func plot(n: int) -> Transform3D:
+	if n == BATH:
+		var turn := plot(0).basis
+		return Transform3D(turn * Basis(Vector3.UP, PI), Vector3(TOP.x, high(99.0) + 0.16, TOP.y) + turn * Vector3(3.1, 0, 8.5))
 	var side: int = PLOTS[n][1]
 	var p := at(PLOTS[n][0], OUT * side)
 	var d := along()
@@ -98,6 +102,8 @@ static func plot(n: int) -> Transform3D:
 
 ## In front of its door, on the paving.
 static func step(n: int) -> Vector3:
+	if n == BATH:
+		return Vector3(TOP.x, high(99.0), TOP.y) + plot(0).basis * Vector3(2.2, 0, 4.2)
 	return paved(PLOTS[n][0] + 1.45, (HALF - 0.45) * PLOTS[n][1])
 
 
@@ -141,7 +147,12 @@ static func many() -> int:
 
 ## Houses that the Gate's warmth would carry, and that don't stand yet.
 static func due() -> Array:
-	return range(mini(Warmth.stage() * A_STAGE, PLOTS.size())).filter(func(n: int) -> bool: return not stands(n)) if begun() else []
+	if not begun():
+		return []
+	var out := range(mini(Warmth.stage() * A_STAGE, PLOTS.size())).filter(func(n: int) -> bool: return not stands(n))
+	if Warmth.stage() >= 2 and many() >= 4 and not stands(BATH):
+		out.append(BATH)
+	return out
 
 
 static func hint(what: String) -> String:
@@ -150,6 +161,8 @@ static func hint(what: String) -> String:
 	if what.begins_with("stone"):
 		var k := int(what.trim_prefix("stone"))
 		return "Yours. It's a little warmer than the others" if k == 6 else STONES[k][1]
+	if what in ["tub", "why"]:
+		return BathHouse.hint(what)
 	if what.begins_with("home"):
 		var who: String = HOMES[int(what.trim_prefix("home"))][0]
 		return "E  Knock" + (". ‘%s’, it says" % who if who != "" else ". There's no name on it")

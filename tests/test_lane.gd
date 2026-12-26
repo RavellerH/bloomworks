@@ -30,7 +30,7 @@ func _init() -> void:
 		story.set_flag(flag, false)
 	for k in 4:
 		story.set_flag("lane:mark:%d" % k, false)
-	for n in 10:
+	for n in 11:
 		story.set_flag("lane:house:%d" % n, false)
 		story.set_flag("lane:came:%d" % n, false)
 	warmth.total = 0.0
@@ -82,5 +82,26 @@ func _init() -> void:
 	story.changed.emit()
 	await create_timer(0.8).timeout
 	_check(view._houses.size() == 2 and view._folk.size() == 2, "it's all there next time")
+	warmth.total = 13000.0
+	main.player.global_position = lane.paved(8.0) + Vector3.UP
+	for n: int in [2, 3]:
+		_check(not lane.due().has(lane.BATH), "no bath house before there are four houses")
+		story.set_flag("lane:house:%d" % n)
+	_check(lane.due().has(lane.BATH), "and then there's one to come")
+	for n: int in lane.due():
+		if n != lane.BATH:
+			story.set_flag("lane:house:%d" % n)
+	view._rest = 0.0
+	await create_timer(1.6).timeout
+	_check(lane.stands(lane.BATH) and view._folk[lane.BATH].size() == 3, "the bath house, and three with their feet in")
+	var bath: Node3D = view._houses[lane.BATH]
+	_check(bath.find_children("*", "StaticBody3D", true, false).any(func(b: Node) -> bool: return b.has_meta("seat")), "a seat for her")
+	view.use("tub")
+	await process_frame
+	_check(main._rituals._use == "bath" and main.player.resting != "", "in she gets")
+	await create_timer(0.5).timeout
+	_check(main._rituals._use == "bath", "and there she stays")
+	main._rituals.end()
+	_check(main.player.resting == "" and main._rituals._at == -1, "and out again, all pink")
 	print("test_lane: %s" % ("PASS" if _failures.is_empty() else "FAIL\n  " + "\n  ".join(_failures)))
 	quit(0 if _failures.is_empty() else 1)

@@ -15,6 +15,8 @@ render_mode unshaded, shadows_disabled, fog_disabled;
 uniform sampler2D seen : source_color, filter_linear, repeat_disable;
 void fragment() { ALBEDO = texture(seen, vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y)).rgb * vec3(0.96, 0.97, 1.0); }"""
 
+const PUBLIC := -2
+
 static var _did := {}            # what -> the day she did it
 static var scent := ""
 
@@ -100,7 +102,15 @@ func _ready() -> void:
 # ---- sitting down to it ----
 
 func begin(id: int) -> void:
-	var it: Dictionary = Decor.items[id]
+	_sit(id, Decor.items[id])
+
+
+## A tub that isn't hers, and that nobody can carry off: the one in the bath house.
+func bathe(pos: Vector3, yaw: float) -> void:
+	_sit(PUBLIC, {"type": "bubble_bath", "pos": pos, "yaw": yaw})
+
+
+func _sit(id: int, it: Dictionary) -> void:
 	_at = id
 	_use = Decor.ITEMS[it.type].use
 	var turn := Basis(Vector3.UP, it.yaw)
@@ -133,7 +143,7 @@ func begin(id: int) -> void:
 
 
 func end() -> void:
-	if _at < 0:
+	if _at == -1:
 		return
 	_hat(true)
 	if _use == "bath":
@@ -168,7 +178,7 @@ func day_look() -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _at < 0 or closet.visible:
+	if _at == -1 or closet.visible:
 		return
 	if event.is_action_pressed("release_mouse") or event.is_action_pressed("interact") or event.is_action_pressed("jump"):
 		end()
@@ -178,9 +188,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_air.emitting = shows("scent") and scent != ""
-	if _at < 0:
+	if _at == -1:
 		return
-	if not Decor.items.has(_at) or player.resting == "":   # carried off, or loaded another day
+	if _at != PUBLIC and not Decor.items.has(_at) or player.resting == "":   # carried off, or loaded another day
 		end()
 		return
 	if _seen and _glass:

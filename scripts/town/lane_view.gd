@@ -70,7 +70,7 @@ func _show() -> void:
 			_touch(_plots[n], "plot%d" % n, Vector3(0.3, 1.0, 0.3), Vector3(0, 0.3, 2.7))
 		_mown = false
 		_wait = minf(_wait, 0.4)
-	for n in WeaversLane.PLOTS.size():
+	for n in WeaversLane.PLOTS.size() + 1:
 		if WeaversLane.stands(n) and not _houses.has(n) and _rise.get("n", -1) != n:
 			_build(n)
 
@@ -215,6 +215,8 @@ func _stone(mark: int, at: Transform3D) -> Node3D:
 func use(what: String) -> void:
 	if what.begins_with("take") and WeaversLane.asked() and not WeaversLane.begun():
 		_lay(int(what.trim_prefix("take")))
+	elif what == "tub":
+		_houses[WeaversLane.BATH].use(what)
 	elif what.begins_with("home"):
 		var n := int(what.trim_prefix("home"))
 		Sound.at("tap", WeaversLane.step(n) + Vector3.UP, -4.0)
@@ -386,6 +388,8 @@ func _mow() -> void:
 	for n in WeaversLane.PLOTS.size():
 		if _houses.has(n):
 			boxes.append([WeaversLane.plot(n).affine_inverse(), 2.9, 3.6])
+	if _houses.has(WeaversLane.BATH):
+		boxes.append([WeaversLane.plot(WeaversLane.BATH).affine_inverse(), 4.6, 3.9])
 	var d := WeaversLane.along()
 	var middle := WeaversLane.at(WeaversLane.long() * 0.5)
 	boxes.append([_wall.transform.affine_inverse(), 2.3, 1.2])
@@ -416,9 +420,10 @@ func _mow() -> void:
 ## Whether she has built something there herself: then nobody touches it, and the plot waits.
 static func taken(n: int) -> bool:
 	var back := WeaversLane.plot(n).affine_inverse()
+	var half := Vector2(4.4, 3.6) if n == WeaversLane.BATH else Vector2(2.7, 3.4)
 	var on := func(p: Vector3, more: float) -> bool:
 		var q := back * p
-		return absf(q.x) < 2.7 + more and absf(q.z) < 3.4 + more
+		return absf(q.x) < half.x + more and absf(q.z) < half.y + more
 	for cell: Vector2i in Factory.machines:
 		if on.call(Factory.cell_to_world(cell), 1.0):
 			return true
@@ -433,6 +438,14 @@ static func taken(n: int) -> bool:
 
 func _build(n: int) -> void:
 	var at := WeaversLane.plot(n)
+	if n == WeaversLane.BATH:
+		var bath := BathHouse.new()
+		bath.main = main
+		bath.transform = at
+		add_child(bath)
+		_houses[n] = bath
+		_mown = false
+		return
 	var house := _stand("row_%d" % n, at)
 	_houses[n] = house
 	_solid(house, Vector3(5.3, 9.0, 6.0), Vector3(0, 3.0, 0))
@@ -587,7 +600,7 @@ func _start(n: int) -> void:
 	if DisplayServer.get_name() == "headless":
 		_finish()
 		return
-	var model: Node3D = (load(MODELS % ("row_%d" % n)) as PackedScene).instantiate()
+	var model: Node3D = (load(MODELS % ("row_%d" % n if n != WeaversLane.BATH else "bath_house")) as PackedScene).instantiate()
 	var paint: MeshInstance3D = model.get_node("Paint")
 	var work := []
 	for s in paint.mesh.get_surface_count():
@@ -615,7 +628,7 @@ func _raise(delta: float) -> void:
 			var side: Vector3 = p[1] * Vector3(1, 0, 1)
 			_rise.parts.append({"node": mi, "home": p[1], "wait": clampf((p[1].y + 2.0) / 9.5, 0.0, 1.0) * RISES + randf() * 0.35, "off": side.normalized() * randf_range(1.2, 2.6) + Vector3(0, randf_range(1.0, 2.4), 0), "turn": Vector3(randf_range(-1, 1), randf_range(-2, 2), randf_range(-1, 1))})
 		Raising._taken.erase(["lane", n])
-		arcane.open(at.origin, 4.6, 8.6, 0.0, RISES + FLIES)
+		arcane.open(at.origin, 6.0 if n == WeaversLane.BATH else 4.6, 8.6, 0.0, RISES + FLIES)
 		Sound.at("spell", at.origin, -5.0)
 	_rise.t += delta
 	for p: Dictionary in _rise.parts:
@@ -651,6 +664,9 @@ func _finish() -> void:
 ## Somebody for each house. When it's new, they come up from the bottom of the lane, and the lamp's lit when they're in.
 func _come_home(n: int, new: bool) -> void:
 	if _folk.has(n):
+		return
+	if n == WeaversLane.BATH:
+		_folk[n] = _houses[n].fill([_seed(900, "a"), _seed(930, "o"), _seed(960, "a")])
 		return
 	_folk[n] = []
 	var who: String = PEOPLE[n]
@@ -717,13 +733,17 @@ func _process(delta: float) -> void:
 	var here: Vector3 = main.player.global_position
 	for n: int in WeaversLane.due():
 		var plot := WeaversLane.plot(n).origin
-		if here.distance_to(plot) < SEEN and here.distance_to(plot) > 5.5 and not taken(n) and not main.player.controls_locked:
+		if here.distance_to(plot) < SEEN and here.distance_to(plot) > (7.0 if n == WeaversLane.BATH else 5.5) and not taken(n) and not main.player.controls_locked:
 			_start(n)
 			break
 
 
 ## The lamp goes on when they've got to the door, or when nobody's there to see them walk.
 func _arrive(n: int) -> void:
+	if n == WeaversLane.BATH:
+		StoryState.set_flag("lane:came:%d" % n)
+		main.build.say("The bath house is open. Somebody has their feet in already")
+		return
 	var first: Node3D = _folk[n][0] if not _folk[n].is_empty() else null
 	if first and first.visible and first.global_position.distance_to(WeaversLane.step(n)) > 1.6 and main.player.global_position.distance_to(first.global_position) < 60.0:
 		return
