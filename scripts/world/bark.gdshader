@@ -9,6 +9,7 @@ uniform float size = 0.16;
 uniform float along = 0.22;      // how much longer than wide its plates are: less is longer
 uniform float rough = 1.2;
 uniform float moss = 0.5;
+uniform vec4 dye : source_color = vec4(0.0);   // for wood whose mesh has no colour of its own
 
 varying vec3 at;
 varying vec3 way;
@@ -29,7 +30,7 @@ void fragment() {
 	n = normalize(n - lean * rough);
 	float open = big.w * 0.62 + fine.w * 0.38;
 	vec3 told = clamp(COLOR.rgb, 0.0, 1.0);
-	vec3 c = pow((told + 0.055) / 1.055, vec3(2.4));
+	vec3 c = mix(pow((told + 0.055) / 1.055, vec3(2.4)), dye.rgb, dye.a);
 	c *= mix(0.34, 1.45, smoothstep(0.25, 0.85, open));
 	float wet = moss * smoothstep(0.35, 0.95, n.y + (big.w - 0.6) * 0.9);
 	c = mix(c, mix(vec3(0.045, 0.10, 0.022), vec3(0.16, 0.25, 0.05), fine.w), wet);

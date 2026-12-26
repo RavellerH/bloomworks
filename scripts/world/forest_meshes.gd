@@ -4,6 +4,28 @@ extends RefCounted
 const TREE_PATH := "res://assets/world/forest/trees.glb"
 const CHUNK := 48.0
 static var _trees: Array[Mesh] = []
+static var _paint: Array[ShaderMaterial] = []
+
+
+static func _leaves() -> ShaderMaterial:
+	if _paint.is_empty():
+		var leaf := ShaderMaterial.new()
+		leaf.shader = load("res://scripts/world/forest_leaf.gdshader")
+		leaf.set_shader_parameter("leaves", load("res://assets/textures/leaves.png"))
+		var bark := ShaderMaterial.new()
+		bark.shader = load("res://scripts/world/bark.gdshader")
+		bark.set_shader_parameter("stone_map", load("res://assets/textures/rock.png"))
+		bark.set_shader_parameter("dye", Color("7a5c45"))
+		bark.set_shader_parameter("size", 0.55)
+		bark.set_shader_parameter("rough", 1.4)
+		bark.set_shader_parameter("moss", 0.35)
+		_paint = [leaf, bark]
+	return _paint[0]
+
+
+static func _bark() -> ShaderMaterial:
+	_leaves()
+	return _paint[1]
 
 
 static func plant(parent: Node3D, placements: Array[Transform3D]) -> void:
@@ -14,9 +36,9 @@ static func plant(parent: Node3D, placements: Array[Transform3D]) -> void:
 		var tree := scene.instantiate()
 		for mesh: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
 			for i in mesh.mesh.get_surface_count():   # some of the bark is wound the other way round
-				var mat := mesh.mesh.surface_get_material(i) as BaseMaterial3D
-				if mat != null:
-					mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				var plain := mesh.mesh.surface_get_material(i)
+				if plain != null:
+					mesh.mesh.surface_set_material(i, _leaves() if "Leaves" in plain.resource_name else _bark())
 			_trees.append(mesh.mesh)
 		tree.free()
 	if _trees.is_empty():

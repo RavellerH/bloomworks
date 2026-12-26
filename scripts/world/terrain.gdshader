@@ -241,8 +241,10 @@ void vertex() {
 
 // The textures this pixel has read so far; a cell seldom mixes more than two or three.
 #define SLOTS 4
+#include "res://scripts/world/rock.gdshaderinc"
 
-vec4 ground_texture(const int id, const vec4 dd, inout ivec4 ids, inout vec4 seen[SLOTS]) {
+// gv: where on the texture this pixel is, from above, or on a steep place from the side that it faces.
+vec4 ground_texture(const int id, const vec2 gv, const vec4 dd, inout ivec4 ids, inout vec4 seen[SLOTS]) {
 	int slot = 0;
 	for (; slot < SLOTS; slot++) {
 		if (ids[slot] == id) {
@@ -253,7 +255,7 @@ vec4 ground_texture(const int id, const vec4 dd, inout ivec4 ids, inout vec4 see
 		}
 	}
 	float id_scale = _texture_uv_scale_array[id] * DECODE_SCALE(0u);   // the scale of an unscaled cell
-	vec4 alb = textureGrad(_texture_array_albedo, vec3(v_vertex.xz * id_scale - 0.5, float(id)), dd.xy * id_scale, dd.zw * id_scale);
+	vec4 alb = textureGrad(_texture_array_albedo, vec3(gv * id_scale - 0.5, float(id)), dd.xy * id_scale, dd.zw * id_scale);
 	alb.rgb *= _texture_color_array[id].rgb;
 	if (slot < SLOTS) {
 		ids[slot] = id;
@@ -262,17 +264,17 @@ vec4 ground_texture(const int id, const vec4 dd, inout ivec4 ids, inout vec4 see
 	return alb;
 }
 
-void accumulate_material(const vec4 dd, const float up, const float weight, const float blend, const vec2 texture_weight,
+void accumulate_material(const vec2 gv, const vec4 dd, const float up, const float weight, const float blend, const vec2 texture_weight,
 		const ivec2 texture_id, inout ivec4 ids, inout vec4 seen[SLOTS], inout vec4 total) {
 	float sharpness = fma(60., blend_sharpness, 4.);
 	float lean = 1.;
 	if (blend < 1.0) {
-		vec4 alb = ground_texture(texture_id[0], dd, ids, seen);
+		vec4 alb = ground_texture(texture_id[0], gv, dd, ids, seen);
 		total += vec4(alb.rgb, 1.0) * (exp2(sharpness * log2(weight + texture_weight[0] + alb.a)) * weight);
 		lean = up;
 	}
 	if (blend > 0.0 && texture_id[1] != texture_id[0]) {
-		vec4 alb = ground_texture(texture_id[1], dd, ids, seen);
+		vec4 alb = ground_texture(texture_id[1], gv, dd, ids, seen);
 		total += vec4(alb.rgb, 1.0) * (exp2(sharpness * log2(weight + texture_weight[1] + alb.a * clamp(lean, 0., 1.))) * weight);
 	}
 }
@@ -491,14 +493,22 @@ void fragment() {
 
 	vec4 blends = vec4(control >> uvec4(14u) & uvec4(0xFFu)) * DIV_255;
 	vec4 dd = vec4(base_ddx.xz, base_ddy.xz);
+	vec2 ground_uv = v_vertex.xz;
+	float steep = smoothstep(0.84, 0.62, normalize(w_normal).y);
+	if (steep > 0.35 && v_vertex_xz_dist < mix(90.0, 170.0, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))))) {   // from far off the long streaks read as gullies
+		bool east = abs(w_normal.x) > abs(w_normal.z);
+		ground_uv = east ? v_vertex.zy : v_vertex.xy;
+		dd = east ? vec4(base_ddx.zy, base_ddy.zy) : vec4(base_ddx.xy, base_ddy.xy);
+	}
+	dd *= 1.0 + 40.0 * steep * smoothstep(50.0, 130.0, v_vertex_xz_dist);   // from far off only its colour: the rock below draws the rest
 	ivec4 ids = ivec4(-1);
 	vec4 seen[SLOTS] = { vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0) };
 	vec4 total = vec4(0.0);
-	accumulate_material(dd, w_normal.y, weights[3], blends[3], t_weights[3], texture_ids[3], ids, seen, total);
+	accumulate_material(ground_uv, dd, w_normal.y, weights[3], blends[3], t_weights[3], texture_ids[3], ids, seen, total);
 	if (bilerp) {
-		accumulate_material(dd, w_normal.y, weights[2], blends[2], t_weights[2], texture_ids[2], ids, seen, total);
-		accumulate_material(dd, w_normal.y, weights[1], blends[1], t_weights[1], texture_ids[1], ids, seen, total);
-		accumulate_material(dd, w_normal.y, weights[0], blends[0], t_weights[0], texture_ids[0], ids, seen, total);
+		accumulate_material(ground_uv, dd, w_normal.y, weights[2], blends[2], t_weights[2], texture_ids[2], ids, seen, total);
+		accumulate_material(ground_uv, dd, w_normal.y, weights[1], blends[1], t_weights[1], texture_ids[1], ids, seen, total);
+		accumulate_material(ground_uv, dd, w_normal.y, weights[0], blends[0], t_weights[0], texture_ids[0], ids, seen, total);
 	}
 
 	// Wetness/roughness modifier, converting 0 - 1 range to -1 to 1 range, clamped to Godot roughness values
@@ -513,6 +523,48 @@ void fragment() {
 	ROUGHNESS = clamp(GROUND_ROUGHNESS - wetness, 0., 1.);
 	SPECULAR = specular;
 	vec3 ground_at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (steep > 0.02) {   // a face of rock: big blocks of it, beds that run through, smaller breaks close to
+		float off = distance(ground_at, v_camera_pos);
+		vec3 n = normalize(w_normal);
+		vec3 sides = stone_sides(n);
+		vec3 on = ground_at * vec3(1.0, 1.25, 1.0);
+		vec3 slab = vec3(ground_at.x + ground_at.y * 0.35, ground_at.y * 0.62, ground_at.z - ground_at.y * 0.35);
+		vec4 huge = stone_at(slab * 0.0058 + 0.13, sides);   // buttresses and the clefts between them
+		vec4 big = stone_at(on * 0.021, sides);
+		vec4 mid = off < 260.0 ? stone_near(on * 0.092 + 0.31, sides) : vec4(0.0, 0.0, 0.0, 0.6);
+		float close = smoothstep(34.0, 14.0, off);
+		vec4 fine = close > 0.0 ? stone_near(on * 0.41 + 0.17, sides) : vec4(0.0);
+		float some = smoothstep(260.0, 140.0, off);
+		vec3 lean = huge.xyz * mix(2.6, 1.2, close) + big.xyz * mix(0.9, 1.4, some) + mid.xyz * 1.1 * some + fine.xyz * 0.9 * close;
+		n = normalize(n - lean * steep);
+		float open = big.w * 0.5 + mix(0.62, mid.w, some) * 0.5;
+		float cleft = smoothstep(0.66, 0.36, huge.w);
+		open = mix(open, open * 0.65 + fine.w * 0.35, close);
+		float bed = ground_at.y + big.w * 5.0 + sin(ground_at.x * 0.043 + ground_at.z * 0.031) * 3.0;
+		float beds = sin(bed * 0.62) * 0.5 + sin(bed * 1.7 + 1.3) * 0.3 + sin(bed * 0.23) * 0.45;
+		float pale = smoothstep(0.55, 0.85, min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b)));   // snow keeps its own light
+		vec3 stone = ALBEDO * (1.0 + beds * 0.15) * mix(mix(0.62, 0.40, some), mix(1.20, 1.42, some), smoothstep(0.28, 0.88, open));
+		stone = mix(stone, stone * vec3(1.10, 0.99, 0.86), clamp(beds, 0.0, 1.0) * 0.6);
+		if (ground_at.z < -150.0) {   // the range: grey stone with warm beds and dark ones, water stains, clefts in shadow
+			float grey = dot(stone, vec3(0.35, 0.45, 0.2));
+			float layer = ground_at.y + ground_at.x * 0.10 + huge.w * 16.0 + big.w * 4.0;
+			float warm = smoothstep(0.25, 0.75, sin(layer * 0.17) * 0.6 + sin(layer * 0.41 + 2.0) * 0.4);
+			float dark = smoothstep(0.35, 0.80, sin(layer * 0.13 + 2.6) * 0.65 + sin(layer * 0.53) * 0.35);
+			vec3 range = mix(stone, grey * vec3(1.02, 0.99, 1.04), 0.55);
+			range = mix(range, grey * vec3(1.34, 1.12, 0.90), warm * 0.55);
+			range = mix(range, grey * vec3(0.62, 0.62, 0.72), dark * 0.6);
+			range *= mix(1.10, 0.50, cleft);
+			stone = range;
+		}
+		ALBEDO = mix(ALBEDO, mix(stone, ALBEDO * mix(0.80, 1.05, open), pale), steep);
+		if (ground_at.z < -150.0) {   // on the north range snow lies on whatever is flat enough
+			float lies = smoothstep(0.56, 0.72, n.y + (mid.w - 0.6) * 0.25) * smoothstep(64.0, 92.0, ground_at.y + big.w * 14.0) * steep;
+			ALBEDO = mix(ALBEDO, vec3(0.80, 0.85, 0.94), lies);
+			ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.62, 0.86, 0.45), steep * smoothstep(0.56, 0.74, n.y) * smoothstep(44.0, 22.0, ground_at.y) * 0.8);
+		}
+		NORMAL = mat3(VIEW_MATRIX) * n;
+		ROUGHNESS = mix(ROUGHNESS, 0.86, steep);
+	}
 	if (ground_at.y < -1.1) {   // light through the water, dancing on the bottom
 		vec2 p = ground_at.xz * 0.55, q = p;
 		float net = 0.0;

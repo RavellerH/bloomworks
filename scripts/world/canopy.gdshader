@@ -7,6 +7,7 @@ render_mode diffuse_burley, cull_disabled;
 // it shades as one soft shape.
 uniform sampler2D cluster : filter_linear_mipmap, repeat_disable;
 uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;   // for the bark, as in craft.gdshader
+uniform bool veined = false;     // the picture is leaves.png: green in it is how yellow, blue how thin
 uniform float sway = 0.004;
 uniform bool tint_leaves = true;
 uniform float glow = 0.0;
@@ -38,24 +39,42 @@ void fragment() {
 		discard;
 	}
 	float light = 1.0;
+	float yellow = 0.0;
+	float thin = 1.0;
 	if (UV2.x > 0.5) {
 		vec4 leaf = texture(cluster, UV);
 		if (leaf.a < 0.45) {
 			discard;
 		}
 		light = 0.78 + leaf.r * 0.34;
+		if (veined) {
+			light = 0.42 + leaf.r * 1.05;
+			yellow = clamp((leaf.g - 0.4) * 0.8, 0.0, 0.5);
+			thin = 0.6 + leaf.b;
+		}
 	}
 	NORMAL = crown_normal;
 	if (UV2.x < 0.5 && COLOR.a > 0.5) {   // furrows up the trunk
 		vec4 g = texture(grain, UV * vec2(1.5, 0.45));
 		vec4 rough = texture(grain, UV * 0.8 + 0.3);
-		light = mix(0.5, 1.3, smoothstep(0.2, 0.85, g.r * 0.7 + rough.g * 0.3));
+		float deep = g.r * 0.7 + rough.g * 0.3;
+		light = mix(0.42, 1.35, smoothstep(0.2, 0.85, deep));
+		if (-VERTEX.z < 22.0) {   // and they stand out
+			vec3 px = dFdx(VERTEX);
+			vec3 py = dFdy(VERTEX);
+			vec3 a = cross(py, NORMAL);
+			vec3 b = cross(NORMAL, px);
+			float det = dot(px, a);
+			vec3 lean = sign(det) * (dFdx(deep) * a + dFdy(deep) * b);
+			NORMAL = normalize(max(abs(det), 1e-7) * NORMAL - lean * 0.035);
+		}
 	}
 	float petal = step(0.5, 1.0 - COLOR.a);
 	vec3 plain = tint_leaves ? COLOR.rgb * tint : COLOR.rgb;
 	ALBEDO = mix(plain, tint * COLOR.rgb, petal) * light;
+	ALBEDO = mix(ALBEDO, ALBEDO * vec3(1.35, 1.03, 0.6), yellow);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.15;
-	BACKLIGHT = ALBEDO * 0.25 * UV2.x;
+	BACKLIGHT = ALBEDO * 0.25 * UV2.x * thin;
 	EMISSION = tint * glow * petal * pow(max(light * COLOR.r, 0.0), 3.0) + COLOR.rgb * light * lit;
 }

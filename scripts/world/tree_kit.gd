@@ -51,6 +51,7 @@ static func material(picture: String, sway := 0.004, tint_leaves := true, glow :
 	mat.shader = SHADER
 	mat.set_shader_parameter("cluster", _cluster(picture))
 	mat.set_shader_parameter("grain", load("res://assets/textures/craft.png"))
+	mat.set_shader_parameter("veined", picture == "leaf")
 	mat.set_shader_parameter("sway", sway)
 	mat.set_shader_parameter("tint_leaves", tint_leaves)
 	mat.set_shader_parameter("glow", glow)
@@ -59,7 +60,9 @@ static func material(picture: String, sway := 0.004, tint_leaves := true, glow :
 
 ## A cut-out cluster: pointed leaves fanning from the middle, or round five-petal blossoms. Red
 ## holds each leaf's brightness.
-static func _cluster(kind: String) -> ImageTexture:
+static func _cluster(kind: String) -> Texture2D:
+	if kind == "leaf":
+		return load("res://assets/textures/leaves.png")
 	if _pictures.has(kind):
 		return _pictures[kind]
 	var n := 128
@@ -109,8 +112,8 @@ static func puff(st: SurfaceTool, rng: RandomNumberGenerator, centre: Vector3, r
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	for idx: int in arrays[Mesh.ARRAY_INDEX]:
 		var v := verts[idx]
-		var p := centre + v * radius * 0.8 * squash
-		_vertex(st, p, _soft(p, centre, crown), _shade(low, high, v.y, 0.72), Vector2.ZERO, Vector2.ZERO)
+		var p := centre + v * radius * 0.64 * squash
+		_vertex(st, p, _soft(p, centre, crown), _shade(low, high, v.y, 0.52), Vector2.ZERO, Vector2.ZERO)
 	var turn := rng.randf() * TAU
 	for i in cards:
 		var y := 1.0 - 2.0 * (i + 0.5) / cards
