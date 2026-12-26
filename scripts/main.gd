@@ -401,6 +401,9 @@ func _ready() -> void:
 			return
 		if object == "townbook":
 			return
+		if object.begins_with("lane:"):
+			build.lane.use(object.get_slice(":", 1))
+			return
 		if object == "desk":
 			if StoryState.has_flag("met_mayor"):
 				mayor_panel.open()
@@ -506,6 +509,9 @@ func _ready() -> void:
 	build.settlers = Settlers.new()
 	build.settlers.main = self
 	add_child(build.settlers)
+	build.lane = LaneView.new()
+	build.lane.main = self
+	add_child(build.lane)
 	build.skyworks = Skyworks.new()
 	build.skyworks.main = self
 	add_child(build.skyworks)

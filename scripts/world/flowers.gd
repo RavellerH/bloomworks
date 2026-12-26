@@ -89,7 +89,7 @@ func _near_home(rng: RandomNumberGenerator) -> Vector3:
 	for i in 400:
 		var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(48.0, 125.0)
 		var y := Island.height(p.x, p.y)
-		if y < Island.SEA_LEVEL + 0.8 or Island.flat_distance(p.x, p.y) < 7.0 or Biomes.river_distance(p.x, p.y) < 9.0 or Countryside.taken(p, 3.0) or Biomes.dominant(p.x, p.y) != "":
+		if y < Island.SEA_LEVEL + 0.8 or Island.flat_distance(p.x, p.y) < 7.0 or Biomes.river_distance(p.x, p.y) < 9.0 or Countryside.taken(p, 3.0) or WeaversLane.keeps(p) or Biomes.dominant(p.x, p.y) != "":
 			continue
 		if absf(Island.height(p.x + 1.2, p.y) - y) > 0.4 or absf(Island.height(p.x, p.y + 1.2) - y) > 0.4:
 			continue

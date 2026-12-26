@@ -309,7 +309,7 @@ func _plant_forest() -> void:
 			continue
 		var s := rng.randf_range(0.8, 1.4)
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
-		if not Countryside.taken(Vector2(x, z), 1.5):
+		if not Countryside.taken(Vector2(x, z), 1.5) and not WeaversLane.keeps(Vector2(x, z)):
 			trees.append(Transform3D(turn.scaled_local(Vector3.ONE * s), Vector3(x, y - 0.08, z)))
 	# A gentle tree line frames the starter meadow without filling its building cells.
 	for i in 43:
@@ -320,7 +320,7 @@ func _plant_forest() -> void:
 			continue
 		p.y = Island.height(p.x, p.z) - 0.08
 		var s := rng.randf_range(0.75, 1.16)
-		if not Countryside.taken(Vector2(p.x, p.z), 1.5):
+		if not Countryside.taken(Vector2(p.x, p.z), 1.5) and not WeaversLane.keeps(Vector2(p.x, p.z)):
 			trees.append(Transform3D(Basis(Vector3.UP, a).scaled_local(Vector3.ONE * s), p))
 	FOREST.plant(self, trees)
 

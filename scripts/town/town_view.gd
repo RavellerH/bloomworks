@@ -1154,7 +1154,7 @@ func _build_trees() -> void:
 			continue
 		var s := rng.randf_range(0.64, 0.92)
 		planted += 1
-		if Vector2(p.x, p.z).distance_to(Vector2(Stall.SPOTS[0].x, Stall.SPOTS[0].z)) < 4.5:
+		if Vector2(p.x, p.z).distance_to(Vector2(Stall.SPOTS[0].x, Stall.SPOTS[0].z)) < 4.5 or WeaversLane.keeps(Vector2(p.x, p.z)):
 			continue
 		if rng.randf() < 0.4:
 			_sakura(p, 50 + planted, s * 1.5)

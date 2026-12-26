@@ -56,7 +56,7 @@ static func ready_for(type: String, paint := "") -> void:
 	WorkerThreadPool.add_task(func(): _part(key, work))
 
 
-static func _part(key: Array, work: Array) -> void:
+static func _part(key: Array, work: Array, most := PARTS) -> void:
 	var lumps := []            # [middle, size, [[work, triangles], ...]]
 	for w in work.size():
 		var v: PackedVector3Array = work[w][0][Mesh.ARRAY_VERTEX]
@@ -85,17 +85,17 @@ static func _part(key: Array, work: Array) -> void:
 		for box: Array in islands.values():
 			lumps.append([box[0].get_center(), box[0].size.length(), [[w, box[1]]]])
 	lumps.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
-	for i in range(PARTS, lumps.size()):       # what's small goes along with what it sits on
+	for i in range(most, lumps.size()):       # what's small goes along with what it sits on
 		var best := 0
 		var near := INF
-		for k in PARTS:
+		for k in most:
 			var d: float = lumps[k][0].distance_to(lumps[i][0]) - lumps[k][1] * 0.35
 			if d < near:
 				near = d
 				best = k
 		lumps[best][2].append_array(lumps[i][2])
 	var out := []
-	for lump: Array in lumps.slice(0, PARTS):
+	for lump: Array in lumps.slice(0, most):
 		var by := {}
 		for bit: Array in lump[2]:
 			if not by.has(bit[0]):

@@ -217,6 +217,8 @@ func _draw_chart() -> void:
 			_banner(at, Biomes.LIST[biome].name, 15)
 		for place: String in PLACES:
 			_banner(_screen(_ground(PLACES[place])), place, 15)
+		if WeaversLane.begun() and _zoom > 1.6:
+			_note(_screen(_ground(WeaversLane.at(20.0))), "Weavers' Lane")
 		if MayorDesk.lane() != "" and _zoom > 1.6:
 			_note(_screen(_ground(Vector2(0, -70))) + Vector2(0, 18), MayorDesk.lane())
 		for sky: String in SkyIslands.LIST:
@@ -245,6 +247,10 @@ func _draw_chart() -> void:
 			_disc(found, 9.0, Color("7fc8b8"))
 			UiKit.star(_chart, found, 6.0, UiKit.CREAM)
 			_touch(found, Secrets.ALL[id].name, "A keeper's secret")
+		if WeaversLane.asked():
+			var lane := _screen(_ground(WeaversLane.at(4.0)))
+			_disc(lane, 7.0, Color("d6a24e"))
+			_touch(lane, "Weavers' Lane", "There's a gap in the wall, and it's yours" if not WeaversLane.begun() else "The hill's ready for another house" if not WeaversLane.due().is_empty() else "%d of %d windows" % [WeaversLane.many(), WeaversLane.PLOTS.size()])
 		if Stall.opened():
 			var stall := _screen(_uv(Stall.spot))
 			_disc(stall, 7.0, Color("8a6aa8"))

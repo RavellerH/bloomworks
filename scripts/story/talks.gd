@@ -135,6 +135,14 @@ func begin(npc: Node3D) -> void:
 		_tell(npc, MayorDesk.INVITES, func():
 			StoryState.set_flag("desk_invited")
 			_after = build.say.bind("Isolde's room is in the east tower, beside the Guild Hall"))
+	elif id == "isolde" and WeaversLane.wants_asking():
+		camera.begin(npc)
+		_tell(npc, WeaversLane.ASK, func():
+			StoryState.set_flag("lane:asked")
+			_after = build.say.bind("There's a low wall outside the gate, on the way to the Moon Gate, with a gap in it"))
+	elif id == "isolde" and WeaversLane.wants_telling():
+		camera.begin(npc)
+		_tell(npc, WeaversLane.HOME, func(): StoryState.set_flag("lane:told"))
 	elif Stories.due(id):
 		camera.begin(npc)
 		var beat := str(int(Stories.met.get(id, 0)))
