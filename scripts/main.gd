@@ -314,6 +314,9 @@ func _ready() -> void:
 		if how == "attack" and build.aimed_object.begins_with("deep|tide"):
 			build.deep.tides.struck(build.aimed_object.trim_prefix("deep|")))
 	build.deep.page.connect(func(content: Array): page_panel.open(content))
+	var night := Night.new()
+	night.player = player
+	add_child(night)
 	var remarks := Remarks.new()
 	remarks.main = self
 	add_child(remarks)

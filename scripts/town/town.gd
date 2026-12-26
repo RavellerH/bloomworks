@@ -334,6 +334,11 @@ func here(id: String) -> bool:
 
 ## Where an NPC should be right now: [place, activity].
 func scheduled(id: String) -> Array:
+	var now := _by_day(id)
+	return [now[0], "sleep"] if Night.abed(id, now) else now
+
+
+func _by_day(id: String) -> Array:
 	if id == "moira" and not StoryState.has_flag("chapter_8"):
 		return ["isle:0", "idle"]
 	if not here(id):

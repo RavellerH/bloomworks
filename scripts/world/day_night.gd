@@ -151,6 +151,8 @@ func _light_windows(hour: float, daylight: float) -> void:
 	var lit := 1.0 - smoothstep(0.25, 0.85, daylight)
 	var late := smoothstep(23.0, 24.0, hour) if hour > 12.0 else 1.0 - smoothstep(4.0, 5.2, hour)
 	var warm := Color("ffcb7e").lerp(Color("c98a5a"), late * 0.6)
+	Night.pane().set_shader_parameter("night", lit)
+	Night.pane().set_shader_parameter("lamp", Vector4(warm.r * 1.25, warm.g * 1.2, warm.b * 1.1, 0.92))
 	var pane := Palette.toon(StructureView.GLASS, 0.45)
 	pane.albedo_color = Color(StructureView.GLASS, 0.45).lerp(Color(warm.r * 1.25, warm.g * 1.2, warm.b * 1.1, 0.92), lit)
 

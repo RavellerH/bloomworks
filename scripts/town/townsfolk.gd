@@ -123,7 +123,7 @@ func _process(delta: float) -> void:
 	_cull_timer = 0.5
 	var cam := get_viewport().get_camera_3d()
 	var h := Town.hour()
-	var home := not night_owl and (h >= 21.5 or h < 6.5)
+	var home := h >= 0.6 and h < 5.2 if night_owl else h >= 21.5 or h < 6.5
 	_far = home or cam == null or cam.global_position.distance_to(global_position) > SHOW_RANGE
 	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	visible = not home

@@ -878,7 +878,10 @@ func _interact() -> void:
 		return
 	if aimed_object.begins_with("npc|"):
 		if player == null or aimed_npc.global_position.distance_to(player.global_position) <= GATHER_REACH:
-			talk_requested.emit(aimed_npc)
+			if aimed_npc.get("abed") == "bed":
+				aimed_npc.wake(player.global_position)
+			else:
+				talk_requested.emit(aimed_npc)
 		return
 	if aimed_object == "board|":
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH + 2.0:
@@ -1287,7 +1290,7 @@ func _aim_hint() -> String:
 	if not has_aim:
 		return "LMB  Cast spell"
 	if aimed_object.begins_with("npc|"):
-		return "E  Talk to %s" % Town.NPCS[aimed_object.trim_prefix("npc|")].name
+		return "E  Wake %s gently" % Town.NPCS[aimed_npc.id].name.get_slice(" ", 0) if aimed_npc.get("abed") == "bed" else "E  Talk to %s" % Town.NPCS[aimed_object.trim_prefix("npc|")].name
 	if aimed_object == "board|":
 		return "E  Read the request board"
 	if aimed_object.begins_with("story|"):

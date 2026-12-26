@@ -60,6 +60,18 @@ func _ready() -> void:
 	_build_market_clutter()
 	for id in Town.BUILDINGS:
 		_dress_building(id)
+	for home: String in Night.THINGS:
+		Night.furnish(home, func(type: String, at: Vector3, yaw: float) -> void:
+			var thing := _prop(type, at, yaw)
+			if type == "bubble_lamp":      # it's left on, for the night
+				return
+			for lamp: Node in thing.find_children("*", "OmniLight3D", true, false):
+				lamp.set_meta("house", home)
+				lamp.add_to_group("house_lamp"))
+	var straw := Night.roll("garrick")
+	straw.position = Night.bed("garrick")[0]
+	straw.rotation.y = Night.bed("garrick")[1]
+	add_child(straw)
 	add_child(TownStreet.new())
 	_build_crowd()
 	_merge_static()
@@ -110,6 +122,9 @@ func _piece(type: String, material: String, key: String, dir := 0, p := {}) -> N
 	if type in StructureView.ROOF_TYPES:
 		node.basis = Basis()
 	add_child(node)
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):     # panes that know whose they are
+		if mi.mesh and mi.get_active_material(0) == Palette.toon(StructureView.GLASS, 0.45):
+			mi.material_override = Night.pane()
 	return node
 
 
@@ -713,7 +728,7 @@ func _build_street_furniture() -> void:
 		Vector3(-3.6, 0, -42), Vector3(3.6, 0, -42), Vector3(-3.6, 0, -56), Vector3(3.6, 0, -56),
 		Vector3(-3.6, 0, -68), Vector3(3.6, 0, -68),
 		Vector3(-6, 3, -118), Vector3(6, 3, -118), Vector3(-22, 3, -125), Vector3(22, 3, -126),
-		Vector3(-25, 3, -143), Vector3(26, 3, -138), Vector3(-8, 3, -134), Vector3(19, 3, -128),
+		Vector3(-25, 3, -143), Vector3(29.6, 3, -138), Vector3(-6.8, 3, -134), Vector3(19, 3, -128),
 		Vector3(-7, 6, -147), Vector3(7, 6, -142), Vector3(-19, 6, -151), Vector3(19, 6, -152),
 		Vector3(-30, 0, -108), Vector3(30, 0, -106), Vector3(-44, 0, -134), Vector3(44, 0, -130),
 	]
@@ -983,7 +998,7 @@ func _build_crowd() -> void:
 			var folk := TOWNSFOLK.new()
 			folk.spots = tiers[tier]
 			folk.seed_value = seed_value * 7919
-			folk.night_owl = seed_value % 4 == 0
+			folk.night_owl = seed_value % 5 == 0
 			seed_value += 1
 			var start: Array = tiers[tier][(i * 5) % tiers[tier].size()]
 			folk.position = start[0] + Vector3(0.6, 0, 0.4)

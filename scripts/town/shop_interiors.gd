@@ -58,6 +58,9 @@ func _open(shop: String) -> void:
 	var at := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), Town.center(shop))
 	var room := furnish((ResourceLoader.load_threaded_get(PATH % shop) as PackedScene).instantiate(), at, LAMPLIT)
 	room.name = shop
+	for lamp: Node in room.find_children("*", "OmniLight3D", true, false):
+		lamp.set_meta("house", shop)
+		lamp.add_to_group("house_lamp")
 	var size: Vector2i = Town.BUILDINGS[shop].size
 	var deep: float = (size.y if out.z != 0 else size.x) * Town.TILE
 	var ground := MeshInstance3D.new()     # its own floor, a hair over the street's paving

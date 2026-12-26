@@ -17,6 +17,7 @@ var _fire_light: OmniLight3D
 var _lamps: Array[OmniLight3D] = []
 var _sign: Label3D
 var _folk: Array[Node3D] = []
+var _rolls: Array[Node3D] = []       # put out for the night
 
 
 func _ready() -> void:
@@ -44,6 +45,12 @@ func _ready() -> void:
 	_lights(poles[3] + up, poles[1] + up)
 	_rug(Vector3(-5.0, 0.02, -2.0), -0.5, Color("a8324a"))
 	_rug(Vector3(0.0, 0.02, 3.4), 0.0, Color("1f6f78"))
+	for id: String in Night.ROLLS:
+		var straw := Night.roll(id)
+		straw.position = Night.bed(id)[0] - position
+		straw.rotation.y = Night.bed(id)[1]
+		_camp.add_child(straw)
+		_rolls.append(straw)
 	for id: String in Caravan.MEMBERS:
 		var npc := NPC.new()
 		npc.id = id
@@ -82,6 +89,8 @@ func _process(_delta: float) -> void:
 	_fire_light.light_energy = (2.6 if night else 0.8) * (0.9 + 0.1 * sin(t * 11.0) * sin(t * 7.3))
 	for lamp in _lamps:
 		lamp.visible = night
+	for i in _rolls.size():
+		_rolls[i].visible = Town.hour() >= 21.0 or Night.hours(Night.ROLLS.keys()[i])
 
 
 func _solid(size: Vector3, at: Vector3, yaw: float, meta: String) -> void:

@@ -16,7 +16,7 @@ const HOMES := ["house1", "house2", "house3", "house4", "house5", "house6", "tow
 ## Where the street lamps stand (town_view.gd), for the tulips on top of them.
 const POSTS := [
 	Vector3(-3.6, 0, -42), Vector3(3.6, 0, -42), Vector3(-3.6, 0, -56), Vector3(3.6, 0, -56), Vector3(-3.6, 0, -68), Vector3(3.6, 0, -68),
-	Vector3(-6, 3, -118), Vector3(6, 3, -118), Vector3(-22, 3, -125), Vector3(22, 3, -126), Vector3(-25, 3, -143), Vector3(26, 3, -138), Vector3(-8, 3, -134), Vector3(19, 3, -128),
+	Vector3(-6, 3, -118), Vector3(6, 3, -118), Vector3(-22, 3, -125), Vector3(22, 3, -126), Vector3(-25, 3, -143), Vector3(29.6, 3, -138), Vector3(-6.8, 3, -134), Vector3(19, 3, -128),
 	Vector3(-7, 6, -147), Vector3(7, 6, -142), Vector3(-19, 6, -151), Vector3(19, 6, -152), Vector3(-30, 0, -108), Vector3(30, 0, -106), Vector3(-44, 0, -134), Vector3(44, 0, -130)]
 
 var _paint: ShaderMaterial

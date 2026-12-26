@@ -16,7 +16,7 @@ const FAR_STEPS := 4
 const UMBRELLAS := ["rose", "teal", "honey", "lilac"]
 const HAIR_RANGE := 15.0    # past this, hair and cloth hold still
 const SEAT_REACH := 1.0    # from here she can sit down on it, when its edge keeps her from coming nearer
-const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling", "dance": &"ual/Dance"}
+const ACTIVITY_CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling", "dance": &"ual/Dance", "sleep": &"ual/Idle"}
 ## Layer 3 (value 4): the build ray can aim at townsfolk; the player walks through them.
 const NPC_LAYER := 4
 
@@ -68,6 +68,10 @@ var _with: CharacterBody3D   # whom he is walking beside
 var _crown: Node3D         # flowers, in season
 var _pop: Label3D           # what comes up over their head: ! ? ♪
 var _umbrella: Umbrella    # while it rains
+var abed := ""             # "bed" where it can be seen, "up" when that's upstairs
+var _hat: Node3D
+var _quilt: MeshInstance3D
+var _col: CollisionShape3D
 
 
 func _ready() -> void:
@@ -82,6 +86,7 @@ func _ready() -> void:
 	col.shape = cap
 	col.position.y = 0.8
 	add_child(col)
+	_col = col
 
 	_model = Node3D.new()
 	add_child(_model)
@@ -126,7 +131,7 @@ func _ready() -> void:
 	if id == "isolde" and StoryState.has_flag("mere:home"):
 		wear_ribbon()
 	if data.has("hat"):
-		_wear(data.hat, body.get_node("GeneralSkeleton/Head"))
+		_hat = _wear(data.hat, body.get_node("GeneralSkeleton/Head"))
 
 	var label := Label3D.new()
 	label.text = "%s\n%s" % [data.name, data.role]
@@ -190,6 +195,7 @@ func _wear(hat_name: String, head: Node3D) -> Node3D:
 
 ## Stop whatever we're doing and turn to someone who's talking to us, until stop_talk().
 func start_talk(from: Vector3) -> void:
+	get_up()
 	_in_talk = true
 	_talk_face = from - global_position
 	_label.visible = false
@@ -198,7 +204,7 @@ func start_talk(from: Vector3) -> void:
 
 ## Somebody is talking to them, or a scene has them.
 func busy() -> bool:
-	return _in_talk or _posed or not _seen
+	return _in_talk or _posed or not _seen or abed != ""
 
 
 ## A word over the shoulder: it hangs over their head for a moment while they look round.
@@ -218,7 +224,9 @@ func murmur(text: String, seconds: float) -> void:
 		_word.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_word.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		add_child(_word)
-	_bearing.start("wave" if Manners.WHO[id].stance != "behind" else "nod")
+	_word.position.y = 1.35 if abed != "" else _marker.position.y + 0.02
+	if abed == "":
+		_bearing.start("wave" if Manners.WHO[id].stance != "behind" else "nod")
 	_word.text = text
 	_word.visible = true
 	_word_left = seconds
@@ -244,7 +252,7 @@ func hush() -> void:
 
 ## Standing or sitting where the day has them, with nothing else to do.
 func arrived() -> bool:
-	return visible and _seen and _route.is_empty() and not _in_talk and not _posed and _with == null
+	return abed == "" and visible and _seen and _route.is_empty() and not _in_talk and not _posed and _with == null
 
 
 ## How they feel about what they are saying: it shows on the face, in the hands and in the voice.
@@ -283,6 +291,7 @@ func _show_pop(sign: String) -> void:
 
 ## Goes along beside her, at her pace, until let_go().
 func keep_company(who: CharacterBody3D) -> void:
+	get_up()
 	_with = who
 	_route.clear()
 	if _lantern == null:
@@ -351,6 +360,7 @@ func stop_talk() -> void:
 
 ## Stands somewhere for a scene, whatever the schedule says, until unpose().
 func pose(at: Vector3, facing: Vector3, clip := &"") -> void:
+	get_up()
 	_posed = true
 	_pose_clip = clip
 	_settled = false
@@ -403,6 +413,7 @@ func join(who: CharacterBody3D) -> void:
 
 ## Goes back to their own day, by way of these places.
 func walk_off(way: Array[Vector3]) -> void:
+	get_up()
 	_posed = false
 	_with = null
 	if _lantern:
@@ -417,6 +428,7 @@ func walk_off(way: Array[Vector3]) -> void:
 
 
 func unpose() -> void:
+	get_up()
 	_posed = false
 	_route.clear()
 	_spot = Vector3.INF
@@ -431,6 +443,79 @@ func unpose() -> void:
 
 func head_position() -> Vector3:
 	return _head.global_position + Vector3(0, 0.07, 0)
+
+
+# ---- To bed, and up again ----
+
+func _lie_down() -> void:
+	var bed := Night.bed(id)
+	_settled = false
+	velocity = Vector3.ZERO
+	if bed.is_empty():
+		abed = "up"
+		_model.visible = false
+		_col.disabled = true
+		return
+	abed = "bed"
+	_talk_timer = 0.0
+	var tall := _skeleton.get_bone_global_rest(_skeleton.find_bone("Head")).origin.y * _model.scale.y
+	global_position = bed[0]
+	# On their back: up is towards the pillow, forward is the ceiling.
+	var size := _model.scale.x
+	_model.basis = Basis(Vector3.UP, bed[1]) * Basis(Vector3.RIGHT, 0.105) * Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0)) * Basis.from_scale(Vector3.ONE * size)
+	_model.position = Basis(Vector3.UP, bed[1]) * Vector3(0, bed[2] + 0.05, tall - 0.62)
+	_model.get_child(0).rotation.y = PI
+	_press(Vector3(0.75, clampf(1.0 - (tall - 1.40) / (0.55 * tall), 0.6, 1.0), 0.42))      # the tall ones draw their knees up
+	_quilt = Night.quilt(id, tall)
+	_quilt.position = Basis(Vector3.UP, bed[1]) * Vector3(0, bed[2], -0.52)
+	_quilt.rotation.y = bed[1]
+	add_child(_quilt)
+	_col.transform = Transform3D(Basis(Vector3.UP, bed[1]) * Basis(Vector3.RIGHT, PI / 2), Vector3(0, bed[2] + 0.2, 0))
+	if _hat:
+		_hat.visible = false
+	_play(&"ual/Idle")
+	_mood = "calm"
+
+
+## Skirts and coats lie flat under a blanket: from the hips down, and not the rest of them.
+func _press(by: Vector3) -> void:
+	_skeleton.set_bone_pose_scale(_hips, by)
+	_skeleton.set_bone_pose_scale(_skeleton.find_bone("Spine"), Vector3.ONE / by)
+
+
+func get_up() -> void:
+	if abed == "":
+		return
+	var bed := Night.bed(id)
+	abed = ""
+	_col.disabled = false
+	_col.transform = Transform3D(Basis(), Vector3(0, 0.8, 0))
+	_settled = false
+	if bed.is_empty():
+		return
+	var size := _model.scale.x
+	_model.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
+	_press(Vector3.ONE)
+	_quilt.queue_free()
+	_quilt = null
+	if _hat:
+		_hat.visible = true
+	_shape("EYE_Close", 0.0)
+	global_position = Vector3(bed[3]) + Vector3(0, 0.05, 0)
+	_face(Basis(Vector3.UP, bed[1]) * Vector3.BACK)
+
+
+## Woken by somebody standing there: up, a word, and a while awake.
+func wake(from: Vector3) -> void:
+	Night.rouse(id)
+	get_up()
+	_activity = "idle"
+	_model.visible = true
+	_bearing.start("stretch")
+	_talk_face = (from - global_position).slide(Vector3.UP).normalized()
+	_talk_timer = 2.6
+	_face(_talk_face)
+	murmur(Night.WORDS[id][0], 4.2)
 
 
 func _shape(ending: String, value: float) -> void:
@@ -449,6 +534,9 @@ func _looks_at() -> Vector3:
 ## Blinks now and then; while speaking the mouth runs through vowels.
 func _animate_face(delta: float) -> void:
 	if _face_mesh == null:
+		return
+	if abed != "":
+		_shape("EYE_Close", 1.0)
 		return
 	_feel(delta)
 	if _away < 14.0:
@@ -493,6 +581,9 @@ func _feel(delta: float) -> void:
 
 ## Stands their own way, and now and then does something with their hands.
 func _carry(delta: float) -> void:
+	if abed != "":
+		_bearing.active = false
+		return
 	var clip := _anim.current_animation
 	_bearing.active = _seen and _away < 30.0
 	_bearing.close = _away < 14.0 or _in_talk or _posed
@@ -536,6 +627,9 @@ func _ground_at(x: float, z: float, from_y: float) -> float:
 
 ## Their place, or beside it if somebody has it already. Chairs, counters and stalls are nobody else's.
 func _own_spot() -> Vector3:
+	if _activity == "sleep":
+		var bed := Night.bed(id)
+		return Town.place(_place)[0] if bed.is_empty() else bed[3]
 	var at := Vector3(Town.place(_place)[0])
 	if _activity == "sit" or _place.begins_with("counter:") or _place.begins_with("stall:") or _place.begins_with("meet:") or _place.begins_with("by:") or _place.begins_with("visit:") or Town.away(_place):
 		return at
@@ -544,7 +638,7 @@ func _own_spot() -> Vector3:
 
 ## Where they stand, or are going to stand; INF for somebody out of the way.
 func goal() -> Vector3:
-	if not visible or Town.away(_place):
+	if not visible or Town.away(_place) or abed == "up":
 		return Vector3.INF
 	if _route.is_empty():
 		return global_position
@@ -565,7 +659,8 @@ func _process(delta: float) -> void:
 	_carry(delta)
 	ElbowRoom.come_round(_model, delta if _seen and not _posed else INF)
 	if _seen:
-		_sit(delta)
+		if abed == "":
+			_sit(delta)
 		_animate_face(delta)
 		Graphics.animate(_anim, delta, _away if not _in_talk else 0.0, _saved)
 	if _umbrella and _umbrella.up:   # over both of them, when there are two
@@ -586,7 +681,7 @@ func _process(delta: float) -> void:
 	_marker_timer = 0.35
 	var cam := get_viewport().get_camera_3d()
 	var reach := INDOOR_RANGE if _route.is_empty() and Town.indoors(_place) else SHOW_RANGE
-	_model.visible = cam != null and cam.global_position.distance_to(global_position) < reach
+	_model.visible = abed != "up" and cam != null and cam.global_position.distance_to(global_position) < reach
 	_anim.active = _model.visible
 	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	_seen = _model.visible
@@ -594,7 +689,7 @@ func _process(delta: float) -> void:
 	_label.scale = Vector3.ONE * by
 	if _word:
 		_word.scale = Vector3.ONE * by
-	_label.visible = not _in_talk and not (_place.begins_with("visit:") and _route.is_empty())
+	_label.visible = abed == "" and not _in_talk and not (_place.begins_with("visit:") and _route.is_empty())
 	var near := _seen and cam.global_position.distance_to(global_position) < HAIR_RANGE
 	for spring in _springs:   # the skeleton calls on them through this; stopping the node itself doesn't stop that
 		spring.internal_modifier_node.active = near
@@ -603,6 +698,9 @@ func _process(delta: float) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shelter()
 	_marker.text = Quests.npc_marker(id)
+	if abed != "" and _marker.text != "!":
+		_marker.text = ""
+		return
 	_marker.modulate = Color("ffcf4d") if _marker.text == "!" else Color("c9b6ff")
 	if _marker.text == "" and Hearts.talk_ready(id) > 0:
 		_marker.text = "♥"
@@ -664,9 +762,15 @@ func _physics_process(delta: float) -> void:
 			_slip = _place.begins_with("visit:")
 			_place = now[0]
 			_activity = now[1]
+			if abed != "" and _activity != "sleep":
+				get_up()
+			elif _activity == "sleep" and abed == "":
+				_route.append(_own_spot())
 			_spot = Vector3.INF
 			_stuck_timer = 0.0
 			_settled = false
+	if abed != "":
+		return
 	if _in_talk or _talk_timer > 0.0:
 		_settled = false
 	elif _settled:
@@ -704,6 +808,9 @@ func _physics_process(delta: float) -> void:
 			global_position = Vector3(_spot.x, global_position.y, _spot.z)
 		velocity.x = 0.0
 		velocity.z = 0.0
+		if _activity == "sleep":
+			_lie_down()
+			return
 		move_and_slide()
 		_face(Town.place(_place)[1])
 		_play(ACTIVITY_CLIPS[_activity])
