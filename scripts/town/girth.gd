@@ -5,6 +5,7 @@ extends RefCounted
 
 const ROUND := 32
 const UP := 44
+const ALONG := 12              # pieces of an arm, and as many ways round it
 const STEP := 0.04             # metres of height
 const TRUNK := ["Hips", "Spine", "Chest", "UpperChest", "LeftUpperLeg", "RightUpperLeg"]
 const LIMBS := ["Arm", "Hand", "Shoulder", "Neck", "Head", "Eye", "Hair", "Sleeve", "Thumb", "Index", "Middle", "Ring", "Little"]
@@ -16,6 +17,7 @@ var bones := PackedInt32Array()
 var rests: Array[Transform3D] = []
 var backs: Array[Transform3D] = []
 var arm := Vector2(0.045, 0.036)   # how thick an upper arm is with its sleeve, and a forearm
+var folds := PackedFloat32Array()  # the same at every place on it: upper arm and forearm, by how far down, then round
 var chin := Vector3(0.0, 0.01, 0.075)   # from where the head turns
 var tops := PackedFloat32Array()   # where each bone's share of the body begins
 
@@ -42,6 +44,12 @@ static func of(who: String, skel: Skeleton3D) -> Girth:
 		Baked.keep("sleeve_" + who, g.arm)
 	else:
 		g.arm = thick
+	var puffs: Variant = Baked.part("folds_" + who)
+	if puffs == null:
+		g._feel_folds(skel)
+		Baked.keep("folds_" + who, g.folds)
+	else:
+		g.folds = puffs
 	var low: Variant = Baked.part("chin_" + who)
 	if low == null:
 		g._find_chin(skel)
@@ -73,6 +81,45 @@ func _feel_arms(skel: Skeleton3D) -> void:
 		if far_out[i].size() > 8:
 			far_out[i].sort()
 			arm[i] = clampf(far_out[i][int(far_out[i].size() * 0.93)], 0.028, 0.095)
+
+
+## Which piece of a sleeve this is: `off` is straight out of the left arm, as it was modelled.
+static func _fold(limb: int, along: float, off: Vector3) -> int:
+	return (limb * ALONG + clampi(int(along * ALONG), 0, ALONG - 1)) * ALONG + int(fposmod(atan2(off.y, off.z) / TAU, 1.0) * ALONG) % ALONG
+
+
+func _feel_folds(skel: Skeleton3D) -> void:
+	folds.resize(2 * ALONG * ALONG)
+	var from: Array[Vector3] = []
+	var way: Array[Vector3] = []
+	for pair: Array in [["LeftUpperArm", "LeftLowerArm"], ["LeftLowerArm", "LeftHand"]]:
+		from.append(skel.get_bone_global_rest(skel.find_bone(pair[0])).origin)
+		way.append(skel.get_bone_global_rest(skel.find_bone(pair[1])).origin - from[-1])
+	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi.mesh.get_blend_shape_count() > 0 or mi.name.begins_with("Hair"):
+			continue
+		for s in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				if v.x < from[0].x:
+					continue
+				for i in 2:
+					var along := (v - from[i]).dot(way[i]) / way[i].length_squared()
+					var off := v - from[i] - way[i] * along
+					if along >= 0.0 and along < 1.0 and off.length() < 0.16:
+						var k := _fold(i, along, off)
+						folds[k] = maxf(folds[k], off.length())
+
+
+## How thick `side`'s sleeve is `along` that limb (0 the upper arm, 1 the forearm), toward `off` as the arm is held now,
+## with what lies next to that: a hand is wider than one fold.
+func sleeve(skel: Skeleton3D, side: String, limb: int, along: float, off: Vector3) -> float:
+	var bone := skel.find_bone(side + ["UpperArm", "LowerArm"][limb])
+	var was := skel.get_bone_global_rest(bone).basis.orthonormalized() * (skel.get_bone_global_pose(bone).basis.orthonormalized().inverse() * off)
+	var most: float = arm[limb]
+	for near in 3:
+		for turn in 3:
+			most = maxf(most, folds[_fold(limb, along + (near - 1.0) / ALONG, was.rotated(Vector3.RIGHT, (turn - 1) * TAU / ALONG))])
+	return minf(most, 0.13)
 
 
 func _find_chin(skel: Skeleton3D) -> void:

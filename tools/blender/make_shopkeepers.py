@@ -11,7 +11,7 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
@@ -1556,6 +1556,110 @@ def fenna(b):
 	pouch(b, "8a5a3c", 1)
 
 
+def shoulder_bag(b, colour, strap):
+	"""A strap from the right shoulder to the left hip, drawn tight round whatever they have on, and the bag behind the hip."""
+	z = b.bone("J_Bip_C_Neck").z
+	top = Vector((-0.062, 0, z - 0.01))
+	low = Vector((0.15, 0, b.bone("J_Bip_C_Hips").z + 0.05))
+	mid, up = (top + low) / 2, (top - low).normalized()
+	across = Vector((0, 1, 0))
+	side = up.cross(across)
+	trees = []
+	for o in [b.body] + b.gear:
+		world = o.matrix_world
+		trees.append(BVHTree.FromPolygons([world @ v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]))
+	points = []
+	for i in range(96):
+		a = 2 * math.pi * i / 96
+		way = up * math.cos(a) + across * math.sin(a)
+		far = 0.0
+		for shift in (-0.015, 0.0, 0.015):
+			for tree in trees:
+				hit = tree.ray_cast(mid + side * shift + way * 0.7, -way, 0.7)
+				if hit[0] is not None:
+					far = max(far, (hit[0] - mid - side * shift).dot(way))
+		if math.cos(a) < -0.01:      # no lower than the hip, however wide the skirt
+			far = min(far, (mid - low).length / -math.cos(a))
+		points.append((math.cos(a) * (far + 0.009), math.sin(a) * (far + 0.009)))
+	hull = []
+	for turn in (1, -1):
+		row = []
+		for p in sorted(points)[::turn]:
+			while len(row) > 1 and (row[-1][0] - row[-2][0]) * (p[1] - row[-2][1]) - (row[-1][1] - row[-2][1]) * (p[0] - row[-2][0]) <= 0:
+				row.pop()
+			row.append(p)
+		hull += row[:-1]
+	path = []
+	for p, q in zip(hull, hull[1:] + hull[:1]):
+		steps = max(1, round(math.dist(p, q) / 0.02))
+		path += [(p[0] + (q[0] - p[0]) * k / steps, p[1] + (q[1] - p[1]) * k / steps) for k in range(steps)]
+	verts, faces, n = [], [], len(path)
+	for u, w in path:
+		out = (up * u + across * w).normalized()
+		at = mid + up * u + across * w
+		verts += [at - side * 0.016, at - side * 0.013 + out * 0.005, at + side * 0.013 + out * 0.005, at + side * 0.016]
+	for i in range(n):
+		j = (i + 1) % n
+		faces += [(i * 4 + k, i * 4 + k + 1, j * 4 + k + 1, j * 4 + k) for k in range(3)]
+	b.add("BagStrap", verts, faces, strap, b.cloth)
+	a, h = 2.05, b.bone("J_Bip_C_Hips").z - 0.02
+	r = b.radius(a, h, 0.09) + 0.045
+	at = Vector((math.sin(a) * r, -math.cos(a) * r, h))
+
+	def sack():
+		bpy.ops.mesh.primitive_cube_add(size=1)
+		o = bpy.context.object
+		o.data.transform(Matrix.Diagonal((0.20, 0.062, 0.155, 1)))
+		mod = o.modifiers.new("round", "BEVEL")
+		mod.width, mod.segments = 0.022, 3
+		bpy.ops.object.modifier_apply(modifier="round")
+
+	def flap():
+		bpy.ops.mesh.primitive_cube_add(size=1)
+		o = bpy.context.object
+		o.data.transform(Matrix.Diagonal((0.206, 0.070, 0.085, 1)))
+		mod = o.modifiers.new("round", "BEVEL")
+		mod.width, mod.segments = 0.022, 3
+		bpy.ops.object.modifier_apply(modifier="round")
+	b.solid("Bag", colour, sack, "J_Bip_C_Hips", at, (0, 0, a))
+	b.solid("BagFlap", strap, flap, "J_Bip_C_Hips", at + Vector((0, 0, 0.042)), (0, 0, a))
+	b.solid("BagClasp", GOLD, lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.009), "J_Bip_C_Hips",
+		at + Vector((math.sin(a) * 0.036, -math.cos(a) * 0.036, 0.008)))
+
+
+# What a passer-by may have with them, one thing at a time: each a mesh of its own, for the game to show or not.
+SPARES = {
+	"Scarf": lambda b: scarf(b, "e8dfd0", "e8dfd0"),
+	"Bag": lambda b: shoulder_bag(b, "e0d4c0", "b8a890"),
+	"Apron": lambda b: apron(b, "fbf6ea", "b8a890", b.bone("J_Bip_L_LowerLeg").z + 0.06, False),
+}
+
+
+def spares(b):
+	out = []
+	for name, make in SPARES.items():
+		gear, verts = list(b.gear), b.verts.copy()
+		make(b)
+		own = b.gear[len(gear):]
+		b.gear, b.verts = gear, verts
+		bpy.ops.object.select_all(action="DESELECT")
+		for o in own:
+			o.select_set(True)
+		bpy.context.view_layer.objects.active = own[0]
+		bpy.ops.object.join()
+		own[0].name = own[0].data.name = "Spare" + name
+		out.append(own[0])
+	return out
+
+
+def folk_girl(b):
+	outfit(b, "top_puff", ("efe8da", "fbf6ea"), "skirt_tiers", ("e4dac8", "fbf6ea"), socks="fbf6ea")
+
+
+def folk_boy(b):
+	outfit(b, "top_vest", ("d9cdb8", "fbf6ea"), "legs_breeches", ("c4b8a4", "8a7a68"), socks="fbf6ea")
+
+
 def folk_dress(b):
 	outfit(b, "top_puff", ("efe8da", "fbf6ea"), "skirt_long", ("e4dac8", "a89a86"))
 
@@ -1620,6 +1724,8 @@ PEOPLE = {
 	"Folk_B": ("HairSample_Female", "Victoria_Rubin", "a8683a", "5f8a6a", [("Tops", "f4eee2", None), ("Shoes", "c8b8a8", None)], folk_apron),
 	"Folk_C": ("HairSample_Male", "Sakurada_Fumiriya", "4a3a34", "5a7a9a", [("Tops", "f4eee2", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_vest),
 	"Folk_D": ("Sakurada_Fumiriya", "HairSample_Male", "9a9298", "7a6048", [("Tops", "f4eee2", None), ("AccessoryNeck", "b0785a", None), ("Bottoms", "b8ab98", None), ("Shoes", "c8b8a8", None)], folk_coat),
+	"Folk_E": ("Vivi", "Vivi", "8a5f3f", "6fae5a", [("Shoes", "c8b8a8", None)], folk_girl),
+	"Folk_F": ("Vivi", "HairSample_Male", "5c4030", "7a5a3a", [("Shoes", "c8b8a8", None)], folk_boy),
 }
 
 
@@ -1668,6 +1774,7 @@ LOOKS = {
 	"Fenna": ((0.95, 0.82, 0.72), {"MTH_Fun": 0.9, "EYE_Joy": 0.15}),
 	"Folk_A": ((0.9, 0.76, 0.66), {"MTH_Fun": 0.4}), "Folk_B": ((0.6, 0.4, 0.29), {"MTH_Fun": 0.5}),
 	"Folk_C": ((0.72, 0.52, 0.4), {"MTH_Fun": 0.4}), "Folk_D": ((0.94, 0.82, 0.74), {"MTH_Fun": 0.3}),
+	"Folk_E": ((0.93, 0.80, 0.70), {"MTH_Fun": 0.8, "EYE_Joy": 0.12}), "Folk_F": ((0.68, 0.48, 0.36), {"MTH_Fun": 0.8, "BRW_Fun": 0.3}),
 }
 
 
@@ -1780,6 +1887,7 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	tuck_lining(b)
 	tuck(b)
 	under_hem(b)
+	extra = spares(b) if name.startswith("Folk_") else []
 	for o in b.rack:
 		bpy.data.objects.remove(o)
 	bpy.ops.object.select_all(action="DESELECT")
@@ -1790,8 +1898,9 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	gear = b.gear[0]
 	gear.name = "Gear"
 	if name in MEN:
-		manly(b, [b.body, gear])
-	attach(b, gear)
+		manly(b, [b.body, gear] + extra)
+	for o in [gear] + extra:
+		attach(b, o)
 	shrink()
 	meta = b.arm.data.vrm_addon_extension
 	meta.vrm0.meta.title = f"Bloomworks {name}"

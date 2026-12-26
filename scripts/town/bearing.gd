@@ -266,9 +266,9 @@ func _touch(skel: Skeleton3D, side: String, ahead: Vector3, long: float) -> Vari
 	var up := skel.get_bone_global_pose(_bones[by + "UpperArm"]).origin
 	var low := skel.get_bone_global_pose(_bones[by + "LowerArm"]).origin
 	if side == "Right" and stance == "crossed" and _act < 0.5:
-		return up.lerp(low, 0.70) + _off(up, low) * (girth.arm.x + 0.016) - ahead * long * 0.36
+		return up.lerp(low, 0.70) + _off(up, low) * (girth.sleeve(skel, by, 0, 0.70, _off(up, low)) + 0.016) - ahead * long * 0.36
 	if side == "Left" and (stance == "chin" and _act < 0.5 or _doing == "think" and _act > 0.5):
-		return low + Vector3(0.0, -girth.arm.y - 0.014, 0.012) - ahead * long * 0.36
+		return low + Vector3(0.0, -girth.sleeve(skel, by, 1, 0.06, Vector3.DOWN) - 0.014, 0.012) - ahead * long * 0.36
 	return null
 
 

@@ -33,9 +33,12 @@ static func body(who: String) -> PackedScene:
 	return load(small if _wanted() and ResourceLoader.exists(small) else "res://assets/characters/npcs/%s.vrm" % who)
 
 
-## One of them, standing here, in the light everybody is in (see FaceLook).
-static func person(who: String) -> Node3D:
+## One of them, standing here, in the light everybody is in (see FaceLook), with nothing about them but `with`.
+static func person(who: String, with := "") -> Node3D:
 	var it: Node3D = body(who).instantiate()
+	for spare in it.find_children("Spare*", "MeshInstance3D", true, false):
+		if spare.name != "Spare" + with:
+			spare.free()
 	FaceLook.person(it, who in Gait.MEN)
 	return it
 

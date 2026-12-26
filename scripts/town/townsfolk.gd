@@ -5,10 +5,14 @@ extends CharacterBody3D
 
 const MATERIAL_SLOTS := {"Wear_main": "top", "Wear_trim": "bottom", "Shoes": "shoes"}
 const BODIES := ["Folk_A", "Folk_B", "Folk_C", "Folk_D"]
+const CHILDREN := ["Folk_E", "Folk_F"]
+const WITH := {"Folk_A": ["", "Bag", "Scarf", "Apron"], "Folk_B": ["", "Bag", "Scarf"], "Folk_C": ["", "Bag", "Scarf", "Apron"], "Folk_D": ["", "Bag", "Scarf", "Apron"], "Folk_E": ["", "Bag", "Scarf"], "Folk_F": ["", "Bag", "Scarf"]}
+const LEATHER: Array[Color] = [Color("8a5a3c"), Color("6a4632"), Color("a8764a"), Color("7a6a4a"), Color("5f5468")]
 const CLIPS := {"idle": &"ual/Idle", "talk": &"ual/Idle_Talking", "sit": &"ual/Sitting_Idle", "kneel": &"ual/Fixing_Kneeling"}
-const CUTS := {"Folk_A": ["Folk_A", "Folk_B", "Celandine", "Sorrel"], "Folk_B": ["Folk_B", "Folk_A", "Celandine", "Sorrel"], "Folk_C": ["Folk_C"], "Folk_D": ["Folk_D"]}
+const CUTS := {"Folk_A": ["Folk_A", "Folk_B", "Celandine", "Sorrel"], "Folk_B": ["Folk_B", "Folk_A", "Celandine", "Sorrel"], "Folk_C": ["Folk_C"], "Folk_D": ["Folk_D"], "Folk_E": ["Folk_E", "Linnet", "Posy"], "Folk_F": ["Folk_F", "Basil"]}
 const PAINTED := {"Folk_A": Color(0.42, 0.285, 0.207), "Folk_B": Color(0.6, 0.377, 0.224), "Folk_C": Color(0.275, 0.216, 0.2), "Folk_D": Color(0.43, 0.4, 0.46), "back": Color(0.7, 0.686, 0.714),
-	"Celandine": Color(0.78, 0.78, 0.84), "Sorrel": Color(0.7, 0.35, 0.22)}   # the colour each head of hair was painted in
+	"Celandine": Color(0.78, 0.78, 0.84), "Sorrel": Color(0.7, 0.35, 0.22),
+	"Folk_E": Color(0.49, 0.337, 0.237), "Linnet": Color(0.95, 0.77, 0.49), "Posy": Color(0.253, 0.163, 0.148), "Folk_F": Color(0.257, 0.177, 0.148), "Basil": Color(0.173, 0.148, 0.182)}   # the colour each head of hair was painted in
 const HAIR: Array[Color] = [Color("2e2622"), Color("453229"), Color("5c4030"), Color("7a5238"), Color("8f4f30"), Color("a8683a"), Color("b88a55"), Color("cfae78")]
 const SILVER: Array[Color] = [Color("7d7a7c"), Color("a39e9e"), Color("c4beb8")]
 const GRAVITY := 14.0
@@ -20,6 +24,8 @@ var spots: Array = []
 var seed_value := 0
 var night_owl := false
 var old := false
+var child := false
+var carries := ""            # a bag, a scarf or an apron
 var hair := Color.WHITE
 var cut := ""
 
@@ -73,7 +79,13 @@ func _ready() -> void:
 	_model = Node3D.new()
 	add_child(_model)
 	var who: String = BODIES[_rng.randi() % BODIES.size()]
-	var body: Node3D = Baked.person(who)
+	var about := RandomNumberGenerator.new()
+	about.seed = seed_value + 23
+	child = about.randf() < 0.22
+	if child:
+		who = CHILDREN[about.randi() % CHILDREN.size()]
+	carries = WITH[who][about.randi() % WITH[who].size()]
+	var body: Node3D = Baked.person(who, carries)
 	body.rotation.y = PI
 	_model.add_child(body)
 	for spring in body.find_children("*", "VRMSecondary", true, false):
@@ -83,7 +95,7 @@ func _ready() -> void:
 	var tall := _rng.randf_range(0.9, 1.04)
 	var own := RandomNumberGenerator.new()
 	own.seed = seed_value + 11
-	old = own.randf() < 0.22
+	old = own.randf() < 0.22 and not child
 	var broad := tall * own.randf_range(0.95, 1.09)
 	_model.scale = Vector3(broad, tall, broad)
 	_anim = body.get_node("AnimationPlayer")
@@ -171,6 +183,14 @@ func dress_for(season: Dictionary) -> void:
 					mat.set_shader_parameter("_Color", plain.get_shader_parameter("_Color") * tint)
 					mat.set_shader_parameter("_ShadeColor", plain.get_shader_parameter("_ShadeColor") * tint)
 					mi.set_surface_override_material(s, mat)
+	if carries:
+		var spare: MeshInstance3D = skel.get_node("Spare" + carries)
+		var shade: Color = LEATHER[rng.randi() % LEATHER.size()] if carries == "Bag" else cloth[rng.randi() % cloth.size()]
+		for s in spare.mesh.get_surface_count():
+			var plain := spare.mesh.surface_get_material(s) as ShaderMaterial
+			var own: Color = plain.get_shader_parameter("_Color")
+			if own.s < 0.5:      # a brass clasp stays one
+				spare.set_surface_override_material(s, _dyed(plain, own * shade))
 	if _hat:
 		_hat.queue_free()
 		_hat = null
@@ -200,7 +220,7 @@ func _process(delta: float) -> void:
 	_cull_timer = 0.5
 	var cam := get_viewport().get_camera_3d()
 	var h := Town.hour()
-	var home := h >= 0.6 and h < 5.2 if night_owl else h >= 21.5 or h < 6.5
+	var home := h >= 0.6 and h < 5.2 if night_owl and not child else h >= (19.5 if child else 21.5) or h < 6.5
 	_far = home or cam == null or cam.global_position.distance_to(global_position) > SHOW_RANGE
 	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	visible = not home
@@ -280,7 +300,7 @@ func _physics_process(delta: float) -> void:
 func _pick() -> int:
 	for i in 6:
 		var k := _rng.randi() % spots.size()
-		if k == _target or (spots[k].size() > 3 and not StoryState.has_flag(spots[k][3])):
+		if k == _target or (spots[k][2] == "sit" and carries in ["Bag", "Apron"]) or (spots[k].size() > 3 and not StoryState.has_flag(spots[k][3])):
 			continue
 		var taken := false
 		if spots[k][2] == "sit":
