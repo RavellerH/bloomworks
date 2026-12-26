@@ -46,9 +46,9 @@ func _init() -> void:
 	await process_frame
 	_check(g._ask.collision_layer == 2 and g.hint("ask").begins_with("E"), "and so has she")
 	g.use("ask")
-	_check(g.scene.playing() and g.has("asked"), "she gets up")
+	_check(g.scene.playing() and g.has("asked"), "she dreams")
 	await _skip(g)
-	_check(ride.state == "ridden" and player.held() and not load("res://scripts/world/frostpeak.gd").dragon_body.visible, "she's up, and the ledge is empty")
+	_check(ride.state == "ridden" and player.held() and load("res://scripts/world/frostpeak.gd").dragon_body.visible, "she's up, and she's holding the island as well")
 	ride.move(town.PLAZA + Vector3(0, 12, 0), 0.0)
 	_check(ride.room(ride.where()) != "", "not in the town")
 	ride.move(Vector3(0, ride.CEILING + 10.0, 0), 0.0)
@@ -162,7 +162,7 @@ func _init() -> void:
 	g.wear(false)
 	player.global_position = Vector3(-60, island.height(-60, 60) + 0.3, 60)
 	await create_timer(1.5).timeout
-	_check(load("res://scripts/world/frostpeak.gd").dragon_body.visible, "she's in her own bed again")
+	_check(load("res://scripts/world/frostpeak.gd").dragon_body.visible, "she's where she always was")
 	player.global_position = town.PLAZA + Vector3(4, 0.3, 4)
 	ride.come()
 	_check(ride.state == "home", "she won't come into the town")

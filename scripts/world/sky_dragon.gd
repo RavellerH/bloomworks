@@ -1,7 +1,7 @@
 class_name SkyDragon
 extends Node3D
-## The old dragon on the wing: the same indigo back, cream belly and rose crest as she has lying on the
-## mountain, but in joints, so that she can swim through the air. Forward is -Z; twenty-odd metres from
+## What the old dragon dreams of herself, on the wing: as white as she is lying on the mountain, no larger than
+## a house, and in joints, so that she can swim through the air. Forward is -Z; twenty-odd metres from
 ## nose to tail. `speed` and `lean` are told to her by whoever steers (Mount); `rest` folds her up.
 
 const BACK := DragonKit.BACK
@@ -35,7 +35,7 @@ var _blink := 3.0
 
 
 func _ready() -> void:
-	_skin = DragonKit.hide()
+	_skin = DragonBody.pearl()
 	_body()
 	_make_neck()
 	_make_tail()

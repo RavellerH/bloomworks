@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform vec4 light : source_color = vec4(1.0, 0.97, 0.93, 1.0);
 uniform vec4 shade : source_color = vec4(0.68, 0.78, 0.88, 1.0);
+uniform float thin = 1.0;
 varying float seed;
 varying float strength;
 
@@ -45,5 +46,5 @@ void fragment() {
 	float gap = VERTEX.z - behind.z / behind.w;
 	a *= smoothstep(0.0, 14.0, gap) * smoothstep(12.0, 60.0, -VERTEX.z);
 	ALBEDO = mix(shade.rgb, light.rgb, smoothstep(0.85, 0.2, UV.y + (0.5 - n) * 0.5));
-	ALPHA = a * strength;
+	ALPHA = a * strength * thin;
 }

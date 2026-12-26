@@ -1,11 +1,11 @@
 class_name Hatchling
 extends Node3D
 ## The young dragon that hatches at the end of Chapter Eight. By day she flies a wide, untidy loop
-## over the town and the meadow; from dusk she sleeps by her mother's nose. Scenes can hold her
+## over the town and the meadow; from dusk she sleeps on the ledge, by her mother's paw. Scenes can hold her
 ## (`held`) and move her about themselves. Forward is +Z.
 
-const SKIN := Color("8fcfe2")
-const UNDER := Color(0.71, 0.90, 0.94, 1.0)
+const SKIN := Color("d9d3f2")
+const UNDER := Color(0.95, 0.93, 0.99, 1.0)
 const BELLY := Color(1.0, 0.945, 0.845, 0.75)
 const CREST := Color(1.0, 0.624, 0.741, 0.0)
 const WING := Color(0.788, 0.722, 1.0, 0.5)
@@ -162,8 +162,8 @@ func _live(t: float) -> void:
 	flying = hour > UP_AT and hour < DOWN_AT
 	if not flying:
 		var head := Frostpeak.dragon_head
-		global_position = head * Vector3(2.9, 0, 2.6)
-		global_position.y = Island.height(global_position.x, global_position.z)
+		var s: Array = Island.PEAK_SITES.dragon
+		global_position = Vector3(s[0].x + 12.0, s[2], s[0].y + 6.0)      # on the ledge, by her mother's paw
 		rotation = Vector3(0, atan2(head.basis.z.x, head.basis.z.z) - 0.9, 0)
 		scale = Vector3.ONE * 1.5
 		return

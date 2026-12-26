@@ -2,12 +2,12 @@ class_name DragonKit
 ## What every dragon is made of: the hide (dragon_hide.gdshader), the eyes, crests and claws. The alpha of a
 ## colour says which part of the hide it is.
 
-const BACK := Color(0.325, 0.380, 0.698, 1.0)
-const SIDE := Color(0.514, 0.569, 0.847, 1.0)
-const BELLY := Color(1.0, 0.914, 0.776, 0.75)
-const CREST := Color(0.910, 0.541, 0.651, 0.0)
-const WING := Color(0.640, 0.678, 0.941, 0.5)
-const HEM := Color(0.910, 0.541, 0.651, 0.5)
+const BACK := Color(0.945, 0.930, 0.965, 1.0)
+const SIDE := Color(1.0, 0.985, 0.985, 1.0)
+const BELLY := Color(1.0, 0.950, 0.875, 0.75)
+const CREST := Color(0.850, 0.845, 0.940, 0.0)
+const WING := Color(0.880, 0.870, 0.955, 0.5)
+const HEM := Color(0.960, 0.880, 0.900, 0.5)
 const HORN := Color(1.0, 0.945, 0.824, 0.25)
 const TIP := Color(0.784, 0.651, 0.565, 0.25)
 

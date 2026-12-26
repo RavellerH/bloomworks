@@ -8,12 +8,12 @@ const ASK := [
 ]
 const OFF := [
 	[Vector3(-19, 3, -27), Vector3(-15, 1, -24), Vector3(0, -3, -6), Vector3(0, -3, -8), 7.0, 46.0, "It had been a good while since anybody had asked her a thing, and then waited to hear."],
-	[Vector3(15, 1, -20), Vector3(11, 1.5, -17), Vector3(0, 1.0, -7), Vector3(0, 1.4, -7), 6.5, 40.0, "She got up. It took some time. Several places that had been hills turned out to be elbows."],
+	[Vector3(15, 1, -20), Vector3(11, 1.5, -17), Vector3(0, 1.0, -7), Vector3(0, 1.4, -7), 6.5, 40.0, "She didn't get up. She couldn't, with an island on her. She shut her eyes, and she breathed out, and the breath had wings."],
 ]
 ## These two go along with her: [from, to (both from where she is), seconds, lens, words].
 const FIRST := [
 	[Vector3(-22, 8, -30), Vector3(-26, 5, -6), 7.0, 50.0, "There's a top to the sky. It isn't very well known. You go through it, and it's morning."],
-	[Vector3(10, 5, 20), Vector3(3, 9, 26), 8.0, 58.0, "She was old, and she was stiff, and she hadn't been up here for longer than there'd been a town. She laughed. You could feel it in your knees."],
+	[Vector3(10, 5, 20), Vector3(3, 9, 26), 8.0, 58.0, "She was old, and she was asleep, and she hadn't been up here for longer than there'd been a town. She laughed. You could feel it in your knees."],
 ]
 
 ## The three things she remembers. Told from inside her.

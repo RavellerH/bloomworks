@@ -16,8 +16,10 @@ const FLAGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a
 
 ## Where the old dragon's head and heart are, for the story.
 static var dragon_head := Transform3D()
+static var dragon_big := 1.0             # how large her head is
 static var dragon_chest := Vector3.ZERO
 static var dragon_body: DragonBody
+static var dragon_stone: DragonStone
 static var _bones: Array[Node] = []
 var _beacon: Node3D
 
@@ -194,78 +196,44 @@ func _hermitage(p: Vector3) -> void:
 	_string(hall + Vector3(-5.5, 5.4, 4.0), tower + Vector3(-2.0, 7.5, 2.0), 0.8, 10)
 
 
-## Whether she's lying there, or out.
-static func show_dragon(on: bool) -> void:
-	dragon_body.visible = on
-	for bone in _bones:
-		bone.visible = on and dragon_body.fill <= 0.97
+## A place in front of her, in heads: so far ahead, aside and above her eyes, and never under the ground.
+static func before_her(ahead: float, aside: float, up: float) -> Vector3:
+	var a := dragon_head.basis.z.slide(Vector3.UP).normalized()
+	var at := dragon_head.origin + (a * ahead + dragon_head.basis.x.normalized() * aside + Vector3.UP * up) * dragon_big
+	at.y = maxf(at.y, Island.height(at.x, at.z) + 5.0)
+	return at
 
 
-## A great dragon, long dead, lying on a high ledge: spine, ribs, skull and horns, with crystals
-## grown between the bones.
+## A great dragon, as large as the mountain and long taken for a part of it. Her head lies on the east
+## slope with its chin in the valley, looking over the gate at the town; her neck comes up out of the sea
+## behind Frostpeak and over the ridge, past the ledge. Bones first, with crystals grown between them.
 func _dragon(p: Vector3) -> void:
 	var before := get_child_count()
+	const BIG := 24.0
+	dragon_big = BIG
+	dragon_head = Transform3D(Basis.from_euler(Vector3(deg_to_rad(22.0), deg_to_rad(-3.0), 0)).scaled(Vector3.ONE * BIG), Vector3(154, 66, -298))
+	var line := Curve3D.new()
+	for q: Array in [[dragon_head * Vector3(0, 0.1, -1.3), dragon_head.basis.z * -0.5], [p + Vector3(34, 32, -24), Vector3(-13, 3, -9)],
+			[p + Vector3(4, 40, -50), Vector3(-7, 1, -11)], [p + Vector3(-10, 30, -80), Vector3(-1, -7, -11)], [p + Vector3(-8, -26, -126), Vector3(1, -20, -10)], [p + Vector3(-4, -124, -150), Vector3(0, -22, -2)]]:
+		line.add_point(q[0], -q[1], q[1])
+	var spine: Array[Vector3] = []
+	for i in 34:
+		spine.append(line.sample_baked(line.get_baked_length() * i / 33.0, true))
+	dragon_chest = p + Vector3(10, 24, -34)
+	var stone := DragonStone.new()
+	stone.spine = spine
+	stone.ground = p.y
+	stone.head = dragon_head
+	add_child(stone)
+	dragon_stone = stone
+	_bones = get_children().slice(before)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
-	var heading := Vector2(-0.8, -0.6).normalized()
-	var side := Vector2(-heading.y, heading.x)
-	var count := 34
-	var spine: Array[Vector3] = []
-	for i in count:
-		var t := float(i) / (count - 1)
-		var q := Vector2(p.x, p.z) + heading * (t - 0.5) * 40.0 + side * sin(t * PI * 1.7) * 5.0
-		var lift := 1.0 + 5.5 * pow(sin(minf(t * 1.35, 1.0) * PI), 1.2)
-		spine.append(Vector3(q.x, p.y + lift, q.y))
-	for i in count:
-		var t := float(i) / (count - 1)
-		var r := lerpf(0.75, 0.2, t)
-		_ball(r, BONE, spine[i], Vector3(1.0, 0.85, 1.0))
-		_line(spine[i], spine[i] + Vector3(0, r * 2.2, 0), r * 0.25, BONE.darkened(0.06))
-		if i > 0:
-			_line(spine[i - 1], spine[i], r * 0.5, BONE.darkened(0.08))
-		if i >= 5 and i <= 19:
-			var reach := (spine[i].y - p.y + 0.4) / 1.6
-			var ahead := spine[i + 1] - spine[i - 1]
-			var across := Vector3(-ahead.z, 0, ahead.x).normalized()
-			for s: float in [-1.0, 1.0]:
-				var prev := spine[i]
-				for k in 8:
-					var u := 2.2 * (k + 1) / 8.0
-					var next := spine[i] + across * s * sin(u) * reach - Vector3(0, (1.0 - cos(u)) * reach, 0)
-					_line(prev, next, lerpf(0.3, 0.12, u / 2.2), BONE)
-					prev = next
-	var face := Vector3(-heading.x, 0, -heading.y)
-	var skull := Node3D.new()
-	skull.position = spine[0] + face * 1.6 + Vector3(0, 0.4, 0)
-	skull.rotation.y = atan2(face.x, face.z)
-	skull.scale = Vector3.ONE * 1.3
-	add_child(skull)
-	dragon_head = Transform3D(Basis(Vector3.UP, skull.rotation.y).scaled(skull.scale), skull.position)
-	dragon_chest = spine[11] - Vector3(0, 2.6, 0)
-	for part: Array in [
-		[1.5, BONE, Vector3(0, 0.5, 0), Vector3(1.05, 0.85, 1.2)],
-		[1.0, BONE, Vector3(0, 0.15, 2.2), Vector3(1.0, 0.65, 2.0)],
-		[0.9, BONE.darkened(0.08), Vector3(0, -0.85, 1.7), Vector3(1.0, 0.3, 2.3)],
-		[0.42, DARK, Vector3(0.95, 0.75, 0.95), Vector3.ONE], [0.42, DARK, Vector3(-0.95, 0.75, 0.95), Vector3.ONE],
-		[0.12, DARK, Vector3(0.3, 0.42, 3.85), Vector3.ONE], [0.12, DARK, Vector3(-0.3, 0.42, 3.85), Vector3.ONE],
-	]:
-		_ball(part[0], part[1], part[2], part[3]).reparent(skull, false)
-	for s: float in [-1.0, 1.0]:
-		var horn_a := Vector3(s * 0.8, 1.3, -0.6)
-		for k in 6:
-			var horn_b := horn_a + Vector3(s * 0.25, 0.45 - k * 0.12, -0.75)
-			var bit := Palette.cyl(0.32 - k * 0.05, 0.36 - k * 0.05, horn_a.distance_to(horn_b) + 0.05, BONE.darkened(0.2), (horn_a + horn_b) / 2.0)
-			bit.quaternion = Quaternion(Vector3.UP, (horn_b - horn_a).normalized())
-			skull.add_child(bit)
-			horn_a = horn_b
-		for k in 5:
-			skull.add_child(Palette.cyl(0.13, 0.0, 0.6, Color("fffaf0"), Vector3(s * (0.8 - k * 0.09), -0.45, 1.4 + k * 0.55)))
-	_bones = get_children().slice(before)
 	for i in 9:
-		var q := Vector2(p.x, p.z) + heading * rng.randf_range(-14, 10) + side * rng.randf_range(-6, 6)
+		var q := Vector2(p.x + rng.randf_range(-16, 14), p.z - 14.0 + rng.randf_range(-6, 6))
 		var at := Vector3(q.x, _h(q.x, q.y), q.y)
-		var tall := rng.randf_range(1.4, 2.8)
-		var gem := Gem.shard(0.75, tall, Color("c9a6ff"), i)
+		var tall := rng.randf_range(1.8, 4.2)
+		var gem := Gem.shard(0.95, tall, Color("c9a6ff"), i)
 		gem.position = at + Vector3(0, tall * 0.4, 0)
 		gem.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 		add_child(gem)

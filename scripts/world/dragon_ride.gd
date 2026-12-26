@@ -1,7 +1,7 @@
 class_name DragonRide
 extends Node3D
-## The old dragon, up and about: on the mountain she lies as she always did (Frostpeak.dragon_body); when
-## she's asked, or called, it is this one that flies. The witch sits between her shoulders. She looks where
+## The old dragon doesn't get up: she has an island to hold (Frostpeak.dragon_body). But when she's asked, or
+## called, she shuts her eyes and dreams, and it is the dream that flies. The witch sits between her shoulders. She looks where
 ## she wants to go; W is quicker, S is slower, Space is up. E, low down, where there's room, and she lands.
 
 const BIG := 1.3
@@ -56,7 +56,6 @@ func _lie_down(on: bool) -> void:
 ## On the mountain, or not.
 func _at_home(on: bool) -> void:
 	visible = not on
-	Frostpeak.show_dragon(on)
 	main._props.away = not on
 
 

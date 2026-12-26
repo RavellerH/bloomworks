@@ -429,7 +429,7 @@ func fly_home(seconds: float) -> void:
 	hatchling.scale = Vector3.ONE * 1.5
 	var a := at(EGG) + Vector3(0, 2.0, 0)
 	var head := Frostpeak.dragon_head
-	var b := head * Vector3(2.4, 1.4, 5.0)
+	var b := head * Vector3(0.0, 0.75, 3.3)
 	var top := (a + b) / 2.0 + Vector3(0, 34.0, 60.0)
 	_flight = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_flight.tween_method(func(u: float):
@@ -447,10 +447,9 @@ func at_home() -> void:
 	hatchling.flying = false
 	hatchling.scale = Vector3.ONE * 1.5
 	var head := Frostpeak.dragon_head
-	var spot := head * Vector3(0.2, 0, 5.5)
-	spot.y = Island.height(spot.x, spot.z)
+	var spot := head * Vector3(0.0, 0.60, 3.25)       # on her nose, between her eyes
 	hatchling.global_position = spot
-	hatchling.face(head.origin - spot)
+	hatchling.face((head.origin - spot).slide(Vector3.UP))
 
 
 func settle() -> void:

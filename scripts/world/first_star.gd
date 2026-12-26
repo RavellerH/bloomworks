@@ -46,10 +46,9 @@ func _ready() -> void:
 	_ask.set_meta("far", "star|ask")
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
-	shape.shape.size = Vector3(6.0, 6.0, 9.6)
+	shape.shape.size = Vector3(26.0, 14.0, 12.0)
 	_ask.add_child(shape)
-	var head := Frostpeak.dragon_head
-	_ask.transform = Transform3D(head.basis.orthonormalized(), head * Vector3(0, 0.6, 1.4))
+	_ask.position = Vector3(Island.PEAK_SITES.dragon[0].x + 14.0, Island.PEAK_SITES.dragon[2] + 6.0, Island.PEAK_SITES.dragon[0].y - 5.0)      # her paw and the side of her neck, from the ledge
 	beside(_ask)
 	_eye = Camera3D.new()
 	_eye.far = sight
@@ -74,7 +73,7 @@ func underfoot(p: Vector3) -> String:
 
 # ---- there and back ----
 
-## On the mountain: she's asked, and she thinks about it, and she gets up.
+## On the mountain: she's asked, and she thinks about it, and she dreams.
 func _ask_her() -> void:
 	if has("asked"):
 		_up_and_away()
@@ -85,7 +84,7 @@ func _ask_her() -> void:
 	var face := Frostpeak.dragon_head
 	var ahead := face.basis.z.normalized()
 	var yaw := atan2(-ahead.x, -ahead.z)
-	var at := Frostpeak.dragon_chest + Vector3(0, 4.6, 0) + ahead * 5.0
+	var at := _open_air(12.0)
 	var turn := Basis(Vector3.UP, yaw)
 	var shots := []
 	for i in StarWords.OFF.size():
@@ -99,9 +98,15 @@ func _ask_her() -> void:
 		Sound.play("dragon", -9.0)
 		_snow(at)
 	scene.environment = null
-	scene.kept = "She got up"
+	scene.kept = "She dreamed herself wings"
 	scene.play(shots)
 	scene.ended.connect(_up_and_away, CONNECT_ONE_SHOT)
+
+
+## Off the south side of her ledge.
+func _open_air(up: float) -> Vector3:
+	var s: Array = Island.PEAK_SITES.dragon
+	return Vector3(s[0].x - 4.0, s[2] + up, s[0].y + 26.0)
 
 
 func _snow(at: Vector3) -> void:
@@ -134,7 +139,7 @@ func _snow(at: Vector3) -> void:
 func _up_and_away() -> void:
 	var face := Frostpeak.dragon_head
 	var ahead := face.basis.z.normalized()
-	ride.move(Frostpeak.dragon_chest + Vector3(0, 15.0, 0) + ahead * 16.0, atan2(-ahead.x, -ahead.z))
+	ride.move(_open_air(30.0), atan2(-ahead.x, -ahead.z))
 	ride.board()
 	Sound.play("dragon", -12.0)
 	said.emit("She goes where you look.  W quicker, S slower, Space up, E to land." + ("  And up is a good deal further than you'd think" if not has("in") else ""))

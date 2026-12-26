@@ -92,9 +92,9 @@ func _process(_delta: float) -> void:
 	_heart.visible = _wakes > 0.01 and not away
 	_heart.scale = Vector3.ONE * _wakes * (0.75 + 0.45 * breath)
 	_heart_light.visible = _heart.visible
-	_heart_light.light_energy = _wakes * (1.5 + 3.5 * breath)
-	_eyes.visible = _wakes > 0.35 and not away
-	var lids := smoothstep(0.35, 1.0, _wakes) * (0.15 if fmod(t, 9.0) < 0.22 else 1.0)
+	_heart_light.light_energy = _wakes * (5.0 + 9.0 * breath)
+	_eyes.visible = _wakes > 0.35
+	var lids := smoothstep(0.35, 1.0, _wakes) * (0.15 if fmod(t, 9.0) < 0.22 else 1.0) * (0.0 if away else 1.0)
 	for eye: Node3D in _eyes.get_children():
 		DragonKit.look(eye.get_child(0), lids * 0.85)   # heavy-lidded, as someone who has just been asleep
 
@@ -307,8 +307,8 @@ func _growth() -> void:
 func _dragon_wakes() -> void:
 	_heart = MeshInstance3D.new()
 	var glow := SphereMesh.new()
-	glow.radius = 1.0
-	glow.height = 2.0
+	glow.radius = 3.4
+	glow.height = 6.8
 	glow.radial_segments = 20
 	glow.rings = 10
 	_heart.mesh = glow
@@ -316,22 +316,22 @@ func _dragon_wakes() -> void:
 	_heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_heart.position = Frostpeak.dragon_chest
 	add_child(_heart)
-	_heart_light = _light(Color("ffcf8a"), 0.0, 26.0, Frostpeak.dragon_chest, self)
+	_heart_light = _light(Color("ffcf8a"), 0.0, 75.0, Frostpeak.dragon_chest, self)
 	_eyes = Node3D.new()
 	_eyes.transform = Frostpeak.dragon_head
 	add_child(_eyes)
 	for s: float in [-1.0, 1.0]:
 		var eye := Node3D.new()
-		eye.position = Vector3(s * 0.97, 0.76, 0.97)
+		eye.position = Vector3(s * 0.90, 0.80, 1.00)
 		_eyes.add_child(eye)
-		eye.add_child(DragonKit.socket(0.45, Vector3(s * 0.80, 0.05, 0.60), Color("ffc04a"), DragonKit.BACK, DragonKit.hide()))
+		eye.add_child(DragonKit.socket(0.36, Vector3(s * 0.84, 0.02, 0.54), Color("f0b04a"), DragonBody.SIDE, DragonBody.pearl(), 0.55, 0.72))
 		_lids.append_array(eye.get_child(0).get_children())
 
 
 ## Her own body, closing round the bones from tail to nose.
 func mend(on: bool, seconds: float) -> void:
 	for lid in _lids:
-		lid.material_override = DragonKit.hide() if on else Palette.toon(Frostpeak.BONE)
+		lid.material_override = DragonBody.pearl() if on else Palette.toon(Frostpeak.BONE)
 	for lamp: OmniLight3D in _bloom.find_children("*", "OmniLight3D", true, false) + _faces.map(func(f): return f.get_child(0)):
 		lamp.light_energy = 0.6 if on else 2.2
 	if seconds > 0.0:
@@ -342,6 +342,7 @@ func mend(on: bool, seconds: float) -> void:
 
 
 func wake(on: bool, seconds: float) -> void:
+	Frostpeak.dragon_stone.veil(not on, seconds)
 	if seconds > 0.0:
 		_wakes = 0.0
 		create_tween().set_trans(Tween.TRANS_SINE).tween_property(self, "_wakes", 1.0 if on else 0.0, seconds)

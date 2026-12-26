@@ -1382,11 +1382,11 @@ func _play_scene(id: String) -> void:
 		_scene.play([
 			{"from": player.global_position + (player.global_position - c).normalized() * 3.4 + Vector3(0.8, 2.2, 0), "to": player.global_position + (player.global_position - c).normalized() * 2.6 + Vector3(0.6, 2.0, 0), "look": c + Vector3(0, 1.0, 0), "time": 5.5, "fov": 46.0,
 				"text": "It was warm. It had always been warm.", "at": 1.6, "act": _props.open_face.bind(3, true, 2.4)},
-			{"from": chest + Vector3(7.8, 0.6, -10.4), "to": chest + Vector3(5.8, 0.1, -7.8), "look": chest, "time": 7.0, "fov": 48.0,
+			{"from": c + Vector3(-7.0, 1.6, 9.0), "to": c + Vector3(-4.0, 2.2, 5.0), "look": chest, "time": 7.0, "fov": 48.0,
 				"text": "Under the ribs, very slowly, a light went on, and off, and on.", "at": 0.8, "act": _props.wake.bind(true, 9.0)},
-			{"from": face + ahead * 9.5 + aside * 5.5 + Vector3(0, 0.6, 0), "to": face + ahead * 8.0 + aside * 4.6 + Vector3(0, 0.4, 0), "look": face + ahead * 1.0 + Vector3(0, 0.7, 0), "time": 7.0, "fov": 42.0,
+			{"from": Frostpeak.before_her(8.6, 4.6, 0.6), "to": Frostpeak.before_her(7.0, 3.4, 0.2), "look": Frostpeak.before_her(1.6, 0.1, 0.1), "time": 7.0, "fov": 42.0,
 				"text": "She looked for a long time at the small witch who had Moira's eyes."},
-			{"from": chest + Vector3(16, 14, 30), "to": chest + Vector3(24, 26, 46), "look": chest + Vector3(-4, 0, 0), "time": 6.5, "fov": 52.0,
+			{"from": Frostpeak.before_her(7.0, -3.0, 1.0), "to": Frostpeak.before_her(11.0, -6.0, 3.0), "look": Frostpeak.before_her(0.0, 0.0, 0.3), "time": 6.5, "fov": 52.0,
 				"text": "Then she breathed out, and it was spring as far as the coast."},
 			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(18, 5, 17), "look": nest + Vector3(0, 2, 0), "time": 6.0, "fov": 46.0,
 				"text": "And on the smallest of the sky islands, something that had not hatched yet turned over in its sleep."},
@@ -1444,6 +1444,7 @@ func _play_scene(id: String) -> void:
 			past.book.shot("glory", "“And for a good long while, they did.”", Vector3(0.55, 0.45, 0.80), Vector3(0.50, 0.50, 0.98), 5.0, eye),
 			past.book.shot("gate", "“Then they built the Gate, to share a little of it out. It was kindly meant. It was only ever supposed to drip.”", Vector3(0.50, 0.45, 0.78), Vector3(0.50, 0.54, 0.96), 7.0, eye),
 			past.book.shot("forgot", "“But there was always one more lamp to light. We remembered the tap. We forgot that there was anybody on the other end of it.”", Vector3(0.52, 0.36, 0.72), Vector3(0.42, 0.66, 0.78), 8.0, eye),
+			past.book.shot("lift", "“She was larger, then. You couldn't have seen the end of her. She has got smaller by everything that we took. What's left is about as big as a mountain.”", Vector3(0.52, 0.40, 0.70), Vector3(0.50, 0.52, 0.98), 8.0, eye),
 			{"from": bench + Vector3(1.6, 1.5, 4.6), "to": bench + Vector3(0.9, 1.35, 3.7), "look": bench + Vector3(0, 0.95, 0), "time": 7.0, "fov": 40.0,
 				"text": "“She told me on the bench, eleven years ago, at four o'clock. ‘You don't want to know,’ she said.”", "at": 0.0, "act": func():
 					past.book.visible = false
@@ -1516,7 +1517,7 @@ func _play_scene(id: String) -> void:
 					Night.hush(true, get_tree())},
 			{"from": step + Vector3(1.5, 1.4, 13.0), "to": step + Vector3(0.5, 2.2, 17.0), "look": step + Vector3(0, 5.0, -4), "look_to": step + Vector3(7, 25.0, -34), "time": 7.5, "fov": 58.0,
 				"text": "And that they let go of. All of it, toward the mountain.", "at": 0.3, "act": view.turn_north.bind(true)},
-			{"from": face + ahead * 6.0 + Vector3(4.5, 1.8, 0), "to": face + ahead * 7.5 + Vector3(5.5, 2.4, 0), "look": face + Vector3(0, 0.8, 0), "time": 6.5, "fov": 46.0,
+			{"from": Frostpeak.before_her(6.4, 3.2, 0.2), "to": Frostpeak.before_her(7.6, 4.0, 0.8), "look": Frostpeak.before_her(1.4, 0.0, 0.1), "time": 6.5, "fov": 46.0,
 				"text": "On the east ridge, someone very old watched three hundred years of thank-you arrive all at once."},
 			{"from": step + Vector3(0, 11, 17), "to": step + Vector3(0, 15, 20), "look": step + Vector3(0, 5, -10), "time": 5.5, "fov": 54.0,
 				"text": "Chapter Six  ·  What Isolde Said", "at": 0.0, "act": func():
@@ -1607,9 +1608,9 @@ func _play_scene(id: String) -> void:
 				"text": "All the way over the forest, and up, and up."},
 			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 5.5, "fov": 52.0,
 				"text": "They had left their lamps to go out, and hadn't minded. Not one of them did. They were burning what the town had made."},
-			{"from": tail + Vector3(-6, 9, 17), "to": chest + Vector3(-7, 11, 23), "look": tail.lerp(chest, 0.4), "look_to": chest + Vector3(-5, -1, 0), "time": 10.0, "fov": 56.0,
+			{"from": chest + Vector3(-150, 90, -170), "to": chest + Vector3(-150, 120, 90), "look": tail.lerp(chest, 0.6), "look_to": face, "time": 10.0, "fov": 56.0,
 				"text": "It reached her tail first. Then the long back, that had held up an island, and waited for somebody to remember.", "at": 0.3, "act": _props.mend.bind(true, 9.5)},
-			{"from": face + ahead * 11.0 + aside * 6.5 + Vector3(0, 1.4, 0), "to": face + ahead * 9.0 + aside * 5.2 + Vector3(0, 0.9, 0), "look": face + ahead * 0.8 + Vector3(0, 0.7, 0), "time": 7.0, "fov": 44.0,
+			{"from": Frostpeak.before_her(10.0, 6.0, 1.2), "to": Frostpeak.before_her(8.0, 4.6, 0.6), "look": Frostpeak.before_her(1.2, 0.0, 0.1), "time": 7.0, "fov": 44.0,
 				"text": "You could not see through her any more."},
 			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(16, 4.5, 15), "look": nest + Vector3(0, 2, 0), "time": 6.5, "fov": 44.0,
 				"text": "On the smallest of the sky islands, something tapped, twice, from the inside."},
@@ -1653,14 +1654,14 @@ func _play_scene(id: String) -> void:
 				"text": "She was about the size of a kettle, and very surprised.", "at": 0.3, "act": _nest.hatch},
 			{"from": gran.global_position + Vector3(-1.5, 1.45, -0.9), "to": gran.global_position + Vector3(-1.2, 1.42, -0.7), "look": gran.global_position + Vector3(0, 1.36, 0), "time": 5.5, "fov": 36.0,
 				"text": "“Good evening,” said Moira.", "at": 0.6, "act": func(): gran.speaking = true},
-			{"from": face + ahead * 9.0 + aside * 6.0 + Vector3(0, 1.2, 0), "to": face + ahead * 8.0 + aside * 5.4 + Vector3(0, 1.0, 0), "look": face + ahead * 0.8 + Vector3(0, 0.6, 0), "time": 5.5, "fov": 44.0,
+			{"from": Frostpeak.before_her(7.4, 4.4, 0.6), "to": Frostpeak.before_her(6.6, 3.8, 0.4), "look": Frostpeak.before_her(1.6, 0.1, 0.0), "time": 5.5, "fov": 44.0,
 				"text": "And on the east ridge, someone who had not said a word in three hundred years said one. “Home.”", "at": 0.0, "act": func(): gran.speaking = false},
 			{"from": e + Vector3(-7.5, 3.0, -1.5), "to": e + Vector3(-9.0, 4.0, -2.0), "look": e + Vector3(2, 2.0, 0.5), "look_to": e + Vector3(60, 11, 15), "time": 6.5, "fov": 52.0,
 				"text": "It isn't far, if you've got wings. She had two, and used them more or less in turns.", "at": 0.0, "act": func():
 					_nest.fly_home(17.0)
 					gran.pose(gran.global_position, Vector3(1, 0, 0.15))
 					player._model.rotation.y = atan2(-1.0, -0.15)},
-			{"from": face + ahead * 9.4 + aside * 9.0 + Vector3(0, 1.3, 0), "to": face + ahead * 8.6 + aside * 7.2 + Vector3(0, 0.8, 0), "look": face + ahead * 4.6 + Vector3(0, 0.0, 0), "time": 7.5, "fov": 44.0,
+			{"from": head * Vector3(0.16, 0.90, 3.75), "to": head * Vector3(0.10, 0.80, 3.55), "look": head * Vector3(0.0, 0.66, 3.2), "look_to": head * Vector3(0.05, 0.80, 2.6), "time": 7.5, "fov": 58.0,
 				"text": "One day, not soon, she would take her turn at holding up the island. Tonight she only had to be held.", "at": 0.0, "act": _nest.at_home},
 			{"from": bench + Vector3(0.9, 1.6, 3.6), "to": bench + Vector3(0.7, 1.5, 3.2), "look": bench + Vector3(0.5, 1.0, 0.1), "time": 5.5, "fov": 50.0,
 				"text": "At four o'clock the next day, “You're late,” said the mayor of Moonwell.", "at": 0.0, "act": func():
