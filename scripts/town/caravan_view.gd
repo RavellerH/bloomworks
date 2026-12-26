@@ -57,6 +57,7 @@ func _ready() -> void:
 		npc.position = Vector3(Town.place(Town.scheduled(id)[0])[0]) - position
 		_camp.add_child(npc)
 		_folk.append(npc)
+	Solid.wrap(_camp, _snails + _folk + _rolls)
 	Caravan.changed.connect(_show)
 	Hearts.changed.connect(_show)
 	_show()

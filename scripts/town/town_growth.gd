@@ -125,6 +125,7 @@ func _catch_up() -> void:
 		wonders.forget(id)
 		if want > 0:
 			_dress(id, want, root)
+			Solid.wrap(root)
 		if want == Township.TOP:
 			wonders.put_up(id, root, frame(id) if Town.BUILDINGS.has(id) else {})
 	if stale:

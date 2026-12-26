@@ -53,6 +53,7 @@ func _dress(kind: String, tell: bool) -> void:
 	for pole: Vector3 in town._poles:
 		var toward := (Town.PLAZA - pole).slide(Vector3.UP).normalized()
 		_stand("season_wreath_" + kind, pole + toward * 0.13 + Vector3(0, 1.95, 0), atan2(toward.x, toward.z), false)
+	Solid.wrap(_dressing)
 	if kind != "lantern":
 		_scatter(kind)
 	get_tree().call_group("townsfolk", "dress_for", Season.ALL[kind])

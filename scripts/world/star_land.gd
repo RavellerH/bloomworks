@@ -678,3 +678,7 @@ func _air(p: Vector3, seconds: float) -> void:
 	_rain.emitting = _wet > 0.3
 	_rain.global_position = player.camera.global_position
 	_under.position = Vector3(snappedf(p.x, 8.0), FLOOR, snappedf(p.z, 8.0))
+
+
+func floor_at(x: float, z: float) -> float:
+	return ground(x, z)

@@ -1554,3 +1554,7 @@ func underfoot(p: Vector3) -> String:
 func _process(_delta: float) -> void:
 	if _crack:
 		_crack.visible = open() and not has("home") and not visible
+
+
+func floor_at(x: float, z: float) -> float:
+	return height(x, z)

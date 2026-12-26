@@ -32,6 +32,7 @@ func _ready() -> void:
 	_springs(_site("springs"))
 	_mine(_site("mine"))
 	_watchtower(_site("watchtower"))
+	Solid.each(self, Island.height)
 
 
 func _site(id: String) -> Vector3:

@@ -1,7 +1,7 @@
 class_name Countryside
 extends Node3D
 ## What Moonwell lives on, round about it: the fields on the eastern shelf, two windmills, the
-## watermill and the bridge on the river, the rill that runs from the terrace wall to the pools, and
+## watermill and the bridge on the river, the rill that runs from the terrace wall past the garden, and
 ## the smithy at the old mine. Models from tools/blender/make_sites.py.
 
 const MODELS := "res://assets/sites/%s.glb"
@@ -17,8 +17,8 @@ const PLOTS := [
 	[Vector2(65, -98), 13.0, 6.6, "cabbage", 0.72, 1.1], [Vector2(81, -98), 13.0, 6.6, "moonroot", 0.62, 1.1],
 	[Vector2(65, -88.6), 13.0, 6.6, "pumpkin", 1.25, 1.65], [Vector2(81, -88.6), 13.0, 6.6, "wheat", 0.55, 0.62],
 ]
-## The rill's way, from the spout in the terrace wall by way of the pools to its basin.
-const RILL := [[Vector2(41.6, -132.0), Vector2(42.0, -125.0), Vector2(39.6, -120.4), Vector2(37.8, -118.0)], [Vector2(36.6, -105.4), Vector2(38.4, -101.0), Vector2(40.2, -94.0), Vector2(38.6, -86.0), Vector2(34.5, -79.5)]]
+## The rill's way, from the spout in the terrace wall past the garden beds to its basin.
+const RILL := [[Vector2(41.6, -132.0), Vector2(42.0, -125.0), Vector2(39.6, -119.4), Vector2(37.2, -112.0), Vector2(36.8, -105.4), Vector2(38.4, -101.0), Vector2(40.2, -94.0), Vector2(38.6, -86.0), Vector2(34.5, -79.5)]]
 const RILL_WIDE := 1.1
 
 var _turning: Array = []      # [node, axis, turns a second]
@@ -56,6 +56,7 @@ func _ready() -> void:
 	_stand("smithy", SMITHY, 0.0)
 	_fields()
 	_rill()
+	Solid.wrap(self, [_turning[0][0], _turning[1][0]])
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		if mi.get_aabb().size.length() < 3.0:   # rails and kerbs are not worth drawing from across the island
 			mi.visibility_range_end = 110.0
@@ -206,7 +207,7 @@ void fragment() {
 				var curb := Palette.box(Vector3(way.length() + 0.06, 0.30, 0.26), [Color("c9c4d8"), Color("b5aec8"), Color("bdb7cf")][(i + int(s)) % 3], Vector3(at.x, 0.12 + 0.006 * (i % 2), at.y))
 				curb.rotation.y = -way.angle()
 				add_child(curb)
-	for p: Array in [[Vector2(42.0, -126.2), 1.62], [Vector2(39.6, -97.0), 1.42]]:
+	for p: Array in [[Vector2(42.0, -126.2), 1.62], [Vector2(37.2, -112.0), 1.35], [Vector2(39.6, -97.0), 1.42]]:
 		var bridge := _stand("stone_bridge", Vector3(p[0].x, 0.0, p[0].y), p[1])
 		bridge.scale *= 0.62
 		_solid_mesh(bridge)

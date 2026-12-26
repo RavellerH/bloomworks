@@ -54,6 +54,7 @@ func _ready() -> void:
 		add_child(light)
 		_parts[lamp[0]].append(light)
 	_stone()
+	Solid.each(self, func(_x: float, _z: float) -> float: return 0.0)
 	Warmth.warmed.connect(_tell)
 	Warmth.risen.connect(_on_risen)
 	StoryState.changed.connect(_refresh)

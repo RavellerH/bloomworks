@@ -1124,3 +1124,7 @@ func hour(late: float) -> void:
 func _wheel_about(delta: float) -> void:
 	for i in _birds.size():
 		_birds[i].rotation.y += delta * [0.16, 0.10, 0.12, 0.14][i]
+
+
+func floor_at(x: float, z: float) -> float:
+	return ground(x, z)

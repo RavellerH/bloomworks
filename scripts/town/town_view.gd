@@ -52,7 +52,6 @@ func _ready() -> void:
 		_build_flower_bed(bed)
 	add_child(TownWalls.new())
 	_build_trees()
-	_build_pond_and_bridge()
 	_build_railings()
 	_build_street_furniture()
 	_build_request_board()
@@ -120,6 +119,7 @@ func _piece(type: String, material: String, key: String, dir := 0, p := {}) -> N
 	var node: Node3D = _walls[alike].duplicate() if _walls.has(alike) else StructureView.build_piece(type, material, "town", p)
 	if type.begins_with("wall") and not _walls.has(alike):
 		_walls[alike] = node.duplicate()
+	node.set_meta("piece", true)
 	node.transform = Structures.piece_transform(key, dir)
 	if type in StructureView.ROOF_TYPES:
 		node.basis = Basis()
@@ -676,23 +676,6 @@ func _build_flower_bed(pos: Vector3) -> void:
 		add_child(_sphere(0.1, colors[i % colors.size()], fpos + Vector3(0, 0.06, 0)))
 
 
-func _build_pond_and_bridge() -> void:
-	# Two little pools with a boardwalk between them, linking the plaza to the garden terrace.
-	for p in [Vector3(36, 0, -116), Vector3(36, 0, -108)]:
-		add_child(Palette.cyl(2.6, 2.8, 0.25, Color("b8a9d6"), p + Vector3(0, 0.12, 0)))
-		add_child(Palette.cyl(2.4, 2.4, 0.05, Color("8fd3ff"), p + Vector3(0, 0.28, 0), true))
-		for i in 6:
-			var a := TAU * i / 6.0
-			add_child(_sphere(0.3, Color("cfcade"), p + Vector3(cos(a) * 2.7, 0.16, sin(a) * 2.7)))
-	for i in 11:
-		var x := 41.0 - i * 1.0
-		add_child(Palette.box(Vector3(0.9, 0.12, 2.2), Color("c98b5a") if i % 2 == 0 else Color("b97b4c"), Vector3(x, 0.06, -112.0)))
-	for side in [-1.0, 1.0]:
-		add_child(Palette.box(Vector3(11.0, 0.08, 0.08), Color("8a5a3c"), Vector3(36.0, 1.0, -112.0 + side * 1.05)))
-		for i in 6:
-			add_child(Palette.cyl(0.05, 0.06, 1.0, Color("8a5a3c"), Vector3(41.0 - i * 2.0, 0.5, -112.0 + side * 1.05)))
-
-
 ## Low fences along the tier rims, with gaps where the stairs come up.
 func _build_railings() -> void:
 	for tier in [1, 2]:
@@ -865,6 +848,7 @@ func _string(a: Vector3, b: Vector3, sag: float, lights: bool) -> void:
 
 func _merge_static() -> void:
 	var to_local := global_transform.affine_inverse()
+	var solid := Solid.new()
 	var groups := {}  # Vector3i cell + material + shadow -> [material, shadow, [[mesh, surface, xform]]]
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not mi.is_visible_in_tree() or _moving(mi):
@@ -879,6 +863,8 @@ func _merge_static() -> void:
 				keep = true
 		if keep:
 			continue
+		if not _in_piece(mi):
+			solid.add(mi.mesh, xform, Solid.ground)
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s)
 			var key := [cell, mat, shadow]
@@ -888,6 +874,7 @@ func _merge_static() -> void:
 		mi.mesh = null
 		if mi.get_child_count() == 0 and mi.get_script() == null:
 			mi.queue_free()
+	solid.put(self)
 	var kept: Array = Baked.part("town") if Baked.part("town") != null else []
 	if not kept.is_empty() and kept[0] == groups.size():
 		var used := groups.values()
@@ -941,6 +928,15 @@ func _add_merged(mesh: ArrayMesh, shadow: int) -> void:
 	merged.cast_shadow = shadow
 	merged.layers = 1 | ShopInteriors.LAMPLIT
 	add_child(merged)
+
+
+## Walls and floors are solid already, but for their doors.
+func _in_piece(node: Node) -> bool:
+	while node != self:
+		if node.has_meta("piece"):
+			return true
+		node = node.get_parent()
+	return false
 
 
 ## Anything that walks or swings keeps its own meshes.

@@ -965,3 +965,7 @@ func song() -> String:
 func underfoot(p: Vector3) -> String:
 	var q := p - middle
 	return "water" if q.y < 0.3 else "glass" if (q - DANCE).slide(Vector3.UP).length() < 13.8 else "stone"
+
+
+func floor_at(_x: float, z: float) -> float:
+	return DECK if z < 36.0 else 0.45

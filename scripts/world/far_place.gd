@@ -88,6 +88,11 @@ func _build() -> void:
 	pass
 
 
+## How high one stands over a point, from the middle of the place.
+func floor_at(_x: float, _z: float) -> float:
+	return 0.0
+
+
 ## What the card in the corner says, and where the lamps lead (from the middle), or INF.
 func clue() -> String:
 	return ""
@@ -155,6 +160,7 @@ func raise() -> void:
 	_far = player.camera.far
 	position = middle
 	_build()
+	Solid.each(self, floor_at)
 
 
 ## Goes there, through a moment of `colour`.
@@ -492,6 +498,9 @@ func many(mesh: Mesh, items: Array, mat: Material, shadows := false) -> MultiMes
 		mm.set_instance_custom_data(i, items[i][1])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	if mesh.get_aabb().end.y > 3.0:
+		mmi.add_to_group("trunks")
+		mmi.set_meta("kind", "tree")
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)

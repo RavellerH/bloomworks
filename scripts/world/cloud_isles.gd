@@ -60,9 +60,22 @@ func _ready() -> void:
 	_court()
 	_terrace()
 	_corners()
+	Solid.each(self, _lawn)
 	_people()
 	_puffs()
 	tint()
+
+
+## How high one stands over a point: on the nearest of the isles.
+func _lawn(x: float, z: float) -> float:
+	var y := 0.0
+	var near := INF
+	for isle: Array in ISLES.values():
+		var off := Vector2(x - isle[0].x, z - isle[0].z).length() - float(isle[1])
+		if off < near:
+			near = off
+			y = isle[0].y
+	return y
 
 
 func _process(delta: float) -> void:
