@@ -58,6 +58,7 @@ def godot(*args, window=False, project=ROOT):
 	done = subprocess.run([str(GODOT), *([] if window else ["--headless"]), "--path", str(project), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
 	bad = [line for line in (done.stdout + done.stderr).splitlines() if re.search(r"ERROR|Parse Error", line) and not re.search(r"static string|leaked at exit|PagedAllocator", line)]
 	print("\n".join(bad[:20]))
+	assert done.returncode == 0, f"{args[:3]} ended with {done.returncode}"
 	return done.returncode
 
 

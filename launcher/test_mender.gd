@@ -63,6 +63,10 @@ func _init() -> void:
 	var held := FileAccess.open(pack, FileAccess.READ)
 	check(not Mender.new(home).mend(packet) and Mender.digest(pack) == old and now() == "0.1" and not FileAccess.file_exists(pack + ".new"), "not while the game is open")
 	held.close()
+	# Nor half of it, when one of the other files is held.
+	held = FileAccess.open(home + "LICENSES.txt", FileAccess.READ)
+	check(not Mender.new(home).mend(packet) and Mender.digest(pack) == old and text("LICENSES.txt") == "words 0.1" and now() == "0.1" and clean(), "all of it or none")
+	held.close()
 	# And as it should go.
 	m = Mender.new(home)
 	check(m.mend(packet) and now() == "0.2" and clean(), "updated %s" % m.trouble)

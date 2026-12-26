@@ -7,5 +7,13 @@ static func settle_in() -> void:
 	var home := OS.get_executable_path().get_base_dir().get_base_dir()
 	for file: String in ["Bloomworks.exe", "Bloomworks.pck"]:
 		var fresh := home.path_join(file) + ".new"
-		if FileAccess.file_exists(fresh) and DirAccess.remove_absolute(home.path_join(file)) == OK:
-			DirAccess.rename_absolute(fresh, home.path_join(file))
+		var now := home.path_join(file)
+		if not FileAccess.file_exists(fresh):
+			continue
+		DirAccess.remove_absolute(now + ".old")
+		if FileAccess.file_exists(now) and DirAccess.rename_absolute(now, now + ".old") != OK:
+			continue      # still open: another time
+		if DirAccess.rename_absolute(fresh, now) == OK:
+			DirAccess.remove_absolute(now + ".old")
+		else:
+			DirAccess.rename_absolute(now + ".old", now)
