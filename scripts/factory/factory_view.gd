@@ -47,9 +47,12 @@ var _lanes: Dictionary = {}          # ribbon -> where things on it are, worked 
 var _arcs: Dictionary = {}           # Soaring Ribbon cell -> its Curve3D
 var _charms: Dictionary = {}         # machine -> the shards going round it and the sprout on top
 var _brooms: Dictionary = {}         # Broom Post cell -> its flying broom
+var workings := Workings.new()
 
 
 func _ready() -> void:
+	workings.view = self
+	add_child(workings)
 	Factory.machine_added.connect(_on_added)
 	Factory.machine_removed.connect(_on_removed)
 	Factory.charmed.connect(_show_charms)
@@ -1147,6 +1150,11 @@ func _process(delta: float) -> void:
 			if not per_type.has(load[0]):
 				per_type[load[0]] = []
 			per_type[load[0]].append(Transform3D(Basis(Vector3.UP, atan2(at.x - on.x, at.z - on.z) if on.distance_to(at) > 0.01 else 0.0), at + Vector3(0, 0.12, 0)))
+	workings.work(delta, t, eye)
+	for id: String in workings.hopping:
+		if not per_type.has(id):
+			per_type[id] = []
+		per_type[id].append_array(workings.hopping[id])
 	for id in _item_mm:
 		var mm: MultiMesh = _item_mm[id].multimesh
 		var list: Array = per_type.get(id, [])

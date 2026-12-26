@@ -12,16 +12,8 @@ const MOST := 24               # at once
 const THREADS := 12
 const BENDS := 10
 
-const CIRCLE := "
-shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-instance uniform vec3 tint = vec3(1.0, 0.8, 0.38);
-instance uniform float drawn = 1.0;
-instance uniform float fade = 1.0;
-instance uniform float flash = 0.0;
-instance uniform float turn = 0.0;
-instance uniform float halo = 0.0;
-
+## Rings, runes, gear teeth and stars, for whatever is drawn with them.
+const MARKS := "
 float ring(float r, float at, float wide) {
 	float soft = fwidth(r) + 0.0008;
 	return 1.0 - smoothstep(wide, wide + soft, abs(r - at));
@@ -48,19 +40,42 @@ float teeth(float r, float a, float count, float at, float tall) {
 	float edge = at + tall * smoothstep(0.30, 0.22, w);
 	return 1.0 - smoothstep(0.006, 0.006 + soft, abs(r - edge) - 0.002);
 }
+float disc(vec2 p, vec2 at, float wide) {
+	float off = length(p - at);
+	return 1.0 - smoothstep(wide, wide + fwidth(off) + 0.0008, off);
+}
+float hoop(vec2 p, vec2 at, float wide, float w) { return disc(p, at, wide + w * 0.5) - disc(p, at, wide - w * 1.5); }
 float runes(vec2 p, float r, float a, float count, float at, float tall) {
 	float x = a / 6.28318 * count;
 	float n = floor(x);
 	vec2 q = vec2(fract(x), (r - at) / tall);
 	if (q.y < 0.0 || q.y > 1.0) { return 0.0; }
-	float k = hash(mod(n, count) + 3.0);
+	// letters of its own: moons, a star, a drop, a sprout; none of the old runes, which others have made ugly
+	int k = int(floor(hash(mod(n, count) + 3.0) * 5.99));
 	float w = 0.055;
-	float s = stroke(q, vec2(0.35, 0.08), vec2(0.35, 0.92), w);
-	s = max(s, k > 0.35 ? stroke(q, vec2(0.35, 0.92), vec2(0.72, 0.62), w) : stroke(q, vec2(0.35, 0.5), vec2(0.72, 0.92), w));
-	s = max(s, hash(n + 11.0) > 0.45 ? stroke(q, vec2(0.35, 0.45), vec2(0.72, 0.62), w) : stroke(q, vec2(0.35, 0.40), vec2(0.72, 0.08), w));
-	s = max(s, hash(n + 23.0) > 0.6 ? stroke(q, vec2(0.62, 0.15), vec2(0.72, 0.35), w) : 0.0);
+	vec2 m = vec2(abs(q.x - 0.5), q.y);      // the same left and right
+	float s;
+	if (k == 0) { s = max(disc(q, vec2(0.45, 0.5), 0.36) - disc(q, vec2(0.63, 0.5), 0.30), disc(q, vec2(0.70, 0.5), 0.085)); }
+	else if (k == 1) { s = max(max(stroke(m, vec2(0.0, 0.5), vec2(0.30, 0.68), w), stroke(m, vec2(0.0, 0.5), vec2(0.30, 0.32), w)), stroke(q, vec2(0.5, 0.12), vec2(0.5, 0.88), w)); }
+	else if (k == 2) { s = max(hoop(q, vec2(0.5, 0.34), 0.21, w), stroke(m, vec2(0.17, 0.48), vec2(0.0, 0.92), w)); }
+	else if (k == 3) { s = max(max(hoop(q, vec2(0.5, 0.70), 0.18, w), disc(q, vec2(0.5, 0.70), 0.06)), stroke(q, vec2(0.5, 0.08), vec2(0.5, 0.50), w)); }
+	else if (k == 4) { s = max(hoop(q, vec2(0.5, 0.92), 0.36, w) * step(q.y, 0.92), max(stroke(q, vec2(0.5, 0.08), vec2(0.5, 0.56), w), disc(q, vec2(0.5, 0.82), 0.09))); }
+	else { s = max(hoop(q, vec2(0.5, 0.5), 0.33, w), disc(q, vec2(0.5, 0.5), 0.10)); }
 	return s;
 }
+"
+
+const CIRCLE := "
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+instance uniform vec3 tint = vec3(1.0, 0.8, 0.38);
+instance uniform float drawn = 1.0;
+instance uniform float fade = 1.0;
+instance uniform float flash = 0.0;
+instance uniform float turn = 0.0;
+instance uniform float halo = 0.0;
+
+" + MARKS + "
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
