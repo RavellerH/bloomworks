@@ -10,7 +10,7 @@ const LEATHER := Color("5b3f78")
 const PAPER := Color("fbf0d9")
 const SEPIA := Color("6b4a3e")
 const ROSE := Color("e0668f")
-const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")], ["Scrapbook", Color("f3cf8e")], ["Things", Color("f2b48f")]]
+const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")], ["Scrapbook", Color("f3cf8e")], ["Things", Color("f2b48f")], ["Firsts", Color("e8a0a0")]]
 ## What is drawn under each of Moira's pages.
 const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "dragon", "letter_found": "egg"}
 
@@ -30,6 +30,13 @@ var _kind := "hushcap"
 var _thing := ""              # what the page about things is open at
 var _seek := ""
 var hands: HandMagic
+var moments: Moments
+var _moment := ""             # which seal lies open
+var _turn: PageTurn
+var _half: Control            # what there is of the book while its cover is still coming open
+var _paper: Control
+var _shade: ColorRect
+var _moving: Tween
 var _leaf_no := 0            # which leaf of the scrapbook
 var _kept := ""              # what lies open on its right: "photo|file", "letter|n" or "flower|item"
 
@@ -43,6 +50,7 @@ func _ready() -> void:
 	add_child(_panel)
 	var shade := ColorRect.new()
 	shade.color = Color(0.2, 0.12, 0.25, 0.6)
+	_shade = shade
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.add_child(shade)
 	_book = Control.new()
@@ -55,7 +63,13 @@ func _ready() -> void:
 	paper.size = BOOK
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paper.draw.connect(_draw_book.bind(paper))
-	_book.add_child(paper)
+	_paper = paper
+	_half = Control.new()
+	_half.clip_contents = true
+	_half.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_book.add_child(_half)
+	_half.add_child(paper)
+	_uncover(0.0)
 	_left = _column(LEFT)
 	_right = _column(RIGHT)
 	var close_button := Button.new()
@@ -63,6 +77,10 @@ func _ready() -> void:
 	close_button.position = Vector2(BOOK.x - 124, BOOK.y + 8)
 	close_button.pressed.connect(close)
 	_book.add_child(close_button)
+	_turn = PageTurn.new()
+	_turn.cover = LEATHER
+	_book.add_child(_turn)
+	_turn.landed.connect(_on_landed)
 	UiKit.look_up = look_up
 	Quests.changed.connect(func(): if _open: _fill())
 	Chapter.changed.connect(func(): if _open: _fill())
@@ -117,27 +135,128 @@ func open(tab := 1) -> void:
 	var room := _panel.get_viewport_rect().size
 	_book.position = (room - BOOK) / 2.0 + Vector2(44, 0)
 	_book.scale = Vector2.ONE * minf(1.0, minf(room.x / (BOOK.x + 200.0), room.y / (BOOK.y + 90.0)))
-	turn_to(tab)
+	_tab = tab
+	for b in _marks:
+		b.queue_redraw()
+	_fill()
+	_come_open()
+
+
+## Up it comes, shut, and the cover goes over.
+func _come_open() -> void:
+	if _moving:
+		_moving.kill()
+	_panel.modulate.a = 1.0
+	_turn.stop()
+	_uncover(0.0)
+	_left.modulate.a = 1.0
+	_right.modulate.a = 1.0
+	for b in _marks:
+		b.modulate.a = 1.0
+	if _still():
+		return
+	var there := _book.position
+	_uncover(1.0)
+	_left.modulate.a = 0.0
+	for b in _marks:
+		b.modulate.a = 0.0
+	_book.position = there + Vector2(-BOOK.x * 0.25 * _book.scale.x, 120)
+	_panel.modulate.a = 0.0
+	_moving = create_tween().set_parallel()
+	_moving.tween_property(_panel, "modulate:a", 1.0, 0.18)
+	_moving.tween_property(_book, "position:y", there.y, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_moving.tween_property(_book, "position:x", there.x, 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_turn.turn(null, 1.0, 0.68)
+	Sound.play("page", -10.0)
+	_ink(_right, 0.42)
+
+
+## With no window there's nobody to see the paper move.
+func _still() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
+## 1: only the right half of the book is there, the left is still under the table. 0: all of it.
+func _uncover(shut: float) -> void:
+	var from := lerpf(-40.0, BOOK.x / 2.0, shut)
+	_half.position = Vector2(from, -40)
+	_half.size = Vector2(BOOK.x + 40.0 - from, BOOK.y + 120.0)
+	_paper.position = -_half.position
+
+
+func _on_landed() -> void:
+	_uncover(0.0)
+	for i in _marks.size():
+		if _marks[i].modulate.a < 1.0:
+			var to := _marks[i].position.x
+			_marks[i].position.x = -40.0
+			var tw := _marks[i].create_tween().set_parallel()
+			tw.tween_property(_marks[i], "modulate:a", 1.0, 0.16).set_delay(i * 0.03)
+			tw.tween_property(_marks[i], "position:x", -112.0, 0.30).set_delay(i * 0.03).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for side: Control in [_left, _right]:
+		if side.modulate.a < 1.0:
+			side.create_tween().tween_property(side, "modulate:a", 1.0, 0.2)
+			_ink(side, 0.0)
+
+
+## What is written by hand writes itself in.
+func _ink(side: Control, wait: float) -> void:
+	if _still():
+		return
+	for l: Label in side.find_children("*", "Label", true, false):
+		if l.has_meta("hand"):
+			l.visible_ratio = 0.0
+			l.create_tween().tween_property(l, "visible_ratio", 1.0, clampf(l.text.length() / 240.0, 0.2, 1.3)).set_delay(wait)
+			wait += 0.10
+
+
+## Goes from one opening of the book to another: `change` puts the new one there.
+func _leaf_over(way: float, change: Callable) -> void:
+	if _still() or _turn.turning():
+		change.call()
+		return
+	var pixels := get_viewport().get_final_transform() * _book.get_global_transform_with_canvas()
+	var area := Rect2i((pixels * Rect2(Vector2.ZERO, BOOK)).abs())
+	var seen := get_viewport().get_texture().get_image()
+	var picture := Image.create_empty(area.size.x, area.size.y, false, seen.get_format())
+	picture.blit_rect(seen, area, Vector2i.ZERO)
+	change.call()
+	_turn.turn(ImageTexture.create_from_image(picture), way)
+	Sound.play("page" if way > 0.0 else "page_back", -9.0)
+	var to: Control = _left if way > 0.0 else _right
+	to.modulate.a = 0.0
+	_ink(_right if way > 0.0 else _left, 0.12)
 
 
 func close() -> void:
 	if not _open:
 		return
 	_open = false
-	_panel.visible = false
+	_turn.stop()
+	if _moving:
+		_moving.kill()
+	if _still():
+		_panel.visible = false
+	else:
+		_moving = create_tween().set_parallel()
+		_moving.tween_property(_panel, "modulate:a", 0.0, 0.16)
+		_moving.tween_property(_book, "position:y", _book.position.y + 70.0, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_moving.chain().tween_callback(_panel.hide)
+		Sound.play("page_back", -12.0)
 	build.menu_open = false
 	player.controls_locked = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func turn_to(tab: int) -> void:
-	_tab = tab
-	for b in _marks:
-		b.queue_redraw()
-	_fill()
-	for side: Control in [_left, _right]:
-		side.modulate.a = 0.0
-		create_tween().tween_property(side, "modulate:a", 1.0, 0.2)
+	if tab == _tab:
+		_fill()
+		return
+	_leaf_over(1.0 if tab > _tab else -1.0, func():
+		_tab = tab
+		for b in _marks:
+			b.queue_redraw()
+		_fill())
 
 
 func _process(_delta: float) -> void:
@@ -161,6 +280,7 @@ func _fill() -> void:
 		3: _fill_creatures()
 		4: _fill_scrapbook()
 		5: _fill_things()
+		6: _fill_firsts()
 
 
 func _title(side: VBoxContainer, text: String, note := "") -> void:
@@ -192,6 +312,157 @@ func _spring(side: Container) -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(gap)
+
+
+# ---- Firsts ----
+
+func _fill_firsts() -> void:
+	_title(_left, "Firsts", "They keep themselves. There's nothing to hurry for")
+	_left.add_child(_so_far())
+	var shown := Moments.ALL.keys().filter(func(id: String) -> bool: return Moments.has(id) or Moments.ALL[id][4] != "")
+	if _moment == "" or not (_moment in shown or _moment == "all" or _moment.begins_with("old:")):
+		var got := StoryState.moments.keys()
+		_moment = got[-1] if not got.is_empty() else shown[0]
+	if moments and not moments.fresh.is_empty():
+		_moment = moments.fresh[-1]
+	var list := _scroll(_left)
+	var wait := 0.75
+	for g in Moments.GROUPS.size():
+		list.add_child(UiKit.heading(Moments.GROUPS[g][0], 19, SEPIA))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 4)
+		row.add_theme_constant_override("v_separation", 4)
+		list.add_child(row)
+		for id: String in shown:
+			if Moments.ALL[id][0] != g:
+				continue
+			var b := _pick(id, 68.0)
+			var seal := Moments.seal(id, 60.0)
+			seal.position = Vector2(4, 4)
+			b.add_child(seal)
+			row.add_child(b)
+			if moments and id in moments.fresh and not _still():
+				seal.modulate.a = 0.0
+				b.create_tween().tween_callback(Moments.press.bind(seal)).set_delay(wait)
+				wait += 0.28
+	list.add_child(UiKit.heading("Very old things", 19, SEPIA))
+	var shelf := HFlowContainer.new()
+	shelf.add_theme_constant_override("h_separation", 4)
+	shelf.add_theme_constant_override("v_separation", 4)
+	list.add_child(shelf)
+	for thing: String in OldThings.ALL:
+		var b := _pick("old:" + thing, 68.0)
+		var got := OldThings.got(thing)
+		var icon := UiKit.picture(UiKit._icon("old_" + thing), 54.0)
+		icon.position = Vector2(7, 7)
+		icon.modulate = Color.WHITE if got else Color(0.25, 0.18, 0.24, 0.0)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(icon)
+		b.draw.connect(func():
+			if not got:
+				b.draw_circle(Vector2(34, 34), 13.0, Color(0.96, 0.80, 0.55, 0.20), true, -1.0, true)
+				b.draw_circle(Vector2(34, 34), 4.0, Color(0.93, 0.72, 0.42, 0.55), true, -1.0, true))
+		shelf.add_child(b)
+	if moments:
+		moments.fresh.clear()
+	_fill_moment()
+
+
+## A place on the left that opens what it is about on the right.
+func _pick(id: String, size: float) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(size, size)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.draw.connect(func():
+		if id == _moment or b.is_hovered():
+			b.draw_circle(b.size / 2.0, size * 0.49, Color(UiKit.GOLD, 0.34 if id == _moment else 0.16), true, -1.0, true))
+	b.pressed.connect(_look_at.bind(id))
+	return b
+
+
+func _look_at(id: String) -> void:
+	_moment = id
+	for other in _left.find_children("*", "Button", true, false):
+		other.queue_redraw()
+	for c in _right.get_children():
+		_right.remove_child(c)
+		c.queue_free()
+	_fill_moment()
+	_ink(_right, 0.0)
+
+
+## How much of everything there is to find she has found.
+func _so_far() -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 34)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var much := Moments.percent()
+	b.draw.connect(func():
+		var bar := Rect2(14, 11, b.size.x - 100, 12)
+		b.draw_style_box(UiKit.box(Color(SEPIA, 0.16), Color(UiKit.GOLD, 0.9 if b.is_hovered() or _moment == "all" else 0.5), 6, 1, 0.0), bar)
+		if much > 0:
+			b.draw_style_box(UiKit.box(UiKit.GOLD, UiKit.GOLD_DEEP, 6, 1, 0.0), Rect2(bar.position, Vector2(maxf(bar.size.x * much / 100.0, 12.0), bar.size.y)))
+		b.draw_string(UiKit.heading_font(), Vector2(b.size.x - 74, 24), "%d%%" % much, HORIZONTAL_ALIGNMENT_LEFT, 70, 21, SEPIA))
+	b.pressed.connect(_look_at.bind("all"))
+	return b
+
+
+func _fill_all() -> void:
+	_title(_right, "What there is to find", "%d%% of it so far" % Moments.percent())
+	for row: Array in Moments.found():
+		var line := HBoxContainer.new()
+		line.custom_minimum_size.y = 40
+		_right.add_child(line)
+		line.add_child(_words(row[0], 18))
+		var many := UiKit.label("%d of %d" % [row[1], row[2]], 18, UiKit.GOLD_DEEP if row[1] >= row[2] else UiKit.INK_SOFT)
+		line.add_child(many)
+	_right.add_child(_hand("Nobody's waiting for the rest of it. It'll lie there until I happen to come by.", 25, HORIZONTAL_ALIGNMENT_CENTER))
+
+
+func _fill_old(id: String) -> void:
+	var about: Array = OldThings.ALL[id]
+	var got := OldThings.got(id)
+	var whole := OldThings.whole(about[0])
+	if not got:
+		_title(_right, "Something very old", Biomes.LIST[about[2]].name)
+		_right.add_child(_hand("There's a bit of light left somewhere over there. Hardly any. One would have to be nearly on top of it, or be there after dark.", 27, HORIZONTAL_ALIGNMENT_CENTER))
+		return
+	var picture := UiKit.picture(UiKit._icon("old_" + id), 120.0 if whole else 190.0)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_right.add_child(picture)
+	_title(_right, about[1], Biomes.LIST[about[2]].name)
+	_right.add_child(_hand(about[3], 22 if whole else 27, HORIZONTAL_ALIGNMENT_CENTER))
+	if whole:
+		_right.add_child(UiKit.heading(OldThings.WHO[about[0]].name, 20, UiKit.GOLD_DEEP))
+		_right.add_child(_hand(OldThings.WHO[about[0]].note, 20))
+	else:
+		_right.add_child(_hand("It was somebody's.", 27, HORIZONTAL_ALIGNMENT_CENTER))
+
+
+func _fill_moment() -> void:
+	if _moment == "all":
+		_fill_all()
+		return
+	if _moment.begins_with("old:"):
+		_fill_old(_moment.trim_prefix("old:"))
+		return
+	var about: Array = Moments.ALL[_moment]
+	var got := Moments.has(_moment)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 34
+	_right.add_child(gap)
+	var seal := Moments.seal(_moment, 210.0)
+	seal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_right.add_child(seal)
+	if got:
+		_title(_right, about[1], "Day %d" % Moments.day_of(_moment) if Moments.day_of(_moment) > 0 else "Some while ago")
+	else:
+		_title(_right, "Not yet")
+	_right.add_child(_hand(about[3] if got else about[4], 28, HORIZONTAL_ALIGNMENT_CENTER))
 
 
 # ---- Things ----
@@ -509,6 +780,7 @@ func _hand(text: String, size: int, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label
 	l.add_theme_font_override("font", UiKit.hand_font())
 	l.add_theme_constant_override("line_spacing", -3)
 	l.horizontal_alignment = align
+	l.set_meta("hand", true)
 	return l
 
 
@@ -546,7 +818,8 @@ func _leaf(flag: String, mark: String, paper := Color("fffaf0")) -> Button:
 		b.draw_string(UiKit.hand_font(), Vector2(2, 45) + lift, mark, HORIZONTAL_ALIGNMENT_CENTER, 50, 30, SEPIA if found else Color(SEPIA, 0.35)))
 	b.pressed.connect(func():
 		_page = flag
-		_fill())
+		_fill()
+		_ink(_right, 0.0))
 	return b
 
 
@@ -870,8 +1143,9 @@ func _fill_scrapbook() -> void:
 			b.disabled = _leaf_no + step < 0 or _leaf_no + step >= leaves
 			b.add_theme_font_size_override("font_size", 14)
 			b.pressed.connect(func():
-				_leaf_no += step
-				_fill())
+				_leaf_over(step, func():
+					_leaf_no += step
+					_fill()))
 			turn.add_child(b)
 			if step < 0:
 				turn.add_child(UiKit.label("%d of %d" % [_leaf_no + 1, leaves], 14, UiKit.INK_SOFT))
@@ -1110,6 +1384,8 @@ func _bookmark(i: int) -> Button:
 		strip.draw_colored_polygon(shape, tint)
 		shape.append(shape[0])
 		strip.draw_polyline(shape, UiKit.GOLD, 2.0, true)
+		if i == 6 and moments and not moments.fresh.is_empty():
+			UiKit.star(strip, Vector2(118, 31), 9.0, UiKit.GOLD)
 		strip.draw_line(Vector2(x + 12, 6), Vector2(150, 6), Color(1, 1, 1, 0.6), 1.5, true)
 		strip.draw_line(Vector2(x + 12, 56), Vector2(150, 56), Color(1, 1, 1, 0.6), 1.5, true))
 	b.pressed.connect(turn_to.bind(i))

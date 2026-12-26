@@ -18,6 +18,8 @@ var flags: Dictionary = DEFAULT_FLAGS.duplicate(true)
 var active_main_quest := "MQ-01"
 var cat_name := ""
 var witch_name := ""             # what she is called; "" until she says
+var moments := {}                # what has happened for the first time -> the day (Moments)
+var moments_loaded := true       # what a save already has behind it is kept without any fuss
 var little_name := ""            # what she calls the small dragon
 
 
@@ -47,7 +49,7 @@ func address(text: String) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"flags": flags.duplicate(true), "active_main_quest": active_main_quest, "witch_name": witch_name, "little_name": little_name}
+	return {"flags": flags.duplicate(true), "active_main_quest": active_main_quest, "witch_name": witch_name, "little_name": little_name, "moments": moments.duplicate()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -55,6 +57,10 @@ func from_save(data: Dictionary) -> void:
 	for k in data.get("flags", {}).keys():
 		flags[k] = bool(data.flags[k])
 	witch_name = str(data.get("witch_name", ""))
+	moments = {}
+	for id: String in data.get("moments", {}):
+		moments[id] = int(data.moments[id])
+	moments_loaded = true
 	little_name = str(data.get("little_name", ""))
 	active_main_quest = str(data.get("active_main_quest", "MQ-01"))
 	changed.emit()

@@ -31,11 +31,25 @@ func _init() -> void:
 	var spots: Dictionary = finds.spots()
 	_check(finds.count("starshard") >= 30 and finds.count("golden_sprout") >= 10, "enough to look for: %d and %d" % [finds.count("starshard"), finds.count("golden_sprout")])
 	for id: String in spots:
-		_check((f.ITEMS.has(finds.item_of(id)) or finds.item_of(id) == "diary_page") and not is_nan(spots[id].y) and (spots[id].y > Island.SEA_LEVEL) != (finds.item_of(id) in ["moon_pearl", "lost_goods"]), "%s lies where it should" % id)
+		_check((f.ITEMS.has(finds.item_of(id)) or finds.item_of(id) in ["diary_page", "old_thing"]) and not is_nan(spots[id].y) and (spots[id].y > Island.SEA_LEVEL) != (finds.item_of(id) in ["moon_pearl", "lost_goods"]), "%s lies where it should" % id)
 	var one: String = spots.keys()[0]
 	_check(finds.take(one) and not finds.take(one) and f.totals.starshard == 1, "taken once")
 	finds.from_save(JSON.parse_string(JSON.stringify(finds.to_save())))
 	_check(finds.taken.has(one) and finds.count("starshard", true) == 1, "and remembered")
+
+	var old: GDScript = load("res://scripts/world/old_things.gd")
+	_check(finds.count("old_thing") == old.ALL.size() and old.ALL.size() == old.WHO.size() * 3, "every old thing lies somewhere")
+	for id: String in old.ALL:
+		_check(Biomes.dominant(spots["old_thing:" + id].x, spots["old_thing:" + id].z) == old.ALL[id][2] and ResourceLoader.exists("res://assets/sites/old_%s.glb" % id) and ResourceLoader.exists("res://assets/ui/icons/old_%s.png" % id), "%s is where the journal says" % id)
+	f.totals = {}
+	for who: String in old.WHO:
+		_check(old.mine(who).size() == 3, "three of %s's" % who)
+		for id: String in old.mine(who):
+			_check(not old.whole(who) and old.page(id).is_empty() and finds.take("old_thing:" + id), "%s picked up" % id)
+		_check(old.whole(who) and old.page(old.mine(who)[0])[0] == old.WHO[who].name, "and then it's known whose they were")
+		for item: String in old.WHO[who].gives:
+			_check(int(f.totals.get(item, 0)) >= old.WHO[who].gives[item], "with %s" % item)
+	_check(old.wholes() == 6 and not f.totals.has("old_thing"), "all six")
 
 	var pot := Vector2i(0, 0)
 	f.place("cauldron", pot, 0)

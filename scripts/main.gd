@@ -361,6 +361,18 @@ func _ready() -> void:
 		Music.moment("mystery", 42.0)
 		page_panel.open(Chapter.PAGES[id].map(StoryState.address))
 		build.say("A page from a blue notebook. That makes %d of %d" % [Finds.count("diary_page", true), Finds.count("diary_page")]))
+	build.old_found.connect(func(id: String):
+		var about: Array = OldThings.ALL[id]
+		var page := OldThings.page(id)
+		if page.is_empty():
+			build.say("%s. %s" % [about[1], about[3]])
+			build._message_timer = 9.0
+			return
+		Music.moment("mystery", 42.0)
+		page_panel.open(page)
+		build.say("%s. That's the last of the three  ·  With it: %s" % [about[1], ", ".join(page[2].keys().map(func(item: String) -> String: return "%d %s" % [page[2][item], Factory.ITEMS[item].name]))])
+		if OldThings.wholes() == OldThings.WHO.size():
+			page_panel.closed.connect(page_panel.open.bind(OldThings.LAST), CONNECT_ONE_SHOT | CONNECT_DEFERRED))
 	add_child(LetterBox.new())
 	var stall_panel := StallPanel.new()
 	stall_panel.name = "StallPanel"
@@ -516,6 +528,11 @@ func _ready() -> void:
 	build.lane.main = self
 	add_child(build.lane)
 	add_child(LightChannel.new())
+	var moments := Moments.new()
+	moments.name = "Moments"
+	moments.main = self
+	add_child(moments)
+	quest_ui.moments = moments
 	build.kitchen = Kitchen.new()
 	build.kitchen.main = self
 	add_child(build.kitchen)

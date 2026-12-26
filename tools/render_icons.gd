@@ -54,6 +54,8 @@ func _init() -> void:
 		jobs.append(["item_" + id, func() -> Node3D: return _cargo(cargo, id, factory.ITEMS[id].color) if factory.ITEMS[id].kind != "flower" else load("res://scripts/world/flowers_view.gd").figure(id)])
 	for id: String in root.get_node("Gloomlings").everyone():
 		jobs.append(["gloom_" + id, func() -> Node3D: return load("res://scripts/world/gloomling_view.gd").figure(id).root])
+	for id: String in load("res://scripts/world/old_things.gd").ALL:
+		jobs.append(["old_" + id, func() -> Node3D: return load("res://assets/sites/old_%s.glb" % id).instantiate()])
 	for job: Array in jobs:
 		if not only.is_empty() and not job[0] in only:
 			continue

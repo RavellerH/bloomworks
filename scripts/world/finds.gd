@@ -43,6 +43,12 @@ func spots() -> Dictionary:
 		_spots["lost_goods:town:%d" % k] = Vector3(p.x, Island.height(p.x, p.y) + 0.10, p.y)
 	for k in PAGES.size():
 		_spots["diary_page:%d" % k] = Vector3(PAGES[k].x, Island.height(PAGES[k].x, PAGES[k].y), PAGES[k].y)
+	for id: String in OldThings.ALL:      # last, so that nothing else has to move up for them
+		var land: String = OldThings.ALL[id][2]
+		rng.seed = hash("old" + id) + SEED
+		var at := _somewhere(land, rng, true)
+		if at != Vector3.INF:
+			_spots[OldThings.PLACE % id] = at
 	return _spots
 
 
@@ -64,7 +70,7 @@ func _underwater(water: String, k: int, rng: RandomNumberGenerator) -> Vector3:
 
 
 ## A quiet, level place in a biome, away from anything built and from what is already hidden near.
-func _somewhere(biome: String, rng: RandomNumberGenerator) -> Vector3:
+func _somewhere(biome: String, rng: RandomNumberGenerator, old := false) -> Vector3:
 	var about: Dictionary = Biomes.LIST[biome]
 	for i in 600:
 		var p: Vector2 = about.center + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * float(about.radius) * 0.9
@@ -75,7 +81,7 @@ func _somewhere(biome: String, rng: RandomNumberGenerator) -> Vector3:
 			continue
 		if absf(Island.height(p.x + 1.2, p.y) - y) > 0.55 or absf(Island.height(p.x, p.y + 1.2) - y) > 0.55:
 			continue
-		if _spots.values().any(func(q: Vector3) -> bool: return Vector2(q.x, q.z).distance_to(p) < 45.0):
+		if _spots.keys().any(func(k: String) -> bool: return (old or item_of(k) != "old_thing") and Vector2(_spots[k].x, _spots[k].z).distance_to(p) < (24.0 if old else 45.0)):
 			continue
 		if Factory.source_nodes.keys().any(func(c: Vector2i) -> bool: return Factory.cell_to_world(c).distance_to(Vector3(p.x, 0, p.y)) < 6.0):
 			continue
@@ -97,6 +103,9 @@ func take(id: String) -> bool:
 	taken[id] = true
 	if item_of(id) == "diary_page":
 		StoryState.set_flag("diary_%d" % count("diary_page", true))
+	elif item_of(id) == "old_thing":
+		for item: String in OldThings.page(id.get_slice(":", 1))[2] if not OldThings.page(id.get_slice(":", 1)).is_empty() else {}:
+			Factory.add_items(item, int(OldThings.WHO[OldThings.ALL[id.get_slice(":", 1)][0]].gives[item]))
 	else:
 		Factory.add_items(item_of(id), 1)
 	changed.emit()
