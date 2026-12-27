@@ -13,6 +13,7 @@ extends Node
 signal piece_added(key: String)
 signal piece_removed(key: String)
 signal piece_changed(key: String)
+signal many_added(all: Dictionary)
 
 const TILE := 4.0
 const STOREY := 3.0
@@ -23,6 +24,7 @@ const MATERIALS := {
 	"timber": {"name": "Timber", "item": "wood"},
 	"stone": {"name": "Stone", "item": "stone"},
 	"brick": {"name": "Brick", "item": "stone"},
+	"cottage": {"name": "Cottage", "item": "wood"},
 }
 
 ## Build/customization pieces are free by design (see MASTER_PLAN: build bebas, craft/factory ber-cost).
@@ -59,6 +61,7 @@ const PIECES := {
 }
 
 var pieces: Dictionary = {}  # slot key -> {type, material, dir, open}
+var fresh := {}              # keys that are being put up together
 
 
 static func is_foundation(type: String) -> bool:
@@ -122,6 +125,17 @@ func place(type: String, material: String, key: String, dir: int) -> bool:
 func restore(key: String, piece: Dictionary) -> void:
 	pieces[key] = piece.duplicate()
 	piece_added.emit(key)
+
+
+## Puts up many at once: each finds the others there already.
+func restore_all(all: Dictionary) -> void:
+	for key: String in all:
+		pieces[key] = all[key].duplicate()
+	fresh = all
+	for key: String in all:
+		piece_added.emit(key)
+	fresh = {}
+	many_added.emit(all)
 
 
 func remove(key: String) -> bool:
@@ -225,8 +239,9 @@ func to_save() -> Dictionary:
 func from_save(data: Dictionary) -> void:
 	for key in pieces.keys():
 		remove(key)
-	for key in data.pieces:
+	var all := {}
+	for key: String in data.pieces:
 		var p: Dictionary = data.pieces[key]
-		pieces[key] = {"type": p.type, "material": p.material, "dir": int(p.dir), "open": bool(p.open), "paint": str(p.get("paint", "")), "paint_b": str(p.get("paint_b", "")),
+		all[key] = {"type": p.type, "material": p.material, "dir": int(p.dir), "open": bool(p.open), "paint": str(p.get("paint", "")), "paint_b": str(p.get("paint_b", "")),
 			"paint_low": str(p.get("paint_low", "")), "paint_b_low": str(p.get("paint_b_low", ""))}
-		piece_added.emit(key)
+	restore_all(all)

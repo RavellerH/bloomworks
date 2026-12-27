@@ -46,6 +46,7 @@ func _init() -> void:
 		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else (factory_view._made(id) if not factory.MACHINES[id].has("brook") else factory_view.build_machine_mesh(id))])
 	jobs.append(["copy", _glass])
 	jobs.append(["land", _hill])
+	jobs.append(["house", func() -> Node3D: return _house(structures, structure_view)])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
 	for id in decor.ITEMS:
@@ -122,6 +123,22 @@ func _soaring(factory_view: Script) -> Node3D:
 
 ## The Copying Glass: a lens over a little house, and the same house again.
 ## A green hill with a ring of light round it.
+func _house(structures: Node, view: Script) -> Node3D:
+	var all := Node3D.new()
+	var plan: Script = load("res://scripts/build/house_plan.gd")
+	var pieces: Dictionary = plan.pieces(Rect2i(0, 0, 2, 2), 0, 2, Vector2(4, 20))
+	structures.pieces.merge(pieces)
+	for key: String in pieces:
+		var piece: Node3D = view.build_piece(pieces[key].type, "cottage", key, pieces[key])
+		piece.transform = structures.piece_transform(key, pieces[key].dir)
+		if pieces[key].type == "roof_auto":
+			piece.basis = Basis()
+		all.add_child(piece)
+	for key: String in pieces:
+		structures.pieces.erase(key)
+	return all
+
+
 func _hill() -> Node3D:
 	var palette: Script = load("res://scripts/core/palette.gd")
 	var all := Node3D.new()

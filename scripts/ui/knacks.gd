@@ -23,6 +23,7 @@ const ALL := [
 	["bag", "I", "See what's in your bag", "toggle_bag"],
 	["journal", "J", "Your journal, and what you've been wondering", "quest_log"],
 	["catalog", "Tab", "Everything that you can build", "build_menu"],
+	["house", "Tab", "The House charm puts up a whole house: drag it out on the ground", ""],
 	["down", "RMB", "Take it down again. You get everything back", ""],
 	["undo", "Z", "Undo it, as if you never had", "undo"],
 	["paint", "P", "Paint it any colour you like", "paint_tool"],
@@ -215,6 +216,8 @@ func _wants(what: String) -> bool:
 			return free and not Quests.accepted.is_empty()
 		"catalog":
 			return free and out and (player.global_position.distance_to(Welcome.plot()) < 26.0 or Vector2(player.global_position.x, player.global_position.z).length() < 40.0)
+		"house":
+			return free and out and knows("catalog") and Structures.pieces.size() >= 1 and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"down":
 			return free and (build.aimed_object.begins_with("cell|") or build.aimed_object.begins_with("piece|")) and not build.edits._done.is_empty()
 		"undo":

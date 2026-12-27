@@ -23,7 +23,9 @@ const COLORS := {
 	"timber": {"wall": Color("f3dcc0"), "trim": Color("a86b45"), "floor": Color("c98b5a"), "roof": Color("b5654f"), "block": Color("d9a06e")},
 	"stone": {"wall": Color("cfcade"), "trim": Color("8f88a6"), "floor": Color("a7a1b8"), "roof": Color("6f6a8a"), "block": Color("bdb7cf")},
 	"brick": {"wall": Color("e39a85"), "trim": Color("f4e6dc"), "floor": Color("b8705f"), "roof": Color("8a4f5c"), "block": Color("d9826b")},
+	"cottage": {"wall": Color("f6ecdc"), "trim": Color("6b4a36"), "floor": Color("b98a62"), "roof": Color("a9604a"), "block": Color("aaa297")},
 }
+const BOARDS := "b98a62:0.35:boards:5a3d2c"
 ## Each block is shaded a little lighter or darker so walls read as separate bricks.
 const BLOCK_JITTER := 0.07
 const GLASS := Color("bfe6ff")
@@ -44,6 +46,8 @@ var raising := {}      # key -> true: still coming together (see Raising)
 
 
 var _painted := {}
+var _beside := false
+var _stale := {}               # storey -> a roof that was taken out of it: the others look again once
 var _roofs := {}  # keys of smart roof tiles drawn  # key -> paint the node was built with
 
 
@@ -51,6 +55,7 @@ func _ready() -> void:
 	Structures.piece_added.connect(_on_added)
 	Structures.piece_removed.connect(_on_removed)
 	Structures.piece_changed.connect(_on_changed)
+	Structures.many_added.connect(_on_many)
 
 
 ## `key` is set for real pieces (colliders carry it as meta so the build ray knows what it hit);
@@ -94,6 +99,9 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 	var block_mat: Material = _block_material(material, block_color)
 	if paint.split(":").size() > 2:
 		block_mat = surface(paint, key, c.block)
+	var cottage := material == "cottage"
+	if cottage and paint == "":
+		floor_mat = surface(BOARDS, key, c.floor)
 	if type.begins_with("wall"):
 		var in_a := 3 if p.get("indoors", "") == "a" else 0   # no moss or dirt on wallpaper
 		var in_b := 3 if p.get("indoors", "") == "b" else 0
@@ -102,6 +110,10 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			"a_low": surface(p.paint_low, key + "l", c.wall, in_a) if p.get("paint_low", "") != "" else null,
 			"b_low": surface(p.paint_b_low, key + "bl", c.wall, in_b) if p.get("paint_b_low", "") != "" else null,
 		}
+		if cottage and (type == "wall" or CottageKit.HOLES.has(type)):
+			var plain: bool = paint == "" and p.get("paint_b", "") == "" and faces.a_low == null and faces.b_low == null
+			CottageKit.wall(root, type, faces, plain, 1.0 if int(p.get("dir", 0)) < 2 else -1.0, key)
+			return root
 		_build_wall(root, type, faces, c.trim, key)
 		return root
 	match type:
@@ -113,6 +125,8 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			_box(root, Vector3(B, B, B) * 0.98, Vector3(0, B / 2, 0), GLASS, key, 0.45)
 			for corner in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
 				_box(root, Vector3(0.08, B, 0.08), Vector3(corner.x * (B - 0.08) / 2, B / 2, corner.y * (B - 0.08) / 2), c.trim, "")
+		"block_stairs" when cottage:
+			CottageKit.steps(root, key)
 		"block_stairs":
 			_box(root, Vector3(B, B / 2, B), Vector3(0, B / 4, 0), block_color, key, 1.0, block_mat)
 			_box(root, Vector3(B / 2, B / 2, B), Vector3(B / 4, B * 0.75, 0), block_color, key, 1.0, block_mat)
@@ -127,11 +141,14 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 					low = minf(low, SkyIslands.ground(tx + corner.x, tz + corner.y))
 				thick = clampf(key.get_slice("|", 2).to_int() * Structures.STOREY + 0.03 - low + 0.3, thick, 12.0)
 			_box(root, Vector3(T, thick, T), Vector3(0, 0.03 - thick / 2.0, 0), c.floor, key, 1.0, floor_mat)
+			if cottage:
+				CottageKit.plinth(root, thick, _open_sides(key), Basis(Vector3.UP, (int(p.get("dir", 0)) - 1) * PI / 2.0), key)
+				return root
 			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
 		"floor":
 			_box(root, Vector3(T, 0.208, T), Vector3(0, -0.096, 0), c.floor, key, 1.0, floor_mat)   # a hair above the tops of the walls under it, or the two flicker
 		"roof_auto", "roof_hip":
-			_build_roof(root, type, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO))
+			_build_roof(root, type, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO), cottage and type == "roof_auto", paint)
 		"roof_flat":
 			_box(root, Vector3(T, 0.24, T), Vector3(0, 0.12, 0), c.roof, key, 1.0, surface(paint, key, c.floor))
 			var parapet := surface(p.get("paint_b", ""), key + "b", c.wall)
@@ -168,6 +185,14 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			ball.radius = 0.13
 			ball.height = 0.26
 			_shape(root, ball, Vector3(0, 4.62, 0), Color("e8c060"), "")
+		"chimney" when cottage:
+			var over := "block|%s|%d|%s" % [key.get_slice("|", 1), key.get_slice("|", 2).to_int() + 1, key.get_slice("|", 3)]
+			var top: bool = key == "" or Structures.pieces.get(over, {}).get("type", "") != "chimney"
+			CottageKit.chimney(root, key, top)
+			if top and key != "":
+				var smoke := _smoke()
+				smoke.position.y += 0.4
+				root.add_child(smoke)
 		"chimney":
 			var brick := Motifs.material("brick", Color("b5654f"), Color("f4e6dc"))
 			_box(root, Vector3(0.8, B, 0.8), Vector3(0, B / 2, 0), Color("b5654f"), key, 1.0, brick)
@@ -200,6 +225,8 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			prism.size = Vector3(T, ROOF_RISE, T)
 			prism.left_to_right = 1.0
 			_shape(root, prism, Vector3(0, ROOF_RISE / 2, 0), c.roof, key, 1.0, surface(paint, key, c.roof, 1))
+		"stairs" when cottage:
+			CottageKit.stairs(root, key)
 		"stairs":
 			var steps := 10
 			for i in steps:
@@ -403,7 +430,7 @@ static func _column(radius: float, height: float) -> CylinderMesh:
 ## of that surface, sampled on a 0.5 m grid so creases fall on cell diagonals, plus eaves and the
 ## triangle of gable wall where a gable ends.
 ## `tiles` (with `start`) stands in for the saved pieces: the town's buildings use it.
-static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tiles := {}, start := Vector2i.ZERO) -> void:
+static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tiles := {}, start := Vector2i.ZERO, cottage := false, paint := "") -> void:
 	var tile := start
 	var group := tiles.duplicate()
 	if tiles.is_empty() and key != "":
@@ -444,7 +471,9 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 	var er0 := r0 - (end_eave if end0 else 0.0)
 	var er1 := r1 + (end_eave if end1 else 0.0)
 	var mid := Vector2((tile.x + 0.5) * T, (tile.y + 0.5) * T)
+	var lift := CottageKit.LIFT if cottage else 0.0
 	var at := func(r: float, a: float, y: float) -> Vector3:
+		y += lift
 		return Vector3(r - mid.x, y, a - mid.y) if along_x else Vector3(a - mid.x, y, r - mid.y)
 	var h := func(r: float, a: float) -> float:
 		var y := ROOF_PITCH * (half - absf(a - ridge))
@@ -491,10 +520,12 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 	var mesh := st.commit()
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = mat
+	mi.material_override = surface("8a6448:0.0:planks:5a3d2c", key, trim) if cottage else mat
 	root.add_child(mi)
 	if key != "":
 		_add_collider(root, mesh.create_trimesh_shape(), Vector3.ZERO, key)
+	if cottage:
+		CottageKit.roof(root, at, [r0, r1], [a0, a1], [end0, end1], [side_eave.call(-across), side_eave.call(across)], ridge, a_lo, a_hi, ROOF_PITCH, paint, key)
 	if hip:
 		return
 	# Gable ends: the triangle of wall under the roof where the ridge line stops.
@@ -521,6 +552,14 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 		root.add_child(gmi)
 		if key != "":
 			_add_collider(root, gmi.mesh.create_trimesh_shape(), Vector3.ZERO, key)
+
+
+## The sides of a foundation where no other goes on at the same height.
+static func _open_sides(key: String) -> Array:
+	var all := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var s := key.split("|")
+	return all if s.size() < 4 else all.filter(func(d: Vector2i) -> bool:
+		return not Structures.is_foundation(Structures.pieces.get("tile|%d|%s|%d" % [s[1].to_int() + d.x, s[2], s[3].to_int() + d.y], {}).get("type", "")))
 
 
 ## Rectangles a roof group splits into, biggest first. Returns tile -> its rectangle.
@@ -750,7 +789,8 @@ func _on_added(key: String) -> void:
 		node.basis = Basis()
 		if not _roofs.has(key):
 			_roofs[key] = true
-			_refresh_roofs(key)
+			if not Structures.fresh.has(key):
+				_refresh_roofs(key)
 	add_child(node)
 	_nodes[key] = node
 	var cell := Vector3i((node.position / MERGE_CELL).floor())
@@ -763,6 +803,35 @@ func _on_added(key: String) -> void:
 			hidden.append(mi)
 	_hidden[key] = hidden
 	_on_changed(key)
+	if Structures.is_foundation(p.type) and not _beside:
+		_refresh_beside(key)
+
+
+## The roofs and floors that were there before look at what came.
+func _on_many(all: Dictionary) -> void:
+	var levels := {}
+	for key: String in all:
+		if _roofs.has(key):
+			levels[key.get_slice("|", 2)] = true
+		if Structures.is_foundation(all[key].type):
+			_refresh_beside(key, all)
+	for other: String in _roofs.keys():
+		if not all.has(other) and levels.has(other.get_slice("|", 2)):
+			_nodes[other].queue_free()
+			_nodes.erase(other)
+			_on_added(other)
+
+
+## A cottage's foot shows stones only where nothing goes on.
+func _refresh_beside(key: String, fresh := {}) -> void:
+	_beside = true
+	var s := key.split("|")
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var other := "tile|%d|%s|%d" % [s[1].to_int() + d.x, s[2], s[3].to_int() + d.y]
+		if _nodes.has(other) and not Structures.fresh.has(other) and not fresh.has(other) and Structures.pieces.get(other, {}).get("material", "") == "cottage" and Structures.is_foundation(Structures.pieces[other].type):
+			_on_removed(other)
+			_on_added(other)
+	_beside = false
 
 
 func _on_removed(key: String) -> void:
@@ -774,7 +843,9 @@ func _on_removed(key: String) -> void:
 		_cell_of.erase(key)
 	if _roofs.has(key) and not Structures.pieces.has(key):
 		_roofs.erase(key)
-		_refresh_roofs(key)
+		_stale[key.get_slice("|", 2)] = key
+	if key.begins_with("tile|") and not Structures.pieces.has(key) and not _beside:
+		_refresh_beside(key)
 
 
 ## Roof tiles on one level shape each other, so redraw the others when one comes or goes.
@@ -802,6 +873,10 @@ func _on_changed(key: String) -> void:
 
 
 func _process(_delta: float) -> void:
+	CottageKit.evening()
+	for level: String in _stale:
+		_refresh_roofs(_stale[level])
+	_stale.clear()
 	if _dirty.is_empty():
 		return
 	for cell in _dirty:
