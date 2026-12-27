@@ -281,7 +281,7 @@ static func _ground(house: Node3D, x: float, z: float) -> Vector3:
 	return Vector3(x, Island.height(p.x, p.z) - house.global_position.y, z)
 
 
-func _steam(at: Vector3, wide: float, many: int, big: float) -> CPUParticles3D:
+static func _steam(at: Vector3, wide: float, many: int, big: float) -> CPUParticles3D:
 	var it := CPUParticles3D.new()
 	it.position = at
 	it.amount = many

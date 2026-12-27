@@ -27,7 +27,10 @@ var _beacon: Node3D
 func _ready() -> void:
 	_shrine(_site("shrine"))
 	var ledge := _site("hermitage") + Vector3(0, 0, 5)
-	_hermitage(ledge)
+	var abbey := Abbey.new()
+	abbey.position = ledge + Vector3(0, 0.4, 0)
+	abbey.deep = ledge.y + 0.4 - _lowest(ledge, 13.2) + 2.0
+	add_child(abbey)
 	_dragon(_site("dragon"))
 	_springs(_site("springs"))
 	_mine(_site("mine"))
@@ -84,13 +87,6 @@ func _ball(r: float, color: Color, at: Vector3, squash := Vector3.ONE, glow := f
 	mi.scale = squash
 	add_child(mi)
 	return mi
-
-
-## A stone plinth reaching from below the ground up to `top`, so a building sits level on a slope.
-func _plinth(at: Vector3, size: Vector2, top: float) -> void:
-	var bottom := _lowest(at, maxf(size.x, size.y) * 0.6) - 2.0
-	_add(_skin(Palette.box(Vector3(size.x, top - bottom, size.y), STONE, Vector3(at.x, (top + bottom) / 2.0, at.z)), "brick", STONE), true)
-	_add(Palette.box(Vector3(size.x + 0.3, 0.25, size.y + 0.3), Color("b8aec8"), Vector3(at.x, top + 0.05, at.z)))
 
 
 func _string(a: Vector3, b: Vector3, sag: float, count: int) -> void:
@@ -160,44 +156,6 @@ func _shrine(peak: Vector3) -> void:
 		pole.y = _h(pole.x, pole.z)
 		_add(Palette.cyl(0.1, 0.14, 5.0, WOOD, pole + Vector3(0, 2.5, 0)))
 		_string(Vector3(peak.x, top + 6.4, peak.z) + Vector3(cos(a), 0, sin(a)) * 5.6, pole + Vector3(0, 4.9, 0), 1.6, 14)
-
-
-## A little cliff monastery: a cream hall with a blue roof, a bell tower, lanterns and a terrace.
-func _hermitage(p: Vector3) -> void:
-	var top := p.y + 0.4
-	_plinth(p, Vector2(22, 16), top)
-	var hall := Vector3(p.x - 3.0, top, p.z - 1.5)
-	_add(_skin(Palette.box(Vector3(11, 5.5, 8), CREAM, hall + Vector3(0, 2.75, 0)), "plaster", CREAM), true)
-	var roof := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(12.6, 3.6, 9.4)
-	roof.mesh = prism
-	roof.material_override = Motifs.material("rooftile", ROOF, Color.BLACK)
-	roof.position = hall + Vector3(0, 7.3, 0)
-	_add(roof)
-	for x: float in [-4.2, -2.0, 2.6, 4.5]:
-		_add(Palette.box(Vector3(1.05, 1.75, 0.06), Color("f2bf6c"), hall + Vector3(x, 2.75, 4.01), true))
-		add_child(ShopInteriors.furnish((load("res://assets/sites/school_window.glb") as PackedScene).instantiate(), Transform3D(Basis.from_scale(Vector3(0.68, 0.78, 0.6)), hall + Vector3(x, 1.72, 4.06)), 1, true))
-	add_child(ShopInteriors.furnish((load("res://assets/sites/school_shut_door.glb") as PackedScene).instantiate(), Transform3D(Basis.from_scale(Vector3(0.92, 0.92, 0.7)), hall + Vector3(0.4, 0.0, 4.06)), 1, true))
-	var tower := Vector3(p.x + 6.5, top, p.z - 3.5)
-	_add(_skin(Palette.box(Vector3(4, 11, 4), CREAM, tower + Vector3(0, 5.5, 0)), "brick", CREAM), true)
-	_add(Palette.box(Vector3(4.4, 0.3, 4.4), Color("cbbfd9"), tower + Vector3(0, 8.2, 0)))
-	for face: Vector3 in [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1)]:
-		_add(Palette.box(Vector3(1.2 if face.z != 0.0 else 0.12, 1.8, 0.12 if face.z != 0.0 else 1.2), Color("2e2a33"), tower + Vector3(0, 9.4, 0) + face * 2.02))
-	_ball(0.7, Color("f0c24a"), tower + Vector3(0, 9.6, 0))
-	var spire := Palette.cyl(0.0, 3.3, 4.2, ROOF, tower + Vector3(0, 13.1, 0), false, 4)
-	spire.rotation.y = PI / 4.0
-	_add(spire)
-	# Terrace railing on the town side with lanterns.
-	for i in 7:
-		var x := p.x - 10.0 + i * 3.33
-		_add(Palette.cyl(0.08, 0.1, 1.1, WOOD, Vector3(x, top + 0.55, p.z + 7.6)))
-		if i in [0, 4, 6]:      # the middle is for looking at the town
-			_add(Palette.cyl(0.035, 0.045, 0.95, DARK, Vector3(x, top + 1.5, p.z + 7.6)))
-			_line(Vector3(x, top + 1.95, p.z + 7.6), Vector3(x, top + 1.95, p.z + 8.0), 0.03, DARK)
-			add_child(ShopInteriors.lantern(Vector3(x, top + 1.95, p.z + 7.95), 1.25))
-	_add(Palette.box(Vector3(20.2, 0.1, 0.12), WOOD, Vector3(p.x, top + 1.0, p.z + 7.6)))
-	_string(hall + Vector3(-5.5, 5.4, 4.0), tower + Vector3(-2.0, 7.5, 2.0), 0.8, 10)
 
 
 ## A place in front of her, in heads: so far ahead, aside and above her eyes, and never under the ground.
