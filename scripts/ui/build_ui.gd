@@ -521,7 +521,7 @@ func _about(id: String) -> String:
 	if id == build.HOUSE:
 		return "Hold and drag on the ground, and a whole house comes up: walls, windows, a roof, and a door toward the path. Click a house to pull its sides, raise it, move it or turn it. You can change any part of it afterwards."
 	if id == build.LINE:
-		return "Hold and draw on the ground: a stone path, a fence, a low wall or a hedge comes up along the line. T changes which. Where a path goes through a fence there's a gate, and on a steep bit it has steps. RMB rubs out."
+		return "Hold and draw on the ground: a stone path, a fence, a low wall or a hedge comes up along the line. T changes which, R how wide a path is. Where a path goes through a fence there's a gate, and on a steep bit it has steps. RMB rubs out."
 	if id == build.TOWER:
 		return "Hold where its middle should be and pull outward: a round tower stands there, with its door toward you and a stair inside. R changes how many floors it has, T its stone. It works on a tower that stands, too."
 	if id == build.GARDEN:

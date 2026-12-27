@@ -15,6 +15,7 @@ const KINDS := {
 	"tower": {"name": "Round tower", "wide": 6.0, "charm": "tower"},
 }
 const GATED := ["fence", "wall", "hedge"]
+const WIDTHS := {"path": [1.6, 2.4, 1.0], "flowers": [1.5, 2.3, 0.9], "earth": [2.6, 4.0, 1.7]}     # R goes through them
 const STEP := 0.5              # metres from point to point
 const LONGEST := 160           # points in one line
 const GATE := 1.25             # half as wide as a gate
@@ -22,6 +23,11 @@ const GATE := 1.25             # half as wide as a gate
 static var lines := {}         # id -> {"kind", "points": [[x, z], ...], "round"}, and a pond's "level" and what the ground "was": [x, z, height, ...]; ivy has how "tall" it is, and the side it was drawn "from"
 static var view: Node          # DrawnView
 static var _next := 1
+
+
+static func wide(line: Dictionary) -> float:
+	var own := float(line.get("wide", 0.0))
+	return own if own > 0.0 else KINDS[line.kind].wide
 
 
 static func new_id() -> int:
@@ -150,9 +156,11 @@ static func rubbed(line: Dictionary, at: Vector2, reach: float) -> Variant:
 		var last: Array = out.pop_back()
 		last.pop_back()
 		out[0] = last + out[0]
-	var ivy := {"tall": line.tall, "from": line.from} if line.kind == "ivy" else {}
+	var kept := {"wide": line.wide} if line.has("wide") else {}
+	if line.kind == "ivy":
+		kept = {"tall": line.tall, "from": line.from}
 	out = out.filter(func(q: Array) -> bool: return q.size() > 3)                     # no stub of two posts left standing
-	return out.map(func(q: Array) -> Dictionary: return {"kind": line.kind, "points": q, "round": false}.merged(ivy))
+	return out.map(func(q: Array) -> Dictionary: return {"kind": line.kind, "points": q, "round": false}.merged(kept))
 
 
 ## The tower whose wall is within `reach` of `p`, or that `p` is inside of; or -1.
@@ -164,7 +172,7 @@ static func tower_at(p: Vector2, reach := 0.0) -> int:
 
 
 static func to_save() -> Array:
-	return lines.keys().map(func(id: int) -> Array: return [id, lines[id].kind, lines[id].points.map(func(p: Array) -> Array: return [snappedf(p[0], 0.01), snappedf(p[1], 0.01)]), lines[id].get("round", false), lines[id].get("level", 0.0), lines[id].get("was", []), lines[id].get("tall", 0.0), lines[id].get("from", []), {} if lines[id].kind != "tower" else {"r": lines[id].r, "floors": lines[id].floors, "look": lines[id].look, "front": lines[id].front}])
+	return lines.keys().map(func(id: int) -> Array: return [id, lines[id].kind, lines[id].points.map(func(p: Array) -> Array: return [snappedf(p[0], 0.01), snappedf(p[1], 0.01)]), lines[id].get("round", false), lines[id].get("level", 0.0), lines[id].get("was", []), lines[id].get("tall", 0.0), lines[id].get("from", []), {} if lines[id].kind != "tower" else {"r": lines[id].r, "floors": lines[id].floors, "look": lines[id].look, "front": lines[id].front}, lines[id].get("wide", 0.0)])
 
 
 static func from_save(all: Array) -> void:
@@ -172,6 +180,8 @@ static func from_save(all: Array) -> void:
 		put(id, {})
 	for one: Array in all:
 		var line := {"kind": one[1], "points": one[2], "round": one[3]}
+		if WIDTHS.has(one[1]) and one.size() > 9 and float(one[9]) > 0.0:
+			line.wide = float(one[9])
 		if one[1] == "tower":
 			line.merge(one[8])
 		if one[1] in ["pond", "tower"]:

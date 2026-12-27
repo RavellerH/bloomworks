@@ -11,6 +11,7 @@ var build: Node3D
 var tool := "line"
 var garden := false
 var way := 0
+var size := 0
 
 var _stroke := PackedVector2Array()
 var _drawing := false
@@ -47,6 +48,9 @@ func takes(event: InputEvent) -> bool:
 	if event.is_action_pressed("cycle_material"):
 		let_go()
 		way = (way + 1) % _kinds().size()
+		return true
+	if event.is_action_pressed("rotate_build"):
+		size = (size + 1) % 3
 		return true
 	if event.is_action_pressed("place") or event.is_action_pressed("remove"):
 		if _drawing and event.is_action_pressed("remove"):
@@ -130,6 +134,8 @@ func let_go() -> void:
 
 func add_line(line: Dictionary) -> int:
 	var also := []
+	if Drawn.WIDTHS.has(line.kind) and size > 0:
+		line.get_or_add("wide", Drawn.WIDTHS[line.kind][size])
 	if line.kind == "ivy":
 		line.merge({"tall": snappedf(clampf(_tall, 0.8, 9.0), 0.01), "from": [snappedf(build.camera.global_position.x, 0.01), snappedf(build.camera.global_position.z, 0.01)]})
 	if line.kind == "pond":
@@ -146,6 +152,7 @@ func add_line(line: Dictionary) -> int:
 		Shaping.put(get_tree(), hole.ground)
 		also.append(["ground", 0, before, hole.ground])
 	var id := Drawn.new_id()
+	Drawn.view.grow(id)
 	Drawn.put(id, line)
 	build.edits.note([["line", id, {}, Edits.state_of("line", id)]] + also)
 	StoryState.set_flag("knack:garden" if garden else "knack:draw")
@@ -184,7 +191,7 @@ func hint() -> String:
 	var no := _here()
 	if no != "" and not _rubs:
 		return no
-	return "LMB  Hold and draw: %s   ·   T  %s instead   ·   RMB  Hold to rub out" % [Drawn.KINDS[_kind()].name.to_lower(), Drawn.KINDS[_kinds()[(way + 1) % _kinds().size()]].name]
+	return "LMB  Hold and draw: %s   ·   T  %s instead%s   ·   RMB  Hold to rub out" % [Drawn.KINDS[_kind()].name.to_lower(), Drawn.KINDS[_kinds()[(way + 1) % _kinds().size()]].name, "   ·   R  How wide" if Drawn.WIDTHS.has(_kind()) else ""]
 
 
 func _process(_delta: float) -> void:
@@ -222,7 +229,7 @@ func _show(here: Vector2) -> void:
 		var from := line[-1]
 		for k in range(1, ceili(from.distance_to(line[0]) / Drawn.STEP) + 1):
 			line.append(from.lerp(line[0], float(k) / ceili(from.distance_to(line[0]) / Drawn.STEP)))
-	var wide: float = maxf(Drawn.KINDS[_kind()].wide, 0.24) / 2.0
+	var wide: float = maxf(Drawn.WIDTHS[_kind()][size] if Drawn.WIDTHS.has(_kind()) else Drawn.KINDS[_kind()].wide, 0.24) / 2.0
 	_paint.albedo_color = Color(ROSE if _no != "" or _rubs or not _drawing and _here() != "" else LIGHT, 0.55)
 	var mesh: ImmediateMesh = _band.mesh
 	mesh.clear_surfaces()

@@ -34,6 +34,8 @@ void fragment() {
 	ALPHA = clamp(0.30 + deep * 0.85, 0.0, 0.88) * smoothstep(0.0, 0.03, deep);
 }"""
 
+var _fresh := {}               # drawn by hand just now: these come up out of the ground
+var _rising := {}              # id -> how long it has been
 var _worn := {}                # Vector2i -> how the ground was painted before it was trodden bare
 var _again := {}               # id -> seconds until it's drawn again
 var _leaves: Material
@@ -89,7 +91,37 @@ func ground_moved(at: Dictionary) -> void:
 			_again[id] = 0.4
 
 
+## The next time `id` is drawn, it grows.
+func grow(id: int) -> void:
+	_fresh[id] = true
+
+
+func _rise(id: int, t: float) -> void:
+	var root: Node3D = _nodes[id]
+	var kind: String = Drawn.lines[id].kind
+	var u := clampf(t / (1.5 if kind == "tower" else 0.8), 0.0, 1.0)
+	var k := 1.0 - pow(1.0 - u, 3.0)
+	match kind:
+		"tower":
+			root.position.y = -(float(Drawn.lines[id].floors) * TowerCharm.STOREY + float(Drawn.lines[id].r) * 1.8) * (1.0 - k)
+		"path", "pond":
+			root.position.y = -0.4 * (1.0 - k)
+		_:
+			var foot := Island.height(Drawn.lines[id].points[0][0], Drawn.lines[id].points[0][1])
+			var tall := maxf(k + sin(u * PI) * 0.07, 0.02)
+			root.transform = Transform3D(Basis.from_scale(Vector3(1, tall, 1)), Vector3(0, foot * (1.0 - tall), 0))
+	if u >= 1.0:
+		root.transform = Transform3D.IDENTITY
+		_rising.erase(id)
+
+
 func _process(delta: float) -> void:
+	for id: int in _rising.keys():
+		if not _nodes.has(id) or not Drawn.lines.has(id):
+			_rising.erase(id)
+			continue
+		_rising[id] += delta
+		_rise(id, _rising[id])
 	for id: int in _again.keys():
 		_again[id] -= delta
 		if _again[id] <= 0.0:
@@ -101,7 +133,7 @@ func _process(delta: float) -> void:
 func _grass(line: Dictionary, hide_it: bool) -> void:
 	if foliage == null or line.is_empty():
 		return
-	var half: float = Drawn.KINDS[line.kind].wide / 2.0
+	var half := Drawn.wide(line) / 2.0
 	if line.kind == "tower":
 		var middle := Vector2(line.points[0][0], line.points[0][1])
 		foliage._clear(Rect2(middle, Vector2.ZERO).grow(float(line.r) + 0.2), hide_it)
@@ -133,6 +165,9 @@ func _draw(id: int) -> void:
 	root.set_meta("line", id)
 	_nodes[id] = root
 	add_child(root)
+	if _fresh.erase(id):
+		_rising[id] = 0.0
+		_rise(id, 0.0)
 	if line.kind == "tower":
 		root.add_child(tower(line))
 		return
@@ -140,11 +175,11 @@ func _draw(id: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = id * 77 + 5
 	match line.kind:
-		"path": _path(root, p, rng)
+		"path": _path(root, p, Drawn.wide(line), rng)
 		"fence": _fence(root, p, Drawn.gates(id), line.get("round", false), rng)
 		"wall": _wall(root, p, Drawn.gates(id), rng)
 		"hedge": _hedge(root, p, Drawn.gates(id), rng)
-		"flowers": _flowers(root, p, rng)
+		"flowers": _flowers(root, p, Drawn.wide(line), rng)
 		"ivy": _ivy(root, p, line, rng)
 		"pond": _pond(root, p, line.level, rng)
 
@@ -193,7 +228,7 @@ static func _between(long: float, gates: Array[float]) -> Array:
 	return out
 
 
-func _path(root: Node3D, p: PackedVector2Array, rng: RandomNumberGenerator) -> void:
+func _path(root: Node3D, p: PackedVector2Array, wide: float, rng: RandomNumberGenerator) -> void:
 	var long := Drawn.length(p)
 	var parts := []
 	var s := 0.25
@@ -208,32 +243,32 @@ func _path(root: Node3D, p: PackedVector2Array, rng: RandomNumberGenerator) -> v
 			var turn := Basis(Vector3(side.x, 0, side.y), Vector3.UP, Vector3(side.x, 0, side.y).cross(Vector3.UP))
 			var top := _on(here[0])
 			var low := top.y
-			for x: float in [-0.75, 0.0, 0.75]:           # the hill may lean sideways too: no corner of it goes under
+			for x: float in [-wide * 0.47, 0.0, wide * 0.47]:           # the hill may lean sideways too: no corner of it goes under
 				for z: float in [-0.25, 0.25]:
 					var ground := _on(here[0] + side * x + way * z).y
 					top.y = maxf(top.y, ground)
 					low = minf(low, ground)
 			top.y += 0.05
 			var deep := top.y - low + 0.15
-			_put(parts, Vector3(1.42 + rng.randf() * 0.12, deep, 0.50), CottageKit.STONES[rng.randi() % 5], top - Vector3(0, deep * 0.5, 0), turn)
+			_put(parts, Vector3(wide - 0.18 + rng.randf() * 0.12, deep, 0.50), CottageKit.STONES[rng.randi() % 5], top - Vector3(0, deep * 0.5, 0), turn)
 			for k: float in [-1.0, 1.0]:
-				_put(parts, Vector3(0.24, deep + 0.09, 0.32), CottageKit.STONES[rng.randi() % 5], top + Vector3(side.x, 0, side.y) * k * 0.86 - Vector3(0, deep * 0.5 - 0.045, 0), turn * Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)))
+				_put(parts, Vector3(0.24, deep + 0.09, 0.32), CottageKit.STONES[rng.randi() % 5], top + Vector3(side.x, 0, side.y) * k * (wide / 2.0 + 0.06) - Vector3(0, deep * 0.5 - 0.045, 0), turn * Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)))
 			if last != Vector3.INF:                     # underfoot it's one even slope
-				_solid(root, last - Vector3(0, 0.12, 0), top - Vector3(0, 0.12, 0), 0.08, 1.45)
+				_solid(root, last - Vector3(0, 0.12, 0), top - Vector3(0, 0.12, 0), 0.08, wide - 0.15)
 			last = top
 			s += 0.44
 			continue
 		last = Vector3.INF
-		var many := 2 + row % 2
+		var many := maxi(roundi(wide / 0.8), 1) + row % 2
 		for k in many:
-			var off := (k - (many - 1) / 2.0) * (0.78 if many == 2 else 0.60) + rng.randf_range(-0.05, 0.05)
+			var off := (k - (many - 1) / 2.0) * (wide * (0.49 if row % 2 == 0 else 0.375) if wide < 2.0 else wide / (many + 0.15)) + rng.randf_range(-0.05, 0.05)
 			var at: Vector2 = here[0] + side * off + way * rng.randf_range(-0.07, 0.07)
 			var n := Vector3(Island.height(at.x - 0.3, at.y) - Island.height(at.x + 0.3, at.y), 0.6, Island.height(at.x, at.y - 0.3) - Island.height(at.x, at.y + 0.3)).normalized()
-			var r := rng.randf_range(0.31, 0.38) if many == 2 else rng.randf_range(0.26, 0.31)
+			var r := rng.randf_range(0.31, 0.38) if row % 2 == 0 else rng.randf_range(0.26, 0.31)
 			var turn := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, rng.randf() * TAU)
 			parts.append([TownStone.slab(r, 0.035 + rng.randf() * 0.02, CottageKit.STONES[rng.randi() % 5], 8, 0.16, rng.randi()), Transform3D(turn, _on(at, minf(absf(rise), 0.34) * 0.22))])
 		if rng.randf() < 0.5:                             # and a pebble at the edge
-			var at: Vector2 = here[0] + side * (0.86 + rng.randf() * 0.14) * (1.0 if rng.randf() < 0.5 else -1.0)
+			var at: Vector2 = here[0] + side * (wide / 2.0 + 0.06 + rng.randf() * 0.14) * (1.0 if rng.randf() < 0.5 else -1.0)
 			parts.append([TownStone.slab(rng.randf_range(0.07, 0.12), 0.05, CottageKit.STONES[rng.randi() % 5], 6, 0.2, rng.randi()), Transform3D(Basis(), _on(at))])
 		s += 0.60
 		row += 1
@@ -410,26 +445,26 @@ static func _blade(st: SurfaceTool, at: Vector3, way: Vector3, long: float, wide
 
 
 ## A bed of flowers in drifts, one kind running into the next, with room left for whatever goes through it.
-func _flowers(root: Node3D, p: PackedVector2Array, rng: RandomNumberGenerator) -> void:
+func _flowers(root: Node3D, p: PackedVector2Array, wide: float, rng: RandomNumberGenerator) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	TownKit.kind(st, TownKit.MATTE)
-	var half: float = Drawn.KINDS.flowers.wide / 2.0
+	var half := wide / 2.0
 	var long := Drawn.length(p)
 	var others := []
 	for line: Dictionary in Drawn.lines.values():
 		if line.kind in ["path", "pond"]:
-			others.append([Drawn.points(line), line.kind])
+			others.append([Drawn.points(line), line.kind, Drawn.wide(line) / 2.0 + 0.15])
 	var drift := FastNoiseLite.new()
 	drift.seed = rng.seed
 	drift.frequency = 0.22
 	var s := 0.0
 	while s < long:
-		s += 0.042
+		s += 0.042 * 1.5 / wide
 		var here := Drawn.along(p, minf(s, long))
 		var off := rng.randf_range(-1.0, 1.0)
 		var at: Vector2 = here[0] + Vector2(-here[1].y, here[1].x) * off * half * (0.86 + 0.14 * sin(s * 2.1))
-		if others.any(func(o: Array) -> bool: return Drawn.distance(o[0], at) < (0.95 if o[1] == "path" else 0.35) or o[1] == "pond" and Geometry2D.is_point_in_polygon(at, o[0])):
+		if others.any(func(o: Array) -> bool: return Drawn.distance(o[0], at) < (o[2] if o[1] == "path" else 0.35) or o[1] == "pond" and Geometry2D.is_point_in_polygon(at, o[0])):
 			continue
 		var foot := _on(at, -0.02)
 		var what := posmod(floori((drift.get_noise_2d(at.x, at.y) + 1.0) * 5.0), BLOOMS.size())
@@ -534,6 +569,15 @@ func _pond(root: Node3D, p: PackedVector2Array, level: float, rng: RandomNumberG
 		lily.scale = Vector3.ONE * rng.randf_range(1.0, 1.35)
 		lily.visibility_range_end = 90.0
 		root.add_child(lily)
+	var area := 0.0
+	for i in p.size() - 1:
+		area += p[i].cross(p[i + 1]) / 2.0
+	if absf(area) > 18.0:                                     # room enough for ducks, and for a family where it's wide
+		var ducks := PondDucks.new()
+		ducks.ring = ring
+		ducks.many = 2 if absf(area) < 45.0 else 5
+		ducks.position.y = level
+		root.add_child(ducks)
 
 
 ## Paints the ground bare along every stroke of earth there is, and puts the rest back as it was.
@@ -552,9 +596,9 @@ func _wear() -> void:
 		if line.kind != "earth":
 			continue
 		for p in Drawn.points(line):
-			for x in range(floori(p.x) - 2, floori(p.x) + 4):
-				for z in range(floori(p.y) - 2, floori(p.y) + 4):
-					var inside := 1.25 + noise.get_noise_2d(x, z) * 0.7 - p.distance_to(Vector2(x, z))
+			for x in range(floori(p.x) - 3, floori(p.x) + 5):
+				for z in range(floori(p.y) - 3, floori(p.y) + 5):
+					var inside := Drawn.wide(line) / 2.0 - 0.05 + noise.get_noise_2d(x, z) * 0.7 - p.distance_to(Vector2(x, z))
 					within[Vector2i(x, z)] = maxf(inside, within.get(Vector2i(x, z), -9.0) as float)
 	for cell: Vector2i in within:
 		var much := clampf(0.5 + within[cell] / 1.6, 0.0, 1.0)

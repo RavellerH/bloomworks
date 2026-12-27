@@ -151,6 +151,10 @@ func _init() -> void:
 	await physics_frame
 	await physics_frame
 	_check(charm_t.raise(home + Vector2(3, 0), 4.0) == -1, "and nothing else in the same place")
+	await create_timer(1.8).timeout                 # it comes up out of the ground
+	await physics_frame
+	await physics_frame
+	_check(drawn.view._nodes[tower].position == Vector3.ZERO, "all the way up")
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
 	var in_by := PhysicsRayQueryParameters3D.create(Vector3(home.x, dry + 1.2, home.y + 8.0), Vector3(home.x, dry + 1.2, home.y), 1)
 	_check(space.intersect_ray(in_by).is_empty(), "its door is toward her, and open")

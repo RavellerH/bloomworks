@@ -80,6 +80,8 @@ static func shape(line: Dictionary) -> RoundTower:
 ## Why there can't be a tower round `middle`, or the ground it takes (Vector2i -> height) and how high it stands.
 static func room_for(space: PhysicsDirectSpaceState3D, middle: Vector2, r: float, front: float) -> Dictionary:
 	var level := Island.height(middle.x + sin(front) * (r + 0.6), middle.y + cos(front) * (r + 0.6))
+	if Drawn.tower_at(middle, r + 0.2) >= 0:
+		return {"no": "Another tower is standing there"}
 	var ground := {}
 	for x in range(ceili(middle.x - r - 3.5), floori(middle.x + r + 3.5) + 1):
 		for z in range(ceili(middle.y - r - 3.5), floori(middle.y + r + 3.5) + 1):
@@ -178,6 +180,7 @@ func raise(at: Vector2, r: float) -> int:
 		was.append_array([spot.x, spot.y, snappedf(before[spot], 0.01)])
 	Shaping.put(get_tree(), site.ground)
 	var id := Drawn.new_id()
+	Drawn.view.grow(id)
 	Drawn.put(id, {"kind": "tower", "points": [[snappedf(at.x, 0.01), snappedf(at.y, 0.01)]], "round": false, "level": site.level, "was": was, "r": snappedf(r, 0.05), "floors": floors, "look": look, "front": front})
 	build.edits.note([["line", id, {}, Edits.state_of("line", id)], ["ground", 0, before, site.ground]])
 	StoryState.set_flag("knack:tower")
