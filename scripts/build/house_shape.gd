@@ -200,6 +200,26 @@ func check(now: HouseShape, first: HouseShape) -> String:
 	return ""
 
 
+## What is painted along with `key` when the whole house is: its outside, the walls of one floor from
+## within, its roof, or a floor. [[key, back], ...]
+func painted_with(key: String, back: bool) -> Array:
+	var out := []
+	var side := side_of(key)
+	var type: String = pieces.get(key, {}).get("type", "")
+	var storey: int = _part(key)[2]
+	if type.begins_with("wall") and side >= 0:
+		var outside := back == (side in [0, 3])
+		for other: String in pieces:
+			var at := side_of(other)
+			if at >= 0 and String(pieces[other].type).begins_with("wall") and (outside or _part(other)[2] == storey):
+				out.append([other, outside == (at in [0, 3])])
+	elif type in ROOFS or key.begins_with("tile"):
+		for other: String in pieces:
+			if other.begins_with("tile") and _part(other)[2] == storey:
+				out.append([other, false])
+	return out if not out.is_empty() else [[key, back]]
+
+
 # ---- pulling a side ----
 
 ## With that side `k` tiles further out, or further in.

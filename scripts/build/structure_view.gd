@@ -937,6 +937,9 @@ func _refresh_roofs(changed: String) -> void:
 
 func _on_changed(key: String) -> void:
 	if _painted.get(key, "") != _paint_state(Structures.pieces[key]):
+		if _held:
+			_queue[key] = true
+			return
 		_on_removed(key)
 		_on_added(key)
 		return

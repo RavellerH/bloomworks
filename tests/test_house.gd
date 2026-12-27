@@ -36,6 +36,10 @@ func _shapes(s: Node, decor: Node, plan: Script, charm: Node) -> void:
 		return
 	_closed(h, plan, "as built")
 	_check(h.things.size() == 3, "and its lamps")
+	var south: String = plan.edges(r, h.low, 2)[0][0]
+	var out: Array = h.painted_with(south, false)
+	_check(out.size() == 14 and out.filter(func(a: Array) -> bool: return a[1]).size() == 7, "all its outside at once, whichever way a wall faces (%d)" % out.size())
+	_check(h.painted_with("tile|%d|%d|%d" % [r.position.x, h.top, r.position.y], false).size() == 12, "or all of its roof")
 	var red: String = plan.edges(r, h.low, 1)[1][0]
 	s.pieces[red]["paint"] = "ff0000"
 	h = shape.of(key)

@@ -515,7 +515,7 @@ func _show_details(id: String) -> void:
 
 func _about(id: String) -> String:
 	if id == build.PAINT:
-		return "Colours pieces and machines. RMB clears, T picks the colour."
+		return "Colours pieces and machines. RMB clears, T picks the colour. Hold Shift to paint a whole house at once."
 	if id in [build.COPY, build.PASTE]:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if id == build.HOUSE:

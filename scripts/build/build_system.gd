@@ -816,7 +816,19 @@ func _paint_aimed(color: String) -> void:
 		done = edits.change([["decor", id]], func(): Decor.paint(id, color))
 	elif aimed_object.begins_with("piece|"):
 		var key := aimed_object.trim_prefix("piece|")
-		done = edits.change([["piece", key]], func(): Structures.paint(key, color, aimed_back, paint_low))
+		var all := [[key, aimed_back]]
+		if Input.is_key_pressed(KEY_SHIFT) and HouseShape.any(key):
+			var house := HouseShape.of(key)
+			if house == null:
+				say(HouseShape.why)
+			else:
+				all = house.painted_with(key, aimed_back)
+				raising.pieces.hold(all.map(func(a: Array) -> String: return a[0]))
+		done = edits.change(all.map(func(a: Array) -> Array: return ["piece", a[0]]), func() -> void:
+			for a: Array in all:
+				Structures.paint(a[0], color, a[1], paint_low))
+		if all.size() > 1:
+			raising.pieces.let_rest()
 	elif Factory.machines.has(aimed_cell):
 		done = edits.change([["machine", aimed_cell]], func(): Factory.paint(aimed_cell, color))
 	if done:
@@ -1175,7 +1187,7 @@ func _process(delta: float) -> void:
 		var face := ""
 		if aimed_object.begins_with("piece|") and Structures.is_wall(aimed_object.trim_prefix("piece|")):
 			face = " (%s face%s)" % ["back" if aimed_back else "front", ", wainscot" if paint_low else ""]
-		hint = "LMB  Paint %s%s   ·   RMB  Clear   ·   T  Colours" % [paint_name(), face] if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
+		hint = "LMB  Paint %s%s   ·   RMB  Clear   ·   T  Colours" % [paint_name(), face] + ("   ·   Shift  The whole house" if aimed_object.begins_with("piece|") and HouseShape.any(aimed_object.trim_prefix("piece|")) else "") if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
 	_grid.visible = is_decor(tool) and has_aim and not _decor.is_empty()
 	if _grid.visible:
 		var n: Vector3 = _decor.normal
