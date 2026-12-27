@@ -82,6 +82,40 @@ func _shapes(s: Node, decor: Node, plan: Script, charm: Node) -> void:
 		_check(shape.of("tile|%d|0|%d" % [r.end.x, r.end.y]) != null, "it stands a tile further on")
 		shape.put(there.to(h))
 	_check(_same(s.pieces, before) and _same(decor.items, lamps), "and home again")
+	_check(h.painted_with(red, false).size() == 14, "still one house")
+	# another one against its east side: they open into each other
+	var wing := Rect2i(r.end.x, r.position.y, 2, 2)
+	var to: Vector2 = plan.middle(wing) + Vector2(0, 40)
+	var new: Dictionary = plan.pieces(wing, h.low, 2, to)
+	_check(plan.trouble(wing, new) == "", "a house may stand against another: " + plan.trouble(wing, new))
+	_check(new.values().filter(func(p: Dictionary) -> bool: return p.type == "opening").size() == 2, "with two walls between them open")
+	charm._of = [wing, 2, h.low, to]
+	charm._all = new
+	charm._trouble = ""
+	charm._put_up()
+	var both: Dictionary = s.pieces.duplicate(true)
+	var w: RefCounted = shape.of("tile|%d|0|%d" % [wing.end.x - 1, wing.position.y])
+	_check(w != null and w.rect == wing, "each can still be taken hold of")
+	if w != null:
+		for next: RefCounted in [w.pulled(1, 1), w.pulled(2, 1), w.pulled(3, -0), w.raised(0), w.moved(wing.position + Vector2i(0, 1), 0), w.moved(wing.position + Vector2i(0, 4), 0)]:
+			var no: String = next.check(w, w)
+			if "grows" in no:
+				continue
+			_check(no == "", "the wing: " + no)
+			shape.put(w.to(next))
+			for x in range(r.position.x, r.end.x):
+				for z in range(r.position.y, r.end.y):
+					if x in [r.position.x, r.end.x - 1] or z in [r.position.y, r.end.y - 1]:
+						for side in 4:
+							var beyond: Vector2i = Vector2i(x, z) + plan.SIDES[side]
+							if not r.has_point(beyond):
+								var kind: String = s.pieces.get(shape._edge(Vector2i(x, z), side, h.low), {}).get("type", "")
+								_check((kind == "opening") == next.rect.has_point(beyond) and kind != "", "open where the other is, and closed where it isn't: %s %s" % [next.rect, kind])
+			shape.put(next.to(w))
+			_check(_same(s.pieces, both), "and the two as they were")
+	charm.let_go()
+	charm.build.edits.undo()
+	_check(_same(s.pieces, before), "the wall is a wall again")
 	charm._choose(h)
 	charm._take_hold(1)
 	charm._become(h.pulled(1, 1))

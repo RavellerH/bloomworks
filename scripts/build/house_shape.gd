@@ -19,6 +19,9 @@ var top := 1                       # and the one with its roof
 var pieces := {}
 var things := {}
 var steps := []                    # the pieces that lead up to its doors
+var others := {}                   # tile -> its storeys: other houses round about
+var foreign := {}                  # and their walls
+var left := {}                     # what it leaves standing where it was, for the one beside it
 var trouble := ""
 var gone := false                  # moved or turned: what isn't part of it stays behind
 
@@ -41,7 +44,7 @@ static func _tiles_by(key: String) -> Array:
 
 
 ## [the floor's storey, the roof's] over a tile, or [].
-static func _storeys(t: Vector2i, about := -1) -> Array:
+static func storeys(t: Vector2i, about := -1) -> Array:
 	var roof := -1
 	for l in range(about if about > 0 else 1, 40):
 		if Structures.pieces.get("tile|%d|%d|%d" % [t.x, l, t.y], {}).get("type", "") in ROOFS:
@@ -55,37 +58,38 @@ static func _storeys(t: Vector2i, about := -1) -> Array:
 
 ## Whether there is one over that piece's tile.
 static func any(key: String) -> bool:
-	return _tiles_by(key).any(func(t: Vector2i) -> bool: return not _storeys(t).is_empty())
+	return _tiles_by(key).any(func(t: Vector2i) -> bool: return not storeys(t).is_empty())
+
+
+## The tiles about `start` that `goes` for, as far as the next open frame on storey `l`: that is where another
+## house begins.
+static func room(start: Vector2i, l: int, goes: Callable) -> Dictionary:
+	var seen := {start: true}
+	var next := [start]
+	while not next.is_empty() and seen.size() <= 200:
+		var t: Vector2i = next.pop_back()
+		for side in 4:
+			var n: Vector2i = t + HousePlan.SIDES[side]
+			if not seen.has(n) and Structures.pieces.get(_edge(t, side, l), {}).get("type", "") != "opening" and goes.call(n):
+				seen[n] = true
+				next.append(n)
+	return seen
 
 
 ## The house that a piece belongs to, or null (and `why`).
 static func of(key: String) -> HouseShape:
 	why = ""
 	for start: Vector2i in _tiles_by(key):
-		var at := _storeys(start)
+		var at := storeys(start)
 		if at.is_empty():
 			continue
-		var seen := {start: true}
-		var next := [start]
-		while not next.is_empty() and seen.size() <= MOST * MOST:
-			var t: Vector2i = next.pop_back()
-			for side: Vector2i in HousePlan.SIDES:
-				if not seen.has(t + side) and _storeys(t + side) == at:
-					seen[t + side] = true
-					next.append(t + side)
-		var lo := start
-		var hi := start
-		for t: Vector2i in seen:
-			lo = lo.min(t)
-			hi = hi.max(t)
+		var seen := room(start, at[0], func(t: Vector2i) -> bool: return storeys(t) == at)
 		var out := HouseShape.new()
-		out.rect = Rect2i(lo, hi - lo + Vector2i.ONE)
-		if seen.size() != out.rect.get_area():
-			why = "This house has corners in it. Its pieces can be changed one by one"
-			return null
+		out.rect = StructureView._roof_rects(seen)[start]
 		out.low = at[0]
 		out.top = at[1]
 		out._gather()
+		out._look_round()
 		return out
 	return null
 
@@ -116,6 +120,34 @@ func _gather() -> void:
 		var p := Vector2(it.pos.x, it.pos.z) / T
 		if Rect2(rect).grow(NEAR).has_point(p) and it.pos.y > low * S - 4.0 and it.pos.y < top * S + 8.0:
 			things[id] = it.duplicate()
+
+
+## What other houses there are close by, and their walls.
+func _look_round(but := Rect2i()) -> void:
+	others = {}
+	foreign = {}
+	for x in range(rect.position.x - MOST, rect.end.x + MOST):
+		for z in range(rect.position.y - MOST, rect.end.y + MOST):
+			var t := Vector2i(x, z)
+			if rect.has_point(t) and but.size == Vector2i.ZERO or but.has_point(t):
+				continue
+			var at := storeys(t)
+			if not at.is_empty():
+				others[t] = at
+				for l in range(at[0], at[1]):
+					for side in 4:
+						if Structures.pieces.has(_edge(t, side, l)):
+							foreign[_edge(t, side, l)] = Structures.pieces[_edge(t, side, l)].duplicate()
+
+
+## Whether one of its outer walls is also one of another house.
+func _shared(key: String) -> bool:
+	var side := side_of(key)
+	if side < 0:
+		return false
+	var p := _part(key)
+	var t: Vector2i = Vector2i(p[1], p[3]) + (HousePlan.SIDES[side] if side in [0, 3] else Vector2i.ZERO)
+	return others.has(t) and others[t][0] == low and others[t][1] > p[2]
 
 
 func _take(key: String) -> void:
@@ -154,6 +186,8 @@ func _like(r: Rect2i, l: int, t: int) -> HouseShape:
 	out.rect = r
 	out.low = l
 	out.top = t
+	out.others = others
+	out.foreign = foreign
 	return out
 
 
@@ -170,6 +204,22 @@ func _finish(was: HouseShape, anew := false) -> HouseShape:
 		if was.pieces[key].type == "chimney":
 			brick = was.pieces[key]
 			break
+	for l in range(low, top):                                                 # a wall all round, but open to the house beside it
+		for side in 4:
+			for e: Array in HousePlan.edges(rect, l, side):
+				var key: String = e[0]
+				var type: String = pieces.get(key, {}).get("type", "")
+				if _shared(key):
+					if not (was.pieces.has(key) and was._shared(key)):
+						pieces[key] = {"type": "opening", "material": _stuff(), "dir": e[1], "open": false}
+				elif type in ["", "opening"]:
+					pieces[key] = {"type": "wall_window", "material": _stuff(), "dir": e[1], "open": false}
+	left = was.left.duplicate()
+	for key: String in was.pieces:
+		if not pieces.has(key) and was._shared(key):
+			left[key] = was.pieces[key].duplicate()
+			if left[key].type == "opening":
+				left[key].type = "wall_window"
 	if not brick.is_empty():
 		var front: Array = doors()
 		for key: String in HousePlan.chimney(rect, top - 1, front[0][1] if not front.is_empty() else 2):
@@ -182,7 +232,7 @@ func check(now: HouseShape, first: HouseShape) -> String:
 	if trouble != "":
 		return trouble
 	for key: String in pieces:
-		if Structures.pieces.has(key) and not now.pieces.has(key):
+		if Structures.pieces.has(key) and not now.pieces.has(key) and not now.left.has(key) and not (foreign.has(key) and _shared(key)):
 			return "Something you built is in the way"
 	for m: Vector2i in Factory.machines:
 		var p := Factory.cell_to_world(m) / T
@@ -237,7 +287,6 @@ func pulled(side: int, k: int) -> HouseShape:
 	var wall: int = rect.end[axis] if plus else rect.position[axis]
 	var shift := k if plus else -k
 	var last := wall - 1 if plus else wall                                   # the row of tiles along it
-	var beyond := Structures.pieces.has(("tile|%d|%d|%d" % [wall if plus else wall - 1, low, rect.position.y]) if axis == 0 else ("tile|%d|%d|%d" % [rect.position.x, low, wall if plus else wall - 1]))
 	for key: String in pieces:
 		var state: Dictionary = pieces[key]
 		if key in steps or state.type == "chimney":
@@ -251,8 +300,6 @@ func pulled(side: int, k: int) -> HouseShape:
 		var across: bool = p[0] == "edge" and p[4] == 1 - axis
 		if across and u == wall:
 			out.pieces[_key(p, axis, u + shift)] = state.duplicate()
-			if beyond:                                                         # another house leans on it
-				out.pieces[key] = state.duplicate()
 			continue
 		if across:
 			if (u - (wall + shift)) * (1 if plus else -1) < 0 or k > 0:
@@ -466,6 +513,7 @@ func moved(to: Vector2i, k: int) -> HouseShape:
 	var size := rect.size if k % 2 == 0 else Vector2i(rect.size.y, rect.size.x)
 	var out := _like(Rect2i(to, size), 0, 0)
 	out.gone = true
+	out._look_round(rect)
 	out.low = HousePlan.level(out.rect)
 	out.top = out.low + top - low
 	var up := out.low - low
@@ -487,16 +535,25 @@ func moved(to: Vector2i, k: int) -> HouseShape:
 ## What is different from this one to `other`: [kind, key, before, after] each, for Edits.
 func to(other: HouseShape) -> Array:
 	var out := []
-	for key: String in pieces:
-		if pieces[key] != other.pieces.get(key, {}):
-			out.append(["piece", key, pieces[key], other.pieces.get(key, {})])
-	for key: String in other.pieces:
-		if not pieces.has(key):
-			out.append(["piece", key, {}, other.pieces[key]])
+	var all := {}
+	for some: Dictionary in [pieces, left, other.pieces, other.left]:
+		all.merge(some)
+	for key: String in all:
+		var one := _state(key, other)
+		var two := other._state(key, self)
+		if one != two:
+			out.append(["piece", key, one, two])
 	for id: int in things:
 		if things[id] != other.things.get(id, things[id]):
 			out.append(["decor", id, things[id], other.things[id]])
 	return out
+
+
+func _state(key: String, other: HouseShape) -> Dictionary:
+	for some: Dictionary in [pieces, left, foreign, other.foreign]:
+		if some.has(key):
+			return some[key]
+	return {}
 
 
 static func put(changed: Array) -> void:

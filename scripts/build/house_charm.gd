@@ -129,9 +129,10 @@ func _put_up() -> void:
 		build.say(_trouble)
 		return
 	var changed := _clear_ground(_of[0], _of[2])
-	Structures.restore_all(_all)
 	for key: String in _all:
-		changed.append(["piece", key, {}, Edits.state_of("piece", key)])
+		changed.append(["piece", key, Edits.state_of("piece", key), _all[key].duplicate()])
+		Structures.remove(key)
+	Structures.restore_all(_all)
 	var r: Rect2i = _of[0]
 	var side: int = _of[1]
 	var out := Vector3(HousePlan.SIDES[side].x, 0, HousePlan.SIDES[side].y)
@@ -334,11 +335,15 @@ func _choose(shape: HouseShape) -> void:
 		_edge.visible = true
 
 
+func _afresh() -> HouseShape:
+	var m := _mine.rect.get_center()
+	return HouseShape.of("tile|%d|%d|%d" % [m.x, _mine.low, m.y])
+
+
 ## After an undo it may be another one that stands there, or none.
 func _looked_again(_changed: Array, _first: int) -> void:
 	if _mine != null and _held < 0:
-		var m := _mine.rect.get_center()
-		_choose(HouseShape.of("tile|%d|%d|%d" % [m.x, _mine.low, m.y]))
+		_choose(_afresh())
 
 
 func _outline() -> void:
@@ -523,7 +528,7 @@ func _set_down() -> void:
 	_held = -1
 	_no = ""
 	_keep()
-	_choose(_mine)
+	_choose(_afresh())
 
 
 func _keep() -> void:
@@ -548,6 +553,7 @@ func _turn_round() -> void:
 	build.raising.pieces.hold(_mine.pieces.keys())
 	_become(next)
 	_keep()
+	_choose(_afresh())
 
 
 ## An arrow along -Z, with a rim that is seen against the sky.

@@ -103,11 +103,19 @@ static func wall(root: Node3D, type: String, faces: Dictionary, plain: bool, out
 
 	var foot := []
 	var gaps := [[-T / 2, -w], [w, T / 2]] if hole and y0 == 0.0 else [[-T / 2, T / 2]]
-	for g: Array in gaps:
+	if _stands_on_another(key):                                   # upstairs it's a sill on the ends of the joists
+		for g: Array in gaps:
+			_put(foot, Vector3(g[1] - g[0] - (0.14 if gaps.size() == 2 else 0.28), 0.24, 0.29), OAK[rng.randi() % 3], Vector3((g[0] + g[1]) / 2, 0.13, 0))
+		for i in 7:
+			_put(foot, Vector3(0.15, 0.17, 0.34), OAK[rng.randi() % 3], Vector3(-1.5 + i * 0.5, -0.105, outside * 0.12))
+		gaps = [] if gaps.size() == 1 else gaps
+	for g: Array in [] if not foot.is_empty() else gaps:
 		for row in 2:
 			_course(foot, Vector3(g[0], row * 0.18, 0), Vector3(g[1], row * 0.18, 0), 0.18, 0.33 - row * 0.03, rng)
 	_join(root, foot)
 
+	if gaps.is_empty():
+		gaps = [[-T / 2, T / 2]]
 	var along := key.ends_with("|1")
 	for s: float in [-1.0, 1.0]:                                # the posts at its two ends stand where the next wall's do
 		var thick := 0.300 - (0.016 if along else 0.0) - (0.008 if s < 0.0 else 0.0)
@@ -135,6 +143,29 @@ static func wall(root: Node3D, type: String, faces: Dictionary, plain: bool, out
 			_flowers(root, w, y0, outside, rng)
 	elif hole:
 		_door(root, type, w, y1, outside, key)
+
+
+static func _stands_on_another(key: String) -> bool:
+	if key == "":
+		return false
+	var s := key.split("|")
+	var type: String = Structures.pieces.get("edge|%s|%d|%s|%s" % [s[1], s[2].to_int() - 1, s[3], s[4]], {}).get("type", "")
+	return type.begins_with("wall") or type == "opening"
+
+
+## Two posts, a beam, and a brace in each corner: where one house goes on into the next.
+static func opening(root: Node3D, key: String) -> void:
+	var rng := _luck(key)
+	var oak := []
+	var along := key.ends_with("|1")
+	for s: float in [-1.0, 1.0]:
+		var thick := 0.300 - (0.016 if along else 0.0) - (0.008 if s < 0.0 else 0.0)
+		_put(oak, Vector3(thick, S, thick), OAK[0], Vector3(s * T / 2, S / 2, 0))
+		_beam(oak, Vector3(s * 1.86, 2.02, 0), Vector3(s * 1.12, 2.76, 0), 0.13, 0.17, OAK[rng.randi() % 3])
+		_solid(root, Vector3(0.3, S, 0.3), Vector3(s * (T / 2 - 0.02), S / 2, 0), key)
+	_put(oak, Vector3(T - 0.28, 0.28, 0.27), OAK[rng.randi() % 3], Vector3(0, S - 0.145, 0))
+	_solid(root, Vector3(T, 0.28, 0.27), Vector3(0, S - 0.145, 0), key)
+	_join(root, oak)
 
 
 static func _window(root: Node3D, w: float, y0: float, y1: float, outside: float, key: String) -> void:
@@ -371,7 +402,7 @@ static func _tie(out: Array, a: Vector3, b: Vector3, wide: float, high: float) -
 
 ## The tiles of one square of a roof, and the oak that shows at its edges. `at` turns (along the ridge,
 ## across it, up) into where that is.
-static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, eaves: Array, ridge: float, lo: float, hi: float, pitch: float, paint: String, key: String) -> void:
+static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, eaves: Array, ridge: float, lo: float, hi: float, pitch: float, paint: String, key: String, hidden := Callable(), bare := false) -> void:
 	var rng := _luck(key)
 	var slant := sqrt(1.0 + pitch * pitch)
 	const ROW := 0.25
@@ -408,6 +439,8 @@ static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, ea
 				var lift := 0.055 + rng.randf() * 0.022
 				var slip := -side * rng.randf() * -0.022
 				var dye: Color = dyes[rng.randi() % dyes.size()]
+				if hidden.is_valid() and hidden.call((x0 + x1) / 2, mid):
+					continue
 				var n: Vector3 = at.call(0.0, side * pitch / slant, 1.0 / slant) - at.call(0.0, 0.0, 0.0)
 				var p := [at.call(x0 + 0.006, low + slip, pitch * ((low + slip - from) * -side - EAVE)) + n * lift, at.call(x1 - 0.006, low + slip, pitch * ((low + slip - from) * -side - EAVE)) + n * lift,
 					at.call(x1 - 0.006, top, pitch * ((top - from) * -side - EAVE)) + n * 0.012, at.call(x0 + 0.006, top, pitch * ((top - from) * -side - EAVE)) + n * 0.012]
@@ -422,6 +455,8 @@ static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, ea
 			mi.mesh = st.commit()
 			mi.material_override = Palette.craft()
 			root.add_child(mi)
+	if bare:
+		return
 	var oak := []
 	var along: Vector3 = at.call(1.0, 0.0, 0.0) - at.call(0.0, 0.0, 0.0)
 	var cross: Vector3 = at.call(0.0, 1.0, 0.0) - at.call(0.0, 0.0, 0.0)

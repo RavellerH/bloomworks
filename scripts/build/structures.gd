@@ -50,6 +50,7 @@ const PIECES := {
 	"roof_cone": {"name": "Tower Roof", "slot": "tile", "cost": 0},
 	"chimney": {"name": "Chimney", "slot": "block", "cost": 0},
 	"roof": {"name": "Roof Slope", "slot": "tile", "cost": 0},
+	"opening": {"name": "Open Frame", "slot": "edge", "cost": 0},
 	"railing": {"name": "Railing", "slot": "edge", "cost": 0},
 	"pillar": {"name": "Porch Pillar", "slot": "block", "cost": 0},
 	"stairs": {"name": "Stairs", "slot": "fill", "cost": 0},

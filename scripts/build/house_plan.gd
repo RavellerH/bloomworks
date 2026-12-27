@@ -92,8 +92,29 @@ static func pieces(r: Rect2i, l: int, side: int, to: Vector2, material := "cotta
 			add.call("tile|%d|%d|%d" % [r.position.x + x, l + 1, r.position.y + z], "roof_auto")
 	for key: String in chimney(r, l, side):
 		add.call(key, "chimney")
-	for key: Array in steps(r, l, side, to):
-		add.call(key[0], "stairs", key[1])
+	var shared := meets(r, l)
+	if not shared.has(edges(r, l, side)[door_at(r, side, to)][0]):
+		for key: Array in steps(r, l, side, to):
+			add.call(key[0], "stairs", key[1])
+	for key: String in shared:
+		add.call(key, "opening")
+	return out
+
+
+## The walls that it would share with a house beside it: they open, and the two are one.
+static func meets(r: Rect2i, l: int) -> Dictionary:
+	var out := {}
+	for s in 4:
+		var all := edges(r, l, s)
+		for e: Array in all:
+			var there: Dictionary = Structures.pieces.get(e[0], {})
+			if there.is_empty():
+				continue
+			var k: PackedStringArray = e[0].split("|")
+			var t: Vector2i = Vector2i(k[1].to_int(), k[3].to_int()) + (SIDES[s] if s in [0, 3] else Vector2i.ZERO)
+			var at := HouseShape.storeys(t)
+			if not at.is_empty() and at[0] == l:
+				out[e[0]] = there
 	return out
 
 
@@ -107,7 +128,7 @@ static func chimney(r: Rect2i, l: int, side: int) -> Array:
 	var at := m + (Vector2(end * far, -1.0) if along else Vector2(-1.0, end * far))
 	var high := (l + 1) * S + StructureView.ROOF_PITCH * half
 	var out := []
-	for y in range(floori(high - 1.4), ceili(high + 0.9)):
+	for y in range(floori(high - 0.8), ceili(high + 0.9)):
 		out.append("block|%d|%d|%d" % [floori(at.x), y, floori(at.y)])
 	return out
 
@@ -137,7 +158,7 @@ static func threshold(r: Rect2i, l: int, side: int, to: Vector2) -> Vector3:
 ## Why it can't stand there, or "".
 static func trouble(r: Rect2i, all: Dictionary) -> String:
 	for key: String in all:
-		if Structures.pieces.has(key):
+		if Structures.pieces.has(key) and all[key].type != "opening":
 			return "Something you built is in the way"
 	return ground_trouble(r)
 
