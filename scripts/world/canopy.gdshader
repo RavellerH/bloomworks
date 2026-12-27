@@ -53,7 +53,7 @@ void fragment() {
 			thin = 0.6 + leaf.b;
 		}
 	}
-	NORMAL = crown_normal;
+	NORMAL = normalize(crown_normal + vec3(0.0, 0.0, 1e-4));   // with MSAA the edges can come out past the end
 	if (UV2.x < 0.5 && UV2.y > 0.5) {   // the inside of a crown: more leaves, further back
 		vec4 leaf = textureLod(cluster, fract(UV), clamp(log2(-VERTEX.z) - 1.0, 0.0, 6.0));
 		light = mix(0.55, (veined ? 0.42 + leaf.r * 1.05 : 0.78 + leaf.r * 0.34), smoothstep(0.2, 0.6, leaf.a));
@@ -74,8 +74,9 @@ void fragment() {
 		}
 	}
 	float petal = step(0.5, 1.0 - COLOR.a);
-	vec3 plain = tint_leaves ? COLOR.rgb * tint : COLOR.rgb;
-	ALBEDO = mix(plain, tint * COLOR.rgb, petal) * light;
+	vec3 dye = max(COLOR.rgb, vec3(0.0));
+	vec3 plain = tint_leaves ? dye * tint : dye;
+	ALBEDO = mix(plain, tint * dye, petal) * light;
 	ALBEDO = mix(ALBEDO, ALBEDO * vec3(1.35, 1.03, 0.6), yellow);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.15;

@@ -8,9 +8,9 @@ const RISES := 4.2
 const FLIES := 0.85
 const NEAR := 7.5
 const EDGE := 64              # a layer that only the people here keep to
-static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge}
+static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut}
 ## Where what they bring in turns up in Moonwell.
-const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4)}
+const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6)}
 ## Who has a lantern along.
 const LANTERN_FOR := {"cap": ["pick"]}
 
@@ -20,6 +20,7 @@ var _standing := {}                  # id -> [site, step]
 var _houses := {}                    # id -> Node3D
 var boat: RowBoat
 var sticks: OldBridge.Sticks
+var comb: SaltHut.Comb
 var _rise := {}
 var _folk := {}                      # id -> [townsfolk, ...], in the order of WHO
 var _spots := {}                     # id -> {what: spots}
@@ -419,6 +420,15 @@ func use(what: String) -> void:
 	if what.ends_with(".stick"):
 		if sticks.drop():
 			main.build.say("Somebody drops one in next to yours. Quick, to the other side!")
+		return
+	if what.ends_with(".rake"):
+		if comb.use():
+			main.player.grace("wave")
+			Sound.at("spell", comb.global_position, -12.0)
+		return
+	if what.ends_with(".bun"):
+		main.get_node("SpellWheel").serve("bun")
+		main.build.say("A warm bun. The butter has gone right in, and the salt's still crunchy")
 		return
 	if what.ends_with(".soup"):
 		main.get_node("SpellWheel").serve("soup")

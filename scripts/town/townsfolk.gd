@@ -343,6 +343,12 @@ func _ground() -> float:
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10.0, 0), 1)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and hit.position.y > global_position.y + 1.3:
+		# Perhaps it was a low roof, and the floor is underneath.
+		query.from = global_position + Vector3(0, 1.3, 0)
+		var floor_ := get_world_3d().direct_space_state.intersect_ray(query)
+		if not floor_.is_empty() and floor_.position.y > global_position.y - 1.0:
+			return floor_.position.y
 	if not hit.is_empty():
 		return hit.position.y
 	var h := Island.height(global_position.x, global_position.z)

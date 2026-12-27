@@ -44,6 +44,14 @@ const NEWS := {
 		"garrick": "...Went and stood on it. Jumped a bit. ...Good arch.",
 		"elowen": "I read about that bridge in the abbey's books. It said, 'Mind the third stone.' I went and looked, and the third stone is perfectly all right now.",
 		"juniper": "They've left the moss on the bridge! And there are ferns at both ends. I didn't even have to ask."},
+	"salt:ruin": {
+		"marlow": "Do you know the cove on the Azure Coast, north of the lighthouse? They used to make salt there. There's a sign now, that says what the old hut needs. I'd like to see it standing.",
+		"bramble": "I'm paying too much for salt. There used to be a hut for it, down on the Azure Coast. Good salt. Pink, some of it. Somebody ought to do something about that."},
+	"place:salt:3": {
+		"bramble": "Two sacks of salt, this morning, from the coast. I've put it on the buns. On TOP of the buns. Have one before Pippa does.",
+		"marlow": "I went down to the Salt Hut last night and sat on the log. You can see the lighthouse from there. I looked for that light a whole night, once. It's nice just to sit and look at it.",
+		"pippa": "One of the salt pools is PINK! I put my foot in! Now I've got one salty foot!",
+		"sorrel": "I've been putting that coast salt in the bath. Two handfuls. My knees have stopped complaining. I may start on the rest of me."},
 	"boat:ruin": {
 		"fennick": "I found an old jetty at Starfall Lake! Well, six posts of one. There's a sign that says what it needs. I measured it twice!",
 		"tobin": "There's a lake, and there's NO BOAT. I've looked. There's just some posts and a sign. Could you build one? You could, couldn't you?"},
@@ -298,6 +306,8 @@ static func _happened(what: String) -> bool:
 			return StoryState.has_flag("chapter_1") and Gathering.step("tea") == 0
 		"bridge:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("bridge") == 0
+		"salt:ruin":
+			return StoryState.has_flag("chapter_2") and Gathering.step("salt") == 0
 		"cap:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("cap") == 0
 		"hut:ruin":

@@ -41,6 +41,13 @@ const ALL := {
 			{"do": "Build up the sides and pave the way over", "cost": {"stone": 30, "clay_brick": 10}, "done": "One can walk across. Next: lanterns, a bench and some ferns"},
 			{"do": "Hang the lanterns and plant the ferns", "cost": {"wood": 12, "elder_sap": 2, "moonpetal": 10}, "done": "The Moss Bridge is open. It's the short way to the Elder Tree"}],
 		"open": "The Moss Bridge. It's the short way to the Elder Tree"},
+	"salt": {"name": "Salt Hut", "biome": "coast", "sites": [[Vector2(-375.5, 151), -PI / 2.0], [Vector2(-352, 168), -PI / 2.0]], "half": Vector2(2.7, 2.7), "around": 16.0,
+		"was": "They made salt here once, out of the sea and the sun. The stones are still good",
+		"goes": [
+			{"do": "Lay the floor and put up the frame", "cost": {"plank": 20, "stone": 12}, "done": "The frame stands. Next: the walls and the roof"},
+			{"do": "Build the walls and the roof", "cost": {"plank": 24, "moon_glass": 4}, "done": "There's a roof on it. Next: the windmill, and pans for the sea to dry in"},
+			{"do": "Set up the windmill and fill the pans", "cost": {"wood": 20, "sea_salt": 12, "cloud_thread": 6}, "done": "The Salt Hut is open. People will come here now, to rake salt and to look at the sea"}],
+		"open": "The Salt Hut. The sea goes in at one end, and comes out as salt at the other"},
 }
 
 
@@ -113,6 +120,10 @@ static func hint(what: String) -> String:
 		return "E  Have a bowl of mushroom soup"
 	if what.ends_with(".stick"):
 		return "E  Drop a stick in the river. Whose comes out first, on the other side?"
+	if what.ends_with(".rake"):
+		return "E  Lift the rake, and draw it through the salt"
+	if what.ends_with(".bun"):
+		return "E  Have a warm bun with butter and sea salt"
 	var k := step(id)
 	if k == DONE:
 		return ALL[id].open
