@@ -5,14 +5,7 @@ extends Node3D
 ## the bones of a great dragon on the east slope, steaming hot springs, an old crystal mine and
 ## a ruined watchtower on the second peak.
 
-const STONE := Color("cfc6d8")
-const SAND := Color("d9b48f")
-const CREAM := Color("ece0c8")
-const ROOF := Color("4f6aa8")
-const WOOD := Color("8a5a3c")
-const DARK := Color("3a3440")
 const BONE := Color("efe6d2")
-const FLAGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a"), Color("c9b6ff")]
 
 ## Where the old dragon's head and heart are, for the story.
 static var dragon_head := Transform3D()
@@ -25,18 +18,20 @@ var _beacon: Node3D
 
 
 func _ready() -> void:
-	_shrine(_site("shrine"))
+	_light(_site("shrine"))
 	var ledge := _site("hermitage") + Vector3(0, 0, 5)
 	var abbey := Abbey.new()
 	abbey.position = ledge + Vector3(0, 0.4, 0)
 	abbey.deep = ledge.y + 0.4 - _lowest(ledge, 13.2) + 2.0
 	add_child(abbey)
 	_dragon(_site("dragon"))
-	_springs(_site("springs"))
-	_mine(_site("mine"))
-	_watchtower(_site("watchtower"))
+	for pool: Array in PeakSights.POOLS:
+		var at := _site("springs") + Vector3(pool[0].x, 0, pool[0].y)
+		at.y = _h(at.x, at.z) + 0.6
+		_steam(at, pool[1])
 	Solid.each(self, Island.height)
 	Palette.gather(self, _bones)
+	add_child(PeakSights.new())
 
 
 func _site(id: String) -> Vector3:
@@ -63,73 +58,9 @@ func _lowest(p: Vector3, size: float) -> float:
 	return minf(lo, _h(p.x, p.z))
 
 
-func _add(mi: MeshInstance3D, solid := false) -> MeshInstance3D:
-	add_child(mi)
-	if solid:
-		mi.create_convex_collision()
-	return mi
-
-
-func _skin(mi: MeshInstance3D, motif: String, base: Color) -> MeshInstance3D:
-	mi.material_override = Motifs.material(motif, base, Color("f4e6dc"))
-	return mi
-
-
-func _ball(r: float, color: Color, at: Vector3, squash := Vector3.ONE, glow := false) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 2.0
-	sm.radial_segments = 10
-	sm.rings = 6
-	mi.mesh = sm
-	mi.material_override = Palette.toon(color, 1.0, glow)
-	mi.position = at
-	mi.scale = squash
-	add_child(mi)
-	return mi
-
-
-func _string(a: Vector3, b: Vector3, sag: float, count: int) -> void:
-	var dir := b - a
-	for i in count:
-		var t := (i + 0.5) / count
-		var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * sag, 0)
-		var flag := Palette.box(Vector3(0.55, 0.7, 0.03), FLAGS[i % FLAGS.size()], p - Vector3(0, 0.35, 0))
-		flag.rotation.y = atan2(dir.x, dir.z) + PI / 2.0
-		add_child(flag)
-	var steps := 10
-	for i in steps:
-		var t0 := float(i) / steps
-		var t1 := float(i + 1) / steps
-		var p0 := a.lerp(b, t0) - Vector3(0, sin(t0 * PI) * sag, 0)
-		var p1 := a.lerp(b, t1) - Vector3(0, sin(t1 * PI) * sag, 0)
-		_line(p0, p1, 0.03, DARK)
-
-
-func _line(a: Vector3, b: Vector3, r: float, color: Color) -> void:
-	var mi := Palette.cyl(r, r, a.distance_to(b), color, (a + b) / 2.0)
-	var up := (b - a).normalized()
-	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
-	mi.basis = Basis(side, up, side.cross(up)).orthonormalized()
-	add_child(mi)
-
-
-## The summit shrine: an octagonal plinth, a ring of pillars under a blue cap, a floating beacon
-## crystal, a cairn and prayer flags strung to the peak.
-func _shrine(peak: Vector3) -> void:
+## The crystal that floats in the summit shrine. What it stands in is PeakSights'.
+func _light(peak: Vector3) -> void:
 	var top := peak.y + 0.6
-	var base := Palette.cyl(7.0, 7.6, 4.0, STONE, Vector3(peak.x, top - 2.0, peak.z), false, 8)
-	_add(_skin(base, "brick", STONE), true)
-	for i in 6:
-		var a := TAU * i / 6.0
-		var at := Vector3(peak.x + cos(a) * 4.6, top, peak.z + sin(a) * 4.6)
-		_add(_skin(Palette.cyl(0.45, 0.55, 6.0, CREAM, at + Vector3(0, 3.0, 0)), "brick", CREAM), true)
-		_add(Palette.box(Vector3(1.2, 0.3, 1.2), Color("b8aec8"), at + Vector3(0, 0.15, 0)))
-	_add(Palette.cyl(5.6, 5.6, 0.6, Color("cbbfd9"), Vector3(peak.x, top + 6.3, peak.z)))
-	var cap := Palette.cyl(0.0, 6.0, 4.5, ROOF, Vector3(peak.x, top + 8.85, peak.z), false, 6)
-	_add(cap)
-	_add(Palette.cyl(0.05, 0.05, 1.6, Color("f0c24a"), Vector3(peak.x, top + 11.8, peak.z)))
 	_beacon = Node3D.new()
 	_beacon.position = Vector3(peak.x, top + 3.2, peak.z)
 	_beacon.set_meta("y", _beacon.position.y)
@@ -142,21 +73,6 @@ func _shrine(peak: Vector3) -> void:
 	light.light_energy = 3.0
 	light.omni_range = 22.0
 	_beacon.add_child(light)
-	# A cairn of stacked stones beside the shrine.
-	var cairn := Vector3(peak.x + 9.8, 0, peak.z + 3.0)
-	cairn.y = _h(cairn.x, cairn.z)
-	var y := cairn.y
-	for k in 6:
-		var r := 1.0 - k * 0.13
-		_ball(r, Color("a8a0b8").lightened(k * 0.04), Vector3(cairn.x, y + r * 0.5, cairn.z), Vector3(1.2, 0.55, 1.0))
-		y += r * 0.95
-	# Prayer flags from the cap out to poles round the peak.
-	for i in 4:
-		var a := TAU * i / 4.0 + 0.4
-		var pole := Vector3(peak.x + cos(a) * 12.5, 0, peak.z + sin(a) * 12.5)
-		pole.y = _h(pole.x, pole.z)
-		_add(Palette.cyl(0.1, 0.14, 5.0, WOOD, pole + Vector3(0, 2.5, 0)))
-		_string(Vector3(peak.x, top + 6.4, peak.z) + Vector3(cos(a), 0, sin(a)) * 5.6, pole + Vector3(0, 4.9, 0), 1.6, 14)
 
 
 ## A place in front of her, in heads: so far ahead, aside and above her eyes, and never under the ground.
@@ -213,27 +129,6 @@ func _dragon(p: Vector3) -> void:
 	add_child(glow)
 
 
-## Three terraced hot pools ringed with rocks, steaming.
-func _springs(p: Vector3) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 3:
-		var at := p + Vector3(i * 4.2 - 4.2, 0, (i % 2) * 3.0 - 1.5)
-		at.y = _h(at.x, at.z) + 0.2
-		var r := 2.8 - i * 0.4
-		_add(Palette.cyl(r + 0.4, r + 0.6, 0.5, Color("a8a0b8"), at), true)
-		_add(Palette.cyl(r, r, 0.08, Color("8fe0e8"), at + Vector3(0, 0.27, 0), true))
-		for k in 10:
-			var a := TAU * k / 10.0 + rng.randf() * 0.3
-			_ball(rng.randf_range(0.45, 0.75), Color("9a94a8").lightened(rng.randf() * 0.15), at + Vector3(cos(a) * (r + 0.5), 0.3, sin(a) * (r + 0.5)), Vector3(1.2, 0.7, 1.0))
-		_steam(at + Vector3(0, 0.4, 0), r)
-	var sign := Vector3(p.x + 7.5, 0, p.z + 3.0)
-	sign.y = _h(sign.x, sign.z)
-	_add(Palette.cyl(0.08, 0.1, 1.6, WOOD, sign + Vector3(0, 0.8, 0)))
-	_add(Palette.box(Vector3(1.3, 0.5, 0.08), Color("e0b07a"), sign + Vector3(0, 1.5, 0)))
-	_add(Palette.box(Vector3(1.1, 0.14, 0.02), Color("8fe0e8"), sign + Vector3(0, 1.5, 0.05)))
-
-
 func _steam(at: Vector3, radius: float) -> void:
 	var parts := GPUParticles3D.new()
 	parts.amount = 18
@@ -285,66 +180,3 @@ func _steam(at: Vector3, radius: float) -> void:
 	parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parts.position = at
 	add_child(parts)
-
-
-## An old crystal mine where the slope steepens: a timber portal, rails and an abandoned cart.
-func _mine(p: Vector3) -> void:
-	var out := Vector3(0, 0, 1)
-	var door := p + Vector3(0, 0, -7.0)
-	for k in 7:
-		var a := PI * k / 6.0
-		_ball(1.7, Color("a8a0b8").darkened(0.08 * (k % 3)), door + Vector3(cos(a) * 3.6, sin(a) * 3.8 + 0.6, -0.6), Vector3(1.1, 1.0, 1.0))
-	_add(Palette.box(Vector3(3.6, 3.6, 2.0), Color("16131a"), door + Vector3(0, 1.6, -0.6)))
-	for s: float in [-1.0, 1.0]:
-		_add(Palette.box(Vector3(0.45, 4.2, 0.45), WOOD, door + Vector3(s * 2.0, 2.0, 0.4)), true)
-	_add(Palette.box(Vector3(5.2, 0.5, 0.6), WOOD.darkened(0.15), door + Vector3(0, 4.2, 0.4)), true)
-	_add(Palette.box(Vector3(2.4, 0.6, 0.08), Color("e0b07a"), door + Vector3(0, 4.9, 0.7)))
-	_add(Palette.box(Vector3(0.3, 0.4, 0.3), Color("ffd27a"), door + Vector3(1.4, 3.4, 0.9), true))
-	var prev := door
-	for k in 8:
-		var q := door + out * (k + 1) * 1.6
-		q.y = _h(q.x, q.z)
-		_add(Palette.box(Vector3(2.0, 0.12, 0.3), WOOD.darkened(0.25), q + Vector3(0, 0.06, 0)))
-		for s: float in [-0.6, 0.6]:
-			_line(prev + Vector3(s, 0.16, 0), q + Vector3(s, 0.16, 0), 0.05, Color("8b86a8"))
-		prev = q
-	var cart := door + out * 7.0
-	cart.y = _h(cart.x, cart.z)
-	_add(Palette.box(Vector3(1.5, 0.9, 1.9), Color("6b5a52"), cart + Vector3(0, 0.75, 0)), true)
-	for c: Vector2 in [Vector2(-0.7, -0.6), Vector2(0.7, -0.6), Vector2(-0.7, 0.6), Vector2(0.7, 0.6)]:
-		var wheel := Palette.cyl(0.25, 0.25, 0.1, DARK, cart + Vector3(c.x, 0.3, c.y))
-		wheel.rotation.z = PI / 2.0
-		_add(wheel)
-	for k in 5:
-		var gem := Gem.shard(0.35, 0.6, FLAGS[k], k)
-		gem.position = cart + Vector3(-0.45 + k * 0.22, 1.4, (k % 2) * 0.4 - 0.2)
-		gem.rotation.z = (k - 2) * 0.25
-		add_child(gem)
-
-
-## A watchtower on the second peak, its top broken off and capped with snow.
-func _watchtower(peak: Vector3) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 21
-	var base := peak - Vector3(0, 2.0, 0)
-	_add(_skin(Palette.cyl(3.4, 3.8, 12.0, SAND, base + Vector3(0, 6.0, 0)), "brick", SAND), true)
-	for i in 10:
-		var a := TAU * i / 10.0
-		var h := rng.randf_range(0.5, 4.5) if i % 3 != 0 else 0.3
-		var block := Palette.box(Vector3(1.9, h, 0.9), SAND.darkened(0.05), base + Vector3(cos(a) * 3.1, 12.0 + h / 2.0, sin(a) * 3.1))
-		block.rotation.y = -a + PI / 2.0
-		_add(_skin(block, "brick", SAND))
-		if h > 1.0:
-			_ball(0.6, Color("f4f8ff"), base + Vector3(cos(a) * 3.1, 12.0 + h + 0.05, sin(a) * 3.1), Vector3(1.6, 0.35, 1.0))
-	_add(Palette.box(Vector3(0.7, 1.4, 0.15), Color("2e2a33"), base + Vector3(0, 8.0, 3.62)))
-	for i in 5:
-		var a := rng.randf() * TAU
-		var q := Vector2(peak.x, peak.z) + Vector2.from_angle(a) * rng.randf_range(6.0, 11.0)
-		var chunk := Palette.box(Vector3(rng.randf_range(1.0, 2.2), rng.randf_range(0.8, 1.4), rng.randf_range(0.8, 1.6)), SAND.darkened(0.1), Vector3(q.x, _h(q.x, q.y) + 0.3, q.y))
-		chunk.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
-		_add(_skin(chunk, "brick", SAND))
-	var flag := Vector3(peak.x + 1.0, base.y + 12.0, peak.z)
-	_add(Palette.cyl(0.06, 0.06, 4.0, DARK, flag + Vector3(0, 2.0, 0)))
-	var cloth := Palette.box(Vector3(1.4, 0.8, 0.03), Color("34479a"), flag + Vector3(0.75, 3.5, 0))
-	cloth.rotation.z = -0.15
-	_add(cloth)

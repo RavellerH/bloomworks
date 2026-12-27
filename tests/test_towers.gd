@@ -69,6 +69,16 @@ func _init() -> void:
 	_check(there and absf(player.global_position.y - home.y - 9.2) < 0.15, "the observatory: past Orin's bed and his desk, up to the telescope")
 	bed = load("res://scripts/town/night.gd").bed("orin")
 	_check(not bed.is_empty() and Vector2(bed[0].x - home.x, bed[0].z - home.z).length() < 3.0, "Orin sleeps at the foot of it")
+	var site: Array = load("res://scripts/world/island.gd").PEAK_SITES.watchtower
+	var peak := Vector3(site[0].x, site[2], site[0].y)
+	var watch = load("res://scripts/world/peak_sights.gd").tower()
+	player.global_position = peak + watch.spot(0.0, 5.2, 0.6)
+	for one: Vector3 in rise:
+		there = await _walk(player, peak + one)
+		if not there:
+			print("watchtower: stopped before %s at %s" % [one, player.global_position - peak])
+			break
+	_check(there and absf(player.global_position.y - peak.y - 9.25) < 0.15, "the old watchtower on Frostpeak can be climbed to its broken top")
 	var light = get_nodes_in_group("lighthouse")[0]
 	var beacon: Node = main._beacon
 	var tower = light.tower()
