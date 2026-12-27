@@ -7,10 +7,13 @@ static var _craft: ShaderMaterial
 static var _cache: Dictionary = {}
 static var _shapes := {}   # blocks and turned things made in code
 static var _breathed := 0
+static var watched := Callable()     # told at every breath, while the loading screen is up
 
 
 ## Called now and then while the world is being built, so Windows sees the game is still alive.
 static func breathe() -> void:
+	if watched.is_valid():
+		watched.call()
 	if Time.get_ticks_msec() - _breathed > 250:
 		_breathed = Time.get_ticks_msec()
 		DisplayServer.process_events()

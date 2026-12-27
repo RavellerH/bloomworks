@@ -1,19 +1,18 @@
 class_name SplashIntro
 extends CanvasLayer
-## The title screen: the witch hovers over the town in the early sun, in the live world, with the
+## The title screen: the witch hovers over the town as its windows light up, in the live world, with the
 ## name and a menu of ribbons on the left. Starting play fades through cream to the meadow.
 
-const HOUR := 7.1
-const WITCH := Vector3(13.0, 37.0, -52.0)
+const HOUR := 18.9
+const WITCH := Vector3(14.6, 20.7, -39.0)
 const HEADING := 0.62
-const EYE := Vector3(11.5, 37.6, -44.0)
-const LOOK := Vector3(1.0, 29.0, -90.0)
+const EYE := Vector3(13.0, 20.0, -32.0)
+const LOOK := Vector3(-8.0, 21.5, -110.0)
 const PLUM := Color("5b3f78")
 
 var main: Node  # main.gd: save slots, start_new_game(), load_game()
 
 var _root: Control
-var _veil: TextureRect
 var _logo: VBoxContainer
 var _menu: VBoxContainer
 var _slots: SlotList
@@ -81,7 +80,8 @@ func _ready() -> void:
 	var replacing := [false]
 	var latest: String = main.latest_slot()
 	if latest != "":
-		_ribbon("Continue", "Day %d" % main.slot_info(latest).day, func(): _begin(main.load_game.bind(latest)))
+		var last: Dictionary = main.slot_info(latest)
+		_ribbon("Continue", " · ".join([last.name, "Day %d" % last.day, "Slot " + latest.trim_prefix("slot_")].filter(func(t: String) -> bool: return t != "")), func(): _begin(main.load_game.bind(latest)))
 	_ribbon("New Game", "", func():
 		if main.SLOTS.any(func(slot): return main.slot_info(slot).is_empty()):
 			_begin(main.meet_witch)
@@ -100,16 +100,13 @@ func _ready() -> void:
 	_slots.closed.connect(func(): _show(_menu))
 	_settings.closed.connect(func(): _show(_menu))
 	_show(_menu)
-
-	# The picture shown while the engine starts, melting into the live view.
-	_veil = TextureRect.new()
-	_veil.texture = load("res://assets/ui/boot.png")
-	_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_veil.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_veil)
-	create_tween().tween_property(_veil, "modulate:a", 0.0, 1.2).set_delay(0.6)
+	var version := UiKit.label(str(ProjectSettings.get_setting("application/config/version")), 15, Color("fff6e4"))
+	version.add_theme_color_override("font_outline_color", PLUM)
+	version.add_theme_constant_override("outline_size", 5)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 18)
+	version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_root.add_child(version)
 
 
 ## Called once the world is built. `live` false (developer runs) keeps the plain player view behind.
@@ -118,6 +115,7 @@ func stage(live: bool) -> void:
 	if not live:
 		return
 	_staged = true
+	_enter()
 	_hidden = TalkCamera.hide_layers(main, self)
 	_minutes = Town.minutes
 	Town.minutes = HOUR * 60.0
@@ -130,10 +128,22 @@ func stage(live: bool) -> void:
 	player.velocity = Vector3.ZERO
 	_camera = Camera3D.new()
 	_camera.far = 3000.0
-	_camera.fov = 52.0
+	_camera.fov = 50.0
 	main.add_child(_camera)
 	_camera.make_current()
 	_process(0.0)
+
+
+## The name comes up out of the haze, then the ribbons one after another.
+func _enter() -> void:
+	_logo.modulate.a = 0.0
+	_logo.create_tween().tween_property(_logo, "modulate:a", 1.0, 0.9).set_delay(0.5)
+	for i in _menu.get_child_count():
+		var ribbon: Control = _menu.get_child(i)
+		ribbon.modulate.a = 0.0
+		var come := ribbon.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		come.tween_property(ribbon, "modulate:a", 1.0, 0.35).set_delay(1.0 + i * 0.09)
+		come.tween_method(func(x: float): ribbon.position.x = x, -70.0, 0.0, 0.5).set_delay(1.0 + i * 0.09)
 
 
 func _process(delta: float) -> void:
@@ -184,7 +194,6 @@ func _dismiss(start := Callable()) -> void:
 	fade.tween_property(veil, "color:a", 1.0, 0.45)
 	fade.tween_callback(func():
 		_root.visible = false
-		_veil.visible = false
 		_unstage()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if start.is_valid():
@@ -213,11 +222,13 @@ func _ribbon(text: String, note: String, on_press: Callable) -> void:
 	var b := Button.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(330, 56)
+	b.custom_minimum_size = Vector2(330, 56) if note == "" else Vector2(390, 80)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_font_override("font", UiKit.heading_font())
-	b.add_theme_font_size_override("font_size", 25)
+	b.add_theme_font_size_override("font_size", 25 if note == "" else 30)
 	var pad := StyleBoxEmpty.new()
 	pad.content_margin_left = 34
+	pad.content_margin_bottom = 0.0 if note == "" else 24.0
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		b.add_theme_stylebox_override(state, pad)
 	var strip := Control.new()
@@ -251,10 +262,7 @@ func _ribbon(text: String, note: String, on_press: Callable) -> void:
 	b.focus_exited.connect(slide.bind(0.0))
 	if note != "":
 		var l := UiKit.label(note, 15, UiKit.GOLD_DEEP)
-		l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		l.grow_vertical = Control.GROW_DIRECTION_BOTH
-		l.offset_right = -34
+		l.position = Vector2(35, 46)
 		b.add_child(l)
 	b.pressed.connect(on_press)
 	_menu.add_child(b)

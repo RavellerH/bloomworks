@@ -1,13 +1,13 @@
 class_name SlotList
 extends PanelContainer
-## The three save slots as cards. `replacing` offers them for a new game instead of for loading.
+## The save slots as cards, in two columns. `replacing` offers them for a new game instead of for loading.
 
 signal picked(slot: String)
 signal closed
 
 var main: Node
 var _title: Label
-var _cards: VBoxContainer
+var _cards: GridContainer
 
 
 func _ready() -> void:
@@ -17,8 +17,10 @@ func _ready() -> void:
 	add_child(column)
 	_title = UiKit.heading("", 28)
 	column.add_child(_title)
-	_cards = VBoxContainer.new()
-	_cards.add_theme_constant_override("separation", 10)
+	_cards = GridContainer.new()
+	_cards.columns = 2
+	_cards.add_theme_constant_override("h_separation", 12)
+	_cards.add_theme_constant_override("v_separation", 10)
 	column.add_child(_cards)
 	var back := Button.new()
 	back.text = "Back"
@@ -36,7 +38,7 @@ func fill(replacing := false) -> void:
 	for slot: String in main.SLOTS:
 		var info: Dictionary = main.slot_info(slot)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(460, 84)
+		b.custom_minimum_size = Vector2(410, 84)
 		b.disabled = info.is_empty() or (info.has("trouble") and not replacing)
 		b.pressed.connect(func(): picked.emit(slot))
 		_cards.add_child(b)
@@ -51,6 +53,6 @@ func fill(replacing := false) -> void:
 		text.add_theme_constant_override("separation", 0)
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(text)
-		text.add_child(UiKit.heading("Slot %s" % slot.right(1) + ("" if info.is_empty() or info.has("trouble") else "  ·  %sDay %d" % [info.name + "  ·  " if info.name != "" else "", info.day]), 21))
+		text.add_child(UiKit.heading("Slot %s" % slot.trim_prefix("slot_") + ("" if info.is_empty() or info.has("trouble") else "  ·  %sDay %d" % [info.name + "  ·  " if info.name != "" else "", info.day]), 21))
 		text.add_child(UiKit.label("Empty" if info.is_empty() else info.get("trouble", info.saved_at.left(16)), 14, UiKit.INK_SOFT))
 		row.modulate.a = 0.5 if b.disabled else 1.0

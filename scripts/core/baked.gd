@@ -14,7 +14,7 @@ static var _parts := {}
 static var _looked := false
 
 
-static func _wanted() -> bool:
+static func wanted() -> bool:
 	return not recording and (not OS.has_feature("editor") or OS.get_environment("BLOOM_BAKED") == "1") and ResourceLoader.exists(PATH)
 
 
@@ -22,15 +22,28 @@ static func _wanted() -> bool:
 static func part(id: String) -> Variant:
 	if not _looked:
 		_looked = true
-		if _wanted():
+		if wanted():
 			_parts = load(PATH).get_meta("parts")
 	return _parts.get(id)
 
 
 ## A townsperson's model, with its pictures compressed in the released game.
 static func body(who: String) -> PackedScene:
+	return load(place_of(who))
+
+
+static func place_of(who: String) -> String:
 	var small := BODIES + who + ".scn"
-	return load(small if _wanted() and ResourceLoader.exists(small) else "res://assets/characters/npcs/%s.vrm" % who)
+	return small if wanted() and ResourceLoader.exists(small) or _still_good(small, who) else "res://assets/characters/npcs/%s.vrm" % who
+
+
+## In the editor: whether a baked body is newer than all it was made from.
+static func _still_good(small: String, who: String) -> bool:
+	if recording or not OS.has_feature("editor") or not FileAccess.file_exists(small):
+		return false
+	var baked := FileAccess.get_modified_time(small)
+	return ["res://assets/characters/npcs/%s.vrm" % who, "res://scripts/core/face_look.gd", "res://scripts/town/gait.gd", "res://tools/bake_world.gd"].all(func(from: String) -> bool:
+		return FileAccess.get_modified_time(from) < baked)
 
 
 ## One of them, standing here, in the light everybody is in (see FaceLook), with nothing about them but `with`.

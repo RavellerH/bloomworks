@@ -47,9 +47,13 @@ def logo(a,b,W=1400,H=760,tip=0,ratio=.70):
 
 UI=Path(__file__).resolve().parents[1]/'assets/ui'; FONT=str(Path(__file__).parent/'fonts/BerkshireSwash-Regular.ttf')
 L=logo(FONT,FONT); L=L.crop(L.getchannel('A').point(lambda v:255 if v>8 else 0).getbbox()); L.save(UI/'logo.png')
-B=Image.new('RGBA',(1600,900)); d=ImageDraw.Draw(B); top,mid,low=(230,217,244),(242,225,234),(254,238,219)
-for y in range(900):
-    t=y/899*2; p,q,k=(top,mid,t) if t<1 else (mid,low,t-1); d.line([(0,y),(1600,y)],fill=tuple(round(i+(j-i)*k) for i,j in zip(p,q))+(255,))
-w=820; l=L.resize((w,round(L.height*w/L.width)),Image.LANCZOS); B.alpha_composite(l,((1600-w)//2,235))
-d.text((800,235+l.height+36),'The island is waking up',font=ImageFont.truetype(str(UI/'fonts/MarcellusSC-Regular.ttf'),26),anchor='ma',fill=(139,115,141,255)); B.convert('RGB').save(UI/'boot.png')
+# The boot picture: the title's own view (tools/boot_view.jpg, photographed in the game), hazy, with the line that scripts/ui/waking.gd fills.
+B=Image.open(Path(__file__).parent/'boot_view.jpg').convert('RGB').resize((1600,900),Image.LANCZOS).filter(ImageFilter.GaussianBlur(5))
+haze=Image.new('RGB',(1600,900)); d=ImageDraw.Draw(haze)
+for y in range(900): d.line([(0,y),(1600,y)],fill=tuple(round(i+(j-i)*y/899) for i,j in zip((196,166,222),(92,62,128))))
+B=Image.blend(B,haze,.42).convert('RGBA')
+w=820; l=L.resize((w,round(L.height*w/L.width)),Image.LANCZOS); B.alpha_composite(l,((1600-w)//2,215))
+d=ImageDraw.Draw(B); d.text((800,215+l.height+40),'The island is waking up',font=ImageFont.truetype(str(UI/'fonts/MarcellusSC-Regular.ttf'),28),anchor='ma',fill=(255,246,228,255),stroke_width=3,stroke_fill=P)
+bar=Image.new('RGBA',(1600,900),(0,0,0,0)); ImageDraw.Draw(bar).rounded_rectangle([558,698,1042,712],7,fill=P[:3]+(140,)); B.alpha_composite(bar)
+B.convert('RGB').save(UI/'boot.png',optimize=True)
 print(L.size)

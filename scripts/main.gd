@@ -17,7 +17,7 @@ const CHEST_PANEL := preload("res://scripts/ui/chest_panel.gd")
 const RESOURCE_PATCH := preload("res://scripts/world/resource_patch.gd")
 const OLD_SAVE_PATH := "user://bloomworks_save.json"  # single save from before slots; becomes slot 1
 const SAVE_DIR := "user://saves/"
-const SLOTS := ["slot_1", "slot_2", "slot_3"]
+const SLOTS := ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6", "slot_7", "slot_8", "slot_9", "slot_10", "slot_11", "slot_12"]
 ## Bump when the save layout changes; older saves still load (missing sections fall back to defaults).
 const SAVE_VERSION := 1
 const AUTOSAVE_SECONDS := 300.0
@@ -31,6 +31,7 @@ var _new_rank := 0               # what the town has just become, till it's been
 ## The slot F5, F9 and autosave use. Set by the title menu; nothing saves until play starts.
 var current_slot := "slot_1"
 var playing := false
+static var _told := {}           # slot -> [when and how big its file was, slot_info()]
 var plan := GivingPlan.new()
 var player: CharacterBody3D
 var foliage: Foliage
@@ -1037,6 +1038,13 @@ static func slot_path(slot: String) -> String:
 ## Day and save time of a slot, or {} when it's empty or unreadable.
 ## {} for an empty slot. `trouble` says why a save that's there can't be opened.
 static func slot_info(slot: String) -> Dictionary:
+	var stamp := [FileAccess.get_modified_time(slot_path(slot)), FileAccess.get_size(slot_path(slot))] if FileAccess.file_exists(slot_path(slot)) else []
+	if _told.get(slot, [null])[0] != stamp:
+		_told[slot] = [stamp, _slot_info(slot)]
+	return _told[slot][1]
+
+
+static func _slot_info(slot: String) -> Dictionary:
 	if not FileAccess.file_exists(slot_path(slot)):
 		return {}
 	var data = _read_save(slot)
