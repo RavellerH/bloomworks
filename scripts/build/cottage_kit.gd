@@ -325,6 +325,86 @@ static func plinth(root: Node3D, thick: float, open: Array, back: Basis, key: St
 		_join(root, stones)
 
 
+## Where the ground falls away under a floor it stands on oak: a post in the middle of each open side and at
+## the corners, on a flat stone, with braces.
+static func stilts(root: Node3D, open: Array, back: Basis, key: String) -> void:
+	var rng := _luck(key)
+	var oak := []
+	var stone := []
+	var s := key.split("|")
+	var here := Vector3((s[1].to_int() + 0.5) * T, s[2].to_int() * S, (s[3].to_int() + 0.5) * T)
+	var under := -0.62
+	var posts := {}
+	for d: Vector2i in open:
+		var out := Vector3(d.x, 0, d.y)
+		var way := Vector3(-d.y, 0, d.x)
+		posts[out * (T / 2 - 0.2)] = way
+		for o: Vector2i in open:
+			if o == Vector2i(-d.y, d.x):
+				posts[(out + Vector3(o.x, 0, o.y)) * (T / 2 - 0.2)] = Vector3.ZERO
+		_put(oak, Vector3(T, 0.34, 0.24) if d.x == 0 else Vector3(0.232, 0.33, T), OAK[rng.randi() % 3], back * (out * (T / 2 - 0.08)) + Vector3(0, -0.40, 0), back)
+	for p: Vector3 in posts:
+		var at := here + p
+		var foot := SkyIslands.ground(at.x, at.z) - here.y
+		var tall := under + 0.05 - foot
+		if tall < 0.25:
+			continue
+		_put(oak, Vector3(0.24, tall, 0.24), OAK[0], back * p + Vector3(0, foot + tall / 2, 0), back)
+		_solid(root, Vector3(0.24, tall, 0.24), back * p + Vector3(0, foot + tall / 2, 0), key)
+		_put(stone, Vector3(0.52, 0.34, 0.50), STONES[rng.randi() % STONES.size()], back * p + Vector3(0, foot + 0.02, 0), back * Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)))
+		var way: Vector3 = posts[p]
+		if way != Vector3.ZERO and tall > 1.1:
+			for side: float in [-1.0, 1.0]:
+				var a := p + Vector3(0, under - 0.85, 0)
+				var b := p + way * side * 0.85 + Vector3(0, under + 0.06, 0)
+				var along := (b - a).normalized()
+				var flat := way.cross(Vector3.UP).normalized()
+				_put(oak, Vector3(0.13, a.distance_to(b), 0.12), OAK[1], back * ((a + b) / 2), back * Basis(along.cross(flat), along, flat))
+	_join(root, oak)
+	_join(root, stone)
+
+
+## A rail round a floor in the open, as high as a hand.
+static func veranda(root: Node3D, sides: Array, back: Basis, key: String) -> void:
+	var rng := _luck(key)
+	var oak := []
+	for d: Vector2i in sides:
+		var turn := back * Basis(Vector3.UP, atan2(d.x, d.y))
+		var put := func(size: Vector3, at: Vector3, dye: Color) -> void:
+			_put(oak, size, dye, turn * at, turn)
+		var z := T / 2 - 0.13
+		for x: float in [-T / 2 + 0.13, 0.0, T / 2 - 0.13]:
+			put.call(Vector3(0.15 if d.x == 0 else 0.146, 1.06, 0.15 if d.x == 0 else 0.146), Vector3(x, 0.55, z), OAK[0])
+		for x: float in [-0.97, 0.97]:
+			put.call(Vector3(1.75, 0.09, 0.13), Vector3(x, 0.99, z), OAK[rng.randi() % 3])
+			put.call(Vector3(1.75, 0.08, 0.08), Vector3(x, 0.20, z), OAK[rng.randi() % 3])
+			for i in 5:
+				put.call(Vector3(0.055, 0.72, 0.055), Vector3(x - 0.7 + i * 0.35, 0.59, z), OAK[rng.randi() % 3])
+		var guard := BoxShape3D.new()
+		guard.size = Vector3(T, 1.05, 0.14) if d.x == 0 else Vector3(0.14, 1.05, T)
+		StructureView._add_collider(root, guard, back * Vector3(d.x * z, 0.55, d.y * z), key)
+	_join(root, oak)
+
+
+## What a roof stands on where there's no wall under its edge: posts, a beam and braces.
+static func bare_frame(root: Node3D, d: Vector2i, deep: float, corner: bool, key: String) -> void:
+	var rng := _luck(key + str(d))
+	var oak := []
+	var turn := Basis(Vector3.UP, atan2(d.x, d.y))
+	var z := T / 2
+	var thick := 0.28 if d.x == 0 else 0.268
+	for s: float in [-1.0, 1.0]:
+		if s < 0.0 or corner:
+			_put(oak, Vector3(thick, S + deep, thick), OAK[0], turn * Vector3(s * T / 2, -(S + deep) / 2, z), turn)
+			_solid(root, Vector3(0.28, S + deep, 0.28), turn * Vector3(s * T / 2, -(S + deep) / 2, z), key)
+		var a := Vector3(s * 1.86, -0.98, z)
+		var b := Vector3(s * 1.12, -0.24, z)
+		var along := (b - a).normalized()
+		_put(oak, Vector3(0.13, a.distance_to(b), 0.17), OAK[rng.randi() % 3], turn * ((a + b) / 2), turn * Basis(along.cross(Vector3.BACK), along, Vector3.BACK))
+	_put(oak, Vector3(T - 0.27, 0.28, 0.25), OAK[rng.randi() % 3], turn * Vector3(0, -0.145, z), turn)
+	_join(root, oak)
+
+
 ## Up a whole storey toward +X, between two low cheeks of stone.
 static func stairs(root: Node3D, key: String) -> void:
 	var rng := _luck(key)

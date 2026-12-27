@@ -116,6 +116,20 @@ func _shapes(s: Node, decor: Node, plan: Script, charm: Node) -> void:
 	charm.let_go()
 	charm.build.edits.undo()
 	_check(_same(s.pieces, before), "the wall is a wall again")
+	# a floor out in the open beside it has a rail where it's a step too deep, but not where stairs go down
+	var view: Script = load("res://scripts/build/structure_view.gd")
+	var deck := "tile|%d|3|%d" % [r.position.x - 1, r.position.y]
+	var high_house: Dictionary = plan.pieces(r, 3, 2, plan.middle(r) + Vector2(0, 40))
+	s.restore_all(high_house.merged({deck: {"type": "foundation", "material": "cottage", "dir": 0, "open": false}}))
+	_check(view._drops(deck, Vector2i(-1, 0)) and not view._drops("tile|%d|3|%d" % [r.position.x, r.position.y], Vector2i(-1, 0)), "a rail round the deck, and none in the house")
+	s.restore("fill|%d|2|%d" % [r.position.x - 2, r.position.y], {"type": "stairs", "material": "cottage", "dir": 1, "open": false})
+	_check(not view._drops(deck, Vector2i(-1, 0)), "and none at the stairs")
+	for one: String in high_house.keys() + [deck, "fill|%d|2|%d" % [r.position.x - 2, r.position.y]]:
+		if before.has(one):
+			s.restore(one, before[one])
+		else:
+			s.remove(one)
+	_check(_same(s.pieces, before), "taken down again")
 	charm._choose(h)
 	charm._take_hold(1)
 	charm._become(h.pulled(1, 1))

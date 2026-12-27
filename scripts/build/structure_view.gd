@@ -149,6 +149,16 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 				for corner in [Vector2(0, 0), Vector2(T, 0), Vector2(0, T), Vector2(T, T), Vector2(T, T) / 2.0]:
 					low = minf(low, SkyIslands.ground(tx + corner.x, tz + corner.y))
 				thick = clampf(key.get_slice("|", 2).to_int() * Structures.STOREY + 0.03 - low + 0.3, thick, 12.0)
+				if cottage:
+					var back := Basis(Vector3.UP, (int(p.get("dir", 0)) - 1) * PI / 2.0)
+					var open := _open_sides(key)
+					var drops := open.filter(func(d: Vector2i) -> bool: return _drops(key, d))
+					if not drops.is_empty():
+						CottageKit.veranda(root, drops, back, key)
+					if thick > (1.3 if open.is_empty() else STILTS):
+						_box(root, Vector3(T, 0.55, T), Vector3(0, 0.03 - 0.275, 0), c.floor, key, 1.0, floor_mat)
+						CottageKit.stilts(root, open, back, key)
+						return root
 			_box(root, Vector3(T, thick, T), Vector3(0, 0.03 - thick / 2.0, 0), c.floor, key, 1.0, floor_mat)
 			if cottage:
 				CottageKit.plinth(root, thick, _open_sides(key), Basis(Vector3.UP, (int(p.get("dir", 0)) - 1) * PI / 2.0), key)
@@ -477,9 +487,26 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 	var under := func(x: float, z: float) -> bool:
 		return over.any(func(p: Dictionary) -> bool: return _roof_height(p, x, z) > _roof_height(own, x, z) + 0.12)
 	_roof_part(root, type, key, mat, gable_mat, trim, tile, own.rect, own.x, cottage, paint, shut, under if not over.is_empty() else Callable())
+	if key != "":
+		_stand(root, key, own.rect, group)
 	for p: Dictionary in over:
 		var main := func(x: float, z: float) -> float: return _roof_height(own, x, z)
 		_roof_part(root, type, key, mat, gable_mat, trim, tile, p.reach, p.x, cottage, paint, [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)], Callable(), main)
+
+
+## Posts under the edge of a roof where there is no wall.
+static func _stand(root: Node3D, key: String, rect: Rect2i, group: Dictionary) -> void:
+	var s := key.split("|")
+	var tile := Vector2i(s[1].to_int(), s[3].to_int())
+	var l := s[2].to_int()
+	for d: Vector2i in HousePlan.SIDES:
+		if group.has(tile + d) or Structures.pieces.has("edge|%d|%d|%d|%d" % [tile.x + maxi(d.x, 0), l - 1, tile.y + maxi(d.y, 0), absi(d.x)]):
+			continue
+		var deep := 0.0
+		if not Structures.pieces.has("tile|%d|%d|%d" % [tile.x, l - 1, tile.y]):
+			deep = clampf((l - 1) * Structures.STOREY - SkyIslands.ground((tile.x + 0.5 + d.x * 0.5) * T, (tile.y + 0.5 + d.y * 0.5) * T) + 0.3, 0.0, 9.0)
+		var right := Vector2i(d.y, -d.x)
+		CottageKit.bare_frame(root, d, deep, not group.has(tile + right), key)
 
 
 ## How high a part of a roof is over a point, as if it went on for ever along its ridge.
@@ -650,6 +677,24 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 		root.add_child(gmi)
 		if key != "":
 			_add_collider(root, gmi.mesh.create_trimesh_shape(), Vector3.ZERO, key)
+
+
+const STILTS := 2.7            # a cottage's foot is stone down to here, and past it oak
+
+
+## Whether a floor without a roof has to have a rail on that side: it's a step too deep, and no stairs go down.
+static func _drops(key: String, d: Vector2i) -> bool:
+	var s := key.split("|")
+	var x := s[1].to_int()
+	var l := s[2].to_int()
+	var z := s[3].to_int()
+	if Structures.pieces.get("tile|%d|%d|%d" % [x, l + 1, z], {}).get("type", "") in ROOF_TYPES or not HouseShape.storeys(Vector2i(x, z)).is_empty():
+		return false
+	if not HousePlan.SIDES.any(func(o: Vector2i) -> bool: return not HouseShape.storeys(Vector2i(x, z) + o).is_empty()):
+		return false                                       # only by a house; anywhere else she may want to jump
+	if Structures.pieces.has("edge|%d|%d|%d|%d" % [x + maxi(d.x, 0), l, z + maxi(d.y, 0), absi(d.x)]) or Structures.pieces.has("fill|%d|%d|%d" % [x + d.x, l - 1, z + d.y]):
+		return false
+	return l * Structures.STOREY - SkyIslands.ground((x + 0.5 + d.x * 0.75) * T, (z + 0.5 + d.y * 0.75) * T) > 0.7
 
 
 ## The sides of a foundation where no other goes on at the same height.
@@ -922,7 +967,28 @@ func _build_some(delta: float) -> void:
 		_loose.clear()
 
 
+## Roofs and floors that look different with what has come or gone at `key`.
+func _look_again(key: String) -> void:
+	if _held or Structures.fresh.has(key):
+		return
+	var s := key.split("|")
+	var x := s[1].to_int()
+	var l := s[2].to_int()
+	var z := s[3].to_int()
+	var some := []
+	if s[0] == "edge":
+		for t: Vector2i in [Vector2i(x, z), Vector2i(x, z - 1) if s[4] == "0" else Vector2i(x - 1, z)]:
+			some.append_array(["tile|%d|%d|%d" % [t.x, l + 1, t.y], "tile|%d|%d|%d" % [t.x, l, t.y]])
+	elif s[0] == "fill":
+		for d: Vector2i in HousePlan.SIDES:
+			some.append("tile|%d|%d|%d" % [x + d.x, l + 1, z + d.y])
+	for other: String in some:
+		if _nodes.has(other) and Structures.pieces.get(other, {}).get("material", "") == "cottage" and String(Structures.pieces[other].type) != "floor":
+			_again[other] = true
+
+
 func _on_added(key: String) -> void:
+	_look_again(key)
 	if _held and Structures.fresh.has(key):
 		_queue[key] = true
 	else:
@@ -997,6 +1063,7 @@ func _refresh_beside(key: String, fresh := {}) -> void:
 
 func _on_removed(key: String) -> void:
 	_queue.erase(key)
+	_look_again(key)
 	if _nodes.has(key):
 		_nodes[key].queue_free()
 		_nodes.erase(key)
