@@ -12,6 +12,7 @@ const KINDS := {
 	"pond": {"name": "Pond", "wide": 0.4, "garden": true},
 	"earth": {"name": "Bare earth", "wide": 2.6, "garden": true},
 	"ivy": {"name": "Ivy", "wide": 0.5, "garden": true},
+	"tower": {"name": "Round tower", "wide": 6.0, "charm": "tower"},
 }
 const GATED := ["fence", "wall", "hedge"]
 const STEP := 0.5              # metres from point to point
@@ -154,8 +155,16 @@ static func rubbed(line: Dictionary, at: Vector2, reach: float) -> Variant:
 	return out.map(func(q: Array) -> Dictionary: return {"kind": line.kind, "points": q, "round": false}.merged(ivy))
 
 
+## The tower whose wall is within `reach` of `p`, or that `p` is inside of; or -1.
+static func tower_at(p: Vector2, reach := 0.0) -> int:
+	for id: int in lines:
+		if lines[id].kind == "tower" and p.distance_to(Vector2(lines[id].points[0][0], lines[id].points[0][1])) < float(lines[id].r) + reach:
+			return id
+	return -1
+
+
 static func to_save() -> Array:
-	return lines.keys().map(func(id: int) -> Array: return [id, lines[id].kind, lines[id].points.map(func(p: Array) -> Array: return [snappedf(p[0], 0.01), snappedf(p[1], 0.01)]), lines[id].get("round", false), lines[id].get("level", 0.0), lines[id].get("was", []), lines[id].get("tall", 0.0), lines[id].get("from", [])])
+	return lines.keys().map(func(id: int) -> Array: return [id, lines[id].kind, lines[id].points.map(func(p: Array) -> Array: return [snappedf(p[0], 0.01), snappedf(p[1], 0.01)]), lines[id].get("round", false), lines[id].get("level", 0.0), lines[id].get("was", []), lines[id].get("tall", 0.0), lines[id].get("from", []), {} if lines[id].kind != "tower" else {"r": lines[id].r, "floors": lines[id].floors, "look": lines[id].look, "front": lines[id].front}])
 
 
 static func from_save(all: Array) -> void:
@@ -163,7 +172,9 @@ static func from_save(all: Array) -> void:
 		put(id, {})
 	for one: Array in all:
 		var line := {"kind": one[1], "points": one[2], "round": one[3]}
-		if one[1] == "pond":
+		if one[1] == "tower":
+			line.merge(one[8])
+		if one[1] in ["pond", "tower"]:
 			line.merge({"level": one[4], "was": one[5]})
 		if one[1] == "ivy":
 			line.merge({"tall": one[6], "from": one[7]})

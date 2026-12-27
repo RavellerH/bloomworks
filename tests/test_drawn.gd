@@ -142,6 +142,33 @@ func _init() -> void:
 	_check(leaves.get_aabb().end.y < dry + 0.6, "without the wall it's on the ground")
 	drawn.from_save([])
 
+	await physics_frame
+	await physics_frame
+	var charm_t: Node = build._tower
+	build.camera.global_position = Vector3(home.x, dry + 3.0, home.y + 15.0)
+	var tower: int = charm_t.raise(home, 4.0)
+	_check(tower > 0 and drawn.tower_at(home + Vector2(3, 0)) == tower and drawn.tower_at(home + Vector2(6, 0)) == -1, "a round tower stands")
+	await physics_frame
+	await physics_frame
+	_check(charm_t.raise(home + Vector2(3, 0), 4.0) == -1, "and nothing else in the same place")
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var in_by := PhysicsRayQueryParameters3D.create(Vector3(home.x, dry + 1.2, home.y + 8.0), Vector3(home.x, dry + 1.2, home.y), 1)
+	_check(space.intersect_ray(in_by).is_empty(), "its door is toward her, and open")
+	var shape: RefCounted = load("res://scripts/build/tower_charm.gd").shape(drawn.lines[tower])
+	_check(shape.flights.size() == 1 and shape.floors.size() == 2, "with one stair to two floors")
+	var taller: Dictionary = drawn.lines[tower].duplicate(true)
+	taller.floors = 4
+	charm_t._change(tower, taller)
+	drawn.from_save(JSON.parse_string(JSON.stringify(drawn.to_save())))
+	_check(drawn.lines[tower].floors == 4 and absf(drawn.lines[tower].r - 4.0) < 0.01, "it's saved")
+	build.edits.undo()
+	_check(int(drawn.lines[tower].floors) == 2, "undone, it's as tall as it was")
+	charm_t._take_down(tower)
+	_check(drawn.lines.is_empty() and absf(island.height(home.x, home.y) - dry) < 0.02, "taken down")
+	build.edits.undo()
+	_check(drawn.lines.has(tower), "and put back")
+	drawn.from_save([])
+
 	if _failures.is_empty():
 		print("PASS")
 		quit(0)

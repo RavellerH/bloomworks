@@ -27,6 +27,7 @@ const ALL := [
 	["pull", "Tab", "Click a house with the House charm, and you can pull it larger or move it", ""],
 	["draw", "Tab", "Paths and Fences: draw on the ground, and one comes up along the line", ""],
 	["garden", "Tab", "The Garden Brush draws flower beds, ponds, bare earth and ivy", ""],
+	["tower", "Tab", "The Round Tower charm: hold and pull outward, and you can climb up inside it", ""],
 	["down", "RMB", "Take it down again. You get everything back", ""],
 	["undo", "Z", "Undo it, as if you never had", "undo"],
 	["paint", "P", "Paint it any colour you like", "paint_tool"],
@@ -227,6 +228,8 @@ func _wants(what: String) -> bool:
 			return free and out and knows("house") and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"garden":
 			return free and out and knows("draw") and player.global_position.distance_to(Welcome.plot()) < 40.0
+		"tower":
+			return free and out and knows("garden") and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"down":
 			return free and (build.aimed_object.begins_with("cell|") or build.aimed_object.begins_with("piece|")) and not build.edits._done.is_empty()
 		"undo":

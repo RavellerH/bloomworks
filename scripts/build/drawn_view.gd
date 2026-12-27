@@ -83,6 +83,8 @@ func ground_moved(at: Dictionary) -> void:
 		box = box.expand(p)
 	box = box.grow(2.0)
 	for id: int in Drawn.lines:
+		if Drawn.lines[id].kind == "tower":
+			continue
 		if Array(Drawn.points(Drawn.lines[id])).any(func(p: Vector2) -> bool: return box.has_point(p)):
 			_again[id] = 0.4
 
@@ -100,6 +102,10 @@ func _grass(line: Dictionary, hide_it: bool) -> void:
 	if foliage == null or line.is_empty():
 		return
 	var half: float = Drawn.KINDS[line.kind].wide / 2.0
+	if line.kind == "tower":
+		var middle := Vector2(line.points[0][0], line.points[0][1])
+		foliage._clear(Rect2(middle, Vector2.ZERO).grow(float(line.r) + 0.2), hide_it)
+		return
 	var ring := Drawn.points(line)
 	if line.kind == "pond":
 		var box := Rect2(ring[0], Vector2.ZERO)
@@ -127,6 +133,9 @@ func _draw(id: int) -> void:
 	root.set_meta("line", id)
 	_nodes[id] = root
 	add_child(root)
+	if line.kind == "tower":
+		root.add_child(tower(line))
+		return
 	var p := Drawn.points(line)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = id * 77 + 5
@@ -615,6 +624,30 @@ func _ivy(root: Node3D, p: PackedVector2Array, line: Dictionary, rng: RandomNumb
 		s += 0.13
 		row += 1
 	_leafy(root, st)
+
+
+## A round tower one can go up in, with a lantern on every floor.
+static func tower(line: Dictionary) -> Node3D:
+	var t := TowerCharm.shape(line)
+	var made := t.build()
+	t.leaf(made, t.doors[0])
+	var top: float = t.outline[-1][0]
+	TownStone.spire(made, Vector3(0, top + 0.2, 0), t.outline[-1][1] + 0.42, t.outline[-1][1] * 1.75, 16, TowerCharm.LOOKS[int(line.look)][2], 0.0, 0.34)
+	for k in t.floors.size():
+		var ceiling: float = (t.floors[k + 1] if k < t.floors.size() - 1 else top) - 0.45
+		made.add_child(ShopInteriors.lantern(Vector3(0, ceiling - 0.42, 0), 1.2))
+		var glow := OmniLight3D.new()
+		glow.light_color = Color("ffd9a0")
+		glow.light_energy = 0.9
+		glow.omni_range = float(line.r) + 0.8
+		glow.omni_attenuation = 0.8
+		glow.distance_fade_enabled = true
+		glow.distance_fade_begin = 22.0
+		glow.distance_fade_length = 8.0
+		glow.position = Vector3(0, ceiling - 0.75, 0)
+		made.add_child(glow)
+	made.position = Vector3(line.points[0][0], float(line.level), line.points[0][1])
+	return made
 
 
 ## Whether this spot of a piece is a window or a door, with its frame.

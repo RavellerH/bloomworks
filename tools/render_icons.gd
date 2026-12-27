@@ -48,6 +48,7 @@ func _init() -> void:
 	jobs.append(["land", _hill])
 	jobs.append(["line", _fence])
 	jobs.append(["garden", _pond])
+	jobs.append(["tower", _round_tower])
 	jobs.append(["house", func() -> Node3D: return _house(structures, structure_view)])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
@@ -124,6 +125,10 @@ func _soaring(factory_view: Script) -> Node3D:
 
 
 ## The Copying Glass: a lens over a little house, and the same house again.
+func _round_tower() -> Node3D:
+	return load("res://scripts/build/drawn_view.gd").tower({"points": [[0.0, 0.0]], "r": 3.6, "floors": 2, "look": 0, "front": 0.5, "level": 0.0})
+
+
 ## A little pond with stones round it, and flowers.
 func _pond() -> Node3D:
 	var palette: Script = load("res://scripts/core/palette.gd")

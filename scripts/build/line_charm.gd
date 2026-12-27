@@ -39,7 +39,7 @@ func _kind() -> String:
 
 
 func _kinds() -> Array:
-	return Drawn.KINDS.keys().filter(func(k: String) -> bool: return Drawn.KINDS[k].get("garden", false) == garden)
+	return Drawn.KINDS.keys().filter(func(k: String) -> bool: return Drawn.KINDS[k].get("garden", false) == garden and not Drawn.KINDS[k].has("charm"))
 
 
 ## Whether this key was meant for it.
@@ -87,7 +87,7 @@ func _here() -> String:
 ## The wall she's pointing at.
 func _wall() -> String:
 	var key: String = build.aimed_object.trim_prefix("piece|")
-	return key if Structures.is_wall(key) else ""
+	return key if Structures.is_wall(key) or key == "town" and Drawn.tower_at(Vector2(build.aim_point.x, build.aim_point.z), 0.8) >= 0 else ""
 
 
 ## Whether the end of the stroke has come round to where it began.
