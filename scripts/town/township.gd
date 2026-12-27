@@ -26,65 +26,65 @@ const ROOM := [0, 10, 25, 50]      # how many more of a thing a shop pays in ful
 ## [what it's called, what it says in the book, coins, goods].
 const WORKS := {
 	"bakery": {"name": "Bramble Bakery", "who": "bramble", "gift": ["moonberry_bun", 2], "levels": [
-		["Honeysuckle round the door", "Oma Bramble says that it'll only bring the bees. She's put out a saucer for the bees.", 60, {"plank": 12, "honey": 10}],
+		["Honeysuckle round the door", "Oma Bramble says that it'll bring bees. She's already put out a saucer of water for them.", 60, {"plank": 12, "honey": 10}],
 		["The proving clock", "A little brass flower that opens when the dough is ready. It's never been wrong. She checks it anyway.", 220, {"copper_leaf": 4, "moon_glass": 10, "clay_brick": 12}],
 		["The star oven", "It bakes by starlight, saved up overnight. Whatever you're wishing for, the biscuits come out that shape.", 620, {"starmetal_ingot": 10, "stormglass": 8, "ember_coal": 30}]]},
 	"cafe": {"name": "Moonbean Cafe", "who": "pim", "gift": ["petal_tea", 1], "levels": [
 		["Roses on the balcony", "Pim has named all of them. The big one's called Gerald.", 60, {"plank": 12, "blossom": 10}],
-		["The pouring arm", "It pours from the balcony into a cup on the terrace, and it hasn't missed since Tuesday.", 220, {"copper_leaf": 4, "glass_jar": 10, "sweet_elixir": 12}],
-		["The great teapot", "It hangs over the roof on nothing at all, and brews according to how people are feeling. On rainy days it does cocoa by itself.", 620, {"starmetal_ingot": 8, "aether_foam": 4, "faerie_cordial": 10}]]},
+		["The pouring arm", "It pours tea from the balcony into a cup on the terrace, and it hardly ever misses.", 220, {"copper_leaf": 4, "glass_jar": 10, "sweet_elixir": 12}],
+		["The great teapot", "It floats over the roof and brews whatever people need. On rainy days it makes cocoa.", 620, {"starmetal_ingot": 8, "aether_foam": 4, "faerie_cordial": 10}]]},
 	"tailor": {"name": "Thimble & Thread", "who": "odile", "gift": ["cloud_thread", 3], "levels": [
-		["Lace along the eaves", "Odile made it for the house by eye. It fits the house. The house stands up straighter.", 60, {"cloud_thread": 10, "plank": 8}],
-		["The sewing sign", "A needle as long as a cat, sewing the same star over the door all day, and unpicking it all night.", 220, {"copper_leaf": 4, "moon_silk": 4, "moon_dye": 6}],
-		["The waltz upstairs", "Three of the dress forms, over the roof, all day. Whatever colour you have on, one of them has it on too.", 620, {"starmetal_ingot": 8, "cloud_cloth": 10, "stormglass": 6}]]},
+		["Lace along the eaves", "Odile didn't measure anything, and it fits perfectly.", 60, {"cloud_thread": 10, "plank": 8}],
+		["The sewing sign", "A big golden needle sews a star over the door all day, and starts again every night.", 220, {"copper_leaf": 4, "moon_silk": 4, "moon_dye": 6}],
+		["The waltz upstairs", "Three dress forms dance over the roof all day. One of them always wears the same colour as you.", 620, {"starmetal_ingot": 8, "cloud_cloth": 10, "stormglass": 6}]]},
 	"hats": {"name": "Pepperpot Hats", "who": "wren", "gift": ["blossom", 6], "levels": [
-		["A ribbon round the roof", "Wren measured the building's head. It's a seven and a quarter.", 60, {"cloud_cloth": 4, "plank": 8}],
-		["The hat that turns", "It turns to face whoever is wearing the best hat in the street. People have begun taking detours.", 220, {"copper_leaf": 4, "moon_silk": 4, "wind_charm": 3}],
-		["The hat-tree", "New hats hang on it, when it's in the mood, and it's particular about who picks them.", 620, {"starmetal_ingot": 8, "elder_sap": 16, "cloud_cloth": 8}]]},
+		["A ribbon round the roof", "Wren measured the roof for it, just like a head for a hat.", 60, {"cloud_cloth": 4, "plank": 8}],
+		["The hat that turns", "It turns to face whoever has the best hat in the street. People walk past on purpose.", 220, {"copper_leaf": 4, "moon_silk": 4, "wind_charm": 3}],
+		["The hat-tree", "New hats grow on it now and then, like fruit.", 620, {"starmetal_ingot": 8, "elder_sap": 16, "cloud_cloth": 8}]]},
 	"apothecary": {"name": "Starlight Apothecary", "who": "sorrel", "gift": ["glowcap_salve", 1], "levels": [
-		["Herbs on every sill", "Alphabetical, from the south-east corner. The mint has already got as far as 'R'.", 60, {"plank": 8, "glowcap": 14}],
-		["The slow still", "It drips once an hour. People have begun setting their watches by it, and sleeping better.", 220, {"copper_leaf": 4, "glass_jar": 12, "glowcap_salve": 8}],
-		["The breathing roof", "Glass petals that open when the herbs would like some air. Sorrel says that it's the first roof she has ever agreed with.", 620, {"starmetal_ingot": 8, "moon_glass": 24, "dew_tonic": 10}]]},
+		["Herbs on every sill", "Sorrel planted them in alphabetical order. The mint is already growing over everything else.", 60, {"plank": 8, "glowcap": 14}],
+		["The slow still", "It drips exactly once an hour, so people use it as a clock.", 220, {"copper_leaf": 4, "glass_jar": 12, "glowcap_salve": 8}],
+		["The breathing roof", "Glass petals open when the herbs need air. It's the first roof that Sorrel has ever liked.", 620, {"starmetal_ingot": 8, "moon_glass": 24, "dew_tonic": 10}]]},
 	"inn": {"name": "Crescent Inn", "who": "barnaby", "gift": ["honey", 4], "levels": [
-		["Wisteria, and a bench", "Barnaby planted the bench as well. He says that you never know.", 60, {"plank": 14, "clay_brick": 6}],
-		["The moon that minds the door", "A crescent over the roof, and it's brighter when there's a bed free. It has never gone out.", 220, {"copper_leaf": 4, "glowing_lantern": 4, "moon_dew": 8}],
-		["The room at the top", "It's in a glass bubble. It goes up at bedtime, so that you can look, and it's down again by breakfast.", 620, {"starmetal_ingot": 10, "aether_foam": 4, "moon_silk": 6}]]},
+		["Wisteria, and a bench", "There's room for two on the bench. Barnaby says that somebody always needs a rest.", 60, {"plank": 14, "clay_brick": 6}],
+		["The moon that minds the door", "A crescent moon over the roof. It shines brighter when there's a bed free.", 220, {"copper_leaf": 4, "glowing_lantern": 4, "moon_dew": 8}],
+		["The room at the top", "A bedroom in a glass bubble. It floats up at bedtime, so that you can see the stars, and comes down for breakfast.", 620, {"starmetal_ingot": 10, "aether_foam": 4, "moon_silk": 6}]]},
 	"store": {"name": "Odds & Ends", "who": "nettie", "gift": ["starshard", 1], "levels": [
-		["Everything she couldn't sell, nailed up", "It looks wonderful. She has had four offers for it.", 60, {"plank": 10, "glass_jar": 6}],
-		["The globe on the roof", "It snows in there when it's about to snow out here. Nettie has started taking bets.", 220, {"copper_leaf": 4, "moon_glass": 12, "frost_crystal": 14}],
-		["The finding bell", "Lose something, and it rings. It doesn't say where. But you do go and look.", 620, {"starmetal_ingot": 8, "echo_crystal": 6, "wind_charm": 4}]]},
+		["Everything she couldn't sell, nailed up", "It looks wonderful. Four people have already asked to buy it.", 60, {"plank": 10, "glass_jar": 6}],
+		["The globe on the roof", "A giant snow globe. When it snows inside, it's about to snow in town.", 220, {"copper_leaf": 4, "moon_glass": 12, "frost_crystal": 14}],
+		["The finding bell", "It rings when somebody has lost something, so that everybody helps to look.", 620, {"starmetal_ingot": 8, "echo_crystal": 6, "wind_charm": 4}]]},
 	"books": {"name": "Quill & Candle", "who": "thessaly", "gift": ["moon_dye", 1], "levels": [
-		["Ivy, on condition", "The condition is that it doesn't come in. It's pressed up against the poetry window.", 60, {"plank": 10, "bamboo": 10}],
-		["The reading lamp", "It's on the roof, and it's for the whole street. It moves along when you turn a page.", 220, {"copper_leaf": 4, "glass_lens": 6, "glowing_lantern": 3}],
-		["Shelves that come to you", "They fly. They're very well behaved. The philosophy section has to be asked twice.", 620, {"starmetal_ingot": 8, "aether_foam": 3, "moon_silk": 6}]]},
+		["Ivy, on condition", "Thessaly allows the ivy as long as it stays outside. It keeps looking in at the window.", 60, {"plank": 10, "bamboo": 10}],
+		["The reading lamp", "A big lamp on the roof, so that the whole street can read at night.", 220, {"copper_leaf": 4, "glass_lens": 6, "glowing_lantern": 3}],
+		["Shelves that come to you", "The shelves fly to you when you call them. Some need to be called twice.", 620, {"starmetal_ingot": 8, "aether_foam": 3, "moon_silk": 6}]]},
 	"lab": {"name": "Copper Kettle Lab", "who": "fennick", "gift": ["glass_lens", 1], "levels": [
-		["Sunflowers, and a sand bucket", "The sunflowers are for looking at. The sand bucket is for the sunflowers.", 60, {"plank": 8, "sunstone": 8}],
-		["The kettle with opinions", "It whistles in harmony with itself. Fennick calls it a triumph. The whole street calls it six in the morning.", 220, {"copper_leaf": 6, "starmetal_ingot": 5, "ember_coal": 20}],
-		["The bench on the roof", "It folds out like a flower when it's fine. There are two stools. He'd only ever built things for one.", 620, {"starmetal_ingot": 12, "stormglass": 8, "glass_lens": 10}]]},
+		["Sunflowers, and a sand bucket", "The sunflowers are pretty. The bucket is for when Fennick's experiments catch fire.", 60, {"plank": 8, "sunstone": 8}],
+		["The kettle with opinions", "It whistles a tune every morning at six. Fennick is very proud of it. The neighbours are less sure.", 220, {"copper_leaf": 6, "starmetal_ingot": 5, "ember_coal": 20}],
+		["The bench on the roof", "It opens like a flower when the sun's out. It has two stools. Fennick used to build things only for himself.", 620, {"starmetal_ingot": 12, "stormglass": 8, "glass_lens": 10}]]},
 	"guild": {"name": "Guild Hall", "who": "vesper", "gift": ["plank", 6], "levels": [
-		["Window boxes, by resolution", "Passed nine to nothing. Vesper read the minutes to the geraniums.", 60, {"timber_frame": 6, "clay_brick": 10}],
-		["The star that keeps the time", "It chimes the hours, and never says that anybody's late.", 220, {"copper_leaf": 6, "starmetal_ingot": 5, "echo_crystal": 3}],
-		["The table of the town", "All of Moonwell, as big as a tablecloth, and if you look closely we're all in it, looking closely.", 620, {"starmetal_ingot": 12, "moonsilver_bar": 3, "glowing_lantern": 8}]]},
+		["Window boxes, by resolution", "The guild voted for them, and everybody said yes.", 60, {"timber_frame": 6, "clay_brick": 10}],
+		["The star that keeps the time", "It chimes every hour, softly, so that nobody feels late.", 220, {"copper_leaf": 6, "starmetal_ingot": 5, "echo_crystal": 3}],
+		["The table of the town", "A model of the whole town on a table. If you look closely, you can find yourself in it.", 620, {"starmetal_ingot": 12, "moonsilver_bar": 3, "glowing_lantern": 8}]]},
 	"observatory": {"name": "The Observatory", "who": "orin", "gift": ["star_ore", 2], "levels": [
-		["Night-scented stock", "So that there's something to notice with one's eyes shut.", 60, {"stone": 20, "moonbloom": 8}],
-		["The rings", "Orin's whole sky, in brass, going round over the roof. He hasn't had to look anything up for a week.", 220, {"copper_leaf": 6, "star_ore": 14, "glass_lens": 5}],
-		["The dome that blooms", "It opens at dusk, one petal at a time, and he says 'good evening' to each of them.", 620, {"starmetal_ingot": 12, "stormglass": 10, "astral_elixir": 3}]]},
+		["Night-scented stock", "These flowers smell sweetest at night, when Orin's working.", 60, {"stone": 20, "moonbloom": 8}],
+		["The rings", "Orin's whole sky, made of brass, turning over the roof. It shows where every star is.", 220, {"copper_leaf": 6, "star_ore": 14, "glass_lens": 5}],
+		["The dome that blooms", "The dome opens at dusk, one petal at a time, and Orin says 'good evening' to the stars.", 620, {"starmetal_ingot": 12, "stormglass": 10, "astral_elixir": 3}]]},
 	"gate": {"name": "The South Gate", "who": "rowan", "gift": ["glowing_lantern", 1], "levels": [
-		["Roses over the arch", "Rowan checks them for thorns, at the end of the shift. He files the thorns.", 60, {"stone": 20, "plank": 8}],
-		["The lamp that knows you", "It says your name when you come in. Quietly. If you've had a long day, it only says 'there'.", 220, {"copper_leaf": 4, "storm_lamp": 2, "echo_crystal": 3}],
-		["The gate of light", "It isn't there to keep anybody out. It's so that you can see from a long way off that somebody's in.", 620, {"starmetal_ingot": 10, "stormglass": 8, "moonsilver_bar": 2}]]},
+		["Roses over the arch", "Rowan trims the thorns every evening, so that nobody gets scratched.", 60, {"stone": 20, "plank": 8}],
+		["The lamp that knows you", "It softly says your name when you come home.", 220, {"copper_leaf": 4, "storm_lamp": 2, "echo_crystal": 3}],
+		["The gate of light", "It isn't there to keep anybody out. It's so that people can find their way home from far away.", 620, {"starmetal_ingot": 10, "stormglass": 8, "moonsilver_bar": 2}]]},
 	"houses": {"name": "The Houses", "who": "juniper", "gift": ["moonpetal", 20], "levels": [
-		["A climber for every door", "Everybody chose their own. Everybody chose after having a look at next door's.", 90, {"plank": 20, "clay_brick": 14, "blossom": 12}],
-		["Warm pipes, and little lights", "Glass pipes full of slow light, from cellar to chimney. All the cats on the street have moved house.", 300, {"copper_leaf": 8, "moon_glass": 24, "glass_jar": 12}],
-		["Gardens on the roofs", "Juniper says that nobody was using the roofs. There are beehives. There's a very small lawn.", 780, {"starmetal_ingot": 12, "elder_sap": 20, "aether_foam": 4}]]},
+		["A climber for every door", "Everybody chose their own flowers, after a good look at what the neighbours had.", 90, {"plank": 20, "clay_brick": 14, "blossom": 12}],
+		["Warm pipes, and little lights", "Glass pipes full of warm light keep every house cosy. The cats love them.", 300, {"copper_leaf": 8, "moon_glass": 24, "glass_jar": 12}],
+		["Gardens on the roofs", "Juniper said that nobody was using the roofs. Now they have flowers, beehives and a little grass.", 780, {"starmetal_ingot": 12, "elder_sap": 20, "aether_foam": 4}]]},
 	"lamps": {"name": "The Street Lamps", "who": "tobin", "gift": ["aether_mote", 3], "levels": [
-		["Lamps that open", "Tulips, in glass. They're shut all day, like anybody sensible, and at dusk they open one after another up the hill.", 90, {"moon_glass": 16, "glowing_lantern": 4}],
-		["The lights between", "Small ones, that don't hang on anything. Tobin counted them. It's the right number.", 300, {"copper_leaf": 6, "aether_mote": 24, "moon_dew": 10}],
-		["Lamplight that walks you home", "One of them comes along with you, at a polite distance, and goes back when you've got your key out.", 780, {"starmetal_ingot": 10, "astral_elixir": 4, "storm_lamp": 3}]]},
+		["Lamps that open", "Glass tulips. They're closed all day, and at dusk they open one after another, all the way up the hill.", 90, {"moon_glass": 16, "glowing_lantern": 4}],
+		["The lights between", "Small lights float between the lamps. Tobin counts them every night.", 300, {"copper_leaf": 6, "aether_mote": 24, "moon_dew": 10}],
+		["Lamplight that walks you home", "At night a light follows you home, and goes back when you've reached your door.", 780, {"starmetal_ingot": 10, "astral_elixir": 4, "storm_lamp": 3}]]},
 	"market": {"name": "The Market", "who": "marlow", "gift": ["sugar_crystal", 20], "levels": [
-		["Garlands on the stalls", "Marlow says that it adds a third to everything. He means the prices. He's blushing, though.", 90, {"plank": 16, "cloud_cloth": 6, "blossom": 10}],
-		["Canopies like flowers", "They follow the sun round, so that the cheese doesn't have to.", 300, {"copper_leaf": 8, "cloud_cloth": 14, "wind_charm": 3}],
-		["The fountain's sky", "Over the water there's a small sky, with the right stars in it. People who can't sleep come and stand under it.", 780, {"starmetal_ingot": 14, "stormglass": 10, "star_ore": 24}]]},
+		["Garlands on the stalls", "Marlow says that it's only good for business. But he picked every flower himself.", 90, {"plank": 16, "cloud_cloth": 6, "blossom": 10}],
+		["Canopies like flowers", "They turn with the sun, so that the stalls are always in the shade.", 300, {"copper_leaf": 8, "cloud_cloth": 14, "wind_charm": 3}],
+		["The fountain's sky", "A small night sky floats over the fountain, with all the real stars in it.", 780, {"starmetal_ingot": 14, "stormglass": 10, "star_ore": 24}]]},
 }
 
 var level := {}                    # id -> how far it has come, 1 to 3

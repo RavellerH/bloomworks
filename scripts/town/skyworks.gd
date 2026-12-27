@@ -229,8 +229,8 @@ func _put_out_the_dock() -> void:
 	main._scene.environment = null
 	main._scene.kept = "The dock, the first evening"
 	main._scene.play([
-		{"from": a - out * 4.0 + side * 6.0 + Vector3(0, 3.4, 0), "to": a - out * 1.0 + side * 7.0 + Vector3(0, 2.6, 0), "look": a + out * 7.0 + Vector3(0, 0.8, 0), "time": 6.0, "fov": 52.0, "text": "It's a jetty. There isn't any water. Rowan has looked under it twice."},
-		{"from": a + out * 2.2 - side * 0.7 + Vector3(0, 2.1, 0), "to": a + out * 3.0 - side * 0.5 + Vector3(0, 1.9, 0), "look": dock.swans[0].global_position + Vector3(0, 0.6, 0), "time": 6.0, "fov": 46.0, "text": "She made two, so that neither of them would be by itself."},
+		{"from": a - out * 4.0 + side * 6.0 + Vector3(0, 3.4, 0), "to": a - out * 1.0 + side * 7.0 + Vector3(0, 2.6, 0), "look": a + out * 7.0 + Vector3(0, 0.8, 0), "time": 6.0, "fov": 52.0, "text": "It's a jetty, but there's no water under it. Rowan has checked twice."},
+		{"from": a + out * 2.2 - side * 0.7 + Vector3(0, 2.1, 0), "to": a + out * 3.0 - side * 0.5 + Vector3(0, 1.9, 0), "look": dock.swans[0].global_position + Vector3(0, 0.6, 0), "time": 6.0, "fov": 46.0, "text": "Amabel made two swans, so that neither would be lonely."},
 	])
 
 
@@ -257,9 +257,9 @@ func _let_go() -> void:
 	main._scene.environment = null
 	main._scene.kept = "The first one, over the plaza"
 	main._scene.play([
-		{"from": TABLE + Vector3(-2.6, 1.9, 2.4), "to": TABLE + Vector3(-2.0, 1.8, 2.0), "look": TABLE + Vector3(0, 1.35, 0), "time": 3.2, "fov": 42.0, "text": "It's got forty-one parts. Forty of them are to make it fly. One of them is so that it looks pleased about it."},
+		{"from": TABLE + Vector3(-2.6, 1.9, 2.4), "to": TABLE + Vector3(-2.0, 1.8, 2.0), "look": TABLE + Vector3(0, 1.35, 0), "time": 5.0, "fov": 42.0, "text": "The bird has forty-one parts. Forty make it fly. The last one makes it look happy."},
 		{"from": TABLE + Vector3(-1.8, 1.7, -2.6), "to": TABLE + Vector3(-1.5, 1.9, -2.2), "look": TABLE + Vector3(0, 1.6, 0), "look_to": top, "time": 5.5, "fov": 55.0, "at": 0.3, "act": fly, "text": ""},
-		{"from": Vector3(13, 9, -72), "to": Vector3(8, 13, -76), "look": Vector3(-8, 22, -122), "look_to": Vector3(-14, 25, -118), "time": 6.5, "fov": 58.0, "text": "By teatime there are fourteen of them. They've begun taking people's letters, and nobody told them to."},
+		{"from": Vector3(13, 9, -72), "to": Vector3(8, 13, -76), "look": Vector3(-8, 22, -122), "look_to": Vector3(-14, 25, -118), "time": 6.5, "fov": 58.0, "text": "By teatime there are fourteen birds. They've started delivering letters, and nobody told them to."},
 	])
 
 
@@ -351,13 +351,13 @@ func _the_night() -> void:
 	main._scene.environment = null
 	main._scene.kept = "The night we lifted it"
 	main._scene.play([
-		{"from": c + Vector3(-5.0, 6.8, 17.0), "to": c + Vector3(-3.0, 5.0, 14.0), "look": c + Vector3(0, 2.6, 0), "time": 7.0, "fov": 54.0, "text": "Everybody has the end of a ribbon. Nobody's been told how hard to pull."},
+		{"from": c + Vector3(-5.0, 6.8, 17.0), "to": c + Vector3(-3.0, 5.0, 14.0), "look": c + Vector3(0, 2.6, 0), "time": 7.0, "fov": 54.0, "text": "Everybody in town is holding a ribbon. Together they're going to pull Highbloom up into the sky."},
 		{"from": her + to * 2.3 + to.cross(Vector3.UP) * 0.7 + Vector3(0, 1.45, 0), "to": her + to * 1.9 + to.cross(Vector3.UP) * 0.5 + Vector3(0, 1.45, 0), "look": her + Vector3(0, 1.36, 0), "time": 6.5, "fov": 36.0, "at": 0.0, "act": func(): if amabel: amabel.speaking = true,
-			"text": "“It isn't heavy,” says Amabel. “It's only that nobody's ever asked it nicely.”"},
+			"text": "“It isn't heavy,” says Amabel. “We only have to pull together.”"},
 		{"from": c + Vector3(-1.2, 2.2, 8.4), "to": c + Vector3(-0.8, 1.7, 9.0), "look": c + Vector3(0, 2.4, 0), "look_to": c + Vector3(0, 22, -50), "time": 6.0, "fov": 60.0, "at": 0.0, "act": func(): if amabel: amabel.speaking = false, "text": "“Ready?” says Isolde. And they all say, “Up you come.”"},
-		{"from": m + Vector3(104, 26, 78), "to": m + Vector3(88, 28, 80), "look": m + Vector3(0, -70, 0), "look_to": m + Vector3(0, 10, 0), "time": 11.0, "fov": 55.0, "at": 0.0, "act": rise, "text": "And behind the mountain, a thing that had been folded up in somebody's sleeve for ten years came undone."},
-		{"from": m + Vector3(78, 15, 26), "to": m + Vector3(70, 10, 34), "look": m + Vector3(20, 6, 0), "time": 8.0, "fov": 58.0, "text": "It didn't drink anything. It didn't ask for anything. It opened, and it stayed."},
-		{"from": c + Vector3(1.5, 1.6, 12.5), "to": c + Vector3(0.6, 2.0, 14.0), "look": c + Vector3(0, 74, -110), "time": 7.0, "fov": 60.0, "at": 0.0, "act": done, "text": "From the plaza you can't see it at all. Only a star, over the mountain, that wasn't there yesterday. And it's theirs."},
+		{"from": m + Vector3(104, 26, 78), "to": m + Vector3(88, 28, 80), "look": m + Vector3(0, -70, 0), "look_to": m + Vector3(0, 10, 0), "time": 11.0, "fov": 55.0, "at": 0.0, "act": rise, "text": "Behind the mountain, Highbloom began to unfold. Amabel had been drawing it for ten years."},
+		{"from": m + Vector3(78, 15, 26), "to": m + Vector3(70, 10, 34), "look": m + Vector3(20, 6, 0), "time": 8.0, "fov": 58.0, "text": "It doesn't take any warmth from anybody. It opened like a flower, and it stayed up."},
+		{"from": c + Vector3(1.5, 1.6, 12.5), "to": c + Vector3(0.6, 2.0, 14.0), "look": c + Vector3(0, 74, -110), "time": 7.0, "fov": 60.0, "at": 0.0, "act": done, "text": "From the plaza it looks like a new star over the mountain. The whole town put it there."},
 	])
 	main._scene.ended.connect(Township.crown, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 
@@ -395,9 +395,9 @@ func _first_tram() -> void:
 	main._scene.environment = null
 	main._scene.kept = "The first tram, coming in over the roofs"
 	main._scene.play([
-		{"from": Vector3(-14, 13, -70), "to": Vector3(-15, 9, -73), "look": car.call(1.5) + Vector3(0, 1, 0), "look_to": car.call(5.5) + Vector3(0, 1, 0), "time": 5.5, "fov": 58.0, "text": "There's nothing up there to hold it. There's a bow at each end, and one in the middle."},
-		{"from": a + Vector3(7.5, 1.9, 6.5), "to": a + Vector3(5.8, 1.9, 5.4), "look": a + Vector3(0, 2.2, 0), "time": 5.0, "fov": 55.0, "text": "By four o'clock there's a queue. It's the sort where everybody says, 'No, you first.'"},
-		{"from": Vector3(10, 47, -70), "to": Vector3(26, 46, -84), "look": Vector3(4, 22, -124), "look_to": Vector3(24, 22, -132), "time": 6.0, "fov": 60.0, "text": "And none of them had ever seen their own roofs."},
+		{"from": Vector3(-14, 13, -70), "to": Vector3(-15, 9, -73), "look": car.call(1.5) + Vector3(0, 1, 0), "look_to": car.call(5.5) + Vector3(0, 1, 0), "time": 5.5, "fov": 58.0, "text": "The tram hangs from a ribbon of light, tied with three bows."},
+		{"from": a + Vector3(7.5, 1.9, 6.5), "to": a + Vector3(5.8, 1.9, 5.4), "look": a + Vector3(0, 2.2, 0), "time": 5.0, "fov": 55.0, "text": "By four o'clock there's a queue. Everybody keeps saying, 'No, you first.'"},
+		{"from": Vector3(10, 47, -70), "to": Vector3(26, 46, -84), "look": Vector3(4, 22, -124), "look_to": Vector3(24, 22, -132), "time": 6.0, "fov": 60.0, "text": "Nobody in town had ever seen their own roof from above before."},
 	])
 
 

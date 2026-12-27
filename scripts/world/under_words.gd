@@ -4,9 +4,9 @@ extends RefCounted
 
 ## These go along with her: [from, to (both from where she is), seconds, lens, words].
 const FIRST := [
-	[Vector3(-20, 9, 30), Vector3(-12, 7, 26), 8.5, 56.0, "It wasn't on anybody's map. Kito would be beside himself. There was an island, and it had been a city, and then for a very long time nobody had told it to stop growing."],
-	[Vector3(12, 6, 24), Vector3(6, 5, 28), 8.0, 60.0, "The old dragon folded her wings in and went up the river, between the trees, as you'd go along a hall in a house that you used to know."],
-	[Vector3(10, 13, 34), Vector3(22, 24, 34), 8.5, 58.0, "Something lay across the gorge, from one side right to the other. It was white, under the moss, and there was gold on it. It hadn't been built there. It had arrived."],
+	[Vector3(-20, 9, 30), Vector3(-12, 7, 26), 8.5, 56.0, "This island wasn't on any map. Once it had been a city. Then the forest had grown over it for three hundred years."],
+	[Vector3(12, 6, 24), Vector3(6, 5, 28), 8.0, 60.0, "The old dragon flew up the river, between the trees. She knew the way."],
+	[Vector3(10, 13, 34), Vector3(22, 24, 34), 8.5, 58.0, "Something huge lay across the gorge, white and gold under the moss. Nobody had built it there. It had fallen from the sky."],
 ]
 
 const HELLO := [
@@ -56,9 +56,9 @@ const KNEW := "Fenna says that you knew before you'd opened the door. You'd look
 
 ## In the front of her, among the boxes.
 const HOLD := [
-	[Vector3(-4.6, 2.3, 0.0), Vector3(-3.4, 2.0, 0.0), Vector3(3, 0.8, 0), Vector3(3, 0.8, 0), 8.5, 62.0, "Forty boxes. Every one of them had been wrapped in a blanket, and tied, and then tied again by somebody who didn't trust the first knot."],
-	[Vector3(-2.4, 1.6, 1.3), Vector3(-1.0, 1.5, 1.2), Vector3(-0.6, 0.8, -2.8), Vector3(0.8, 0.8, -2.8), 9.0, 40.0, "Seeds. Needles. Good soap. A child's shoes, in four sizes, as you'd bring them if you hadn't been told how old she was by now. And a name on every lid."],
-	[Vector3(1.0, 1.7, 0.9), Vector3(1.8, 1.5, 0.7), Vector3(4.6, 0.8, 0), Vector3(4.6, 0.8, 0), 7.5, 44.0, "It isn't what you'd pack to be thrown away in."],
+	[Vector3(-4.6, 2.3, 0.0), Vector3(-3.4, 2.0, 0.0), Vector3(3, 0.8, 0), Vector3(3, 0.8, 0), 8.5, 62.0, "There were forty boxes inside. Somebody had wrapped every one in a blanket, and tied it twice."],
+	[Vector3(-2.4, 1.6, 1.3), Vector3(-1.0, 1.5, 1.2), Vector3(-0.6, 0.8, -2.8), Vector3(0.8, 0.8, -2.8), 9.0, 40.0, "Seeds. Needles. Good soap. A child's shoes in four sizes, from somebody who didn't know how much the child had grown. And a name on every lid."],
+	[Vector3(1.0, 1.7, 0.9), Vector3(1.8, 1.5, 0.7), Vector3(4.6, 0.8, 0), Vector3(4.6, 0.8, 0), 7.5, 44.0, "These were presents. The ship hadn't been thrown away. It had been on its way to visit somebody."],
 ]
 const LOG := ["The pilot's book", """The cloud-ship  N E V E L · · ·
 out of· · · V E L L A,  the ninth landing
@@ -86,9 +86,9 @@ const TO_MAELIS := [
 	"Come round the side of the house with me. There's something that hangs on the wall. It's always hung there. We call it Halla's sister's coat, and nobody's ever been able to say what sort of animal it was.",
 ]
 const COAT := [
-	[Vector3(2.6, 1.6, 3.4), Vector3(1.6, 1.5, 2.9), Vector3(0, 1.5, 0), Vector3(0, 1.5, 0), 8.5, 44.0, "It was white. It hung from two pegs, as wide as the wall, and every feather in it was as long as your arm."],
-	[Vector3(-1.8, 1.5, 2.6), Vector3(-1.1, 1.5, 2.3), Vector3(0, 1.6, 0), Vector3(0, 1.6, 0), 9.0, 38.0, "“She didn't fall,” said Maelis. “She got here. And then she came in, and hung them up, and stayed to supper.”"],
-	[Vector3(0.4, 1.4, 3.4), Vector3(0.2, 1.6, 4.4), Vector3(0, 1.5, 0), Vector3(0, 1.7, 0), 8.5, 42.0, "She put her hand up to one of her own ears, as you do when you've just been told who you take after."],
+	[Vector3(2.6, 1.6, 3.4), Vector3(1.6, 1.5, 2.9), Vector3(0, 1.5, 0), Vector3(0, 1.5, 0), 8.5, 44.0, "A pair of white wings hung on the wall. Every feather was as long as your arm."],
+	[Vector3(-1.8, 1.5, 2.6), Vector3(-1.1, 1.5, 2.3), Vector3(0, 1.6, 0), Vector3(0, 1.6, 0), 9.0, 38.0, "“They were Ivelle's,” said Maelis. “She didn't fall. She flew here. She hung up her wings, and stayed for supper, and never left.”"],
+	[Vector3(0.4, 1.4, 3.4), Vector3(0.2, 1.6, 4.4), Vector3(0, 1.5, 0), Vector3(0, 1.7, 0), 8.5, 42.0, "Maelis touched one of her own pointed ears. So that was where her family got them."],
 ]
 const TOLD := [
 	"So that's what it wants, up there. It isn't looking at us. It's looking for her.",
@@ -102,15 +102,15 @@ const STONES_WAITING := ["Good morning to the stones, from me. On the flat tower
 ## What each of the stones remembers: who was there, and what was seen.
 const STONES := {
 	"flat": {"who": [["Elowen", Vector3(-0.9, 0, -1.6), PI, "ual/Sitting_Idle", true], ["Juniper", Vector3(0.7, 0, -1.7), PI, "ual/Sitting_Idle", false]], "shots": [
-		[Vector3(3.4, 1.3, 2.4), Vector3(2.4, 1.3, 2.0), Vector3(0, 0.8, -1.8), Vector3(-0.2, 0.9, -1.8), 8.5, 48.0, "They used to come up here in the evenings, with something hot, the pair of them. Ivelle did the looking. Halla did the soup."],
-		[Vector3(0.2, 1.3, 2.8), Vector3(0.6, 1.8, 4.6), Vector3(-1.0, 1.7, -8), Vector3(-1.6, 2.8, -8), 9.0, 50.0, "“Do you want to go back?” “No,” said Ivelle. “I only want them to know that I'm not sorry.”"],
+		[Vector3(3.4, 1.3, 2.4), Vector3(2.4, 1.3, 2.0), Vector3(0, 0.8, -1.8), Vector3(-0.2, 0.9, -1.8), 8.5, 48.0, "The two sisters, Ivelle and Halla, used to come up here in the evenings. Halla brought soup. Ivelle looked at the sky."],
+		[Vector3(0.2, 1.3, 2.8), Vector3(0.6, 1.8, 4.6), Vector3(-1.0, 1.7, -8), Vector3(-1.6, 2.8, -8), 9.0, 50.0, "“Do you want to go back?” “No,” said Ivelle. “I only want them to know that I'm happy here.”"],
 	], "line": "That's one awake. It says good morning. It says it rather loudly, it's out of practice"},
 	"thin": {"who": [["Elowen", Vector3(0, 0, -0.9), PI, "ual/Idle", true]], "shots": [
-		[Vector3(-3.4, 0.8, 2.6), Vector3(-2.8, 1.4, 2.2), Vector3(0, 1.4, -1), Vector3(0, 1.4, -1), 8.0, 46.0, "She tried it once. She was a good deal older by then. She put them on again, and stood just here, with her toes over the edge."],
-		[Vector3(-1.6, 2.6, 3.0), Vector3(-1.0, 3.4, 2.6), Vector3(0, 1.2, -2), Vector3(0, -3, -9), 9.0, 46.0, "And somebody small called up, from ever so far down, that it was supper. And she laughed, and took them off, and went down by the stairs."],
+		[Vector3(-3.4, 0.8, 2.6), Vector3(-2.8, 1.4, 2.2), Vector3(0, 1.4, -1), Vector3(0, 1.4, -1), 8.0, 46.0, "Once, when she was much older, Ivelle put her wings on again and stood here, right at the edge."],
+		[Vector3(-1.6, 2.6, 3.0), Vector3(-1.0, 3.4, 2.6), Vector3(0, 1.2, -2), Vector3(0, -3, -9), 9.0, 46.0, "Then a child called from below that supper was ready. Ivelle laughed, took off her wings, and went down by the stairs."],
 	], "line": "That's another. There used to be stairs, it says. It's very sorry about the stairs"},
 	"ring": {"who": [], "shots": [
-		[Vector3(-46, 20, -66), Vector3(-34, 14, -84), Vector3(0, 6, 0), Vector3(0, 6, 0), 8.5, 54.0, "It isn't a door, and it never was one. It's an ear. It was only ever waiting for somebody to go by."],
+		[Vector3(-46, 20, -66), Vector3(-34, 14, -84), Vector3(0, 6, 0), Vector3(0, 6, 0), 8.5, 54.0, "It isn't a door. It's an ear. It carries voices up to the cloud city, and it had been waiting for somebody to speak."],
 	], "line": "And the ring. You can feel it in your teeth"},
 }
 
@@ -119,20 +119,20 @@ const READY := [
 	"It's a pity to do it by daylight. One ought to do that kind of thing with a lamp. Will you stay till the evening? We're all going to stand on the ship. We've stood on her all our lives. I thought that we might do it on purpose.",
 ]
 const EVENING := [
-	[Vector3(19, 3.6, -0.5), Vector3(13, 2.7, 0.8), Vector3(-2, 1.3, 0), Vector3(-2, 1.3, 0), 9.5, 56.0, "They all came. Thirty-one of them, and every one had brought a lamp, and most of them had brought a second one in case somebody had forgotten."],
-	[Vector3(5.0, 1.9, 3.6), Vector3(3.6, 1.8, 3.0), Vector3(-1.2, 1.4, -0.6), Vector3(-1.2, 1.4, -0.6), 8.5, 40.0, "“What does one say?” said Maelis. “After all that. We've had three hundred years to think of it, between us, and I've gone quite blank.”"],
+	[Vector3(19, 3.6, -0.5), Vector3(13, 2.7, 0.8), Vector3(-2, 1.3, 0), Vector3(-2, 1.3, 0), 9.5, 56.0, "All thirty-one of them came. Everybody brought a lamp, and most brought a spare, in case somebody had forgotten."],
+	[Vector3(5.0, 1.9, 3.6), Vector3(3.6, 1.8, 3.0), Vector3(-1.2, 1.4, -0.6), Vector3(-1.2, 1.4, -0.6), 8.5, 40.0, "“What do we say to them?” said Maelis. “We've had three hundred years to think about it, and I can't think of anything.”"],
 ]
 const SAY := ["“She got here.”", "“We're all right. Are you?”", "“Supper's at six.”"]
 const SAID := [
 	"So that's what you sent. It was what she'd wanted to say. It was only rather late, and it's never as late as you think.",
-	"So that's what you sent. Nobody had asked them that, up there. Not ever. It's the sort of thing that people don't, if you live in a very grand house.",
+	"So that was the question you sent. Nobody had ever asked it of the people up there before.",
 	"So that's what you sent. Maelis said that it was exactly right, and that they'd have to see about more bowls.",
 ]
 const SENT := [
 	[Vector3(-70, 30, 96), Vector3(-90, 44, 120), Vector3(0, 6, 0), Vector3(0, 30, -20), 9.0, 56.0, ""],
-	[Vector3(40, 46, 40), Vector3(39, 47, 34), Vector3(-58, 122, -260), Vector3(-58, 126, -260), 10.0, 40.0, "The cloud stopped. You wouldn't have thought that a cloud could be taken aback. For quite a long time there was only the river."],
-	[Vector3(39, 47, 34), Vector3(38, 48, 28), Vector3(-58, 126, -260), Vector3(-58, 128, -260), 11.0, 24.0, "And then, right up in the white of it, where there wasn't anything, somebody lit a lamp. And somebody else did. And then they all did."],
-	[Vector3(2.2, 1.7, 3.0), Vector3(1.6, 1.6, 2.5), Vector3(-0.6, 1.45, -0.4), Vector3(-0.6, 1.45, -0.4), 9.5, 38.0, "It didn't come any nearer. It's a long way, and it had been a long time, and I expect that they'd all sat down. But something was coming down through the evening, turning over and over: one white feather. Fenna caught it. She'd like that written down."],
+	[Vector3(40, 46, 40), Vector3(39, 47, 34), Vector3(-58, 122, -260), Vector3(-58, 126, -260), 10.0, 40.0, "The cloud stopped moving. For a long time nothing happened."],
+	[Vector3(39, 47, 34), Vector3(38, 48, 28), Vector3(-58, 126, -260), Vector3(-58, 128, -260), 11.0, 24.0, "Then, high up in the cloud, somebody lit a lamp. Then somebody else did. Then all of them did."],
+	[Vector3(2.2, 1.7, 3.0), Vector3(1.6, 1.6, 2.5), Vector3(-0.6, 1.45, -0.4), Vector3(-0.6, 1.45, -0.4), 9.5, 38.0, "The cloud didn't come any nearer. Not yet. But one white feather came floating down from it, and Fenna caught it."],
 ]
 const HOMEWARD := "They've made you something out of the tree, and there's a feather in it. And that cloud isn't going against the wind any more. It's only stopping by"
 

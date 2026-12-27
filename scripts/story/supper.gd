@@ -340,7 +340,7 @@ func shots() -> Array:
 		_face("sorrel", _in(1.65, -4.05, 1.30), 6.2, "“Four thousand and six,” said Sorrel, to her spoon. “Bowls. I wrote them down. I thought that it was what I owed you.”"),
 		_face("barnaby", _in(1.62, -5.02, 1.32), 6.4, "“It's what I owe YOU,” said Barnaby. “For the year. She saw the apples twice.”", _feel.bind("barnaby", "sad")),
 		{"from": _in(-0.9, -3.1, 1.9), "to": _in(-0.5, -3.4, 1.75), "look": _in(1.75, -4.6, 0.95), "time": 5.0, "fov": 46.0,
-			"text": "Nobody said anything, for about as long as it takes to pass the salt."},
+			"text": "For a moment nobody knew what to say."},
 		{"from": _in(-0.5, -3.4, 1.75), "to": _in(-0.2, -3.6, 1.65), "look": _in(1.75, -4.6, 0.95), "time": 6.4, "fov": 44.0,
 			"text": "And then Sorrel told the one about the duck. It's a terrible joke. It was Nell's favourite.", "at": 2.6, "act": func():
 				_feel("barnaby", "joy", "giggle")

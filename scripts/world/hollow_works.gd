@@ -665,10 +665,10 @@ func _hand_on_wall() -> void:
 	Sound.play("breath", 0.0)
 	hollow.scene.play([
 		{"from": c + Vector3(6.5, 5.0, 14.0), "to": c + Vector3(4.0, 3.6, 10.0), "look": c + Vector3(0, 3.0, -3.0), "time": 6.0, "fov": 54.0,
-			"text": "There was nothing below this. There was a wall, and the wall was warm."},
+			"text": "This was the very bottom. There was only a wall, and it was warm."},
 		{"from": c + Vector3(2.0, 1.5, 1.6), "to": c + Vector3(1.6, 1.45, 1.2), "look": c + Vector3(0, 1.3, -0.6), "time": 6.5, "fov": 42.0,
 			"text": "She knew whose side it was, by now. She put her hand on it. It went out, and it came back in."},
-		{"from": c + Vector3(-2.6, 1.2, 2.2), "to": c + Vector3(-2.2, 1.3, 1.8), "look": c + Vector3(0, 0.9, -0.6), "time": 7.0, "fov": 42.0, "at": 1.5,
+		{"from": c + Vector3(-2.6, 1.2, 2.2), "to": c + Vector3(-2.2, 1.3, 1.8), "look": c + Vector3(0, 0.9, -0.6), "time": 8.5, "fov": 42.0, "at": 1.5,
 			"act": func():
 				Sound.play("tender", -6.0)
 				hollow.puff(c + Vector3(0, 1.4, -0.8), Color("ffb878"), 40),

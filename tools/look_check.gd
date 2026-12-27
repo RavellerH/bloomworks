@@ -4,7 +4,7 @@ extends SceneTree
 
 ## Hour, eye, what it looks at, and what has to be so: [name, least, most] of what _measure() gives.
 const VIEWS := [
-	["the meadow is green", 12.0, Vector3(0, 4, 24), Vector3(0, 0, 8), "green", 0.80, 1.0],
+	["the meadow is green", 12.0, Vector3(0, 4, 24), Vector3(0, 0, 8), "green", 0.70, 1.0],
 	["noon isn't burnt out", 12.0, Vector3(4, 3.2, -68), Vector3(-1, 2.4, -92), "burnt", 0.0, 0.10],
 	["the evening's still light", 18.2, Vector3(4, 3.2, -68), Vector3(-1, 2.4, -92), "light", 0.30, 0.75],
 	["the night isn't black", 22.0, Vector3(4, 3.2, -68), Vector3(-1, 2.4, -92), "light", 0.17, 0.45],

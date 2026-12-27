@@ -21,7 +21,7 @@ const ALL := {
 		"hint": "Take a light from the taper, and go round", "again": "The big one has gone up. You can still see it, if you know where",
 		"begin": "Go round to everybody. They'll pass it on",
 		"last": "That's everybody. ...Nobody's given the word. They're all looking at you",
-		"shots": ["Nobody says when. There's a bit of a breath, and then there isn't a lantern left in anybody's hands.", "", "The big one goes last. Everybody has mended it, at one time or another. It holds."],
+		"shots": ["Nobody gives a signal. Everybody lets go at the same time.", "", "The big lantern goes last. Everybody in town has helped to mend it over the years."],
 		"two": [
 			["fennick", "vesper", "Fennick's went sideways, and has come down on Vesper's hat. Vesper has decided not to have noticed."],
 			["tobin", "garrick", "Garrick had the smallest one. Tobin made it for him. He held it as if it might wake up."],
@@ -40,7 +40,7 @@ const ALL := {
 		"hint": "Breathe on the big bud, and go round", "again": "They'll stay open until morning. They've been looked at properly",
 		"begin": "They're all shut, still. Go up to them, one by one. Gently",
 		"last": "That was the last of them",
-		"shots": ["They've been open for as long as it takes to say so, and already nobody can remember them shut.", "", "Somebody begins to hum, and it's the same note as the flowers. It goes all the way round, and comes back."],
+		"shots": ["All the flowers are open, and the whole square smells sweet.", "", "Somebody begins to hum along with the flowers. Soon everybody's humming."],
 		"two": [
 			["amabel", "juniper", "Amabel has measured how far each one opens. They're all different. The ruler has gone back in the pocket."],
 			["orin", "sorrel", "Orin asked Sorrel whether they were good for anything. \"No,\" said Sorrel, and smelled one again."],
@@ -59,7 +59,7 @@ const ALL := {
 		"hint": "See that everybody has a cup", "again": "Every cup's been drunk, and somebody's washing up, and somebody's drying",
 		"begin": "The cups will follow you. Go round, and see that nobody's without",
 		"last": "Everybody has one. There's one left over, and it turns out to be yours",
-		"shots": ["There isn't a toast. There used to be, and it went on for so long that the soup got cold. Now they just hold them up.", "", "It tastes of all of them. There's something at the back of it that you can't place, and then you can. It's yours."],
+		"shots": ["There used to be a speech, but it was so long that the soup went cold. Now they just raise their cups.", "", "You can taste what everybody put in. And there, at the end, is the part that you added."],
 		"two": [
 			["marlow", "nettie", "There was a button in Marlow's cup. It was back in Nettie's hand before she could ask, and it had been polished."],
 			["sorrel", "barnaby", "Sorrel has finished every drop of it. Barnaby saw. Neither of them is going to mention it."],
@@ -78,7 +78,7 @@ const ALL := {
 		"hint": "Take the snuffer, and put the lamps out", "again": "It's quite dark. Nobody's in any hurry to change that",
 		"begin": "Go round to the lamps, one by one. They won't mind",
 		"last": "That was the last one. ...Wait. Give it a moment",
-		"shots": ["It's darker than you'd think. Somebody's found somebody's hand. You can tell by how quiet it's gone.", "", "They've been there the whole time, behind the lamps."],
+		"shots": ["With the lamps out it's very dark. Everybody has gone quiet, and some are holding hands.", "", "They've been there the whole time, behind the lamps."],
 		"two": [
 			["orin", "kito", "Everybody's looking up but Orin. Orin has seen the stars. Orin is looking at everybody looking."],
 			["pippa", "tobin", "Pippa has wished for a horse, a boat and a volcano. Tobin wished that they'd be let stay up until the end. They have been."],
@@ -586,9 +586,13 @@ func _all_of_it() -> void:
 		var mid := (who.global_position + other.global_position) * 0.5
 		var out := (c - mid).slide(Vector3.UP).normalized()
 		var high: float = (who.eye_height() + other.eye_height()) * 0.5
-		shots.append({"from": mid + out * 2.5 + out.cross(Vector3.UP) * 0.35 + Vector3(0, high + 0.12, 0), "to": mid + out * 2.1 + Vector3(0, high + 0.08, 0), "look": mid + Vector3(0, high - 0.10, 0), "time": 6.5, "fov": 46.0, "text": two[2], "at": 0.1, "act": _sit_on_hat.bind(who, other, two[0] == "fennick")})
+		shots.append({"from": mid + out * 2.5 + out.cross(Vector3.UP) * 0.35 + Vector3(0, high + 0.12, 0), "to": mid + out * 2.1 + Vector3(0, high + 0.08, 0), "look": mid + Vector3(0, high - 0.10, 0), "time": 6.5, "fov": 46.0, "text": two[2], "at": 0.1, "act": func():
+			_part_for(mid + out * 2.5, mid)
+			_sit_on_hat(who, other, two[0] == "fennick")})
 	if kind != "harvest":
-		shots.append({"from": c + Vector3(-1.0, 1.5, 12.0), "to": c + Vector3(-0.8, 1.5, 11.4), "look": c + Vector3(-1.0, 4.0, 0), "look_to": c + Vector3(0, 13.0, -4.0), "time": 7.0, "fov": 58.0, "text": about.shots[1], "at": 0.0, "act": _big_one})
+		shots.append({"from": c + Vector3(-1.0, 1.5, 12.0), "to": c + Vector3(-0.8, 1.5, 11.4), "look": c + Vector3(-1.0, 4.0, 0), "look_to": c + Vector3(0, 13.0, -4.0), "time": 7.0, "fov": 58.0, "text": about.shots[1], "at": 0.0, "act": func():
+			_part_for()
+			_big_one()})
 	shots.append({"from": c + Vector3(9.0, 9.0, 19.0), "to": c + Vector3(11.0, 13.0, 23.0), "look": c + Vector3(0, 3.0, 0), "look_to": c + Vector3(0, 7.0, -4.0), "time": 8.0, "fov": 50.0, "text": about.shots[2]})
 	main._scene.score = "cine_wonder" if kind in ["lantern", "stars"] else "cine_tender"
 	main._scene.kept = Festivals.ALL[kind].name
@@ -608,10 +612,18 @@ func _person(id: String) -> Node3D:
 
 
 ## The two of them side by side, in the place of the first, a little in from the ring so that nobody's in front.
+## A flower or a stake that stands between the camera and two people isn't there for as long as that lasts.
+func _part_for(eye := Vector3.INF, at := Vector3.INF) -> void:
+	for thing: Node3D in _marks.map(func(mark: Dictionary) -> Node3D: return mark.thing) + [_stand]:
+		if is_instance_valid(thing):
+			var p := thing.global_position
+			thing.visible = eye == Vector3.INF or Geometry3D.get_closest_point_to_segment(p, eye * Vector3(1, 0, 1) + Vector3(0, p.y, 0), at * Vector3(1, 0, 1) + Vector3(0, p.y, 0)).distance_to(p) > 1.4
+
+
 func _pair(who: Node3D, other: Node3D) -> void:
 	var out := (who.global_position - global_position).slide(Vector3.UP).normalized()
 	var side := out.cross(Vector3.UP)
-	var base := global_position + out * 5.5
+	var base := global_position + out * (7.5 if _made == "bloom" else 5.5)      # outside the big flowers round the fountain
 	_two = [who, other]
 	for e: Array in [[who, -0.36], [other, 0.36]]:
 		var at: Vector3 = base + side * e[1]

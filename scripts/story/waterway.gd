@@ -314,10 +314,10 @@ func shots(fill: Callable) -> Array:
 		_face(who.pippa, -1.0, 4.0, "Pippa held her breath, to help."),
 		_face(who.sorrel, -1.0, 4.4, "Sorrel told herself that it was only the stream."),
 		{"from": f + Vector3(5.6, 1.9, 5.8), "to": f + Vector3(4.4, 2.7, 4.7), "look": f + Vector3(0, 1.4, 0), "look_to": f + Vector3(0, 2.7, 0), "time": 7.5, "fov": 44.0,
-			"text": "Eleven years. And then a breath, and the water remembered the way.", "at": 1.4, "act": fill.bind(true, 4.5)},
+			"text": "After eleven years, the fountain was running again.", "at": 1.4, "act": fill.bind(true, 4.5)},
 		{"from": f + Vector3(3.7, 2.2, -0.9), "to": f + Vector3(3.1, 1.85, -0.5), "look": f + Vector3(1.55, 0.86, 0.05), "time": 4.4, "fov": 42.0, "text": "They floated.", "at": 3.2, "act": _cheer.bind(who.pippa)},
 		_face(who.pippa, -1.0, 3.2, "Pippa breathed out."),
-		{"from": f + Vector3(1.6, 1.9, 9.6), "to": f + Vector3(-0.6, 2.0, 9.2), "look": f + Vector3(-1.8, 1.4, 2.0), "time": 5.5, "fov": 46.0, "text": "Nobody said anything. It was a very full sort of nothing."},
+		{"from": f + Vector3(1.6, 1.9, 9.6), "to": f + Vector3(-0.6, 2.0, 9.2), "look": f + Vector3(-1.8, 1.4, 2.0), "time": 5.5, "fov": 46.0, "text": "Nobody said anything. They were all too happy to speak."},
 		{"from": f + Vector3(9, 5, 17), "to": f + Vector3(5, 12, 24), "look": f + Vector3(0, 3, -6), "look_to": f + Vector3(0, 12, -60), "time": 6.0, "fov": 50.0, "text": "And somewhere under the mountain, something breathed back."},
 	]
 

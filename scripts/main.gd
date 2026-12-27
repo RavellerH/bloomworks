@@ -1148,7 +1148,7 @@ func _arrive() -> void:
 		{"from": gate + Vector3(10, 4.0, 26), "to": gate + Vector3(4, 5.5, 18), "look": gate + Vector3(0, 6, -30), "time": 5.5, "fov": 46.0,
 			"text": StoryState.address("Moonwell. You had only known it from your grandmother's stories{, name}.")},
 		{"from": meadow + Vector3(20, 7.0, 26), "to": meadow + Vector3(15, 5.5, 21), "look": meadow + Vector3(-4, 0, -6), "time": 4.5, "fov": 48.0,
-			"text": "There was the meadow where her workshop had been. It looked as if it was waiting for somebody."},
+			"text": "There was the meadow where Moira's workshop used to be."},
 		{"from": home + Vector3(21, 8, -14), "to": home + Vector3(15, 5.5, -11.5), "look": home + Vector3(-1, 1.6, 3), "time": 5.0, "fov": 46.0,
 			"text": "And there, by the lake, with your name on the gate, was a house."},
 		{"from": her + front * 3.4 + aside * 1.6 + Vector3(0, 1.3, 0), "to": her + front * 2.6 + aside * 0.9 + Vector3(0, 1.5, 0), "look": her + Vector3(0, 1.25, 0), "time": 5.0, "fov": 38.0,
@@ -1359,7 +1359,7 @@ func _hush_scene() -> void:
 	_scene.score = "cine_tender"
 	_scene.play([
 		{"from": c + Vector3(6.5, 2.6, 6.0), "to": c + Vector3(5.2, 2.0, 5.0), "look": c + Vector3(0, 1.5, 0), "time": 5.0, "fov": 46.0,
-			"text": "Five breaths, and on the last one it forgot to be cold."},
+			"text": "Five deep breaths, and the cold was gone."},
 		{"from": c + Vector3(1.6, 1.3, 5.2), "to": c + Vector3(2.6, 1.1, 4.6), "look": c + Vector3(0.6, 0.7, 2.6), "time": 4.6, "fov": 38.0,
 			"text": "Nobody moved for a while. It would have been rude."},
 		{"from": c + Vector3(-7, 5, 10), "to": c + Vector3(-10, 11, 17), "look": c + Vector3(0, 2, 0), "time": 5.5, "fov": 52.0,
@@ -1374,9 +1374,9 @@ func _tide_scene() -> void:
 	_scene.score = "cine_awe"
 	_scene.play([
 		{"from": c.to_global(Vector3(5.2, 2.6, 8.8)), "to": c.to_global(Vector3(4.4, 2.3, 8.0)), "look": c.to_global(Vector3(0.6, 1.9, 4.2)), "time": 5.0, "fov": 48.0,
-			"text": "It looked at the umbrels first, one after another, and then at you."},
-		{"from": c.to_global(Vector3(12, 5.0, 9)), "to": c.to_global(Vector3(14, 5.6, 6)), "look": c.to_global(Vector3(0, 2.6, 0)), "time": 6.0, "fov": 58.0,
-			"text": "It had waited so long that a garden had taken it for the ground. It got up very carefully, so as not to spill any."},
+			"text": "It looked at the flowers first, and then at you."},
+		{"from": c.to_global(Vector3(12, 5.0, 9)), "to": c.to_global(Vector3(14, 5.6, 6)), "look": c.to_global(Vector3(0, 2.6, 0)), "time": 6.5, "fov": 58.0,
+			"text": "It had slept for so long that a garden had grown on its back. It got up carefully, so that no flower fell off."},
 	])
 
 
@@ -1392,9 +1392,9 @@ func _pearl_scene() -> void:
 	await get_tree().create_timer(1.4).timeout
 	_scene.play([
 		{"from": pot.to_global(Vector3(2.5, 3.6, 2.6)), "to": pot.to_global(Vector3(1.9, 4.0, 1.7)), "look": pot.to_global(Vector3(0, 1.6, 0)), "time": 5.0, "fov": 58.0,
-			"text": "It wasn't loud. It was only everywhere, all at once, like the first warm day."},
+			"text": "It wasn't loud, but you could hear it everywhere."},
 		{"from": t + Vector3(15, 11.2, 9), "to": t + Vector3(9, 10.0, 14), "look": t + Vector3(-1, 1.0, 0), "time": 6.0, "fov": 60.0, "at": 0.0, "act": func(): Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 19.3 * 60.0),
-			"text": "One lamp came on in the drowned town. Then the one beside it, so that it shouldn't be alone."},
+			"text": "One lamp came on in the drowned town. Then the one beside it. Then the next."},
 		{"from": t + Vector3(9, 17.5, 9), "to": t + Vector3(7, 16.6, 10.5), "look": t + Vector3(0, 14.6, 0), "time": 5.5, "fov": 44.0,
 			"text": "Nobody had touched the bell.", "at": 0.8, "act": ring},
 		{"from": isle + Vector3(120, 60, -40), "to": isle + Vector3(105, 74, -75), "look": isle + Vector3(10, 0, -5), "time": 6.5, "fov": 52.0,
@@ -1470,8 +1470,8 @@ func _play_scene(id: String) -> void:
 			{"from": r + Vector3(-34, 26, 26), "to": r + Vector3(-40, 32, 30), "look": r + Vector3(7, 26, 0), "time": 7.0, "fov": 56.0,
 				"text": "Every leaf on the Elder Tree turned round.", "at": 1.6, "act": tree.bloom.bind(true, 3.6)},
 			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 4.5, "fov": 52.0,
-				"text": "In Moonwell, people stopped in the street and could not have said why."},
-			{"from": c + Vector3(-5.5, 2.0, 8.0), "to": c + Vector3(-4.2, 2.8, 7.0), "look": c + Vector3(0, 1.4, 0), "time": 5.0, "fov": 46.0,
+				"text": "In Moonwell, everybody stopped in the street and felt it."},
+			{"from": c + Vector3(-5.5, 2.0, 8.0), "to": c + Vector3(-4.2, 2.8, 7.0), "look": c + Vector3(0, 1.4, 0), "time": 5.5, "fov": 46.0,
 				"text": "For the first time in eleven years, something under the island said good evening back.", "at": 1.0, "act": _props.open_face.bind(1, true, 2.4)},
 			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
 				"text": "Chapter Three  ·  What the Roots Remember"},
@@ -1665,7 +1665,7 @@ func _play_scene(id: String) -> void:
 		var m := _gate.middle()
 		_gate.turn(false, 0.0)
 		_scene.play([
-			{"from": _gate.yard(Vector3(-2.0, 2.6, 17.0)), "to": _gate.yard(Vector3(-1.4, 2.4, 14.5)), "look": m + Vector3(0, -0.5, 0), "time": 4.5, "fov": 62.0,
+			{"from": _gate.yard(Vector3(-2.0, 2.6, 17.0)), "to": _gate.yard(Vector3(-1.4, 2.4, 14.5)), "look": m + Vector3(0, -0.5, 0), "time": 5.0, "fov": 62.0,
 				"text": "Three moons, one above another. Something very large let go of something very small."},
 			{"from": g + Vector3(-9.0, 3.4, 16.0), "to": g + Vector3(-13.0, 6.0, 15.0), "look": m, "time": 9.0, "fov": 58.0,
 				"text": "And the Moon Gate, which had looked at the town for three hundred years, turned its back on it.", "at": 0.4, "act": _gate.turn.bind(true, 8.0)},
@@ -1719,7 +1719,7 @@ func _play_scene(id: String) -> void:
 		_gate.flow(false, 0.0)
 		_props.mend(false, 0.0)
 		_scene.play([
-			{"from": g + Vector3(-7.5, 2.4, 12.5), "to": g + Vector3(-6.0, 2.0, 10.5), "look": g + Vector3(0, 3.2, -1), "time": 6.0, "fov": 58.0,
+			{"from": g + Vector3(-7.5, 2.4, 12.5), "to": g + Vector3(-6.0, 2.0, 10.5), "look": g + Vector3(0, 3.2, -1), "time": 6.5, "fov": 58.0,
 				"text": "Nobody had called them. They had come up the hill by themselves, and every one of them had brought something."},
 			{"from": stand + Vector3(-1.5, 1.6, -2.4), "to": stand + Vector3(-1.1, 1.5, -2.1), "look": stand + Vector3(0, 1.1, 0), "time": 6.0, "fov": 42.0,
 				"text": "Eleven years ago she had held the lantern while it went to sleep. It was heavier than she remembered."},
@@ -1741,7 +1741,7 @@ func _play_scene(id: String) -> void:
 					_gate.flow(true, 9.0, true)},
 			{"from": g + Vector3(-34, 14, 46), "to": g + Vector3(-42, 24, 56), "look": g + Vector3(0, 40, -90), "time": 7.0, "fov": 66.0,
 				"text": "All the way over the forest, and up, and up."},
-			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 5.5, "fov": 52.0,
+			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 7.0, "fov": 52.0,
 				"text": "They had left their lamps to go out, and hadn't minded. Not one of them did. They were burning what the town had made."},
 			{"from": chest + Vector3(-150, 90, -170), "to": chest + Vector3(-150, 120, 90), "look": tail.lerp(chest, 0.6), "look_to": face, "time": 10.0, "fov": 56.0,
 				"text": "It reached her tail first. Then the long back, that had held up an island, and waited for somebody to remember.", "at": 0.3, "act": _props.mend.bind(true, 9.5)},
@@ -1789,7 +1789,7 @@ func _play_scene(id: String) -> void:
 				"text": "She was about the size of a kettle, and very surprised.", "at": 0.3, "act": _nest.hatch},
 			{"from": gran.global_position + Vector3(-1.5, 1.45, -0.9), "to": gran.global_position + Vector3(-1.2, 1.42, -0.7), "look": gran.global_position + Vector3(0, 1.36, 0), "time": 5.5, "fov": 36.0,
 				"text": "“Good evening,” said Moira.", "at": 0.6, "act": func(): gran.speaking = true},
-			{"from": Frostpeak.before_her(7.4, 4.4, 0.6), "to": Frostpeak.before_her(6.6, 3.8, 0.4), "look": Frostpeak.before_her(1.6, 0.1, 0.0), "time": 5.5, "fov": 44.0,
+			{"from": Frostpeak.before_her(7.4, 4.4, 0.6), "to": Frostpeak.before_her(6.6, 3.8, 0.4), "look": Frostpeak.before_her(1.6, 0.1, 0.0), "time": 6.5, "fov": 44.0,
 				"text": "And on the east ridge, someone who had not said a word out loud in three hundred years said one. “Home.”", "at": 0.0, "act": func(): gran.speaking = false},
 			{"from": e + Vector3(-7.5, 3.0, -1.5), "to": e + Vector3(-9.0, 4.0, -2.0), "look": e + Vector3(2, 2.0, 0.5), "look_to": e + Vector3(60, 11, 15), "time": 6.5, "fov": 52.0,
 				"text": "It isn't far, if you've got wings. She had two, and used them more or less in turns.", "at": 0.0, "act": func():
@@ -1838,12 +1838,12 @@ func _play_scene(id: String) -> void:
 					folk.isolde.unpose()
 					gran.unpose()
 					_nest.settle()},
-			{"from": Vector3(-12, 26, 60), "to": Vector3(-12, 40, 78), "look": Vector3(0, 6, -60), "look_to": Vector3(0, 12, -110), "time": 7.0, "fov": 56.0,
+			{"from": Vector3(-12, 26, 60), "to": Vector3(-12, 40, 78), "look": Vector3(0, 6, -60), "look_to": Vector3(0, 12, -110), "time": 7.5, "fov": 56.0,
 				"text": "You could see it from the sea. The first boat was in before the week was out, with somebody's kettle in it, and somebody's cat."},
 			book.shot("home", "And after that there was hardly a morning without one.", Vector3(0.50, 0.56, 0.78), Vector3(0.50, 0.48, 0.98), 7.0, {"from": Vector3(-12, 40, 78), "to": Vector3(-12, 40, 78), "look": Vector3(0, 12, -110), "fov": 56.0}),
 			{"from": Vector3(-12, 40, 78), "to": Vector3(-12, 48, 90), "look": Vector3(0, 12, -110), "look_to": Vector3(0, 18, -120), "time": 6.0, "fov": 56.0,
 				"text": "Chapter Eight  ·  Good Evening", "at": 0.0, "act": book.queue_free},
-			{"from": Vector3(-12, 48, 90), "to": Vector3(-12, 54, 100), "look": Vector3(0, 18, -120), "look_to": Vector3(0, 24, -120), "time": 6.0, "fov": 56.0,
+			{"from": Vector3(-12, 48, 90), "to": Vector3(-12, 54, 100), "look": Vector3(0, 18, -120), "look_to": Vector3(0, 24, -120), "time": 7.0, "fov": 56.0,
 				"text": "That was hers. There are a good many other stories in Moonwell, and most of them have been waiting for you to ask."},
 		])
 

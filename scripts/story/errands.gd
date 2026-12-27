@@ -631,11 +631,11 @@ func shots(id: String) -> Array:
 			var glass: Vector3 = _in("tailor", WINDOW, 0.0)
 			var plaza := Town.PLAZA
 			return [
-				{"from": old + out * 1.9 + side * 0.5 + Vector3(0, 1.45, 0), "to": old + out * 1.5 + side * 0.3 + Vector3(0, 1.40, 0), "look": old + Vector3(0, 1.0, 0), "time": 5.2, "fov": 44.0,
+				{"from": old + out * 1.9 + side * 0.5 + Vector3(0, 1.45, 0), "to": old + out * 1.5 + side * 0.3 + Vector3(0, 1.40, 0), "look": old + Vector3(0, 1.0, 0), "time": 6.0, "fov": 44.0,
 					"text": "She turned the sign round. It took her three goes to find the word 'Closed'. She'd never needed it.", "at": 4.9, "act": func() -> void: _gown.visible = false},
-				{"from": old + out * 1.5 + side * 0.3 + Vector3(0, 1.40, 0), "to": old + out * 1.35 + side * 0.25 + Vector3(0, 1.38, 0), "look": old + Vector3(0, 1.0, 0), "time": 4.8, "fov": 42.0,
+				{"from": old + out * 1.5 + side * 0.3 + Vector3(0, 1.40, 0), "to": old + out * 1.35 + side * 0.25 + Vector3(0, 1.38, 0), "look": old + Vector3(0, 1.0, 0), "time": 6.5, "fov": 42.0,
 					"text": "And then the last stand at the back had nothing on it, for the first time since anybody could remember."},
-				{"from": street + Vector3(0, 2.0, 0) + side * 2.5, "to": street + Vector3(0, 2.3, 0) + side * 3.5 + out * 1.5, "look": Town.door("tailor")[0] + Vector3(0, 1.6, 0), "time": 5.4, "fov": 46.0, "at": 0.2,
+				{"from": street + Vector3(0, 2.0, 0) + side * 2.5, "to": street + Vector3(0, 2.3, 0) + side * 3.5 + out * 1.5, "look": Town.door("tailor")[0] + Vector3(0, 1.6, 0), "time": 8.0, "fov": 46.0, "at": 0.2,
 					"act": func() -> void: Sound.at("shop_bell", Town.door("tailor")[0] + Vector3(0, 2.2, 0), -10.0),
 					"text": "She went home the long way round, past everybody's windows, in the blue. She didn't look in one of them to see if it was straight."},
 				{"from": plaza + Vector3(9, 5.6, 9), "to": plaza + Vector3(6.5, 5.0, 10), "look": plaza + Vector3(0, 1.4, 0), "time": 5.6, "fov": 50.0,
@@ -648,9 +648,9 @@ func shots(id: String) -> Array:
 			var look: Vector3 = Town.place("stall:0")[1]
 			var side := look.cross(Vector3.UP)
 			return [
-				{"from": stall + look * 3.4 + side * 1.2 + Vector3(0, 1.6, 0), "to": stall + look * 2.7 + side * 0.8 + Vector3(0, 1.5, 0), "look": stall + Vector3(0, 1.3, 0), "time": 5.6, "fov": 42.0,
+				{"from": stall + look * 3.4 + side * 1.2 + Vector3(0, 1.6, 0), "to": stall + look * 2.7 + side * 0.8 + Vector3(0, 1.5, 0), "look": stall + Vector3(0, 1.3, 0), "time": 7.5, "fov": 42.0,
 					"text": "Marlow Finch had a queue that morning. He kept it waiting while he wrote a letter, and he didn't charge anybody for the time."},
-				{"from": _place.crate + look * 1.5 + side * 0.5 + Vector3(0, 1.15, 0), "to": _place.crate + look * 1.1 + side * 0.3 + Vector3(0, 0.95, 0), "look": _place.crate + Vector3(0, 0.12, 0), "time": 5.6, "fov": 38.0,
+				{"from": _place.crate + look * 1.5 + side * 0.5 + Vector3(0, 1.15, 0), "to": _place.crate + look * 1.1 + side * 0.3 + Vector3(0, 0.95, 0), "look": _place.crate + Vector3(0, 0.12, 0), "time": 7.0, "fov": 38.0,
 					"text": "There's a new list in the crate now. It's got the names on it. Somebody has drawn a small chair beside each of them."},
 			]
 		"marlow_lost_goods":
@@ -659,9 +659,9 @@ func shots(id: String) -> Array:
 			var side := look.cross(Vector3.UP)
 			var pier: Transform3D = pier_at()
 			return [
-				{"from": stall + look * 3.4 - side * 1.0 + Vector3(0, 1.6, 0), "to": stall + look * 2.8 - side * 0.7 + Vector3(0, 1.5, 0), "look": stall + Vector3(0, 1.3, 0), "time": 6.0, "fov": 42.0,
+				{"from": stall + look * 3.4 - side * 1.0 + Vector3(0, 1.6, 0), "to": stall + look * 2.8 - side * 0.7 + Vector3(0, 1.5, 0), "look": stall + Vector3(0, 1.3, 0), "time": 8.0, "fov": 42.0,
 					"text": "Four crates went on the evening boat. On the smallest one he wrote, 'Sorry I'm late. You'll have grown out of this. Tell me how tall.'"},
-				{"from": pier * Vector3(5.5, 2.6, 17.0), "to": pier * Vector3(4.0, 2.2, 15.5), "look": pier * Vector3(0, 1.6, 5.0), "time": 6.4, "fov": 48.0, "at": 0.2, "act": func() -> void: Sound.play("sea_bell", -16.0),
+				{"from": pier * Vector3(5.5, 2.6, 17.0), "to": pier * Vector3(4.0, 2.2, 15.5), "look": pier * Vector3(0, 1.6, 5.0), "time": 9.5, "fov": 48.0, "at": 0.2, "act": func() -> void: Sound.play("sea_bell", -16.0),
 					"text": "And at Pearlhaven, on a pier with nobody on it, forty yards of bunting went up and down in the wind. It was six years late for the first day of the season."},
 				{"from": pier * Vector3(2.6, 1.7, 1.5), "to": pier * Vector3(1.6, 1.8, 1.0), "look": pier * Vector3(0, 1.9, 12.0), "time": 6.0, "fov": 50.0,
 					"text": "Somebody had better be there for the next one."},
@@ -674,7 +674,7 @@ func shots(id: String) -> Array:
 			return [
 				{"from": glass - out * 0.75 - side * 1.7 + Vector3(0, 1.72, 0), "to": glass - out * 0.55 - side * 1.25 + Vector3(0, 1.60, 0), "look": glass + Vector3(0, 1.32, 0), "time": 6.0, "fov": 38.0, "at": 0.0, "act": _put_on_show.bind("hat"),
 					"text": "She put it in the window, and turned it until it faced the gap over the mountain."},
-				{"from": Town.PLAZA + Vector3(2, 6.0, 16), "to": Town.PLAZA + Vector3(1, 7.0, 13), "look": gap, "time": 5.4, "fov": 44.0,
+				{"from": Town.PLAZA + Vector3(2, 6.0, 16), "to": Town.PLAZA + Vector3(1, 7.0, 13), "look": gap, "time": 7.5, "fov": 44.0,
 					"text": "Orin came by, and stopped. Then Barnaby did. They didn't say anything to one another. They both had their heads on one side."},
 				{"from": glass - out * 0.5 + side * 1.2 + Vector3(0, 1.62, 0), "to": glass - out * 0.45 + side * 0.9 + Vector3(0, 1.55, 0), "look": glass + Vector3(0, 1.34, 0), "time": 5.8, "fov": 36.0,
 					"text": "Sorrel only walked past. But she walked past four times."},
@@ -685,7 +685,7 @@ func shots(id: String) -> Array:
 			var side := way.cross(Vector3.UP)
 			var top := CableCar.HIGH
 			return [
-				{"from": low - way * 7.0 + side * 4.0 + Vector3(0, 2.2, 0), "to": low - way * 8.5 + side * 4.5 + Vector3(0, 2.6, 0), "look": low + Vector3(0, 2.6, 0), "time": 5.8, "fov": 50.0,
+				{"from": low - way * 7.0 + side * 4.0 + Vector3(0, 2.2, 0), "to": low - way * 8.5 + side * 4.5 + Vector3(0, 2.6, 0), "look": low + Vector3(0, 2.6, 0), "time": 6.0, "fov": 50.0,
 					"text": "It was a Tuesday. They put a loaf in the basket, and a pie, and Barnaby wrote 'Sunday' on it himself."},
 				{"from": top - way * 13.0 + side * 6.0 + Vector3(0, 3.0, 0), "to": top - way * 11.0 + side * 5.0 + Vector3(0, 2.4, 0), "look": top + Vector3(0, 2.0, 0), "time": 6.2, "fov": 48.0, "at": 0.6, "act": func() -> void: Sound.play("hand_bell", -16.0),
 					"text": "And a long way up, where the snow is, somebody who had stopped listening for it heard a bell."},
@@ -696,7 +696,7 @@ func shots(id: String) -> Array:
 	return [
 		{"from": bed - way * 1.9 + Vector3(0, 1.0, 0), "to": bed - way * 1.5 + Vector3(0, 0.75, 0), "look": bed + Vector3(0, 0.3, 0), "time": 5.6, "fov": 44.0,
 			"text": "Juniper pulled up all the little sticks, that evening, and made a very small fire of them."},
-		{"from": bed - way * 1.5 + Vector3(0, 0.55, 0), "to": bed - way * 1.7 + Vector3(0, 0.70, 0), "look": bed + way * 30.0 + Vector3(0, 7.5, 0), "time": 6.4, "fov": 56.0, "at": 0.4, "act": func() -> void: Sound.play("breath", -14.0),
+		{"from": bed - way * 1.5 + Vector3(0, 0.55, 0), "to": bed - way * 1.7 + Vector3(0, 0.70, 0), "look": bed + way * 30.0 + Vector3(0, 7.5, 0), "time": 7.5, "fov": 56.0, "at": 0.4, "act": func() -> void: Sound.play("breath", -14.0),
 			"text": "She said good night to every flower by its name. And then, because it would have been rude not to, she said it to the mountain."},
 	]
 

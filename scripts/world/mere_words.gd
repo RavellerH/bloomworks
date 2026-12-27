@@ -23,14 +23,14 @@ const DRESS := [
 	[Vector3(-2.6, 1.3, 4.0), Vector3(-1.8, 1.2, 3.2), Vector3(0, 0.85, 0), Vector3(0, 0.95, 0), 6.5, 42.0, "She looked down at it for a long time.", true],
 	[Vector3(1.0, 1.36, 2.1), Vector3(0.75, 1.36, 1.75), Vector3(0, 1.22, 0), Vector3(0, 1.26, 0), 7.0, 32.0, "“Nobody ever asked me,” she said. “Not once. I'd have said this one.”", true],
 	[Vector3(-5.6, 1.2, 5.2), Vector3(-6.4, 3.4, 6.2), Vector3(0, 0.2, 0), Vector3(0, 3.4, -1), 7.0, 64.0, "And she turned round, once, to hear what it sounded like."],
-	[Vector3(-0.8, 1.34, 1.9), Vector3(-0.6, 1.34, 1.55), Vector3(0, 1.24, 0), Vector3(0, 1.28, 0), 8.0, 32.0, "“She'd be so ashamed,” said the girl. “If I came out. She'd be ashamed of me all over again.”", true],
+	[Vector3(-0.8, 1.34, 1.9), Vector3(-0.6, 1.34, 1.55), Vector3(0, 1.24, 0), Vector3(0, 1.28, 0), 8.0, 32.0, "“She'd be so ashamed of me,” said the girl. “If I came out, she'd be ashamed all over again.”", true],
 	[Vector3(0, 2.4, 7.5), Vector3(0, 3.0, 9.0), Vector3(0, 1.4, -4.0), Vector3(0, 2.6, -6.0), 5.5, 60.0, "And the lights in the great dress went out, one after another."],
 ]
 const HEARD := [
-	[Vector3(2.6, 1.6, 3.9), Vector3(2.1, 1.5, 3.4), Vector3(0, 0.95, 0), Vector3(0, 1.0, 0), 7.0, 42.0, "She nodded, as if all the answers there were came to the same one.", true],
-	[Vector3(-1.5, 1.3, 2.5), Vector3(-1.2, 1.28, 2.2), Vector3(0, 1.10, 0), Vector3(0, 1.12, 0), 7.5, 35.0, "“There's somebody who has her tea at four,” she said, “and puts the spoon down very straight. She'll say that she's busy.”", true],
+	[Vector3(2.6, 1.6, 3.9), Vector3(2.1, 1.5, 3.4), Vector3(0, 0.95, 0), Vector3(0, 1.0, 0), 7.0, 42.0, "She nodded. It was the answer she'd hoped for.", true],
+	[Vector3(-1.5, 1.3, 2.5), Vector3(-1.2, 1.28, 2.2), Vector3(0, 1.10, 0), Vector3(0, 1.12, 0), 8.5, 35.0, "“There's somebody in your town who has tea at four,” she said, “and always puts her spoon down very straight. She'll say that she's busy.”", true],
 	[Vector3(0.7, 1.25, 1.95), Vector3(0.5, 1.25, 1.65), Vector3(0, 1.14, 0), Vector3(0, 1.16, 0), 8.5, 31.0, "“Would you give her this? You needn't say who it's from. Only say that I'm still here, and it's all right.”", true],
-	[Vector3(6, 3.0, 12), Vector3(9, 7.0, 20), Vector3(0, 0.5, 0), Vector3(0, 0.5, 0), 6.5, 50.0, "And there it was, lying on the water between them: a ribbon, and not wet at all."],
+	[Vector3(6, 3.0, 12), Vector3(9, 7.0, 20), Vector3(0, 0.5, 0), Vector3(0, 0.5, 0), 6.5, 50.0, "A ribbon lay on the water between you. It wasn't even wet."],
 ]
 const TOLD := [
 	"Good afternoon. If it's about the drains, henceforth all questions about the drains are to be… What is that you have there?",
@@ -42,24 +42,24 @@ const TOLD := [
 	"Where's my stick? No. Never mind the stick. Take me to her, please, and quickly, before I think of something sensible.",
 ]
 const MEET := [
-	[Vector3(9, 3.4, 17), Vector3(6, 2.6, 13), Vector3(0, 1.2, 2), Vector3(0, 1.2, 2), 7.5, 46.0, "Isolde Quillfeather walked out over the sky, and didn't look down. She was looking at something else."],
+	[Vector3(9, 3.4, 17), Vector3(6, 2.6, 13), Vector3(0, 1.2, 2), Vector3(0, 1.2, 2), 7.5, 46.0, "Isolde walked out over the sky and didn't look down. She was looking at the girl."],
 	[Vector3(-1.6, 1.5, -4.4), Vector3(-1.2, 1.45, -3.9), Vector3(0, 1.25, -1.2), Vector3(0.1, 1.35, 2.0), 6.5, 38.0, "“You've got old,” said the girl, without turning round."],
-	[Vector3(1.7, 1.55, 0.7), Vector3(1.4, 1.5, 0.9), Vector3(0.2, 1.42, 2.6), Vector3(0.2, 1.42, 2.6), 6.5, 32.0, "“I have,” said Isolde. “I say 'henceforth'. I'm told that I say it a great deal.”"],
+	[Vector3(1.7, 1.55, 0.7), Vector3(1.4, 1.5, 0.9), Vector3(0.2, 1.42, 2.6), Vector3(0.2, 1.42, 2.6), 6.5, 32.0, "“I have,” said Isolde. “I even say 'henceforth' now. People tell me I say it a lot.”"],
 	[Vector3(1.6, 1.45, 1.1), Vector3(1.2, 1.42, 0.8), Vector3(0, 1.32, -1.3), Vector3(0, 1.32, -1.3), 6.0, 32.0, "The girl turned round. “Were you ashamed of me?”"],
-	[Vector3(-1.4, 1.5, 0.6), Vector3(-1.1, 1.48, 0.9), Vector3(0.2, 1.42, 2.6), Vector3(0.2, 1.42, 2.6), 9.5, 28.0, "“Never. Not for one day. I was afraid for you. From where you were it must have looked exactly the same, and I'm sorry.”"],
-	[Vector3(-3.0, 1.5, 0.8), Vector3(-3.3, 1.6, 0.9), Vector3(0.1, 1.2, 0.7), Vector3(0.1, 1.2, 0.7), 8.0, 48.0, "“People will laugh,” said the girl. “They may,” said Isolde. “I've been laughed at by experts. One goes on having tea.”"],
-	[Vector3(-5.6, 1.9, 3.6), Vector3(-5.9, 2.0, 3.9), Vector3(0.1, 1.0, 0.6), Vector3(0.1, 1.0, 0.6), 6.0, 46.0, "And then neither of them knew what to do with her hands."],
+	[Vector3(-1.4, 1.5, 0.6), Vector3(-1.1, 1.48, 0.9), Vector3(0.2, 1.42, 2.6), Vector3(0.2, 1.42, 2.6), 9.5, 28.0, "“Never. Not for one day. I was afraid for you, and I hid you. It must have looked as if I was ashamed. I'm sorry.”"],
+	[Vector3(-3.0, 1.5, 0.8), Vector3(-3.3, 1.6, 0.9), Vector3(0.1, 1.2, 0.7), Vector3(0.1, 1.2, 0.7), 8.0, 48.0, "“People will laugh,” said the girl. “They may,” said Isolde. “I've been laughed at before. Life goes on, and so does tea.”"],
+	[Vector3(-5.6, 1.9, 3.6), Vector3(-5.9, 2.0, 3.9), Vector3(0.1, 1.0, 0.6), Vector3(0.1, 1.0, 0.6), 6.0, 46.0, "Then they stood there, and neither knew what to do next."],
 ]
 const DANCE := [
-	[Vector3(-3.6, 1.6, 2.4), Vector3(-2.6, 1.5, 2.2), Vector3(0, 1.1, 0), Vector3(0, 1.1, 0), 7.5, 44.0, "You took the one hand, and the other hand, and put them together. That was all it wanted."],
+	[Vector3(-3.6, 1.6, 2.4), Vector3(-2.6, 1.5, 2.2), Vector3(0, 1.1, 0), Vector3(0, 1.1, 0), 7.5, 44.0, "You took both their hands and put them together. That was all they needed."],
 	[Vector3(3.0, 1.2, 3.4), Vector3(3.6, 1.0, -2.6), Vector3(0, 1.1, 0), Vector3(0, 1.1, 0), 8.0, 40.0, "“I've forgotten the steps,” said Isolde. “I haven't,” said the girl."],
 	[Vector3(4, 2.0, 9), Vector3(-9, 5.0, 15), Vector3(0, 1.4, 0), Vector3(0, 3.0, 0), 10.0, 48.0, "And out of the water came the stars, one at a time, to see who was dancing."],
-	[Vector3(-20, 9.0, 34), Vector3(-34, 26.0, 62), Vector3(0, 2.0, -8), Vector3(0, 8.0, -40), 11.0, 52.0, "Everything that anybody had ever put away was there, and all of it was lit."],
+	[Vector3(-20, 9.0, 34), Vector3(-34, 26.0, 62), Vector3(0, 2.0, -8), Vector3(0, 8.0, -40), 11.0, 52.0, "Everything that people had ever hidden away was there, and all of it was shining."],
 	[Vector3(-2.4, 1.3, 2.0), Vector3(-2.0, 1.3, 1.7), Vector3(0, 1.3, 0), Vector3(0, 1.3, 0), 7.0, 36.0, "“Henceforth,” said Isolde, and had to stop, and began again. “From now on.”"],
 ]
 const MORNING := [
 	[Vector3(2.6, 1.9, 7.0), Vector3(1.6, 1.7, 5.4), Vector3(0, 1.2, 0), Vector3(0, 1.25, 0), 7.5, 40.0, "In the morning, the Mayor of Moonwell came across the square with a ribbon in her hair, and it was pink."],
-	[Vector3(0.9, 1.6, 2.5), Vector3(0.6, 1.58, 2.1), Vector3(0, 1.5, 0), Vector3(0, 1.5, 0), 6.5, 32.0, "Nobody said anything, for about as long as it takes to put down a cup."],
+	[Vector3(0.9, 1.6, 2.5), Vector3(0.6, 1.58, 2.1), Vector3(0, 1.5, 0), Vector3(0, 1.5, 0), 6.5, 32.0, "For a moment nobody said anything."],
 	[Vector3(-0.7, 1.5, 1.0), Vector3(-0.95, 1.45, 1.25), Vector3(-2.3, 1.22, 2.6), Vector3(-2.3, 1.22, 2.6), 6.0, 38.0, "Then Pim began to clap, and found that she couldn't stop."],
 	[Vector3(-0.8, 1.55, 2.2), Vector3(-0.6, 1.55, 1.9), Vector3(0, 1.5, 0), Vector3(0, 1.5, 0), 8.5, 30.0, "“Good morning,” said Isolde. “Henceforth there will be dancing on Thursdays. I shall need somebody to remind me of the steps.”"],
 	[Vector3(3, 2.4, 8), Vector3(6, 5.4, 14), Vector3(0, 1.6, 0), Vector3(0, 1.8, 0), 7.0, 46.0, "And if anybody laughed, it was only because they were glad."],
