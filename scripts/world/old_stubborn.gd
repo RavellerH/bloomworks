@@ -35,6 +35,7 @@ func _ready() -> void:
 	add_child(_turn)
 	_shell = _model("crust_stubborn")
 	_fluff = _model("fluff_stubborn")
+	Fur.grow(_fluff, 0.26, 14.0, 45.0)
 	for i in CRACKS.size():
 		var c := _model("stub_crack")
 		var out: Vector3 = (CRACKS[i] - Vector3(0, 1.9, 0)).normalized()

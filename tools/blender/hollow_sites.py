@@ -453,7 +453,7 @@ def fluff(r, col, belly, feet=True, ears=True):
 		if ears:
 			S(r * 0.26, col, (s * r * 0.55, r * 0.05, r * 1.92), (0.75, 0.6, 1.2), 10)
 			S(r * 0.14, "f7b8c4", (s * r * 0.55, -r * 0.09, r * 1.92), (0.75, 0.5, 1.2), 8)
-	S(r * 0.05, "a8566a", (0, -r * 0.98, r * 1.05), (1.4, 0.6, 0.9), 8)
+	S(r * 0.085, "a8566a", (0, -r * 1.05, r * 1.04), (1.3, 0.8, 0.85), 14)
 
 
 def plates(r, n, eyes=True, squash=1.0):
@@ -502,10 +502,12 @@ def fluff_shellback():
 
 def crust_drip():
 	for k in range(6):
-		C(0.30 - 0.045 * k, 0.26 - 0.045 * k, 0.20, CRUST[k % 3], (0, 0, -0.18 * k - 0.2), (0, 0, 17 * k), 7)
+		for j in range(7 - k // 2):   # like dripped wax that set, one skirt over the next
+			a = j * TAU / (7 - k // 2) + k * 0.7
+			lump(math.cos(a) * (0.19 - 0.031 * k), math.sin(a) * (0.19 - 0.031 * k), -0.18 * k - 0.12, 0.15 - 0.014 * k, CRUST[(k + j) % 3], (0.9, 0.9, 1.5))
 	S(0.16, "9fe0ff*", (0, 0, -1.28), (1, 1, 1.25), 10)
 	for s in (-1, 1):
-		S(0.05, "ffe08a*", (s * 0.10, -0.24, -0.42), (1, 0.6, 0.8), 8)
+		S(0.05, "ffe08a*", (s * 0.10, -0.30, -0.40), (1, 0.6, 0.8), 8)
 
 
 def fluff_drip():

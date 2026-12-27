@@ -23,16 +23,40 @@ instance uniform vec4 tint : source_color = vec4(1.0);
 instance uniform float gloom = 0.0;
 instance uniform float glow = 0.0;
 vec3 linear(vec3 c) { return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))); }
+varying vec3 at;
+float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float noise(vec3 p) {
+	vec3 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void vertex() {
+	at = VERTEX;
+}
 void fragment() {
 	vec3 c = linear(COLOR.rgb);
+	float near = smoothstep(26.0, 8.0, -VERTEX.z);
+	float mottle = noise(at * 9.0) * 0.55 + noise(at * 31.0) * 0.3 + noise(at * 120.0) * 0.15 * near;   // skin, not paint
 	float white = step(0.93, min(COLOR.r, min(COLOR.g, COLOR.b)));   // what is pure white takes the colour of whoever it is
 	c = mix(c, c * tint.rgb, white);
 	vec3 cold = vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.42, 0.46, 0.72);
-	ALBEDO = mix(c, cold, gloom);
+	ALBEDO = mix(c, cold, gloom) * mix(0.74, 1.14, mottle);
+	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx);
+	float det = dot(dx, r1), bump = mottle * 0.012 * near;
+	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2));
 	EMISSION = mix(c * (0.10 + glow), cold * 0.05, gloom);
-	ROUGHNESS = 0.8;
-	SPECULAR = 0.25;
+	ROUGHNESS = mix(0.72, 0.5, mottle);
+	SPECULAR = 0.35;
 }"""
+const COAT := """instance uniform vec4 tint : source_color = vec4(1.0);
+instance uniform float gloom = 0.0;
+instance uniform float glow = 0.0;
+vec3 colour(vec3 k) {
+	vec3 c = mix(k / 12.92, pow((k + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), k));
+	return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.42, 0.46, 0.72), gloom);
+}
+vec3 shine(vec3 k) { return colour(k) * mix(0.10 + glow, 0.05, gloom); }"""
 
 static var _skin: ShaderMaterial
 static var _perches: Dictionary = {}
@@ -82,6 +106,10 @@ static func _piece(name: String) -> Node3D:
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		if mi.name == "Paint":
 			mi.material_override = _skin
+	if name == "wick_body":
+		Fur.grow(node, 0.035, 170.0, 12.0, COAT, "|| min(k.r, min(k.g, k.b)) > 0.93")
+	elif name == "old_hush_body":
+		Fur.grow(node, 0.30, 15.0, 45.0, COAT, "|| k.g > k.r + 0.02")
 	return node
 
 
@@ -148,6 +176,10 @@ static func dress(root: Node3D, colour: Color, gloom: float, glow := 0.0) -> voi
 			mi.set_instance_shader_parameter("tint", colour)
 			mi.set_instance_shader_parameter("gloom", gloom)
 			mi.set_instance_shader_parameter("glow", glow)
+	for coat: MultiMeshInstance3D in root.find_children("*", "MultiMeshInstance3D", true, false):
+		coat.set_instance_shader_parameter("tint", colour)
+		coat.set_instance_shader_parameter("gloom", gloom)
+		coat.set_instance_shader_parameter("glow", glow)
 
 
 func _make(id: String) -> void:

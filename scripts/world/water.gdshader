@@ -4,6 +4,7 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque;
 uniform vec4 shallow : source_color = vec4(0.66, 0.91, 1.0, 1.0);
 uniform vec4 deep : source_color = vec4(0.38, 0.64, 0.88, 1.0);
 uniform float fall = 0.0;
+uniform float foam = 0.55;
 
 varying vec3 world_position;
 
@@ -38,7 +39,7 @@ void fragment() {
 		vec2 p = world_position.xz;
 		float n = noise(p * 1.7 + vec2(TIME * 0.35, TIME * 0.2)) * 0.6 + noise(p * 4.4 - vec2(TIME * 0.5, -TIME * 0.3)) * 0.4;
 		float ripple = smoothstep(0.6, 0.66, n) - smoothstep(0.7, 0.78, n);
-		ALBEDO = mix(mix(deep.rgb, shallow.rgb, n), vec3(1.0), ripple * 0.55);
+		ALBEDO = mix(mix(deep.rgb, shallow.rgb, n), vec3(1.0), ripple * foam);
 		ALPHA = 0.84;
 		ROUGHNESS = 0.1;
 		SPECULAR = 0.6;

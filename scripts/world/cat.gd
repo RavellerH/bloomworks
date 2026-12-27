@@ -43,6 +43,10 @@ void fragment() {
 	SPECULAR = 0.2;
 }"""
 
+const COAT := """instance uniform vec4 coat : source_color = vec4(1.0);
+instance uniform vec4 fur_patch : source_color = vec4(1.0);
+vec3 colour(vec3 k) { return k.g < 0.03 ? fur_patch.rgb : coat.rgb; }
+vec3 shine(vec3 k) { return colour(k) * 0.10; }"""
 const CUDDLE := 14.0
 
 static var _skin: ShaderMaterial
@@ -100,6 +104,8 @@ static func _piece(name: String) -> Node3D:
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		if mi.name == "Paint":
 			mi.material_override = _skin
+	if name in ["body", "sit", "curl", "leg", "tail_bit", "tail_tip", "head"]:
+		Fur.grow(node, 0.009 if name in ["head", "leg"] else 0.014, 340.0, 9.0, COAT, "|| (k.r < 0.95 && k.r > 0.85 && k.g > 0.85)")
 	return node
 
 
@@ -139,6 +145,9 @@ static func dress(fig: Dictionary, look: Dictionary) -> void:
 			mi.set_instance_shader_parameter("fur_patch", Color(look.patch))
 			mi.set_instance_shader_parameter("iris", Color(look.eyes))
 			mi.set_instance_shader_parameter("sash", Color(look.sash))
+	for coat: MultiMeshInstance3D in fig.root.find_children("*", "MultiMeshInstance3D", true, false):
+		coat.set_instance_shader_parameter("coat", Color(look.coat))
+		coat.set_instance_shader_parameter("fur_patch", Color(look.patch))
 	fig.collar.visible = look.wears in ["collar", "both"]
 	fig.bow.visible = look.wears == "bow"
 	fig.hat.visible = look.wears in ["hat", "both"]

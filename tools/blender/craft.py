@@ -43,6 +43,7 @@ COLORS = {"d8b36a": METAL, "b98552": WOOD, "7a4e36": WOOD, "d6a873": WOOD, "fff4
 	"c9784a": METAL, "bdb7cf": STONE, "6f6a8a": STONE, "7fae63": LEAF, "9cc677": LEAF, "5f8a4a": LEAF, "f4b6cf": CLOTH, "d9668c": CLOTH,
 	"b8a3e3": CLOTH, "6a4a86": CLOTH, "3d3f6b": CLOTH, "a9dcef": GLAZE, "5fa8a0": CLOTH, "c46a4f": MATTE, "a8434a": CLOTH,
 	"ffc45c": GLAZE, "e8b26a": STONE, "b9733a": STONE, "c9c4d8": STONE, "a9a2c0": STONE, "8a84a4": STONE, "ffffff": MATTE,
+	"d9b98c": STONE, "e9cfa4": STONE,   # sandstone
 	"6b4a3a": STONE, "7a5846": STONE, "9a5240": STONE, "b5654f": STONE, "e07a5f": MATTE, "d98468": MATTE, "bd7a68": MATTE, "e3bf62": CLOTH, "b98a3c": CLOTH}   # earth, brick, clay, straw
 
 

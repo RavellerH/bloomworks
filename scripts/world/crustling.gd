@@ -42,6 +42,8 @@ func _ready() -> void:
 	_fluff = _model("fluff_" + kind)
 	_shell.position.y = -_round() if kind != "drip" else 0.0
 	_fluff.position.y = -_round()
+	var big: float = {"pebbler": 0.36, "shellback": 0.72, "drip": 0.30}[kind]
+	Fur.grow(_fluff, big * 0.13, 26.0 / big, 16.0 + big * 10.0)
 	_touch = StaticBody3D.new()
 	_touch.collision_layer = 2
 	_touch.collision_mask = 0

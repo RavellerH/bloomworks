@@ -107,11 +107,40 @@ func _touch(parent: Node3D, key: String, size: Vector3, at: Vector3) -> StaticBo
 
 
 ## Paints a white model.
+static var _skins := {}
+
+
+static func _skin(bumps: bool) -> NoiseTexture2D:
+	if not _skins.has(bumps):
+		var t := NoiseTexture2D.new()
+		t.noise = FastNoiseLite.new()
+		t.noise.noise_type = FastNoiseLite.TYPE_CELLULAR if bumps else FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		t.noise.frequency = 0.055 if bumps else 0.02
+		t.width = 256
+		t.height = 256
+		t.seamless = true
+		t.generate_mipmaps = true
+		t.as_normal_map = bumps
+		t.bump_strength = 3.0
+		if not bumps:
+			t.color_ramp = Gradient.new()
+			t.color_ramp.set_color(0, Color(0.74, 0.74, 0.78))
+			t.color_ramp.set_color(1, Color(1.0, 1.0, 1.0))
+		_skins[bumps] = t
+	return _skins[bumps]
+
+
 func _tint(node: Node3D, color: Color, glow := 0.0) -> StandardMaterial3D:
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
-	paint.roughness = 0.7
+	paint.roughness = 0.48
+	paint.uv1_triplanar = true      # skin, not paint
+	paint.uv1_scale = Vector3.ONE * 2.2
+	paint.albedo_texture = _skin(false)
+	paint.normal_enabled = true
+	paint.normal_scale = 0.55
+	paint.normal_texture = _skin(true)
 	paint.albedo_color = color
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	paint.emission_enabled = true
@@ -466,7 +495,8 @@ func _make_fields(root: Node3D, c: Vector2) -> void:
 			var wing := Node3D.new()
 			wing.set_meta("side", s)
 			fly.add_child(wing)
-			wing.add_child(Palette.box(Vector3(0.13, 0.008, 0.11), [Color("fff2b8"), Color("ffc4dc"), Color("c9e4ff")][i % 3], Vector3(s * 0.07, 0, 0), true))
+			_tint(_thing("butterfly_wing", wing, Vector3.ZERO, 0.0, false), [Color("ffd98a"), Color("ff9fc4"), Color("8fc4ff")][i % 3], 0.05)
+			wing.get_child(0).scale.x = s
 		root.add_child(fly)
 		_flies.append(fly)
 	_egg("fields", root, _ground(c + Vector2(0, -7.6)), 0.0)
@@ -485,7 +515,7 @@ func _run_fields(delta: float, far: float) -> void:
 			_done("fields")
 	for p: Array in _petals:
 		var o := clampf(_open * 1.9 - p[1] * 0.9, 0.0, 1.0)   # one flower after another, round the ring
-		p[0].rotation.x = lerpf(-0.30, 1.12, smoothstep(0.0, 1.0, o)) + 0.03 * sin(_t * 1.1 + p[1] * 9.0)
+		p[0].rotation.x = lerpf(-0.11, 1.12, smoothstep(0.0, 1.0, o)) + 0.03 * sin(_t * 1.1 + p[1] * 9.0)
 	var c := _ground(Secrets.ALL.fields.at)
 	for i in _flies.size():
 		_flies[i].visible = _open * _flies.size() > i
@@ -507,12 +537,14 @@ func _make_marsh(root: Node3D, c: Vector2) -> void:
 		y = minf(y, _ground(c + Vector2.from_angle(k * 0.314) * 3.0).y)
 	var pool := Palette.cyl(4.1, 4.1, 0.10, Color("6fb0a8"), Vector3(c.x, y + 0.30, c.y), false, 40)
 	root.add_child(pool)
-	for k in 26:   # a bank of stones round it
-		var a := TAU * k / 26.0
-		var p := c + Vector2.from_angle(a) * (4.15 + 0.15 * (k % 3))
-		var stone := Palette.cyl(0.26, 0.42 + 0.08 * (k % 3), 0.75, [Color("8a94a0"), Color("a0a8b0"), Color("7a8a78")][k % 3], Vector3(p.x, y + 0.12, p.y), false, 7)
-		stone.rotation.y = k * 1.3
-		root.add_child(stone)
+	var water := ShaderMaterial.new()
+	water.shader = preload("res://scripts/world/water.gdshader")
+	water.set_shader_parameter("shallow", Color("6f9f86"))
+	water.set_shader_parameter("deep", Color("2f5f5c"))
+	water.set_shader_parameter("foam", 0.1)
+	pool.material_override = water
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_thing("pond_bank", root, Vector3(c.x, y, c.y))
 	for i in 5:
 		var a := deg_to_rad(-150.0 + i * 30.0)
 		var p := c + Vector2.from_angle(a) * (2.7 if i % 2 == 0 else 1.5)

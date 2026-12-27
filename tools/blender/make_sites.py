@@ -13,6 +13,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bath_sites  # noqa: E402
+import caravan_sites  # noqa: E402
 import cook_sites  # noqa: E402
 import count_sites  # noqa: E402
 import fest_sites  # noqa: E402
@@ -199,14 +200,15 @@ def bud_petal():
 	import bmesh
 	bm = bmesh.new()
 	rows = []
-	for i in range(8):
-		t = i / 7
+	across = [k / 4 - 1 for k in range(9)]
+	for i in range(19):
+		t = i / 18
 		w = 0.27 * math.sin(math.pi * (0.10 + 0.86 * t)) ** 0.75 * (1 - 0.35 * t)
 		z = 0.95 * t
 		bow = -0.20 * math.sin(math.pi * t * 0.9)
-		rows.append([bm.verts.new((w * u, bow + 0.10 * u * u * (1 if t > 0.05 else 0), z)) for u in (-1, -0.5, 0, 0.5, 1)])
+		rows.append([bm.verts.new((w * u, bow + 0.10 * u * u * min(t * 8, 1) + 0.010 * math.cos(u * 11) * math.sin(math.pi * t), z)) for u in across])
 	for lo, hi in zip(rows, rows[1:]):
-		for k in range(4):
+		for k in range(8):
 			bm.faces.new((lo[k], lo[k + 1], hi[k + 1], hi[k]))
 	o = mi.keep(bm, "ffffff")
 	m = o.modifiers.new("s", "SOLIDIFY")
@@ -223,6 +225,30 @@ def quiet_stone():
 
 
 # ---- the marsh: frogs that sing it in order ------------------------------------------------------------------
+
+def butterfly_wing():
+	"""The right pair, lying flat from the root at the origin; white where the game colours it."""
+	def bow(points, grow):
+		mid = [sum(p[m] for p in points) / len(points) for m in (0, 1)]
+		pts = [tuple(mid[m] + (p[m] - mid[m]) * grow for m in (0, 1)) for p in points]
+		out = []
+		for i in range(len(pts)):
+			a, b, c, d = (pts[(i + j - 1) % len(pts)] for j in range(4))
+			for t in (0, 0.34, 0.67):
+				out.append(tuple(0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3) for m in (0, 1)))
+		return out
+	fore = [(0.0, 0.005), (0.045, 0.055), (0.105, 0.092), (0.142, 0.088), (0.132, 0.045), (0.095, 0.008), (0.040, -0.006)]
+	hind = [(0.0, -0.004), (0.050, -0.002), (0.095, -0.012), (0.108, -0.052), (0.080, -0.082), (0.040, -0.062), (0.012, -0.030)]
+	for shape, z in ((hind, 0.0), (fore, 0.002)):
+		prism(bow(shape, 1.0), 0.0012, "3a2c34", (0, 0, z), (-90, 0, 0))
+		for up in (0.0016, -0.0016):
+			prism(bow(shape, 0.80), 0.0012, WHITE, (0, 0, z + up), (-90, 0, 0))
+	for x, y in ((0.128, 0.078), (0.127, 0.058), (0.098, -0.060), (0.084, -0.072)):
+		S(0.0045, WHITE, (x, y, 0.003), (1, 1, 0.5), 7)
+	for p in ((0.10, 0.075), (0.115, 0.05), (0.09, 0.022)):
+		R((0.006, 0.004, 0.0052), (*p, 0.0052), 0.0010, "3a2c34", 4, 0.0005)
+	S(0.006, "4a3a40", (0, 0, 0), (0.6, 5.0, 0.7), 8)
+
 
 def frog():
 	"""White where the game colours it."""
@@ -251,6 +277,25 @@ def lilypad():
 		R((0.05, 0, 0.055), (math.cos(a) * 0.52, math.sin(a) * 0.52, 0.055), 0.010, LEAF2, 4)
 	S(0.10, PINK, (0.44, 0.30, 0.10), (1, 1, 0.8), 8)
 	S(0.05, HONEY, (0.44, 0.30, 0.17), seg=8)
+
+
+def pond_bank():
+	"""Stones, moss and reeds round four metres of water."""
+	rng = mi.rng
+	for k in range(38):
+		a = TAU * k / 38 + rng.uniform(-0.04, 0.04)
+		d = 4.18 + rng.uniform(-0.10, 0.22)
+		hollow_sites.lump(math.cos(a) * d, math.sin(a) * d, 0.16 + rng.uniform(-0.04, 0.06), rng.uniform(0.30, 0.48), ("a9a2c0", "8a84a4", "bdb7cf")[k % 3], (1.15, 1.0, 0.8))
+		if k % 3 == 0:
+			S(0.16, MOSS, (math.cos(a) * (d + 0.05), math.sin(a) * (d + 0.05), 0.42), (1.4, 1.2, 0.5), 8)
+	for k in range(9):   # reeds behind, away from the bells
+		a = math.radians(35 + k * 14 + rng.uniform(-4, 4))
+		x, y = math.cos(a) * 4.75, math.sin(a) * 4.75
+		for j in range(6):
+			t, h = rng.random() * TAU, rng.uniform(0.7, 1.5)
+			R((x + math.cos(t) * 0.10, y + math.sin(t) * 0.10, 0), (x + math.cos(t) * 0.28, y + math.sin(t) * 0.28, h), 0.016, ("8fa85a", "7a9450")[j % 2], 5, 0.004)
+		R((x, y, 0), (x + 0.05, y, 1.45), 0.012, "8fa85a", 5)
+		S(0.045, "7a5a3a", (x + 0.052, y, 1.5), (1, 1, 3.4), 10)
 
 
 def reed_bell():
@@ -970,6 +1015,15 @@ def wick_wing():
 	"""The right one, from its root; the game turns it round for the left."""
 	upper = [(0, 0.02), (0.10, 0.17), (0.27, 0.27), (0.43, 0.25), (0.47, 0.13), (0.38, 0.02), (0.20, -0.04), (0.04, -0.03)]
 	lower = [(0.02, 0.0), (0.18, -0.03), (0.32, -0.08), (0.34, -0.20), (0.22, -0.26), (0.10, -0.17)]
+	def bow(points):   # rounded, as wings are
+		n = len(points)
+		out = []
+		for i in range(n):
+			a, b, c, d = (points[(i + j - 1) % n] for j in range(4))
+			for t in (0, 0.25, 0.5, 0.75):
+				out.append(tuple(0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3) for m in (0, 1)))
+		return out
+	upper, lower = bow(upper), bow(lower)
 	prism(upper, 0.016, WHITE, (0, 0.008, 0))
 	prism(lower, 0.014, "f2e6d8", (0, 0.016, 0))
 	for x, z, r in ((0.32, 0.16, 0.055), (0.22, -0.15, 0.038)):
@@ -2035,7 +2089,7 @@ def flower_poppy():
 		S(0.017, "2f2632", (x, y, z + 0.026), (1, 1, 0.8), 8)
 
 
-SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
+SITES = {fn.__name__: fn for fn in (butterfly_wing, pond_bank, cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
 	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
 	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well,
@@ -2048,10 +2102,10 @@ SITES = {fn.__name__: fn for fn in (cache, cache_door, tablet, big_mushroom, big
 	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut,
 	flower_lavender, flower_sunflower, flower_rose, flower_snowdrop, flower_sea_thrift, flower_forget_me_not, flower_poppy,
 	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
-SITES.update({f.__name__: f for f in bath_sites.ALL + cook_sites.ALL + count_sites.ALL + fest_sites.ALL + old_sites.ALL + cloud_sites.ALL + gate_sites.ALL + hollow_sites.ALL + mere_sites.ALL + row_sites.ALL + school_sites.ALL + season_sites.ALL + snack_sites.ALL + stall_sites.ALL + tale_sites.ALL})
+SITES.update({f.__name__: f for f in bath_sites.ALL + caravan_sites.ALL + cook_sites.ALL + count_sites.ALL + fest_sites.ALL + old_sites.ALL + cloud_sites.ALL + gate_sites.ALL + hollow_sites.ALL + mere_sites.ALL + row_sites.ALL + school_sites.ALL + season_sites.ALL + snack_sites.ALL + stall_sites.ALL + tale_sites.ALL})
 # Creatures, petals and the like, which have no grain.
 PLAIN = ("tale_gown", "tale_petal", "tale_cup", "tale_cake", "tale_hank", "hushcap", "wick_body", "wick_wing", "wick_eyes", "old_hush", "fish_", "umbrel_", "long_tide", "cat_body", "cat_sit", "cat_curl", "cat_leg", "cat_tail", "cat_head", "cat_eyes", "cat_bow", "cat_hat",
-	"fluff_", "flower_", "mere_", "big_cap", "bud_petal", "frog", "starfish", "snack_", "anemone", "cloud_pony", "cloud_sun", "cloud_rain", "cloud_snow", "find_", "tablet", "way_flame", "light_eye", "umbrella_")
+	"fluff_", "flower_", "mere_", "big_cap", "bud_petal", "butterfly", "frog", "starfish", "snack_", "anemone", "cloud_pony", "cloud_sun", "cloud_rain", "cloud_snow", "find_", "tablet", "way_flame", "light_eye", "umbrella_")
 WHOLE = ("bath_house", "smithy", "windmill", "watermill")   # those that stand their own parts up
 
 
@@ -2069,7 +2123,7 @@ def build(name):
 	parts = mi.join(8, name.startswith(PLAIN))
 	if name in school_sites.ROOMS and name != "school_glass":
 		mi.shade(parts["Paint"], mi.DEPTH)
-	elif "Paint" in parts and name not in ("big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_")):
+	elif "Paint" in parts and name not in ("butterfly_wing", "big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]
