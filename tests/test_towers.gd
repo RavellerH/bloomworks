@@ -1,5 +1,5 @@
 extends SceneTree
-## The two gate towers: she walks in at the door, up both flights to the lookout, and over the gate to the other one;
+## The lighthouse, the castle, and the two gate towers: she walks in at the door, up both flights to the lookout, and over the gate to the other one;
 ## her head stays clear of the stairs above, and Rowan has a bed on the floor.
 ## Run: godot --headless --path . -s res://tests/test_towers.gd
 
@@ -38,12 +38,46 @@ func _init() -> void:
 		_check(await _walk(player, Vector3(-player.global_position.x, 0, player.global_position.z)), "%s: over to the other side" % id)
 	var bed: Array = load("res://scripts/town/night.gd").bed("rowan")
 	_check(not bed.is_empty() and Vector2(bed[0].x - town.center("gate_e").x, bed[0].z - town.center("gate_e").z).length() < 2.6, "Rowan sleeps in the east one")
+	var castle = load("res://scripts/town/town_castle.gd")
+	var keep = castle.keep()
+	var at: Vector3 = castle.AT
+	var up := [Vector3(-8.9, 0, 1.6), Vector3(-6.2, 0, 0), Vector3(-3.6, 0, 0), Vector3(0, 0, 2.4), Vector3(3.6, 0, 0), Vector3(7.4, 0, 0), Vector3(3.8, 0, 0)]
+	for flight: Array in [[100, 325], [340, 555], [572, 785]]:
+		for a in range(flight[0], flight[1], 10):
+			up.append(keep.spot(float(a), 3.95, 0.0))
+	player.global_position = at + Vector3(-8.9, 0.1, 6.0)
+	var there := true
+	for one: Vector3 in up:
+		there = await _walk(player, at + one)
+		if not there:
+			print("castle: stopped before %s at %s" % [one, player.global_position - at])
+			break
+	_check(there and absf(player.global_position.y - at.y - 22.2) < 0.15, "the castle: in at the hall, through the library, and up to the lookout")
+	var light = get_nodes_in_group("lighthouse")[0]
+	var beacon: Node = main._beacon
+	var tower = light.tower()
+	var foot: Vector3 = light.global_position
+	player.global_position = foot + tower.spot(-8.0, 8.5, 0.1)
+	_check(not await _walk(player, foot + tower.spot(0.0, 2.4, 0.0), 150), "the lighthouse is shut until the nine lamps burn")
+	root.get_node("StoryState").set_flag("lamps_lit")
+	beacon._refresh(0.0)
+	var steps := [tower.spot(-8.0, 8.5, 0.0), tower.spot(0.0, 5.6, 0.0), tower.spot(0.0, 2.4, 0.0), tower.spot(18.0, 2.0, 0.0)]
+	for flight: Array in [[26, 268], [282, 523], [537, 778], [792, 1030]]:
+		for a in range(flight[0], flight[1], 12):
+			steps.append(tower.spot(float(a), 2.4, 0.0))
+	steps.append_array([tower.spot(1050.0, 2.4, 0.0), tower.spot(1110.0, 2.4, 0.0), tower.spot(67.5, 2.6, 0.0), tower.spot(67.5, 3.9, 0.0), tower.spot(130.0, 3.9, 0.0)])
+	for one: Vector3 in steps:
+		there = await _walk(player, foot + one)
+		if not there:
+			print("lighthouse: stopped before %s at %s" % [one, player.global_position - foot])
+			break
+	_check(there and absf(player.global_position.y - foot.y - 21.34) < 0.15, "then a hundred and twelve steps up, and out to the gallery")
 	print("ALL PASS" if fails == 0 else "%d FAILED" % fails)
 	quit(1 if fails else 0)
 
 
-func _walk(who: CharacterBody3D, to: Vector3) -> bool:
-	for i in 400:
+func _walk(who: CharacterBody3D, to: Vector3, most := 400) -> bool:
+	for i in most:
 		await physics_frame
 		var d := Vector3(to.x - who.global_position.x, 0, to.z - who.global_position.z)
 		if d.length() < 0.15:

@@ -8,8 +8,6 @@ const CRATER := Vector2(-255, -265)
 
 
 static var elder: ElderTree
-var _beam: Node3D
-var _beam_light: SpotLight3D
 
 
 func _ready() -> void:
@@ -17,20 +15,12 @@ func _ready() -> void:
 	elder = ElderTree.new()
 	elder.position = _at(Island.PEAK_SITES.elder[0] + Vector2(7, 0))
 	add_child(elder)
-	_lighthouse(_at(Island.PEAK_SITES.beacon[0] + Vector2(-6, 0)))
+	var light := Lighthouse.new()
+	light.position = _at(Island.PEAK_SITES.beacon[0] + Vector2(-6, 0))
+	add_child(light)
 	_shrine_gate(_at(Island.PEAK_SITES.bamboo[0]), 0.7)
 	_ruins(_at(Vector2(270, -255)))
 	add_child(Frostpeak.new())
-
-
-func _process(_delta: float) -> void:
-	if _beam == null:
-		return
-	var hour: float = Town.hour()
-	var night := hour < 6.5 or hour > 18.5
-	_beam.visible = night
-	_beam_light.visible = night
-	_beam.rotation.y = Time.get_ticks_msec() * 0.0006
 
 
 func _at(p: Vector2) -> Vector3:
@@ -42,54 +32,6 @@ func _part(mi: MeshInstance3D, solid := true) -> MeshInstance3D:
 	if solid:
 		mi.create_convex_collision()
 	return mi
-
-
-## Red-and-white striped tower with a gallery, a glowing lamp room and a sweeping beam at night.
-func _lighthouse(p: Vector3) -> void:
-	var stripes := [Color("f4f0ea"), Color("c8504a")]
-	_part(Palette.cyl(4.2, 4.8, 2.0, Color("9a96a8"), p + Vector3(0, 1.0, 0)))
-	for i in 6:
-		var r0 := 3.4 - i * 0.28
-		_part(Palette.cyl(r0 - 0.28, r0, 3.0, stripes[i % 2], p + Vector3(0, 3.5 + i * 3.0, 0)))
-	var deck := p + Vector3(0, 20.0, 0)
-	_part(Palette.cyl(2.6, 2.6, 0.4, Color("4a3b5c"), deck))
-	_part(Palette.cyl(1.4, 1.4, 2.6, Color("fff2c1"), deck + Vector3(0, 1.5, 0), true), false)
-	_part(Palette.cyl(0.0, 1.9, 1.6, Color("c8504a"), deck + Vector3(0, 3.6, 0)), false)
-	_beam = Node3D.new()
-	_beam.position = deck + Vector3(0, 1.6, 0)
-	add_child(_beam)
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.5
-	cone.bottom_radius = 7.0
-	cone.height = 70.0
-	cone.radial_segments = 20
-	cone.rings = 1
-	cone.cap_top = false
-	cone.cap_bottom = false
-	var ray := MeshInstance3D.new()
-	ray.mesh = cone
-	ray.position = Vector3(35, 0, 0)
-	ray.rotation.z = PI / 2.0
-	var glow := ShaderMaterial.new()
-	glow.shader = Shade.of("""shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
-varying float along;
-void vertex() { along = 0.5 - VERTEX.y / 70.0; }
-void fragment() {
-	float rim = pow(abs(dot(NORMAL, VIEW)), 1.5);
-	ALBEDO = vec3(1.0, 0.93, 0.72) * 0.45 * rim * pow(max(1.0 - along, 0.0), 2.0);
-}
-""")
-	ray.material_override = glow
-	ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.add_child(ray)
-	_beam_light = SpotLight3D.new()
-	_beam_light.light_color = Color("fff2c1")
-	_beam_light.light_energy = 6.0
-	_beam_light.spot_range = 120.0
-	_beam_light.spot_angle = 8.0
-	_beam_light.rotation.y = -PI / 2.0
-	_beam.add_child(_beam_light)
 
 
 ## A vermilion shrine gate standing among the bamboo.

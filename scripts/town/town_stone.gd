@@ -219,7 +219,7 @@ static func along(root: Node3D, line: Array, row := 0.45, least := 0.7, most := 
 
 
 ## Courses round a drum, from `y0` to `y1`; with few `sides` it has flat ones, and corners. A round one leaves out
-## the stones for which `open` (from and to which angle, from and to how high) says so.
+## the stones, or what part of them for which `open` (from and to which angle, from and to how high) says so.
 static func drum(root: Node3D, at: Vector3, r0: float, r1: float, y0: float, y1: float, row := 0.4, dyes := SANDS, sides := 0, turn := 0.0, luck := 1, open := Callable()) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = luck
@@ -243,10 +243,20 @@ static func drum(root: Node3D, at: Vector3, r0: float, r1: float, y0: float, y1:
 		else:
 			var many := clampi(roundi(TAU * low / (row * 1.7)), 8, 40)
 			for q in many:
-				spans.append([TAU * (q + 0.5 * (k % 2)) / many, TAU * (q + 1 + 0.5 * (k % 2)) / many])
+				var from: float = TAU * (q + 0.5 * (k % 2)) / many
+				var till: float = TAU * (q + 1 + 0.5 * (k % 2)) / many
+				if not open.is_valid() or not open.call(from, till, a0, a1):
+					spans.append([from, till])
+					continue
+				var start := -1                                   # what is left of a stone beside an opening
+				for e in 9:
+					var free: bool = e < 8 and not open.call(lerpf(from, till, e / 8.0), lerpf(from, till, (e + 1) / 8.0), a0, a1)
+					if free and start < 0:
+						start = e
+					elif not free and start >= 0:
+						spans.append([lerpf(from, till, start / 8.0), lerpf(from, till, e / 8.0)])
+						start = -1
 		for one: Array in spans:
-			if open.is_valid() and open.call(one[0], one[1], a0, a1):
-				continue
 			var p := []
 			var n: Vector3
 			if sides > 0:
@@ -265,6 +275,49 @@ static func drum(root: Node3D, at: Vector3, r0: float, r1: float, y0: float, y1:
 			var size := minf(row, p[0].distance_to(p[1]))
 			stone(st, p, n, rng.randf_range(0.07, 0.13) * minf(size, 0.45), 0.045 * minf(size, 0.45), dyes[rng.randi() % dyes.size()], Vector2(rng.randf(), rng.randf()) * 7.0)
 	st.put(root, at)
+
+
+## The inside of a wall `long` metres along, between two heights: bare stone up to one's waist with a ledge on it, and
+## above that old plaster, come away here and there from the stones. `at` (how far along, how high) says where that
+## is, `into` (how far along) which way the room lies, and `open` (from, to, from and to how high) what to leave out.
+static func lining(root: Node3D, long: float, y0: float, y1: float, at: Callable, into: Callable, open: Callable, dyes := SANDS, luck := 1) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = luck
+	var worn := FastNoiseLite.new()
+	worn.seed = luck
+	worn.frequency = 0.28
+	var st := Faces.new()
+	var rows := maxi(1, floori((y1 - y0) / 0.38))
+	var high := (y1 - y0) / rows
+	for k in rows:
+		var low := y0 + k * high
+		var ledge := k == 3
+		var many := maxi(1, roundi(long / (0.95 if ledge else 0.72)))
+		for q in many:
+			var from := maxf((q - 0.5 * (k % 2)) * long / many, 0.0)
+			var till := (q + 1 - 0.5 * (k % 2)) * long / many if q < many - 1 else long
+			var top := low + (0.13 if ledge else high)
+			if open.call(from, till, low, top) or (k > 3 and worn.get_noise_2d((from + till) / 2.0, low * 1.4) < 0.22):
+				continue
+			var p := [at.call(from, low), at.call(till, low), at.call(till, top), at.call(from, top)]
+			var dye: Color = COPE[q % 3] if ledge else dyes[rng.randi() % dyes.size()]
+			stone(st, p, into.call((from + till) / 2.0), 0.085 if ledge else rng.randf_range(0.022, 0.042), 0.018, dye, Vector2(rng.randf(), rng.randf()) * 7.0)
+	st.put(root)
+
+
+## The same for a round room: `spot` (degrees, how far out, how high) gives its points.
+static func round_lining(root: Node3D, room: float, y0: float, y1: float, spot: Callable, doors: Array, windows: Array, dyes := SANDS, luck := 1) -> void:
+	var gone := func(from: float, till: float, low: float, top: float) -> bool:
+		var mid := rad_to_deg((from + till) / 2.0 / room)
+		var half := (till - from) / 2.0
+		for d: Array in doors:                                    # which way, half as wide, foot, where its arch begins
+			if low < d[3] + d[1] + 0.05 and top > d[2] and deg_to_rad(absf(wrapf(mid - d[0], -180.0, 180.0))) * room < half + d[1]:
+				return true
+		for w: Array in windows:
+			if low < w[1] + (w[3] + w[2]) / 2.0 + 0.1 and top > w[1] - w[3] / 2.0 - 0.1 and deg_to_rad(absf(wrapf(mid - w[0], -180.0, 180.0))) * room < half + w[2] / 2.0 + 0.05:
+				return true
+		return false
+	lining(root, TAU * room, y0, y1, func(u: float, y: float) -> Vector3: return spot.call(rad_to_deg(u / room), room, y), func(u: float) -> Vector3: return -spot.call(rad_to_deg(u / room), 1.0, 0.0), gone, dyes, luck)
 
 
 ## Courses on the four sides of a block (its size, about its middle); the core is whatever stood there.

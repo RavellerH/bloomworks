@@ -21,6 +21,7 @@ var _posts: Array[StaticBody3D] = []
 var _light: OmniLight3D
 var _door: Node3D
 var _hall: OmniLight3D
+var _shut: StaticBody3D
 var _page: Node3D
 var _bowl_body: StaticBody3D
 var _fire: Node3D
@@ -56,10 +57,11 @@ func _refresh(seconds: float) -> void:
 	var open := StoryState.has_flag("lamps_lit")
 	for post in _posts:   # once they burn, nothing about them stands between the eye and the door
 		post.collision_layer = 0 if open else 1
-	var turn := -1.9 if open else 0.0
+	var turn := 2.75 if open else 0.0
 	if not is_equal_approx(_door.rotation.y, turn):
 		create_tween().set_trans(Tween.TRANS_SINE).tween_property(_door, "rotation:y", turn, maxf(seconds, 0.001))
 	_hall.visible = open
+	_shut.collision_layer = 0 if open else 1
 	_page.visible = open and not StoryState.has_flag("page_4")
 	_bowl_body.set_meta("story", "beacon" if StoryState.has_flag("page_4") else "page4")
 	burn(StoryState.has_flag("chapter_4"))
@@ -89,7 +91,7 @@ func _process(_delta: float) -> void:
 	_star.visible = cam != null and StoryState.has_flag("chapter_4") and night > 0.0
 	if not _star.visible:
 		return
-	var lamp := global_position + Vector3(-6, 21.5, 0)
+	var lamp := global_position + Vector3(-6, Lighthouse.LAMP, 0)
 	_star.global_position = lamp.lerp(cam.global_position + STAR_WAY.normalized() * STAR_AWAY, pow(_rise, 3.0))
 	var size := lerpf(1.6, 150.0, pow(_rise, 3.0)) * (0.92 + 0.08 * sin(t * 2.3))
 	_star.scale = Vector3.ONE * size
@@ -148,32 +150,33 @@ func _lamp(i: int) -> void:
 	_posts.append(_solid(Vector3(0.95, 2.0, 0.95), l.position + Vector3(0, 1.0, 0), "lamp:%d" % i))
 
 
-## The keeper's door, set into the tower's stone foot.
+## The keeper's door: boards under a round head, that open outward, flat against the tower.
 func _make_door() -> void:
-	var frame := Node3D.new()
-	frame.position = DOOR
-	add_child(frame)
-	for z: float in [-0.86, 0.86]:
-		frame.add_child(Palette.box(Vector3(0.7, 2.5, 0.34), STONE, Vector3(-0.15, 1.25, z)))
-	frame.add_child(Palette.box(Vector3(0.7, 0.4, 2.06), STONE, Vector3(-0.15, 2.66, 0)))
-	frame.add_child(Palette.box(Vector3(0.12, 2.45, 1.4), Color("241a22"), Vector3(-0.16, 1.22, 0)))
-	frame.add_child(Palette.box(Vector3(1.7, 2.86, 2.06), STONE, Vector3(-1.08, 1.43, 0)))
-	frame.add_child(Palette.box(Vector3(1.0, 0.16, 1.9), STONE.lightened(0.1), Vector3(0.4, 0.08, 0)))
 	_door = Node3D.new()
-	_door.position = Vector3(0.02, 0, -0.68)
-	frame.add_child(_door)
-	var leaf := Palette.box(Vector3(0.12, 2.36, 1.36), Color("3f6f9a"), Vector3(0, 1.2, 0.68))
-	leaf.material_override = Motifs.material("planks", Color("3f6f9a"), Color("27496b"), 3)
-	_door.add_child(leaf)
-	for y: float in [0.55, 1.9]:
-		_door.add_child(Palette.box(Vector3(0.16, 0.12, 1.2), BRASS, Vector3(0, y, 0.62)))
-	_door.add_child(Palette.cyl(0.07, 0.07, 0.07, BRASS, Vector3(0.11, 1.15, 1.18)))
+	_door.position = DOOR + Vector3(0.10, 0.06, -0.72)
+	add_child(_door)
+	var boards := []
+	for k in 6:
+		var z := (k + 0.5) * 0.24
+		var high := 1.75 + sqrt(maxf(0.49 - pow(z - 0.72, 2.0), 0.0)) - 0.04
+		CottageKit._put(boards, Vector3(0.09, high, 0.232), Color("4f7391").darkened(0.05 * (k % 3)), Vector3(0, high / 2.0, z))
+	for y: float in [0.4, 1.6]:
+		CottageKit._put(boards, Vector3(0.13, 0.09, 1.25), Color("3a3740"), Vector3(0, y, 0.66))
+	CottageKit._put(boards, Vector3(0.24, 0.07, 0.07), BRASS, Vector3(0, 1.05, 1.28))
+	TownStone.skin(CottageKit._join(_door, boards))
+	_shut = StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(0.3, 2.6, 1.6)
+	shape.position = DOOR + Vector3(-0.1, 1.3, 0)
+	_shut.add_child(shape)
+	add_child(_shut)
 	_hall = _omni(Color("ffcf8a"), 1.6, 6.0, DOOR + Vector3(0.7, 1.6, 0), self)
 
 
 ## The fire bowl on the step: the page floats over it, then it takes the light that feeds the lamp.
 func _make_bowl() -> void:
-	var at := DOOR + Vector3(1.5, 0, 0)
+	var at := DOOR + Vector3(1.5, 0, 1.5)         # beside the way in
 	var bowl := Node3D.new()
 	bowl.position = at
 	add_child(bowl)

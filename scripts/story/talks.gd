@@ -527,7 +527,7 @@ func _reply(key: String) -> void:
 	elif key == "T" and Hearts.can_date(npc.id):
 		dialogue.say(npc.id, WHERE[npc.id])
 		_beat = "where"
-		_choices = Hearts.DATES.keys().map(func(p: String) -> Array: return [Hearts.DATES[p].name, p])
+		_choices = Hearts.DATES.keys().filter(func(p: String) -> bool: return p != "lighthouse" or StoryState.has_flag("chapter_4")).map(func(p: String) -> Array: return [Hearts.DATES[p].name, p])
 		camera.waiting = true
 		dialogue.offer(_choices.map(func(c: Array) -> Array: return [str(_choices.find(c) + 1), "%s%s" % [c[0].left(1).to_upper(), Hearts.DATES[c[1]].name.substr(1)]]))
 	elif key == "K" and Evenings.breakfast(npc.id):

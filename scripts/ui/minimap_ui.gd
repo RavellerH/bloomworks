@@ -209,6 +209,13 @@ func _draw_town(spot: Callable, k: float) -> void:
 		var b: Vector2 = spot.call(TownWalls.PATH[i + 1])
 		if inside.call(a) and inside.call(b):
 			_face.draw_line(a, b, Color("a8835a"), maxf(2.2 * k, 2.0), true)
+	var castle: Vector2 = spot.call(Vector2(TownCastle.AT.x, TownCastle.AT.z))
+	var half := Vector2(TownCastle.FAR, TownCastle.DEEP) * k
+	if inside.call(castle - half) and inside.call(castle + half) and inside.call(castle + half * Vector2(1, -1)) and inside.call(castle + half * Vector2(-1, 1)):
+		_face.draw_rect(Rect2(castle - half, half * 2.0), Color("7f9cc4"))
+		_face.draw_rect(Rect2(castle - half, half * 2.0), Color(UiKit.INK, 0.35), false, 1.0)
+		_face.draw_circle(castle, 6.0 * k, Color("7f9cc4"), true, -1.0, true)
+		_face.draw_circle(castle, 6.0 * k, Color(UiKit.INK, 0.35), false, 1.0, true)
 	for id in Town.BUILDINGS:
 		var b: Dictionary = Town.BUILDINGS[id]
 		var from: Vector2 = spot.call(Vector2(b.tile) * Town.TILE)

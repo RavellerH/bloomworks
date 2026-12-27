@@ -1499,7 +1499,7 @@ func _play_scene(id: String) -> void:
 		_props.open_face(2, false, 0.0)
 		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 19.6 * 60.0)
 		_scene.play([
-			{"from": b + Vector3(3.6, 2.6, 4.4), "to": b + Vector3(2.4, 2.2, 3.2), "look": b + Vector3(0.2, 1.4, 0), "time": 5.5, "fov": 44.0,
+			{"from": b + Vector3(3.8, 2.6, 5.6), "to": b + Vector3(2.8, 2.2, 4.5), "look": b + Vector3(0.4, 1.4, 1.2), "time": 5.5, "fov": 44.0,
 				"text": "Three lanterns, four pieces of fallen star, and nothing borrowed.", "at": 1.8, "act": _beacon.burn.bind(true)},
 			{"from": tower + Vector3(34, 9, -26), "to": tower + Vector3(40, 7, -30), "look": tower + Vector3(0, 18, 0), "look_to": tower + Vector3(2, 33, 2), "time": 7.5, "fov": 58.0,
 				"text": "The lighthouse drew one breath, and let it go upward.", "at": 0.6, "act": _beacon.raise_star.bind(6.5)},
@@ -1954,6 +1954,12 @@ func _name_the_place() -> void:
 		StoryState.set_flag("been_home")
 		build.say("This plot is yours. Build a house on it any way you like: Tab, then House and Decor")
 		build._message_timer = 8.0
+		return
+	if Island.tier_distance(0, p.x, p.z) < 4.0:
+		if p.distance_to(TownCastle.AT) < 17.0 and not StoryState.has_flag("been_castle"):
+			StoryState.set_flag("been_castle")
+			build.say("The castle is open to everybody. The stairs in the round tower go all the way up to the balcony")
+			build._message_timer = 8.0
 		return
 	var biome := Biomes.dominant(p.x, p.z)
 	if biome == "" or StoryState.has_flag("been_" + biome):

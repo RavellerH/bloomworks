@@ -164,6 +164,8 @@ static func build(id: String) -> Node3D:
 	hold.add_child(round_it)
 	root.add_child(hold)
 	_stones(root, id)
+	for k in 2:
+		TownStone.round_lining(root, ROOM, FLOORS[k], FLOORS[k + 1] - 0.3, func(a: float, r: float, y: float) -> Vector3: return spot(id, a, r, y), [[0.0, DOOR, 0.0, DOOR_HIGH]], WINDOWS, TownStone.SANDS, 71 + k + (4 if id == "gate_e" else 0))
 	_stairs(root, id)
 	_timber(root, id)
 	_roof(root, id)

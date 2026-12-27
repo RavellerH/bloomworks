@@ -61,6 +61,7 @@ func _ready() -> void:
 	_build_market_clutter()
 	for id in Town.BUILDINGS:
 		_dress_building(id)
+	TownCastle.furnish(_prop.bind("castle"))
 	for home: String in Night.THINGS:
 		Night.furnish(home, _keep.bind(true, home))
 	var straw := Night.roll("garrick")
@@ -591,6 +592,8 @@ static func rim(tier: int, step: float, margin: float) -> Array:
 			var s: Array = Island.STAIRS[k]
 			if s[0] == tier and p.distance_to(Island.tier_point(tier, deg_to_rad(s[1]))) < s[2] / 2.0 + margin:
 				open = true
+		if tier == 2 and TownCastle.covers(p, 0.3):
+			open = true
 		out.append([p, Island.tier_normal(tier, a), open, a])
 	return out
 

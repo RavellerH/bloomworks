@@ -1,8 +1,8 @@
 class_name TownCitadel
 extends Node3D
 ## The climb through Moonwell: wide stone stairs up the middle of each tier, an arched wooden
-## footbridge over the upper stairs, the witch's citadel tower behind the Guild Hall with a
-## glowing crystal on its spire, and a glass dome with a telescope on the observatory.
+## footbridge over the upper stairs, the castle behind the Guild Hall with a
+## glowing crystal over its spire, and a glass dome with a telescope on the observatory.
 
 const SAND := Color("d9b48f")
 const CREAM := Color("ece0c8")
@@ -26,7 +26,7 @@ func _ready() -> void:
 		_tread(lo - dir * 0.5, hi + dir * 0.5, s[2], not s[3])
 	var upper: Vector3 = Island.stair(3)[0]
 	_bridge(upper.z - 1.6, 6.2, 6.4)
-	_citadel(Vector3(0, 6.0, -166.95))
+	_citadel()
 	_dome(Town.center("observatory") + Vector3(0, 9.24, 0))
 	var corner := Town.center("tower_e") + Vector3(4.0, 0, 4.0)       # a turret on the mayor's tower
 	_turret(corner + Vector3(0, 3.5, 0), 0.15, 1.0, 1.6)
@@ -215,48 +215,25 @@ func _bridge(z: float, deck: float, half: float) -> void:
 		bunting.add_child(flag)
 
 
-## The witch's citadel: a tall cream tower behind the Guild Hall, a steep blue spire, two turrets
-## and a floating, slowly turning crystal above it all.
-func _citadel(base: Vector3) -> void:
-	var w := 5.6
-	var h := 17.0
-	add_child(_skin(Palette.box(Vector3(w, h, w), CREAM, base + Vector3(0, h / 2.0, 0)), "plaster", TownStone.CREAMS[3]))
-	TownStone.clad(self, Vector3(w, h, w), Transform3D(Basis(), base + Vector3(0, h / 2.0, 0)), 0.5, TownStone.CREAMS, 3)
-	var quoins := []
-	for c: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-		for k in 34:
-			var long := Vector3(0.78, 0.49, 0.52) if k % 2 == 0 else Vector3(0.52, 0.49, 0.78)
-			CottageKit._put(quoins, long, TownStone.COPE[k % 3], base + Vector3(c.x * (w / 2.0 + 0.09 - long.x / 2.0), 0.25 + k * 0.5, c.y * (w / 2.0 + 0.09 - long.z / 2.0)))
-	CottageKit._join(self, quoins)
-	_solid(Vector3(w, h, w), base + Vector3(0, h / 2.0, 0))
-	for k in 4:
-		var y := base.y + 3.0 + k * 3.6
-		add_child(Palette.box(Vector3(w + 0.25, 0.2, w + 0.25), TownStone.COPE[2], Vector3(base.x, y, base.z)))
-		for face in [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
-			TownStone.window(self, Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)), base + Vector3(0, y - base.y + 1.5, 0) + face * (w / 2.0 + 0.05)), 0.9, 1.3)
-	var top := base.y + h
-	add_child(Palette.box(Vector3(w + 0.6, 0.35, w + 0.6), TownStone.COPE[2], Vector3(base.x, top + 0.15, base.z)))
-	TownStone.spire(self, Vector3(base.x, top + 0.3, base.z), w * 0.62, 10.0, 4, TownStone.BLUES, PI / 4.0, 0.36)
-	for c: Vector3 in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
-		var at := base + c * (w / 2.0)
-		_turret(Vector3(at.x, top - 0.2, at.z), 0.8, 0.75, 3.0)
-		TownStone.spire(self, Vector3(at.x, top + 2.8, at.z), 1.0, 2.6, 12, TownStone.BLUES, 0.0, 0.24)
-		add_child(Palette.cyl(0.03, 0.03, 0.8, Color("f0c24a"), Vector3(at.x, top + 5.7, at.z)))
+## The castle behind the Guild Hall, with a floating, slowly turning crystal above it, and the hall's own two turrets.
+func _citadel() -> void:
+	add_child(TownCastle.build())
+	var tip := TownCastle.AT + Vector3(0, TownCastle.HEAD + TownCastle.SPIRE, 0)
 	_crystal = Node3D.new()
-	_crystal.position = Vector3(base.x, top + 12.6, base.z)
+	_crystal.position = tip + Vector3(0, 4.6, 0)
 	_crystal.set_meta("y", _crystal.position.y)
 	add_child(_crystal)
-	var gem := Gem.shard(1.2, 2.6, Color("9fe7ff"), 0, 1.0, true)
-	gem.position.y = -0.5
+	var gem := Gem.shard(2.0, 4.4, Color("9fe7ff"), 0, 1.0, true)
+	gem.position.y = -0.8
 	_crystal.add_child(gem)
 	var light := OmniLight3D.new()
 	light.light_color = Color("9fe7ff")
-	light.light_energy = 2.0
-	light.omni_range = 14.0
+	light.light_energy = 2.4
+	light.omni_range = 24.0
 	_crystal.add_child(light)
-	add_child(Palette.cyl(0.05, 0.05, 1.6, Color("f0c24a"), Vector3(base.x, top + 10.6, base.z)))
+	add_child(Palette.cyl(0.06, 0.08, 2.2, Color("f0c24a"), tip + Vector3(0, 0.7, 0)))
 	for side: float in [-1.0, 1.0]:
-		var at := Vector3(side * 5.2, base.y, base.z + 14.8)
+		var at := Vector3(side * 5.2, 6.0, -152.15)
 		_turret(at, 1.0, 0.9, 11.0)
 		add_child(Palette.cyl(1.1, 1.1, 0.25, TownStone.COPE[2], at + Vector3(0, 11.1, 0)))
 		TownStone.spire(self, at + Vector3(0, 11.2, 0), 1.25, 3.4, 12, TownStone.BLUES, 0.0, 0.26)
