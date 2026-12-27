@@ -257,6 +257,11 @@ func _draw_chart() -> void:
 			var lane := _screen(_ground(WeaversLane.at(4.0)))
 			_disc(lane, 7.0, Color("d6a24e"))
 			_touch(lane, "Weavers' Lane", "There's a gap in the wall, and it's yours" if not WeaversLane.begun() else "The hill's ready for another house" if not WeaversLane.due().is_empty() else "%d of %d windows" % [WeaversLane.many(), WeaversLane.PLOTS.size()])
+		for id: String in Gathering.ALL:
+			if Gathering.site(id) >= 0 and (Gathering.step(id) > 0 or StoryState.has_flag("chapter_1")):
+				var there := _screen(_ground(Gathering.ALL[id].sites[Gathering.site(id)][0]))
+				_disc(there, 7.0, Color("d6a24e"))
+				_touch(there, Gathering.ALL[id].name if Gathering.step(id) > 0 else "Old stones", "People come here to work and to rest" if Gathering.opened(id) else "You can build this. The sign by the steps says what it needs")
 		if Stall.opened():
 			var stall := _screen(_uv(Stall.spot))
 			_disc(stall, 7.0, Color("8a6aa8"))

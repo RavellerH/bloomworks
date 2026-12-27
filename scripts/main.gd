@@ -436,6 +436,9 @@ func _ready() -> void:
 		if object.begins_with("lane:"):
 			build.lane.use(object.get_slice(":", 1))
 			return
+		if object.begins_with("place:"):
+			build.gathering.use(object.get_slice(":", 1))
+			return
 		if object == "desk":
 			if StoryState.has_flag("met_mayor"):
 				mayor_panel.open()
@@ -550,6 +553,9 @@ func _ready() -> void:
 	build.lane = LaneView.new()
 	build.lane.main = self
 	add_child(build.lane)
+	build.gathering = GatheringView.new()
+	build.gathering.main = self
+	add_child(build.gathering)
 	add_child(LightChannel.new())
 	var moments := Moments.new()
 	moments.name = "Moments"

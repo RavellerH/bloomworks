@@ -91,7 +91,7 @@ BIOMES = {
     "elder": (None, None, "Hutan lumut tua. Pohon Tetua berdiri di tengahnya.", "An old, mossy forest with the Elder Tree at its heart."),
     "desert": (None, None, "Gurun dengan menara-menara batu pasir.", "A desert of sandstone spires."),
     "lake": (None, None, "Danau tenang di barat kota.", "A quiet lake to the west of town."),
-    "fields": (None, None, "Padang bunga dan pohon sakura.", "Meadows of flowers and cherry trees."),
+    "fields": (None, None, "Padang bunga dan pohon sakura. Di antaranya ada lantai batu sebuah rumah teh lama. Papan di sebelahnya menulis apa yang diperlukan untuk membangunnya lagi, dalam tiga tahap. Setelah buka, warga datang memetik kelopak dan duduk minum teh.", "Meadows of flowers and cherry trees. Among them lies the stone floor of an old tea house. The sign beside it says what it takes to build it again, in three stages. Once it is open, people come to pick petals and to sit down with a cup of tea."),
     "coast": (None, None, "Pantai barat daya dengan mercusuar bergaris.", "The south-west shore, with a striped lighthouse."),
     "marsh": (None, None, "Rawa berkabut di selatan. Dengarkan kodoknya.", "A misty marsh in the south. Listen to the frogs."),
     "bamboo": (None, None, "Hutan bambu dengan gerbang merah.", "A bamboo forest with a red gate in it."),

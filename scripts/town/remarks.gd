@@ -9,6 +9,16 @@ const SHOWN := 3.2           # seconds a passing word hangs in the air
 
 ## What has happened, newest news first: what they say about it.
 const NEWS := {
+	"tea:ruin": {
+		"juniper": "Have you been east, to the Blooming Fields? There's an old floor out there, just the stones. It was a tea house once. Somebody could build it again, you know.",
+		"bramble": "My mother used to walk out to the tea house in the Blooming Fields. There's only the floor left now. It was a good walk, with something warm at the end of it.",
+		"marlow": "If you go by the Blooming Fields, look for a sign beside some old stones. It says what it'd take to build the place again. I read it every time I pass."},
+	"place:tea:3": {
+		"juniper": "People are picking petals in the Blooming Fields again! I showed two of them which ones to leave. They'll be better tomorrow.",
+		"pim": "There's a basket outside my cafe! With PETALS in it! From YOUR tea house! I've made tea four times today and it isn't even lunch!",
+		"bramble": "I walked out to the tea house. Took me all morning. I sat down, somebody brought me a cup, and I stayed until the lamps were lit.",
+		"barnaby": "Two of my guests went to the tea house and came back late for supper. They weren't even sorry. I kept the soup warm.",
+		"marlow": "I stop at the tea house on the way in now. The mule likes the shade. I like the bench."},
 	"long_song": {
 		"bramble": "I said it to the oven this morning, same as always. Something on the roof said it back. ...Flat. I felt quite at home.",
 		"pim": "I sang with my mouth full! It was a bun! One of them came down and looked at the bun! So now I leave one on the sill, on the nights!",
@@ -250,6 +260,8 @@ static func _happened(what: String) -> bool:
 	match what:
 		"arches_lit":
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
+		"tea:ruin":
+			return StoryState.has_flag("chapter_1") and Gathering.step("tea") == 0
 		"salt_gate":
 			return SaltGate.open()
 		"dark_forest":

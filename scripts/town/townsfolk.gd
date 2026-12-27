@@ -34,6 +34,7 @@ var _model: Node3D
 var _body: Node3D
 var _hat: Node3D
 var _anim: AnimationPlayer
+var way := Callable()        # (from, to) -> where to go next, where a straight line would run into something
 var _target := -1
 var _sitting := -1
 var _wait := 0.0
@@ -74,7 +75,7 @@ func _ready() -> void:
 	cap.radius = 0.28
 	cap.height = 1.6
 	col.shape = cap
-	col.position.y = 0.8
+	col.position.y = 0.87        # clear of the ground, or a steep flight pushes the slow ones back down
 	add_child(col)
 	_model = Node3D.new()
 	add_child(_model)
@@ -276,6 +277,9 @@ func _physics_process(delta: float) -> void:
 		_sitting = _target if spot[2] == "sit" else -1
 		_target = -1
 		return
+	if way.is_valid():
+		to = way.call(global_position, spot[0]) - global_position
+		to.y = 0.0
 	_near_look -= delta
 	if _near_look <= 0.0:
 		_near_look = ElbowRoom.LOOK
