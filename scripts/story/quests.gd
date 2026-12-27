@@ -414,19 +414,48 @@ func need_of(id: String) -> Dictionary:
 	return Errands.need(id) if Errands.TALES.has(id) else QUESTS[id].need
 
 
-## Has anybody asked her for one of these, just now?
+## What is asked for by a place and not by a person: [known from, until, what].
+const PLACES := [
+	["told:boulder", "hollow_boulder", {"glowcap_salve": 1}],
+	["mere:seen", "mere:mended", {"glass_lens": 2, "moon_dew": 4, "moon_silk": 1}],
+	["ever:in", "ever:warp", {"moon_silk": 3, "cloud_thread": 6}],
+	["still:in", "still:sage", {"glowcap_salve": 2, "dew_tonic": 2}],
+	["bell_silver", "bell_mended", {"moonsilver_bar": 4}],
+]
+
+
+## Everything that's asked of her just now, by anybody or anything.
+func asked() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [Chapter.current().get("need", {})]
+	for id in active():
+		out.append(need_of(id))
+	for place: Array in PLACES:
+		if StoryState.has_flag(place[0]) and not StoryState.has_flag(place[1]):
+			out.append(place[2])
+	return out
+
+
+## Has anybody asked her for one of these just now, or for something that's made with it?
 func wants(item: String) -> bool:
-	return Chapter.current().get("need", {}).has(item) or active().any(func(id: String) -> bool: return need_of(id).has(item))
+	var seen := {}
+	return asked().any(func(need: Dictionary) -> bool: return need.keys().any(_leads_to.bind(item, seen)))
+
+
+func _leads_to(made: String, item: String, seen: Dictionary) -> bool:
+	if made == item:
+		return true
+	if seen.has(made):
+		return false
+	seen[made] = true
+	var how := Factory.recipe_for(made)
+	return how != "" and Factory.RECIPES[how]["in"].keys().any(_leads_to.bind(item, seen))
 
 
 ## What somebody is waiting for and the bag is short of, and everything that goes into making it.
 func wanted_items() -> Array[String]:
 	var out: Array[String] = []
-	var ask: Array[Dictionary] = [Chapter.current().get("need", {})]
-	for id in active():
-		ask.append(need_of(id))
 	var look: Array[String] = []
-	for need in ask:
+	for need in asked():
 		for item: String in need:
 			if int(Factory.totals.get(item, 0)) < int(need[item]):
 				look.append(item)
