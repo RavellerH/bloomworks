@@ -11,13 +11,14 @@ const KINDS := {
 	"flowers": {"name": "Flower bed", "wide": 1.5, "garden": true},
 	"pond": {"name": "Pond", "wide": 0.4, "garden": true},
 	"earth": {"name": "Bare earth", "wide": 2.6, "garden": true},
+	"ivy": {"name": "Ivy", "wide": 0.5, "garden": true},
 }
 const GATED := ["fence", "wall", "hedge"]
 const STEP := 0.5              # metres from point to point
 const LONGEST := 160           # points in one line
 const GATE := 1.25             # half as wide as a gate
 
-static var lines := {}         # id -> {"kind", "points": [[x, z], ...], "round"}, and a pond's "level" and what the ground "was": [x, z, height, ...]
+static var lines := {}         # id -> {"kind", "points": [[x, z], ...], "round"}, and a pond's "level" and what the ground "was": [x, z, height, ...]; ivy has how "tall" it is, and the side it was drawn "from"
 static var view: Node          # DrawnView
 static var _next := 1
 
@@ -148,12 +149,13 @@ static func rubbed(line: Dictionary, at: Vector2, reach: float) -> Variant:
 		var last: Array = out.pop_back()
 		last.pop_back()
 		out[0] = last + out[0]
+	var ivy := {"tall": line.tall, "from": line.from} if line.kind == "ivy" else {}
 	out = out.filter(func(q: Array) -> bool: return q.size() > 3)                     # no stub of two posts left standing
-	return out.map(func(q: Array) -> Dictionary: return {"kind": line.kind, "points": q, "round": false})
+	return out.map(func(q: Array) -> Dictionary: return {"kind": line.kind, "points": q, "round": false}.merged(ivy))
 
 
 static func to_save() -> Array:
-	return lines.keys().map(func(id: int) -> Array: return [id, lines[id].kind, lines[id].points.map(func(p: Array) -> Array: return [snappedf(p[0], 0.01), snappedf(p[1], 0.01)]), lines[id].get("round", false), lines[id].get("level", 0.0), lines[id].get("was", [])])
+	return lines.keys().map(func(id: int) -> Array: return [id, lines[id].kind, lines[id].points.map(func(p: Array) -> Array: return [snappedf(p[0], 0.01), snappedf(p[1], 0.01)]), lines[id].get("round", false), lines[id].get("level", 0.0), lines[id].get("was", []), lines[id].get("tall", 0.0), lines[id].get("from", [])])
 
 
 static func from_save(all: Array) -> void:
@@ -163,6 +165,8 @@ static func from_save(all: Array) -> void:
 		var line := {"kind": one[1], "points": one[2], "round": one[3]}
 		if one[1] == "pond":
 			line.merge({"level": one[4], "was": one[5]})
+		if one[1] == "ivy":
+			line.merge({"tall": one[6], "from": one[7]})
 		put(int(one[0]), line)
 
 

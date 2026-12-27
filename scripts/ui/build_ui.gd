@@ -523,7 +523,7 @@ func _about(id: String) -> String:
 	if id == build.LINE:
 		return "Hold and draw on the ground: a stone path, a fence, a low wall or a hedge comes up along the line. T changes which. Where a path goes through a fence there's a gate, and on a steep bit it has steps. RMB rubs out."
 	if id == build.GARDEN:
-		return "Hold and draw: a bed of flowers grows along the line. T changes to a pond, which fills whatever you draw round, or to bare earth. RMB rubs out, and a pond takes its hollow with it."
+		return "Hold and draw: a bed of flowers grows along the line. T changes to a pond, which fills whatever you draw round, to bare earth, or to ivy: draw that along a wall, as high as it should grow. RMB rubs out, and a pond takes its hollow with it."
 	if id == build.LAND:
 		return "Levels, raises, lowers or softens a patch of wild ground, and the grass goes along with it. T changes what it does, R how much it takes in, and RMB puts the ground back."
 	if build.is_piece(id):

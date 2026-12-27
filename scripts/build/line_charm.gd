@@ -16,6 +16,7 @@ var _stroke := PackedVector2Array()
 var _drawing := false
 var _rubs := false
 var _before := {}              # id -> what it was, for one step to undo
+var _tall := 0.0                # how high up the wall the stroke has been
 var _filled := {}              # where a pond was: Vector2i -> [how high it was with it, and without]
 var _no := ""
 var _band := MeshInstance3D.new()
@@ -63,6 +64,7 @@ func takes(event: InputEvent) -> bool:
 			return true
 		_drawing = true
 		_no = ""
+		_tall = 0.0
 		_stroke = PackedVector2Array([Vector2(build.aim_point.x, build.aim_point.z)])
 		return true
 	if event.is_action_released("place") or event.is_action_released("remove"):
@@ -73,9 +75,19 @@ func takes(event: InputEvent) -> bool:
 
 func _here() -> String:
 	var p: Vector3 = build.aim_point
+	if _kind() == "ivy":
+		if not _rubs and _wall() == "":
+			return "Point it at a wall of your own, as high as it should grow"
+		return Drawn.why_not(Vector2(p.x, p.z))
 	if absf(p.y - Island.height(p.x, p.z)) > 1.3:
 		return "Point it at the ground"
 	return Drawn.why_not(Vector2(p.x, p.z))
+
+
+## The wall she's pointing at.
+func _wall() -> String:
+	var key: String = build.aimed_object.trim_prefix("piece|")
+	return key if Structures.is_wall(key) else ""
 
 
 ## Whether the end of the stroke has come round to where it began.
@@ -105,6 +117,10 @@ func let_go() -> void:
 		build.edits.note(changed)
 	if _drawing:
 		_drawing = false
+		if _kind() == "ivy" and Drawn.length(_stroke) < 1.2:       # one plant, where she clicked or drew straight up
+			var across: Vector3 = build.camera.global_basis.x
+			var a := Vector2(across.x, across.z).normalized() * 0.65
+			_stroke = PackedVector2Array([_stroke[0] - a, _stroke[0], _stroke[0] + a])
 		if Drawn.length(_stroke) >= 1.2:
 			var closed := _closes()
 			var p := Drawn.smooth(_stroke, closed)
@@ -114,6 +130,8 @@ func let_go() -> void:
 
 func add_line(line: Dictionary) -> int:
 	var also := []
+	if line.kind == "ivy":
+		line.merge({"tall": snappedf(clampf(_tall, 0.8, 9.0), 0.01), "from": [snappedf(build.camera.global_position.x, 0.01), snappedf(build.camera.global_position.z, 0.01)]})
 	if line.kind == "pond":
 		var hole := Drawn.dug(get_world_3d().direct_space_state, Drawn.points(line)) if line.points.size() > 5 else {"no": "Draw all the way round it"}
 		if hole.no != "":
@@ -176,7 +194,9 @@ func _process(_delta: float) -> void:
 	var here := Vector2(build.aim_point.x, build.aim_point.z)
 	if _rubs:
 		rub(here)
-	if _drawing and here.distance_to(_stroke[-1]) > 0.3:
+	if _drawing and _wall() != "":
+		_tall = maxf(_tall, build.aim_point.y - Island.height(here.x, here.y))
+	if _drawing and here.distance_to(_stroke[-1]) > 0.3 and (_kind() != "ivy" or _wall() != ""):
 		_draw_to(here)
 	_show(here)
 

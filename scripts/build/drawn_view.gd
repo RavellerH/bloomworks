@@ -44,6 +44,9 @@ func _ready() -> void:
 	_leaves = TownGrowth._material(TownKit.PAINT)
 	for id: int in Drawn.lines:
 		_draw(id)
+	for told: Signal in [Structures.piece_added, Structures.piece_removed, Structures.piece_changed]:
+		told.connect(_house_changed)
+	Structures.many_added.connect(func(all: Dictionary) -> void: all.keys().map(_house_changed))
 
 
 ## A line has come, gone or changed; a path also changes what it goes through.
@@ -54,11 +57,23 @@ func changed(id: int, was: Dictionary) -> void:
 	for other: int in Drawn.lines:                          # what grew back may lie under another
 		if other != id and not was.is_empty():
 			_grass(Drawn.lines[other], true)
-	_draw(id)
+	if Drawn.lines.get(id, {}).get("kind", "") == "ivy":      # the wall may have come just now itself
+		_again[id] = 0.1
+	else:
+		_draw(id)
 	if was.get("kind", "") == "path" or Drawn.lines.get(id, {}).get("kind", "") == "path":
 		for other: int in Drawn.lines:
 			if other != id and Drawn.lines[other].kind in ["fence", "wall", "hedge", "flowers"]:
 				_again[other] = 0.0
+
+
+## Ivy lets go of a wall that's gone, and takes hold of one that's come.
+func _house_changed(key: String) -> void:
+	for id: int in Drawn.lines:
+		if Drawn.lines[id].kind == "ivy":
+			var at := Structures.piece_transform(key, 0).origin
+			if Drawn.distance(Drawn.points(Drawn.lines[id]), Vector2(at.x, at.z)) < 5.0:
+				_again[id] = 0.6
 
 
 ## The ground has been shaped at these points.
@@ -121,6 +136,7 @@ func _draw(id: int) -> void:
 		"wall": _wall(root, p, Drawn.gates(id), rng)
 		"hedge": _hedge(root, p, Drawn.gates(id), rng)
 		"flowers": _flowers(root, p, rng)
+		"ivy": _ivy(root, p, line, rng)
 		"pond": _pond(root, p, line.level, rng)
 
 
@@ -544,3 +560,69 @@ func _wear() -> void:
 		data.set_control_blend(at, much)
 	if had or not _worn.is_empty():
 		data.update_maps(Terrain3DRegion.TYPE_CONTROL)
+
+
+## Ivy up a wall: from the ground to as high as she drew it, round the windows and the doors. Where the wall is
+## gone it creeps over the ground.
+func _ivy(root: Node3D, p: PackedVector2Array, line: Dictionary, rng: RandomNumberGenerator) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	TownKit.kind(st, TownKit.MATTE)
+	var space := get_world_3d().direct_space_state
+	var eye := Vector2(line.from[0], line.from[1])
+	var long := Drawn.length(p)
+	var luck := FastNoiseLite.new()
+	luck.seed = rng.seed
+	luck.frequency = 0.5
+	var s := 0.0
+	var row := 0
+	while s <= long:
+		var here := Drawn.along(p, s)
+		var side := Vector2(-here[1].y, here[1].x)
+		if (eye - here[0]).dot(side) < 0.0:
+			side = -side
+		var out := Vector3(side.x, 0, side.y)
+		var along := Vector3(here[1].x, 0, here[1].y)
+		var foot := _on(here[0])
+		var tall: float = line.tall * (0.80 + 0.45 * luck.get_noise_1d(s)) * clampf(0.45 + minf(s, long - s) * 0.9, 0.0, 1.0)
+		var last := Vector3.INF
+		var y := 0.06
+		var climbs := false
+		while y < tall:
+			var ray := PhysicsRayQueryParameters3D.create(foot + out + Vector3(0, y, 0), foot - out + Vector3(0, y, 0), 1)
+			var hit := space.intersect_ray(ray)
+			y += 0.12
+			var key: String = hit.collider.get_meta("piece_key", "") if not hit.is_empty() else ""
+			climbs = climbs or key != ""
+			if key == "" or _opens(key, hit.position) or (hit.position - foot).dot(out) < -0.2:     # not something further in
+				last = Vector3.INF
+				continue
+			var n: Vector3 = hit.normal
+			var on: Vector3 = hit.position + n * 0.025 + along * sin(y * 4.0 + s * 5.0) * 0.07
+			if row % 3 == 0:
+				if last != Vector3.INF and last.distance_to(on) < 0.4:
+					TownKit.tri(st, last - along * 0.012, last + along * 0.012, on, n, Color("6d5240"))
+				last = on
+			for k in 5 if y < tall * 0.75 else 3:
+				var way := (along * rng.randf_range(-1.0, 1.0) + Vector3(0, rng.randf_range(-0.9, 0.35), 0) + n * 0.30).normalized()
+				TownKit.leaf(st, on + along * rng.randf_range(-0.12, 0.12) + Vector3(0, rng.randf_range(-0.08, 0.08), 0) + n * rng.randf_range(0.0, 0.05), way, (n + Vector3(rng.randf_range(-0.3, 0.3), 0.35, rng.randf_range(-0.3, 0.3))).normalized(), rng.randf_range(0.13, 0.22), GREENS[rng.randi() % 4].darkened(0.14 - 0.16 * y / tall))
+			if rng.randf() < 0.025:
+				TownKit.flower(st, on + n * 0.08, n, 0.055, Color("fbf4ea"))
+		if not climbs:
+			for k in 7:
+				var at := _on(here[0] + side * rng.randf_range(-0.3, 0.4) + here[1] * rng.randf_range(-0.1, 0.1), 0.03)
+				TownKit.leaf(st, at, Vector3(rng.randf_range(-1, 1), 0.3, rng.randf_range(-1, 1)).normalized(), Vector3.UP, rng.randf_range(0.11, 0.19), GREENS[rng.randi() % 4].darkened(0.1))
+		s += 0.13
+		row += 1
+	_leafy(root, st)
+
+
+## Whether this spot of a piece is a window or a door, with its frame.
+static func _opens(key: String, at: Vector3) -> bool:
+	var piece: Dictionary = Structures.pieces.get(key, {})
+	var type := String(piece.get("type", ""))
+	if not type.begins_with("wall_"):
+		return false
+	var here := Structures.piece_transform(key, int(piece.dir)).affine_inverse() * at
+	var half: float = {"wall_window_wide": 1.3, "wall_door_double": 1.0}.get(type, 0.7) + 0.16
+	return absf(here.x) < half and here.y < 2.6 and (here.y > 0.82 or type.begins_with("wall_door"))

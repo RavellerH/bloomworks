@@ -89,7 +89,7 @@ func _init() -> void:
 	await physics_frame
 	var dry: float = island.height(home.x, home.y)
 	var round_it := range(24).map(func(i: int) -> Array: return [home.x + cos(TAU * i / 24.0) * 4.0, home.y + sin(TAU * i / 24.0) * 4.0])
-	_check(garden._kinds() == ["flowers", "pond", "earth"] and charm._kinds() == ["path", "fence", "wall", "hedge"], "each charm has its own")
+	_check(garden._kinds() == ["flowers", "pond", "earth", "ivy"] and charm._kinds() == ["path", "fence", "wall", "hedge"], "each charm has its own")
 	var pond: int = garden.add_line(_line("pond", round_it, true))
 	_check(pond > 0 and drawn.lines[pond].level < dry and island.height(home.x, home.y) < drawn.lines[pond].level - 0.5, "a pond is a hollow with water in it")
 	_check(garden.add_line(_line("pond", [[home.x + 12, home.y], [home.x + 12.5, home.y], [home.x + 13, home.y], [home.x + 13, home.y + 0.5], [home.x + 12.5, home.y + 0.5], [home.x + 12, home.y + 0.5]], true)) == -1, "a puddle isn't one")
@@ -117,6 +117,29 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	_check(island.data.get_control(Vector3(roundf(home.x), 0, roundf(home.y))) == paint, "and green again")
+	drawn.from_save([])
+
+	var plan: Script = load("res://scripts/build/house_plan.gd")
+	var structures: Node = root.get_node("Structures")
+	var plot := Rect2i(Vector2i((home / 4.0).floor()) - Vector2i(1, 1), Vector2i(2, 2))
+	structures.restore_all(plan.pieces(plot, plan.level(plot), 2, home + Vector2(0, 60)))
+	for i in 4:
+		await physics_frame
+	var at_wall := range(9).map(func(i: int) -> Array: return [plot.position.x * 4.0 + 1.0 + i * 0.5, plot.end.y * 4.0])
+	drawn.put(90, {"kind": "ivy", "points": at_wall, "round": false, "tall": 2.4, "from": [home.x, plot.end.y * 4.0 + 6.0]})
+	for i in 20:
+		await create_timer(0.02).timeout
+	var leaves: MeshInstance3D = drawn.view._nodes[90].find_children("*", "MeshInstance3D", true, false)[0]
+	_check(leaves.get_aabb().end.y > dry + 1.9, "ivy climbs as high as it was drawn")
+	_check(leaves.get_aabb().position.z > plot.end.y * 4.0 - 0.25, "on the side it was drawn from")
+	drawn.from_save(JSON.parse_string(JSON.stringify(drawn.to_save())))
+	_check(drawn.lines[90].tall == 2.4 and drawn.rubbed(drawn.lines[90], Vector2(at_wall[4][0], at_wall[4][1]), 0.3)[0].tall == 2.4, "it's saved, and what's left of it is as tall")
+	for key: String in structures.pieces.keys():
+		structures.remove(key)
+	for i in 60:
+		await create_timer(0.02).timeout
+	leaves = drawn.view._nodes[90].find_children("*", "MeshInstance3D", true, false)[0]
+	_check(leaves.get_aabb().end.y < dry + 0.6, "without the wall it's on the ground")
 	drawn.from_save([])
 
 	if _failures.is_empty():

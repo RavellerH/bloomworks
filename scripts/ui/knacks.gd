@@ -26,7 +26,7 @@ const ALL := [
 	["house", "Tab", "The House charm puts up a whole house: drag it out on the ground", ""],
 	["pull", "Tab", "Click a house with the House charm, and you can pull it larger or move it", ""],
 	["draw", "Tab", "Paths and Fences: draw on the ground, and one comes up along the line", ""],
-	["garden", "Tab", "The Garden Brush draws flower beds, bare earth, and ponds", ""],
+	["garden", "Tab", "The Garden Brush draws flower beds, ponds, bare earth and ivy", ""],
 	["down", "RMB", "Take it down again. You get everything back", ""],
 	["undo", "Z", "Undo it, as if you never had", "undo"],
 	["paint", "P", "Paint it any colour you like", "paint_tool"],
