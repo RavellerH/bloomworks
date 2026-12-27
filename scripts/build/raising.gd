@@ -375,6 +375,8 @@ func _process(delta: float) -> void:
 		if job.up and not is_instance_valid(job.node):      # taken away again meanwhile
 			_drop(job)
 			_jobs.remove_at(i)
+			if job.kind == "piece":
+				_laid.append(job.key)                       # there may be another in its place
 			continue
 		for p: Dictionary in job.parts:
 			_move(job, p)

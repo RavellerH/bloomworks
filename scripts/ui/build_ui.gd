@@ -519,7 +519,7 @@ func _about(id: String) -> String:
 	if id in [build.COPY, build.PASTE]:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if id == build.HOUSE:
-		return "Hold and drag on the ground, and a whole house comes up: walls, windows, a roof, and a door toward the path. You can change any part of it afterwards."
+		return "Hold and drag on the ground, and a whole house comes up: walls, windows, a roof, and a door toward the path. Click a house to pull its sides, raise it, move it or turn it. You can change any part of it afterwards."
 	if id == build.LAND:
 		return "Levels, raises, lowers or softens a patch of wild ground, and the grass goes along with it. T changes what it does, R how much it takes in, and RMB puts the ground back."
 	if build.is_piece(id):

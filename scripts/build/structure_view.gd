@@ -45,6 +45,14 @@ var _dirty := {}       # Vector3i -> true
 var raising := {}      # key -> true: still coming together (see Raising)
 
 
+const EACH := 6.0              # milliseconds of a frame for a house that is being pulled
+var _held := false             # one is: its pieces are drawn singly, and a few at a time
+var _rests := false            # and once they're all there, with the others again
+var _loose := {}
+var _queue := {}               # key -> true: to be drawn, or drawn again
+var _soft := {}                # cells to put together one by one, with what is in them still showing
+
+
 var _painted := {}
 var _beside := false
 var _stale := {}               # storey -> a roof that was taken out of it: the others look again once
@@ -780,7 +788,58 @@ static func _add_collider(parent: Node3D, shape: Shape3D, center: Vector3, key: 
 	parent.add_child(body)
 
 
+## A house is in her hand.
+func hold(keys: Array) -> void:
+	_held = true
+	_rests = false
+	for key: String in keys:
+		if _nodes.has(key) and not _loose.has(key):
+			_loose[key] = true
+			_dirty[_cell_of[key]] = true
+			for mi in _hidden[key]:
+				mi.visible = true
+
+
+## And stands again.
+func let_rest() -> void:
+	_rests = _held
+
+
+func _build_some(delta: float) -> void:
+	var until := Time.get_ticks_usec() + int(maxf(EACH, 9.0 if delta < 0.03 and _queue.size() > 40 else 0.0) * 1000.0)
+	while not _queue.is_empty() and Time.get_ticks_usec() < until:
+		var next := ""
+		var best := 9
+		for key: String in _queue:
+			var rank := 0 if key.begins_with("edge") else 2 if _roofs.has(key) or String(Structures.pieces.get(key, {}).get("type", "")) in ROOF_TYPES else 1
+			if rank < best:
+				best = rank
+				next = key
+				if rank == 0:
+					break
+		_queue.erase(next)
+		if Structures.pieces.has(next):
+			if _nodes.has(next):
+				_nodes[next].queue_free()
+				_nodes.erase(next)
+			_draw(next)
+	if _queue.is_empty() and _rests:
+		_held = false
+		_rests = false
+		for key: String in _loose:
+			if _cell_of.has(key):
+				_soft[_cell_of[key]] = true
+		_loose.clear()
+
+
 func _on_added(key: String) -> void:
+	if _held and Structures.fresh.has(key):
+		_queue[key] = true
+	else:
+		_draw(key)
+
+
+func _draw(key: String) -> void:
 	var p: Dictionary = Structures.pieces[key]
 	var node := build_piece(p.type, p.material, key, p)
 	_painted[key] = _paint_state(p)
@@ -789,21 +848,24 @@ func _on_added(key: String) -> void:
 		node.basis = Basis()
 		if not _roofs.has(key):
 			_roofs[key] = true
-			if not Structures.fresh.has(key):
+			if not Structures.fresh.has(key) and not _held:
 				_refresh_roofs(key)
 	add_child(node)
 	_nodes[key] = node
 	var cell := Vector3i((node.position / MERGE_CELL).floor())
 	_cell_of[key] = cell
-	_dirty[cell] = true
+	if _held:
+		_loose[key] = true
+	else:
+		_dirty[cell] = true
 	var hidden: Array[MeshInstance3D] = []
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh != null and _mergeable(mi, node):
-			mi.visible = false
+			mi.visible = _held
 			hidden.append(mi)
 	_hidden[key] = hidden
 	_on_changed(key)
-	if Structures.is_foundation(p.type) and not _beside:
+	if Structures.is_foundation(p.type) and not _beside and not _held:
 		_refresh_beside(key)
 
 
@@ -815,8 +877,14 @@ func _on_many(all: Dictionary) -> void:
 			levels[key.get_slice("|", 2)] = true
 		if Structures.is_foundation(all[key].type):
 			_refresh_beside(key, all)
+	for level: String in levels:
+		_stale.erase(level)
 	for other: String in _roofs.keys():
 		if not all.has(other) and levels.has(other.get_slice("|", 2)):
+			if _held:
+				if _loose.has(other):
+					_queue[other] = true
+				continue
 			_nodes[other].queue_free()
 			_nodes.erase(other)
 			_on_added(other)
@@ -829,17 +897,22 @@ func _refresh_beside(key: String, fresh := {}) -> void:
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var other := "tile|%d|%s|%d" % [s[1].to_int() + d.x, s[2], s[3].to_int() + d.y]
 		if _nodes.has(other) and not Structures.fresh.has(other) and not fresh.has(other) and Structures.pieces.get(other, {}).get("material", "") == "cottage" and Structures.is_foundation(Structures.pieces[other].type):
+			if _held:
+				_queue[other] = true
+				continue
 			_on_removed(other)
 			_on_added(other)
 	_beside = false
 
 
 func _on_removed(key: String) -> void:
+	_queue.erase(key)
 	if _nodes.has(key):
 		_nodes[key].queue_free()
 		_nodes.erase(key)
 		_hidden.erase(key)
-		_dirty[_cell_of[key]] = true
+		if not _loose.erase(key):
+			_dirty[_cell_of[key]] = true
 		_cell_of.erase(key)
 	if _roofs.has(key) and not Structures.pieces.has(key):
 		_roofs.erase(key)
@@ -853,6 +926,10 @@ func _refresh_roofs(changed: String) -> void:
 	var level := changed.get_slice("|", 2)
 	for other in _roofs.keys():
 		if other != changed and other.get_slice("|", 2) == level and _nodes.has(other):
+			if _held:
+				if _loose.has(other):
+					_queue[other] = true
+				continue
 			_nodes[other].queue_free()
 			_nodes.erase(other)
 			_on_added(other)
@@ -872,11 +949,17 @@ func _on_changed(key: String) -> void:
 		hinge2.rotation_degrees.y = -DOOR_OPEN_DEG if open else 0.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	CottageKit.evening()
 	for level: String in _stale:
 		_refresh_roofs(_stale[level])
 	_stale.clear()
+	if _held:
+		_build_some(delta)
+	elif not _soft.is_empty():
+		var cell: Vector3i = _soft.keys()[0]
+		_soft.erase(cell)
+		_dirty[cell] = true
 	if _dirty.is_empty():
 		return
 	for cell in _dirty:
@@ -901,9 +984,10 @@ func _merge_cell(cell: Vector3i) -> void:
 	var to_local := global_transform.affine_inverse()
 	var groups := {}  # [material, shadow] -> SurfaceTool
 	for key in _cell_of:
-		if _cell_of[key] != cell or raising.has(key):
+		if _cell_of[key] != cell or raising.has(key) or _loose.has(key):
 			continue
 		for mi: MeshInstance3D in _hidden[key]:
+			mi.visible = false
 			var xform := to_local * mi.global_transform
 			for s in mi.mesh.get_surface_count():
 				var group := [mi.get_active_material(s), mi.cast_shadow]

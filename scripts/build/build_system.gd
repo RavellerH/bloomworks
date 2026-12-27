@@ -302,7 +302,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	for i in HOTBAR_SIZE:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
 			set_tool(hotbar[i])
-	if event.is_action_pressed("tool_none"):
+	if tool == HOUSE and _house.takes(event):
+		pass
+	elif event.is_action_pressed("tool_none"):
 		if not _arc_from.is_empty():   # let go of the ribbon's first end before the tool itself
 			set_tool(tool)
 		else:
@@ -316,8 +318,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		say(edits.redo())
 		_cast("trace")
 	elif tool == LAND and _land.takes(event):
-		pass
-	elif tool == HOUSE and _house.takes(event):
 		pass
 	elif event.is_action_pressed("rotate_build") and tool == PASTE:
 		_turn = (_turn + 1) % 4

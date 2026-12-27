@@ -41,14 +41,15 @@ func change(keys: Array, op: Callable) -> bool:
 	return note(changed)
 
 
-func note(changed: Array) -> bool:
+func note(changed: Array, shown := true) -> bool:
 	if changed.is_empty():
 		return false
 	_done.append(changed)
 	if _done.size() > REMEMBERS:
 		_done.pop_front()
 	_undone.clear()
-	worked.emit(changed, 2)
+	if shown:
+		worked.emit(changed, 2)
 	return true
 
 
@@ -102,13 +103,17 @@ static func _apply(step: Array, side: int) -> int:
 				Decor.item_removed.emit(e[1])
 	var failed := 0
 	var links := []
-	for order: String in ["piece", "machine", "decor"]:
+	var standing := {}
+	for e: Array in step:
+		if e[0] == "piece" and not e[side].is_empty() and state_of(e[0], e[1]) != e[side]:
+			standing[e[1]] = e[side]
+	if not standing.is_empty():
+		Structures.restore_all(standing)
+	for order: String in ["machine", "decor"]:
 		for e: Array in step:
 			if e[0] != order or e[side].is_empty() or state_of(e[0], e[1]) == e[side]:
 				continue
 			match order:
-				"piece":
-					Structures.restore(e[1], e[side])
 				"machine":
 					if put_machine(e[1], e[side]):
 						links.append(e)

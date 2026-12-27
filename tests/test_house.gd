@@ -10,6 +10,84 @@ func _check(ok: bool, what: String) -> void:
 		_failures.append(what)
 
 
+func _same(a: Dictionary, b: Dictionary) -> bool:
+	return a.size() == b.size() and a.keys().all(func(k: Variant) -> bool: return b.has(k) and a[k] == b[k])
+
+
+func _closed(house: RefCounted, plan: Script, what: String) -> void:
+	for l in range(house.low, house.top):
+		for side in 4:
+			for e: Array in plan.edges(house.rect, l, side):
+				_check(house.pieces.has(e[0]), "%s: closed all round (%s)" % [what, e[0]])
+	for x in house.rect.size.x:
+		for z in house.rect.size.y:
+			for l: int in [house.low, house.top]:
+				_check(house.pieces.has("tile|%d|%d|%d" % [house.rect.position.x + x, l, house.rect.position.y + z]), "%s: a floor and a roof" % what)
+
+
+## A house that stands: pulled, raised, moved and turned.
+func _shapes(s: Node, decor: Node, plan: Script, charm: Node) -> void:
+	var shape: Script = load("res://scripts/build/house_shape.gd")
+	var r := Rect2i(-6, 4, 4, 3)
+	var key := "tile|%d|0|%d" % [r.position.x, r.position.y]
+	var h: RefCounted = shape.of(key)
+	_check(h != null and h.rect == r, "it knows the house again")
+	if h == null:
+		return
+	_closed(h, plan, "as built")
+	_check(h.things.size() == 3, "and its lamps")
+	var red: String = plan.edges(r, h.low, 1)[1][0]
+	s.pieces[red]["paint"] = "ff0000"
+	h = shape.of(key)
+	var before: Dictionary = s.pieces.duplicate(true)
+	var lamps: Dictionary = decor.items.duplicate(true)
+	for side in 4:
+		for k: int in [2, 1, -1]:
+			var one: RefCounted = h.pulled(side, k)
+			if one == h:
+				continue
+			_check(one.trouble == "", "side %d by %d: %s" % [side, k, one.trouble])
+			_closed(one, plan, "side %d by %d" % [side, k])
+			_check(one.doors().size() == 1, "still one door")
+			_check(one.pieces.values().any(func(p: Dictionary) -> bool: return p.get("paint", "") == "ff0000"), "the red wall is still there")
+			shape.put(h.to(one))
+			var again: RefCounted = shape.of("tile|%d|0|%d" % [one.rect.position.x, one.rect.position.y])
+			_check(again != null and again.rect == one.rect and _same(again.pieces, one.pieces), "side %d by %d stands as it should" % [side, k])
+			shape.put(one.to(h))
+			_check(_same(s.pieces, before) and _same(decor.items, lamps), "and back again to the last piece")
+	var high: RefCounted = h.raised(1)
+	_check(high.trouble == "", "another storey: " + high.trouble)
+	_closed(high, plan, "two storeys")
+	_check(high.pieces.values().filter(func(p: Dictionary) -> bool: return p.type == "stairs").size() - high.steps.size() == 1, "with stairs up to it")
+	var three: RefCounted = h.raised(2)
+	_closed(three, plan, "three storeys")
+	_check(h.raised(5).top == three.top, "and no more than three")
+	shape.put(h.to(three))
+	var lower: RefCounted = shape.of(key).raised(-2)
+	_check(_same(lower.pieces, h.pieces), "taken off again, it's what it was")
+	shape.put(three.to(h))
+	_check(_same(s.pieces, before), "all of it")
+	var round_: RefCounted = h
+	for i in 4:
+		round_ = round_.moved(round_.rect.position, 1)
+		_closed(round_, plan, "turned")
+	_check(round_.pieces.keys().all(func(k: String) -> bool: return h.pieces.has(k)) and round_.low == h.low, "four turns and it's where it was")
+	var there: RefCounted = h.moved(r.position + Vector2i(1, 1), 0)
+	if there.check(h, h) == "":
+		shape.put(h.to(there))
+		_check(shape.of("tile|%d|0|%d" % [r.end.x, r.end.y]) != null, "it stands a tile further on")
+		shape.put(there.to(h))
+	_check(_same(s.pieces, before) and _same(decor.items, lamps), "and home again")
+	charm._choose(h)
+	charm._take_hold(1)
+	charm._become(h.pulled(1, 1))
+	charm._set_down()
+	_check(s.pieces.size() > before.size(), "pulled by hand")
+	charm.build.edits.undo()
+	_check(_same(s.pieces, before) and charm._mine.rect == r, "one step takes it back, and it's still chosen")
+	charm.let_go()
+
+
 func _init() -> void:
 	await process_frame
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -74,6 +152,8 @@ func _init() -> void:
 	s.from_save(saved)
 	await process_frame
 	_check(s.pieces.size() == before + there, "it's saved like any other")
+
+	_shapes(s, decor, plan, charm)
 
 	if _failures.is_empty():
 		print("PASS")

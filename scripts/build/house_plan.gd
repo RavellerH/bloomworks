@@ -114,8 +114,12 @@ static func chimney(r: Rect2i, l: int, side: int) -> Array:
 
 ## Stairs down to the ground, when the door is above it: [[key, dir]]. What is too much of them is in the earth.
 static func steps(r: Rect2i, l: int, side: int, to: Vector2) -> Array:
+	return steps_from(threshold(r, l, side, to), l, side)
+
+
+## The same from the middle of any doorway.
+static func steps_from(at: Vector3, l: int, side: int) -> Array:
 	var out := []
-	var at := threshold(r, l, side, to)
 	for k in l:
 		var p := at + Vector3(SIDES[side].x, 0, SIDES[side].y) * (k * T + 0.8)
 		if SkyIslands.ground(p.x, p.z) > (l - k) * S - 0.4:
@@ -135,6 +139,10 @@ static func trouble(r: Rect2i, all: Dictionary) -> String:
 	for key: String in all:
 		if Structures.pieces.has(key):
 			return "Something you built is in the way"
+	return ground_trouble(r)
+
+
+static func ground_trouble(r: Rect2i) -> String:
 	for key: Vector2i in Factory.machines:
 		if Rect2(r.position, r.size).has_point(Vector2(Factory.cell_to_world(key).x, Factory.cell_to_world(key).z) / T):
 			return "A machine is in the way"
