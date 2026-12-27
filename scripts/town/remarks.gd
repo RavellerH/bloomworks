@@ -140,7 +140,7 @@ const NEWS := {
 		"amabel": "I work out how much a thing can bear. You, um, ask it. I didn't know that there was a subject for that. I think I'd have liked to be asked.",
 		"marlow": "Nineteen harbours I've been in, and I never met another one of you. That's rare goods. I'm not selling anything. I'm only saying.",
 		"garrick": "Old rails have letters under them. Same as yours. Dad said it was somebody being polite.",
-		"orin": "You draw it so that it goes on when you've left the room. I suppose that's all a sky is. Somebody's very good Thursday.",
+		"orin": "You draw it so that it goes on when you've left the room. I suppose that the sky is like that. Somebody set it going once, and it has never needed telling again.",
 		"kito": "I asked at every port for another one of your sort, for the corner of the map where the signs go. I've had to draw you a sign to yourself.",
 		"juniper": "You put your hand flat on the ground before you draw. I saw. I do that. I didn't know that it was a subject."},
 	"factory": {

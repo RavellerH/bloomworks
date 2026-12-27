@@ -39,7 +39,7 @@ const ALL := {
 	"pen": ["writer", "A pen case", "grove", "A bone pen and a slip of lilac paper. It says 'and we shall never' and then there's a blot."],
 	"clasp": ["writer", "The clasp off a book", "reef", "Gold, and quite heavy. It's still shut. There isn't any book in it."],
 }
-const LAST := ["All six", "A baker, somebody who rowed, somebody very small, a ringer, a weaver, and somebody who wrote it down. Eighteen things, all over the island, and up a mountain, and every one has the same white line on it, at a different height.\n\nIt isn't the tide. The tide doesn't come up a mountain.\n\nSo the mountain was down there, once. All of it was. And one night they were standing on it, in a ring, soaked through, holding on to a bit of thread. And it stopped being down there.\n\nThe small one's duck has something on the other wing. I'd taken it for scratches. It's in five different hands, and one of them couldn't write yet.\n\n'NOT BY YOURSELF. NOT EVER.'"]
+const LAST := ["All six", "A baker, somebody who rowed, somebody very small, a ringer, a weaver, and somebody who wrote it down. Eighteen things, all over the island, and up a mountain, and every one has the same white line on it, at a different height.\n\nIt isn't the tide. The tide doesn't come up a mountain.\n\nSo our whole island was down in the sea, once, mountain and all. One night the water came up over it, and these people stood in a ring, soaked through, holding on to a thread so that nobody would be lost. And then the island rose up out of the sea, with all of them on it.\n\nThe small one's duck has something on the other wing. I'd taken it for scratches. It's in five different hands, and one of them couldn't write yet.\n\n'NOT BY YOURSELF. NOT EVER.'"]
 const PLACE := "old_thing:%s"
 
 
