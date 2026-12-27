@@ -380,6 +380,39 @@ static func turned(outline: Array, dye: Color, sides := 24, flutes := 0, deep :=
 	return st.commit()
 
 
+## A flat stone lying in the grass, `r` from its middle to its rim, its top `up` over the ground.
+static func slab(r: float, up: float, dye: Color, sides := 11, rough := 0.10, luck := 1) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = luck
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Palette._tone(dye, 3)
+	var shift := Vector2(rng.randf(), rng.randf()) * 7.0
+	var rim := []
+	for k in sides:
+		var a := TAU * (k + rng.randf_range(-1.5, 1.5) * rough) / sides
+		rim.append(Vector3(sin(a), 0, cos(a)) * r * (1.0 + rng.randf_range(-1.0, 1.0) * rough))
+	for k in sides:
+		var a: Vector3 = rim[k]
+		var b: Vector3 = rim[(k + 1) % sides]
+		var out := (a + b).normalized()
+		var ring := [[1.0, -0.25], [1.0, up - 0.03], [1.0 - 0.04 / r, up]]
+		var at := func(p: Vector3, q: Array) -> Vector3: return p * q[0] + Vector3(0, q[1], 0)
+		for q in 2:
+			var n := (out + Vector3(0, q, 0)).normalized()
+			var p := [at.call(a, ring[q]), at.call(b, ring[q]), at.call(b, ring[q + 1]), at.call(a, ring[q + 1])]
+			Palette._facet(st, p, [n, n, n, n], [shift, shift + Vector2(0.4, 0), shift + Vector2(0.4, 0.2), shift + Vector2(0, 0.2)], c)
+		var p := [Vector3(0, up, 0), at.call(a, ring[2]), at.call(b, ring[2])]
+		for j in 3:
+			st.set_normal(Vector3.UP)
+			st.set_color(c)
+			var one: Vector3 = p[[0, 2, 1][j]]
+			st.set_uv(shift + Vector2(one.x, one.z))
+			st.add_vertex(one)
+	st.index()
+	return st.commit()
+
+
 static func put(root: Node3D, mesh: Mesh, xf: Transform3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

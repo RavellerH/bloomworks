@@ -94,22 +94,25 @@ func _path() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	for i in 9:
-		var slab := Palette.cyl(rng.randf_range(0.5, 0.68), 0.72, 0.1, STONE.lightened(rng.randf() * 0.15), Vector3(sin(i * 1.7) * 0.35 + (1.9 if i in [3, 4] else 0.0), 0.03, -9.4 + i * 1.55))
-		slab.rotation.y = rng.randf() * TAU
-		slab.scale.z = rng.randf_range(0.75, 1.0)
-		add_child(slab)
+		var big := rng.randf_range(0.56, 0.72)
+		var slab := TownStone.slab(big, 0.085, STONE.lightened(rng.randf() * 0.12), 11, 0.10, i)
+		TownStone.put(self, slab, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(1, 1, rng.randf_range(0.75, 1.0))), Vector3(sin(i * 1.7) * 0.35 + (1.9 if i in [3, 4] else 0.0), 0.0, -9.4 + i * 1.55)))
 
 
 func _table() -> void:
-	var top := Palette.box(Vector3(4.3, 0.2, 1.3), STONE, TABLE + Vector3(0, TOP - 0.1, 0))
-	top.material_override = Motifs.material("plaster", STONE, Color("a7b08a"))
-	add_child(top)
-	for x: float in [-1.5, 1.5]:
-		add_child(Palette.box(Vector3(0.6, TOP - 0.2, 0.9), STONE.darkened(0.15), TABLE + Vector3(x, (TOP - 0.2) / 2.0, 0)))
+	var parts := []
+	for k in 3:                                       # a thick slab in three lengths, on two piles of rough blocks
+		CottageKit._put(parts, Vector3([1.32, 1.62, 1.34][k], 0.2, 1.3 - 0.04 * (k % 2)), STONE.lightened([0.05, 0.0, 0.08][k]), TABLE + Vector3([-1.48, 0.0, 1.49][k], TOP - 0.1, 0))
+	for x: float in [-1.45, 1.45]:
+		for row in 2:
+			for k in 2:
+				var wide := 0.55 if k == row else 0.39
+				CottageKit._put(parts, Vector3(0.68 - 0.05 * row, 0.35, wide), STONE.darkened(0.08 + 0.05 * ((row + k) % 3)), TABLE + Vector3(x, 0.135 + row * 0.325, (-0.24 if k == 0 else 0.24) + (0.06 if k == row else 0.0)))
+	CottageKit._join(self, parts)
 	_solid(Vector3(4.3, TOP, 1.3), TABLE + Vector3(0, TOP / 2.0, 0), "")
 	# A bamboo spout that keeps a small bowl brimming at the end of the table.
 	var bowl := TABLE + Vector3(-3.1, 0, 0.1)
-	add_child(Palette.cyl(0.62, 0.5, 0.5, STONE.darkened(0.08), bowl + Vector3(0, 0.25, 0)))
+	TownStone.put(self, TownStone.turned([[0.40, -0.1], [0.44, 0.05], [0.58, 0.22], [0.66, 0.42], [0.65, 0.51], [0.58, 0.52], [0.52, 0.46], [0.0, 0.42]], STONE.darkened(0.08), 26), Transform3D(Basis(), bowl))
 	add_child(Palette.cyl(0.52, 0.52, 0.03, WATER, bowl + Vector3(0, 0.49, 0), true))
 	add_child(Palette.cyl(0.07, 0.08, 1.5, BAMBOO, bowl + Vector3(-0.55, 0.75, 0.3)))
 	var spout := Palette.cyl(0.06, 0.06, 1.0, BAMBOO.lightened(0.1), bowl + Vector3(-0.25, 1.2, 0.16))
@@ -164,10 +167,12 @@ func _cup(i: int) -> void:
 
 
 func _altar() -> void:
-	for part: Array in [[Vector3(2.6, 0.3, 1.8), 0.15], [Vector3(2.0, 0.6, 1.3), 0.6], [Vector3(2.3, 0.14, 1.5), 0.97]]:
-		var step := Palette.box(part[0], STONE, ALTAR + Vector3(0, part[1], 0))
-		step.material_override = Motifs.material("plaster", STONE, Color("a7b08a"))
-		add_child(step)
+	var parts := []
+	for part: Array in [[Vector3(2.6, 0.3, 1.8), 0.15, 3], [Vector3(2.0, 0.3, 1.3), 0.45, 2], [Vector3(1.94, 0.3, 1.26), 0.75, 3], [Vector3(2.3, 0.14, 1.5), 0.97, 2]]:
+		for k: int in part[2]:                          # each course of two or three stones
+			var wide: float = part[0].x / part[2]
+			CottageKit._put(parts, Vector3(wide - 0.015, part[0].y, part[0].z), STONE.darkened(0.04 * ((k + part[2]) % 3)), ALTAR + Vector3((k + 0.5) * wide - part[0].x / 2.0, part[1], 0))
+	CottageKit._join(self, parts)
 	_solid(Vector3(2.6, 1.04, 1.8), ALTAR + Vector3(0, 0.52, 0), "")
 	_cakes = Node3D.new()
 	_cakes.position = ALTAR + Vector3(-0.62, 1.04, -0.15)
@@ -197,13 +202,13 @@ func _lantern(at: Vector3) -> void:
 	var l := Node3D.new()
 	l.position = at
 	add_child(l)
-	l.add_child(Palette.cyl(0.3, 0.36, 0.2, STONE.darkened(0.12), Vector3(0, 0.1, 0)))
-	l.add_child(Palette.cyl(0.13, 0.16, 0.8, STONE, Vector3(0, 0.6, 0)))
-	l.add_child(Palette.cyl(0.32, 0.22, 0.14, STONE.darkened(0.08), Vector3(0, 1.06, 0)))
+	TownStone.put(l, TownStone.turned([[0.40, -0.2], [0.40, 0.10], [0.34, 0.16], [0.24, 0.20]], STONE.darkened(0.12), 6), Transform3D())
+	TownStone.put(l, TownStone.turned([[0.21, 0.18], [0.17, 0.26], [0.145, 0.55], [0.19, 0.60], [0.19, 0.66], [0.145, 0.71], [0.16, 0.94], [0.20, 0.98]], STONE, 18), Transform3D())
+	TownStone.put(l, TownStone.turned([[0.20, 0.97], [0.36, 1.06], [0.37, 1.13], [0.0, 1.14]], STONE.darkened(0.08), 6), Transform3D())
 	l.add_child(Palette.box(Vector3(0.36, 0.32, 0.36), Color("ffe2a0"), Vector3(0, 1.29, 0), true))
 	for k in 4:
 		var a := TAU * k / 4.0 + PI / 4.0
 		l.add_child(Palette.box(Vector3(0.07, 0.34, 0.07), STONE, Vector3(cos(a) * 0.25, 1.29, sin(a) * 0.25)))
-	l.add_child(Palette.cyl(0.12, 0.5, 0.24, STONE.darkened(0.15), Vector3(0, 1.57, 0)))
-	l.add_child(Palette.cyl(0.02, 0.09, 0.16, STONE, Vector3(0, 1.76, 0)))
+	TownStone.put(l, TownStone.turned([[0.30, 1.45], [0.56, 1.47], [0.58, 1.53], [0.34, 1.62], [0.16, 1.74], [0.11, 1.77]], STONE.darkened(0.15), 6), Transform3D())
+	TownStone.put(l, TownStone.turned([[0.07, 1.75], [0.12, 1.82], [0.11, 1.89], [0.03, 1.97], [0.0, 1.99]], STONE, 14), Transform3D())
 	_solid(Vector3(0.6, 1.8, 0.6), at + Vector3(0, 0.9, 0), "")

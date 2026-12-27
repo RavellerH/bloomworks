@@ -4,10 +4,10 @@ extends CanvasLayer
 ## name and a menu of ribbons on the left. Starting play fades through cream to the meadow.
 
 const HOUR := 18.9
-const WITCH := Vector3(14.6, 20.7, -39.0)
+const WITCH := Vector3(13.1, 33.1, -29.0)
 const HEADING := 0.62
-const EYE := Vector3(13.0, 20.0, -32.0)
-const LOOK := Vector3(-8.0, 21.5, -110.0)
+const EYE := Vector3(11.0, 33.0, -22.0)
+const LOOK := Vector3(-6.0, 18.0, -110.0)
 const PLUM := Color("5b3f78")
 
 var main: Node  # main.gd: save slots, start_new_game(), load_game()

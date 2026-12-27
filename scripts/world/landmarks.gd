@@ -18,61 +18,16 @@ func _ready() -> void:
 	var light := Lighthouse.new()
 	light.position = _at(Island.PEAK_SITES.beacon[0] + Vector2(-6, 0))
 	add_child(light)
-	_shrine_gate(_at(Island.PEAK_SITES.bamboo[0]), 0.7)
-	_ruins(_at(Vector2(270, -255)))
+	var gate := ShrineGate.new()
+	gate.position = _at(Island.PEAK_SITES.bamboo[0])
+	gate.rotation.y = 0.7
+	add_child(gate)
+	add_child(Sanctum.new())
 	add_child(Frostpeak.new())
 
 
 func _at(p: Vector2) -> Vector3:
 	return Vector3(p.x, Island.height(p.x, p.y), p.y)
-
-
-func _part(mi: MeshInstance3D, solid := true) -> MeshInstance3D:
-	add_child(mi)
-	if solid:
-		mi.create_convex_collision()
-	return mi
-
-
-## A vermilion shrine gate standing among the bamboo.
-func _shrine_gate(p: Vector3, yaw: float) -> void:
-	var gate := Node3D.new()
-	gate.position = p
-	gate.rotation.y = yaw
-	add_child(gate)
-	var red := Color("d0483c")
-	for x in [-3.2, 3.2]:
-		var post := Palette.cyl(0.45, 0.55, 8.0, red, Vector3(x, 4.0, 0))
-		gate.add_child(post)
-		post.create_convex_collision()
-		gate.add_child(Palette.cyl(0.7, 0.7, 0.6, Color("2e2a33"), Vector3(x, 0.3, 0)))
-	gate.add_child(Palette.box(Vector3(9.6, 0.6, 1.0), Color("2e2a33"), Vector3(0, 8.3, 0)))
-	gate.add_child(Palette.box(Vector3(8.8, 0.5, 0.8), red, Vector3(0, 7.6, 0)))
-	gate.add_child(Palette.box(Vector3(7.6, 0.45, 0.6), red, Vector3(0, 6.2, 0)))
-	gate.add_child(Palette.box(Vector3(0.5, 1.4, 0.5), red, Vector3(0, 6.9, 0)))
-	for x in [-1.6, 1.6]:
-		gate.add_child(Palette.cyl(0.25, 0.3, 0.6, Color("fff2c1"), Vector3(x, 5.5, 0.4), true))
-
-
-## A broken ring of pale columns around a fallen arch.
-func _ruins(p: Vector3) -> void:
-	var stone := Color("d9cfa8")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4
-	for i in 10:
-		var a := i * TAU / 10.0
-		var q := Vector2(p.x, p.z) + Vector2.from_angle(a) * 14.0
-		var base := _at(q)
-		var h := rng.randf_range(2.5, 8.0) if i % 3 == 2 or i == 9 else 10.0
-		_part(Palette.cyl(0.9, 1.0, h, stone.darkened(rng.randf() * 0.12), base + Vector3(0, h * 0.5 - 0.3, 0)))
-		_part(Palette.box(Vector3(2.4, 0.5, 2.4), stone.darkened(0.15), base + Vector3(0, 0.2, 0)), false)
-		if i % 3 == 0 and i < 9:
-			var next := _at(Vector2(p.x, p.z) + Vector2.from_angle(a + TAU / 10.0) * 14.0)
-			var lintel := _part(Palette.box(Vector3(9.4, 0.9, 1.6), stone, (base + next) * 0.5 + Vector3(0, 10.2, 0)), false)
-			lintel.rotation.y = -atan2(next.z - base.z, next.x - base.x)
-	for i in 5:
-		var drum := _part(Palette.cyl(0.9, 1.0, 1.6, stone.darkened(0.08), p + Vector3(rng.randf_range(-8, 8), 0.6, rng.randf_range(-8, 8))))
-		drum.rotation = Vector3(PI / 2.0, rng.randf() * TAU, 0)
 
 
 ## Slow, puffy plumes that drift and fade high above the crater; visible from most of the island.
