@@ -388,7 +388,7 @@ func _fill_menu() -> void:
 			Factory.MACHINES.keys().filter(func(id): return Factory.MACHINES[id].category == category)])
 	groups.append(["structures", "Build  ·  %s" % Structures.MATERIALS[build.material].name, Structures.PIECES.keys()])
 	groups.append(["furniture", "Decor", Decor.ITEMS.keys()])
-	groups.append(["tools", "Houses, paint, copies and the land", [build.HOUSE, build.PAINT, build.COPY, build.LAND]])
+	groups.append(["tools", "Houses, paint, copies and the land", [build.HOUSE, build.LINE, build.GARDEN, build.PAINT, build.COPY, build.LAND]])
 	for group: Array in groups:
 		if not searching and _tab != "all" and _tab != group[0]:
 			continue
@@ -520,6 +520,10 @@ func _about(id: String) -> String:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if id == build.HOUSE:
 		return "Hold and drag on the ground, and a whole house comes up: walls, windows, a roof, and a door toward the path. Click a house to pull its sides, raise it, move it or turn it. You can change any part of it afterwards."
+	if id == build.LINE:
+		return "Hold and draw on the ground: a stone path, a fence, a low wall or a hedge comes up along the line. T changes which. Where a path goes through a fence there's a gate, and on a steep bit it has steps. RMB rubs out."
+	if id == build.GARDEN:
+		return "Hold and draw: a bed of flowers grows along the line. T changes to a pond, which fills whatever you draw round, or to bare earth. RMB rubs out, and a pond takes its hollow with it."
 	if id == build.LAND:
 		return "Levels, raises, lowers or softens a patch of wild ground, and the grass goes along with it. T changes what it does, R how much it takes in, and RMB puts the ground back."
 	if build.is_piece(id):

@@ -122,7 +122,14 @@ static func put(tree: SceneTree, new: Dictionary) -> void:
 			heights.erase(at)
 		else:
 			heights[at] = new[at]
+	var regions := {}                          # only what is marked as edited is sent to the screen again
+	for at: Vector2i in new:
+		regions[Island.data.get_region_location(Vector3(at.x, 0, at.y))] = true
+	for region: Vector2i in regions:
+		Island.data.get_region(region).set_edited(true)
 	Island.data.update_maps(Terrain3DRegion.TYPE_HEIGHT, false)
+	for region: Vector2i in regions:
+		Island.data.get_region(region).set_edited(false)
 	for g: Array in growing:
 		var by: float = Island.height(g[2].origin.x, g[2].origin.z) - g[3]
 		if absf(by) < 0.001:
@@ -134,6 +141,8 @@ static func put(tree: SceneTree, new: Dictionary) -> void:
 		else:
 			g[0].multimesh.set_instance_transform(g[1], g[2])
 	_underfoot(tree, new)
+	if is_instance_valid(Drawn.view):
+		Drawn.view.ground_moved(new)
 
 
 ## What grows on these points: [stand, which, where it is, how high the ground is there].

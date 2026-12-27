@@ -46,6 +46,8 @@ func _init() -> void:
 		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else (factory_view._made(id) if not factory.MACHINES[id].has("brook") else factory_view.build_machine_mesh(id))])
 	jobs.append(["copy", _glass])
 	jobs.append(["land", _hill])
+	jobs.append(["line", _fence])
+	jobs.append(["garden", _pond])
 	jobs.append(["house", func() -> Node3D: return _house(structures, structure_view)])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
@@ -122,6 +124,45 @@ func _soaring(factory_view: Script) -> Node3D:
 
 
 ## The Copying Glass: a lens over a little house, and the same house again.
+## A little pond with stones round it, and flowers.
+func _pond() -> Node3D:
+	var palette: Script = load("res://scripts/core/palette.gd")
+	var all := Node3D.new()
+	all.add_child(palette.cyl(1.55, 1.65, 0.16, Color("8bbf6a"), Vector3(0, -0.08, 0)))
+	all.add_child(palette.cyl(0.85, 0.85, 0.05, Color("6fb7cf"), Vector3(0.1, 0.03, 0.2)))
+	for i in 11:
+		var a := TAU * i / 11.0
+		all.add_child(palette.cyl(0.17, 0.21, 0.17, Color("cfc4b4") if i % 2 else Color("b9aea2"), Vector3(0.1 + cos(a) * 0.95, 0.08, 0.2 + sin(a) * 0.95)))
+	all.add_child(palette.cyl(0.2, 0.2, 0.03, Color("7fae62"), Vector3(0.3, 0.07, 0.35)))
+	for bloom: Array in [[-1.05, -0.75, 0.62, "f3a8c0"], [-0.6, -1.1, 0.75, "b49be0"], [0.05, -1.2, 0.6, "fff0d8"], [0.7, -1.05, 0.7, "ee8f8a"]]:
+		all.add_child(palette.cyl(0.03, 0.03, bloom[2], Color("6f9c50"), Vector3(bloom[0], bloom[2] / 2.0, bloom[1])))
+		for k in 5:
+			var a := TAU * k / 5.0
+			all.add_child(palette.cyl(0.11, 0.11, 0.05, Color(bloom[3]), Vector3(bloom[0] + cos(a) * 0.13, bloom[2], bloom[1] + sin(a) * 0.13)))
+		all.add_child(palette.cyl(0.08, 0.08, 0.09, Color("ffd76a"), Vector3(bloom[0], bloom[2] + 0.02, bloom[1])))
+	return all
+
+
+## A bit of fence that bends, with stepping stones going past it.
+func _fence() -> Node3D:
+	var palette: Script = load("res://scripts/core/palette.gd")
+	var all := Node3D.new()
+	all.add_child(palette.cyl(1.55, 1.65, 0.16, Color("8bbf6a"), Vector3(0, -0.08, 0)))
+	var posts: Array[Vector3] = [Vector3(-1.3, 0, 0.35), Vector3(-0.65, 0, -0.45), Vector3(0.25, 0, -0.75), Vector3(1.15, 0, -0.45)]
+	for i in posts.size():
+		all.add_child(palette.box(Vector3(0.17, 1.0, 0.17), Color("a67c52"), posts[i] + Vector3(0, 0.5, 0)))
+		if i == 0:
+			continue
+		for y: float in [0.4, 0.75]:
+			var long := posts[i] - posts[i - 1]
+			var rail: MeshInstance3D = palette.box(Vector3(long.length(), 0.12, 0.08), Color("c49a6c"), (posts[i] + posts[i - 1]) * 0.5 + Vector3(0, y, 0))
+			rail.rotation.y = atan2(-long.z, long.x)
+			all.add_child(rail)
+	for at: Vector3 in [Vector3(-0.55, 0.04, 0.95), Vector3(0.1, 0.04, 0.5), Vector3(0.8, 0.04, 0.25)]:
+		all.add_child(palette.cyl(0.27, 0.3, 0.09, Color("cfc4b4"), at))
+	return all
+
+
 ## A green hill with a ring of light round it.
 func _house(structures: Node, view: Script) -> Node3D:
 	var all := Node3D.new()

@@ -44,6 +44,7 @@ func _ready() -> void:
 		terrain.collision_mode = Terrain3DCollision.FULL_GAME
 		Island.data = terrain.data
 		terrain.add_to_group("land")
+		Drawn.lines.clear()
 		Shaping.wipe(get_tree())   # what was shaped in the last game that was open
 	else:
 		_generate()

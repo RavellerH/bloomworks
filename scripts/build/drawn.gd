@@ -1,0 +1,208 @@
+class_name Drawn
+extends RefCounted
+## What she draws on the ground in one stroke: a path, a fence, a low wall, a hedge. Each is a line of points
+## and nothing else; how it looks is in DrawnView. Where a path goes through one of the others, that has a gate.
+
+const KINDS := {
+	"path": {"name": "Stone path", "wide": 1.6},
+	"fence": {"name": "Fence", "wide": 0.16},
+	"wall": {"name": "Low stone wall", "wide": 0.5},
+	"hedge": {"name": "Hedge", "wide": 0.7},
+	"flowers": {"name": "Flower bed", "wide": 1.5, "garden": true},
+	"pond": {"name": "Pond", "wide": 0.4, "garden": true},
+	"earth": {"name": "Bare earth", "wide": 2.6, "garden": true},
+}
+const GATED := ["fence", "wall", "hedge"]
+const STEP := 0.5              # metres from point to point
+const LONGEST := 160           # points in one line
+const GATE := 1.25             # half as wide as a gate
+
+static var lines := {}         # id -> {"kind", "points": [[x, z], ...], "round"}, and a pond's "level" and what the ground "was": [x, z, height, ...]
+static var view: Node          # DrawnView
+static var _next := 1
+
+
+static func new_id() -> int:
+	_next += 1
+	return _next - 1
+
+
+static func put(id: int, line: Dictionary) -> void:
+	var was: Dictionary = lines.get(id, {})
+	if line.is_empty():
+		lines.erase(id)
+	else:
+		lines[id] = line.duplicate(true)
+		_next = maxi(_next, id + 1)
+	if is_instance_valid(view):
+		view.changed(id, was)
+
+
+static func points(line: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Array in line.points:
+		out.append(Vector2(p[0], p[1]))
+	if line.get("round", false) and out.size() > 2:
+		out.append(out[0])
+	return out
+
+
+## Why nothing can be drawn at `p`, or "".
+static func why_not(p: Vector2) -> String:
+	var no := Shaping.why_not(p)
+	if no == "This is good level ground already":
+		no = ""
+	if no == "" and Factory.machines.has(Factory.world_to_cell(Vector3(p.x, 0, p.y))):
+		return "A machine is in the way"
+	return no
+
+
+## A drawn stroke with its wobbles taken out, and its points evenly apart.
+static func smooth(stroke: PackedVector2Array, closed: bool) -> PackedVector2Array:
+	var p := stroke.duplicate()
+	for turn in 4:
+		var q := p.duplicate()
+		for i in p.size():
+			if closed or i > 0 and i < p.size() - 1:
+				q[i] = p[i] * 0.5 + (p[posmod(i - 1, p.size())] + p[(i + 1) % p.size()]) * 0.25
+		p = q
+	if closed:
+		p.append(p[0])
+	var long := 0.0
+	for i in p.size() - 1:
+		long += p[i].distance_to(p[i + 1])
+	var many := clampi(roundi(long / STEP), 2, LONGEST)
+	var out := PackedVector2Array()
+	for k in many + (0 if closed else 1):
+		out.append(along(p, long * k / many)[0])
+	return out
+
+
+## [the point so far along a line, which way it goes there].
+static func along(p: PackedVector2Array, far: float) -> Array:
+	for i in p.size() - 1:
+		var one := p[i].distance_to(p[i + 1])
+		if far <= one or i == p.size() - 2:
+			return [p[i].lerp(p[i + 1], clampf(far / maxf(one, 0.001), 0.0, 1.0)), (p[i + 1] - p[i]).normalized()]
+		far -= one
+	return [p[0], Vector2.RIGHT]
+
+
+static func length(p: PackedVector2Array) -> float:
+	var out := 0.0
+	for i in p.size() - 1:
+		out += p[i].distance_to(p[i + 1])
+	return out
+
+
+static func distance(p: PackedVector2Array, to: Vector2) -> float:
+	var out := INF
+	for i in p.size() - 1:
+		out = minf(out, to.distance_to(Geometry2D.get_closest_point_to_segment(to, p[i], p[i + 1])))
+	return out
+
+
+## How far along line `id` its gates are.
+static func gates(id: int) -> Array[float]:
+	var out: Array[float] = []
+	if not lines[id].kind in GATED:
+		return out
+	var p := points(lines[id])
+	var long := length(p)
+	for other: Dictionary in lines.values():
+		if other.kind != "path":
+			continue
+		var q := points(other)
+		var far := 0.0
+		for i in p.size() - 1:
+			for k in q.size() - 1:
+				var hit: Variant = Geometry2D.segment_intersects_segment(p[i], p[i + 1], q[k], q[k + 1])
+				if hit != null:
+					var at := far + p[i].distance_to(hit)
+					if at > GATE + 0.3 and at < long - GATE - 0.3 and out.all(func(g: float) -> bool: return absf(g - at) > GATE * 2.0 + 0.6):
+						out.append(at)
+			far += p[i].distance_to(p[i + 1])
+	out.sort()
+	return out
+
+
+## What is left of a line when what is within `reach` of `at` is rubbed out: the pieces, or null if it's untouched.
+static func rubbed(line: Dictionary, at: Vector2, reach: float) -> Variant:
+	var p := points(line)
+	if line.kind == "pond":                               # half a pond doesn't hold water
+		return [] if distance(p, at) <= reach or Geometry2D.is_point_in_polygon(at, p) else null
+	if distance(p, at) > reach:
+		return null
+	var out := []
+	var one := []
+	for i in p.size():
+		if p[i].distance_to(at) <= reach:
+			if one.size() > 1:
+				out.append(one)
+			one = []
+		else:
+			one.append([p[i].x, p[i].y])
+	if one.size() > 1:
+		out.append(one)
+	if line.get("round", false) and out.size() > 1 and p[0].distance_to(at) > reach:      # the ends of a ring are one piece
+		var last: Array = out.pop_back()
+		last.pop_back()
+		out[0] = last + out[0]
+	out = out.filter(func(q: Array) -> bool: return q.size() > 3)                     # no stub of two posts left standing
+	return out.map(func(q: Array) -> Dictionary: return {"kind": line.kind, "points": q, "round": false})
+
+
+static func to_save() -> Array:
+	return lines.keys().map(func(id: int) -> Array: return [id, lines[id].kind, lines[id].points.map(func(p: Array) -> Array: return [snappedf(p[0], 0.01), snappedf(p[1], 0.01)]), lines[id].get("round", false), lines[id].get("level", 0.0), lines[id].get("was", [])])
+
+
+static func from_save(all: Array) -> void:
+	for id: int in lines.keys():
+		put(id, {})
+	for one: Array in all:
+		var line := {"kind": one[1], "points": one[2], "round": one[3]}
+		if one[1] == "pond":
+			line.merge({"level": one[4], "was": one[5]})
+		put(int(one[0]), line)
+
+
+## What it takes to have water inside a ring of points: how high it stands, and the ground for it
+## (Vector2i -> height), or why there can't be any.
+static func dug(space: PhysicsDirectSpaceState3D, p: PackedVector2Array) -> Dictionary:
+	var box := Rect2(p[0], Vector2.ZERO)
+	var low := INF
+	var high := -INF
+	var area := 0.0
+	for i in p.size() - 1:
+		box = box.expand(p[i])
+		low = minf(low, Island.height(p[i].x, p[i].y))
+		high = maxf(high, Island.height(p[i].x, p[i].y))
+		area += p[i].cross(p[i + 1]) / 2.0
+	if absf(area) < 5.0:
+		return {"no": "Draw it a little wider, so that there's room for water"}
+	if high - low > 1.8:
+		return {"no": "It's too steep for water here. Level the ground with the Land Charm first"}
+	var level := low - 0.10
+	var ground := {}
+	box = box.grow(2.0)
+	for x in range(ceili(box.position.x), floori(box.end.x) + 1):
+		for z in range(ceili(box.position.y), floori(box.end.y) + 1):
+			var at := Vector2(x, z)
+			var far := distance(p, at)
+			var now := Island.height(x, z)
+			var new := now
+			if Geometry2D.is_point_in_polygon(at, p):
+				new = minf(now, level - clampf(far * 0.55, 0.12, 0.8))
+			elif far < 1.8:                                   # and a bank, where the ground falls away
+				new = maxf(now, level + 0.14)
+			if absf(new - now) < 0.005:
+				continue
+			var no := why_not(at)
+			if no == "" and Island.flat_distance(x, z) < 3.0 and at.distance_to(Island.PEAK_SITES.home[0]) > 40.0:
+				no = "This ground has to stay level"
+			if no == "" and Shaping._stood_on(space, Vector2i(x, z)):
+				no = "Something is standing there"
+			if no != "":
+				return {"no": no}
+			ground[Vector2i(x, z)] = snappedf(new, 0.01)
+	return {"no": "", "level": snappedf(level, 0.01), "ground": ground}

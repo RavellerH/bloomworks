@@ -108,6 +108,8 @@ var _carry_paint := ""
 var _grid: MeshInstance3D
 var _land := LandCharm.new()
 var _house := HouseCharm.new()
+var _line := LineCharm.new()
+var _garden := LineCharm.new()
 
 
 func _ready() -> void:
@@ -139,6 +141,12 @@ func _ready() -> void:
 	add_child(_land)
 	_house.build = self
 	add_child(_house)
+	_line.build = self
+	add_child(_line)
+	_garden.build = self
+	_garden.tool = GARDEN
+	_garden.garden = true
+	add_child(_garden)
 
 
 static func is_piece(id: String) -> bool:
@@ -158,6 +166,10 @@ const PASTE := "paste"
 const LAND := "land"
 ## Draw a rectangle and a whole house comes up on it (see HousePlan).
 const HOUSE := "house"
+## Draw a line, and a path, a fence, a wall or a hedge comes up along it (see Drawn).
+const LINE := "line"
+## The same for a bed of flowers, a pond, or ground that's trodden bare.
+const GARDEN := "garden"
 const ARCHES := [0.0, 2.5, 5.0, 9.0]   # how high a Soaring Ribbon can go over things
 ## Design-study palette: lilac, pink, mint, cream, gold, plus deeper and softer partners.
 const PAINTS := [
@@ -209,7 +221,7 @@ func paint_name() -> String:
 
 
 static func is_tool(id: String) -> bool:
-	return id in [PAINT, COPY, PASTE, LAND, HOUSE] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
+	return id in [PAINT, COPY, PASTE, LAND, HOUSE, LINE, GARDEN] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
 
 
 func name_of(id: String) -> String:
@@ -221,6 +233,10 @@ func name_of(id: String) -> String:
 		return "Land Charm"
 	if id == HOUSE:
 		return "House"
+	if id == LINE:
+		return "Paths and Fences"
+	if id == GARDEN:
+		return "Garden Brush"
 	if is_decor(id):
 		return Decor.ITEMS[id].name
 	return Structures.PIECES[id].name if is_piece(id) else Factory.MACHINES[id].name
@@ -228,7 +244,7 @@ func name_of(id: String) -> String:
 
 func cost_of(id: String) -> Dictionary:
 	# Build/customization is free; only factory/craft machines require resources.
-	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE]:
+	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE, LINE, GARDEN]:
 		return {}
 	if id == PASTE:
 		return blueprint.cost()
@@ -264,6 +280,8 @@ func set_tool(t: String) -> void:
 	_drop_lay()
 	_land.let_go()
 	_house.let_go()
+	_line.let_go()
+	_garden.let_go()
 	if _frame:
 		_frame.visible = false
 	_remake_ghost()
@@ -275,7 +293,7 @@ func _remake_ghost() -> void:
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
-	if tool in ["", PAINT, COPY, LAND, HOUSE]:
+	if tool in ["", PAINT, COPY, LAND, HOUSE, LINE, GARDEN]:
 		return
 	if tool == PASTE:
 		_ghost = blueprint.ghost()
@@ -318,6 +336,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		say(edits.redo())
 		_cast("trace")
 	elif tool == LAND and _land.takes(event):
+		pass
+	elif tool == GARDEN and _garden.takes(event):
+		pass
+	elif tool == LINE and _line.takes(event):
 		pass
 	elif event.is_action_pressed("rotate_build") and tool == PASTE:
 		_turn = (_turn + 1) % 4
@@ -1200,6 +1222,10 @@ func _process(delta: float) -> void:
 		hint = _land.hint()
 	if tool == HOUSE:
 		hint = _house.hint()
+	if tool == LINE:
+		hint = _line.hint()
+	if tool == GARDEN:
+		hint = _garden.hint()
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim and (not is_piece(tool) or (aimed_slot != "" and _drag_from == "" and Structures.pieces.get(aimed_slot, {}).get("type", "") != tool))

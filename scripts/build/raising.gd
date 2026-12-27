@@ -163,7 +163,7 @@ func watch(changed: Array, first := 2) -> void:
 	var order := 0
 	var began := _jobs.size()
 	for e: Array in changed:
-		if e[0] == "ground":
+		if e[0] in ["ground", "line"]:
 			continue
 		var before: Dictionary = e[first]
 		var after: Dictionary = e[5 - first]
