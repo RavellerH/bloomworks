@@ -2,7 +2,7 @@ class_name TownCitadel
 extends Node3D
 ## The climb through Moonwell: wide stone stairs up the middle of each tier, an arched wooden
 ## footbridge over the upper stairs, the castle behind the Guild Hall with a
-## glowing crystal over its spire, and a glass dome with a telescope on the observatory.
+## glowing crystal over its spire.
 
 const SAND := Color("d9b48f")
 const CREAM := Color("ece0c8")
@@ -27,7 +27,6 @@ func _ready() -> void:
 	var upper: Vector3 = Island.stair(3)[0]
 	_bridge(upper.z - 1.6, 6.2, 6.4)
 	_citadel()
-	_dome(Town.center("observatory") + Vector3(0, 9.24, 0))
 	var corner := Town.center("tower_e") + Vector3(4.0, 0, 4.0)       # a turret on the mayor's tower
 	_turret(corner + Vector3(0, 3.5, 0), 0.15, 1.0, 1.6)
 	_turret(corner + Vector3(0, 5.1, 0), 1.0, 1.0, 6.2)
@@ -238,58 +237,3 @@ func _citadel() -> void:
 		add_child(Palette.cyl(1.1, 1.1, 0.25, TownStone.COPE[2], at + Vector3(0, 11.1, 0)))
 		TownStone.spire(self, at + Vector3(0, 11.2, 0), 1.25, 3.4, 12, TownStone.BLUES, 0.0, 0.26)
 		TownStone.window(self, Transform3D(Basis(), at + Vector3(0, 8.0, 0.94)), 0.46, 0.9)
-
-
-## A ribbed glass dome on the observatory's flat roof, with a brass telescope poking out.
-func _dome(at: Vector3) -> void:
-	add_child(Palette.cyl(2.3, 2.3, 0.4, TownStone.COPE[2], at + Vector3(0, 0.2, 0)))
-	var glass := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 2.0
-	sphere.height = 4.0
-	sphere.is_hemisphere = true
-	sphere.radial_segments = 24
-	sphere.rings = 8
-	glass.mesh = sphere
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.72, 0.9, 1.0, 0.35)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.metallic_specular = 0.9
-	mat.roughness = 0.05
-	mat.rim_enabled = true
-	mat.rim = 0.6
-	glass.material_override = mat
-	glass.position = at + Vector3(0, 0.4, 0)
-	add_child(glass)
-	var brass := Color("c9a24a")
-	for i in 8:
-		var rib := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.rings = 32
-		torus.ring_segments = 8
-		torus.inner_radius = 1.97
-		torus.outer_radius = 2.07
-		rib.mesh = torus
-		rib.material_override = Palette.toon(brass)
-		rib.rotation = Vector3(PI / 2.0, 0, 0)
-		var pivot := Node3D.new()
-		pivot.position = at + Vector3(0, 0.4, 0)
-		pivot.rotation.y = PI * i / 8.0
-		add_child(pivot)
-		pivot.add_child(rib)
-	for ring: float in [0.9, 1.6]:
-		var band := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.rings = 32
-		t.ring_segments = 8
-		var r := sqrt(4.0 - ring * ring)
-		t.inner_radius = r - 0.04
-		t.outer_radius = r + 0.05
-		band.mesh = t
-		band.material_override = Palette.toon(brass)
-		band.position = at + Vector3(0, 0.4 + ring, 0)
-		add_child(band)
-	var scope := Palette.cyl(0.22, 0.32, 3.2, brass, at + Vector3(0.9, 2.4, 0.4))
-	scope.rotation = Vector3(0, 0.6, -0.9)
-	add_child(scope)
-	add_child(Palette.cyl(0.1, 0.1, 1.4, Color("5a4a5c"), at + Vector3(0, 1.1, 0)))

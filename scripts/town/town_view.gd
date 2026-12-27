@@ -174,7 +174,7 @@ func _keep(type: String, at: Vector3, yaw: float, solid: bool, home: String) -> 
 func _build_building(id: String) -> void:
 	var b: Dictionary = Town.BUILDINGS[id]
 	if b.get("round", false):
-		var tower := TownGate.build(id)
+		var tower := TownObservatory.build() if id == TownObservatory.ID else TownGate.build(id)
 		tower.position = Town.center(id)
 		add_child(tower)
 		return
@@ -233,7 +233,7 @@ func _build_building(id: String) -> void:
 	for tile: Vector2i in roof_tiles:
 		_piece(roof, b.material, "tile|%d|%d|%d" % [tile.x, b.storeys, tile.y], 0,
 			{"paint": style.roof, "paint_b": style.wall, "roof_tiles": roof_tiles, "tile": tile}).position.y += y
-	var tiled := TownHouse.roof(roof, b.material, Vector2(s) * Town.TILE, id)
+	var tiled := TownHouse.roof(roof, b.material, Vector2(s) * Town.TILE, id, 1.15 if id == "guild" else StructureView.ROOF_PITCH)
 	tiled.position = Town.center(id) + Vector3(0, b.storeys * StructureView.S, 0)
 	tiled.set_meta("piece", true)
 	add_child(tiled)
@@ -1081,7 +1081,10 @@ func _build_market_clutter() -> void:
 func _dress_building(id: String) -> void:
 	var b: Dictionary = Town.BUILDINGS[id]
 	if b.get("round", false):
-		TownGate.furnish(id, _keep.bind(id))
+		if id == TownObservatory.ID:
+			TownObservatory.furnish(_keep.bind(id))
+		else:
+			TownGate.furnish(id, _keep.bind(id))
 		return
 	var d: Array = Town.door(id)
 	var door: Vector3 = d[0]

@@ -53,6 +53,22 @@ func _init() -> void:
 			print("castle: stopped before %s at %s" % [one, player.global_position - at])
 			break
 	_check(there and absf(player.global_position.y - at.y - 22.2) < 0.15, "the castle: in at the hall, through the library, and up to the lookout")
+	var glass = load("res://scripts/town/town_observatory.gd").tower()
+	var home: Vector3 = town.center("observatory")
+	var rise := [glass.spot(0.0, 2.4, 0.0), glass.spot(20.0, 2.4, 0.0)]
+	for flight: Array in [[35, 245], [265, 475]]:
+		for a in range(flight[0], flight[1], 10):
+			rise.append(glass.spot(float(a), 2.4, 0.0))
+	rise.append(glass.spot(485.0, 2.4, 0.0))
+	player.global_position = home + glass.spot(0.0, 6.0, 0.1)
+	for one: Vector3 in rise:
+		there = await _walk(player, home + one)
+		if not there:
+			print("observatory: stopped before %s at %s" % [one, player.global_position - home])
+			break
+	_check(there and absf(player.global_position.y - home.y - 9.2) < 0.15, "the observatory: past Orin's bed and his desk, up to the telescope")
+	bed = load("res://scripts/town/night.gd").bed("orin")
+	_check(not bed.is_empty() and Vector2(bed[0].x - home.x, bed[0].z - home.z).length() < 3.0, "Orin sleeps at the foot of it")
 	var light = get_nodes_in_group("lighthouse")[0]
 	var beacon: Node = main._beacon
 	var tower = light.tower()

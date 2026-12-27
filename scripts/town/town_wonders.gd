@@ -205,7 +205,7 @@ func put_up(id: String, root: Node3D, f: Dictionary) -> void:
 		"books": _shelves(root, f)
 		"lab": _bench(root, f)
 		"guild": _little_town(root, f)
-		"observatory": _bloom(id, root, f.xf.origin + Vector3(0, f.top - 1.2, 0), 10, 4.0, 1.05, Color("c8d0ff"))
+		"observatory": _bloom(id, root, f.xf.origin + Vector3(0, 10.7, 0), 12, 5.0, 1.05, Color("c8d0ff"), 3.5)
 		"gate": _light(root)
 		"lamps": _companion(root)
 		"market": _little_sky(root)
@@ -410,7 +410,7 @@ func _hat_tree(root: Node3D, f: Dictionary) -> void:
 
 
 ## Glass petals, in a ring, that open and shut.
-func _bloom(id: String, root: Node3D, at: Vector3, many: int, long: float, far: float, tint: Color) -> void:
+func _bloom(id: String, root: Node3D, at: Vector3, many: int, long: float, far: float, tint: Color, out := 0.0) -> void:
 	_petals[id] = []
 	var glass := _glass.duplicate()
 	glass.albedo_color = Color(tint, 0.42)
@@ -439,7 +439,7 @@ func _bloom(id: String, root: Node3D, at: Vector3, many: int, long: float, far: 
 			arm.rotation.y = a
 			root.add_child(arm)
 			var pivot := Node3D.new()
-			pivot.position = Vector3(0, -0.12 * ring, long * (0.20 + 0.10 * ring))
+			pivot.position = Vector3(0, -0.12 * ring, long * (0.20 + 0.10 * ring) if out == 0.0 else out + 0.25 * ring)
 			pivot.scale = Vector3.ONE * (1.0 - 0.16 * ring)
 			pivot.set_meta("far", far + 0.36 * ring)
 			arm.add_child(pivot)

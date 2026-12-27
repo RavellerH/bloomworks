@@ -93,6 +93,9 @@ static func bed(id: String) -> Array:
 	if home == "tower_e":
 		var f := room(home)
 		return [f.at.call(2.55, 2.85), f.yaw, 0.55, f.at.call(1.45, 2.2)]
+	if home == "observatory":
+		var t := TownObservatory.tower()
+		return [Town.center(home) + t.spot(TownObservatory.BED[0], TownObservatory.BED[1], 0.04), t.facing(TownObservatory.BED[0]) + PI / 2.0, 0.55, Town.center(home) + t.spot(TownObservatory.BED[0], 1.0, 0.04)]
 	if home == "gate_e":
 		return [Town.center(home) + TownGate.spot(home, 288.0, 2.32, 0.04), TownGate.facing(home, 288.0) + PI / 2.0, 0.55, Town.center(home) + TownGate.spot(home, 288.0, 1.3, 0.04)]
 	if ROLLS.has(id):

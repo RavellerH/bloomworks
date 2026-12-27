@@ -9,7 +9,7 @@ const RADII := Vector2(51, 58)
 const GATE_HALF := 11.8                # the gate towers are eight metres wide
 ## Towers, as angles from the gate (degrees, both ways round).
 const TOWERS := [38.0, 80.0, 122.0, 152.0]
-const HEIGHT := 5.5
+const HEIGHT := 7.0
 const THICK := 1.6
 const STEP := 3.0
 const GATE_Z := -62.0

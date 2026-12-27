@@ -29,7 +29,7 @@ const TIER_Y := [0.0, 3.0, 6.0]
 ## tier selects the authored plateau elevation (see TIER_Y / Island town plateaus).
 ## Optional: roof (piece type, default roof_auto), chimney, porch (a balcony over the door on posts).
 const BUILDINGS := {
-	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -41), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 2, "tier": 2, "roof": "roof_hip", "porch": true},
+	"guild": {"name": "Guild Hall", "tile": Vector2i(-1, -41), "size": Vector2i(2, 3), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_hip", "porch": true},
 	"cafe": {"name": "Moonbean Cafe", "tile": Vector2i(-5, -30), "size": Vector2i(2, 2), "door": "N", "material": "timber", "storeys": 2, "tier": 1, "chimney": true, "porch": true},
 	"tailor": {"name": "Thimble & Thread", "tile": Vector2i(2, -34), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 3, "tier": 1, "roof": "roof_hip"},
 	"hats": {"name": "Pepperpot Hats", "tile": Vector2i(3, -30), "size": Vector2i(2, 2), "door": "N", "material": "brick", "storeys": 1, "tier": 1, "chimney": true},
@@ -47,7 +47,7 @@ const BUILDINGS := {
 	"gate_e": {"name": "", "tile": Vector2i(1, -17), "size": Vector2i(2, 2), "door": "N", "round": true, "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
 	"books": {"name": "Quill & Candle", "tile": Vector2i(-9, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 3, "tier": 1, "roof": "roof_auto"},
 	"lab": {"name": "Copper Kettle Lab", "tile": Vector2i(-4, -34), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 2, "tier": 1, "chimney": true},
-	"observatory": {"name": "", "tile": Vector2i(-4, -40), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_flat"},
+	"observatory": {"name": "", "tile": Vector2i(-5, -41), "size": Vector2i(2, 2), "door": "S", "round": true, "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_cone"},
 	"tower_e": {"name": "", "tile": Vector2i(2, -41), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_hip"},
 }
 
@@ -86,7 +86,7 @@ const SPOTS := {
 	"roses": [Vector3(-44, 0, -120.6), Vector3(0, 0, 1), 0],
 	"citadel_b": [Vector3(7.7, 6, -153.8), Vector3(-0.3, 0, 1), 2],
 	"citadel": [Vector3(6.2, 6, -154), Vector3(0, 0, 1), 2],
-	"stargazing": [Vector3(-19, 6, -157), Vector3(-1, 0, 0.3), 2],
+	"stargazing": [Vector3(-20.8, 6, -156.6), Vector3(-1, 0, 0.3), 2],
 	"boats": [Vector3(4.75, 0, -87.45), Vector3(-1, 0, -0.1), 0],
 	"terrace": [Vector3(8.5, 3, -111), Vector3(0, 0, 1), 1],
 	"pools": [Vector3(34.6, 0, -109.4), Vector3(1, 0, 0), 0],

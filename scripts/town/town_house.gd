@@ -349,13 +349,12 @@ static func _caps(parts: Array, a: Vector3, b: Vector3, dyes: Array, rng: Random
 
 
 ## The roof of a whole house, `size` metres wide and deep, about its middle at the top of the walls.
-static func roof(kind: String, material: String, size: Vector2, luck: String) -> Node3D:
+static func roof(kind: String, material: String, size: Vector2, luck: String, pitch := StructureView.ROOF_PITCH) -> Node3D:
 	var root := Node3D.new()
 	var rng := CottageKit._luck(luck)
 	var dyes: Array = ROOFS[material]
 	var st := TownStone.Faces.new()
 	var parts := []
-	var pitch: float = StructureView.ROOF_PITCH
 	var x_long := size.x >= size.y
 	var half := (minf(size.x, size.y)) / 2                      # across the ridge
 	var long := maxf(size.x, size.y) / 2                        # along it

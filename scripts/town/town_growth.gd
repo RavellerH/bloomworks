@@ -186,7 +186,7 @@ static func frame(b: String) -> Dictionary:
 	var ridge_x: bool = it.size.x >= it.size.y                 # which way the roof runs, in the world
 	var short: float = minf(size.x, size.y)
 	return {"xf": Transform3D(Basis(side, Vector3.UP, out), Town.center(b)), "w": size.y if turned else size.x, "d": size.x if turned else size.y, "h": tall,
-		"porch": it.get("porch", false) and it.storeys > 1, "roof": it.get("roof", "roof_auto"), "top": tall + (0.7 * short if it.get("roof", "") in ["", "roof_auto", "roof_hip"] else 0.4 if it.get("roof", "") == "roof_flat" else 3.2),
+		"porch": it.get("porch", false) and it.storeys > 1, "roof": it.get("roof", "roof_auto"), "top": tall + ((1.15 if b == "guild" else 0.7) * short if it.get("roof", "") in ["", "roof_auto", "roof_hip"] else 0.4 if it.get("roof", "") == "roof_flat" else 3.2),
 		"along": Vector3(1, 0, 0) if ridge_x != turned else Vector3(0, 0, 1), "door": (Vector3(Town.door(b)[0]) - Town.center(b)).dot(side)}
 
 
@@ -332,8 +332,9 @@ func _tower(st: SurfaceTool, f: Dictionary, xf: Transform3D, id: String, luck: i
 	var dyes: Array = DYES[id]
 	var w: float = f.w + 0.14
 	var h: float = f.h
-	if Town.BUILDINGS.get(["gate_w", "gate_e"][(luck - 60) % 2] if id == "gate" else id, {}).get("round", false):
-		_round(st, f, ["gate_w", "gate_e"][luck - 60], dyes, rng, far)
+	var which: String = ["gate_w", "gate_e"][(luck - 60) % 2] if id == "gate" else id
+	if Town.BUILDINGS.get(which, {}).get("round", false):
+		_round(st, f, which, dyes, rng, far)
 		return
 	var turns := [Basis(), Basis(Vector3.UP, PI / 2.0), Basis(Vector3.UP, PI), Basis(Vector3.UP, -PI / 2.0)]
 	for i in 4:
@@ -355,19 +356,22 @@ func _tower(st: SurfaceTool, f: Dictionary, xf: Transform3D, id: String, luck: i
 ## The same for a round one: garlands all the way round, roses up the wall, and its cogs over the road.
 func _round(st: SurfaceTool, f: Dictionary, id: String, dyes: Array, rng: RandomNumberGenerator, far: int) -> void:
 	var mid := Town.center(id)
-	for ring: Array in [[8.55, 4.42, 0.16, 0.24], [4.75, 4.16, 0.10, 0.14]]:
+	var gate := id != TownObservatory.ID
+	var spot := func(a: float, r: float, y: float) -> Vector3: return TownGate.spot(id, a, r, y) if gate else TownObservatory.tower().spot(a, r, y)
+	for ring: Array in [[8.55, 4.42, 0.16, 0.24], [4.75, 4.16, 0.10, 0.14]] if gate else [[10.15, 3.98, 0.16, 0.22], [4.75, 4.0, 0.10, 0.14]]:
 		for k in 16:
 			var a := 22.5 * k
-			TownKit.garland(st, mid + TownGate.spot(id, a, ring[1], ring[0]), mid + TownGate.spot(id, a + 22.5, ring[1], ring[0]), ring[2], TownGate.spot(id, a + 11.25, 1.0, 0.0), dyes, rng, ring[3])
+			TownKit.garland(st, mid + spot.call(a, ring[1], ring[0]), mid + spot.call(a + 22.5, ring[1], ring[0]), ring[2], spot.call(a + 11.25, 1.0, 0.0), dyes, rng, ring[3])
 	for one: Array in [[60.0, 5.6], [150.0, 7.4], [213.0, 5.2], [330.0, 3.8]]:
-		var n := TownGate.spot(id, one[0], 1.0, 0.0)
-		TownKit.climber(st, mid + n * 4.14, one[1], n.cross(Vector3.UP), n, dyes, rng, 0.45)
+		var n: Vector3 = spot.call(one[0], 1.0, 0.0)
+		TownKit.climber(st, mid + n * (4.14 if gate else 3.98), one[1], n.cross(Vector3.UP), n, dyes, rng, 0.45)
 	if far >= 2:
-		var cogs: Array = _cogs.get("gate", [])
-		for one: Array in [[164.0, 3.6, 0.62, 0.030], [176.0, 3.9, 0.42, -0.044]]:
-			var at := mid + TownGate.spot(id, one[0], 4.24, one[1])
-			cogs.append([Transform3D(Basis(Vector3.UP, TownGate.turn(id, one[0])).scaled_local(Vector3.ONE * one[2]), at), Color(one[3], 0.2, 0, 0)])
-		_cogs["gate"] = cogs
+		var key := "gate" if gate else id
+		var cogs: Array = _cogs.get(key, [])
+		for one: Array in [[164.0, 3.6, 0.62, 0.030], [176.0, 3.9, 0.42, -0.044]] if gate else [[24.0, 3.9, 0.62, 0.030], [36.0, 4.2, 0.42, -0.044]]:
+			var n: Vector3 = spot.call(one[0], 1.0, 0.0)
+			cogs.append([Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)).scaled_local(Vector3.ONE * one[2]), mid + spot.call(one[0], 4.24 if gate else 4.10, one[1])), Color(one[3], 0.2, 0, 0)])
+		_cogs[key] = cogs
 
 
 ## Roses from one side of the gate to the other.
