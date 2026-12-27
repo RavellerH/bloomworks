@@ -7,8 +7,8 @@ const ASK := [
 	"She doesn't open her eyes. But all the snow goes off her at once.",
 ]
 const OFF := [
-	[Vector3(-19, 3, -27), Vector3(-15, 1, -24), Vector3(0, -3, -6), Vector3(0, -3, -8), 7.0, 46.0, "It had been a good while since anybody had asked her a thing, and then waited to hear."],
-	[Vector3(15, 1, -20), Vector3(11, 1.5, -17), Vector3(0, 1.0, -7), Vector3(0, 1.4, -7), 6.5, 40.0, "She didn't get up. She couldn't, with an island on her. She shut her eyes and dreamed, and the dream had wings. It was only a small one of her, about as big as a house. It was all that she could spare."],
+	[Vector3(-66, -26, -40), Vector3(-50, -30, -22), Vector3(0, -40, 80), Vector3(0, -36, 80), 7.0, 46.0, "It had been a good while since anybody had asked her a thing, and then waited to hear."],
+	[Vector3(27, 3, -30), Vector3(20, 3, -25), Vector3(0, 0, 0), Vector3(0, 1, 0), 6.5, 40.0, "She didn't get up. She couldn't, with an island on her. She shut her eyes and dreamed, and the dream had wings. It was only a small one of her, about as big as a house. It was all that she could spare."],
 ]
 ## These two go along with her: [from, to (both from where she is), seconds, lens, words].
 const FIRST := [
@@ -79,7 +79,7 @@ const GIFT := [
 	[Vector3(0.6, 1.7, 4.0), Vector3(0.4, 1.8, 4.6), Vector3(0, 1.6, 0), Vector3(0, 1.8, 0), 8.0, 42.0, "It's what they taught the first girl, for the blanket. It wasn't ever a thing that you had to be clever for. You only had to be kind to somebody who was too big to ask."],
 ]
 const LIT := [
-	[Vector3(2.6, 1.8, 3.2), Vector3(2.1, 1.7, 2.6), Vector3(0, 1.3, 0), Vector3(0, 1.4, 0), 6.5, 42.0, "It was a lamp. That was all it was. They'd kept one lit, up at the top, so that anybody who was thinking about it could see where to put their feet."],
+	[Vector3(3.6, 1.5, 4.8), Vector3(2.9, 1.4, 3.9), Vector3(0, 2.0, 0), Vector3(0, 2.2, 0), 6.5, 46.0, "It was a lamp. That was all it was. They'd kept one lit, up at the top, so that anybody who was thinking about it could see where to put their feet."],
 	[Vector3(10, -34, 74), Vector3(18, -26, 96), Vector3(0, -48, 0), Vector3(0, -40, 0), 10.0, 56.0, "And under it, all the way out to the edges, everything that eleven women had ever planted remembered what it was for."],
 	[Vector3(-60, 6, 190), Vector3(-90, 26, 260), Vector3(0, -6, 0), Vector3(0, 0, 0), 9.0, 46.0, "From a long way up you'd have seen it. You'd have said, somebody's in."],
 ]

@@ -1174,8 +1174,13 @@ func _show_growth(id: String, level: int) -> void:
 	var wide := 2.1 if id in ["market", "lamps", "houses"] else 1.0
 	var top := c + Vector3(0, 4.6, 0)
 	Sound.play("swell", -7.0)
+	var eyes := []
+	for one: Array in [[1.0, 1.0], [-1.0, 1.0], [1.0, 1.5], [-1.0, 1.5], [1.0, 2.1], [-1.0, 2.1], [1.0, 2.8]]:      # whichever way no other roof's between
+		eyes = [c + (out * 17.0 + side * 9.0 * one[0]) * wide + Vector3(0, 7.5 * wide * one[1], 0), c + (out * 14.0 + side * 3.0 * one[0]) * wide + Vector3(0, 6.0 * wide * one[1], 0)]
+		if TownGrowth.clear(id, eyes[0], top) and TownGrowth.clear(id, eyes[1], top):
+			break
 	var shots := [
-		{"from": c + (out * 17.0 + side * 9.0) * wide + Vector3(0, 7.5 * wide, 0), "to": c + (out * 14.0 + side * 3.0) * wide + Vector3(0, 6.0 * wide, 0), "look": top, "time": 6.5, "fov": 52.0, "text": Township.WORKS[id].levels[level - 1][1]}]
+		{"from": eyes[0], "to": eyes[1], "look": top, "time": 6.5, "fov": 52.0, "text": Township.WORKS[id].levels[level - 1][1]}]
 	if _new_rank > 0:
 		shots.append(_rank_shot())
 	_scene.environment = null

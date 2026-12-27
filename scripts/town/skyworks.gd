@@ -129,7 +129,7 @@ func _catch_up() -> void:
 	for what: String in _work:
 		_work[what].visible = StoryState.has_flag(what + ":made") and not StoryState.has_flag("town:" + {"bird": "birds", "tram": "tram", "dock": "dock", "sky": "high"}[what])
 	_flock.visible = StoryState.has_flag("town:birds")
-	var asked := StoryState.has_flag("sky:made") and not StoryState.has_flag("town:high")
+	var asked := StoryState.has_flag("sky:made") and not StoryState.has_flag("town:high") and not high.coming
 	_ribbon.visible = asked
 	_ribbon.get_node("Touch").collision_layer = 3 if asked else 0
 	for i in _ties.size():
@@ -315,11 +315,11 @@ func _the_night() -> void:
 		folk[i].pose(at, c - at)
 		if folk[i].id == "amabel":
 			amabel = folk[i]
-		TownKit.tube(st, at - c + Vector3(0, 1.15, 0) + (c - at).slide(Vector3.UP).normalized() * 0.35, knot, 0.022, 0.03, [Color("ffc4de"), Color("d8c8ff"), Color("ffe8b8")][i % 3], 5)
+		_strand(st, at - c + Vector3(0, 1.15, 0) + (c - at).slide(Vector3.UP).normalized() * 0.35, knot, [Color("ffc4de"), Color("d8c8ff"), Color("ffe8b8")][i % 3], i)
 	var player: CharacterBody3D = main.player
 	player.global_position = c + Vector3(0, 0.05, 6.6)
 	player._model.rotation.y = 0.0
-	TownKit.tube(st, Vector3(0, 1.2, 6.2), knot, 0.022, 0.03, Color("fff0f6"), 5)
+	_strand(st, Vector3(0, 1.2, 6.2), knot, Color("ffe0ee"), 3)
 	TownKit.tube(st, knot, Vector3(0, 210, -160), 0.10, 0.04, Color("ffe0ee"), 7)
 	strands.mesh = st.commit()
 	strands.material_override = _paint
@@ -354,12 +354,34 @@ func _the_night() -> void:
 		{"from": c + Vector3(-5.0, 6.8, 17.0), "to": c + Vector3(-3.0, 5.0, 14.0), "look": c + Vector3(0, 2.6, 0), "time": 7.0, "fov": 54.0, "text": "Everybody has the end of a ribbon. Nobody's been told how hard to pull."},
 		{"from": her + to * 2.3 + to.cross(Vector3.UP) * 0.7 + Vector3(0, 1.45, 0), "to": her + to * 1.9 + to.cross(Vector3.UP) * 0.5 + Vector3(0, 1.45, 0), "look": her + Vector3(0, 1.36, 0), "time": 6.5, "fov": 36.0, "at": 0.0, "act": func(): if amabel: amabel.speaking = true,
 			"text": "“It isn't heavy,” says Amabel. “It's only that nobody's ever asked it nicely.”"},
-		{"from": c + Vector3(2.2, 2.2, 10.0), "to": c + Vector3(1.4, 1.7, 10.6), "look": c + Vector3(0, 2.4, 0), "look_to": c + Vector3(0, 22, -50), "time": 6.0, "fov": 60.0, "at": 0.0, "act": func(): if amabel: amabel.speaking = false, "text": "“Ready?” says Isolde. And they all say, “Up you come.”"},
-		{"from": m + Vector3(104, -8, 82), "to": m + Vector3(88, 4, 84), "look": m + Vector3(0, -70, 0), "look_to": m + Vector3(0, 10, 0), "time": 11.0, "fov": 55.0, "at": 0.0, "act": rise, "text": "And behind the mountain, a thing that had been folded up in somebody's sleeve for ten years came undone."},
+		{"from": c + Vector3(-1.2, 2.2, 8.4), "to": c + Vector3(-0.8, 1.7, 9.0), "look": c + Vector3(0, 2.4, 0), "look_to": c + Vector3(0, 22, -50), "time": 6.0, "fov": 60.0, "at": 0.0, "act": func(): if amabel: amabel.speaking = false, "text": "“Ready?” says Isolde. And they all say, “Up you come.”"},
+		{"from": m + Vector3(104, 26, 78), "to": m + Vector3(88, 28, 80), "look": m + Vector3(0, -70, 0), "look_to": m + Vector3(0, 10, 0), "time": 11.0, "fov": 55.0, "at": 0.0, "act": rise, "text": "And behind the mountain, a thing that had been folded up in somebody's sleeve for ten years came undone."},
 		{"from": m + Vector3(78, 15, 26), "to": m + Vector3(70, 10, 34), "look": m + Vector3(20, 6, 0), "time": 8.0, "fov": 58.0, "text": "It didn't drink anything. It didn't ask for anything. It opened, and it stayed."},
 		{"from": c + Vector3(1.5, 1.6, 12.5), "to": c + Vector3(0.6, 2.0, 14.0), "look": c + Vector3(0, 74, -110), "time": 7.0, "fov": 60.0, "at": 0.0, "act": done, "text": "From the plaza you can't see it at all. Only a star, over the mountain, that wasn't there yesterday. And it's theirs."},
 	])
 	main._scene.ended.connect(Township.crown, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+## A ribbon from somebody's hands: flat, turning over as it goes, and not pulled tight.
+func _strand(st: SurfaceTool, a: Vector3, b: Vector3, dye: Color, own: int) -> void:
+	TownKit.kind(st, TownKit.MATTE)
+	var way := (b - a).normalized()
+	var side := way.cross(Vector3.UP).normalized()
+	var up := side.cross(way)
+	var last := []
+	for k in 29:
+		var t := k / 28.0
+		var over := t * 7.0 + own * 1.3
+		var across := side * cos(over) + up * sin(over)
+		var at := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.85, 0) + side * sin(t * 9.0 + own) * 0.10 * sin(t * PI)
+		var now := [at - across * 0.026, at + across * 0.026, across.cross(way)]
+		if k > 0:
+			st.set_color(dye.lightened(0.15) if k % 2 == 0 else dye)
+			for c: Array in [[last, 0], [last, 1], [now, 1], [last, 0], [now, 1], [now, 0]]:
+				st.set_normal(c[0][2])
+				st.add_vertex(c[0][c[1]])
+		last = now
+	TownKit.kind(st, TownKit.GLOW)
 
 
 func _first_tram() -> void:

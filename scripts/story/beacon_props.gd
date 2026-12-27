@@ -137,8 +137,7 @@ func _lamp(i: int) -> void:
 		l.add_child(Palette.cyl(0.018, 0.018, 0.5, BRASS, Vector3(cos(a) * 0.28, 1.47, sin(a) * 0.28)))
 	l.add_child(Palette.cyl(0.05, 0.34, 0.2, BRASS, Vector3(0, 1.8, 0)))
 	l.add_child(Palette.cyl(0.05, 0.05, 0.1, BRASS, Vector3(0, 1.94, 0)))
-	var flame := Palette.cyl(0.0, 0.10, 0.34, Color("fff6d8"), Vector3(0, 1.47, 0), true)
-	flame.scale = Vector3(1.0, 1.0, 1.0)
+	var flame := Flame.lit(0.42, 0.3, Vector3(0, 1.28, 0), Color("ffb860"), Color("fff6d8"))
 	l.add_child(flame)
 	_flames.append(flame)
 	for k in 7:
@@ -192,7 +191,7 @@ func _make_bowl() -> void:
 		var a := TAU * k / 5.0
 		var tall := 0.85 if k == 0 else 0.5
 		var out := 0.0 if k == 0 else 0.22
-		_fire.add_child(Palette.cyl(0.0, 0.16, tall, BLUE if k % 2 == 0 else Color("e6f4ff"), Vector3(cos(a) * out, tall / 2.0, sin(a) * out), true))
+		_fire.add_child(Flame.lit(tall * 1.5, 0.75 if k == 0 else 0.5, Vector3(cos(a) * out, -0.04, sin(a) * out), BLUE, Color("e6f4ff")))
 	_omni(BLUE, 2.0, 9.0, Vector3(0, 0.9, 0), _fire)
 	_page = Node3D.new()
 	_page.position = at + Vector3(0, 1.5, 0)

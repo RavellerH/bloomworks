@@ -170,15 +170,40 @@ func _steps_and_garden() -> void:
 		_ball(0.15, TRIM, Vector3(cos(a) * 3.55, 0.98, sin(a) * 3.55))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
-	for i in 46:
-		var a := TAU * i / 46.0 + rng.randf_range(-0.05, 0.05)
-		var r := rng.randf_range(2.85, 3.25)
-		var s := rng.randf_range(0.13, 0.24)
-		_ball(s, Color("5f9a3a").lightened(rng.randf_range(0.0, 0.18)), Vector3(cos(a) * r, 0.5, sin(a) * r), Vector3(1.0, 0.75, 1.0))
-		for k in 2:
-			var b := a + rng.randf_range(-0.06, 0.06)
-			var q := r + rng.randf_range(-0.12, 0.12)
-			_ball(rng.randf_range(0.05, 0.08), FLOWERS[rng.randi() % FLOWERS.size()], Vector3(cos(b) * q, 0.5 + s * 0.75, sin(b) * q))
+	var kit := Foliage.new()
+	var leaves: Array[Transform3D] = []
+	var blooms: Array[Transform3D] = []
+	for i in 34:
+		var a := TAU * i / 34.0 + rng.randf_range(-0.05, 0.05)
+		var at := Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.92, 3.18)
+		leaves.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 0.85, 1.0) * rng.randf_range(0.26, 0.36)), at + Vector3(0, 0.42, 0)))
+	for i in 58:
+		var a := TAU * i / 58.0 + rng.randf_range(-0.05, 0.05)
+		var at := Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.78, 3.32)
+		blooms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.05)), at + Vector3(0, 0.43, 0)))
+	var petals := ShaderMaterial.new()
+	petals.shader = Foliage.SHADER
+	petals.set_shader_parameter("sway", 0.06)
+	petals.set_shader_parameter("tint_leaves", false)
+	petals.set_shader_parameter("flat_normals", true)
+	_grow(kit._bush_mesh(0.6), leaves, [Color(0.95, 1.0, 0.9), Color(1.08, 1.05, 0.9), Color(0.85, 0.95, 0.88)], TreeKit.material("leaf", 0.006, true), rng)
+	_grow(kit._flower_mesh(), blooms, FLOWERS, petals, rng)
+	kit.free()
+
+
+func _grow(mesh: Mesh, where: Array[Transform3D], dyes: Array, mat: Material, rng: RandomNumberGenerator) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	mm.instance_count = where.size()
+	for i in where.size():
+		mm.set_instance_transform(i, where[i])
+		mm.set_instance_custom_data(i, dyes[rng.randi() % dyes.size()])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	add_child(mmi)
 
 
 func _basin() -> void:

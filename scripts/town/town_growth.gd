@@ -159,6 +159,21 @@ func _draw_many(what: String, from: Dictionary, mesh: Callable, mat: Material, s
 
 # ---- what there is to dress ----
 
+## Nothing else the town has built stands between an eye and a building.
+static func clear(id: String, eye: Vector3, at: Vector3) -> bool:
+	for b: String in Town.BUILDINGS:
+		if b == id or id in ["market", "lamps", "houses"]:
+			continue
+		var it: Dictionary = Town.BUILDINGS[b]
+		var on := Rect2(Vector2(it.tile) * Town.TILE, Vector2(it.size) * Town.TILE).grow(1.0)
+		var high: float = middle(b).y + it.storeys * S + (0.5 if it.get("roof", "") == "roof_flat" else 3.6)
+		for k in 25:
+			var p := eye.lerp(at, k / 24.0)
+			if p.y < high and on.has_point(Vector2(p.x, p.z)):
+				return false
+	return true
+
+
 ## A building's own way of looking at itself: x to its right-hand side, y up, z out of the door, from the
 ## middle of its floor. And how wide, how deep and how tall it is that way.
 static func frame(b: String) -> Dictionary:

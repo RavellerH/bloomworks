@@ -170,7 +170,7 @@ func _fire() -> void:
 		var a := TAU * k / 3.0
 		var flame := _group(Vector3(cos(a) * 0.16, 0.18, sin(a) * 0.16) if k < 3 else Vector3(0, 0.18, 0), 0.0, _camp)
 		var tall := 0.55 if k < 3 else 0.8
-		flame.add_child(Palette.cyl(0.0, 0.2, tall, Color("ff9a3c") if k < 3 else Color("ffd56b"), Vector3(0, tall / 2.0, 0), true))
+		flame.add_child(Flame.lit(tall * 1.35, 0.55 if k < 3 else 0.75, Vector3.ZERO))
 		_flames.append(flame)
 	_fire_light = OmniLight3D.new()
 	_fire_light.light_color = Color("ff9a4a")

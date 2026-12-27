@@ -45,7 +45,7 @@ const ECHOES := {
 			[Vector3(0.0, 1.6, 3.4), Vector3(0.0, 1.55, 2.8), Vector3(0.1, 1.35, -0.6), Vector3(0.1, 1.35, -0.6), 8.5, 34.0, "“Then somebody's got to go and say sorry,” said the third. “To her people. All the way up. Has anybody seen my good shoes?”"]]},
 	"jetty": {"who": [["Lumi", Vector3(-1.0, 0, -0.2), 2.6, "ual/Idle_Talking"], ["Nettie", Vector3(0.9, 0, -0.5), -2.7, "ual/Idle"], ["Ottoline", Vector3(0.0, 0, 1.3), 3.1, "ual/Idle"]], "said": "The eleven, going",
 		"shots": [
-			[Vector3(-3.0, 1.7, 3.6), Vector3(-2.4, 1.6, 3.0), Vector3(0, 1.3, 0), Vector3(0, 1.3, 0), 8.0, 40.0, "Eleven of them went, in their good shoes, with a cat, to the place in the sky where the islands go. “Somebody has to stay and mind the doors,” said Ottoline Vane."],
+			[Vector3(-1.1, 1.7, 4.2), Vector3(-0.8, 1.6, 3.5), Vector3(0, 1.3, 0), Vector3(0, 1.3, 0), 8.0, 42.0, "Eleven of them went, in their good shoes, with a cat, to the place in the sky where the islands go. “Somebody has to stay and mind the doors,” said Ottoline Vane."],
 			[Vector3(2.2, 1.6, -1.6), Vector3(1.8, 1.55, -1.2), Vector3(0, 1.4, 1.2), Vector3(0, 1.4, 1.2), 7.5, 34.0, "“We'll be back for the ball,” they said. “Keep us a place.” And she said, “I'll keep all of them.”"],
 			[Vector3(0.0, 2.0, 6.0), Vector3(0.0, 4.0, 11.0), Vector3(0, 1.4, 0), Vector3(0, 7.0, -40), 8.0, 50.0, "And at home they crossed the school out of the book, because it's easier to have never had a sister than to have let her go by herself."]]},
 }

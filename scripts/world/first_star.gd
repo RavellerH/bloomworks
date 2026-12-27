@@ -93,6 +93,7 @@ func _ask_her() -> void:
 	shots[1].at = 0.0
 	shots[1].act = func():
 		ride.wait_at(at, yaw)
+		ride.figure.rest = 0.0
 		ride.figure.low = 1.0
 		ride.create_tween().tween_property(ride.figure, "low", 0.0, 3.5).set_trans(Tween.TRANS_SINE)
 		Sound.play("dragon", -9.0)
@@ -103,10 +104,11 @@ func _ask_her() -> void:
 	scene.ended.connect(_up_and_away, CONNECT_ONE_SHOT)
 
 
-## Off the south side of her ledge.
+## In front of her face, where there's nothing but clouds.
 func _open_air(up: float) -> Vector3:
-	var s: Array = Island.PEAK_SITES.dragon
-	return Vector3(s[0].x - 4.0, s[2] + up, s[0].y + 26.0)
+	var face := Frostpeak.dragon_head
+	var ahead := (face.basis.z * Vector3(1, 0, 1)).normalized()
+	return face.origin + ahead * 95.0 + Vector3.UP * (30.0 + up)
 
 
 func _snow(at: Vector3) -> void:
@@ -346,7 +348,7 @@ func _begin_song() -> void:
 	for one: Array in _stars:
 		one[0].visible = true
 	_round = 0
-	play(StarWords.MEMORIES.song.open, spot, {1: [4.0, func(): Sound.play("note", -15.0, 0.8)]}, StarWords.MEMORIES.song.title, func():
+	play(StarWords.MEMORIES.song.open, spot, {1: [0.8, _she_goes]}, StarWords.MEMORIES.song.title, func():
 		player.controls_locked = true
 		_eye.position = spot + Vector3(0, 1.0, 9.0)
 		_eye.rotation = Vector3(-0.10, 0, 0)
@@ -357,6 +359,23 @@ func _begin_song() -> void:
 			one[1].visible = true
 		said.emit("Listen. Then give it back to them")
 		get_tree().create_timer(1.4).timeout.connect(_sing_round))
+
+
+## The one next to her, all the way down. Then nothing, and then a noise.
+func _she_goes() -> void:
+	var one: MeshInstance3D = MeshInstance3D.new()
+	one.mesh = SpellLight._star_of(2.6)
+	one.material_override = SpellLight.paint(Color("ffc4e0"))
+	then.song.add_child(one)
+	var from := FIRE + Vector3(-19, 243, 72)
+	var to := FIRE + Vector3(5, 196, 56)
+	one.position = from
+	LightThread.run(then.song, one.global_position, one.global_position + to - from, Color("ffc4e0"), 3.2, 0.0, 0.35)
+	var tw := one.create_tween()
+	tw.tween_property(one, "position", to, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(one, "scale", Vector3.ONE * 0.25, 3.0).set_ease(Tween.EASE_IN)
+	tw.tween_callback(one.queue_free)
+	tw.tween_callback(func(): Sound.play("note", -15.0, 0.8))
 
 
 func _sing_round() -> void:

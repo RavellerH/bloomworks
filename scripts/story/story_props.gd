@@ -210,7 +210,7 @@ func _desk(d: Node3D) -> void:
 		book.rotation.y = k * 0.3
 		d.add_child(book)
 	d.add_child(Palette.cyl(0.04, 0.045, 0.16, Color("fffaf0"), Vector3(0.5, 0.9, 0.05)))
-	d.add_child(Palette.cyl(0.0, 0.022, 0.07, Color("ffc870"), Vector3(0.5, 1.02, 0.05), true))
+	d.add_child(Flame.lit(0.12, 0.06, Vector3(0.5, 0.97, 0.05), Color("ffa040"), Color("fff0b8")))
 	d.add_child(Palette.box(Vector3(0.34, 0.01, 0.42), Color("f3e3bd"), Vector3(0.08, 0.82, 0.04)))
 	# A star chart above the desk, one star rubbed out.
 	d.add_child(Palette.box(Vector3(1.3, 0.8, 0.04), GOLD, Vector3(0, 1.75, -0.36)))

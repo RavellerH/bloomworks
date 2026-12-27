@@ -194,18 +194,45 @@ func _swan(i: int) -> Mount:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	TownKit.kind(st, TownKit.PEARL)
 	Loft.skin(st, hull, 18)
-	var neck := []
-	for k in 13:
-		var t := k / 12.0
-		var a := lerpf(0.15, 3.5, t)
-		neck.append([Vector3(0, 0.05 + 1.75 * t - 0.36 * smoothstep(0.75, 1.0, t), -1.30 - 0.42 * sin(a)), lerpf(0.26, 0.105, minf(t * 1.6, 1.0)), lerpf(0.26, 0.105, minf(t * 1.6, 1.0)), white, white])
-	Loft.skin(st, neck, 12)
+	TownKit.kind(st, TownKit.MATTE)
+	var down := white.lerp(blush, 0.45)
+	for k in range(1, 15):                      # feathers all along her, each row over the next
+		var t := 0.04 + k / 16.0
+		var mid := Vector3(0, -0.12 + 0.34 * pow(absf(t - 0.42) * 1.7, 2.4), lerpf(-1.55, 1.75, t))
+		var fat := 0.06 + 0.72 * pow(sin(PI * (0.06 + minf(t, 1.0) * 0.88)), 0.7)
+		for q in 17:
+			var a := lerpf(-0.42, PI + 0.42, (q + 0.5 * (k % 2)) / 16.5)
+			if t > 0.22 and t < 0.82 and sin(a) < -0.10:
+				continue
+			var n := Vector3(cos(a), -sin(a) * 1.5, 0).normalized()
+			var at := mid + Vector3(cos(a) * fat, -sin(a) * fat * 0.62, 0) + n * 0.006
+			_plume(st, at, (Vector3(0, 0, 1) + n * 0.10).normalized(), n, 0.27, 0.085, down.lerp(white, 0.3), white)
+	var throat := []
+	for k in 25:
+		var t := k / 24.0
+		throat.append(Vector3(0, 0.05 + 1.75 * t - 0.36 * smoothstep(0.75, 1.0, t), -1.30 - 0.42 * sin(lerpf(0.15, 3.5, t))))
+	for k in 25:
+		var t := k / 24.0
+		var r := lerpf(0.27, 0.105, smoothstep(0.0, 0.75, t))
+		var along: Vector3 = (throat[mini(k + 1, 24)] - throat[maxi(k - 1, 0)]).normalized()
+		var out := Vector3.RIGHT.cross(along)
+		if k > 0 and k < 23:
+			for q in 9:
+				var a := TAU * (q + 0.5 * (k % 2)) / 9.0
+				var n := Vector3.RIGHT * cos(a) + out * sin(a)
+				_plume(st, throat[k] + n * (r + 0.004), (-along + n * 0.09).normalized(), n, 0.10 + r * 0.45, 0.02 + r * 0.30, down.lerp(white, 0.4 + 0.4 * t), white)
+	TownKit.kind(st, TownKit.PEARL)
+	for k in 24:
+		var r0 := lerpf(0.27, 0.105, smoothstep(0.0, 0.75, k / 24.0))
+		var r1 := lerpf(0.27, 0.105, smoothstep(0.0, 0.75, (k + 1) / 24.0))
+		TownKit.tube(st, throat[k], throat[k + 1] + (throat[k + 1] - throat[k]) * 0.15, r0, r1, white, 12)
 	var head := Vector3(0, 1.50, -1.26)
 	TownKit.ball(st, head, Vector3(0.155, 0.165, 0.23), white, 14)
-	for k in 5:                                 # a tail
-		var a := (k - 2) * 0.30
-		TownKit.kind(st, TownKit.MATTE)
-		TownKit.leaf(st, Vector3(0, 0.12, 1.50), Vector3(sin(a), 0.55, cos(a)).normalized(), Vector3(0, 0.8, -0.5).normalized(), 0.85, white if k % 2 == 0 else blush)
+	TownKit.kind(st, TownKit.MATTE)
+	for row in 2:                               # a tail
+		for k in 7:
+			var a := (k - 3) * 0.20
+			_plume(st, Vector3(sin(a) * 0.12, 0.10 + 0.06 * row, 1.42), Vector3(sin(a), 0.50 + 0.12 * row, cos(a)).normalized(), Vector3(0, 0.9, -0.45).normalized(), 0.85 - 0.22 * row, 0.11, down, white)
 	TownKit.kind(st, TownKit.BRASS)
 	TownKit.tube(st, head + Vector3(0, -0.02, -0.16), head + Vector3(0, -0.12, -0.52), 0.085, 0.02, TownKit.GOLD, 10)
 	Masonry.lathe(st, head + Vector3(0, 0.13, 0.03), [[0.0, 0.13], [0.05, 0.14], [0.06, 0.10]], TownKit.GOLD, 14)
@@ -228,12 +255,18 @@ func _swan(i: int) -> Mount:
 		body.add_child(wing)
 		var w := SurfaceTool.new()
 		w.begin(Mesh.PRIMITIVE_TRIANGLES)
-		TownKit.kind(w, TownKit.PEARL)
-		for row in 3:
-			for k in 7:
-				var a := lerpf(0.10, 1.35, k / 6.0)
-				var way := Vector3(cos(a) * s, 0.42 - 0.10 * row, sin(a)).normalized()
-				TownKit.leaf(w, Vector3(0.06 * s * k * 0.4, 0.05 * row, 0.05 * k), way, Vector3(-0.3 * s, 1.0, 0).normalized(), (1.65 - 0.42 * row) * (1.0 - 0.05 * k), white if row > 0 else blush)
+		TownKit.kind(w, TownKit.MATTE)
+		TownKit.tube(w, Vector3(-0.08 * s, -0.02, 0), Vector3(0.62 * s, 0.24, -0.02), 0.085, 0.05, white, 8)
+		TownKit.tube(w, Vector3(0.62 * s, 0.24, -0.02), Vector3(1.10 * s, 0.38, 0.10), 0.05, 0.02, white, 8)
+		for row in 4:                           # long ones at the back, short ones over them
+			var many: int = [13, 12, 11, 10][row]
+			for k in many:
+				var u := float(k) / (many - 1)
+				var a := lerpf(1.42, 0.16, pow(u, 1.25))
+				var root := Vector3(0.05 * s, 0.01, 0).lerp(Vector3(1.06 * s, 0.37, 0.09), pow(u, 0.8)) + Vector3(0, 0.022 * row, 0)
+				var way := Vector3(cos(a) * s, 0.26 + 0.05 * row, sin(a)).normalized()
+				var long: float = [1.02, 0.72, 0.46, 0.26][row] * (0.72 + 0.34 * sin(u * 2.4))
+				_plume(w, root, way, Vector3(-0.3 * s, 1.0, 0).normalized(), long, [0.105, 0.10, 0.09, 0.075][row], [blush, down, white, white][row], [down, white, white, white][row])
 		_mesh(w, wing)
 	var touch := StaticBody3D.new()
 	touch.name = "Touch"
@@ -246,6 +279,26 @@ func _swan(i: int) -> Mount:
 	touch.add_child(shape)
 	swan.add_child(touch)
 	return swan
+
+
+## One feather: round at the end, a shaft down the middle of it, and bent over a little.
+func _plume(st: SurfaceTool, at: Vector3, way: Vector3, n: Vector3, long: float, wide: float, root: Color, tip: Color) -> void:
+	var side := way.cross(n).normalized()
+	n = side.cross(way).normalized()
+	const HALF: Array[float] = [0.35, 0.85, 1.0, 0.72, 0.0]
+	const ALONG: Array[float] = [0.0, 0.35, 0.68, 0.90, 1.0]
+	for s: float in [-1.0, 1.0]:
+		var lean := (n + side * s * 0.34).normalized()
+		for k in 4:
+			var bow := [ALONG[k] * ALONG[k] * long * 0.10, ALONG[k + 1] * ALONG[k + 1] * long * 0.10]
+			var a: Vector3 = at + way * long * ALONG[k] - n * bow[0]
+			var b: Vector3 = at + way * long * ALONG[k + 1] - n * bow[1]
+			var c := a + side * s * wide * HALF[k] - n * wide * HALF[k] * 0.22
+			var d := b + side * s * wide * HALF[k + 1] - n * wide * HALF[k + 1] * 0.22
+			var dye := root.lerp(tip, ALONG[k])
+			TownKit.tri(st, a, b, c, lean, dye)
+			if k < 3:
+				TownKit.tri(st, c, b, d, lean, dye.darkened(0.05))
 
 
 func _build() -> Node3D:

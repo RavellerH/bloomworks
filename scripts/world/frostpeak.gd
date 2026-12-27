@@ -175,9 +175,10 @@ func _hermitage(p: Vector3) -> void:
 	roof.material_override = Motifs.material("rooftile", ROOF, Color.BLACK)
 	roof.position = hall + Vector3(0, 7.3, 0)
 	_add(roof)
-	for k in 4:
-		_add(Palette.box(Vector3(1.0, 1.6, 0.1), Color("ffe08a"), hall + Vector3(-3.9 + k * 2.6, 2.6, 4.03), true))
-	_add(Palette.box(Vector3(1.6, 2.6, 0.12), WOOD, hall + Vector3(0.4, 1.3, 4.05)))
+	for x: float in [-4.2, -2.0, 2.6, 4.5]:
+		_add(Palette.box(Vector3(1.05, 1.75, 0.06), Color("f2bf6c"), hall + Vector3(x, 2.75, 4.01), true))
+		add_child(ShopInteriors.furnish((load("res://assets/sites/school_window.glb") as PackedScene).instantiate(), Transform3D(Basis.from_scale(Vector3(0.68, 0.78, 0.6)), hall + Vector3(x, 1.72, 4.06)), 1, true))
+	add_child(ShopInteriors.furnish((load("res://assets/sites/school_shut_door.glb") as PackedScene).instantiate(), Transform3D(Basis.from_scale(Vector3(0.92, 0.92, 0.7)), hall + Vector3(0.4, 0.0, 4.06)), 1, true))
 	var tower := Vector3(p.x + 6.5, top, p.z - 3.5)
 	_add(_skin(Palette.box(Vector3(4, 11, 4), CREAM, tower + Vector3(0, 5.5, 0)), "brick", CREAM), true)
 	_add(Palette.box(Vector3(4.4, 0.3, 4.4), Color("cbbfd9"), tower + Vector3(0, 8.2, 0)))
@@ -191,8 +192,10 @@ func _hermitage(p: Vector3) -> void:
 	for i in 7:
 		var x := p.x - 10.0 + i * 3.33
 		_add(Palette.cyl(0.08, 0.1, 1.1, WOOD, Vector3(x, top + 0.55, p.z + 7.6)))
-		if i % 2 == 0:
-			_add(Palette.box(Vector3(0.3, 0.4, 0.3), Color("ffd27a"), Vector3(x, top + 1.35, p.z + 7.6), true))
+		if i in [0, 4, 6]:      # the middle is for looking at the town
+			_add(Palette.cyl(0.035, 0.045, 0.95, DARK, Vector3(x, top + 1.5, p.z + 7.6)))
+			_line(Vector3(x, top + 1.95, p.z + 7.6), Vector3(x, top + 1.95, p.z + 8.0), 0.03, DARK)
+			add_child(ShopInteriors.lantern(Vector3(x, top + 1.95, p.z + 7.95), 1.25))
 	_add(Palette.box(Vector3(20.2, 0.1, 0.12), WOOD, Vector3(p.x, top + 1.0, p.z + 7.6)))
 	_string(hall + Vector3(-5.5, 5.4, 4.0), tower + Vector3(-2.0, 7.5, 2.0), 0.8, 10)
 

@@ -72,8 +72,8 @@ func _init() -> void:
 				for hit: Dictionary in space.intersect_shape(q, 4):
 					if not hit.collider is CharacterBody3D and not hit.collider in tram.cars and not hit.collider.has_meta("npc"):
 						bumps[hit.collider] = now[0]
-		_check(called.size() == 2 + high, "it calls everywhere: %s" % called.keys())
-		_check(bumps.is_empty(), "it doesn't go through anything: %s" % bumps)
+		_check(called.size() == 2 + high, "it calls everywhere: %s" % [called.keys()])
+		_check(bumps.is_empty(), "it doesn't go through anything: %s" % [bumps])
 	story.flags.erase("town:high")
 
 	tram._clock = 1.0

@@ -45,6 +45,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	_check(g._ask.collision_layer == 2 and g.hint("ask").begins_with("E"), "and so has she")
+	player.global_position = g._ask.global_position + Vector3(0, 0.5, 0)      # she goes home if nobody is near
 	g.use("ask")
 	_check(g.scene.playing() and g.has("asked"), "she dreams")
 	await _skip(g)

@@ -193,8 +193,7 @@ func _bridge(z: float, deck: float, half: float) -> void:
 		add_child(Palette.box(Vector3(1.45, 0.16, 2.55), Color("c9a27a"), Vector3(pier.x, deck - 0.02, z)))
 		var lamp := Vector3(s * (half + 0.5), deck + 1.6, z)
 		add_child(Palette.cyl(0.05, 0.06, 1.4, Color("3a3440"), lamp - Vector3(0, 0.75, 0)))
-		add_child(Palette.box(Vector3(0.3, 0.42, 0.3), Color("3a3440"), lamp))
-		add_child(Palette.box(Vector3(0.22, 0.32, 0.22), Color("ffd27a"), lamp, true))
+		add_child(ShopInteriors.lantern(lamp + Vector3(0, 0.6, 0), 1.15))
 	var bunting := Node3D.new()
 	add_child(bunting)
 	for i in 11:

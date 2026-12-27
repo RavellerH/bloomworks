@@ -649,16 +649,42 @@ func _tube(st: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float, c0: Co
 		_tri(st, a + d0 * r0, b + d1 * r1, b + d0 * r1, n, c0, c1, c1)
 
 
+## Boughs in rings, drooping, with needles along both sides and snow on the upper ones. Within them it's dark.
 func _pine_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tube(st, Vector3.ZERO, Vector3(0, 1.4, 0), 0.2, 0.12, Color("5a3d2e"), Color("6b4a3a"))
-	var tiers := [[1.0, 1.7, 1.7], [2.1, 1.35, 1.5], [3.0, 1.0, 1.3], [3.8, 0.65, 1.1]]
-	for t in tiers:
-		var base := Vector3(0, t[0], 0)
-		var top := base + Vector3(0, t[2], 0)
-		_tube(st, base, top, t[1], 0.0, Color("2f6b4a"), Color("e8f0ff"), 9)
-		_tube(st, base + Vector3(0, -0.01, 0), base + Vector3(0, 0.0, 0), 0.0, t[1], Color("24563b"), Color("24563b"), 9)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	_tube(st, Vector3.ZERO, Vector3(0, 4.4, 0), 0.2, 0.05, Color("4a3428"), Color("5a4030"), 7)
+	for t: Array in [[0.95, 1.15, 1.9], [2.0, 0.85, 1.6], [3.0, 0.55, 1.5]]:
+		_tube(st, Vector3(0, t[0], 0), Vector3(0, t[0] + t[2], 0), t[1], 0.0, Color("16382a"), Color("245a3e"), 7)
+	const RINGS := 9
+	for ring in RINGS:
+		var k := float(ring) / (RINGS - 1)
+		var y := lerpf(1.15, 4.55, pow(k, 0.92))
+		var long := lerpf(1.72, 0.30, pow(k, 0.85))
+		var boughs := 9 - int(k * 4.0)
+		for b in boughs:
+			var a := TAU * (b + rng.randf_range(-0.22, 0.22)) / boughs + ring * 0.7
+			var out := Vector3(cos(a), 0, sin(a))
+			var side := Vector3(-out.z, 0, out.x)
+			var l := long * rng.randf_range(0.84, 1.1)
+			var root := Vector3(0, y + 0.22 * l, 0)
+			var snow := rng.randf_range(0.05, 0.4) + k * 0.45
+			var at := func(u: float) -> Vector3: return root + out * l * u + Vector3(0, -0.30 * l * u - 0.16 * l * u * u + 0.14 * l * pow(u, 4.0), 0)
+			var n := (out * 0.55 + Vector3.UP).normalized()
+			var dark := Color("1f4d37").lerp(Color("2f6b4a"), rng.randf())
+			var tip := Color("4f9068").lerp(Color("e8f0ff"), snow)
+			for f in 5:
+				var u0 := 0.12 + f * 0.155
+				var wide := l * (0.30 - 0.036 * f)
+				for s: float in [-1.0, 1.0]:
+					var p0: Vector3 = at.call(u0)
+					var p1: Vector3 = at.call(u0 + 0.20)
+					var end: Vector3 = at.call(minf(u0 + 0.30, 1.0)) + side * s * wide - Vector3(0, wide * 0.34, 0)
+					_tri(st, p0, p1, end, (n + side * s * 0.4).normalized(), dark, dark.lerp(tip, 0.35), tip)
+			_tri(st, at.call(0.72) - side * l * 0.06, at.call(0.72) + side * l * 0.06, at.call(1.08), n, dark, dark, tip)
+	_tube(st, Vector3(0, 4.4, 0), Vector3(0, 5.2, 0), 0.13, 0.0, Color("2f6b4a"), Color("e8f0ff"), 6)
 	return st.commit()
 
 

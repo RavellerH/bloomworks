@@ -192,10 +192,6 @@ SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celan
 
 # What players may look forward to: [version, name, [what]]. No dates, no story.
 ROADMAP = [
-    ("0.12", ("Daun dan Tanah", "Leaves and Ground"), [
-        ("Rumput, pasir, semak, bunga, pohon kelapa, dan rumput laut dibuat ulang dengan daun dan tekstur sungguhan", "Grass, sand, bushes, flowers, palms and seaweed redone with real leaves and texture"),
-        ("Quest sampingan dipoles: model baru, adegan lebih jelas", "Side quests polished: new models and clearer scenes"),
-        ("Game memakai memori lebih sedikit", "The game uses less memory")]),
     ("0.13", ("Kehidupan di Luar Tembok", "Life Outside the Walls"), [
         ("Orang bekerja di seluruh pulau: memetik bunga, memancing, memotong es", "People at work across the island: picking flowers, fishing, cutting ice"),
         ("Lebih banyak tempat berkumpul di kota, dan lebih banyak yang terjadi di sana", "More places in town where people meet, and more going on there")]),

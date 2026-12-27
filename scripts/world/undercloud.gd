@@ -195,17 +195,14 @@ func _front() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 40
 	var goods := _begin()
-	var dyes := [Color("b86a5a"), Color("5a7ab0"), Color("c9a04a"), Color("6a9a6a"), Color("8a6aa8"), Color("d8c8a8")]
+	var dyes := [Color("a8604e"), Color("54708f"), Color("b8924a"), Color("66805e"), Color("7c6488"), Color("c8b898")]
 	for i in 39:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var along := i / 2 % 7
 		var at := Vector3(x + 1.5 + along * 0.84, 0.32 + i / 14 * 0.62, side * (3.0 - 0.10 * along + rng.randf_range(-0.08, 0.08)))
 		var turn := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), at)
-		Masonry.box(goods, turn, Vector3(0.74, 0.58, 0.66), Color("b08d62").darkened(rng.randf_range(0, 0.15)))
-		Masonry.box(goods, turn * Transform3D(Basis(), Vector3(0, 0.05, 0)), Vector3(0.78, 0.36, 0.70), dyes[rng.randi() % 6])
-		for s: float in [-0.18, 0.18]:
-			Masonry.box(goods, turn * Transform3D(Basis(), Vector3(s, 0, 0)), Vector3(0.05, 0.62, 0.74), Color("e8dcc0"))
-	Masonry.box(goods, Transform3D(Basis(), Vector3(x + 9.6, 0.31, 0)), Vector3(0.80, 0.62, 1.20), Color("a07c50"))
+		Bundle.add(goods, turn, Vector3(0.80, 0.63, 0.72), dyes[rng.randi() % 6], rng)
+	Bundle.add(goods, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x + 9.6, 0.31, 0)), Vector3(1.24, 0.64, 0.84), Color("a89a80"), rng)
 	_mesh(goods.commit(), _paint, true, _ship)
 	touch("boxes", Vector3(6.4, 2.2, 1.3), Vector3(x + 4.0, 1.1, 2.7), _ship)
 	touch("boxes", Vector3(6.4, 2.2, 1.3), Vector3(x + 4.0, 1.1, -2.7), _ship)
@@ -552,11 +549,11 @@ func _everybody(c: Vector3) -> void:
 	var lamps := []
 	for i in 44:
 		var x := rng.randf_range(-58, 40)
-		lamps.append([Transform3D(Basis(), aboard(Vector3(x, rng.randf_range(0.15, 0.9), rng.randf_range(4.6, 6.4) * (1.0 if i % 2 == 0 else -1.0)))), Color("ffd08a")])
-	var globe := SphereMesh.new()
-	globe.radius = 0.16
-	globe.height = 0.34
-	_lamps.append(many(globe, lamps, Palette.toon(Color("ffd890"), 1.0, true)))
+		lamps.append([Transform3D(Basis(), aboard(Vector3(x, 0.6, rng.randf_range(4.6, 6.4) * (1.0 if i % 2 == 0 else -1.0)))), Color("ffd08a")])
+	var one_lamp := ShopInteriors.lantern(Vector3.ZERO)      # stood on the deck, all along both sides
+	for part: MeshInstance3D in one_lamp.find_children("*", "MeshInstance3D", true, false):
+		_lamps.append(many(part.mesh, lamps, part.material_override))
+	one_lamp.free()
 	for k in 5:
 		var light := OmniLight3D.new()
 		light.light_color = Color("ffbe78")

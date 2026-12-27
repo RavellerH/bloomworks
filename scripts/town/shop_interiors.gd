@@ -98,6 +98,11 @@ func _open(shop: String) -> void:
 
 ## Makes a place of a model from tools/blender/make_interiors.py or make_festivals.py: its three
 ## materials, its solid things and seats, and its lamps, which light only `layer`.
+## A lit lantern that hangs from `at`.
+static func lantern(at: Vector3, big := 1.0) -> Node3D:
+	return furnish((load("res://assets/sites/caravan_lantern.glb") as PackedScene).instantiate(), Transform3D(Basis.from_scale(Vector3.ONE * big), at), 1)
+
+
 static func furnish(model: Node3D, at: Transform3D, layer: int, shadows := false) -> Node3D:
 	if _glow == null:
 		_glow = StandardMaterial3D.new()

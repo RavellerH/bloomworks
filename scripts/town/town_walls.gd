@@ -193,8 +193,7 @@ func _gate(st: SurfaceTool, trim: SurfaceTool) -> void:
 			leaf.add_child(Palette.box(Vector3(3.3, 0.16, 0.05), Color("3a3440"), Vector3(-side * 1.75, h, 0.13)))
 		var lamp := Vector3(side * 4.6, y + 3.6, GATE_Z + 1.6)
 		add_child(Palette.box(Vector3(0.08, 0.08, 0.6), Color("3a3440"), lamp + Vector3(0, 0.45, -0.3)))
-		add_child(Palette.box(Vector3(0.36, 0.5, 0.36), Color("3a3440"), lamp))
-		add_child(Palette.box(Vector3(0.26, 0.38, 0.26), Color("ffd27a"), lamp, true))
+		add_child(ShopInteriors.lantern(lamp + Vector3(0, 0.42, 0), 1.35))
 		var light := OmniLight3D.new()
 		light.light_color = Color("ffc870")
 		light.light_energy = 1.4

@@ -583,10 +583,7 @@ func _fire_place() -> void:
 		var log_ := Palette.cyl(0.07, 0.09, 0.9, Color("5a4030"), on + Vector3(0, 0.12, 0))
 		log_.rotation = Vector3(PI / 2.0 - 0.25, i * TAU / 5.0, 0)
 		add_child(log_)
-	for i in 3:
-		var flame := Palette.cyl(0.0, 0.20 - i * 0.05, 0.75 - i * 0.16, [Color("ff9a4a"), Color("ffc46a"), Color("fff0b8")][i], on + Vector3(0, 0.42, 0), true)
-		flame.name = "Flame%d" % i
-		add_child(flame)
+	add_child(Flame.lit(1.25, 0.95, on + Vector3(0, 0.12, 0)))
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("ffb870")
 	glow.light_energy = 3.2

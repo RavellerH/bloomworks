@@ -56,7 +56,7 @@ const NOT_YET := {"dark": "It wants the dark. After eight", "clear": "Not in thi
 const ALONE := [
 	[Vector3(-7.5, 3.2, 9.5), Vector3(-5.0, 2.4, 7.5), Vector3(0, 1.2, 0), Vector3(0, 1.2, 0), 8.0, 46.0, "So that was all of it. And you went up the mountain, on a clear night, and stood where anybody could have seen you. And you sang."],
 	[Vector3(1.5, 1.6, 2.7), Vector3(1.1, 1.5, 2.2), Vector3(0, 1.38, 0), Vector3(0, 1.38, 0), 9.0, 34.0, "It isn't a difficult tune. That's the trouble with it. There's nothing in it to hide behind."],
-	[Vector3(0.7, 1.2, -3.4), Vector3(0.7, 1.0, -3.8), Vector3(0, 4.0, 10), Vector3(0, 13.0, 16), 9.5, 58.0, "You did all of the verses, in their order. And the sky went on being the sky."],
+	[Vector3(0.9, 1.15, -2.5), Vector3(0.9, 0.95, -2.8), Vector3(0, 4.0, 10), Vector3(0, 13.0, 16), 9.5, 58.0, "You did all of the verses, in their order. And the sky went on being the sky."],
 ]
 const AGAIN := ["(Sing it once again)", "(Sing it once again, and louder)"]
 const JOINED := [
@@ -70,8 +70,8 @@ const TOWN := [
 	[Vector3(-3.0, 5.0, 18.0), Vector3(-5.0, 15.0, 27.0), Vector3(0, 2.0, 4.0), Vector3(0, 12.0, -30), 9.0, 58.0, "Over the clouds a school bell rang, six o'clock, at a quarter to ten at night. And nine seconds afterwards, from the north, another."],
 ]
 const HERS := [
-	[Vector3(-7.0, 2.8, -3.8), Vector3(-5.6, 2.4, -3.4), Vector3(14, -4, 24), Vector3(-7, 5.0, 24), 10.0, 60.0, "And then somebody joined in underneath all of it, very low, who'd known the first verse the whole time. She'd only been waiting to be asked."],
-	[Vector3(-0.8, 1.5, -2.6), Vector3(-0.8, 1.2, -3.1), Vector3(0.8, 9.0, 14), Vector3(3.0, 15.0, 16), 9.0, 56.0, "And one of them moved."],
+	[Vector3(-7.4, 2.7, -2.5), Vector3(-6.2, 2.3, -2.4), Vector3(14, -4, 24), Vector3(-7, 5.0, 24), 10.0, 60.0, "And then somebody joined in underneath all of it, very low, who'd known the first verse the whole time. She'd only been waiting to be asked."],
+	[Vector3(-0.8, 1.5, -2.3), Vector3(-0.8, 1.2, -2.7), Vector3(0.8, 9.0, 14), Vector3(3.0, 15.0, 16), 9.0, 56.0, "And one of them moved."],
 	[Vector3(2.6, 3.2, -2.1), Vector3(3.2, 4.4, -1.7), Vector3(-6, -14.0, 50), Vector3(-10, -26.0, 66), 11.0, 64.0, "They came the way that snow does, when it isn't in any hurry. One, and then one, and then all of the ones who had ever been looked at, and never been sung to."],
 ]
 ## Down on the plaza again, for a moment.
