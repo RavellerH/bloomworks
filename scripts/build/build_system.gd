@@ -1347,7 +1347,7 @@ func _aim_hint() -> String:
 		if aimed_object.begins_with("story|lane:"):
 			return WeaversLane.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|place:"):
-			return Gathering.hint(aimed_object.get_slice(":", 1))
+			return gathering.boat.hint() if aimed_object.ends_with(".row") else Gathering.hint(aimed_object.get_slice(":", 1))
 		if aimed_object == "story|desk":
 			return MayorDesk.hint()
 		if aimed_object == "story|stall":

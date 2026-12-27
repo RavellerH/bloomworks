@@ -13,6 +13,13 @@ const ALL := {
 			{"do": "Build the walls and the roof", "cost": {"plank": 20, "moon_glass": 6}, "done": "There's a roof on it. Next: tables, a stove, and something to pick"},
 			{"do": "Furnish it, and plant the rows", "cost": {"blossom": 20, "glass_jar": 6, "moon_potion": 2}, "done": "The Tea House is open. People will come here now, to pick petals and to sit down"}],
 		"open": "The Tea House. Open while there's light"},
+	"boat": {"name": "Boathouse", "biome": "lake", "sites": [[Vector2(-58.0, -21.8), -0.838], [Vector2(-152.2, 81.1), 2.496]], "half": Vector2(3.7, 3.2), "around": 12.0,
+		"was": "There was a boathouse here once, and a jetty. The stones are still good",
+		"goes": [
+			{"do": "Put up the frame, and lay the jetty", "cost": {"plank": 24, "clay_brick": 6}, "done": "One can walk out over the water again. Next: the walls and the roof"},
+			{"do": "Build the walls and the roof", "cost": {"plank": 20, "moon_glass": 4}, "done": "There's a roof on it. Next: boats, nets and lamps"},
+			{"do": "Bring in the boats and the lamps", "cost": {"plank": 12, "cloud_thread": 8, "moon_potion": 2}, "done": "The Boathouse is open. People will come here now, and there's a boat for you at the end of the jetty"}],
+		"open": "The Boathouse. The boat at the end of the jetty is for anyone"},
 }
 
 
@@ -89,3 +96,56 @@ static func hint(what: String) -> String:
 
 static func listed(cost: Dictionary) -> String:
 	return ", ".join(cost.keys().map(func(item: String) -> String: return "%d %s" % [cost[item], Factory.ITEMS[item].name]))
+
+
+static var _legs := {}               # house -> how far it is from each of its corners to each other one, all told
+
+
+## The next point on the shortest way from p to t round the `things` that stand there, by the corners `turns`.
+static func around(id: String, p: Vector2, t: Vector2, things: Array, turns: Array) -> Vector2:
+	if _open(p, t, things):
+		return t
+	if not _legs.has(id):
+		_legs[id] = _lay(things, turns)
+	var legs: Array = _legs[id]
+	var best := t
+	var least := INF
+	var ends := turns.map(func(c: Vector2) -> float: return c.distance_to(t) if _open(c, t, things) else INF)
+	for i in turns.size():
+		var from := p.distance_to(turns[i])
+		if from < 0.06 or not _open(p, turns[i], things):
+			continue
+		for j in turns.size():
+			var long: float = from + legs[i][j] + ends[j]
+			if long < least:
+				least = long
+				best = turns[i]
+	return best
+
+
+static func _lay(things: Array, turns: Array) -> Array:
+	var legs := turns.map(func(a: Vector2) -> Array: return turns.map(func(b: Vector2) -> float: return a.distance_to(b) if _open(a, b, things) else INF))
+	for k in turns.size():
+		for i in turns.size():
+			for j in turns.size():
+				legs[i][j] = minf(legs[i][j], legs[i][k] + legs[k][j])
+	return legs
+
+
+static func _open(a: Vector2, b: Vector2, things: Array) -> bool:
+	for r: Rect2 in things:
+		var from := 0.0
+		var to := 1.0
+		for axis in 2:
+			var d := b[axis] - a[axis]
+			var lo := r.position[axis] - a[axis]
+			var hi := r.end[axis] - a[axis]
+			if absf(d) < 0.0001:
+				if lo > 0.0 or hi < 0.0:
+					to = -1.0
+				continue
+			from = maxf(from, minf(lo / d, hi / d))
+			to = minf(to, maxf(lo / d, hi / d))
+		if from < to:
+			return false
+	return true

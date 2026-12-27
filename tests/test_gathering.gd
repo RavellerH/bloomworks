@@ -19,7 +19,6 @@ func _init() -> void:
 	await create_timer(1.5).timeout
 	main.playing = true
 	var places: GDScript = load("res://scripts/world/gathering.gd")
-	var tea: GDScript = load("res://scripts/world/tea_house.gd")
 	var story: Node = root.get_node("StoryState")
 	var town: Node = root.get_node("Town")
 	var factory: Node = root.get_node("Factory")
@@ -68,24 +67,47 @@ func _init() -> void:
 	view._come_and_go("tea")
 	_check(there.call() == 0, "nobody at night")
 
-	# every place can be walked to from every other, by the door and the steps
-	var g: Transform3D = view._houses.tea.global_transform.affine_inverse()
-	var all := [Vector2(0.6, 16.0)]
-	for what: String in view._spots.tea:
-		for spot: Array in view._spots.tea[what]:
-			var p: Vector3 = g * (spot[0] as Vector3)
-			all.append(Vector2(p.x, p.z))
-	var walls := [Rect2(-4.5, -3.8, 0.2, 7.6), Rect2(4.3, -3.8, 0.2, 7.6), Rect2(-4.4, -3.8, 8.8, 0.2), Rect2(-4.3, 0.5, 2.6, 0.2), Rect2(1.7, 0.5, 2.6, 0.2), Rect2(-1.6, -1.8, 2.2, 0.5)]
-	for a: Vector2 in all:
-		for b: Vector2 in all:
-			var p := a
-			var k := 0
-			var through := false
-			while p.distance_to(b) > 0.3 and k < 2000:
-				p += (tea.way(p, b) - p).normalized() * 0.04
-				through = through or walls.any(func(wall: Rect2) -> bool: return wall.has_point(p))
-				k += 1
-			_check(k < 2000 and not through, "a way from %s to %s" % [a, b])
+	# the other one, by the lake, and its boat
+	for k in 3:
+		story.set_flag("place:boat:%d" % (k + 1))
+	await process_frame
+	var boat: Node3D = view.boat
+	var least := -INF
+	for m in int(boat._way.get_baked_length()):
+		var on: Vector3 = boat._way.sample_baked(m)
+		least = maxf(least, load("res://scripts/world/island.gd").height(on.x, on.z))
+	_check(least < -2.5, "deep water all the way round, not %.1f" % least)
+	boat.use()
+	_check(boat.aboard and main.player.resting == "sit" and boat.hint() == "", "she sits in it")
+	boat._along = 20.0
+	boat._turn_back()
+	Engine.time_scale = 4.0
+	await create_timer(12.0).timeout
+	Engine.time_scale = 1.0
+	var by: Vector3 = view._houses.boat.global_transform.affine_inverse() * main.player.global_position
+	_check(not boat.aboard and not main.player.held() and absf(by.x) < 1.0 and by.z > 20.0, "and is back on the jetty, not at %s" % by)
+
+	# every spot can be walked to from every other, by the door and the steps, and never over the side
+	var walls := {"tea": [Rect2(-4.5, -3.8, 0.2, 7.6), Rect2(4.3, -3.8, 0.2, 7.6), Rect2(-4.4, -3.8, 8.8, 0.2), Rect2(-4.3, 0.5, 2.6, 0.2), Rect2(1.7, 0.5, 2.6, 0.2), Rect2(-1.6, -1.8, 2.2, 0.5)],
+		"boat": [Rect2(-3.5, -3.1, 0.2, 5.8), Rect2(3.3, -3.1, 0.2, 5.8), Rect2(-3.5, -3.1, 7.0, 0.2), Rect2(-3.4, 2.55, 1.8, 0.2), Rect2(1.6, 2.55, 1.8, 0.2), Rect2(-2.5, -2.3, 1.5, 3.8), Rect2(4.9, 5.0, 1.4, 2.8), Rect2(-7.7, 2.8, 2.6, 0.4), Rect2(-7.7, -0.4, 2.6, 0.4), Rect2(1.9, 4.2, 1.2, 0.4)]}
+	for id: String in places.ALL:
+		var house = view.HOUSES[id]
+		var g: Transform3D = view._houses[id].global_transform.affine_inverse()
+		var all := [house.GATE]
+		for what: String in view._spots[id]:
+			for spot: Array in view._spots[id][what]:
+				var p: Vector3 = g * (spot[0] as Vector3)
+				all.append(Vector2(p.x, p.z))
+		for a: Vector2 in all:
+			for b: Vector2 in all:
+				var p := a
+				var k := 0
+				var through := false
+				while p.distance_to(b) > 0.3 and k < 1500:
+					p += (house.way(p, b) - p).normalized() * 0.06
+					through = through or walls[id].any(func(wall: Rect2) -> bool: return wall.has_point(p)) or id == "boat" and p.y > 17.0 and house._place(p) != 1
+					k += 1
+				_check(k < 1500 and not through, "%s: a way from %s to %s" % [id, a, b])
 
 	# and next time
 	var kept: Dictionary = story.to_save().duplicate(true)

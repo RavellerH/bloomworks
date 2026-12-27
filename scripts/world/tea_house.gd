@@ -18,6 +18,19 @@ const SHINGLE := Color("93604e")
 const PLASTER := Color("efe2d0")
 const STONE := Color("b9ab98")
 const PINK := [Color("ffb8d0"), Color("ff9cc4"), Color("fff0f4"), Color("ffd0a8")]
+## Who comes: [from, till, what they do], and who they are ("a", "o" old, "c" a child).
+const WHO := [
+	[7.0, 21.4, "keep", "o"], [7.5, 17.0, "pick", "a"], [8.0, 17.4, "pick", "a"],
+	[14.5, 19.2, "rest", "a"], [14.6, 19.2, "play", "c"], [16.5, 21.2, "rest", "o"],
+]
+## What one hears there: in the morning, in the afternoon, and when the lamps are lit.
+const TALK := [
+	["“Only the open ones. The others want another day”", "“How many baskets is that?” “Two. And the one that I dropped”", "“They're best before noon,” somebody says, and goes on picking", "“Is the kettle on?” “The kettle's always on”"],
+	["“I only came to sit down.” “That's what it's for”", "“One more cup, and then I'll walk home.” They've said that twice", "“Did you put honey in this?” “I might have”", "“You can see the whole field from here”"],
+	["“Leave the lanterns on. Somebody might still be walking”", "“Same time tomorrow?” “Same bench”", "The racks are covered up for the night. It still smells of petals"],
+]
+const GATE := Vector2(0.6, 16.0)
+const TOWN := "Petal tea\nfrom the Tea House"
 
 
 ## A block from one point to another.
@@ -38,36 +51,45 @@ static func _put(out: Array, size: Vector3, dye: Color, at: Vector3) -> void:
 # ---- what was there ----
 
 ## The stones that the house stands on: those still lying there, or the ones that are put back.
-static func stones(kept: bool) -> Array:
+static func stones(kept: bool, wide := WIDE, back := BACK, front := FRONT) -> Array:
 	var out := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
-	var x := WIDE + 0.32
-	for side: Array in [[Vector3(-x, 0, FRONT + 0.25), Vector3(x, 0, FRONT + 0.25)], [Vector3(x, 0, BACK - 0.25), Vector3(-x, 0, BACK - 0.25)], [Vector3(-x, 0, BACK), Vector3(-x, 0, FRONT)], [Vector3(x, 0, FRONT), Vector3(x, 0, BACK)]]:
+	var x := wide + 0.32
+	for side: Array in [[Vector3(-x, 0, front + 0.25), Vector3(x, 0, front + 0.25)], [Vector3(x, 0, back - 0.25), Vector3(-x, 0, back - 0.25)], [Vector3(-x, 0, back), Vector3(-x, 0, front)], [Vector3(x, 0, front), Vector3(x, 0, back)]]:
 		var long: float = side[0].distance_to(side[1])
 		var way: Vector3 = (side[1] - side[0]) / long
 		for row in 4:
 			var s := -0.3 * (row % 2)
 			while s < long:
-				var wide := snappedf(rng.randf_range(0.55, 0.95), 0.05)
+				var one := snappedf(rng.randf_range(0.55, 0.95), 0.05)
 				var stays: bool = rng.randf() < [0.42, 0.93, 1.0, 1.0][row]
 				var dye := STONE.darkened(rng.randi_range(0, 3) * 0.05)
 				var lean := rng.randf_range(-0.04, 0.04) * (2.0 if row == 0 else 1.0)
 				if stays == kept:
-					var mid: Vector3 = side[0] + way * (s + wide * 0.5) + Vector3(0, -0.24 - row * 0.33, 0)
-					_block(out, Vector3(wide - 0.02, 0.32, 0.46), dye, Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x) + lean), mid))
-				s += wide
+					var mid: Vector3 = side[0] + way * (s + one * 0.5) + Vector3(0, -0.24 - row * 0.33, 0)
+					_block(out, Vector3(one - 0.02, 0.32, 0.46), dye, Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x) + lean), mid))
+				s += one
 	return out
 
 
 ## Three posts that wouldn't fall over.
-static func ruin() -> Array:
+static func ruin(_sea: float) -> Array:
 	var out := stones(true)
 	for post: Array in [[Vector3(-WIDE, -0.5, FRONT), 2.1, 0.05], [Vector3(WIDE, -0.5, FRONT), 1.2, -0.10], [Vector3(-1.6, -0.5, BACK), 1.7, 0.07]]:
 		_block(out, Vector3(0.2, post[1], 0.2), OLD, Transform3D(Basis(Vector3.BACK, post[2]), post[0] + Vector3(0, post[1] * 0.5, 0)))
 	_block(out, Vector3(0.16, 0.18, 3.1), OLD.darkened(0.1), Transform3D(Basis(Vector3.UP, 1.1) * Basis(Vector3.RIGHT, 0.10), Vector3(1.4, -0.30, -0.6)))
 	_block(out, Vector3(0.16, 0.18, 2.2), OLD, Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -0.06), Vector3(-1.9, -0.36, 0.9)))
 	return out
+
+
+static func parts(k: int, _sea: float) -> Array:
+	return frame() if k == 0 else shell()
+
+
+## How soon a piece comes, when it's built: from the ground up.
+static func when(at: Vector3) -> float:
+	return clampf((at.y + 1.2) / 6.6, 0.0, 1.0)
 
 
 # ---- the frame ----
@@ -411,7 +433,156 @@ static func blooms() -> ArrayMesh:
 	return st.commit()
 
 
-# ---- how one walks there ----
+static func gift() -> Array:
+	return [basket(), heap()]
+
+
+static func solids(v: GatheringView, house: Node3D, walls: bool, _sea: float) -> void:
+	v._solid(house, Vector3(9.24, 1.6, 7.7), Transform3D(Basis(), Vector3(0, -0.8, 0)))
+	v._solid(house, Vector3(2.5, 0.2, 2.35), Transform3D(Basis(Vector3.RIGHT, 0.53), Vector3(0, -0.60, FRONT + 1.12)))
+	for x: float in [-WIDE, -1.6, 1.6, WIDE]:
+		v._solid(house, Vector3(0.2, 2.9, 0.2), Transform3D(Basis(), Vector3(x, 1.4, FRONT)))
+	if not walls:
+		return
+	var deep := WALL - BACK
+	v._solid(house, Vector3(8.8, 2.9, 0.18), Transform3D(Basis(), Vector3(0, 1.45, BACK)))
+	for s: float in [-1.0, 1.0]:
+		v._solid(house, Vector3(0.18, 2.9, deep), Transform3D(Basis(), Vector3(s * WIDE, 1.45, BACK + deep * 0.5)))
+		v._solid(house, Vector3(2.7, 2.9, 0.18), Transform3D(Basis(), Vector3(s * 2.95, 1.45, WALL)))
+		v._solid(house, Vector3(10.4, 0.12, 5.6), Transform3D(Basis(Vector3.RIGHT, s * 0.45), Vector3(0, 3.72, s * 2.5)))
+
+
+static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
+	var cloth := MeshInstance3D.new()
+	cloth.mesh = curtain()
+	cloth.material_override = LaneView._wash()
+	cloth.position = Vector3(0, 2.33, WALL + 0.09)
+	cloth.visibility_range_end = 90.0
+	house.add_child(cloth)
+	v._touch(house, "tea.cup", Vector3(1.0, 0.5, 0.7), Vector3(-1.2, 1.1, -1.5))
+	house.add_child(v._steam(Vector3(3.1, 1.25, -3.0), 0.05, 10, 0.5))
+	var pipe := Palette.cyl(0.11, 0.11, 2.6, Color("4b4854"), Vector3(3.1, 3.4, -3.35))
+	house.add_child(pipe)
+	house.add_child(Palette.cyl(0.02, 0.19, 0.14, Color("4b4854"), Vector3(3.1, 4.86, -3.35)))
+	house.add_child(v._steam(Vector3(3.1, 4.95, -3.35), 0.08, 26, 1.5))
+	var leaf := TreeKit.material("leaf", 0.003, false)
+	var paint: Material = TownGrowth._material(TownKit.PAINT)
+	var rows: Array[Transform3D] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for row in 3:
+		for k in 8:
+			var at := GatheringView._ground(house, ROWS_AT.x - 2.2 + row * 1.9, ROWS_AT.y - 4.4 + k * 1.12)
+			rows.append(Transform3D(Basis(Vector3.UP, PI / 2.0 + rng.randf_range(-0.08, 0.08) + PI * (k % 2)).scaled(Vector3.ONE * rng.randf_range(0.92, 1.1)), at - Vector3(0, 0.04, 0)))
+	for made: Array in [[bush(), leaf], [blooms(), paint]]:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = true
+		many.mesh = made[0]
+		many.instance_count = rows.size()
+		for i in rows.size():
+			many.set_instance_transform(i, rows[i])
+			many.set_instance_custom_data(i, Color.WHITE)
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = many
+		mi.material_override = made[1]
+		mi.visibility_range_end = 160.0
+		house.add_child(mi)
+	var tray := GatheringView._joined(rack())
+	var spread := petals()
+	for at: Vector3 in RACKS:
+		var node := Node3D.new()
+		node.position = GatheringView._ground(house, at.x, at.z)
+		node.rotation.y = PI / 2.0
+		house.add_child(node)
+		node.add_child(tray.duplicate())
+		var on := MeshInstance3D.new()
+		on.mesh = spread
+		on.material_override = paint
+		on.visibility_range_end = 45.0
+		node.add_child(on)
+		v._solid(node, Vector3(1.66, 1.0, 0.94), Transform3D(Basis(), Vector3(0, 0.45, 0)))
+	tray.free()
+	var heap := heap()
+	for at: Array in [[GatheringView._ground(house, 6.1, -2.2), 1.0], [GatheringView._ground(house, 8.1, 4.8), 1.0], [GatheringView._ground(house, -5.6, 2.9), 1.0], [Vector3(1.9, 0, 0.95), 0.9], [Vector3(-1.75, 0, -2.5), 0.9]]:
+		var node := GatheringView._joined(basket())
+		node.position = at[0]
+		node.scale = Vector3.ONE * at[1]
+		node.visibility_range_end = 60.0
+		var on := MeshInstance3D.new()
+		on.mesh = heap
+		on.material_override = paint
+		on.visibility_range_end = 60.0
+		node.add_child(on)
+		house.add_child(node)
+	_picnic(v, house)
+
+
+## The cherry tree beside it, a cloth on the grass, and two benches in the shade.
+static func _picnic(v: GatheringView, house: Node3D) -> void:
+	var foot := GatheringView._ground(house, TREE.x, TREE.y)
+	var one := MultiMesh.new()
+	one.transform_format = MultiMesh.TRANSFORM_3D
+	one.use_custom_data = true
+	one.mesh = TreeKit.tree(38, Color("6b4a3a"), 3.7, 8, 1.65, 1.12, Color(0.78, 0.6, 0.74, 0), Color(0.98, 0.88, 0.95, 0), 20)
+	one.instance_count = 1
+	one.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * 1.5), foot - Vector3(0, 0.1, 0)))
+	one.set_instance_custom_data(0, Color("ffc4dc"))
+	var crown := MultiMeshInstance3D.new()
+	crown.multimesh = one
+	crown.material_override = TreeKit.material("blossom", 0.003)
+	house.add_child(crown)
+	v._solid(house, Vector3(0.6, 3.0, 0.6), Transform3D(Basis(), foot + Vector3(0, 1.5, 0)))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	TownKit.kind(st, TownKit.MATTE)
+	for i in 12:
+		for j in 10:
+			var c := []
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				c.append(GatheringView._ground(house, TREE.x + 1.9 + (i + q.x) * 0.19, TREE.y - 0.4 + (j + q.y) * 0.19) + Vector3(0, 0.05 + 0.012 * sin((i + q.x) * 1.9 + (j + q.y) * 2.3), 0))
+			var dye := Color("f3e6d6") if (i / 2 + j / 2) % 2 else Color("e58ea8")
+			TownKit.tri(st, c[0], c[1], c[2], Vector3.UP, dye)
+			TownKit.tri(st, c[0], c[2], c[3], Vector3.UP, dye)
+	var cloth := MeshInstance3D.new()
+	cloth.mesh = st.commit()
+	cloth.material_override = TownGrowth._material(TownKit.PAINT)
+	cloth.visibility_range_end = 80.0
+	house.add_child(cloth)
+	for thing: Array in [["tea_set", 2.7, 0.3, 0.5, 0.07], ["cake_stand", 3.4, 0.9, 0.0, 0.07], ["bench", 3.0, -1.5, 0.0, 0.0], ["bench", 0.6, 2.4, 2.5, 0.0]]:
+		var node := DecorView.build_item(thing[0])
+		node.position = GatheringView._ground(house, TREE.x + thing[1], TREE.y + thing[2]) + Vector3(0, thing[4], 0)
+		node.rotation.y = thing[3]
+		house.add_child(node)
+		if thing[0] == "bench":
+			v._seat(node, "bench")
+
+
+# ---- who's there, and how they walk ----
+
+static func spots(house: Node3D, _sea: float) -> Dictionary:
+	var g := house.global_transform
+	var out := func(x: float, z: float, way: Vector3, what: String) -> Array:
+		return [g * GatheringView._ground(house, x, z), g.basis * way, what]
+	var inside := func(at: Vector3, way: Vector3, what: String) -> Array: return [g * at, g.basis * way, what]
+	var pick := []
+	for row in 2:
+		for k in 5:
+			pick.append(out.call(ROWS_AT.x - 1.25 + row * 1.9, -3.4 + k * 1.7, Vector3(1.0 if k % 2 else -1.0, 0, 0), "kneel" if k % 3 else "idle"))
+	pick.append(out.call(6.0, -1.4, Vector3(0.1, 0, -1), "kneel"))
+	pick.append(out.call(8.0, 5.7, Vector3(0, 0, -1), "talk"))
+	var rest := [inside.call(Vector3(-2.65, 0, 1.24), Vector3.BACK, "sit"), inside.call(Vector3(2.65, 0, 1.24), Vector3.BACK, "sit"),
+		out.call(TREE.x + 2.65, TREE.y - 1.48, Vector3.BACK, "sit"), out.call(TREE.x + 3.35, TREE.y - 1.48, Vector3.BACK, "sit"), inside.call(Vector3(0.9, 0, 2.6), Vector3(0.2, 0, 1), "talk")]
+	return {"pick": pick, "rest": rest,
+		"keep": [inside.call(Vector3(-0.6, 0, -2.35), Vector3.BACK, "idle"), inside.call(Vector3(2.5, 0, -2.2), Vector3(0.5, 0, -1), "idle"), inside.call(Vector3(0.9, 0, 1.9), Vector3(-0.3, 0, 1), "talk"), inside.call(Vector3(1.0, 0, -2.6), Vector3(0, 0, -1), "idle")],
+		"play": [out.call(TREE.x + 1.2, TREE.y + 1.2, Vector3(1, 0, -0.3), "kneel"), out.call(TREE.x + 4.8, TREE.y + 1.0, Vector3(-1, 0, 0), "idle"), out.call(3.6, 7.6, Vector3(0, 0, -1), "talk"), out.call(-2.0, 7.9, Vector3(0, 0, 1), "idle")]}
+
+
+static func clear(p: Vector3, open: bool) -> bool:
+	var on := Vector2(p.x, p.z)
+	return absf(p.x) < 5.0 and p.z > -4.3 and p.z < 5.9 or open and (Rect2(ROWS_AT - Vector2(3.0, 5.2), Vector2(5.4, 9.4)).has_point(on) or Rect2(TREE + Vector2(1.7, -0.6), Vector2(2.7, 2.3)).has_point(on))
+
+
 
 ## Where somebody at p goes next on the way to t (both on the floor plan): up the steps, in at the door, round the
 ## counter, and round the ends of the rows.

@@ -19,6 +19,15 @@ const NEWS := {
 		"bramble": "I walked out to the tea house. Took me all morning. I sat down, somebody brought me a cup, and I stayed until the lamps were lit.",
 		"barnaby": "Two of my guests went to the tea house and came back late for supper. They weren't even sorry. I kept the soup warm.",
 		"marlow": "I stop at the tea house on the way in now. The mule likes the shade. I like the bench."},
+	"boat:ruin": {
+		"fennick": "I found an old jetty at Starfall Lake! Well, six posts of one. There's a sign that says what it needs. I measured it twice!",
+		"tobin": "There's a lake, and there's NO BOAT. I've looked. There's just some posts and a sign. Could you build one? You could, couldn't you?"},
+	"place:boat:3": {
+		"tobin": "I went round the WHOLE LAKE! By myself! Well, the boat did it. I waved at everybody!",
+		"pippa": "I ran round the lake and the boat went round the lake and I WON! It wasn't even trying!",
+		"odile": "Somebody has put water lilies by the fountain. I walked past them three times before I bought the thread that I came for.",
+		"fennick": "The oars move by THEMSELVES! I asked the boat how. It bumped the jetty. I'll take that as a no.",
+		"orin": "Go out in the boat when it's dark, some time. There are as many stars under you as there are over you."},
 	"long_song": {
 		"bramble": "I said it to the oven this morning, same as always. Something on the roof said it back. ...Flat. I felt quite at home.",
 		"pim": "I sang with my mouth full! It was a bun! One of them came down and looked at the bun! So now I leave one on the sill, on the nights!",
@@ -262,6 +271,8 @@ static func _happened(what: String) -> bool:
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
 		"tea:ruin":
 			return StoryState.has_flag("chapter_1") and Gathering.step("tea") == 0
+		"boat:ruin":
+			return StoryState.has_flag("chapter_1") and Gathering.step("boat") == 0
 		"salt_gate":
 			return SaltGate.open()
 		"dark_forest":
