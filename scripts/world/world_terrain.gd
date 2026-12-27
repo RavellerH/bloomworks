@@ -226,6 +226,19 @@ func _paint_paths() -> void:
 			var cell := Vector2i(roundi(plaza.x) + x, roundi(plaza.z) + z)
 			var inside := edge + 0.4 + maxf(0.0, noise.get_noise_2d(x * 2.0 + 50.0, z * 2.0)) * 3.2 - r
 			within[cell] = maxf(inside, within.get(cell, -9.0) as float)
+	# Where the caravan camps, it's trodden: round the fire, before the counter and at every door, and in from the road.
+	var camp: Vector2 = Island.PEAK_SITES.camp[0]
+	for worn: Array in [[Vector2(0, 0), Vector2(0, 0), 3.0], [Vector2(-5.4, -1.6), Vector2(-3.6, -1.2), 1.7], [Vector2(-3.6, -1.2), Vector2(0, 0), 1.2],
+			[Vector2(3.0, -5.0), Vector2(1.0, -1.0), 1.0], [Vector2(6.2, -0.8), Vector2(1.0, 0), 1.0], [Vector2(3.0, 5.4), Vector2(0.6, 1.0), 1.0],
+			[Vector2(-21, -5), Vector2(-12, -1.5), 1.2], [Vector2(-12, -1.5), Vector2(-5, -0.8), 1.4], [Vector2(-2.6, -9.6), Vector2(-7.5, -7.6), 0.7]]:
+		var a: Vector2 = camp + worn[0]
+		var b: Vector2 = camp + worn[1]
+		for x in range(floori(minf(a.x, b.x)) - 6, ceili(maxf(a.x, b.x)) + 7):
+			for z in range(floori(minf(a.y, b.y)) - 6, ceili(maxf(a.y, b.y)) + 7):
+				var p := Vector2(x, z)
+				var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.001), 0.0, 1.0)
+				var inside: float = worn[2] + noise.get_noise_2d(x * 3.0, z * 3.0) * 1.6 - p.distance_to(a + (b - a) * t)
+				within[Vector2i(x, z)] = maxf(minf(inside, 0.9), within.get(Vector2i(x, z), -9.0) as float)
 	for cell: Vector2i in within:
 		var much: float = 0.5 + within[cell] / 2.4
 		if much <= 0.0:

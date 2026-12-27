@@ -95,6 +95,8 @@ group_uniforms;
 varying vec3 v_vertex;
 varying float v_vertex_xz_dist;
 varying vec3 v_camera_pos;
+varying float v_wide;   // how the growth thins and thickens over a whole meadow
+uniform sampler2D ground_map : hint_default_white, filter_linear_mipmap, repeat_enable;   // tools/make_ground.py
 
 ////////////////////////
 // Vertex
@@ -226,6 +228,7 @@ void vertex() {
 
 		v_vertex.y = h;
 	}
+	v_wide = textureLod(ground_map, v_vertex.xz * 0.0071 + 0.37, 3.0).a - 0.5;
 
 	// Convert model space to view space w/ skip_vertex_transform render mode
 	// Include displacement without modifying v_vertex.
@@ -242,7 +245,6 @@ void vertex() {
 // The textures this pixel has read so far; a cell seldom mixes more than two or three.
 #define SLOTS 4
 #include "res://scripts/world/rock.gdshaderinc"
-uniform sampler2D ground_map : hint_default_white, filter_linear_mipmap, repeat_enable;   // tools/make_ground.py
 // Which grounds (Biomes.Tex) are turf, earth and wind-blown, a bit for each; the others are stone.
 #define TURF 0xB02
 #define EARTH 0xE4
@@ -261,7 +263,7 @@ vec4 ground_texture(const int id, const vec2 gv, const vec4 dd, inout ivec4 ids,
 	}
 	float id_scale = _texture_uv_scale_array[id] * DECODE_SCALE(0u);   // the scale of an unscaled cell
 	vec4 alb = textureGrad(_texture_array_albedo, vec3(gv * id_scale - 0.5, float(id)), dd.xy * id_scale, dd.zw * id_scale);
-	alb.rgb *= _texture_color_array[id].rgb;
+	alb.rgb *= _texture_color_array[id].rgb * (id == 2 ? vec3(0.71, 0.72, 0.75) : vec3(1.0));   // trodden soil is darker than sand
 	if (slot < SLOTS) {
 		ids[slot] = id;
 		seen[slot] = alb;
@@ -533,15 +535,26 @@ void fragment() {
 	ROUGHNESS = clamp(GROUND_ROUGHNESS - wetness, 0., 1.);
 	SPECULAR = specular;
 	vec3 ground_at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (steep < 0.98 && v_vertex_xz_dist < 130.0) {   // what lies on it, seen by somebody who stands there
+	if (steep < 0.98) {   // what lies on it: patches that show from far off, and closer to, the turf and the stones
 		float far = log2(max(dot(base_ddx.xz, base_ddx.xz), dot(base_ddy.xz, base_ddy.xz))) * 0.5 + 10.0;   // which mip, for a texel to the metre at 1024
-		vec3 kind = lies * (1.0 - steep) * smoothstep(130.0, 60.0, v_vertex_xz_dist);
+		float green = clamp(max(ALBEDO.g - ALBEDO.r, ALBEDO.b - ALBEDO.g) * 10.0 - 0.2, 0.0, 1.0);   // where grass runs out into soil the colour tells, which the corner of a cell can't
+		vec3 kind = vec3(vec2(green, 1.0 - green) * max(lies.x, lies.y), lies.z) * (1.0 - steep);
+		float wide = v_wide;
 		float thick = textureLod(ground_map, ground_at.xz * 0.047, far - 4.4).a - 0.5;
-		vec3 look = ALBEDO * (1.0 + thick * (kind.x * 0.62 + kind.y * 0.40 + kind.z * 0.16));
-		look = mix(look, look * mix(vec3(0.94, 1.02, 1.03), vec3(1.10, 1.01, 0.82), clamp(0.5 + thick * 1.6, 0.0, 1.0)), kind.x);
-		if (v_vertex_xz_dist < 45.0) {
-			vec3 close = textureLod(ground_map, ground_at.xz * 0.36, far - 1.9).rgb - 0.5;
-			look *= 1.0 + dot(close, kind * vec3(1.25, 1.10, 0.62)) * smoothstep(45.0, 20.0, v_vertex_xz_dist);
+		float thin = thick * 0.75 + wide * 0.65;   // where little grows
+		vec3 look = ALBEDO * (1.0 + thick * (kind.x * 0.50 + kind.y * 0.46 + kind.z * 0.18) + wide * (kind.x * 0.30 + kind.y * 0.34 + kind.z * 0.14));
+		vec3 turf = look * mix(vec3(0.60, 0.76, 0.66), vec3(1.10, 0.93, 0.58), smoothstep(-0.30, 0.34, thin));   // deep and wet to dry straw
+		look = mix(look, turf, kind.x);
+		if (v_vertex_xz_dist < 60.0) {
+			float near = smoothstep(60.0, 28.0, v_vertex_xz_dist);
+			vec2 at = ground_at.xz * 0.36;
+			vec3 close = textureLod(ground_map, at, far - 1.9).rgb - 0.5;
+			float bare = kind.x * smoothstep(0.17, 0.27, thin - close.r * 0.45) * near;   // soil, between the last of the blades
+			vec3 weigh = mix(kind * vec3(1.35, 1.25, 0.70), vec3(0.0, 1.25, 0.0), bare);
+			look = mix(look, vec3(0.30, 0.205, 0.125) * (1.0 + wide), bare * 0.85);
+			float up = dot(close, weigh);
+			look *= 1.0 + up * near;
+			look *= 1.0 + (up - dot(textureLod(ground_map, at - _light_direction.xz * 0.007, far - 1.9).rgb - 0.5, weigh)) * 0.9 * near;   // and it stands up to the light
 		}
 		ALBEDO = look;
 	}

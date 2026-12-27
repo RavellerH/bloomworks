@@ -13,6 +13,8 @@ const FENNA := HOME + Vector3(-11, 0, 10)
 const WARM := Vector3(-215, 0, 53)    # where the air goes up, between the two towers
 const DECK := Vector3(-12, 0, 0)      # aboard: where they stand, in the evening
 const ORDER := ["flat", "thin", "ring"]
+## What there is to see on her deck, before the door: where, and which way it's turned.
+const SEEN := {"helm": [Vector3(35, 0, 0), -PI / 2.0], "horn": [Vector3(39, 0, -4.6), -0.9], "lamp": [Vector3(46.6, 0, -2.9), -PI / 2.0]}
 
 var ride: DragonRide
 var _folk := {}
@@ -85,6 +87,8 @@ func keep(p: Vector3) -> Vector3:
 
 
 func came() -> void:
+	if has("hold") and not has("worked"):      # in from before there was anything to look at
+		mark("worked")
 	player._model.visible = true
 	_door.visible = not has("hold")
 	_door.get_node("Shut").process_mode = Node.PROCESS_MODE_DISABLED if has("hold") else Node.PROCESS_MODE_INHERIT
@@ -122,6 +126,7 @@ func _build() -> void:
 		var at: Vector3 = on_land(Vector3(one[1].x, 0.05, one[1].z))
 		_folk[one[0]] = person(one[0], at, atan2(one[2].x - at.x, one[2].z - at.z))
 	_front()
+	_on_deck()
 	_coat()
 	for which: String in ["flat", "thin"]:
 		stand("sites/echo_stone", stone_at(which), PI, 1.5, true)
@@ -215,6 +220,18 @@ func _front() -> void:
 	_ship.add_child(glow)
 
 
+func _on_deck() -> void:
+	for what: String in SEEN:
+		var at: Vector3 = SEEN[what][0]
+		_ship.add_child(ShopInteriors.furnish((load("res://assets/sites/ship_%s.glb" % what) as PackedScene).instantiate(), Transform3D(Basis(Vector3.UP, SEEN[what][1]), at), 1, true))
+		var tall: float = {"helm": 2.1, "horn": 1.8, "lamp": 2.4}[what]
+		touch("look:" + what, Vector3(1.0, tall, 1.0), at + Vector3(0, tall / 2.0, 0), _ship).collision_layer = 3
+
+
+func looked() -> int:
+	return SEEN.keys().filter(func(w: String) -> bool: return has("look:" + w)).size()
+
+
 ## What hangs on the wall of Maelis's house.
 func coat_at() -> Vector3:
 	return house(1) + Vector3(0, 0, 4.3)
@@ -297,7 +314,9 @@ func hint(tag: String) -> String:
 		"dragon":
 			return "E  Up you get" if ride.state == "down" else ""
 		"front":
-			return "E  Go in" if has("asked") else "It's shut. Ask Maelis about it"
+			if not has("asked"):
+				return "It's shut. Ask Maelis about it"
+			return "E  Say what you think happened" if looked() == 3 else "Look at the wheel, the lamp and the horn first (%d/3)" % looked()
 		"boxes":
 			return "E  Thirty-nine boxes" if has("box") else "E  Read the lids" if has("log") else "Forty boxes, with a name on every lid"
 		"log":
@@ -306,6 +325,8 @@ func hint(tag: String) -> String:
 			return "E  Look" if has("given") else "Something white, on two pegs"
 		"stone:flat", "stone:thin":
 			return "" if has(tag) else "E  Say good morning to it" if has("given") else "A stone, with its face to the sky"
+	if tag.begins_with("look:"):
+		return "E  Look at " + UnderWords.LOOKS[tag.get_slice(":", 1)][0]
 	if tag.begins_with("person:"):
 		return "E  Talk to " + str(SchoolFolk.WHO[tag.get_slice(":", 1)].name)
 	return ""
@@ -319,8 +340,9 @@ func use(tag: String) -> void:
 			if ride.state == "down":
 				ride.board()
 		"front":
-			if has("asked"):
-				_open_front()
+			if has("asked") and looked() == 3:
+				said.emit(UnderWords.THINK)
+				ask(UnderWords.GUESSES, _guess)
 		"log":
 			if not has("log"):
 				mark("log")
@@ -339,6 +361,10 @@ func use(tag: String) -> void:
 		"stone:flat", "stone:thin":
 			if has("given") and not has(tag):
 				_good_morning(tag.get_slice(":", 1))
+	if tag.begins_with("look:"):
+		mark(tag)
+		Sound.play("tap", -8.0)
+		said.emit(UnderWords.LOOKS[tag.get_slice(":", 1)][1])
 	if tag.begins_with("person:"):
 		_talk(tag.get_slice(":", 1))
 
@@ -367,7 +393,7 @@ func _talk(who: String) -> void:
 	elif not has("given"):
 		lines = UnderWords.TO_MAELIS
 	elif awake() < 3:
-		lines = UnderWords.TOLD if not has("told") else UnderWords.STONES_WAITING
+		lines = ([UnderWords.KNEW] if looked() == 3 else []) + UnderWords.TOLD if not has("told") else UnderWords.STONES_WAITING
 		then = mark.bind("told")
 	else:
 		lines = UnderWords.READY
@@ -388,6 +414,14 @@ func _when_done(then: Callable) -> void:
 	while main.get_node("Talks").camera.active():
 		await get_tree().process_frame
 	then.call()
+
+
+func _guess(i: int) -> void:
+	if i < UnderWords.BUT.size():
+		said.emit(UnderWords.BUT[i])
+		return
+	mark("worked")
+	_open_front()
 
 
 func _open_front() -> void:
@@ -635,7 +669,10 @@ func clue() -> String:
 	if not has("asked"):
 		return "Ask Maelis about the ship, too"
 	if not has("hold"):
-		return "Go in at the front of the ship"
+		for what: String in SEEN:
+			if not has("look:" + what):
+				return "Look at %s, on the deck of the ship (%d/3)" % [UnderWords.LOOKS[what][0], looked()]
+		return "Go to the door at the front of the ship, and say what you think happened"
 	if not has("log"):
 		return "Read the book at the very front of the ship"
 	if not has("box"):
@@ -673,6 +710,9 @@ func target() -> Vector3:
 	if not has("asked"):
 		return MAELIS + Vector3(0, 1.6, 0)
 	if not has("hold"):
+		for what: String in SEEN:
+			if not has("look:" + what):
+				return aboard(SEEN[what][0] + Vector3(0, 1.4, 0))
 		return aboard(Vector3(0.295 * LONG, 1.4, 0))
 	if not has("box"):
 		return aboard(Vector3(0.295 * LONG + (9.5 if not has("log") else 5.0), 1.0, 0))

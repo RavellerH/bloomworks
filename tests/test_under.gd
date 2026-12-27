@@ -86,16 +86,37 @@ func _init() -> void:
 	_check(ride.state == "down" and not player.held(), "down, by the tree")
 	await _talk(main, g, "fenna")
 	_check(not g.has("fenna"), "Maelis first")
-	_check(g.hint("front") != "E  Go in", "nobody's asked")
+	_check(not g.hint("front").begins_with("E"), "nobody's asked")
 	for who: String in ["maelis", "tavren", "fenna", "maelis"]:
 		await _talk(main, g, who)
-	_check(g.has("asked") and g.hint("front") == "E  Go in", "somebody's asked")
+	g.use("front")
+	_check(g.has("asked") and not g.asking() and not g.hint("front").begins_with("E"), "nobody's looked, though")
+	for what: String in g.SEEN:
+		_check(g.clue().contains("/3") and g.target().is_equal_approx(g.aboard(g.SEEN[what][0] + Vector3(0, 1.4, 0))), "%s is next" % what)
+		player.global_position = g.middle + g.aboard(g.SEEN[what][0] + Vector3(-1.6, 0.4, 0))
+		player.velocity = Vector3.ZERO
+		await create_timer(0.5).timeout
+		_check(player.is_on_floor(), "one can stand by the %s" % what)
+		g.use("look:" + what)
+	_check(g.looked() == 3 and g.hint("front").begins_with("E"), "three things seen")
+	for i in [0, 1]:
+		g.use("front")
+		_check(g.asking(), "what does she think?")
+		g._choice.get_parent().queue_free()
+		g._choice = null
+		player.controls_locked = false
+		g._guess(i)
+		_check(not g.has("hold"), "it doesn't fit what she saw")
 	player.global_position = g.middle + g.aboard(Vector3(-20, 0.4, 0))
 	await create_timer(0.6).timeout
 	_check(player.is_on_floor() and g.underfoot(player.global_position) == "wood", "one can walk along her")
 	g.use("front")
+	g._choice.get_parent().queue_free()
+	g._choice = null
+	player.controls_locked = false
+	g._guess(2)
 	await _scene(g)
-	_check(g.has("hold") and not g._door.visible, "in")
+	_check(g.has("hold") and g.has("worked") and not g._door.visible, "in")
 	g.use("boxes")
 	_check(not g.has("box"), "the book first")
 	g.use("log")

@@ -37,9 +37,22 @@ const ASKED := [
 	"Thrown away, he says. Dizzy, says she. My mother told me that it was a warning, and her mother told her that it was a judgement. That's four, and I promised you three.",
 	"I'll tell you what I know, instead of what I was told. There's a cloud up there. It's there every evening. The others go by. That one comes and stands.",
 	"I've been afraid of it since I was smaller than Fenna. I think that it's looking at us. I've never once thought to ask it what for.",
-	"The front of the ship has been shut since the day she came. Nobody's asked to go in. ...You were just about to. You've got just that sort of face. Go on, then. Somebody ought to.",
+	"The front of the ship has been shut since the day she came. Nobody's asked to go in. ...You were just about to. You've got just that sort of face.",
+	"Go on, then. But look at her first, on your way there. The wheel, and the lamp, and the horn. We've told a great many stories about that ship, and I don't believe that one of us has ever looked at her.",
 ]
-const WAITING := ["The front of the ship. I'll be here. I've put some water on, so as to have something to look at."]
+const WAITING := ["The wheel, and the lamp, and the horn. Then the door at the front. I'll be here. I've put some water on, so as to have something to look at."]
+## On her deck, where anybody could have seen it.
+const LOOKS := {
+	"helm": ["the wheel", "It's turned as far over as it goes, and tied there, with strips of a blanket. Then it's been tied again. Somebody was steering her, right to the end"],
+	"lamp": ["the lamp", "There isn't one crack in the glass. The candle has burned all the way down by itself. She can't have come down hard"],
+	"horn": ["the horn", "You'd talk to somebody a long way off with this. It's the only thing on the deck that's broken. Whoever was here, they couldn't tell anybody what had happened"],
+}
+const THINK := "You've heard three stories, and you've seen three things. What do you think happened?"
+const GUESSES := ["Somebody threw her away.", "She got dizzy, and she fell.", "Somebody landed her here, on purpose."]
+const BUT := ["But somebody was steering. You don't tie a wheel twice in a ship that you're throwing away. Think again",
+	"But the lamp isn't even cracked. If she'd fallen, it would be in pieces. Think again"]
+## If she'd worked it out for herself, before she read it.
+const KNEW := "Fenna says that you knew before you'd opened the door. You'd looked at the wheel. ...We've walked past that wheel every day of our lives, and told each other stories about it."
 
 ## In the front of her, among the boxes.
 const HOLD := [
