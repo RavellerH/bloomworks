@@ -81,6 +81,10 @@ static func ring(kept: bool) -> Array:
 	return out
 
 
+static func base() -> Array:
+	return ring(true)
+
+
 ## Where the roof goes at `t` (0 the top, 1 the edge) and round to `a`: a cap, leaning a little, with a wave in its edge.
 static func _cap(t: float, a: float, inside := 0.0) -> Vector3:
 	var s := t * 1.70

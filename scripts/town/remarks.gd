@@ -36,6 +36,14 @@ const NEWS := {
 		"pippa": "The new house has got a MUSHROOM for a roof! A real one! Well, it's wood. But it's got SPOTS!",
 		"bramble": "I've had their mushroom soup. I asked what was in it, and they said, 'Mushrooms.' They wouldn't say what else. I like them.",
 		"marlow": "I walked home past Moonlight Grove last night. There were little lanterns going about between the trees. I stood there far too long, and my feet got wet."},
+	"bridge:ruin": {
+		"tobin": "There's half a bridge in Mossveil. There are really two halves, one on each side, with nothing in the middle. There's a sign. If it was whole, it'd be the quickest way to the Elder Tree.",
+		"garrick": "...Old bridge over the river, in Mossveil. Both ends are sound. Good stone. It only wants a middle."},
+	"place:bridge:3": {
+		"tobin": "You can walk right across to the Elder Tree now! We dropped sticks in the river. Mine lost. I've found a better stick.",
+		"garrick": "...Went and stood on it. Jumped a bit. ...Good arch.",
+		"elowen": "I read about that bridge in the abbey's books. It said, 'Mind the third stone.' I went and looked, and the third stone is perfectly all right now.",
+		"juniper": "They've left the moss on the bridge! And there are ferns at both ends. I didn't even have to ask."},
 	"boat:ruin": {
 		"fennick": "I found an old jetty at Starfall Lake! Well, six posts of one. There's a sign that says what it needs. I measured it twice!",
 		"tobin": "There's a lake, and there's NO BOAT. I've looked. There's just some posts and a sign. Could you build one? You could, couldn't you?"},
@@ -288,6 +296,8 @@ static func _happened(what: String) -> bool:
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
 		"tea:ruin":
 			return StoryState.has_flag("chapter_1") and Gathering.step("tea") == 0
+		"bridge:ruin":
+			return StoryState.has_flag("chapter_2") and Gathering.step("bridge") == 0
 		"cap:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("cap") == 0
 		"hut:ruin":

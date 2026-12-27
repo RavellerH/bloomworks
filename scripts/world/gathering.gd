@@ -34,6 +34,13 @@ const ALL := {
 			{"do": "Put up the walls and the roof", "cost": {"plank": 22, "moonpetal": 16}, "done": "There's a roof on it. Next: a stove, and logs for mushrooms to grow on"},
 			{"do": "Bring in the stove and the mushroom logs", "cost": {"wood": 14, "glowcap": 12, "clay_brick": 6}, "done": "The Mushroom House is open. The pickers come out when it gets dark"}],
 		"open": "The Mushroom House. The pickers come out when it gets dark"},
+	"bridge": {"name": "Moss Bridge", "biome": "elder", "sites": [[Vector2(211, -139), -0.785], [Vector2(183, -166), -0.75]], "half": Vector2(1.6, 14.0), "around": 17.0,
+		"was": "There was a bridge here once. Both ends of it are still standing",
+		"goes": [
+			{"do": "Put the stones of the arch back", "cost": {"stone": 36, "wood": 10}, "done": "The arch holds. Next: the sides, and the way over it"},
+			{"do": "Build up the sides and pave the way over", "cost": {"stone": 30, "clay_brick": 10}, "done": "One can walk across. Next: lanterns, a bench and some ferns"},
+			{"do": "Hang the lanterns and plant the ferns", "cost": {"wood": 12, "elder_sap": 2, "moonpetal": 10}, "done": "The Moss Bridge is open. It's the short way to the Elder Tree"}],
+		"open": "The Moss Bridge. It's the short way to the Elder Tree"},
 }
 
 
@@ -104,6 +111,8 @@ static func hint(what: String) -> String:
 		return "E  Have some hot cocoa"
 	if what.ends_with(".soup"):
 		return "E  Have a bowl of mushroom soup"
+	if what.ends_with(".stick"):
+		return "E  Drop a stick in the river. Whose comes out first, on the other side?"
 	var k := step(id)
 	if k == DONE:
 		return ALL[id].open
