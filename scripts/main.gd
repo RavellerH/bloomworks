@@ -1015,6 +1015,7 @@ func save_game(note := "Saved") -> bool:
 		"township": Township.to_save(),
 		"warmth": Warmth.to_save(),
 		"finds": Finds.to_save(),
+		"fishing": Fishing.to_save(),
 		"gloomlings": Gloomlings.to_save(),
 		"cat": build.cat.to_save(),
 		"player": {"position": [player.position.x, player.position.y, player.position.z], "look": _rituals.day_look(), "care": _rituals.to_save(), "devotion": _devotion.to_save(), "face": player.wardrobe.face.worn, "manner": player.manner},
@@ -1290,6 +1291,7 @@ func load_game(slot := "") -> void:
 	Township.from_save(data.get("township", {}))
 	Warmth.from_save(data.get("warmth", {}))
 	Finds.from_save(data.get("finds", {}))
+	Fishing.from_save(data.get("fishing", {}))
 	Gloomlings.from_save(data.get("gloomlings", {}))
 	build.cat.from_save(data.get("cat", {}))
 	_town_view.set_fountain(StoryState.has_flag("fountain_fixed"), 0.0)

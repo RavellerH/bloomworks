@@ -60,6 +60,7 @@ const ITEMS := {
 	"vanity": {"name": "Dressing Table", "mount": "floor", "size": Vector3(1.24, 1.9, 1.15), "use": "vanity", "seat": Vector3(0, 0.60, 0.34), "light": [Vector3(0, 1.5, -0.2), Color("ffe2b8"), 3.2, 0.7]},
 	"bubble_bath": {"name": "Bubble Bath", "mount": "floor", "size": Vector3(1.75, 0.7, 1.08), "use": "bath", "seat": Vector3(-0.26, 0.46, 0), "light": [Vector3(0.44, 0.95, 0.34), Color("ffc977"), 2.2, 0.5], "flicker": true},
 	# patterns and seeds from the town's shops (Shops.LIST); grows: hours from seed to flower
+	"fish_pond": {"name": "Fish Pond", "mount": "floor", "size": Vector3(2.8, 0.5, 2.8), "use": "moment"},
 	"tea_set": {"name": "Tea for Two", "mount": "floor", "size": Vector3(0.44, 0.24, 0.32), "small": true, "use": "tea"},
 	"parasol": {"name": "Cafe Parasol", "mount": "floor", "size": Vector3(2.2, 2.4, 2.2)},
 	"cake_stand": {"name": "Cake Stand", "mount": "floor", "size": Vector3(0.36, 0.5, 0.36), "use": "moment", "small": true},

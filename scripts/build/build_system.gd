@@ -1157,6 +1157,9 @@ func _process(delta: float) -> void:
 	if driver and driver.busy():
 		hint = driver.hint()
 		return
+	if gathering and is_instance_valid(gathering.angling) and gathering.angling.busy():
+		hint = gathering.angling.hint()
+		return
 	if tool == PAINT:
 		var paintable := aimed_object.begins_with("piece|") or aimed_object.begins_with("decor|") or Factory.machines.has(aimed_cell)
 		var face := ""

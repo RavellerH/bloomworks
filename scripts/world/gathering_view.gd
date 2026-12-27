@@ -19,6 +19,7 @@ var arcane := Arcane.new()
 var _standing := {}                  # id -> [site, step]
 var _houses := {}                    # id -> Node3D
 var boat: RowBoat
+var angling: Angling
 var sticks: OldBridge.Sticks
 var comb: SaltHut.Comb
 var _rise := {}
@@ -440,6 +441,9 @@ func use(what: String) -> void:
 		return
 	if what.ends_with(".row"):
 		boat.use()
+		return
+	if what.ends_with(".rod"):
+		angling.use()
 		return
 	var k := Gathering.step(id)
 	if k == Gathering.DONE or not _rise.is_empty():

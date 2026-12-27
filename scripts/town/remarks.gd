@@ -61,6 +61,11 @@ const NEWS := {
 		"odile": "Somebody has put water lilies by the fountain. I walked past them three times before I bought the thread that I came for.",
 		"fennick": "The oars move by THEMSELVES! I asked the boat how. It bumped the jetty. I'll take that as a no.",
 		"orin": "Go out in the boat when it's dark, some time. There are as many stars under you as there are over you."},
+	"fished": {
+		"tobin": "You put it BACK? I'd have put it back. I'd have given it a name first, and then I'd have put it back.",
+		"pippa": "I asked a fish what it was called. It said 'bloop'. So that's what it's called.",
+		"barnaby": "Fishing without a hook. I've done it for years, mind you. Mine was because I kept losing them.",
+		"sorrel": "Sitting still, and looking at water. I'd write it out as a prescription, if people would only take it."},
 	"long_song": {
 		"bramble": "I said it to the oven this morning, same as always. Something on the roof said it back. ...Flat. I felt quite at home.",
 		"pim": "I sang with my mouth full! It was a bun! One of them came down and looked at the bun! So now I leave one on the sill, on the nights!",

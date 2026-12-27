@@ -73,6 +73,8 @@ static func build_item(type: String, id := -1) -> Node3D:
 	var size: Vector3 = Decor.ITEMS[type].size
 	if ResourceLoader.exists(MODELS % type):
 		root.add_child(model(type))
+	elif type == "fish_pond":
+		root.add_child(FishPond.build(id))
 	else:
 		match type:
 			"table":
@@ -296,6 +298,10 @@ func _on_removed(id: int) -> void:
 
 
 func _on_changed(id: int) -> void:
+	if Decor.items[id].type == "fish_pond":
+		var rim: MeshInstance3D = _nodes[id].find_child("Rim", true, false)
+		rim.mesh = FishPond.rim(Decor.items[id].paint.get_slice(":", 0)).mesh
+		return
 	var skins := _skins(Decor.items[id].type, Decor.items[id].paint.get_slice(":", 0))
 	for mi: MeshInstance3D in _nodes[id].find_children("*", "MeshInstance3D", true, false):
 		if mi.has_meta("skin"):

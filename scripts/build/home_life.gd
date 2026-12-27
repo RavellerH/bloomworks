@@ -30,6 +30,7 @@ const MOMENTS := {
 	"gramophone": {"hint": "Put on a record  (again for the next one)", "does": "nod", "sound": ["tap", -10.0], "tune": "record", "lines": [""]},
 	"music_box": {"hint": "Wind it up", "does": "heart", "tune": "box", "lines": ["It remembers most of the tune, and makes up the rest", "It sings very quietly, as if somebody were asleep", "The last note always comes a little late, like a wave at the end of the road"]},
 	"mailbox": {"hint": "Write to your friends"},
+	"fish_pond": {"hint": "Look who's in the pond", "does": "look", "sound": ["bubble", -12.0], "lines": ["Nobody lives here yet. There's a fishing rod at the Boathouse on Starfall Lake", "Two water lilies, and your own face. There's room for a fish", "It's a very good pond. It only wants somebody to swim in it"]},
 }
 const RECORDS := [["theme", "Moonwell in the Morning"], ["market", "Saturday at the Stalls"], ["lake", "Barefoot by the Lake"], ["town_night", "Lanterns, Slowly"], ["caravan", "Seven Wagons"], ["meadow", "Lying in the Clover"]]
 const OFF := "The needle lifts. The quiet comes back, and sits down"
@@ -73,10 +74,20 @@ func use(id: int) -> void:
 		create_tween().tween_property(player._model, "rotation:y", player._model.rotation.y + angle_difference(player._model.rotation.y, to), 0.25).set_trans(Tween.TRANS_SINE)
 	if about.has("sound"):
 		Sound.at(about.sound[0], middle, about.sound[1], 0.05)
+	if it.type == "wood_stove":
+		var caught := Fishing.cook()
+		if caught != "":
+			wheel.serve("fish")
+			main.build.say("%s, fried in butter, with the skin gone crisp" % Fishing.KINDS[caught].name)
+			return
 	if about.has("serve"):
 		wheel.serve(about.serve[int(_turn.get(it.type, 0)) % about.serve.size()])
 	else:
 		player.grace(about.does)
+	if it.type == "fish_pond":
+		var here: Array = Fishing.living_in(id).map(func(one: Array) -> String: return one[1])
+		main.build.say(line("fish_pond") if here.is_empty() else "%s come%s up to see whether it's you" % [here[0] if here.size() == 1 else ", ".join(here.slice(0, -1)) + " and " + here[-1], "s" if here.size() == 1 else ""])
+		return
 	if about.has("glow"):
 		player._light._burst(middle, Color(about.glow), 14, 0.2, 0.7, Vector3(0, 0.5, 0), 0.06)
 	match about.get("tune", ""):

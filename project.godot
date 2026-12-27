@@ -40,6 +40,7 @@ Finds="*res://scripts/world/finds.gd"
 Flowers="*res://scripts/world/flowers.gd"
 Music="*res://scripts/core/music.gd"
 Gloomlings="*res://scripts/world/gloomlings.gd"
+Fishing="*res://scripts/world/fishing.gd"
 Sound="*res://scripts/core/sound.gd"
 
 [display]

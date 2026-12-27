@@ -18,7 +18,7 @@ const ALL := {
 		"goes": [
 			{"do": "Put up the frame, and lay the jetty", "cost": {"plank": 24, "clay_brick": 6}, "done": "One can walk out over the water again. Next: the walls and the roof"},
 			{"do": "Build the walls and the roof", "cost": {"plank": 20, "moon_glass": 4}, "done": "There's a roof on it. Next: boats, nets and lamps"},
-			{"do": "Bring in the boats and the lamps", "cost": {"plank": 12, "cloud_thread": 8, "moon_potion": 2}, "done": "The Boathouse is open. People will come here now, and there's a boat for you at the end of the jetty"}],
+			{"do": "Bring in the boats and the lamps", "cost": {"plank": 12, "cloud_thread": 8, "moon_potion": 2}, "done": "The Boathouse is open. People will come here now, and at the end of the jetty there's a boat for you, and a fishing rod"}],
 		"open": "The Boathouse. The boat at the end of the jetty is for anyone"},
 	"hut": {"name": "Fire Hut", "biome": "frost", "sites": [[Vector2(50.5, -236.0), -0.35]], "half": Vector2(3.2, 2.8), "around": 13.0,
 		"was": "There was a hut here once, with a fire in front of it. The stones are still good",
@@ -112,6 +112,8 @@ static func keeps(p: Vector2, margin := 0.0) -> bool:
 
 static func hint(what: String) -> String:
 	var id := what.get_slice(".", 0)
+	if what.ends_with(".rod"):
+		return "E  Take a rod, and fish from here"
 	if what.ends_with(".cup"):
 		return "E  Have a cup of petal tea"
 	if what.ends_with(".cocoa"):

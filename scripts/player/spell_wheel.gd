@@ -456,6 +456,8 @@ func serve(what: String) -> void:
 
 
 static func _model(what: String) -> Node3D:
+	if what == "fish":
+		return FishPond.fried()
 	return ShopInteriors.furnish((load("res://assets/sites/snack_%s.glb" % what) as PackedScene).instantiate(), Transform3D(), 1, true)
 
 

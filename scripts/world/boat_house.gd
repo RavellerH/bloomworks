@@ -22,7 +22,7 @@ const NETS := [Vector2(-6.4, 3.0), Vector2(-6.4, -0.2)]
 ## What one walks round on the shore, and the corners to do it by.
 const THINGS := [Rect2(-3.9, -3.6, 7.8, 7.0), Rect2(-1.5, 3.3, 5.0, 1.45), Rect2(4.5, 4.6, 2.2, 3.6), Rect2(-8.0, 2.55, 3.2, 0.95), Rect2(-8.0, -0.65, 3.2, 0.95), Rect2(4.2, -1.95, 0.9, 3.9)]
 const TURNS := [Vector2(-4.5, 6.0), Vector2(-4.35, 1.4), Vector2(-4.4, -4.2), Vector2(-8.6, 1.4), Vector2(-8.6, 5.0), Vector2(0, 6.4), Vector2(3.6, 9.0), Vector2(7.3, 8.8), Vector2(7.3, 3.6), Vector2(4.0, 5.5), Vector2(5.9, -2.6)]
-const ON_DECK := [Rect2(0.9, 12.0, 4.0, END - 12.0), Rect2(0.75, END + 1.2, 1.7, 0.3), Rect2(2.6, END + 0.3, 1.0, 1.4)]
+const ON_DECK := [Rect2(0.9, 12.0, 4.0, END - 12.0), Rect2(0.75, END + 1.2, 1.7, 0.3), Rect2(2.6, END + 0.3, 1.0, 1.4), Rect2(2.72, END + 1.9, 0.9, 0.8)]
 const DECK_TURNS := [Vector2(0.1, END + 0.5), Vector2(0.3, END + 2.35), Vector2(1.6, END + 0.6), Vector2(2.45, END + 2.35)]
 const WHO := [
 	[7.5, 18.2, "keep", "o"], [8.0, 17.4, "mend", "a"], [8.5, 17.8, "dock", "a"],
@@ -460,6 +460,32 @@ static func furnish(v: GatheringView, house: Node3D, sea: float) -> void:
 	house.add_child(row)
 	row.moor(house.global_transform, deck)
 	v.boat = row
+	var stool := DecorView.build_item("stool")
+	stool.position = Vector3(2.98, deck, END + 2.32)
+	house.add_child(stool)
+	v._solid(house, Vector3(0.40, 0.5, 0.40), Transform3D(Basis(), stool.position + Vector3(0, 0.25, 0)))
+	var angling := Angling.new()
+	angling.main = v.main
+	angling.position = stool.position
+	house.add_child(angling)
+	v.angling = angling
+	v._touch(angling, "boat.rod", Vector3(0.8, 1.5, 0.8), Vector3(0.12, 0.75, -0.05))
+	var stand := []
+	TeaHouse._put(stand, Vector3(0.05, 0.86, 0.05), TeaHouse.OAK, Vector3(0.52, 0.43, 0.0))
+	TeaHouse._put(stand, Vector3(0.24, 0.045, 0.07), TeaHouse.OAK, Vector3(0.52, 0.80, 0.02))
+	TeaHouse._put(stand, Vector3(0.30, 0.05, 0.22), TeaHouse.OAK, Vector3(0.52, 0.025, 0.0))
+	angling.add_child(v._joined(stand))
+	for k in 2:
+		var spare := Angling.rod()
+		spare.position = Vector3(0.46 + 0.12 * k, 0.32, 0.07)
+		spare.rotation = Vector3(-0.05, 0.0, 0.05 - 0.10 * k)
+		spare.visibility_range_end = 60.0
+		angling.add_child(spare)
+	var school := FishSchool.new()
+	school.position = Vector3(-3.4, sea - 0.34, END + 4.0)
+	school.round_ = 2.2
+	school.deep = 0.12
+	house.add_child(school)
 
 
 static func _ground(house: Node3D, x: float, z: float) -> Vector3:
