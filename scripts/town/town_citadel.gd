@@ -29,15 +29,19 @@ func _ready() -> void:
 	_citadel(Vector3(0, 6.0, -166.95))
 	_dome(Town.center("observatory") + Vector3(0, 9.24, 0))
 	var corner := Town.center("tower_e") + Vector3(4.0, 0, 4.0)       # a turret on the mayor's tower
-	add_child(_skin(Palette.cyl(1.0, 0.15, 1.6, CREAM, corner + Vector3(0, 4.3, 0)), "brick", CREAM))
-	add_child(_skin(Palette.cyl(1.0, 1.0, 6.2, CREAM, corner + Vector3(0, 8.2, 0)), "brick", CREAM))
-	add_child(Palette.cyl(1.18, 1.18, 0.22, Color("cbbfd9"), corner + Vector3(0, 11.4, 0)))
-	add_child(Palette.cyl(0.0, 1.35, 3.8, ROOF, corner + Vector3(0, 13.4, 0)))
+	_turret(corner + Vector3(0, 3.5, 0), 0.15, 1.0, 1.6)
+	_turret(corner + Vector3(0, 5.1, 0), 1.0, 1.0, 6.2)
+	add_child(Palette.cyl(1.18, 1.18, 0.22, TownStone.COPE[2], corner + Vector3(0, 11.4, 0)))
+	TownStone.spire(self, corner + Vector3(0, 11.5, 0), 1.35, 3.8, 12, TownStone.BLUES, 0.0, 0.26)
 	add_child(Palette.cyl(0.03, 0.03, 0.8, Color("f0c24a"), corner + Vector3(0, 15.6, 0)))
 	for a: float in [0.0, PI / 2.0]:
-		var pane := Palette.box(Vector3(0.5, 1.1, 0.1), Color("ffe08a"), corner + Vector3(sin(a), 0, cos(a)) * 0.97 + Vector3(0, 9.2, 0), true)
-		pane.rotation.y = a
-		add_child(pane)
+		TownStone.window(self, Transform3D(Basis(Vector3.UP, a), corner + Vector3(sin(a), 0, cos(a)) * 1.0 + Vector3(0, 9.2, 0)), 0.46, 0.9)
+
+
+## A round length of tower from its foot up: `r0` wide there, `r1` at its head.
+func _turret(at: Vector3, r0: float, r1: float, high: float) -> void:
+	add_child(_skin(Palette.cyl(r1 * 0.95, r0 * 0.95, high, CREAM, at + Vector3(0, high / 2.0, 0)), "plaster", TownStone.CREAMS[3]))
+	TownStone.drum(self, at, r0, r1, 0.0, high, 0.42, TownStone.CREAMS, 0, 0.0, int(at.x * 9.0 + at.z))
 
 
 func _process(_delta: float) -> void:
@@ -105,13 +109,17 @@ func _stairs(a: Vector3, b: Vector3, width: float, count: int) -> void:
 		var t := (i + 0.5) / count
 		var top := lerpf(a.y, b.y, t) + (0.08 if count > 10 else LIFT)
 		var p := a.lerp(b, t)
-		var step := Palette.box(Vector3(width, top - a.y + 0.4, run + 0.04), Color("d2c2a8"), Vector3(p.x, (top + a.y - 0.4) / 2.0, p.z))
-		step.material_override = Motifs.material("cobble", Color("d2c2a8"), Color("f4e6dc"), 3)
+		var step := Palette.box(Vector3(width, top - a.y + 0.36, run + 0.04), TownStone.CREAMS[3], Vector3(p.x, (top - 0.04 + a.y - 0.4) / 2.0, p.z))
 		step.rotation.y = yaw
 		add_child(step)
-		var nose := Palette.box(Vector3(width, 0.06, 0.12), Color("bfae92"), Vector3(p.x, top + 0.02, p.z) - dir * (run / 2.0 - 0.06))
-		nose.rotation.y = yaw
-		add_child(nose)
+		var slabs := maxi(2, roundi(width / 1.3))                 # every step of a few long slabs
+		var parts := []
+		var from := -width / 2.0
+		for q in slabs:
+			var till := width / 2.0 if q == slabs - 1 else -width / 2.0 + (q + 1 + (0.22 if i % 2 == 0 else -0.22)) * width / slabs
+			CottageKit._put(parts, Vector3(till - from - 0.01, 0.15, run + 0.09), [TownStone.CREAMS, TownStone.COPE][(i + q) % 2][(i * 3 + q) % 3], Vector3(p.x, top - 0.055, p.z) + side * (from + till) / 2.0 - dir * 0.03, Basis(side, Vector3.UP, side.cross(Vector3.UP)))
+			from = till
+		CottageKit._join(self, parts)
 	for s: float in [-1.0, 1.0]:
 		var edge := side * s * (width / 2.0 + 0.4)
 		var low := a + edge
@@ -123,8 +131,9 @@ func _stairs(a: Vector3, b: Vector3, width: float, count: int) -> void:
 		cheek.rotation.y = yaw
 		cheek.rotation.x = -atan2(b.y - a.y, Vector2(b.x - a.x, b.z - a.z).length())
 		add_child(cheek)
-		cheek.add_child(_skin(Palette.box(Vector3(0.8, 1.9, length + 0.8), SAND), "brick", SAND))
-		cheek.add_child(Palette.box(Vector3(0.95, 0.14, length + 0.9), Color("c9a27a"), Vector3(0, 1.0, 0)))
+		cheek.add_child(_skin(Palette.box(Vector3(0.8, 1.9, length + 0.8), SAND), "plaster", TownStone.CORE))
+		TownStone.clad(cheek, Vector3(0.8, 1.9, length + 0.8), Transform3D(), 0.38, TownStone.SANDS, int(a.z + s * 3.0))
+		cheek.add_child(Palette.box(Vector3(1.0, 0.14, length + 0.9), TownStone.COPE[1], Vector3(0, 1.0, 0)))
 		cheek.add_child(Palette.box(Vector3(0.6, 0.25, length - 1.0), Color("6b4f3f"), Vector3(0, 1.17, 0)))
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(a.z * 10.0 + s)
@@ -136,9 +145,11 @@ func _stairs(a: Vector3, b: Vector3, width: float, count: int) -> void:
 			if k % 2 == 0:
 				cheek.add_child(_ball(rng.randf_range(0.14, 0.2), Color("5f9a3a").lightened(rng.randf_range(0.0, 0.15)), Vector3(rng.randf_range(-0.2, 0.2), 1.43, z + 0.1)))
 		for end: Vector3 in [low, high]:
-			add_child(_skin(Palette.box(Vector3(1.1, 2.1, 1.1), SAND, end + Vector3(0, 0.75, 0) - dir * 0.0), "brick", SAND))
-			add_child(Palette.box(Vector3(1.25, 0.18, 1.25), Color("c9a27a"), end + Vector3(0, 1.88, 0)))
-			add_child(_ball(0.32, Color("c9a27a"), end + Vector3(0, 2.15, 0)))
+			add_child(_skin(Palette.box(Vector3(1.1, 2.1, 1.1), SAND, end + Vector3(0, 0.75, 0)), "plaster", TownStone.CORE))
+			TownStone.clad(self, Vector3(1.1, 2.1, 1.1), Transform3D(Basis(), end + Vector3(0, 0.75, 0)), 0.35, TownStone.SANDS, int(end.x * 5.0 + end.z))
+			add_child(Palette.box(Vector3(1.38, 0.08, 1.38), TownStone.COPE[2], end + Vector3(0, 1.83, 0)))
+			add_child(Palette.box(Vector3(1.28, 0.12, 1.28), TownStone.COPE[1], end + Vector3(0, 1.93, 0)))
+			TownStone.ball(self, end + Vector3(0, 1.98, 0), 0.32)
 
 
 func _ball(r: float, color: Color, at: Vector3) -> MeshInstance3D:
@@ -188,9 +199,10 @@ func _bridge(z: float, deck: float, half: float) -> void:
 			add_child(beam)
 	for s: float in [-1.0, 1.0]:
 		var pier := Vector3(s * (half + 0.5), (3.0 + deck) / 2.0, z)
-		add_child(_skin(Palette.box(Vector3(1.3, deck - 3.0, 2.4), SAND, pier), "brick", SAND))
+		add_child(_skin(Palette.box(Vector3(1.3, deck - 3.0, 2.4), SAND, pier), "plaster", TownStone.CORE))
+		TownStone.clad(self, Vector3(1.3, deck - 3.0, 2.4), Transform3D(Basis(), pier), 0.42, TownStone.SANDS, 9)
 		_solid(Vector3(1.3, deck - 3.0, 2.4), pier)
-		add_child(Palette.box(Vector3(1.45, 0.16, 2.55), Color("c9a27a"), Vector3(pier.x, deck - 0.02, z)))
+		add_child(Palette.box(Vector3(1.5, 0.16, 2.6), TownStone.COPE[1], Vector3(pier.x, deck - 0.02, z)))
 		var lamp := Vector3(s * (half + 0.5), deck + 1.6, z)
 		add_child(Palette.cyl(0.05, 0.06, 1.4, Color("3a3440"), lamp - Vector3(0, 0.75, 0)))
 		add_child(ShopInteriors.lantern(lamp + Vector3(0, 0.6, 0), 1.15))
@@ -208,25 +220,27 @@ func _bridge(z: float, deck: float, half: float) -> void:
 func _citadel(base: Vector3) -> void:
 	var w := 5.6
 	var h := 17.0
-	var body := _skin(Palette.box(Vector3(w, h, w), CREAM, base + Vector3(0, h / 2.0, 0)), "brick", CREAM)
-	add_child(body)
+	add_child(_skin(Palette.box(Vector3(w, h, w), CREAM, base + Vector3(0, h / 2.0, 0)), "plaster", TownStone.CREAMS[3]))
+	TownStone.clad(self, Vector3(w, h, w), Transform3D(Basis(), base + Vector3(0, h / 2.0, 0)), 0.5, TownStone.CREAMS, 3)
+	var quoins := []
+	for c: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		for k in 34:
+			var long := Vector3(0.78, 0.49, 0.52) if k % 2 == 0 else Vector3(0.52, 0.49, 0.78)
+			CottageKit._put(quoins, long, TownStone.COPE[k % 3], base + Vector3(c.x * (w / 2.0 + 0.09 - long.x / 2.0), 0.25 + k * 0.5, c.y * (w / 2.0 + 0.09 - long.z / 2.0)))
+	CottageKit._join(self, quoins)
 	_solid(Vector3(w, h, w), base + Vector3(0, h / 2.0, 0))
 	for k in 4:
 		var y := base.y + 3.0 + k * 3.6
-		add_child(Palette.box(Vector3(w + 0.25, 0.2, w + 0.25), Color("cbbfd9"), Vector3(base.x, y, base.z)))
+		add_child(Palette.box(Vector3(w + 0.25, 0.2, w + 0.25), TownStone.COPE[2], Vector3(base.x, y, base.z)))
 		for face in [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
-			var window := Palette.box(Vector3(0.9 if face.z != 0.0 else 0.1, 1.5, 0.1 if face.z != 0.0 else 0.9), Color("ffe08a"), base + Vector3(0, y - base.y + 1.6, 0) + face * (w / 2.0 + 0.02), true)
-			add_child(window)
-			add_child(Palette.box(Vector3(1.2 if face.z != 0.0 else 0.14, 0.2, 0.14 if face.z != 0.0 else 1.2), Color("cbbfd9"), base + Vector3(0, y - base.y + 2.45, 0) + face * (w / 2.0 + 0.04)))
+			TownStone.window(self, Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)), base + Vector3(0, y - base.y + 1.5, 0) + face * (w / 2.0 + 0.05)), 0.9, 1.3)
 	var top := base.y + h
-	add_child(Palette.box(Vector3(w + 0.6, 0.35, w + 0.6), Color("cbbfd9"), Vector3(base.x, top + 0.15, base.z)))
-	var spire := Palette.cyl(0.0, w * 0.62, 10.0, ROOF, Vector3(base.x, top + 5.3, base.z), false, 4)
-	spire.rotation.y = PI / 4.0
-	add_child(spire)
+	add_child(Palette.box(Vector3(w + 0.6, 0.35, w + 0.6), TownStone.COPE[2], Vector3(base.x, top + 0.15, base.z)))
+	TownStone.spire(self, Vector3(base.x, top + 0.3, base.z), w * 0.62, 10.0, 4, TownStone.BLUES, PI / 4.0, 0.36)
 	for c: Vector3 in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
 		var at := base + c * (w / 2.0)
-		add_child(_skin(Palette.cyl(0.75, 0.8, 3.0, CREAM, Vector3(at.x, top + 1.3, at.z)), "brick", CREAM))
-		add_child(Palette.cyl(0.0, 1.0, 2.6, ROOF, Vector3(at.x, top + 4.1, at.z)))
+		_turret(Vector3(at.x, top - 0.2, at.z), 0.8, 0.75, 3.0)
+		TownStone.spire(self, Vector3(at.x, top + 2.8, at.z), 1.0, 2.6, 12, TownStone.BLUES, 0.0, 0.24)
 		add_child(Palette.cyl(0.03, 0.03, 0.8, Color("f0c24a"), Vector3(at.x, top + 5.7, at.z)))
 	_crystal = Node3D.new()
 	_crystal.position = Vector3(base.x, top + 12.6, base.z)
@@ -243,15 +257,15 @@ func _citadel(base: Vector3) -> void:
 	add_child(Palette.cyl(0.05, 0.05, 1.6, Color("f0c24a"), Vector3(base.x, top + 10.6, base.z)))
 	for side: float in [-1.0, 1.0]:
 		var at := Vector3(side * 5.2, base.y, base.z + 14.8)
-		add_child(_skin(Palette.cyl(0.9, 1.0, 11.0, CREAM, at + Vector3(0, 5.5, 0)), "brick", CREAM))
-		add_child(Palette.cyl(1.1, 1.1, 0.25, Color("cbbfd9"), at + Vector3(0, 11.1, 0)))
-		add_child(Palette.cyl(0.0, 1.25, 3.4, ROOF, at + Vector3(0, 12.9, 0)))
-		add_child(Palette.box(Vector3(0.5, 1.0, 0.1), Color("ffe08a"), at + Vector3(0, 8.0, 0.95), true))
+		_turret(at, 1.0, 0.9, 11.0)
+		add_child(Palette.cyl(1.1, 1.1, 0.25, TownStone.COPE[2], at + Vector3(0, 11.1, 0)))
+		TownStone.spire(self, at + Vector3(0, 11.2, 0), 1.25, 3.4, 12, TownStone.BLUES, 0.0, 0.26)
+		TownStone.window(self, Transform3D(Basis(), at + Vector3(0, 8.0, 0.94)), 0.46, 0.9)
 
 
 ## A ribbed glass dome on the observatory's flat roof, with a brass telescope poking out.
 func _dome(at: Vector3) -> void:
-	add_child(Palette.cyl(2.3, 2.3, 0.4, Color("cbbfd9"), at + Vector3(0, 0.2, 0)))
+	add_child(Palette.cyl(2.3, 2.3, 0.4, TownStone.COPE[2], at + Vector3(0, 0.2, 0)))
 	var glass := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 2.0

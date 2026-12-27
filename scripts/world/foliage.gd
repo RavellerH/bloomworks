@@ -354,6 +354,8 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 		out[kind].append([_xform(rng, p, y - 0.1, rng.randf_range(0.8, 1.3)), tint])
 	for id in Town.BUILDINGS:
 		var bd: Dictionary = Town.BUILDINGS[id]
+		if bd.get("round", false):
+			continue
 		var rect := Rect2(Vector2(bd.tile) * Town.TILE, Vector2(bd.size) * Town.TILE).grow(0.95)
 		if not Rect2(x0, z0, CHUNK, CHUNK).has_point(rect.get_center()):
 			continue

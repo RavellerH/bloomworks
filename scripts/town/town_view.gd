@@ -14,12 +14,12 @@ const MOSS := Color("86b46a")
 const SAKURA := [Color("ffb7d5"), Color("ffc9de"), Color("f7a1c4"), Color("ffd9e8")]
 const FOREST := preload("res://scripts/world/forest_meshes.gd")
 const STONE := Color("cfcade")
-const AWNINGS := [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("9fd88a")]
 const TREE_SEED := 11
 ## Static town meshes are merged into one mesh per material per square of this size (metres):
 ## the same picture with a few hundred draws instead of tens of thousands, still frustum-culled.
 const MERGE_CELL := 16.0
 
+var _kept := []                     # its joined meshes, when they needn't be worked out again
 var _rocks: Array[ArrayMesh] = []
 var _fountain: TownFountain
 var _sakura_meshes: Array[ArrayMesh] = []
@@ -28,9 +28,9 @@ var _poles: Array[Vector3] = []
 var _late := {}                   # those who came later: id -> them
 ## Paints per building material: wall, wainscot, floor, roof.
 const STYLE := {
-	"timber": {"wall": "fff4e0:0.10:halftimber:6b4a3a", "low": "c98b5a:0.35:planks:6b4a3a", "floor": "c98b5a:0.40:boards:6b4a3a", "roof": "b5654f:0.25:shingle:000000"},
-	"stone": {"wall": "efe8f4:0.12:plaster:cbbfd9", "low": "bdb7cf:0.30:brick:8f88a6", "floor": "c9c2d8:0.25:tiles:8f88a6", "roof": "6c8fb3:0.20:rooftile:000000"},
-	"brick": {"wall": "e39a85:0.25:brick:f4e6dc", "low": "8f6a8a:0.25:planks:5a3d5c", "floor": "b8705f:0.30:herringbone:6b4a3a", "roof": "8a4f5c:0.25:shingle:000000"},
+	"timber": {"wall": "f6ead4:0.06:plaster:e2d2b6", "low": "c98b5a:0.35:planks:6b4a3a", "floor": "c98b5a:0.40:boards:6b4a3a", "roof": "b5654f:0.25:shingle:000000"},
+	"stone": {"wall": "a59db0:0.06:plaster:948ca0", "low": "a59db0:0.06:plaster:948ca0", "floor": "c9c2d8:0.25:tiles:8f88a6", "roof": "6c8fb3:0.20:rooftile:000000"},
+	"brick": {"wall": "cdbfb0:0.06:plaster:bba998", "low": "cdbfb0:0.06:plaster:bba998", "floor": "b8705f:0.30:herringbone:6b4a3a", "roof": "8a4f5c:0.25:shingle:000000"},
 }
 
 
@@ -38,6 +38,8 @@ var _walls := {}   # kind, material and paints -> a wall to copy while the town 
 
 
 func _ready() -> void:
+	_kept = Baked.town()
+	TownStone.quick = not _kept.is_empty()
 	_build_plaza()
 	_build_terraces()
 	_build_ramps()
@@ -45,7 +47,7 @@ func _ready() -> void:
 		Palette.breathe()
 		_build_building(id)
 	for i in Town.STALLS.size():
-		_build_stall(Town.STALLS[i], AWNINGS[i % AWNINGS.size()])
+		_build_stall(Town.STALLS[i], i)
 	for t in Town.CAFE_TABLES:
 		_build_cafe_table(t)
 	for bed in Town.FLOWER_BEDS:
@@ -60,13 +62,7 @@ func _ready() -> void:
 	for id in Town.BUILDINGS:
 		_dress_building(id)
 	for home: String in Night.THINGS:
-		Night.furnish(home, func(type: String, at: Vector3, yaw: float) -> void:
-			var thing := _prop(type, at, yaw)
-			if type == "bubble_lamp":      # it's left on, for the night
-				return
-			for lamp: Node in thing.find_children("*", "OmniLight3D", true, false):
-				lamp.set_meta("house", home)
-				lamp.add_to_group("house_lamp"))
+		Night.furnish(home, _keep.bind(true, home))
 	var straw := Night.roll("garrick")
 	straw.position = Night.bed("garrick")[0]
 	straw.rotation.y = Night.bed("garrick")[1]
@@ -77,6 +73,8 @@ func _ready() -> void:
 	for wall: Node3D in _walls.values():
 		wall.free()
 	_walls.clear()
+	TownStone.quick = false
+	_kept = []
 	add_child(ShopInteriors.new())
 	add_child(TownGrowth.new())
 	add_child(CaravanView.new())
@@ -124,19 +122,66 @@ func _piece(type: String, material: String, key: String, dir := 0, p := {}) -> N
 	if type in StructureView.ROOF_TYPES:
 		node.basis = Basis()
 	add_child(node)
+	_own_panes(node)
+	return node
+
+
+func _own_panes(node: Node3D) -> void:
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):     # panes that know whose they are
 		if mi.mesh and mi.get_active_material(0) == Palette.toon(StructureView.GLASS, 0.45):
 			mi.material_override = Night.pane()
+
+
+## One stretch of a house's wall. A few of every kind are made, and those are copied.
+func _wall(b: Dictionary, kind: String, edge: String, paints: Dictionary) -> Node3D:
+	var part := edge.split("|")
+	var along := part[4] == "1"
+	var o := Vector2i(part[1].to_int(), part[3].to_int()) - Vector2i(b.tile)
+	var step: int = o.y if along else o.x
+	var first: bool = (o.x if along else o.y) == 0
+	var ends := [step == 0, step == (b.size.y if along else b.size.x) - 1]
+	if along:
+		ends.reverse()                                         # its own +X looks north
+	var last: bool = part[2].to_int() == b.storeys - 1
+	var alike := "%s|%s|%s|%s|%s|%s|%s|%d" % [kind, b.material, paints, along, first, ends, last, posmod(hash(edge), 3) + 3 * mini(part[2].to_int(), 1)]
+	if not _walls.has(alike):
+		var one := Node3D.new()
+		var faces := {"a": StructureView.surface(paints.paint, "", Color.WHITE, 3 if first else 0),
+			"b": StructureView.surface(paints.paint_b, "", Color.WHITE, 0 if first else 3),
+			"a_low": StructureView.surface(paints.paint_low, "", Color.WHITE, 3) if paints.has("paint_low") else null,
+			"b_low": StructureView.surface(paints.paint_b_low, "", Color.WHITE, 3) if paints.has("paint_b_low") else null}
+		TownHouse.wall(one, kind, b.material, faces, -1.0 if first else 1.0, ends, last, along, part[2] == "0", alike)
+		_walls[alike] = one
+	var node: Node3D = _walls[alike].duplicate()
+	node.set_meta("piece", true)
+	node.transform = Structures.piece_transform(edge, 0)
+	add_child(node)
+	_own_panes(node)
 	return node
+
+
+## Something in somebody's house: its lamp goes out when they sleep.
+func _keep(type: String, at: Vector3, yaw: float, solid: bool, home: String) -> void:
+	var thing := _prop(type, at, yaw, solid, home)
+	if type in ["bubble_lamp", "wall_lamp"]:          # left on, for the night
+		return
+	for lamp: Node in thing.find_children("*", "OmniLight3D", true, false):
+		lamp.set_meta("house", home)
+		lamp.add_to_group("house_lamp")
 
 
 func _build_building(id: String) -> void:
 	var b: Dictionary = Town.BUILDINGS[id]
+	if b.get("round", false):
+		var tower := TownGate.build(id)
+		tower.position = Town.center(id)
+		add_child(tower)
+		return
 	var t: Vector2i = b.tile
 	var s: Vector2i = b.size
 	var y := Town.building_y(id)
 	var style: Dictionary = STYLE[b.material]
-	var wall_p := {"paint": style.wall, "paint_b": style.wall, "paint_low": style.low, "paint_b_low": style.low}
+	var wall_p := {"paint": style.wall, "paint_b": style.wall}
 	var door_key: String = {
 		"S": "edge|%d|0|%d|0" % [t.x, t.y + s.y],
 		"N": "edge|%d|0|%d|0" % [t.x, t.y],
@@ -172,11 +217,11 @@ func _build_building(id: String) -> void:
 				paints["paint" if side[1] else "paint_b"] = room[0]
 				paints["paint_low" if side[1] else "paint_b_low"] = room[1]
 			if edges[i] == door_key:
-				var door := _piece("wall_door", b.material, edges[i], 0, paints)
+				var door := _wall(b, "wall_door", edges[i], paints)
 				door.position.y += y
 				door.get_node("Hinge").rotation_degrees.y = StructureView.DOOR_OPEN_DEG
 			else:
-				var wall := _piece(kind, b.material, edges[i], 0, paints)
+				var wall := _wall(b, kind, edges[i], paints)
 				wall.position.y += y
 				wall.set_meta("town_edge", edges[i])
 	var roof_tiles := {}
@@ -187,6 +232,10 @@ func _build_building(id: String) -> void:
 	for tile: Vector2i in roof_tiles:
 		_piece(roof, b.material, "tile|%d|%d|%d" % [tile.x, b.storeys, tile.y], 0,
 			{"paint": style.roof, "paint_b": style.wall, "roof_tiles": roof_tiles, "tile": tile}).position.y += y
+	var tiled := TownHouse.roof(roof, b.material, Vector2(s) * Town.TILE, id)
+	tiled.position = Town.center(id) + Vector3(0, b.storeys * StructureView.S, 0)
+	tiled.set_meta("piece", true)
+	add_child(tiled)
 	var d: Array = Town.door(id)
 	var out: Vector3 = d[1]
 	var side := Vector3(out.z, 0, -out.x)
@@ -195,10 +244,13 @@ func _build_building(id: String) -> void:
 	var width: float = (s.x if out.z != 0 else s.y) * Town.TILE
 	if b.get("chimney", false):
 		var base := centre - out * (depth / 2.0 - 0.9) + side * (width / 2.0 - 0.9) + Vector3(0, b.storeys * StructureView.S, 0)
-		for i in 4:
-			var block := StructureView.build_piece("chimney", "stone", "town" if i == 3 else "")
-			block.position = base + Vector3(0, i, 0)
-			add_child(block)
+		var chimney := TownHouse.chimney(4, id)
+		chimney.position = base
+		chimney.set_meta("piece", true)
+		add_child(chimney)
+		var smoke := StructureView._smoke()
+		smoke.position = base + Vector3(0, 4.6, 0)
+		add_child(smoke)
 	if b.get("porch", false) and b.storeys > 1:
 		_build_porch(id, roof_tiles, wall_p, style)
 	if b.name != "":
@@ -255,13 +307,29 @@ func _build_porch(id: String, house: Dictionary, wall_p: Dictionary, style: Dict
 			var n: Vector2i = tile + dir
 			if porch.has(n) or house.has(n):
 				continue
-			_piece("railing", b.material, edges[dir], 0, {"paint": wall_p.paint_low}).position.y += y
+			var rail := Node3D.new()
+			TownHouse.railing(rail)
+			rail.transform = Structures.piece_transform(edges[dir], 0)
+			rail.position.y += y
+			rail.set_meta("piece", true)
+			add_child(rail)
 		var far := Vector2(tile.x + 0.5, tile.y + 0.5) + Vector2(step) * 0.45
 		var across := Vector2(absf(step.y), absf(step.x)) * 0.45
 		for c in [far + across, far - across]:
 			posts[Vector2i(roundi(c.x * 10), roundi(c.y * 10))] = Vector3(c.x * Town.TILE, y, c.y * Town.TILE)
-	for p: Vector3 in posts.values():
-		var post := StructureView.build_piece("pillar", b.material, "town", {"paint": wall_p.paint_low})
+	var stand: Array = posts.values()
+	for i in stand.size():                                     # where two tiles meet, one post for both
+		for j in range(i + 1, stand.size()):
+			if stand[i] != null and stand[j] != null and (stand[i] as Vector3).distance_to(stand[j]) < 0.6:
+				stand[i] = ((stand[i] as Vector3) + (stand[j] as Vector3)) / 2.0
+				stand[j] = null
+	for at: Variant in stand:
+		if at == null:
+			continue
+		var p: Vector3 = at
+		var post := Node3D.new()
+		TownHouse.pillar(post)
+		post.set_meta("piece", true)
 		post.position = p
 		add_child(post)
 	var d: Array = Town.door(id)
@@ -275,7 +343,7 @@ func _build_porch(id: String, house: Dictionary, wall_p: Dictionary, style: Dict
 	for child in get_children():
 		if child.has_meta("town_edge") and child.get_meta("town_edge") == key:
 			child.queue_free()
-	var door := _piece("wall_door_glass", b.material, key, 0, wall_p)
+	var door := _wall(b, "wall_door_glass", key, wall_p)
 	door.position.y += y
 
 
@@ -286,7 +354,13 @@ func _build_sign(id: String, text: String) -> void:
 	sign.position = d[0] + out * 0.2 + Vector3(0, 2.65, 0)
 	sign.rotation.y = atan2(out.x, out.z)
 	add_child(sign)
-	sign.add_child(Palette.box(Vector3(2.6, 0.5, 0.08), Color("fff4e0")))
+	var parts := []
+	CottageKit._put(parts, Vector3(2.6, 0.5, 0.06), TownHouse.OAK[2], Vector3(0, 0, -0.01))
+	CottageKit._put(parts, Vector3(2.46, 0.38, 0.03), Color("efe3cb"), Vector3(0, 0, 0.025))
+	for s: float in [-1.0, 1.0]:
+		CottageKit._put(parts, Vector3(2.66, 0.05, 0.09), TownHouse.OAK[0], Vector3(0, s * 0.235, 0.005))
+		CottageKit._put(parts, Vector3(0.05, 0.5, 0.09), TownHouse.OAK[0], Vector3(s * 1.305, 0, 0.005))
+	CottageKit._join(sign, parts)
 	var label := Label3D.new()
 	label.text = text
 	label.position.z = 0.05
@@ -526,9 +600,21 @@ func _retaining(tier: int) -> void:
 	var bottom := top - 4.5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var trim := SurfaceTool.new()
-	trim.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var points := rim(tier, 0.8, 0.0)
+	var runs := [[]]
+	var caps := []
+	for i in points.size() + 1:                                # lengths of wall between the stairs
+		var one: Array = points[i % points.size()]
+		if one[2]:
+			if not runs[-1].is_empty():
+				runs.append([])
+			continue
+		var face: Vector2 = one[0] + one[1] * 0.15
+		var foot: Vector2 = one[0] + one[1] * 0.9
+		runs[-1].append([face, one[1], top, Island.height(foot.x, foot.y)])
+	for run: Array in runs:
+		if run.size() > 1:
+			TownStone.along(self, run, 0.42, 0.62, 1.15, TownStone.SANDS, tier * 40 + run.size())
 	for i in points.size():
 		var here: Array = points[i]
 		var next: Array = points[(i + 1) % points.size()]
@@ -541,18 +627,19 @@ func _retaining(tier: int) -> void:
 		var basis := Basis(along / length, Vector3.UP, (along / length).cross(Vector3.UP))
 		var mid := Vector3((a.x + b.x) / 2.0, (top + bottom) / 2.0, (a.y + b.y) / 2.0)
 		TownWalls._box(st, mid, Vector3(length + 0.08, top - bottom, 0.9), basis)
-		TownWalls._box(trim, Vector3(mid.x, top + 0.06, mid.z), Vector3(length + 0.14, 0.18, 1.1), basis)
+		CottageKit._put(caps, Vector3(length - 0.006, 0.20, 1.14), TownStone.COPE[i % 3], Vector3(mid.x, top + 0.07, mid.z), basis)
 		if i % 5 == 0:
 			var out := Vector3(here[1].x, 0, here[1].y)
-			TownWalls._box(trim, mid + out * 0.5 - Vector3(0, 0.1, 0), Vector3(0.5, top - bottom - 0.2, 0.25), basis)
+			for k in 8:                                         # a buttress of long and short stones
+				CottageKit._put(caps, Vector3(0.60 if k % 2 == 0 else 0.46, 0.41, 0.34 if k < 7 else 0.24), TownStone.SANDS[(i + k) % 6], Vector3(mid.x, top - 0.36 - k * 0.42 if k < 7 else top - 0.12, mid.z) + out * 0.55, basis)
+		if caps.size() > 60:
+			CottageKit._join(self, caps)
+			caps = []
+	CottageKit._join(self, caps)
 	var wall := MeshInstance3D.new()
 	wall.mesh = st.commit()
-	wall.material_override = Motifs.material("brick", Color("d9b48f"), Color("f4e6dc"))
+	wall.material_override = Motifs.material("plaster", TownStone.CORE, TownStone.CORE.darkened(0.1))
 	add_child(wall)
-	var caps := MeshInstance3D.new()
-	caps.mesh = trim.commit()
-	caps.material_override = Palette.toon(Color("c9a27a"))
-	add_child(caps)
 	var body := StaticBody3D.new()
 	body.set_meta("piece_key", "town")
 	var shape := CollisionShape3D.new()
@@ -571,48 +658,14 @@ func _build_ramps() -> void:
 	add_child(TownCitadel.new())
 
 
-func _build_stall(pos: Vector3, awning: Color) -> void:
+func _build_stall(pos: Vector3, kind: int) -> void:
 	var to_plaza := (Town.PLAZA - pos).normalized()
 	to_plaza.y = 0
 	var stall := Node3D.new()
 	stall.position = pos
 	stall.rotation.y = atan2(-to_plaza.x, -to_plaza.z)  # local -Z faces the customers
 	add_child(stall)
-	var wood := Color("c98b5a")
-	var dark := Color("8a5a3c")
-	for k in 6:
-		var plank := Palette.box(Vector3(0.32, 0.86, 0.06), wood.darkened(0.06 * (k % 2)), Vector3(-0.83 + k * 0.332, 0.43, -0.4))
-		plank.rotation.z = (k % 3 - 1) * 0.015
-		stall.add_child(plank)
-	stall.add_child(Palette.box(Vector3(1.96, 0.8, 0.7), wood.darkened(0.25), Vector3(0, 0.4, 0.02)))
-	stall.add_child(Palette.box(Vector3(2.2, 0.07, 0.95), Color("e0b07a"), Vector3(0, 0.9, -0.05)))
-	stall.add_child(Palette.box(Vector3(2.0, 0.07, 0.3), dark, Vector3(0, 0.12, -0.45)))
-	for x in [-1.0, 1.0]:
-		stall.add_child(Palette.box(Vector3(0.1, 2.5, 0.1), dark, Vector3(x, 1.25, -0.42)))
-		stall.add_child(Palette.box(Vector3(0.1, 2.85, 0.1), dark, Vector3(x, 1.42, 0.42)))
-	stall.add_child(Palette.box(Vector3(1.9, 0.05, 0.3), dark, Vector3(0, 1.55, 0.35)))
-	var crates := [Color("ffd56b"), Color("9fe7a0"), Color("ff9cc6")]
-	for k in 3:
-		stall.add_child(Palette.box(Vector3(0.5, 0.32, 0.38), wood.darkened(0.12), Vector3(-0.6 + k * 0.6, 1.1, 0.15)))
-		for b in 3:
-			stall.add_child(_sphere(0.08, crates[k], Vector3(-0.72 + k * 0.6 + b * 0.12, 1.29, 0.12 + (b % 2) * 0.08)))
-	for k in 4:
-		stall.add_child(Palette.cyl(0.06, 0.07, 0.2, [Color("7b5cff"), Color("ff4f97"), Color("c9b6ff"), Color("ffd1e6")][k], Vector3(-0.6 + k * 0.4, 1.68, 0.35), true))
-	var cloth := awning
-	for i in 6:
-		var stripe := Palette.box(Vector3(0.36, 0.04, 1.25), cloth if i % 2 == 0 else Color("fffaf0"), Vector3(-0.9 + i * 0.36, 2.66, 0.0))
-		stripe.rotation.x = -0.32
-		stall.add_child(stripe)
-		var flap := Palette.cyl(0.18, 0.18, 0.36, cloth if i % 2 == 0 else Color("fffaf0"), Vector3(-0.9 + i * 0.36, 2.44, -0.6))
-		flap.rotation.z = PI / 2.0
-		flap.scale = Vector3(1.0, 1.0, 0.25)
-		stall.add_child(flap)
-	var lamp := _sphere(0.11, Color("ffe08a"), Vector3(0.75, 2.1, -0.55), true)
-	stall.add_child(lamp)
-	stall.add_child(Palette.cyl(0.01, 0.01, 0.3, dark, Vector3(0.75, 2.3, -0.55)))
-	var sign := Palette.box(Vector3(0.8, 0.26, 0.04), Color("fff2d6"), Vector3(0, 0.62, -0.45))
-	stall.add_child(sign)
-	stall.add_child(Palette.box(Vector3(0.6, 0.05, 0.02), cloth, Vector3(0, 0.62, -0.475)))
+	TownStalls.stall(stall, kind)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -624,57 +677,17 @@ func _build_stall(pos: Vector3, awning: Color) -> void:
 
 
 func _build_cafe_table(pos: Vector3) -> void:
-	var p := pos
-	p.y = Town.TIER_Y[1]
-	add_child(Palette.cyl(0.58, 0.58, 0.06, Color("e0b07a"), p + Vector3(0, 0.76, 0)))
-	add_child(Palette.cyl(0.6, 0.6, 0.03, Color("c98b5a"), p + Vector3(0, 0.72, 0)))
-	add_child(Palette.cyl(0.06, 0.08, 0.7, Color("5a4a5c"), p + Vector3(0, 0.37, 0)))
-	add_child(Palette.cyl(0.3, 0.32, 0.04, Color("5a4a5c"), p + Vector3(0, 0.02, 0)))
-	add_child(Palette.cyl(0.03, 0.03, 2.0, Color("8a5a3c"), p + Vector3(0, 1.75, 0)))
-	var tone: Color = [Color("ff9cc6"), Color("8dd8ff"), Color("ffd56b"), Color("b9e88a")][int(absf(p.x * 7.0 + p.z * 3.0)) % 4]
-	var mesh := ArrayMesh.new()
-	var panels := 8
-	for half in 2:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in range(half, panels, 2):
-			var a0 := TAU * i / panels
-			var a1 := TAU * (i + 1) / panels
-			var e0 := Vector3(cos(a0) * 1.35, 2.3, sin(a0) * 1.35)
-			var e1 := Vector3(cos(a1) * 1.35, 2.3, sin(a1) * 1.35)
-			var mid := Vector3(cos((a0 + a1) * 0.5) * 1.22, 2.24, sin((a0 + a1) * 0.5) * 1.22)
-			for v in [Vector3(0, 2.75, 0), e1, e0, e0, e1, mid]:
-				st.add_vertex(v)
-		st.generate_normals()
-		st.commit(mesh)
-		var mat := Palette.toon(tone if half == 0 else Color("fffaf0")).duplicate()
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mesh.surface_set_material(half, mat)
-	var shade := MeshInstance3D.new()
-	shade.mesh = mesh
-	shade.position = p
-	add_child(shade)
-	add_child(_sphere(0.06, Color("8a5a3c"), p + Vector3(0, 2.8, 0)))
-	add_child(Palette.cyl(0.07, 0.09, 0.14, Color("fffaf0"), p + Vector3(0.18, 0.86, 0.1)))
-	add_child(Palette.cyl(0.05, 0.05, 0.12, tone.darkened(0.2), p + Vector3(-0.15, 0.85, -0.12)))
-	for side in [-1.0, 1.0]:
-		var seat := p + Vector3(side * 0.95, 0, 0)
-		add_child(Palette.box(Vector3(0.45, 0.06, 0.45), Color("c98b5a"), seat + Vector3(0, 0.44, 0)))
-		add_child(Palette.box(Vector3(0.06, 0.5, 0.45), Color("c98b5a"), seat + Vector3(side * 0.22, 0.7, 0)))
-		for leg in [Vector3(-0.18, 0, -0.18), Vector3(0.18, 0, -0.18), Vector3(-0.18, 0, 0.18), Vector3(0.18, 0, 0.18)]:
-			add_child(Palette.box(Vector3(0.05, 0.44, 0.05), Color("8a5a3c"), seat + leg + Vector3(0, 0.22, 0)))
+	var it := Node3D.new()
+	it.position = Vector3(pos.x, Town.TIER_Y[1], pos.z)
+	add_child(it)
+	TownStalls.table(it, int(absf(pos.x * 7.0 + pos.z * 3.0)))
 
 
 func _build_flower_bed(pos: Vector3) -> void:
-	var p := pos
-	p.y = Town.TIER_Y[0]
-	add_child(Palette.box(Vector3(3.0, 0.3, 1.2), Color("8a5a3c"), p + Vector3(0, 0.15, 0)))
-	add_child(Palette.box(Vector3(2.8, 0.05, 1.0), Color("6b4f3f"), p + Vector3(0, 0.31, 0)))
-	var colors := [Color("ff9cc6"), Color("fff4c2"), Color("c9b6ff"), Color("ff8a65")]
-	for i in 10:
-		var fpos := p + Vector3(-1.2 + (i % 5) * 0.6, 0.45, -0.25 + int(i / 5.0) * 0.5)
-		add_child(Palette.cyl(0.015, 0.015, 0.3, Color("7fcf6a"), fpos - Vector3(0, 0.1, 0)))
-		add_child(_sphere(0.1, colors[i % colors.size()], fpos + Vector3(0, 0.06, 0)))
+	var it := Node3D.new()
+	it.position = Vector3(pos.x, Town.TIER_Y[0], pos.z)
+	add_child(it)
+	TownStalls.bed(it, int(absf(pos.x)))
 
 
 ## Low fences along the tier rims, with gaps where the stairs come up.
@@ -701,11 +714,21 @@ func _railing(from: Vector3, to: Vector3, height := 1.05) -> void:
 	rail.rotation.y = atan2((to - from).x, (to - from).z)
 	add_child(rail)
 	var posts := maxi(2, int(span / 2.2) + 1)
+	var iron := Color("5b5570")
+	var parts := []
+	var thin := []
 	for i in posts:
 		var z := -span / 2.0 + span * float(i) / float(posts - 1)
-		rail.add_child(Palette.cyl(0.06, 0.08, height, Color("8b86a8"), Vector3(0, height / 2.0, z)))
-	for h in [0.45, 0.95]:
-		rail.add_child(Palette.box(Vector3(0.08, 0.08, span), Color("b8a9d6"), Vector3(0, h, 0)))
+		parts.append([Palette.cyl(0.035, 0.045, height, iron, Vector3.ZERO).mesh, Transform3D(Basis(), Vector3(0, height / 2.0, z))])
+		parts.append([Palette.cyl(0.065, 0.075, 0.10, iron, Vector3.ZERO).mesh, Transform3D(Basis(), Vector3(0, 0.05, z))])
+		parts.append([TownStone.turned([[0.0, 0.0], [0.05, 0.02], [0.065, 0.06], [0.045, 0.11], [0.0, 0.15]], iron, 10), Transform3D(Basis(), Vector3(0, height - 0.01, z))])
+	for h in [0.14, 0.95]:
+		CottageKit._put(parts, Vector3(0.045, 0.04, span), iron, Vector3(0, h, 0))
+	var bars := maxi(2, roundi(span / 0.18))
+	for i in bars:
+		CottageKit._put(thin, Vector3(0.018, 0.80, 0.018), iron, Vector3(0, 0.545, -span / 2.0 + (i + 0.5) * span / bars))
+	CottageKit._join(rail, parts)
+	CottageKit._join(rail, thin).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_street_furniture() -> void:
@@ -790,7 +813,7 @@ func _bench(p: Vector3, facing: Vector3) -> void:
 
 
 ## A Decor model as fixed town scenery: solid, lit if it has a light, but not pick-up-able.
-func _prop(type: String, p: Vector3, yaw: float, solid := true) -> Node3D:
+func _prop(type: String, p: Vector3, yaw: float, solid := true, home := "") -> Node3D:
 	var node := DecorView.build_item(type)
 	node.position = p
 	node.rotation.y = yaw
@@ -798,7 +821,10 @@ func _prop(type: String, p: Vector3, yaw: float, solid := true) -> Node3D:
 	var item: Dictionary = Decor.ITEMS[type]
 	if solid and item.mount == "floor":
 		var body := StaticBody3D.new()
-		body.set_meta("piece_key", "town")
+		if home != "" and item.get("use", "") == "sit":
+			body.set_meta("seat", [Vector3.ZERO, 0.0, item.seat])
+		else:
+			body.set_meta("piece_key", "town")
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = item.size
@@ -851,12 +877,16 @@ func _merge_static() -> void:
 	var to_local := global_transform.affine_inverse()
 	var solid := Solid.new()
 	var groups := {}  # Vector3i cell + material + shadow -> [material, shadow, [[mesh, surface, xform]]]
+	var stones := {}  # Vector3i cell -> the same: these know what to leave out far away
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not mi.is_visible_in_tree() or _moving(mi):
 			continue
 		var xform := to_local * mi.global_transform
 		var cell := Vector3i((xform.origin / MERGE_CELL).floor())
 		var shadow := mi.cast_shadow
+		if shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and (mi.mesh.get_aabb().size * xform.basis.get_scale()).length() < 0.9:
+			shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF       # too small for anybody to miss its shadow
+		var skin := mi.has_meta("stones")
 		var keep := false
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s)
@@ -868,20 +898,30 @@ func _merge_static() -> void:
 			solid.add(mi.mesh, xform, Solid.ground)
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s)
+			var into := stones if skin else groups
 			var key := [cell, mat, shadow]
-			if not groups.has(key):
-				groups[key] = [mat, shadow, []]
-			groups[key][2].append([mi.mesh, s, xform])
+			if not into.has(key):
+				into[key] = [mat, shadow, []]
+			into[key][2].append([mi.mesh, s, xform])
 		mi.mesh = null
 		if mi.get_child_count() == 0 and mi.get_script() == null:
 			mi.queue_free()
 	solid.put(self)
-	var kept: Array = Baked.part("town") if Baked.part("town") != null else []
-	if not kept.is_empty() and kept[0] == groups.size():
+	var skins := []
+	if TownStone.quick:
+		skins = _kept[2]
+	for g: Array in stones.values():
+		var mesh := ArrayMesh.new()
+		Palette.breathe()
+		TownStone.far_lod(mesh, g[2], null)
+		skins.append([mesh, g[1]])
+	for one: Array in skins:
+		_add_merged(one[0], one[1]).material_override = Palette.craft()
+	if TownStone.quick and _kept[0] == groups.size():
 		var used := groups.values()
-		for one: Array in kept[1]:
-			for s in one[2].size():
-				one[0].surface_set_material(s, used[one[2][s]][0] if one[2][s] >= 0 else Palette.vertex_paint())
+		for one: Array in _kept[1]:
+			for k in one[2].size():
+				one[0].surface_set_material(k, used[one[2][k]][0] if one[2][k] >= 0 else Palette.vertex_paint())
 			_add_merged(one[0], one[1])
 		return
 	var from := {}    # [cell, shadow] -> which group each surface came from, -1 for the shared paint
@@ -891,11 +931,11 @@ func _merge_static() -> void:
 	for key in groups:
 		count += 1
 		var g: Array = groups[key]
-		var st := SurfaceTool.new()
 		Palette.breathe()
+		var slot := [key[0], g[1]]
+		var st := SurfaceTool.new()
 		for part in g[2]:
 			st.append_from(part[0], part[1], part[2])
-		var slot := [key[0], g[1]]
 		if Palette.is_plain(g[0]):
 			if not plain.has(slot):
 				plain[slot] = []
@@ -913,22 +953,22 @@ func _merge_static() -> void:
 		from.get_or_add(slot, []).append(-1)
 	var out := []
 	for slot in meshes:
-		var mesh := Palette.with_lods(meshes[slot])
+		var mesh: ArrayMesh = Palette.with_plain_edges(meshes[slot])
 		_add_merged(mesh, slot[1])
-		if Baked.recording:
-			var bare: ArrayMesh = mesh.duplicate()
-			for s in bare.get_surface_count():
-				bare.surface_set_material(s, null)
-			out.append([bare, slot[1], from[slot]])
-	Baked.keep("town", [groups.size(), out])
+		var bare: ArrayMesh = mesh.duplicate()
+		for s in bare.get_surface_count():
+			bare.surface_set_material(s, null)
+		out.append([bare, slot[1], from[slot]])
+	Baked.keep_town([groups.size(), out, skins])
 
 
-func _add_merged(mesh: ArrayMesh, shadow: int) -> void:
+func _add_merged(mesh: ArrayMesh, shadow: int) -> MeshInstance3D:
 	var merged := MeshInstance3D.new()
 	merged.mesh = mesh
 	merged.cast_shadow = shadow
 	merged.layers = 1 | ShopInteriors.LAMPLIT
 	add_child(merged)
+	return merged
 
 
 ## Walls and floors are solid already, but for their doors.
@@ -987,7 +1027,7 @@ func _build_crowd() -> void:
 	tiers[1].append([Vector3(7, 3, -110.38), Vector3(0, 0, 1), "sit"])
 	for id in Town.BUILDINGS:
 		var b: Dictionary = Town.BUILDINGS[id]
-		if b.name == "" and b.size != Vector2i(2, 2):
+		if b.name == "" and (b.size != Vector2i(2, 2) or b.get("round", false)):
 			continue
 		var d: Array = Town.door(id)
 		tiers[Town.building_tier(id)].append([d[0] + d[1] * 1.6, -d[1], "idle"])
@@ -1037,6 +1077,9 @@ func _build_market_clutter() -> void:
 
 func _dress_building(id: String) -> void:
 	var b: Dictionary = Town.BUILDINGS[id]
+	if b.get("round", false):
+		TownGate.furnish(id, _keep.bind(id))
+		return
 	var d: Array = Town.door(id)
 	var door: Vector3 = d[0]
 	var out: Vector3 = d[1]
@@ -1101,26 +1144,14 @@ func _build_request_board() -> void:
 	board.position = pos
 	board.rotation.y = atan2(d[1].x, d[1].z)  # panel faces away from the guild door
 	add_child(board)
-	for x in [-0.9, 0.9]:
-		board.add_child(Palette.cyl(0.07, 0.09, 1.9, Color("8a5a3c"), Vector3(x, 0.95, 0)))
-	board.add_child(Palette.box(Vector3(2.3, 1.25, 0.12), Color("c98b5a"), Vector3(0, 1.65, 0)))
-	board.add_child(Palette.box(Vector3(2.1, 1.05, 0.02), Color("fff4e0"), Vector3(0, 1.65, 0.08)))
-	var notes := [Color("ffd1e6"), Color("c9b6ff"), Color("8dd8ff")]
-	for i in 3:
-		var note := Palette.box(Vector3(0.34, 0.42, 0.01), notes[i], Vector3(-0.62 + i * 0.56, 1.78, 0.1))
-		note.rotation.z = (i - 1) * 0.07
-		board.add_child(note)
-	var roof := Palette.box(Vector3(2.6, 0.1, 0.55), Color("b5654f"), Vector3(0, 2.38, 0))
-	roof.rotation.x = -0.22
-	board.add_child(roof)
+	TownStalls.board(board)
 	var label := Label3D.new()
 	label.text = "Requests"
-	label.position = Vector3(0, 2.15, 0.12)
+	label.position = Vector3(0, 2.15, 0.102)
 	label.pixel_size = 0.003
-	label.font_size = 40
-	label.outline_size = 8
-	label.modulate = Color("5a3d5c")
-	label.outline_modulate = Color.WHITE
+	label.font_size = 48
+	label.outline_size = 0
+	label.modulate = Color("f3e4c4")
 	board.add_child(label)
 	var body := StaticBody3D.new()
 	body.set_meta("board", true)

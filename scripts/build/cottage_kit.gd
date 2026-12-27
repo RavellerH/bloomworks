@@ -211,13 +211,18 @@ static func _flowers(root: Node3D, w: float, y0: float, outside: float, rng: Ran
 		_beam(box, Vector3(s * w * 0.7, y - 0.12, z), Vector3(s * w * 0.7, y - 0.36, outside * 0.12), 0.05, 0.05, OAK[2])
 	_put(box, Vector3(2 * w + 0.04, 0.16, 0.22), Color("4a3428"), Vector3(0, y, z))
 	_join(root, box)
+	_blooms(root, w, y, z, outside, rng)
+
+
+## A row of leaves and flowers, `w` to each side; as tall as `big` says when they stand in a bed.
+static func _blooms(root: Node3D, w: float, y: float, z: float, outside: float, rng: RandomNumberGenerator, big := 1.0) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var many := int(w * 34.0)
 	for k in many:
 		var at := Vector3(lerpf(-w, w, (k + rng.randf()) / many), y + 0.06, z + rng.randf_range(-0.08, 0.10) * 1.0)
-		var tip := at + Vector3(rng.randf_range(-0.09, 0.09), rng.randf_range(0.08, 0.26), outside * rng.randf_range(-0.04, 0.16))
-		if k % 4 == 0:                                                        # some hang over the edge
+		var tip := at + Vector3(rng.randf_range(-0.09, 0.09), rng.randf_range(0.08, 0.26) * big, outside * rng.randf_range(-0.04, 0.16))
+		if k % 4 == 0 and big == 1.0:                                                        # some hang over the edge
 			tip = at + Vector3(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.16, 0.02), outside * 0.17)
 		var side := (tip - at).cross(Vector3(rng.randf_range(-1, 1), 0.3, rng.randf_range(-1, 1))).normalized() * rng.randf_range(0.035, 0.06)
 		var green: Color = [Color("5c7d46"), Color("6d8f50"), Color("4d6e40")][k % 3]

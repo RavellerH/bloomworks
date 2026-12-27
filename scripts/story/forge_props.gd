@@ -40,6 +40,9 @@ func _ready() -> void:
 	for i in 4:
 		_vent(i, _group(VENTS[i]))
 	_basin(_group(Vector3(-3.4, 0, 0)))
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var size := mi.get_aabb().size
+		mi.visibility_range_end = clampf(maxf(size.x, maxf(size.y, size.z)) * 160.0, 60.0, 400.0)
 	Chapter.changed.connect(_refresh)
 	Chapter.rang.connect(_on_rang)
 	_refresh()

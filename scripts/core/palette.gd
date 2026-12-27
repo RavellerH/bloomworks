@@ -60,6 +60,69 @@ static func with_lods(mesh: ArrayMesh) -> ArrayMesh:
 	return maker.get_mesh()
 
 
+## The same, and from a street away the edges taken off blocks are left out, which nobody sees from there: they are
+## three quarters of what there is to draw of one.
+static func with_plain_edges(mesh: ArrayMesh) -> ArrayMesh:
+	const FAR := 0.026
+	var smooth := with_lods(mesh)
+	var maker := ImporterMesh.from_mesh(smooth)
+	var out := ArrayMesh.new()
+	for s in maker.get_surface_count():
+		breathe()
+		var arrays := maker.get_surface_arrays(s)
+		var lods := {}
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var ix: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var faces := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			var a := ix[i]
+			var b := ix[i + 1]
+			var c := ix[i + 2]
+			if minf(n[a].dot(n[b]), minf(n[b].dot(n[c]), n[a].dot(n[c]))) < 0.2:       # from one side of a block to the next
+				var ab := v[b] - v[a]
+				var ac := v[c] - v[a]
+				var bc := v[c] - v[b]
+				if ab.cross(ac).length() < 0.05 * maxf(ab.length(), maxf(ac.length(), bc.length())):
+					continue
+			faces.append(a)
+			faces.append(b)
+			faces.append(c)
+		var fewer := faces.size() < ix.size() * 0.8 and not faces.is_empty()
+		for k in maker.get_surface_lod_count(s):
+			var size := maker.get_surface_lod_size(s, k)
+			var those := maker.get_surface_lod_indices(s, k)
+			if not fewer or size < FAR or those.size() < faces.size():
+				lods[size] = those
+		if fewer:
+			lods[FAR] = faces
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
+		out.surface_set_material(s, maker.get_surface_material(s))
+	return out
+
+
+## Draws what stands still right under `root` together, by material and by squares of ground `wide` across; what's
+## solid about it stays where it was.
+static func gather(root: Node3D, skip: Array = [], wide := 40.0) -> void:
+	var groups := {}
+	for mi: Node in root.get_children():
+		if not mi is MeshInstance3D or mi.mesh == null or mi.get_script() != null or mi in skip or not mi.visible or mi.visibility_range_end > 0.0:
+			continue
+		for s: int in mi.mesh.get_surface_count():
+			var key := [Vector3i((mi.position / wide).floor()), mi.get_active_material(s), mi.cast_shadow]
+			groups.get_or_add(key, []).append([mi.mesh, s, mi.transform])
+		mi.mesh = null
+	for key: Array in groups:
+		var st := SurfaceTool.new()
+		for one: Array in groups[key]:
+			st.append_from(one[0], one[1], one[2])
+		var all := MeshInstance3D.new()
+		all.mesh = with_plain_edges(st.commit())
+		all.material_override = key[1]
+		all.cast_shadow = key[2]
+		root.add_child(all)
+
+
 ## Joins flat-coloured parts [[surface arrays, colour]] into one surface that carries the colours
 ## in its vertices: the same picture for a single draw call.
 static func add_plain_surface(mesh: ArrayMesh, parts: Array) -> void:

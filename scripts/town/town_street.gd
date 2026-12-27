@@ -32,9 +32,17 @@ func _ready() -> void:
 	rng.seed = 77
 	for id in Town.BUILDINGS:
 		var b: Dictionary = Town.BUILDINGS[id]
-		if b.size == Vector2i.ONE or rng.randf() < 0.35:
+		if b.size == Vector2i.ONE or b.get("round", false) or rng.randf() < 0.35:
 			continue
 		_climb(id, rng)
+	for id: String in ["gate_w", "gate_e"]:
+		for one: Array in [[128.0, 4.6], [205.0, 6.2], [320.0, 3.4]]:
+			var y := 0.0
+			while y < one[1]:
+				for k in 5:
+					var a: float = one[0] + rng.randf_range(-13.0, 13.0) * (1.0 - y / one[1] * 0.75) + sin(y * 1.7) * 3.0
+					_leaf(Town.center(id) + TownGate.spot(id, a, 4.17 - y * 0.012, y + rng.randf_range(-0.05, 0.05)), TownGate.spot(id, a, 1.0, 0.0), rng, one[0] > 200.0)
+				y += 0.075
 	_plant_leaves()
 
 
@@ -191,7 +199,7 @@ func _wall_banner(tier: int, angle: float) -> void:
 	var n := Island.tier_normal(tier, angle)
 	var banner := TownWalls.make_banner()
 	banner.scale = Vector3.ONE * 0.8
-	banner.position = Vector3(p.x + n.x * 0.2, Island.TOWN_TIERS[tier][2] - 0.4, p.y + n.y * 0.2)
+	banner.position = Vector3(p.x + n.x * 0.36, Island.TOWN_TIERS[tier][2] - 0.4, p.y + n.y * 0.36)
 	banner.rotation.y = atan2(n.x, n.y)
 	add_child(banner)
 

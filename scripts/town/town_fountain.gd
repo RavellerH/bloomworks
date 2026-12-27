@@ -4,9 +4,9 @@ extends Node3D
 ## sandstone blocks, four little stone witches pouring water, and a rune tower that holds up the
 ## moon crystal in a cage of gold. It stands dry and dark until wake().
 
-const SAND := Color("c99f74")
-const TRIM := Color("dcbf94")
-const SHADE := Color("9c7450")
+const SAND := Color("c8ae8c")
+const TRIM := Color("d9c7a8")
+const SHADE := Color("a98f74")
 const GOLD := Color("e8b84a")
 const STATUE := Color("b9aeb0")
 const RUNE := Color("5f9cff")
@@ -123,7 +123,16 @@ func _disc(radius: float, height: float, y: float, color: Color, motif := "", si
 	mi.position.y = y + height / 2.0
 	if sides == 8:
 		mi.rotation.y = PI / 8.0
-	mi.material_override = Motifs.material(motif, color, Color("f4e6dc")) if motif != "" else Palette.toon(color)
+	mi.material_override = Palette.toon(color)
+	if motif == "brick":
+		TownStone.drum(self, Vector3.ZERO, radius, top if top >= 0.0 else radius, y, y + height, 0.25 if height > 1.0 else 0.27, TownStone.SANDS, sides if sides < 12 else 0, PI / 8.0 if sides == 8 else 0.0, int(radius * 100.0))
+	elif motif == "" and color != GOLD or motif == "plaster":
+		var step := minf(0.025, height * 0.3)
+		var up := top if top >= 0.0 else radius
+		mi.mesh = TownStone.turned([[radius - step, 0.0], [radius, step], [up, height - step], [up - step, height], [0.0, height]], color, sides) if sides > 8 else Palette.cyl(up, radius, height, color, Vector3.ZERO, false, sides).mesh
+		mi.material_override = Palette.craft()
+		if sides > 8:
+			mi.position.y = y
 	add_child(mi)
 	return mi
 
@@ -132,9 +141,9 @@ func _disc(radius: float, height: float, y: float, color: Color, motif := "", si
 func _around(a: float, r: float, size: Vector3, y: float, color: Color, motif := "") -> MeshInstance3D:
 	var mi := Palette.box(size, color, Vector3(cos(a) * r, y, sin(a) * r))
 	mi.rotation.y = PI / 2.0 - a
-	if motif != "":
-		mi.material_override = Motifs.material(motif, color, Color("f4e6dc"))
 	add_child(mi)
+	if motif == "brick":
+		TownStone.clad(self, size, mi.transform, 0.18 if size.y < 0.5 else 0.24, TownStone.SANDS, int(a * 50.0), [1, 3] if size.x > 0.5 else [])
 	return mi
 
 
@@ -167,7 +176,7 @@ func _steps_and_garden() -> void:
 		var a := TAU * i / 8.0 + PI / 8.0
 		_around(a, 3.55, Vector3(0.44, 0.6, 0.44), 0.5, SAND, "plaster")
 		_around(a, 3.55, Vector3(0.52, 0.08, 0.52), 0.83, TRIM)
-		_ball(0.15, TRIM, Vector3(cos(a) * 3.55, 0.98, sin(a) * 3.55))
+		TownStone.ball(self, Vector3(cos(a) * 3.55, 0.86, sin(a) * 3.55), 0.15)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var kit := Foliage.new()
@@ -306,24 +315,24 @@ func _witch(a: float) -> void:
 	w.position = Vector3(cos(a) * 1.5, 0.5, sin(a) * 1.5)
 	w.rotation.y = PI / 2.0 - a
 	add_child(w)
-	var plinth := Palette.cyl(0.24, 0.3, 0.62, SAND, Vector3(0, 0.28, 0))
-	plinth.material_override = Motifs.material("plaster", SAND, Color("f4e6dc"))
-	w.add_child(plinth)
-	w.add_child(Palette.cyl(0.3, 0.3, 0.07, TRIM, Vector3(0, 0.62, 0)))
-	w.add_child(Palette.cyl(0.1, 0.25, 0.62, STATUE, Vector3(0, 0.96, 0)))
-	w.add_child(Palette.cyl(0.13, 0.13, 0.05, STATUE.darkened(0.12), Vector3(0, 1.1, 0)))
-	_ball(0.13, STATUE, Vector3(0, 1.38, 0), Vector3.ONE, w)
-	w.add_child(Palette.cyl(0.27, 0.27, 0.03, STATUE.darkened(0.08), Vector3(0, 1.47, 0)))
-	var hat := Palette.cyl(0.0, 0.14, 0.36, STATUE.darkened(0.08), Vector3(0, 1.65, -0.02))
-	hat.rotation.x = -0.14
-	w.add_child(hat)
+	TownStone.put(w, TownStone.turned([[0.32, -0.03], [0.32, 0.05], [0.27, 0.09], [0.24, 0.16], [0.23, 0.46], [0.26, 0.53], [0.31, 0.57], [0.31, 0.655], [0.0, 0.655]], SAND), Transform3D())
+	var hers := func(line: Array, sides: int, flutes: int, deep: float, dye: Color, xf := Transform3D()) -> void:
+		TownStone.put(w, TownStone.turned(line, dye, sides, flutes, deep), xf)
+	hers.call([[0.255, 0.65], [0.245, 0.69], [0.205, 0.80], [0.155, 0.93], [0.105, 1.04], [0.078, 1.09]], 48, 9, 0.09, STATUE)       # the skirt falls in folds
+	hers.call([[0.080, 1.08], [0.088, 1.13], [0.108, 1.20], [0.100, 1.245], [0.045, 1.275], [0.038, 1.32]], 20, 0, 0.0, STATUE, Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.8)), Vector3.ZERO))
+	hers.call([[0.092, 1.075], [0.092, 1.105]], 20, 0, 0.0, STATUE.darkened(0.18))
+	hers.call([[0.0, 1.29], [0.050, 1.30], [0.088, 1.345], [0.100, 1.40], [0.096, 1.46]], 20, 0, 0.0, STATUE)
+	hers.call([[0.0, 1.14], [0.05, 1.14], [0.095, 1.20], [0.118, 1.30], [0.116, 1.40], [0.10, 1.46]], 24, 8, 0.10, STATUE.darkened(0.10), Transform3D(Basis(), Vector3(0, 0, -0.035)))    # her hair
+	var tilt := Transform3D(Basis(Vector3.RIGHT, -0.10), Vector3(0, 1.445, 0))
+	hers.call([[0.0, -0.012], [0.16, -0.020], [0.255, 0.004], [0.262, 0.014], [0.17, 0.006], [0.112, 0.020], [0.100, 0.085], [0.080, 0.17], [0.046, 0.27], [0.012, 0.37], [0.0, 0.385]], 28, 0, 0.0, STATUE.darkened(0.06), tilt)
+	hers.call([[0.114, 0.020], [0.107, 0.060]], 24, 0, 0.0, STATUE.darkened(0.2), tilt)
 	for side: float in [-1.0, 1.0]:
-		var arm := Palette.cyl(0.04, 0.05, 0.36, STATUE, Vector3(side * 0.12, 1.18, 0.15))
-		arm.rotation = Vector3(1.25, 0, side * -0.25)
-		w.add_child(arm)
-	var jar := Palette.cyl(0.1, 0.07, 0.24, STATUE.darkened(0.15), Vector3(0, 1.17, 0.34))
-	jar.rotation.x = 1.15
-	w.add_child(jar)
+		var from := Vector3(side * 0.098, 1.215, 0.01)
+		var hand := Vector3(side * 0.072, 1.15, 0.31)
+		var way := (hand - from).normalized()
+		var x := Vector3.UP.cross(way).normalized()
+		hers.call([[0.0, -0.045], [0.036, -0.028], [0.045, 0.0], [0.040, 0.10], [0.052, 0.20], [0.064, 0.235], [0.026, 0.238], [0.024, 0.29], [0.028, 0.315], [0.0, 0.335]], 14, 0, 0.0, STATUE, Transform3D(Basis(x, way, x.cross(way)), from))
+	hers.call([[0.0, -0.13], [0.052, -0.13], [0.080, -0.07], [0.086, -0.01], [0.066, 0.06], [0.046, 0.085], [0.062, 0.12], [0.050, 0.12], [0.036, 0.08], [0.0, 0.06]], 20, 0, 0.0, STATUE.darkened(0.15), Transform3D(Basis(Vector3.RIGHT, 1.15), Vector3(0, 1.17, 0.36)))
 	_jets.append(_stream(w.transform * Vector3(0, 1.14, 0.47), Vector3(cos(a), 0.5, sin(a))))
 
 

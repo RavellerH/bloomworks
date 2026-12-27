@@ -613,7 +613,7 @@ func _light(root: Node3D) -> void:
 	root.add_child(quad)
 	for s: float in [-1.0, 1.0]:
 		var side := quad.duplicate()
-		side.position = Vector3(9.4 * s, 12.6, -62.0)
+		side.position = Vector3(16.2 * s, 11.0, -64.5)
 		side.mesh = QuadMesh.new()
 		side.mesh.size = Vector2(7.0, 6.0)
 		root.add_child(side)

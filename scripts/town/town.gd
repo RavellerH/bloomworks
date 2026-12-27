@@ -43,8 +43,8 @@ const BUILDINGS := {
 	"apothecary": {"name": "Starlight Apothecary", "tile": Vector2i(6, -22), "size": Vector2i(2, 2), "door": "W", "material": "brick", "storeys": 3, "tier": 0, "roof": "roof_hip"},
 	"inn": {"name": "Crescent Inn", "tile": Vector2i(-8, -25), "size": Vector2i(3, 2), "door": "E", "material": "timber", "storeys": 2, "tier": 0, "chimney": true, "porch": true},
 	"store": {"name": "Odds & Ends", "tile": Vector2i(-6, -20), "size": Vector2i(2, 2), "door": "E", "material": "stone", "storeys": 1, "tier": 0, "roof": "roof_hip", "porch": true},
-	"gate_w": {"name": "", "tile": Vector2i(-2, -16), "size": Vector2i(1, 1), "door": "E", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
-	"gate_e": {"name": "", "tile": Vector2i(1, -16), "size": Vector2i(1, 1), "door": "W", "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
+	"gate_w": {"name": "", "tile": Vector2i(-3, -17), "size": Vector2i(2, 2), "door": "N", "round": true, "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
+	"gate_e": {"name": "", "tile": Vector2i(1, -17), "size": Vector2i(2, 2), "door": "N", "round": true, "material": "stone", "storeys": 3, "tier": 0, "roof": "roof_cone"},
 	"books": {"name": "Quill & Candle", "tile": Vector2i(-9, -35), "size": Vector2i(2, 2), "door": "S", "material": "timber", "storeys": 3, "tier": 1, "roof": "roof_auto"},
 	"lab": {"name": "Copper Kettle Lab", "tile": Vector2i(-4, -34), "size": Vector2i(2, 2), "door": "S", "material": "brick", "storeys": 2, "tier": 1, "chimney": true},
 	"observatory": {"name": "", "tile": Vector2i(-4, -40), "size": Vector2i(1, 1), "door": "S", "material": "stone", "storeys": 3, "tier": 2, "roof": "roof_flat"},
@@ -523,6 +523,8 @@ func door(building: String) -> Array:
 		"W":
 			pos = Vector3(t.x * TILE, 0, (t.y + 0.5) * TILE)
 			out = Vector3(-1, 0, 0)
+	if b.get("round", false):
+		pos = center(building) + out * TILE
 	pos.y = building_y(building)
 	return [pos, out]
 

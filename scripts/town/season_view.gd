@@ -39,7 +39,7 @@ func _dress(kind: String, tell: bool) -> void:
 	town.sakura_season(tint)
 	for id: String in Town.BUILDINGS:
 		var b: Dictionary = Town.BUILDINGS[id]
-		if b.name == "" and b.size != Vector2i(2, 2):
+		if b.name == "" and (b.size != Vector2i(2, 2) or b.get("round", false)):
 			continue
 		var d: Array = Town.door(id)
 		var side: Vector3 = d[1].cross(Vector3.UP)

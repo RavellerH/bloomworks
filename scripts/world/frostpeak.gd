@@ -36,6 +36,7 @@ func _ready() -> void:
 	_mine(_site("mine"))
 	_watchtower(_site("watchtower"))
 	Solid.each(self, Island.height)
+	Palette.gather(self, _bones)
 
 
 func _site(id: String) -> Vector3:

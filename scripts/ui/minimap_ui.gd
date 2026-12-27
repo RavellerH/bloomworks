@@ -214,6 +214,10 @@ func _draw_town(spot: Callable, k: float) -> void:
 		var from: Vector2 = spot.call(Vector2(b.tile) * Town.TILE)
 		var size: Vector2 = Vector2(b.size) * Town.TILE * k
 		if inside.call(from) and inside.call(from + size) and inside.call(from + Vector2(size.x, 0)) and inside.call(from + Vector2(0, size.y)):
+			if b.get("round", false):
+				_face.draw_circle(from + size / 2.0, size.x / 2.0, Color("7f9cc4"), true, -1.0, true)
+				_face.draw_circle(from + size / 2.0, size.x / 2.0, Color(UiKit.INK, 0.35), false, 1.0, true)
+				continue
 			_face.draw_rect(Rect2(from, size), {"timber": Color("d0694c"), "stone": Color("7f9cc4"), "brick": Color("a85a66")}[b.material])
 			_face.draw_rect(Rect2(from, size), Color(UiKit.INK, 0.35), false, 1.0)
 
