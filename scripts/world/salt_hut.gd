@@ -234,7 +234,7 @@ static func _shell_at(st: SurfaceTool, at: Vector3, r: float, dye: Color) -> voi
 
 
 ## Salt, raked up: it stands as steep as it can, and has slid here and there.
-static func heap(r: float, tall: float, seeds := 1) -> ArrayMesh:
+static func heap(r: float, tall: float, seeds := 1, dye := SALT) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var noise := FastNoiseLite.new()
@@ -256,7 +256,7 @@ static func heap(r: float, tall: float, seeds := 1) -> ArrayMesh:
 				var n := up.cross(side).normalized()
 				st.set_normal(n if n.y > 0.0 else -n)
 				st.set_uv(Vector2(p.x, p.z))
-				st.set_color(Palette._tone(SALT, 0))
+				st.set_color(Palette._tone(dye, 0))
 				st.add_vertex(p)
 	st.index()
 	st.set_material(Palette.craft())

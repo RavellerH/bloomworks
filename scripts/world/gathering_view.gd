@@ -8,9 +8,9 @@ const RISES := 4.2
 const FLIES := 0.85
 const NEAR := 7.5
 const EDGE := 64              # a layer that only the people here keep to
-static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut}
+static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut, "glass": GlassHouse}
 ## Where what they bring in turns up in Moonwell.
-const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6)}
+const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6), "glass": Vector3(-17.0, 0.0, -95.4)}
 ## Who has a lantern along.
 const LANTERN_FOR := {"cap": ["pick"]}
 
@@ -22,6 +22,7 @@ var boat: RowBoat
 var angling: Angling
 var sticks: OldBridge.Sticks
 var comb: SaltHut.Comb
+var pipe: GlassHouse.Pipe
 var _rise := {}
 var _folk := {}                      # id -> [townsfolk, ...], in the order of WHO
 var _spots := {}                     # id -> {what: spots}
@@ -29,6 +30,7 @@ var _wait := 0.6
 var _line := 5.0
 var _said := 0
 var _lamps := []                     # [who, lantern]
+var _pipes := []                     # [who, pipe, the glass at the end of it]
 static var _glass := {}              # open late or not -> what the windows are made of
 
 
@@ -158,7 +160,7 @@ func _sign(id: String, house: Node3D, now: int) -> void:
 	words.text = Gathering.ALL[id].name
 	words.font = UiKit.heading_font()
 	words.font_size = 64
-	words.pixel_size = 0.0034
+	words.pixel_size = minf(0.0034, 1.04 / words.font.get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x)
 	words.outline_size = 0
 	words.modulate = Color("4a3324")
 	words.position = Vector3(0, 1.32, 0.112)
@@ -214,6 +216,8 @@ func _in_town(id: String, house: Node3D) -> void:
 	house.add_child(node)
 	node.global_position = IN_TOWN[id]
 	_thing(node, gift[1], TownGrowth._material(TownKit.PAINT), Vector3.ZERO, 45.0)
+	if id == "glass":
+		_thing(node, GlassHouse.wares(), GlassHouse.clear_glass(), Vector3.ZERO, 45.0)
 	var out := []
 	TeaHouse._put(out, Vector3(0.03, 0.62, 0.03), TeaHouse.OAK, Vector3(0, 0.31, -0.36))
 	TeaHouse._put(out, Vector3(0.62, 0.24, 0.025), TeaHouse.PLASTER, Vector3(0, 0.66, -0.35))
@@ -370,6 +374,8 @@ func _people(id: String, house: Node3D) -> void:
 			lamp.add_child(MushroomHouse.glim(Vector3(0, -0.3, 0), 5.5, 1.1))
 			one.add_child(lamp)
 			_lamps.append([one, lamp])
+		if id == "glass" and HOUSES[id].WHO[k][2] == "blow":
+			_pipes.append([one] + GlassHouse.worked(one, k))
 
 
 func _leave(one: Node3D) -> void:
@@ -426,6 +432,16 @@ func use(what: String) -> void:
 		if comb.use():
 			main.player.grace("wave")
 			Sound.at("spell", comb.global_position, -12.0)
+		return
+	if what.ends_with(".blow"):
+		if pipe.use():
+			main.player.grace("wave")
+			Sound.at("spell", pipe.global_position, -12.0)
+		return
+	if what.ends_with(".mint"):
+		main.get_node("SpellWheel").serve("tea")
+		Sound.play("pour", -10.0)
+		main.build.say("Cold mint tea. This morning the glass was still sand")
 		return
 	if what.ends_with(".bun"):
 		main.get_node("SpellWheel").serve("bun")
@@ -526,6 +542,7 @@ func _process(delta: float) -> void:
 			if _folk.has(id):
 				_come_and_go(id)
 	_carry_lamps(delta)
+	_carry_pipes()
 	_overhear(delta)
 
 
@@ -546,6 +563,21 @@ func _carry_lamps(delta: float) -> void:
 		var lamp: Node3D = l[1]
 		lamp.global_position = at if held and lamp.global_position.distance_to(at) < 0.25 or lamp.global_position.distance_to(at) > 3.0 else lamp.global_position.lerp(at, 1.0 - exp(-9.0 * delta))
 		lamp.global_basis = Basis(Vector3.UP, one._model.global_rotation.y).scaled(Vector3.ONE * 0.42)
+
+
+## Hanging down from the fist, where the glass gets longer by itself.
+func _carry_pipes() -> void:
+	_pipes = _pipes.filter(func(l: Array) -> bool: return is_instance_valid(l[0]) and not l[0].is_queued_for_deletion())
+	for l: Array in _pipes:
+		var one: Node3D = l[0]
+		if not one.visible or one._far:
+			continue
+		var by: Vector3 = one._skeleton.global_transform * one._skeleton.get_bone_global_pose(one._skeleton.find_bone("RightHand")).origin
+		var out := ((by - one.global_position) * Vector3(1, 0, 1)).normalized()
+		var t := fposmod(Time.get_ticks_msec() * 0.001 + l[3], 26.0)
+		l[1].global_transform = Transform3D(Basis(out.cross(Vector3.UP), -0.10) * Basis(Vector3.UP, Time.get_ticks_msec() * 0.0016), by + out * 0.05 - Vector3(0, 0.05, 0))
+		l[2].set_instance_shader_parameter("grow", smoothstep(2.0, 13.0, t) * (1.0 - smoothstep(25.0, 26.0, t)))
+		l[2].set_instance_shader_parameter("heat", 1.0 - smoothstep(10.0, 20.0, t) * (1.0 - smoothstep(25.0, 26.0, t)))
 
 
 func _middle(id: String) -> Vector3:

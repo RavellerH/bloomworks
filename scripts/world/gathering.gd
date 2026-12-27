@@ -48,6 +48,13 @@ const ALL := {
 			{"do": "Build the walls and the roof", "cost": {"plank": 24, "moon_glass": 4}, "done": "There's a roof on it. Next: the windmill, and pans for the sea to dry in"},
 			{"do": "Set up the windmill and fill the pans", "cost": {"wood": 20, "sea_salt": 12, "cloud_thread": 6}, "done": "The Salt Hut is open. People will come here now, to rake salt and to look at the sea"}],
 		"open": "The Salt Hut. The sea goes in at one end, and comes out as salt at the other"},
+	"glass": {"name": "Glass Workshop", "biome": "desert", "sites": [[Vector2(-355, 82), -0.785], [Vector2(-392, -14), -1.03]], "half": Vector2(3.2, 3.3), "around": 16.0,
+		"was": "They made glass here once, out of the sand and a hot fire. The stones are still good",
+		"goes": [
+			{"do": "Lay the floor and put up the mud walls", "cost": {"clay_brick": 24, "wood": 14}, "done": "The walls stand. Next: the roof, and a dome with coloured glass in it"},
+			{"do": "Put on the roof and the dome", "cost": {"clay_brick": 14, "plank": 14, "moon_glass": 6}, "done": "There's a roof on it. Next: the oven, the awning, and glass to hang in the sun"},
+			{"do": "Light the oven and hang up the glass", "cost": {"quartz": 24, "moon_glass": 8, "cloud_thread": 6}, "done": "The Glass Workshop is open. People will come here now, to blow glass. There's a pipe on the porch for you"}],
+		"open": "The Glass Workshop. Stand behind the screen when the sun's out"},
 }
 
 
@@ -124,6 +131,10 @@ static func hint(what: String) -> String:
 		return "E  Drop a stick in the river. Whose comes out first, on the other side?"
 	if what.ends_with(".rake"):
 		return "E  Lift the rake, and draw it through the salt"
+	if what.ends_with(".blow"):
+		return "E  Blow a piece of glass, and hang it in the tree"
+	if what.ends_with(".mint"):
+		return "E  Have a glass of cold mint tea"
 	if what.ends_with(".bun"):
 		return "E  Have a warm bun with butter and sea salt"
 	var k := step(id)

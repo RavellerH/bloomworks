@@ -47,6 +47,14 @@ const NEWS := {
 	"salt:ruin": {
 		"marlow": "Do you know the cove on the Azure Coast, north of the lighthouse? They used to make salt there. There's a sign now, that says what the old hut needs. I'd like to see it standing.",
 		"bramble": "I'm paying too much for salt. There used to be a hut for it, down on the Azure Coast. Good salt. Pink, some of it. Somebody ought to do something about that."},
+	"glass:ruin": {
+		"sorrel": "I'm down to four jars, and one of them has a snail in it. There used to be glassblowers in the Sunspire Desert, on the side by the sea. The oven's a heap now. There's a sign that says what it needs.",
+		"pippa": "Did you know you can make a window out of SAND? There used to be a place for it in the desert! It's all fallen down. I want to see how they do it!"},
+	"place:glass:3": {
+		"pippa": "I stood behind the coloured screen and I was GREEN! Then I took one step and I was pink! You have to try it!",
+		"sorrel": "Twelve new jars. Not one of them has a snail in it. I gave the snail the old one. He was used to it.",
+		"garrick": "...Went to look at the glass oven. Hot. Hotter than mine. ...They let me have a go. It came out like a boot. I've kept it.",
+		"elowen": "I've put one of the blue bottles from the desert in the abbey window. Nothing in it. In the morning the whole table goes blue, and I have to read somewhere else for a bit."},
 	"place:salt:3": {
 		"bramble": "Two sacks of salt, this morning, from the coast. I've put it on the buns. On TOP of the buns. Have one before Pippa does.",
 		"marlow": "I went down to the Salt Hut last night and sat on the log. You can see the lighthouse from there. I looked for that light a whole night, once. It's nice just to sit and look at it.",
@@ -313,6 +321,8 @@ static func _happened(what: String) -> bool:
 			return StoryState.has_flag("chapter_2") and Gathering.step("bridge") == 0
 		"salt:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("salt") == 0
+		"glass:ruin":
+			return StoryState.has_flag("chapter_2") and Gathering.step("glass") == 0
 		"cap:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("cap") == 0
 		"hut:ruin":

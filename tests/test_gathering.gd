@@ -74,6 +74,7 @@ func _init() -> void:
 		story.set_flag("place:cap:%d" % (k + 1))
 		story.set_flag("place:bridge:%d" % (k + 1))
 		story.set_flag("place:salt:%d" % (k + 1))
+		story.set_flag("place:glass:%d" % (k + 1))
 	await process_frame
 	var boat: Node3D = view.boat
 	var least := -INF
@@ -92,6 +93,17 @@ func _init() -> void:
 	_check(not boat.aboard and not main.player.held() and absf(by.x) < 1.0 and by.z > 20.0, "and is back on the jetty, not at %s" % by)
 
 	# every spot can be walked to from every other, by the door and the steps, and never over the side
+	var trees: int = view.pipe.hooks.size()
+	view.use("glass.blow")
+	_check(not view.pipe.use(), "one piece of glass at a time")
+	for k in 60:
+		view.pipe._process(0.2)
+	_check(view.pipe._hung.size() == 1 and story.has_flag("place:glass:hung:0"), "it's blown, and hangs in the tree")
+	for n in trees:
+		view.use("glass.blow")
+		for k in 60:
+			view.pipe._process(0.2)
+	_check(view.pipe._hung.size() == trees and view.pipe._t < 0.0, "a full tree lets go of the oldest one")
 	view.use("salt.rake")
 	for k in 25:
 		view.comb._process(0.2)
@@ -112,7 +124,8 @@ func _init() -> void:
 		"boat": [Rect2(-3.5, -3.1, 0.2, 5.8), Rect2(3.3, -3.1, 0.2, 5.8), Rect2(-3.5, -3.1, 7.0, 0.2), Rect2(-3.4, 2.55, 1.8, 0.2), Rect2(1.6, 2.55, 1.8, 0.2), Rect2(-2.5, -2.3, 1.5, 3.8), Rect2(4.9, 5.0, 1.4, 2.8), Rect2(-7.7, 2.8, 2.6, 0.4), Rect2(-7.7, -0.4, 2.6, 0.4), Rect2(1.9, 4.2, 1.2, 0.4)], "hut": [Rect2(-3.1, -2.7, 0.2, 5.0), Rect2(2.9, -2.7, 0.2, 5.0), Rect2(-3.1, -2.7, 6.2, 0.2), Rect2(-3.0, 2.1, 2.25, 0.2), Rect2(0.75, 2.1, 2.25, 0.2), Rect2(-0.8, 2.3, 0.12, 1.2), Rect2(-0.9, 6.5, 1.8, 1.8), Rect2(4.3, 1.0, 0.9, 2.7), Rect2(-6.1, 1.6, 2.0, 1.1), Rect2(-4.9, 4.9, 0.6, 0.6), Rect2(2.45, 7.6, 0.25, 1.4), Rect2(-1.2, 9.9, 1.5, 0.2), Rect2(-2.7, 6.2, 0.2, 1.4), Rect2(-0.7, 4.75, 1.6, 0.2)],
 		"cap": [Rect2(5.55, -0.1, 1.5, 2.6), Rect2(5.55, 3.1, 1.5, 2.6), Rect2(-5.75, 4.3, 1.7, 0.9), Rect2(-0.6, 3.1, 0.12, 0.95), Rect2(2.0, 4.95, 1.0, 0.3), Rect2(-7.9, 2.1, 0.6, 0.6), Rect2(-6.7, -5.9, 0.6, 0.6), Rect2(0.5, -8.7, 0.6, 0.6), Rect2(6.9, -5.5, 0.6, 0.6), Rect2(8.5, 8.3, 0.6, 0.6), Rect2(-5.5, 8.7, 0.6, 0.6)],
 		"bridge": [Rect2(-5.2, 18.1, 1.6, 1.0), Rect2(-4.8, -18.1, 1.6, 1.0), Rect2(3.4, -18.9, 1.6, 1.0), Rect2(1.45, 4.0, 0.3, 1.2), Rect2(1.75, 15.1, 0.8, 0.8), Rect2(-2.55, 15.1, 0.8, 0.8), Rect2(1.9, -14.0, 0.4, 29.0), Rect2(-2.3, -14.0, 0.4, 29.0)],
-		"salt": [Rect2(-2.7, -2.7, 0.2, 4.7), Rect2(2.5, -2.7, 0.2, 4.7), Rect2(-2.7, -2.7, 5.4, 0.2), Rect2(-2.6, 1.9, 2.05, 0.2), Rect2(0.55, 1.9, 2.05, 0.2), Rect2(-5.2, 6.9, 4.3, 6.2), Rect2(0.9, 6.9, 4.3, 6.2), Rect2(-8.25, 11.75, 1.3, 1.3), Rect2(-7.0, 12.0, 1.8, 0.4), Rect2(6.5, 7.3, 1.6, 3.5), Rect2(5.5, 14.5, 2.8, 0.2), Rect2(-6.3, 15.5, 2.8, 0.2), Rect2(-0.6, 16.0, 1.8, 0.12), Rect2(1.9, 5.4, 1.2, 0.2), Rect2(-2.58, 3.47, 0.16, 0.16), Rect2(2.42, 3.47, 0.16, 0.16)]}
+		"salt": [Rect2(-2.7, -2.7, 0.2, 4.7), Rect2(2.5, -2.7, 0.2, 4.7), Rect2(-2.7, -2.7, 5.4, 0.2), Rect2(-2.6, 1.9, 2.05, 0.2), Rect2(0.55, 1.9, 2.05, 0.2), Rect2(-5.2, 6.9, 4.3, 6.2), Rect2(0.9, 6.9, 4.3, 6.2), Rect2(-8.25, 11.75, 1.3, 1.3), Rect2(-7.0, 12.0, 1.8, 0.4), Rect2(6.5, 7.3, 1.6, 3.5), Rect2(5.5, 14.5, 2.8, 0.2), Rect2(-6.3, 15.5, 2.8, 0.2), Rect2(-0.6, 16.0, 1.8, 0.12), Rect2(1.9, 5.4, 1.2, 0.2), Rect2(-2.58, 3.47, 0.16, 0.16), Rect2(2.42, 3.47, 0.16, 0.16)],
+		"glass": [Rect2(-3.1, -3.1, 6.2, 0.42), Rect2(-3.1, -3.0, 0.42, 4.9), Rect2(2.68, -3.0, 0.42, 4.9), Rect2(-3.15, 1.5, 1.5, 0.42), Rect2(1.65, 1.5, 1.5, 0.42), Rect2(-2.65, -2.4, 1.8, 1.75), Rect2(1.25, -2.55, 1.4, 0.8), Rect2(2.25, -0.5, 0.5, 1.4), Rect2(-2.85, 2.0, 1.5, 0.4), Rect2(1.25, 2.85, 0.95, 0.3), Rect2(-7.4, 9.3, 4.0, 0.2), Rect2(5.0, 9.4, 0.4, 0.4), Rect2(0.1, 13.35, 2.2, 0.15), Rect2(-7.7, 3.8, 1.2, 1.2), Rect2(-3.0, 5.7, 0.6, 0.6), Rect2(1.95, 5.95, 1.1, 0.3)]}
 	for id: String in places.ALL:
 		var house = view.HOUSES[id]
 		var g: Transform3D = view._houses[id].global_transform.affine_inverse()
