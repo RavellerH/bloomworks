@@ -28,6 +28,14 @@ const NEWS := {
 		"bramble": "That's proper firewood, that is. The oven's in a good mood. First time in a year that it hasn't smoked at me.",
 		"kito": "I've put the hut on the map! I drew a little fire next to it. It's the best thing on the whole map.",
 		"barnaby": "People ask me where to go for a good view. I used to say, 'Upstairs.' Now I say, 'The Fire Hut. Take a scarf.'"},
+	"cap:ruin": {
+		"sorrel": "I'm nearly out of mushrooms. There used to be a house in Moonlight Grove for the people who picked them. Only the stones are left. You'd find it by the sign.",
+		"pippa": "There's a round floor in Moonlight Grove! I stood in the middle and turned round, and there's NO corners! Who lived in it?"},
+	"place:cap:3": {
+		"sorrel": "I found a basket by my door this morning, and it was full of mushrooms! They were still cold from the night. I've made three jars of salve already.",
+		"pippa": "The new house has got a MUSHROOM for a roof! A real one! Well, it's wood. But it's got SPOTS!",
+		"bramble": "I've had their mushroom soup. I asked what was in it, and they said, 'Mushrooms.' They wouldn't say what else. I like them.",
+		"marlow": "I walked home past Moonlight Grove last night. There were little lanterns going about between the trees. I stood there far too long, and my feet got wet."},
 	"boat:ruin": {
 		"fennick": "I found an old jetty at Starfall Lake! Well, six posts of one. There's a sign that says what it needs. I measured it twice!",
 		"tobin": "There's a lake, and there's NO BOAT. I've looked. There's just some posts and a sign. Could you build one? You could, couldn't you?"},
@@ -280,6 +288,8 @@ static func _happened(what: String) -> bool:
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
 		"tea:ruin":
 			return StoryState.has_flag("chapter_1") and Gathering.step("tea") == 0
+		"cap:ruin":
+			return StoryState.has_flag("chapter_2") and Gathering.step("cap") == 0
 		"hut:ruin":
 			return StoryState.has_flag("chapter_3") and Gathering.step("hut") == 0
 		"boat:ruin":

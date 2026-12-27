@@ -27,6 +27,13 @@ const ALL := {
 			{"do": "Put on the roof, the door and the chimney", "cost": {"plank": 20, "clay_brick": 10}, "done": "There's a roof on it. Next: a stove, places to sit, and the fire"},
 			{"do": "Bring in the stove, and light the fire", "cost": {"wood": 16, "plank": 8, "moon_potion": 2}, "done": "The Fire Hut is open. People will come up here now, to work and to get warm"}],
 		"open": "The Fire Hut. The fire's always lit"},
+	"cap": {"name": "Mushroom House", "biome": "grove", "sites": [[Vector2(-174, -158), 0.95], [Vector2(-202, -91), 0.6]], "half": Vector2(3.3, 3.3), "around": 13.0,
+		"was": "There was a round house here once, for the people who pick mushrooms at night. The stones are still good",
+		"goes": [
+			{"do": "Lay the floor and put up the posts", "cost": {"wood": 26, "stone": 10}, "done": "The frame is up. Next: the walls, and a roof like a mushroom's cap"},
+			{"do": "Put up the walls and the roof", "cost": {"plank": 22, "moonpetal": 16}, "done": "There's a roof on it. Next: a stove, and logs for mushrooms to grow on"},
+			{"do": "Bring in the stove and the mushroom logs", "cost": {"wood": 14, "glowcap": 12, "clay_brick": 6}, "done": "The Mushroom House is open. The pickers come out when it gets dark"}],
+		"open": "The Mushroom House. The pickers come out when it gets dark"},
 }
 
 
@@ -95,6 +102,8 @@ static func hint(what: String) -> String:
 		return "E  Have a cup of petal tea"
 	if what.ends_with(".cocoa"):
 		return "E  Have some hot cocoa"
+	if what.ends_with(".soup"):
+		return "E  Have a bowl of mushroom soup"
 	var k := step(id)
 	if k == DONE:
 		return ALL[id].open

@@ -49,6 +49,7 @@ var _hips := -1
 var _cull_timer := 0.0
 var _away := 0.0
 var _saved := [0.0]
+var own_hours := false       # somebody else says when they come and go
 var _far := false
 var _settled := false      # standing on the ground with nowhere to go: nothing to work out
 
@@ -222,6 +223,7 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var h := Town.hour()
 	var home := h >= 0.6 and h < 5.2 if night_owl and not child else h >= (19.5 if child else 21.5) or h < 6.5
+	home = home and not own_hours
 	_far = home or cam == null or cam.global_position.distance_to(global_position) > SHOW_RANGE
 	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	visible = not home

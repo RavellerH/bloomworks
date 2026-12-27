@@ -71,6 +71,7 @@ func _init() -> void:
 	for k in 3:
 		story.set_flag("place:boat:%d" % (k + 1))
 		story.set_flag("place:hut:%d" % (k + 1))
+		story.set_flag("place:cap:%d" % (k + 1))
 	await process_frame
 	var boat: Node3D = view.boat
 	var least := -INF
@@ -90,7 +91,8 @@ func _init() -> void:
 
 	# every spot can be walked to from every other, by the door and the steps, and never over the side
 	var walls := {"tea": [Rect2(-4.5, -3.8, 0.2, 7.6), Rect2(4.3, -3.8, 0.2, 7.6), Rect2(-4.4, -3.8, 8.8, 0.2), Rect2(-4.3, 0.5, 2.6, 0.2), Rect2(1.7, 0.5, 2.6, 0.2), Rect2(-1.6, -1.8, 2.2, 0.5)],
-		"boat": [Rect2(-3.5, -3.1, 0.2, 5.8), Rect2(3.3, -3.1, 0.2, 5.8), Rect2(-3.5, -3.1, 7.0, 0.2), Rect2(-3.4, 2.55, 1.8, 0.2), Rect2(1.6, 2.55, 1.8, 0.2), Rect2(-2.5, -2.3, 1.5, 3.8), Rect2(4.9, 5.0, 1.4, 2.8), Rect2(-7.7, 2.8, 2.6, 0.4), Rect2(-7.7, -0.4, 2.6, 0.4), Rect2(1.9, 4.2, 1.2, 0.4)], "hut": [Rect2(-3.1, -2.7, 0.2, 5.0), Rect2(2.9, -2.7, 0.2, 5.0), Rect2(-3.1, -2.7, 6.2, 0.2), Rect2(-3.0, 2.1, 2.25, 0.2), Rect2(0.75, 2.1, 2.25, 0.2), Rect2(-0.8, 2.3, 0.12, 1.2), Rect2(-0.9, 6.5, 1.8, 1.8), Rect2(4.3, 1.0, 0.9, 2.7), Rect2(-6.1, 1.6, 2.0, 1.1), Rect2(-4.9, 4.9, 0.6, 0.6), Rect2(2.45, 7.6, 0.25, 1.4), Rect2(-1.2, 9.9, 1.5, 0.2), Rect2(-2.7, 6.2, 0.2, 1.4), Rect2(-0.7, 4.75, 1.6, 0.2)]}
+		"boat": [Rect2(-3.5, -3.1, 0.2, 5.8), Rect2(3.3, -3.1, 0.2, 5.8), Rect2(-3.5, -3.1, 7.0, 0.2), Rect2(-3.4, 2.55, 1.8, 0.2), Rect2(1.6, 2.55, 1.8, 0.2), Rect2(-2.5, -2.3, 1.5, 3.8), Rect2(4.9, 5.0, 1.4, 2.8), Rect2(-7.7, 2.8, 2.6, 0.4), Rect2(-7.7, -0.4, 2.6, 0.4), Rect2(1.9, 4.2, 1.2, 0.4)], "hut": [Rect2(-3.1, -2.7, 0.2, 5.0), Rect2(2.9, -2.7, 0.2, 5.0), Rect2(-3.1, -2.7, 6.2, 0.2), Rect2(-3.0, 2.1, 2.25, 0.2), Rect2(0.75, 2.1, 2.25, 0.2), Rect2(-0.8, 2.3, 0.12, 1.2), Rect2(-0.9, 6.5, 1.8, 1.8), Rect2(4.3, 1.0, 0.9, 2.7), Rect2(-6.1, 1.6, 2.0, 1.1), Rect2(-4.9, 4.9, 0.6, 0.6), Rect2(2.45, 7.6, 0.25, 1.4), Rect2(-1.2, 9.9, 1.5, 0.2), Rect2(-2.7, 6.2, 0.2, 1.4), Rect2(-0.7, 4.75, 1.6, 0.2)],
+		"cap": [Rect2(5.55, -0.1, 1.5, 2.6), Rect2(5.55, 3.1, 1.5, 2.6), Rect2(-5.75, 4.3, 1.7, 0.9), Rect2(-0.6, 3.1, 0.12, 0.95), Rect2(2.0, 4.95, 1.0, 0.3), Rect2(-7.9, 2.1, 0.6, 0.6), Rect2(-6.7, -5.9, 0.6, 0.6), Rect2(0.5, -8.7, 0.6, 0.6), Rect2(6.9, -5.5, 0.6, 0.6), Rect2(8.5, 8.3, 0.6, 0.6), Rect2(-5.5, 8.7, 0.6, 0.6)]}
 	for id: String in places.ALL:
 		var house = view.HOUSES[id]
 		var g: Transform3D = view._houses[id].global_transform.affine_inverse()
@@ -106,7 +108,7 @@ func _init() -> void:
 				var through := false
 				while p.distance_to(b) > 0.3 and k < 1500:
 					p += (house.way(p, b) - p).normalized() * 0.06
-					through = through or walls[id].any(func(wall: Rect2) -> bool: return wall.has_point(p)) or id == "boat" and p.y > 17.0 and house._place(p) != 1
+					through = through or walls[id].any(func(wall: Rect2) -> bool: return wall.has_point(p)) or id == "cap" and absf(p.length() - 3.0) < 0.1 and not (p.y > 0.0 and absf(p.x) < 0.42) or id == "boat" and p.y > 17.0 and house._place(p) != 1
 					k += 1
 				_check(k < 1500 and not through, "%s: a way from %s to %s" % [id, a, b])
 

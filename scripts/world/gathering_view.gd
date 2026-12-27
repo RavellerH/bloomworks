@@ -8,9 +8,11 @@ const RISES := 4.2
 const FLIES := 0.85
 const NEAR := 7.5
 const EDGE := 64              # a layer that only the people here keep to
-static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut}
+static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse}
 ## Where what they bring in turns up in Moonwell.
-const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2)}
+const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4)}
+## Who has a lantern along.
+const LANTERN_FOR := {"cap": ["pick"]}
 
 var main: Node
 var arcane := Arcane.new()
@@ -23,7 +25,8 @@ var _spots := {}                     # id -> {what: spots}
 var _wait := 0.6
 var _line := 5.0
 var _said := 0
-static var _glass: ShaderMaterial
+var _lamps := []                     # [who, lantern]
+static var _glass := {}              # open late or not -> what the windows are made of
 
 
 func _ready() -> void:
@@ -57,7 +60,7 @@ func _build(id: String, now: Array) -> void:
 	if now[1] == 0:
 		house.add_child(_joined(HOUSES[id].ruin(sea(house))))
 	else:
-		var parts: Array = TeaHouse.stones(true) if id == "tea" else TeaHouse.stones(true, HOUSES[id].WIDE - 0.3, HOUSES[id].BACK + 0.25, HOUSES[id].FRONT - 0.25)
+		var parts: Array = TeaHouse.stones(true) if id == "tea" else MushroomHouse.ring(true) if id == "cap" else TeaHouse.stones(true, HOUSES[id].WIDE - 0.3, HOUSES[id].BACK + 0.25, HOUSES[id].FRONT - 0.25)
 		for k in mini(now[1], 2):
 			parts += HOUSES[id].parts(k, sea(house))
 		house.add_child(_joined(parts))
@@ -114,16 +117,16 @@ func _glaze(id: String, house: Node3D) -> void:
 			mi.mesh = QuadMesh.new()
 			mi.mesh.size = pane[2]
 			mi.transform = Transform3D(Basis(Vector3.UP, pane[1]), pane[0])
-		mi.material_override = _pane()
+		mi.material_override = _pane(id == "cap")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		house.add_child(mi)
 
 
 ## Paper in the windows: pale by day, and lit from inside in the evening.
-static func _pane() -> ShaderMaterial:
-	if _glass == null:
-		_glass = ShaderMaterial.new()
-		_glass.shader = Shade.of("
+static func _pane(late: bool) -> ShaderMaterial:
+	if not _glass.has(late):
+		_glass[late] = ShaderMaterial.new()
+		_glass[late].shader = Shade.of("
 shader_type spatial;
 render_mode cull_disabled;
 uniform float lit = 0.0;
@@ -134,7 +137,7 @@ void fragment() {
 	EMISSION = vec3(1.0, 0.56, 0.22) * lit * (1.15 - 0.55 * length(UV - vec2(0.5, 0.35))) * weave;
 }
 ")
-	return _glass
+	return _glass[late]
 
 
 ## The board by the steps, that says what it is and what it needs.
@@ -347,6 +350,7 @@ func _people(id: String, house: Node3D) -> void:
 		one.spots = _spots[id][HOUSES[id].WHO[k][2]]
 		one.seed_value = LaneView._seed(2300 + 1800 * HOUSES.keys().find(id) + k * 130, HOUSES[id].WHO[k][3])
 		one.top_level = true
+		one.own_hours = true
 		one.way = func(from: Vector3, to: Vector3) -> Vector3:
 			var a := g.affine_inverse() * from
 			var b := g.affine_inverse() * to
@@ -357,6 +361,12 @@ func _people(id: String, house: Node3D) -> void:
 		_folk[id].append(one)
 		_leave(one)
 		one.add_to_group("at_%s" % id)
+		if HOUSES[id].WHO[k][2] in LANTERN_FOR.get(id, []):
+			var lamp := ShopInteriors.lantern(Vector3.ZERO, 0.42)
+			lamp.top_level = true
+			lamp.add_child(MushroomHouse.glim(Vector3(0, -0.3, 0), 5.5, 1.1))
+			one.add_child(lamp)
+			_lamps.append([one, lamp])
 
 
 func _leave(one: Node3D) -> void:
@@ -373,7 +383,9 @@ func _come_and_go(id: String) -> void:
 	var watched := cam != null and cam.global_position.distance_to(house.global_position) < 60.0
 	for k in _folk[id].size():
 		var one: CharacterBody3D = _folk[id][k]
-		var here: bool = Town.hour() >= HOUSES[id].WHO[k][0] and Town.hour() < HOUSES[id].WHO[k][1]
+		var from: float = HOUSES[id].WHO[k][0]
+		var till: float = HOUSES[id].WHO[k][1]
+		var here: bool = Town.hour() >= from and Town.hour() < till if from < till else Town.hour() >= from or Town.hour() < till
 		var away := one.process_mode == Node.PROCESS_MODE_DISABLED
 		if here and away:
 			one.process_mode = Node.PROCESS_MODE_INHERIT
@@ -402,6 +414,10 @@ func use(what: String) -> void:
 		main.get_node("SpellWheel").serve("tea")
 		Sound.play("pour", -10.0)
 		main.build.say("A cup of petal tea. Take it outside, there's room on the bench")
+		return
+	if what.ends_with(".soup"):
+		main.get_node("SpellWheel").serve("soup")
+		main.build.say("Mushroom soup. It tastes of butter and black pepper")
 		return
 	if what.ends_with(".cocoa"):
 		main.get_node("SpellWheel").serve("cocoa")
@@ -482,13 +498,35 @@ func _process(delta: float) -> void:
 	if _wait <= 0.0:
 		_wait = 0.7
 		var h := Town.hour()
-		_pane().set_shader_parameter("lit", (smoothstep(17.4, 19.0, h) if h > 12.0 else 0.0) if h < 21.8 else 0.0)
+		var evening := smoothstep(17.4, 19.0, h)
+		_pane(false).set_shader_parameter("lit", evening if h < 21.8 else 0.0)
+		_pane(true).set_shader_parameter("lit", evening if h > 12.0 else smoothstep(6.4, 5.4, h))
 		for id: String in Gathering.ALL:
 			if Gathering.step(id) == 0 and _rise.is_empty() and main.player.global_position.distance_to(_middle(id)) > 40.0 and Gathering.site(id) != _standing[id][0]:
 				_show()
 			if _folk.has(id):
 				_come_and_go(id)
+	_carry_lamps(delta)
 	_overhear(delta)
+
+
+## In the hand while they walk, and on the ground beside them while they work.
+func _carry_lamps(delta: float) -> void:
+	_lamps = _lamps.filter(func(l: Array) -> bool: return is_instance_valid(l[0]) and not l[0].is_queued_for_deletion())
+	for l: Array in _lamps:
+		var one: Node3D = l[0]
+		if not one.visible or one._far:
+			continue
+		var by: Transform3D = one._model.global_transform
+		var held: bool = one._target >= 0
+		var at: Vector3 = one._skeleton.global_transform * one._skeleton.get_bone_global_pose(one._skeleton.find_bone("RightHand")).origin - Vector3(0, 0.07, 0)
+		at += ((at - one.global_position) * Vector3(1, 0, 1)).normalized() * 0.11   # clear of the skirt
+		if not held:
+			at = one.global_position + by.basis.x.normalized() * 0.55 + by.basis.z.normalized() * 0.25
+			at.y = Island.height(at.x, at.z) + 0.30
+		var lamp: Node3D = l[1]
+		lamp.global_position = at if held and lamp.global_position.distance_to(at) < 0.25 or lamp.global_position.distance_to(at) > 3.0 else lamp.global_position.lerp(at, 1.0 - exp(-9.0 * delta))
+		lamp.global_basis = Basis(Vector3.UP, one._model.global_rotation.y).scaled(Vector3.ONE * 0.42)
 
 
 func _middle(id: String) -> Vector3:
