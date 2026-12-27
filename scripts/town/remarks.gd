@@ -19,6 +19,15 @@ const NEWS := {
 		"bramble": "I walked out to the tea house. Took me all morning. I sat down, somebody brought me a cup, and I stayed until the lamps were lit.",
 		"barnaby": "Two of my guests went to the tea house and came back late for supper. They weren't even sorry. I kept the soup warm.",
 		"marlow": "I stop at the tea house on the way in now. The mule likes the shade. I like the bench."},
+	"hut:ruin": {
+		"elowen": "Next to the abbey there's an old floor, and a ring of black stones. People used to stop there to get warm. There's a sign. It'd be nice to have neighbours.",
+		"garrick": "...Old hut, up on Frostpeak. By the top of the cable car. Just the floor now. Wouldn't take much."},
+	"place:hut:3": {
+		"elowen": "I can see the fire from my window. I went over with a pot of soup, and I didn't come home until it was dark.",
+		"garrick": "...Went up. Sat down. Somebody gave me cocoa. ...Going again on Thursday.",
+		"bramble": "That's proper firewood, that is. The oven's in a good mood. First time in a year that it hasn't smoked at me.",
+		"kito": "I've put the hut on the map! I drew a little fire next to it. It's the best thing on the whole map.",
+		"barnaby": "People ask me where to go for a good view. I used to say, 'Upstairs.' Now I say, 'The Fire Hut. Take a scarf.'"},
 	"boat:ruin": {
 		"fennick": "I found an old jetty at Starfall Lake! Well, six posts of one. There's a sign that says what it needs. I measured it twice!",
 		"tobin": "There's a lake, and there's NO BOAT. I've looked. There's just some posts and a sign. Could you build one? You could, couldn't you?"},
@@ -271,6 +280,8 @@ static func _happened(what: String) -> bool:
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
 		"tea:ruin":
 			return StoryState.has_flag("chapter_1") and Gathering.step("tea") == 0
+		"hut:ruin":
+			return StoryState.has_flag("chapter_3") and Gathering.step("hut") == 0
 		"boat:ruin":
 			return StoryState.has_flag("chapter_1") and Gathering.step("boat") == 0
 		"salt_gate":

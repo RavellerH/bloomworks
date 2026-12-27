@@ -85,7 +85,7 @@ MACHINES = {
 
 BIOMES = {
     "": ("Padang Bengkel (Workshop Meadow)", "Workshop Meadow", "Tempat kamu mulai. Semua bahan dasar ada di sini, dekat bengkel nenek.", "Where you begin. Every basic resource grows here, close to your grandmother's workshop."),
-    "frost": (None, None, "Gunung salju di utara. Ada sumber air panas, biara, tambang tua, dan sesuatu yang sangat tua di punggung timurnya.", "The snowy mountain in the north, with hot springs, an abbey, an old mine, and something very old on the east ridge."),
+    "frost": (None, None, "Gunung salju di utara. Ada sumber air panas, biara, tambang tua, dan sesuatu yang sangat tua di punggung timurnya. Pondok api tua di dekat biara bisa dibangun lagi; warga datang ke sana untuk bekerja dan menghangatkan diri.", "The snowy mountain in the north, with hot springs, an abbey, an old mine, and something very old on the east ridge. The old fire hut near the abbey can be built again; people go there to work and to get warm."),
     "ember": (None, None, "Tanah hitam dan celah lava. Lebih panas dari kelihatannya.", "Black ground and cracks of lava. Hotter than it looks."),
     "grove": (None, None, "Hutan ungu yang selalu terasa seperti senja. Rumah para Gloomling.", "A violet wood where it always feels like dusk. Home of the Gloomlings."),
     "elder": (None, None, "Hutan lumut tua. Pohon Tetua berdiri di tengahnya.", "An old, mossy forest with the Elder Tree at its heart."),

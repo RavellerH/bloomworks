@@ -8,9 +8,9 @@ const RISES := 4.2
 const FLIES := 0.85
 const NEAR := 7.5
 const EDGE := 64              # a layer that only the people here keep to
-static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse}
+static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut}
 ## Where what they bring in turns up in Moonwell.
-const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6)}
+const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2)}
 
 var main: Node
 var arcane := Arcane.new()
@@ -57,7 +57,7 @@ func _build(id: String, now: Array) -> void:
 	if now[1] == 0:
 		house.add_child(_joined(HOUSES[id].ruin(sea(house))))
 	else:
-		var parts: Array = TeaHouse.stones(true) if id == "tea" else HOUSES[id].ruin(sea(house)).slice(0, -9)
+		var parts: Array = TeaHouse.stones(true) if id == "tea" else TeaHouse.stones(true, HOUSES[id].WIDE - 0.3, HOUSES[id].BACK + 0.25, HOUSES[id].FRONT - 0.25)
 		for k in mini(now[1], 2):
 			parts += HOUSES[id].parts(k, sea(house))
 		house.add_child(_joined(parts))
@@ -345,7 +345,7 @@ func _people(id: String, house: Node3D) -> void:
 	for k in HOUSES[id].WHO.size():
 		var one := FOLK.new()
 		one.spots = _spots[id][HOUSES[id].WHO[k][2]]
-		one.seed_value = LaneView._seed((2300 if id == "tea" else 4100) + k * 130, HOUSES[id].WHO[k][3])
+		one.seed_value = LaneView._seed(2300 + 1800 * HOUSES.keys().find(id) + k * 130, HOUSES[id].WHO[k][3])
 		one.top_level = true
 		one.way = func(from: Vector3, to: Vector3) -> Vector3:
 			var a := g.affine_inverse() * from
@@ -402,6 +402,10 @@ func use(what: String) -> void:
 		main.get_node("SpellWheel").serve("tea")
 		Sound.play("pour", -10.0)
 		main.build.say("A cup of petal tea. Take it outside, there's room on the bench")
+		return
+	if what.ends_with(".cocoa"):
+		main.get_node("SpellWheel").serve("cocoa")
+		main.build.say("Hot cocoa. There's a log by the fire with nobody on it")
 		return
 	if what.ends_with(".row"):
 		boat.use()

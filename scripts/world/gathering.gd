@@ -20,6 +20,13 @@ const ALL := {
 			{"do": "Build the walls and the roof", "cost": {"plank": 20, "moon_glass": 4}, "done": "There's a roof on it. Next: boats, nets and lamps"},
 			{"do": "Bring in the boats and the lamps", "cost": {"plank": 12, "cloud_thread": 8, "moon_potion": 2}, "done": "The Boathouse is open. People will come here now, and there's a boat for you at the end of the jetty"}],
 		"open": "The Boathouse. The boat at the end of the jetty is for anyone"},
+	"hut": {"name": "Fire Hut", "biome": "frost", "sites": [[Vector2(50.5, -236.0), -0.35]], "half": Vector2(3.2, 2.8), "around": 13.0,
+		"was": "There was a hut here once, with a fire in front of it. The stones are still good",
+		"goes": [
+			{"do": "Lay the floor and the log walls", "cost": {"wood": 30, "clay_brick": 8}, "done": "The walls stand. Next: the roof, the door and the chimney"},
+			{"do": "Put on the roof, the door and the chimney", "cost": {"plank": 20, "clay_brick": 10}, "done": "There's a roof on it. Next: a stove, places to sit, and the fire"},
+			{"do": "Bring in the stove, and light the fire", "cost": {"wood": 16, "plank": 8, "moon_potion": 2}, "done": "The Fire Hut is open. People will come up here now, to work and to get warm"}],
+		"open": "The Fire Hut. The fire's always lit"},
 }
 
 
@@ -86,6 +93,8 @@ static func hint(what: String) -> String:
 	var id := what.get_slice(".", 0)
 	if what.ends_with(".cup"):
 		return "E  Have a cup of petal tea"
+	if what.ends_with(".cocoa"):
+		return "E  Have some hot cocoa"
 	var k := step(id)
 	if k == DONE:
 		return ALL[id].open
