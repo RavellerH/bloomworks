@@ -284,6 +284,10 @@ func _ready() -> void:
 	build.gloomlings.said.connect(func(text: String): build.say(text))
 	build.gloomlings.settled.connect(_hush_scene)
 	add_child(FlowersView.new())
+	var wings := WildWings.new()
+	wings.name = "WildWings"
+	wings.player = player
+	add_child(wings)
 	add_child(Footpaths.new())
 	add_child(HomePlot.new())
 	build.cloud = Cloudmere.new()
