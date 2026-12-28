@@ -257,7 +257,7 @@ const STEPS := [
 			"And when it hatches, tell me what colour it is. I'm already planning a scarf.",
 		]},
 	{"chapter": 7, "done": "nest_laid", "object": "nest", "goal": "Take the blanket and 6 Ember Coal up to the egg", "need": {"ember_coal": 6}},
-	{"chapter": 7, "done": "egg_answered", "object": "egg", "goal": "The egg is knocking. Knock back the same number of times"},
+	{"chapter": 7, "done": "egg_answered", "object": "egg", "goal": "The egg is tapping. Count the taps, then knock on the egg (E) the same number of times"},
 	{"chapter": 7, "done": "chapter_8", "npc": "moira", "goal": "Someone is standing behind you. Turn round",
 		"lines": [
 			"Don't get up. No, do get up{, name}. Let me look at you.",
@@ -766,7 +766,7 @@ func target() -> Vector3:
 			return Vector3(s[0].x, s[2], s[0].y)
 		"letter", "nest", "egg":
 			var isle: Dictionary = SkyIslands.LIST.sky_west
-			return Vector3(isle.center.x - 3.0, isle.y, isle.center.y)
+			return Vector3(isle.center.x, isle.y, isle.center.y) + (NestProps.CRATE if step.object == "letter" else NestProps.EGG)
 		"wheel", "keyhole":
 			var s: Array = Island.PEAK_SITES.gate
 			return Vector3(s[0].x, s[2], s[0].y)

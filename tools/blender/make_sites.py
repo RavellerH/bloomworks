@@ -14,6 +14,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bath_sites  # noqa: E402
 import caravan_sites  # noqa: E402
+import camp_sites  # noqa: E402
 import cook_sites  # noqa: E402
 import count_sites  # noqa: E402
 import fest_sites  # noqa: E402
@@ -2103,7 +2104,7 @@ SITES = {fn.__name__: fn for fn in (butterfly_wing, pond_bank, cache, cache_door
 	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut,
 	flower_lavender, flower_sunflower, flower_rose, flower_snowdrop, flower_sea_thrift, flower_forget_me_not, flower_poppy,
 	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
-SITES.update({f.__name__: f for f in bath_sites.ALL + caravan_sites.ALL + cook_sites.ALL + count_sites.ALL + fest_sites.ALL + old_sites.ALL + cloud_sites.ALL + gate_sites.ALL + hollow_sites.ALL + mere_sites.ALL + row_sites.ALL + school_sites.ALL + season_sites.ALL + ship_sites.ALL + snack_sites.ALL + stall_sites.ALL + tale_sites.ALL})
+SITES.update({f.__name__: f for f in bath_sites.ALL + camp_sites.ALL + caravan_sites.ALL + cook_sites.ALL + count_sites.ALL + fest_sites.ALL + old_sites.ALL + cloud_sites.ALL + gate_sites.ALL + hollow_sites.ALL + mere_sites.ALL + row_sites.ALL + school_sites.ALL + season_sites.ALL + ship_sites.ALL + snack_sites.ALL + stall_sites.ALL + tale_sites.ALL})
 # Creatures, petals and the like, which have no grain.
 PLAIN = ("tale_gown", "tale_petal", "tale_cup", "tale_cake", "tale_hank", "hushcap", "wick_body", "wick_wing", "wick_eyes", "old_hush", "fish_", "umbrel_", "long_tide", "cat_body", "cat_sit", "cat_curl", "cat_leg", "cat_tail", "cat_head", "cat_eyes", "cat_bow", "cat_hat",
 	"fluff_", "flower_", "mere_", "big_cap", "bud_petal", "butterfly", "frog", "starfish", "snack_", "anemone", "cloud_pony", "cloud_sun", "cloud_rain", "cloud_snow", "find_", "tablet", "way_flame", "light_eye", "umbrella_")
@@ -2124,7 +2125,7 @@ def build(name):
 	parts = mi.join(8, name.startswith(PLAIN))
 	if name in school_sites.ROOMS and name != "school_glass":
 		mi.shade(parts["Paint"], mi.DEPTH)
-	elif "Paint" in parts and name not in ("butterfly_wing", "big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_", "cook_cloth")):
+	elif "Paint" in parts and name not in ("butterfly_wing", "big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_", "cook_cloth", "camp_tent", "camp_line")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

@@ -27,6 +27,8 @@ var _egg_body: StaticBody3D
 var _blanket: Node3D
 var _coals: Node3D
 var _shell: ShaderMaterial
+var _ring: MeshInstance3D              # round the nest, while there's something to do at it
+var _wanted := 0.0
 var _wobble := 0.0
 var _clock := 0.0                      # how far into its knocking the egg is
 var _knocked := 0
@@ -131,78 +133,41 @@ func _solid(size: Vector3, p: Vector3, story := "") -> StaticBody3D:
 	return body
 
 
+func _model(model: String, p: Vector3, yaw := 0.0) -> Node3D:
+	var node := _group(p, yaw)
+	node.add_child(ShopInteriors.furnish((load("res://assets/sites/%s.glb" % model) as PackedScene).instantiate(), Transform3D(), 1, true))
+	return node
+
+
+func _shine(parent: Node3D, color: Color, energy: float, reach: float, p: Vector3) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	light.position = p
+	parent.add_child(light)
+
+
 func _camp() -> void:
-	var tent := _group(TENT, 1.15)
-	var cloth := Color("6f6496")
-	for s: float in [-1.0, 1.0]:
-		var side := Palette.box(Vector3(0.06, 2.25, 2.7), cloth, Vector3(s * 0.62, 0.92, 0))
-		side.rotation.z = s * 0.62
-		tent.add_child(side)
-		var hem := Palette.box(Vector3(0.08, 0.16, 2.74), Color("f0c9d8"), Vector3(s * 1.22, 0.09, 0))
-		hem.rotation.z = s * 0.62
-		tent.add_child(hem)
-		var pole := Palette.cyl(0.035, 0.04, 2.6, WOOD, Vector3(s * 0.55, 1.0, 1.36))
-		pole.rotation.z = s * 0.56
-		tent.add_child(pole)
-	var back := MeshInstance3D.new()
-	var wall := PrismMesh.new()
-	wall.size = Vector3(2.45, 1.75, 0.05)
-	back.mesh = wall
-	back.material_override = Palette.toon(cloth.darkened(0.15))
-	back.position = Vector3(0, 0.88, -1.25)
-	tent.add_child(back)
-	tent.add_child(Palette.box(Vector3(1.0, 0.14, 2.0), Color("e8d7b8"), Vector3(0, 0.10, -0.1)))
-	tent.add_child(Palette.box(Vector3(1.04, 0.10, 1.2), Color("5f8f96"), Vector3(0, 0.20, 0.25)))
-	_ball(tent, 0.24, Color("fff4e0"), Vector3(0, 0.26, -0.85), Vector3(1.4, 0.5, 0.8))
+	var tent := _model("camp_tent", TENT, 1.15)
+	_shine(tent, Color("ffd08a"), 0.8, 3.2, Vector3(0, 1.3, 0.45))
 	_solid(Vector3(2.2, 1.8, 2.6), TENT + Vector3(0, 0.9, 0))
 	# A crate for a table: her cup, her books, and the letter.
-	var crate := _group(CRATE, 0.3)
-	crate.add_child(Palette.box(Vector3(0.95, 0.55, 0.65), Color("b98255"), Vector3(0, 0.28, 0)))
-	crate.add_child(Palette.box(Vector3(1.05, 0.06, 0.75), WOOD, Vector3(0, 0.58, 0)))
-	for k in 3:
-		var book := Palette.box(Vector3(0.30, 0.055, 0.22), [Color("a8324a"), Color("1f6f78"), Color("d98a3a")][k], Vector3(0.32, 0.64 + k * 0.056, -0.12))
-		book.rotation.y = k * 0.35
-		crate.add_child(book)
-	crate.add_child(Palette.cyl(0.075, 0.05, 0.10, Color("fff6ea"), Vector3(-0.30, 0.66, -0.12)))
-	crate.add_child(Palette.cyl(0.065, 0.065, 0.01, Color("a8683c"), Vector3(-0.30, 0.705, -0.12)))
+	var crate := _model("camp_table", CRATE, 0.3)
 	_letter = Node3D.new()
-	_letter.position = Vector3(-0.08, 0.62, 0.10)
+	_letter.position = Vector3(-0.04, 0.618, 0.10)
 	_letter.rotation.y = 0.2
 	crate.add_child(_letter)
 	_letter.add_child(Palette.box(Vector3(0.34, 0.012, 0.24), Color("fff2cf"), Vector3.ZERO, true))
 	_letter.add_child(Palette.cyl(0.035, 0.035, 0.02, Color("c0405a"), Vector3(0, 0.01, 0)))
-	var glint := OmniLight3D.new()
-	glint.light_color = Color("ffe0a0")
-	glint.light_energy = 0.9
-	glint.omni_range = 3.0
-	glint.position.y = 0.6
-	_letter.add_child(glint)
+	_shine(_letter, Color("ffe0a0"), 0.9, 3.0, Vector3(0, 0.6, 0))
 	_solid(Vector3(0.95, 0.6, 0.65), CRATE + Vector3(0, 0.3, 0))
 	_letter_body = _solid(Vector3(1.4, 1.2, 1.1), CRATE + Vector3(0, 0.7, 0), "letter")
-	# The kettle on its small fire, and one stool. Only ever one.
-	var fire := _group(FIRE)
-	for k in 7:
-		var a := TAU * k / 7.0
-		_ball(fire, 0.14, Color("9a94a8"), Vector3(cos(a) * 0.40, 0.06, sin(a) * 0.40), Vector3(1.1, 0.8, 1.0))
-	fire.add_child(Palette.cyl(0.24, 0.30, 0.05, Color("ff9a4a"), Vector3(0, 0.05, 0), true))
-	for k in 3:
-		var a := TAU * k / 3.0
-		var leg := Palette.cyl(0.018, 0.022, 1.2, WOOD, Vector3(cos(a) * 0.22, 0.55, sin(a) * 0.22))
-		leg.rotation = Vector3(-sin(a) * 0.38, 0, cos(a) * 0.38)
-		fire.add_child(leg)
-	_ball(fire, 0.17, Color("4f5a78"), Vector3(0, 0.42, 0), Vector3(1.0, 0.85, 1.0))
-	fire.add_child(Palette.cyl(0.03, 0.045, 0.2, Color("4f5a78"), Vector3(0.19, 0.46, 0)))
-	var glow := OmniLight3D.new()
-	glow.light_color = Color("ffb066")
-	glow.light_energy = 1.2
-	glow.omni_range = 5.5
-	glow.position.y = 0.5
-	fire.add_child(glow)
-	var stool := _group(Vector3(-1.9, 0, -1.4))
-	stool.add_child(Palette.cyl(0.26, 0.26, 0.07, Color("b98255"), Vector3(0, 0.44, 0)))
-	for k in 3:
-		var a := TAU * k / 3.0
-		stool.add_child(Palette.cyl(0.03, 0.035, 0.44, WOOD, Vector3(cos(a) * 0.16, 0.22, sin(a) * 0.16)))
+	# The kettle on its small fire, and one bucket to sit on. Only ever one.
+	_shine(_model("camp_fire", FIRE, 0.6), Color("ffb066"), 1.2, 5.5, Vector3(0, 0.5, 0))
+	_model("camp_wood", Vector3(-4.7, 0, -0.35), 0.5)
+	_model("camp_stool", Vector3(-1.9, 0, -1.4))
+	_model("camp_line", Vector3(-6.3, 0, -1.5), 1.05)
 
 
 func _build_egg() -> void:
@@ -286,6 +251,12 @@ func _build_egg() -> void:
 	_nest_body = _solid(Vector3(2.6, 1.8, 2.6), EGG + Vector3(0, 0.9, 0), "nest")
 	_egg_body = _solid(Vector3(1.9, 2.0, 1.9), EGG + Vector3(0, 1.0, 0), "egg")
 	_solid(Vector3(1.5, 1.4, 1.5), EGG + Vector3(0, 0.7, 0))
+	_ring = Arcane.seal(Color("ffd79a"))
+	var lie := Plane(at(EGG + Vector3(0, 0, -1.6)), at(EGG + Vector3(1.6, 0, 1.2)), at(EGG + Vector3(-1.6, 0, 1.2))).normal
+	lie *= signf(lie.y)
+	_ring.basis = Basis(Quaternion(Vector3.UP, lie)).scaled(Vector3.ONE * 1.75)
+	_ring.position.y = 0.09
+	nest.add_child(_ring)
 
 
 func _drawn(st: SurfaceTool, mat: Material) -> MeshInstance3D:
@@ -402,8 +373,8 @@ func _keep_cloud() -> void:
 	for i in 26:
 		var a := i * 2.4
 		var r := 1.3 * sqrt(i)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(9.0 + i % 4, 4.6 + i % 3, 1.0)), at(Vector3(cos(a) * r, 1.4 + (i % 5) * 0.8, sin(a) * r)) - position))
-		mm.set_instance_custom_data(i, Color(fposmod(i * 0.37, 1.0), 0.9, 0, 0))
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(9.0 + i % 4, 4.6 + i % 3, 1.0)), at(Vector3(cos(a) * r, 0.3 + (i % 5) * 0.75, sin(a) * r)) - position))
+		mm.set_instance_custom_data(i, Color(fposmod(i * 0.37, 1.0), 0.9, 1, 0))
 	_cloud.multimesh = mm
 	_cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_cloud)
@@ -416,7 +387,12 @@ func _process(delta: float) -> void:
 	_egg.rotation = Vector3(sin(t * 31.0) * _wobble * 0.22, 0, cos(t * 27.0) * _wobble * 0.3)
 	_heart.light_energy = 0.7 + 0.3 * sin(t * 1.7) + _wobble * 3.0
 	_shell.set_shader_parameter("warm", _heart.light_energy * 0.6)
-	if Chapter.current().get("done", "") != "egg_answered":
+	var step: String = Chapter.current().get("done", "")
+	_wanted = move_toward(_wanted, 1.0 if step in ["nest_laid", "egg_answered"] else 0.0, delta * 0.7)
+	_ring.visible = _wanted > 0.0
+	if _ring.visible:
+		Arcane._say(_ring, _wanted, _wanted * (0.62 + 0.18 * sin(t * 1.7)), _wobble * 0.5, t * 0.25)
+	if step != "egg_answered":
 		return
 	if _quiet >= 0.0:   # the witch's turn
 		_quiet += delta
