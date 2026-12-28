@@ -690,12 +690,13 @@ func _ground_at(x: float, z: float, from_y: float) -> float:
 		return Town.place(_place)[0].y
 	if _place.begins_with("spot:high_"):
 		return Town.SPOTS[_place.get_slice(":", 1)][0].y
-	var from := Vector3(x, from_y + 2.5, z)
-	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10.0, 0), 1)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		return hit.position.y
+	for above: float in [0.7, 2.5]:          # from just over the knees first, or a balcony overhead is taken for the floor
+		var from := Vector3(x, from_y + above, z)
+		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10.0, 0), 1)
+		query.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			return hit.position.y
 	var h := Island.height(x, z)
 	return h if not is_inf(h) else 0.0
 
