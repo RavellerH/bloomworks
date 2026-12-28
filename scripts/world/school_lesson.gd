@@ -16,7 +16,7 @@ const STEPS := [
 	["moonpetal", "It's calm now, but it's gone rather quiet. It smells like a room that nobody opens the window in", "It hums. It's a tune. You nearly know it", Color("d8b8ff")],
 	["glass_jar", "It's glowing, and it's climbing up the side to look over. It would like to be put in something, and carried about", "It pours itself", Color("fff0b0")],
 ]
-const BOARD := ["On the board, in chalk", "STORM LAMP (it can't be put out!!!)\n\nyou need:\n   a jar\n   a moonpetal (one)\n   moon dew, about a cup\n   stormglass, 2\n\nput them all in. NOT all at once. NOT like Tuesday.\n\nI have forgotten the order. It isn't my fault, somebody was talking.\n\nBasil\n\nUnderneath, in a very neat hand: “Then I should ask the pot, Basil. — C.”"]
+const BOARD := ["On the Board, in Chalk", "STORM LAMP (IT CANNOT BE PUT OUT!!!)\n\nYou will need:\n\n   one jar\n   one moonpetal\n   about a cup of moon dew\n   two stormglass\n\nPut everything in. NOT all at once. NOT like Tuesday.\n\nI've forgotten the order. It isn't my fault. Somebody was talking.\n\n— Basil\n\nUnderneath, in a very neat hand:\n\n“Then perhaps I should ask the pot, Basil. — C.”"]
 
 var _jars := {}
 var _brew: MeshInstance3D

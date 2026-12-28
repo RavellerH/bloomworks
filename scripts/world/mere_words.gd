@@ -5,7 +5,7 @@ extends RefCounted
 ## the scene; with one more thing at its end it is seen from under the water, where she is the right way up.
 
 const LETTERS := [
-	{"page": ["To whoever I turn into", "I expect that you're very grand by now, and say 'henceforth'.\n\nI've been put away somewhere safe. It's quite all right. It's quiet, and there's nobody here to laugh.\n\nOnly, are you tired? You looked tired, the last time you went by the glass. You used to look in."],
+	{"page": ["To Whoever I Turn Into", "I expect that you're very grand by now, and say “henceforth”.\n\nI've been put away somewhere safe. It's quite all right. It's quiet, and there's nobody here to laugh.\n\nOnly, are you tired?\n\nYou looked tired the last time you went by the glass. You used to look in."],
 		"yes": {"lavender": "Rest now. The paper sighs, and all its creases go", "forget_me_not": "I remember. The ink runs a little, the way ink does when somebody is glad", "snowdrop": "It will get better. The paper folds one corner down, to keep the place"}},
 	{"page": ["Papa", "I shan't go on Thursday. I've told Miss Bell that I've hurt my foot.\n\nYou needn't mind any more about what people would say. They won't have anything to say it about.\n\nIt was only dancing.\n\n(I was good at it, Papa. I don't think that anybody told you.)"],
 		"yes": {"sunflower": "I'm so proud of you. The paper stands up very straight", "rose": "You're dear to me. It takes the paper a while to believe it", "sea_thrift": "I'm not going anywhere. The paper stops shaking, which you hadn't noticed it doing"}},

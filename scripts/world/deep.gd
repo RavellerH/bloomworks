@@ -20,7 +20,7 @@ const BOAT := [Vector2(-363, 262), 0.9]
 const FISH := {"minnow": [16, [Color("ffb38a"), Color("9fe0ff"), Color("ffe08a"), Color("d9c6ff")], 1.5], "round": [7, [Color("ff9ab8"), Color("8fe0c8"), Color("b7b0ff"), Color("ffd27a")], 0.8],
 	"ribbon": [4, [Color("9fc4ff"), Color("ffc4dc")], 1.1]}
 const CORALS := [Color("ff9a8a"), Color("ffb3d1"), Color("ffd08a"), Color("c9a6ff"), Color("8fd8cc")]
-const NOTE := ["In the lid of a sea chest", "MARLOW FINCH, GENERAL GOODS\n\nOne boat, slightly used.\nOne sail, slightly.\nForty coins, all my own.\nSilk, two bolts, for whoever is rich there.\n\nIf found: I expect I made it. I've very good arms. If I'm in a town somewhere with my hands in my pockets, please don't tell me what I lost. Tell me what the weather's like.\n\nIf I didn't make it, then it's yours, and so is the weather."]
+const NOTE := ["In the Lid of a Sea Chest", "MARLOW FINCH, GENERAL GOODS\n\nOne boat, slightly used. One sail, slightly. Forty coins, all my own. Silk, two bolts, for whoever is rich there.\n\nIf found: I expect I made it. I've very good arms.\n\nIf I'm in a town somewhere with my hands in my pockets, please don't tell me what I lost. Tell me what the weather's like.\n\nIf I didn't make it, then it's yours, and so is the weather."]
 
 const TONE := """
 vec3 linear(vec3 c) { return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))); }

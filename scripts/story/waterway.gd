@@ -20,7 +20,7 @@ const HEARD := [
 	"Louder. It comes this far, and it changes its mind",
 	"It's right under you, and it turns north, for the terrace wall by the spout",
 ]
-const NOTE := ["A label, tied on with wool", "Not broken. Resting.\n\nPlease don't bang on it. It has sung every night for longer than anybody can remember, and nobody ever once asked it if it was tired.\n\nIt will want somebody to sing for. When there is somebody, warm the stone. Two hands will do. So will something out of a cauldron, if it was made kindly.\n\n— M."]
+const NOTE := ["A label, tied on with wool", "Not broken. Resting.\n\nPlease don't bang on it. It has sung every night for longer than anybody can remember, and nobody has ever once asked it if it was tired.\n\nIt will want somebody to sing for. When there is somebody, warm the stone. Two hands will do. So will something from a cauldron, if it was made kindly.\n\n— M."]
 ## Why it stopped, by those who weren't there. One of them is nearly right, and one is quite right.
 const REASONS := {
 	"vesper": ["I have it down as 'out of order'. That's not a reason, I'm aware. It is merely where the reason would go.", "My desk faces the plaza. I have watched people walk round that fountain for eleven years. Not one of them walks past it. They walk round."],

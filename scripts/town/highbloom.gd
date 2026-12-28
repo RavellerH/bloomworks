@@ -125,9 +125,9 @@ func hint(what: String) -> String:
 func use(what: String) -> void:
 	match what:
 		"door":
-			main._page_panel.open(["(on the door, in brass)", "There isn't a wall.\n\nPeople like to be let in.\n\n\n(under it, in chalk)\nWe measured. You can see the gate lamp from here.  R.T."])
+			main._page_panel.open(["(on the door, in brass)", "There isn't a wall.\nPeople like to be let in.\n(Under it, in chalk)\nWe measured. You can see the gate lamp from here.\nR.T."])
 		"sheet":
-			main._page_panel.open(["How it stays up", "1. It doesn't take anything.\n\n2. There are petals underneath. They open when the sun's on them. They'd do that anyway.\n\n3. Somebody waters the edge.\n\n4. Somebody asks how it is.\n\n5. When we've all forgotten about it, it'll come down, very slowly, and sit on the sea, and wait to be asked again. I've done the sums for that. It'd make rather a nice island.\n\nA.Q."])
+			main._page_panel.open(["How it stays up", "1. It doesn't take anything.\n2. There are petals underneath. They open when the sun's on them. They'd do that anyway.\n3. Somebody waters the edge.\n4. Somebody asks how it is.\n5. When we've all forgotten about it, it'll come down, very slowly, and sit on the sea, and wait to be asked again.\nI've done the sums for that. It'd make rather a nice island.\nA.Q."])
 		"bed":
 			main._sleep()
 

@@ -56,11 +56,11 @@ const TIES := [Vector3(-28.5, 0.0, -82.4), Vector3(-8.6, 6.0, -143.2), Vector3(8
 
 ## The sheets of paper: by whose door, and what's been written on them.
 const PAPERS := [
-	["bakery", ["What would you take up there?", "An oven.  B.\n\nA chair, for whoever's waiting for the oven.  B.\n\nMY FROG  (in crayon)\nAND MINE  (in another crayon)\n\nEnough buns for the first night, for anybody who's frightened. You can't be frightened with your mouth full.  B."]],
-	["observatory", ["What would you take up there?", "My good chart. And the bad one, which is prettier.  O. Starling\n\nSomebody to say good evening to.  O.S.\n\nA clock, if I may. It needn't be right.  C. Hale\n\nA blanket, for Orin, who won't have thought of it.  Thessaly W."]],
-	["gate", ["What would you take up there?", "A lamp, so that people up there can see which way home is.  R. Thorne\n\nAlso so that we can see them.  R.T.\n\nA door. I know that there isn't a wall. People like to be let in.  Sunniva\n\nCAN'T WE JUST TAKE MOONWELL?  Pippa"]],
+	["bakery", ["What Would You Take Up There?", "An oven.\n      B.\nA chair, for whoever's waiting for the oven.\n      B.\nMY FROG (in crayon)\nAND MINE (in another crayon)\nEnough buns for the first night, for anybody who's frightened.\nYou can't be frightened with your mouth full.\n      B."]],
+	["observatory", ["What Would You Take Up There?", "My good chart. And the bad one, which is prettier.\n      O. Starling\nSomebody to say good evening to.\n      O.S.\nA clock, if I may. It needn't be right.\n      C. Hale\nA blanket, for Orin, who won't have thought of it.\n      Thessaly W."]],
+	["gate", ["What Would You Take Up There?", "A lamp, so that people up there can see which way home is.\n      R. Thorne\nAlso so that we can see them.\n      R.T.\nA door. I know that there isn't a wall. People like to be let in.\n      Sunniva\nCAN'T WE JUST TAKE MOONWELL?\n      Pippa"]],
 ]
-const HERS := ["(folded up very small)", "What I'd take up there:\n\nI don't want to put this on a wall.\n\nThere was one before, you know. A city that flew. It's in all the books, at home. It went up because it was better than everybody, and it drank up whatever was underneath it, so as to stay there. And one day it had had it all. They teach it as arithmetic.\n\nI think that it was only lonely.\n\nSo what I'd take is everybody. Or else I shan't go."]
+const HERS := ["(Folded up very small)", "What I'd take up there:\n\nI don't want to put this on a wall.\n\nThere was one before, you know. A city that flew. It's in all the books, at home. It went up because it was better than everybody, and it drank up whatever was underneath it, so as to stay there.\n\nAnd one day it had had it all.\n\nThey teach it as arithmetic.\n\nI think that it was only lonely.\n\nSo what I'd take is everybody.\n\nOr else I shan't go."]
 
 var main: Node
 var tram := PetalTram.new()

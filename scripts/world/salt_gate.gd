@@ -12,7 +12,7 @@ const MODELS := "res://assets/sites/%s.glb"
 ## [the potion it means, what is written on the stone].
 const STONES := [
 	["moon_potion", "Every witch's first, and most of them never forget it.\n\nOne flower. One night. One pot.\n\nBring me the evening you began."],
-	["glowcap_salve", "I grow in rings and I'm not a dance.\nI shine and I'm not a star.\nRub me where it hurts.\n\nTwo of me went into the pot to make this one."],
+	["glowcap_salve", "I grow in rings and I'm not a dance.\n\nI shine and I'm not a star.\n\nRub me where it hurts.\n\nTwo of me went into the pot to make this one."],
 	["dew_tonic", "Boil the moon until it sweats. Catch what runs down the glass.\n\nThat isn't it yet. It wants a little light from underground to keep it company.\n\nThen it's good for the morning after anything."]]
 const PLACES := [Vector3(-2.7, 0, 7.4), Vector3(0, 0, 8.4), Vector3(2.7, 0, 7.4)]
 

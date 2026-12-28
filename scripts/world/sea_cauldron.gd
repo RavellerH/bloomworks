@@ -14,7 +14,7 @@ const SWIFT := 1.35          # how much better she swims once the sea knows her
 const SURFACE := 1.68
 const COLD := Color("2a3a56")
 const PEARL := Color("d9c8ec")
-const TEXT := ["The Sea Cauldron", "It's as wide as a room, and cold right down to its feet.\n\nRound the rim somebody has cut one line, over and over, until it came back to where it began:\n\nall the colours at once and the sea will do the rest all the colours at once and the sea will do the rest all the colours at once and"]
+const TEXT := ["The Sea Cauldron", "It's as wide as a room, and cold right down to its feet.\n\nRound the rim somebody has cut one line, over and over, until it came back to where it began:\n\nALL THE COLOURS AT ONCE AND THE SEA WILL DO THE REST\n\nALL THE COLOURS AT ONCE AND THE SEA WILL DO THE REST\n\nALL THE COLOURS AT ONCE AND"]
 ## The gardens, as the three great pearls over the rim: [their colour, how they are spoken of].
 const GARDENS := [[Color("ff8fb8"), "the white garden south of the pier"], [Color("ffc93f"), "the bells in the west"], [Color("7fdc8a"), "the dark wood in the north"]]
 const BREW := """shader_type spatial;
