@@ -88,7 +88,7 @@ static func person(who: String, with := "") -> Node3D:
 	for spare in it.find_children("Spare*", "MeshInstance3D", true, false):
 		if spare.name != "Spare" + with:
 			spare.free()
-	FaceLook.person(it, who in Gait.MEN)
+	FaceLook.person(it, who in Gait.MEN, place_of(who).ends_with("_b.vrm"))
 	return it
 
 

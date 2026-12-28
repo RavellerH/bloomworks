@@ -30,6 +30,11 @@ uniform float _Lips = 0.0;
 uniform float _Rouge = 1.0;
 uniform float _Wisp = 0.0;
 uniform float _Fine = 0.0;
+uniform float _Edged = 0.0;       // the mesh knows how far it is to the cloth's edge (ClothEdge)
+uniform float _Band = 0.0;        // embroidered along it
+uniform vec3 _Gilt : source_color = vec3(0.88, 0.64, 0.27);
+varying float hem;
+varying float _thread;
 """
 
 ## A soft turn from light to shade, with a little red in it where the light comes through, and a sheen.
@@ -137,6 +142,8 @@ const LIGHT := """void light() {
 		vec3 c = mix(shade.rgb * mix(1.0, _Strand > 0.0 ? 0.62 : 0.80, _Fine), lit.rgb * mix(1.0, 0.92, _Fine), up);
 		float edge = exp(-pow((t - 0.36) / 0.17, 2.0));
 		c += lit.rgb * vec3(0.19, 0.030, 0.012) * edge * _Blood * _Much * mix(1.0, 0.55, _Fine);
+		c += vec3(0.013, 0.012, 0.016) * _Edged * _Fine * up;     // even black cloth shows its folds
+		c = mix(c, _Gilt * mix(0.34, 1.0, up), _thread);
 		vec3 l = LIGHT_COLOR / 3.14159;
 		l = mix(l, vec3(dot(l, vec3(0.30, 0.59, 0.11))), 0.55 * _Fine);     // an evening sun lies on people, and doesn't dye them
 		DIFFUSE_LIGHT += c * l / fragment_albedo_output;
@@ -145,6 +152,7 @@ const LIGHT := """void light() {
 		float behind = pow(1.0 - max(dot(n, VIEW), 0.0), 3.2) * smoothstep(-0.35, 0.65, dot(-VIEW, LIGHT));
 		SPECULAR_LIGHT += l * lit.rgb * behind * _Edge * _Much;
 		SPECULAR_LIGHT += l * _gloss * up * (pow(max(dot(n, h), 0.0), 40.0) * 0.16 + pow(max(dot(n, h), 0.0), 240.0) * 0.5);
+		SPECULAR_LIGHT += l * _thread * _Gilt * up * pow(max(dot(n, h), 0.0), 14.0) * 0.55;
 		if (_Satin > 0.0) {      // a wide shine of the cloth's own colour, and a narrow one
 			float nh = max(dot(n, h), 0.0);
 			SPECULAR_LIGHT += l * _Satin * up * (lit.rgb * 2.2 * pow(nh, 9.0) * 0.16 + vec3(1.0, 0.97, 0.94) * pow(nh, 55.0) * 0.10);
@@ -275,6 +283,31 @@ const THREADS := """
 		float deep = _Kind == 3 ? 0.0042 : _Kind == 4 ? 0.0016 : _Kind == 7 ? 0.0 : 0.0032;
 		_dent += clamp(vec2(-dFdx(crease), dFdy(crease)) * deep / wide, vec2(-0.5), vec2(0.5)) * smoothstep(0.012, 0.004, wide) / 0.16;
 		mainTex.rgb *= 1.0 + (crease - 0.5) * 0.09 * step(0.0001, deep);
+		if (_Fine > 0.0 && _Edged > 0.5 && _Kind != 7) {
+			// Folds that hang: long ones down a skirt and a leg, slanting ones across a body.
+			vec3 f = here.y < 0.98 ? here * vec3(30.0, 3.2, 30.0) : vec3(here.x * 17.0 + here.y * 9.0, here.y * 15.0 - abs(here.x) * 12.0, here.z * 17.0);
+			float fold = _cloud3(f + _cloud3(f * 0.5 + 3.0) * 0.9);
+			_dent += clamp(vec2(-dFdx(fold), dFdy(fold)) * 0.013 / wide, vec2(-1.6), vec2(1.6)) * smoothstep(0.012, 0.004, wide) * (_Kind == 4 ? 0.4 : 1.0) / 0.16 * 0.5;
+			mainTex.rgb *= mix(0.74, 1.12, smoothstep(0.22, 0.70, fold));
+			// The edge turned in and sewn down.
+			float along = at.x + at.y;
+			float soft = max(fwidth(hem), 0.0002);
+			float seen = smoothstep(0.0040, 0.0012, soft);
+			mainTex.rgb *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.0035 + soft, hem)) - 0.16 * exp(-pow((hem - 0.0105) / 0.0022, 2.0)) * seen;
+			float sewn = smoothstep(0.0011 + soft, 0.0011, abs(hem - 0.0085)) * smoothstep(0.30, 0.42, abs(fract(along * 105.0) - 0.5) + 0.12) * seen;
+			_thread = sewn * 0.55;
+			if (_Band > 0.0 && here.y < 0.80) {      // two lines, and between them a row of small moons and seeds
+				vec2 b = vec2(fract(along / 0.046) - 0.5, (hem - 0.0300) / 0.0125);
+				vec2 p = vec2(b.x * 3.68, b.y);
+				float px = soft / 0.0125 + 0.04;
+				float moon = smoothstep(px, 0.0, length(p) - 0.62) * smoothstep(-px, 0.0, length(p - vec2(0.26, 0.10)) - 0.54);
+				vec2 q = vec2((abs(b.x) - 0.5) * 3.68, b.y);
+				float seed = smoothstep(px, 0.0, abs(q.x) * 1.9 + abs(q.y) * 0.95 - 0.42);
+				float lines = smoothstep(px, 0.0, abs(abs(b.y) - 1.05) - 0.09);
+				float stitch = 0.72 + 0.28 * sin((hem * 1.0 + along) * 2600.0) * smoothstep(0.0012, 0.0004, soft);
+				_thread = max(_thread, max(max(moon, seed), lines) * stitch * _Band * smoothstep(0.0075, 0.0025, soft));
+			}
+		}
 		if (_Kind == 1 || _Kind == 2 || _Kind == 6) {
 			float f = _Kind == 2 ? 300.0 : _Kind == 6 ? 150.0 : 420.0;
 			float near = smoothstep(0.42, 0.14, wide * f);
@@ -338,14 +371,14 @@ static var _shaped := {}
 ## Any toon shader's code, with our light in it, and `extra` done to the picture first.
 static func over(code: String, extra := "", more := "") -> String:
 	if more == BENDS:
-		code = code.replace("void vertex() {", "void vertex() {\n	rest = CUSTOM0.yxz;")
+		code = code.replace("void vertex() {", "void vertex() {\n	rest = CUSTOM0.yxz;\n	hem = CUSTOM0.w;")
 	else:
-		code = code.replace("void vertex() {", "void vertex() {\n	rest = vec3(0.0);")
+		code = code.replace("void vertex() {", "void vertex() {\n	rest = _Edged > 0.5 ? CUSTOM0.yxz : vec3(0.0);\n	hem = CUSTOM0.w;")
 	var i := code.find("void light() {")
 	code = code.substr(0, i) + LIGHT
 	if extra != "" and extra != STRANDS:
 		code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
-	extra = "	_grain = 0.0;\n	_gloss = 0.0;\n	_dent = vec2(0.0);\n" + extra
+	extra = "	_grain = 0.0;\n	_thread = 0.0;\n	_gloss = 0.0;\n	_dent = vec2(0.0);\n" + extra
 	code = code.replace("uniform vec4 _ShadeColor", KNOBS + GRAIN + more + "uniform vec4 _ShadeColor")
 	if fine:
 		code = code.replace("uniform float _Fine = 0.0;", "uniform float _Fine = 1.0;")
@@ -660,12 +693,14 @@ static func fitted(mesh: ArrayMesh, man: bool) -> ArrayMesh:
 
 ## Somebody from the town, in the same light as the witch: face, skin, hair and clothes. A man keeps the jaw he
 ## came with and wears no rouge, and a child's face is left as round as it is.
-static func person(body: Node3D, man: bool) -> void:
+static func person(body: Node3D, man: bool, sewn := false) -> void:
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mi.layers |= PEOPLE
 		var role := roles(mi.mesh)
 		if role.values().has(IRIS):
 			mi.mesh = fitted(mi.mesh, man)
+		elif sewn and mi.mesh.get_blend_shape_count() == 0 and _sewn(mi.mesh):
+			mi.mesh = ClothEdge.measured(mi.mesh)
 		if mi.mesh.has_meta("lit"):
 			continue
 		mi.mesh.set_meta("lit", true)
@@ -708,8 +743,13 @@ static func person(body: Node3D, man: bool) -> void:
 			elif "CLOTH" in name or name.begins_with("Wear"):
 				_recode(mat, THREADS)
 				mat.next_pass = null
-				mat.set_shader_parameter("_ByUv", 1.0)
+				mat.set_shader_parameter("_ByUv", 0.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0 else 1.0)
+				mat.set_shader_parameter("_Edged", 1.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0 else 0.0)
 				cloth(mat, false, _made_of(name))
+
+
+static func _sewn(mesh: Mesh) -> bool:
+	return range(mesh.get_surface_count()).any(func(s: int) -> bool: return mesh.surface_get_material(s) and mesh.surface_get_material(s).resource_name.begins_with("Wear"))
 
 
 ## The townsfolk's clothes, by the name of the cloth: Wear_<role>_<picture>_<colour>_<colour>.

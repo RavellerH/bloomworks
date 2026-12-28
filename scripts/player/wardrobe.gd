@@ -279,6 +279,8 @@ static func _measured(piece: String) -> ArrayMesh:
 
 
 static func with_height(mesh: Mesh) -> ArrayMesh:
+	if FaceLook.fine:
+		return ClothEdge.measured(mesh)
 	var out := ArrayMesh.new()
 	for s in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(s)
@@ -305,6 +307,7 @@ func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, hair := f
 	mat.set_shader_parameter("_ShadeColor", Color(0.70, 0.66, 0.86))
 	mat.set_shader_parameter("_EmissionColor", Color.BLACK)
 	mat.set_shader_parameter("_Mode", mode)
+	mat.set_shader_parameter("_Edged", 0.0 if hair or mode >= 3 or not FaceLook.fine else 1.0)
 	FaceLook.cloth(mat, hair, FaceLook.PLAIN if hair else kind)
 	return mat
 
@@ -375,6 +378,7 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, true))
 			_:
 				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, false))
+				mat.set_shader_parameter("_Band", 1.0 if String(mi.name).begins_with("skirt") or picture == "own_dress" else 0.0)
 		mi.set_surface_override_material(s, mat)
 
 
