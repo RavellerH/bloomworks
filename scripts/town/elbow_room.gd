@@ -73,6 +73,39 @@ static func beside(p: Vector3, me: CharacterBody3D) -> Vector3:
 	return p
 
 
+## Whether something is built where a body would be.
+static func _filled(p: Vector3, me: CollisionObject3D) -> bool:
+	var body := PhysicsShapeQueryParameters3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.2
+	shape.height = 1.1
+	body.shape = shape
+	body.transform.origin = p + Vector3(0, 1.0, 0)
+	body.collision_mask = 1 | Solid.LAYER
+	body.exclude = [me.get_rid(), Town.witch.get_rid()] if Town.witch != null else [me.get_rid()]
+	if not me.get_world_3d().direct_space_state.intersect_shape(body, 1).is_empty():
+		return true
+	var cell := Factory.world_to_cell(p)
+	return Factory.machines.has(cell) and absf(Factory.height_of(cell) - p.y) < 1.5
+
+
+## Where they can stand for a scene: the place itself, or the nearest one that nothing has been built on.
+static func clear(p: Vector3, me: CollisionObject3D) -> Vector3:
+	if not _filled(p, me):
+		return p
+	var space := me.get_world_3d().direct_space_state
+	for ring: float in [0.5, 0.9, 1.4, 2.0, 2.7, 3.5]:
+		for k in 12:
+			var q := p + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 12.0) * ring
+			var floor := space.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3(0, 0.8, 0), q - Vector3(0, 0.8, 0), 1, [me.get_rid()]))
+			if floor.is_empty() or floor.normal.y < 0.8 or floor.position.y - Island.height(q.x, q.z) > maxf(p.y - Island.height(p.x, p.z), 0.0) + 0.2:   # not up on it either
+				continue
+			q.y = floor.position.y + 0.02
+			if not _filled(q, me) and not taken(q, me):
+				return q
+	return p
+
+
 ## Moves a body so that its hips come to rest at `seat`, a point in its model's own space.
 static func settle_down(body: Node3D, skeleton: Skeleton3D, hips: int, seat: Vector3, sitting: bool, delta: float, anim: AnimationPlayer = null) -> void:
 	if not sitting and body.position.length() < 0.002:

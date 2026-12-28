@@ -412,7 +412,7 @@ func pose(at: Vector3, facing: Vector3, clip := &"") -> void:
 	_in_talk = true
 	_route.clear()
 	velocity = Vector3.ZERO
-	global_position = at
+	global_position = at if "Sit" in clip or "Lie" in clip or "Sleep" in clip else ElbowRoom.clear(at, self)
 	_label.visible = false
 	_marker.visible = false
 	_face(facing)
@@ -664,6 +664,8 @@ func _carry(delta: float) -> void:
 	_bearing.close = _away < 14.0 or _in_talk or _posed
 	_bearing.standing = clip in [&"ual/Idle", &"ual/Idle_Talking"]
 	_bearing.sitting = clip in [&"ual/Sitting_Idle", &"ual/Sitting_Talking"]
+	_bearing.chats = _in_talk and _stays
+	_bearing.says = speaking and not pausing
 	_fidget -= delta
 	if _fidget < 0.0:
 		_fidget = randf_range(5.0, 13.0)

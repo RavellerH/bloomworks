@@ -276,9 +276,11 @@ func _open(angle: Array, side: float) -> bool:
 		seen.append(player.global_position + Vector3(0, 1.35, 0))
 	if _in_leaves(spot, seen):
 		return false
+	if angle[4] == "both":                                  # nor a post in the middle of the picture
+		seen.append((seen[0] + seen[2]) * 0.5)
 	for at: Vector3 in seen:
 		for way: Array in [[at, spot], [spot, at]]:
-			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1 | Solid.BIG, [player.get_rid()])).is_empty():
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1 | Solid.BIG | Solid.LAYER, [player.get_rid()])).is_empty():
 				return false
 	return true
 

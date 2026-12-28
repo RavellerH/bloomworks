@@ -34,6 +34,11 @@ var close := true            # near enough for it to be seen
 var _pushed := {"Left": [Vector3.ZERO, 0.0], "Right": [Vector3.ZERO, 0.0]}
 var _palm := {"Left": Vector3.ZERO, "Right": Vector3.ZERO}   # where each is to look; nothing, as the clip has it
 
+var chats := false            # talking with somebody from the chair
+var says := false             # and it's their turn
+var _round := 0.0             # how far the shoulders have come round to her
+var _attends := 0.0
+var _hand := 0.0              # how much one hand is in it
 var regard := Vector3.INF     # what their head is turned to, in the world
 var _turned := Vector2.ZERO  # how far round it is by now: to the side, and up
 var _aside := 0.0            # seconds of looking away to think
@@ -97,6 +102,7 @@ func _regard(skel: Skeleton3D, delta: float) -> void:
 	if regard != Vector3.INF:
 		var way := skel.global_transform.affine_inverse() * regard - skel.get_bone_global_pose(_bones.Head).origin
 		to = Vector2(atan2(way.x, way.z), atan2(way.y, Vector2(way.x, way.z).length()))
+		to.x -= _round
 		to = to.clamp(-ROUND, ROUND) if absf(to.x) < 2.2 else Vector2.ZERO
 		if _aside > 0.0:
 			to += Vector2(0.34 * _away, 0.10)
@@ -140,6 +146,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_seat = move_toward(_seat, 1.0 if sitting else 0.0, delta / EASE)
 	if _seat > 0.01 and _hold < 0.99:
 		_sit_easy(skel)
+		_sit_and_talk(skel, delta)
 	if _hold < 0.01:
 		_regard(skel, delta)
 		_keep_clear(skel, delta)
@@ -533,6 +540,34 @@ func _sit_easy(skel: Skeleton3D) -> void:
 				var bone := skel.find_bone(side + finger + joint)
 				if bone >= 0:
 					skel.set_bone_pose_rotation(bone, skel.get_bone_pose_rotation(bone).slerp(loose(skel, bone, side, finger, joint), 0.8 * _seat))
+
+
+## Whoever is spoken to on a chair comes round to it from the waist and leans in; and one hand talks along.
+func _sit_and_talk(skel: Skeleton3D, delta: float) -> void:
+	var on := chats and sitting and regard != Vector3.INF
+	_attends = move_toward(_attends, 1.0 if on else 0.0, delta / 0.7)
+	var goal := 0.0
+	if on:
+		var way := skel.global_transform.affine_inverse() * regard - skel.get_bone_global_pose(_bones.Chest).origin
+		goal = clampf(atan2(way.x, way.z) * 0.42, -0.46, 0.46)
+	_round = lerpf(_round, goal, 1.0 - exp(-3.2 * delta))
+	var w := smoothstep(0.0, 1.0, _attends)
+	if w < 0.01:
+		return
+	for part: Array in [["Spine", 0.30], ["Chest", 0.40], ["UpperChest", 0.30]]:
+		_spin(skel, _bones[part[0]], Vector3.UP, _round * float(part[1]))
+		_spin(skel, _bones[part[0]], Vector3.RIGHT, 0.10 * float(part[1]) * w)
+	var word := smoothstep(-0.15, 0.55, sin(_breath * 0.9) + sin(_breath * 0.37 + 1.0) * 0.6) if says else 0.0
+	_hand = lerpf(_hand, word, 1.0 - exp(-3.4 * delta))
+	if _hand < 0.01:
+		return
+	var side := "Left" if _side > 0.0 else "Right"
+	var out := 1.0 if side == "Left" else -1.0
+	var to := Vector3(0.16 + sin(_breath * 2.1) * 0.05, -0.27 + sin(_breath * 3.3) * 0.04, 0.47 + sin(_breath * 1.7) * 0.03)
+	bends = Vector3(0.75, -1.0, -0.15)
+	_palm[side] = _looks("conjure", side, to)
+	var from := _from_hanging(skel, side, to, _hand)
+	_reach(skel, side, Vector3(from.x * out, from.y, from.z), Vector3(-out * 0.15, 0.22, 1.0).normalized(), _hand, true)
 
 
 ## Which way the fingers lie where the hands are at rest on one another, or on the arms.

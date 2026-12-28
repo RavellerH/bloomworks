@@ -49,7 +49,9 @@ func playing() -> bool:
 func play(shots: Array) -> void:
 	if not plain:
 		melt(get_tree())
-	_shots = shots if plain else shots.map(_run_up)
+	if player.resting == "" and not player.flying:
+		player.global_position = ElbowRoom.clear(player.global_position, player)
+	_shots = shots if plain else shots.map(_run_up).map(_clear_view)
 	_index = 0
 	_going = 0.0
 	var long := 0.0
@@ -92,6 +94,54 @@ func _run_up(shot: Dictionary) -> Dictionary:
 	if not hit.is_empty() or start.y < Island.height(start.x, start.z) + 1.5 and from.y > Island.height(from.x, from.z):
 		return shot
 	return shot.merged({"from": start}, true)
+
+
+## The same view from a little to the side, higher or closer, if something built stands before it now.
+func _clear_view(shot: Dictionary) -> Dictionary:
+	var least := _covered(shot)
+	if least == 0:
+		return shot
+	var best := shot
+	var close: bool = shot.from.distance_to(shot.look) < WIDE
+	for lift: float in ([0.0, 0.35, 0.8] if close else [0.0, 2.0, 5.0, 9.0]):
+		for pull: float in [1.0, 0.78, 0.58]:
+			for yaw: float in [0.0, 14.0, -14.0, 28.0, -28.0, 45.0, -45.0, 65.0, -65.0]:
+				var one := shot.duplicate()
+				one.from = shot.look + (shot.from - shot.look).rotated(Vector3.UP, deg_to_rad(yaw)) * pull + Vector3(0, lift, 0)
+				var last: Vector3 = shot.get("look_to", shot.look)
+				one.to = last + (shot.to - last).rotated(Vector3.UP, deg_to_rad(yaw)) * pull + Vector3(0, lift, 0)
+				var bad := _covered(one)
+				if bad < least:
+					least = bad
+					best = one
+				if bad == 0:
+					return one
+	return best
+
+
+## At how many of seven moments something solid is where the camera is, or close before it.
+func _covered(shot: Dictionary) -> int:
+	var space := get_world_3d().direct_space_state
+	var out := 0
+	var ball := PhysicsShapeQueryParameters3D.new()
+	ball.shape = SphereShape3D.new()
+	ball.shape.radius = 0.22
+	ball.collision_mask = 1 | Solid.BIG
+	ball.exclude = [player.get_rid()]
+	for k in 7:
+		var t := k / 6.0
+		var look_to: Vector3 = shot.get("look_to", shot.look)
+		var at: Vector3 = shot.look.lerp(look_to, t)
+		var eye := _round(shot.from, shot.to, shot.look, look_to, t)
+		ball.transform.origin = eye
+		if not space.intersect_shape(ball, 1).is_empty():
+			out += 1
+			continue
+		var way := PhysicsRayQueryParameters3D.create(eye, eye.lerp(at, 0.62), 1 | Solid.BIG, [player.get_rid()])
+		var back := PhysicsRayQueryParameters3D.create(way.to, eye, 1 | Solid.BIG, [player.get_rid()])
+		if not space.intersect_ray(way).is_empty() or not space.intersect_ray(back).is_empty():
+			out += 1
+	return out
 
 
 ## A picture for the scrapbook, without the bars and what is written on them.
