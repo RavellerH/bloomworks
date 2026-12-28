@@ -29,6 +29,8 @@ func _init() -> void:
 	for t: String in ["bed", "wardrobe", "vanity"]:
 		_check(decor.items.values().any(func(it: Dictionary) -> bool: return it.type == t and welcome.indoors(it.pos)), "a %s indoors" % t)
 	_check(not welcome.indoors(welcome.gate()) and plot.has(Vector2(welcome.gate(-2.6).x, welcome.gate(-2.6).z)), "Pim waits inside the gate, not in the house")
+	for leaf: Array in load("res://scripts/story/prologue.gd").LEAVES:
+		_check(ResourceLoader.exists("res://assets/story/%s.webp" % leaf[0]) and leaf[4] != "", "the leaf “%s” is in the book" % leaf[0])
 	var day: Node = welcome.new()
 	_check(day.step() == "", "an older game has no first day")
 	story.set_flag("welcome")

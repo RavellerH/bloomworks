@@ -15,15 +15,15 @@ const WORDS := {
 const FIRST := ["odile", "barnaby", "vesper"]   # whom she is shown the way to; anybody counts
 const GIFT := "look:18"
 const PIM := [
-	"You're HERE! You're really here! I said I wouldn't shout. I'm Pim. I bake. These are for you, they're still warm.",
-	"And that's your house! It's only little. Everybody did a wall. You can tell which one was Fennick's.",
-	"It's your gran's field, you know. Moira's. She was our witch, the first one in AGES, and then one night she went away, and we haven't had one since. Eleven years! And now there's you.",
-	"See the gap, up there over the mountain? That was our star. It went out the same night. It's all been a bit greyer since, and a lot of people moved away. Nobody will say so, so they'll just be very, very nice to you.",
-	"Barnaby aired the bed. Odile left a parcel on it. She says it isn't a present, it's an opinion.",
-	"You don't have to do anything today{, name}. You only have to have arrived. Come on, I'll walk you to the door!",
+	"You're HERE! You're really here! I promised myself I wouldn't shout. I'm Pim! I bake things. Oh, these are for you! They're still warm.",
+	"And that's your house! It's a little small, I know. We all helped fix it up. Everyone did a bit of the wall. You can tell which part was Fennick's. He isn't very good with straight lines.",
+	"This is where your gran's workshop stood, you know. Moira's! The roof fell in, so we built your house on the same stones. We saved her workbench. Nobody could open the drawer. She was our witch, the first one in ages! Then one night, she just went away. Eleven whole years! And now there's you!",
+	"See that little gap over the mountain? That's where our star used to be. It went dark on the very same night Moira left. Everything's felt a little greyer since then. Quite a few people moved away, too. Nobody likes talking about it, though. They'll probably just be extra, extra nice to you instead.",
+	"Oh! Barnaby aired the bed for you. Odile left a parcel on it, too. She says it isn't a present, it's an opinion. I don't really know what that means, but it sounds like Odile.",
+	"You don't have to do anything today{, name}. Not a single thing. You've travelled all this way, and that's quite enough for one day. Come on, I'll walk you to your door!",
 ]
-const TA_DA := "Ta-da! I'll let you get in. Come and find me. Follow the bread!"
-const NOTE := ["A card, pinned with a real pin", "To the new witch{, name},\n\nI don't know what you like, so I have made what I like. If it isn't you, put it at the back of the wardrobe. It won't sulk. I made it, and I don't.\n\nWear whatever you please in this town. To the bakery, to bed, up a mountain. Nobody will ask you what the occasion is. You are allowed to be the occasion.\n\nIf something pinches, come and see me.\n\nOdile Thimbleworth\nThimble & Thread"]
+const TA_DA := "Ta-da! Home sweet home! I'll let you get settled. Come and find me when you're ready. Just follow the smell of fresh bread!"
+const NOTE := ["A card, pinned carefully", "To the new witch{, name},\n\nI wasn't sure what you'd like, so I've made something I'd wear myself. If it isn't quite your taste, tuck it away at the back of your wardrobe. It won't sulk. Neither will I. I've made plenty more.\n\nWear whatever you please in this town. To the bakery, to bed, up a mountain, or even to the market in your slippers. Nobody here will ask what the occasion is. Around here, you are quite enough of an occasion yourself.\n\nAnd if anything pinches, pulls, or refuses to sit properly, come and see me. We'll sort it out.\n\nWith warm stitches,\n\nOdile Thimbleworth\nThimble & Thread"]
 
 ## The house, on the 4 m grid: [slot, piece, inside paint, outside paint] and [thing, where, turned].
 const IN := "ffe6d2:0.03"
@@ -43,6 +43,7 @@ const THINGS := [
 	["chair", Vector3(-50.3, FLOOR, 85.4), 0.0], ["floor_lamp", Vector3(-44.45, FLOOR, 84.4), 0.0], ["plant", Vector3(-44.5, FLOOR, 80.5), 0.0],
 	["bread", Vector3(-50.55, FLOOR + 0.78, 86.4), 0.0], ["vase", Vector3(-49.85, FLOOR + 0.78, 86.5), 0.0],
 	["bed_lavender", Vector3(-50.0, 3.0, 79.25), 0.0], ["garden_lamp", Vector3(-44.25, 3.0, 79.0), 0.0], ["bench", Vector3(-41.5, 3.0, 82.5), PI / 2.0],
+	["moira_bench", Vector3(-51.52, FLOOR, 83.9), PI / 2.0],
 ]
 
 var main: Node

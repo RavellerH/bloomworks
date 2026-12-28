@@ -30,9 +30,9 @@ const BARS := 4              # of Moonsilver, to keep the given piece company
 const PORCH := Vector3(1.0, 1.3, -5.3)
 const HOME_RING := Vector3(-47, 44, 81)
 ## Her friends: where they stand, which way they look, who they are, and what they say on the day.
-const FRIENDS := [[Vector3(-7.5, 0, 3.5), 2.2, "Folk_A", "You did it! We ALL did it! Does your hat feel heavier? Mine feels heavier"], [Vector3(-6.4, 0, 2.6), -0.9, "Folk_C", "I'm off to a lighthouse, and she's off to a bakery. You've got a whole workshop! Write to us"],
-	[Vector3(7.8, 0, 1.6), -1.5, "Folk_B", "I was sick on the landing terrace in my first year. Third flagstone. They've put a plant on it"]]
-const CERTIFICATE := ["The School of Practical Magic", "Know everybody, by this page and the other one that got tea on it,\n\nthat our witch{, name}, has passed in Potions, in Brooms, in Listening, and in Tidying Up Afterwards, and is from this day allowed to do all of it without being watched.\n\nOne examiner was on fire. He says that it was a very good fire.\n\nCelandine, Headmistress"]
+const FRIENDS := [[Vector3(-7.5, 0, 3.5), 2.2, "Folk_A", "You did it! We ALL did it! Does your hat feel heavier? Mine feels heavier!"], [Vector3(-6.4, 0, 2.6), -0.9, "Folk_C", "I'm off to a lighthouse, and she's off to a bakery. And you've got a whole workshop! You have to write to us!"],
+	[Vector3(7.8, 0, 1.6), -1.5, "Folk_B", "Oh, and I was sick on the landing terrace in my first year. Third flagstone. They've put a plant on it."]]
+const CERTIFICATE := ["THE SCHOOL OF PRACTICAL MAGIC", "CERTIFICATE OF GRADUATION\n\nKnow all who read this page, and the other one with the tea stain,\n\nThat our witch{, name}, has successfully completed her studies in Potions, Broomcraft, Listening, and the rather important art of Tidying Up Afterwards.\n\nBy the authority of this school, she is hereby declared a fully graduated witch, free to practise her craft without further supervision.\n\nOne examiner was briefly on fire during the final examination. He assures us it was, in his words, a very good fire.\n\nCelandine\nHeadmistress, The School of Practical Magic\n\nIssued under the seal of the Academy."]
 
 var player: CharacterBody3D
 var scene: Cutscene
@@ -88,8 +88,8 @@ func title() -> String:
 
 
 func words() -> String:
-	return {"meet": "The headmistress is waiting in front of the great doors", "broom": "Your broom is hanging on the landing terrace, over the bridge of light",
-		"fly": "Up you get. It has been looking forward to this", "rings": "Fly through the rings, and down through the gap in the clouds"}[step()]
+	return {"meet": "Beyond the dormitory island, the academy's great towers rise above the clouds. The Headmistress is waiting in front of the dormitory doors", "broom": "Your broom is waiting on the landing terrace, just across the bridge of light",
+		"fly": "Up you get! Come on, old thing. You've been waiting for this day as long as I have!", "rings": "The graduation flight is a tradition. Through the floating rings, past the towers, and down through the great opening in the clouds"}[step()]
 
 
 func keys() -> Array:
@@ -140,12 +140,12 @@ func begin() -> void:
 	scene.kept = "The last day of school"
 	scene.plain = true
 	scene.play([
-		{"from": c + Vector3(-34, 42, 128), "to": c + Vector3(-14, 31, 104), "look": c + Vector3(2, 0, 0), "time": 6.5, "fov": 46.0,
-			"text": "Above the clouds, where the weather is somebody else's business, there is a school."},
+		{"from": c + Vector3(-34, 42, 128), "to": c + Vector3(-14, 31, 104), "look": c + Vector3(24, 19, 0), "time": 6.5, "fov": 48.0,
+			"text": "By the time you were dressed, the whole court was full of hats."},
 		{"from": c + Vector3(-9, 2.2, 23), "to": c + Vector3(-6, 2.6, 20), "look": c + Vector3(2, 7, -14), "look_to": c + Vector3(7, 13, -14), "time": 5.5, "fov": 54.0,
-			"text": "It teaches practical magic, and it rings its bell when somebody has finished."},
+			"text": "It teaches practical magic to young witches and wizards, and its great bell rings whenever a student graduates."},
 		{"from": c + Vector3(3.6, 1.3, 11.4), "to": c + Vector3(3.0, 1.5, 12.0), "look": c + Vector3(2.0, 1.3, 14.5), "time": 5.0, "fov": 40.0,
-			"text": StoryState.address("This morning it is ringing for you{, name}."), "at": 0.0, "act": func(): Sound.play("crossing", -8.0)},
+			"text": StoryState.address("Today, the bell is ringing for you{, name}."), "at": 0.0, "act": func(): Sound.play("crossing", -8.0)},
 	])
 
 
@@ -492,22 +492,28 @@ func _talk() -> void:
 	var close := {"from": c + Vector3(-0.85, 1.42, 1.85), "to": c + Vector3(-0.70, 1.40, 1.75), "look": h - Vector3(0, 0.10, 0), "fov": 34.0}
 	var her := {"from": c + Vector3(-1.1, 1.6, -0.2), "to": c + Vector3(-1.0, 1.55, 0.0), "look": c + Vector3(0.2, 1.25, 1.9), "fov": 40.0}
 	var lines := [
-		[over, "Headmistress Celandine: “There you are{, name}. Stand up straight. No, not that straight. You've finished, dear, you're allowed to slouch.”"],
-		[close, "“You were never the tidiest. But you listened to things before you tried to mend them, and I can't teach that. I've tried.”"],
-		[her, "“This is your certificate. And this came for you in the night. There's a key in it, and it's warm.”"],
-		[close, "“Your grandmother sat her broom test off that terrace. She missed every ring, on purpose, and waved. Off you go.”"],
+		[over, "Headmistress Celandine: “There you are{, name}. Come closer, dear. And do try to stand straight. Just this once.”"],
+		[close, "“You were never the tidiest student. But you always listened before trying to mend things. That's a rather rare quality.”"],
+		[close, "“I must say, in all my years here, I've never had a student quite like you. Arcane, technology, and practical magic. An unusual combination.”"],
+		[her, "“Some people might not understand what you've been trying to do. But then, some people still think a broom is only good for sweeping.”"],
+		[over, "“Your grandmother was a little like that, you know. She took her broom test on the landing terrace and missed every single ring. On purpose, I suspect.”"],
+		[close, "“She always did things her own way. I rather think you have that in common.”"],
+		[over, "“Well, I suppose it's time. Here is your certificate. You've earned every bit of it.”"],
+		[her, "“Oh, and this arrived for you last night. A letter, with a rather peculiar key inside. It's warm, isn't it?”"],
+		[over, "“Well, I suppose I shouldn't keep you any longer. Your broom is waiting on the landing terrace, beyond the bridge of light.”"],
+		[close, "“Whatever you find out there, dear, don't be too quick to decide something is impossible. You have a habit of surprising people.”"],
 	] if first else ([[over, "Headmistress Celandine: “Your broom, dear. The landing terrace, over the bridge of light.”"]] if on() else [
 		[over, "Headmistress Celandine: “Well, look at you{, name}. You've got soot on your nose. Quite right.”"],
 		[close, "“I tell the first-years about you. I leave out the examiner. They find out about him by themselves.”"],
 	])
 	if not on() and not StoryState.has_flag("calling:desk"):
-		lines.append([her, "“Your desk's where it was, by the way. In the classroom, by the wall. I hadn't the heart to move it.”"])
+		lines.append([her, "“Your desk is still where you left it, by the way. Beside the classroom window. I never quite found the heart to move it.”"])
 	if not on() and StoryState.has_flag("calling:desk") and not StoryState.has_flag("calling:head"):
 		StoryState.set_flag("calling:head")
 		lines = [
 			[over, "Headmistress Celandine: “You found your desk. Nobody else has sat in it. They ask me what it's for, and then they go and do Brooms.”"],
-			[close, "“It was taught in every room here, once. And then, for three hundred years, hardly anybody wanted it. I never found out what had frightened them.”"],
-			[her, "“So a girl put up her hand and asked for it, and I thought: well. Perhaps it has only been waiting for somebody who listens.”"],
+			[close, "“Arcane used to be taught in every room here. Then, for three hundred years, hardly anyone wanted to learn it.”"],
+			[her, "“Until one day, someone raised her hand and asked to study it. I remember thinking... perhaps it was simply waiting for the right person.”"],
 		]
 	elif not on() and StoryState.has_flag("calling:took") and StoryState.has_flag("calling:head") and not StoryState.has_flag("calling:told"):
 		StoryState.set_flag("calling:told")
@@ -523,8 +529,13 @@ func _talk() -> void:
 		_isles.head_talks(false)
 		if first:
 			StoryState.set_flag("cloud_met")
+			var book := Painting.new()
+			add_child(book)
+			book.turn_to("diploma", Vector3(0.50, 0.50, 0.96), Vector3(0.50, 0.48, 0.84), 20.0)
 			pages.open(CERTIFICATE.map(_address))
-			pages.closed.connect(func(): invited.emit(), CONNECT_ONE_SHOT | CONNECT_DEFERRED), CONNECT_ONE_SHOT)
+			pages.closed.connect(func():
+				book.queue_free()
+				invited.emit(), CONNECT_ONE_SHOT | CONNECT_DEFERRED), CONNECT_ONE_SHOT)
 
 
 static func _address(line: String) -> String:

@@ -77,6 +77,8 @@ static func build_item(type: String, id := -1) -> Node3D:
 		root.add_child(FishPond.build(id))
 	elif type == "aquarium":
 		root.add_child(Aquarium.build(id))
+	elif type == "moira_bench":
+		root.add_child(Workbench.build())
 	else:
 		match type:
 			"table":
@@ -300,10 +302,11 @@ func _on_removed(id: int) -> void:
 
 
 func _on_changed(id: int) -> void:
-	if Decor.items[id].type in ["fish_pond", "aquarium"]:
+	var made: Variant = {"fish_pond": FishPond, "aquarium": Aquarium, "moira_bench": Workbench}.get(Decor.items[id].type)
+	if made:
 		var rim: MeshInstance3D = _nodes[id].find_child("Rim", true, false)
 		var paint: String = Decor.items[id].paint.get_slice(":", 0)
-		rim.mesh = (FishPond.rim(paint) if Decor.items[id].type == "fish_pond" else Aquarium.rim(paint)).mesh
+		rim.mesh = made.rim(paint).mesh
 		return
 	var skins := _skins(Decor.items[id].type, Decor.items[id].paint.get_slice(":", 0))
 	for mi: MeshInstance3D in _nodes[id].find_children("*", "MeshInstance3D", true, false):

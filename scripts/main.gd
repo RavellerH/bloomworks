@@ -1119,12 +1119,20 @@ func start_new_game(slot := "") -> void:
 ## Before the first day: who she is.
 func meet_witch(slot := "") -> void:
 	start_new_game(slot)
-	get_node("WardrobePanel").open(true)
-	get_node("WardrobePanel").begun.connect(build.cloud.begin, CONNECT_ONE_SHOT)
+	var book := Prologue.new()
+	_town_view.add_child(book)
+	_scene.plain = true
+	_scene.play(book.shots(player.global_position))
+	Music.accompany("cine_tender", 44.0)
+	_scene.ended.connect(func():
+		Music.let_go("cine_tender")
+		book.queue_free()
+		get_node("WardrobePanel").open(true)
+		get_node("WardrobePanel").begun.connect(build.cloud.begin, CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
 
 
 ## The letter that came with the key in it.
-const ARRIVAL := ["A letter with a key in it", "To our new witch{, name},\n\nCongratulations on your certificate. The School of Practical Magic writes that you passed everything, and set fire to only one of the examiners.\n\nYour grandmother Moira had a workshop here in Moonwell. She went travelling eleven years ago, and she has not come back. The town has been a little dimmer every year since. I have kept a list.\n\nThe council has voted. The workshop is yours, and so is the plot by the lake, with the fence round it. The key is in the envelope. It is warm. We don't know why.\n\nPlease come. We can offer you clean air, a great many moonpetals, and buns.\n\nVesper Vale, Guildmaster\n\nP.S. She always said that somebody would come. I've aired a bed. — Barnaby"]
+const ARRIVAL := ["A Letter from Moonwell", "To our newest witch{, name},\n\nCongratulations on your graduation!\n\nThe School of Practical Magic has informed us that you've passed all your examinations. Quite an achievement, especially considering the rather unusual combination of Arcane studies, technology, and magic you've chosen to pursue.\n\nI hear you've made quite an impression on your professors. Hopefully, in a good way.\n\nYou will remember your grandmother Moira's little workshop by the lake. She left town eleven years ago, when you were small, and although she promised to return, nobody has worked there since.\n\nWell, the council has been discussing it for quite some time, and we've finally made a decision.\n\nHer place is yours now. The old roof didn't last the winters, so the town has built you a small house on the same stones, and her workbench is waiting inside. The garden is yours too, and the old fence, and whatever might still be growing there.\n\nYou'll find the key enclosed with this letter.\n\nIt's a rather peculiar thing. It feels warm to the touch, even on the coldest mornings. Nobody here knows why, but somehow, we thought it belonged in your hands.\n\nWe hope you'll come visit us soon.\n\nMoonwell could use a little magic these days. The gardens need tending, the old buildings could use some care, and there are still plenty of things waiting to be discovered.\n\nBesides, we have fresh moonpetal buns every morning, and I suspect you'll like them.\n\nWarm wishes,\n\nVesper Vale\nGuildmaster of Moonwell\n\nP.S. Your grandmother always said that one day, someone would come to open that workshop again. I've aired a bed, just in case.\n\n— Barnaby"]
 
 
 ## Who else has been looking after the egg.
@@ -1146,8 +1154,6 @@ func _invite() -> void:
 	var letter := Invitation.new()
 	letter.player = player
 	letter.scene = _scene
-	letter.nest = _nest
-	letter.sky = get_node("DayNight")
 	add_child(letter)
 	letter.play()
 	_scene.ended.connect(func(): _page_panel.open(ARRIVAL.map(StoryState.address)), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
@@ -1173,15 +1179,15 @@ func _arrive() -> void:
 	_scene.kept = "The day I came to Moonwell"
 	_scene.play([
 		{"from": sky - ahead * 5.2 + out * 1.8 + Vector3(0, 2.6, 0), "to": sky - ahead * 4.0 + out * 1.1 + Vector3(0, 2.0, 0), "look": sky + ahead * 30.0 + Vector3(0, -9.0, 0), "time": 6.0, "fov": 58.0,
-			"text": "And then the cloud let go, and there it all was."},
+			"text": "And then, as the clouds parted, there it was."},
 		{"from": gate + Vector3(10, 4.0, 26), "to": gate + Vector3(4, 5.5, 18), "look": gate + Vector3(0, 6, -30), "time": 5.5, "fov": 46.0,
-			"text": StoryState.address("Moonwell. You had only known it from your grandmother's stories{, name}.")},
+			"text": StoryState.address("Moonwell. The little town you had heard so much about in your grandmother's stories, now spread out beneath you.")},
 		{"from": meadow + Vector3(20, 7.0, 26), "to": meadow + Vector3(15, 5.5, 21), "look": meadow + Vector3(-4, 0, -6), "time": 4.5, "fov": 48.0,
-			"text": "There was the meadow where Moira's workshop used to be."},
+			"text": "Beyond the rooftops, the meadows stretched toward the lake, where your grandmother Moira's old workshop once stood."},
 		{"from": home + Vector3(21, 8, -14), "to": home + Vector3(15, 5.5, -11.5), "look": home + Vector3(-1, 1.6, 3), "time": 5.0, "fov": 46.0,
-			"text": "And there, by the lake, with your name on the gate, was a house."},
+			"text": "And there, beside the water, stood a little house with your name carved into its garden gate."},
 		{"from": her + front * 3.4 + aside * 1.6 + Vector3(0, 1.3, 0), "to": her + front * 2.6 + aside * 0.9 + Vector3(0, 1.5, 0), "look": her + Vector3(0, 1.25, 0), "time": 5.0, "fov": 38.0,
-			"text": "The key was still warm when you got there.", "at": 0.0, "act": func():
+			"text": "The key was still warm in your hand. Somehow, it felt as though the house had been waiting for you all along.", "at": 0.0, "act": func():
 				player.set_flying(false)
 				player.velocity = Vector3.ZERO
 				player.global_position = her

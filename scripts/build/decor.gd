@@ -80,6 +80,7 @@ const ITEMS := {
 	"snow_globe": {"name": "Snow Globe", "mount": "floor", "size": Vector3(0.22, 0.28, 0.22), "use": "moment", "small": true},
 	"writing_desk": {"name": "Writing Desk", "mount": "floor", "size": Vector3(1.3, 0.8, 0.7), "use": "moment", "top": true},
 	"globe": {"name": "Island Globe", "mount": "floor", "size": Vector3(0.62, 1.15, 0.62), "use": "moment"},
+	"moira_bench": {"name": "Moira's Workbench", "mount": "floor", "size": Vector3(1.5, 0.86, 0.66), "use": "moment", "top": true},
 	"orrery": {"name": "Brass Orrery", "mount": "floor", "size": Vector3(1.2, 1.4, 1.2), "use": "moment", "light": [Vector3(0, 1.05, 0), Color("ffe2a0"), 3.5, 0.7]},
 	"bubble_lamp": {"name": "Bubble Lamp", "mount": "floor", "size": Vector3(0.2, 0.5, 0.2), "small": true, "light": [Vector3(0, 0.28, 0), Color("8fe8ff"), 2.8, 0.6]},
 	"guild_banner": {"name": "Guild Banner", "mount": "wall", "size": Vector3(0.8, 1.5, 0.08)},

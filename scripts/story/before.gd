@@ -5,11 +5,11 @@ extends RefCounted
 ## story has told her by then.
 
 const LINES := {
-	"odile": "Your grandmother wore one green coat for thirty years. I begged her. She said that the town had quite enough shining to do without her. It did, too, then.",
-	"barnaby": "Moira kept a room here. Your gran, aye. She'd come in from that workshop with her sleeves smoking and ask for soup. Eleven years she's been gone. I still make too much.",
-	"vesper": "The fountain ran day and night when I was a clerk. It stopped when Moira left us, and I had signed for its upkeep. The request for mending it is still up on the guild board. I dust it.",
-	"marlow": "You could hear this market from the sea, once! Boats came for your gran's potions. They came just to look at the light! They mostly go where it's brighter now. No offence to the lamps.",
-	"wren": "I was little when the star went out. Everybody says that I can't remember it. It was the colour of a peach. I've been trying to dye a ribbon like it ever since.",
+	"odile": "Oh, you're Moira's grandchild. I wondered when you'd arrive. Come closer, let me have a look at you. Your grandmother wore the same green coat for thirty years. I tried to get her into something new. She said the town had quite enough things trying to shine without her adding to it. She was impossible.",
+	"barnaby": "Ah! You must be the new arrival. Have you eaten? No? Sit down, then. Your gran used to come in here with her sleeves smoking. Never explained a thing. Just asked for soup. Eleven years, and I still make too much.",
+	"vesper": "Welcome to Moonwell. I'm Vesper Vale, Guildmaster. If you need anything, the guild hall is just across the square. Ah, the fountain? It hasn't run in years. I keep meaning to do something about it. There's still a repair request on my board, actually. I dust it every morning.",
+	"marlow": "Mind the baskets! Oh, you're the new witch! Well, that's something. This market used to be so busy you could hear it from the sea. Boats came all the way here for Moira's potions. And the lights, of course. Oh, the lights were lovely.",
+	"wren": "Are you the witch who just moved in? Do you think you could make a star? Not a real one, obviously. Just something that looks like ours did. It was peach-coloured, you know. Nobody believes me.",
 	"juniper": "Moira used to come and stand in my beds and listen to the ground. I thought that it was for the flowers. I don't think it was, now.",
 	"isolde": "You have her chin. Moira's. I'm sorry, I'd been practising something better to say. We've not had a witch since she went. I hadn't let myself count on another.",
 	"sorrel": "Everything that I brew goes grey by evening. It used to keep for a year. Nobody remembers that but me and the labels.",

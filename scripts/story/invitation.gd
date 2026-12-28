@@ -1,7 +1,7 @@
 class_name Invitation
 extends Node3D
-## The letter with a key in it, before she reads it: how warm it is, who kept it warm, and who is airing a bed.
-## Whoever kept it warm isn't told, and isn't shown: only a pair of hands.
+## The letter with a key in it, before she reads it: how warm it is, and who is airing a bed. Nobody's face is
+## shown, and nobody says who sent the key.
 
 const STOOD := Vector3(4.2, 0.1, 9.6)      # at Cloudmere, from the middle of the court
 const PAPER := Color("f6e8cc")
@@ -9,8 +9,6 @@ const WARM := Color("ffb860")
 
 var player: CharacterBody3D
 var scene: Cutscene
-var nest: NestProps
-var sky: DayNightEnvironment
 var _letter := Node3D.new()
 var _key := Node3D.new()
 var _light := OmniLight3D.new()
@@ -29,11 +27,14 @@ func _ready() -> void:
 	_letter.add_child(Palette.plain_cyl(0.015, 0.016, 0.006, Color("a8455a"), Vector3(0, 0.007, -0.006)))
 	add_child(_key)
 	var gold := Color("f0c060")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 30:                          # a crescent moon for a handle, open away from the stem
+		var a := PI + 0.62 + (TAU - 1.24) * k / 30.0
+		var b := PI + 0.62 + (TAU - 1.24) * (k + 1) / 30.0
+		TownKit.tube(st, Vector3(cos(a), 0, sin(a)) * 0.019, Vector3(cos(b), 0, sin(b)) * 0.019, 0.0012 + 0.0045 * sin(PI * k / 30.0), 0.0012 + 0.0045 * sin(PI * (k + 1) / 30.0), gold, 8)
 	var bow := MeshInstance3D.new()
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.013
-	ring.outer_radius = 0.021
-	bow.mesh = ring
+	bow.mesh = st.commit()
 	bow.material_override = Palette.toon(gold, 1.0, true)
 	bow.position.x = -0.045
 	_key.add_child(bow)
@@ -93,10 +94,6 @@ func play() -> void:
 	_key.visible = false
 	set_process(true)
 	var hands := here + Vector3(0, 0.98, 0.26)
-	var face := here + Vector3(0, 1.30, 0)
-	var gran: Node3D = nest.moira
-	var kept := nest.at(Vector3(5.0, 0.05, 3.0))
-	var palms := kept + Vector3(0, 1.20, 0.30)
 	var inn: Array = Town.door("inn")
 	var out: Vector3 = inn[1]
 	var side := Vector3(out.z, 0, -out.x)
@@ -107,38 +104,21 @@ func play() -> void:
 	scene.score = "none"
 	scene.play([
 		{"from": hands + Vector3(0.42, 0.42, 0.62), "to": hands + Vector3(0.24, 0.34, 0.50), "look": hands, "time": 6.0, "fov": 34.0,
-			"text": "It had come in the night. There was no stamp on it, and nobody had heard an owl.", "at": 1.2, "act": func(): _shine(0.10, 3.0)},
-		{"from": face + Vector3(-0.75, -0.06, 1.55), "to": face + Vector3(-0.50, -0.05, 1.30), "look": face + Vector3(0, -0.10, 0), "time": 7.0, "fov": 32.0,
-			"text": "It was warm. Not as if it had been left in the sun. Like a cup that somebody has only just put down.", "at": 0.5, "act": func():
+			"text": "It had come in the night. There was no stamp on it, and nobody had seen who brought it.", "at": 1.2, "act": func(): _shine(0.10, 3.0)},
+		{"from": hands + Vector3(-0.34, 0.34, 0.52), "to": hands + Vector3(-0.16, 0.26, 0.38), "look": hands + Vector3(0, 0.05, 0), "time": 7.0, "fov": 30.0,
+			"text": "There was a key in it, and the key was warm. Like a cup that somebody has only just put down.", "at": 0.5, "act": func():
 				_key.visible = true
 				Sound.play("note", -14.0, 0.8)
 				create_tween().tween_property(self, "_lift", 1.0, 2.6).set_trans(Tween.TRANS_SINE)
 				_shine(0.22, 2.6)},
-		{"from": palms + Vector3(-0.40, 0.42, 0.72), "to": palms + Vector3(-0.22, 0.36, 0.56), "look": palms + Vector3(0, -0.02, 0), "time": 7.0, "fov": 28.0,
-			"text": "Somebody had held on to it for a long time, with both hands, before they let it go.", "at": 0.0, "act": func():
-				sky.recall = 22.0
-				_letter.visible = false
-				_lift = 0.0
-				_light.light_energy = 0.5
-				gran.visible = true
-				gran.process_mode = Node.PROCESS_MODE_INHERIT
-				gran.smile_for(kept, Vector3(0, 0, 1), "treasure")
-				_hold(gran)},
 		{"from": door + out * 26.0 + side * 9.0 + Vector3(0, 15.0, 0), "to": door + out * 13.0 + side * 4.0 + Vector3(0, 6.5, 0), "look": door + Vector3(0, 3.0, 0), "time": 7.5, "fov": 46.0,
-			"text": "And a long way under the clouds, in a small town that had got used to the dark, somebody was airing a bed.", "at": 0.0, "act": func():
-				nest._place_moira()
-				gran._bearing.held = ""
-				_hold(player)
-				_letter.visible = true
-				_lift = 1.0
-				_light.light_energy = 0.22
+			"text": "A long way under the clouds, in a small town called Moonwell, somebody was airing a bed.", "at": 0.0, "act": func():
 				Night.hush(true, get_tree())
 				create_tween().tween_property(_window, "light_energy", 3.0, 2.4).set_trans(Tween.TRANS_SINE)},
 		{"from": here + Vector3(1.3, 1.75, -2.5), "to": here + Vector3(1.6, 2.3, -4.2), "look": here + Vector3(-0.2, 1.1, 4.0), "time": 7.0, "fov": 50.0,
 			"text": StoryState.address("You turned it over. On the back, in a careful hand, it said: “Please come{, name}.”"), "at": 0.0, "act": func():
 				Night.hush(false, get_tree())
-				_window.light_energy = 0.0
-				sky.recall = -1.0},
+				_window.light_energy = 0.0},
 	])
 	scene.ended.connect(_over, CONNECT_ONE_SHOT)
 

@@ -43,6 +43,7 @@ var _lamps: Array[OmniLight3D] = []
 var _hoops: Array[Node3D] = []
 var _anims: Array[AnimationPlayer] = []
 var _riders: Node3D
+var _far := Academy.new()
 
 
 func _ready() -> void:
@@ -63,6 +64,7 @@ func _ready() -> void:
 	Solid.each(self, _lawn)
 	_people()
 	_puffs()
+	add_child(_far)
 	tint()
 
 
@@ -112,6 +114,7 @@ func tint() -> void:
 	_tone.set_shader_parameter("shade", Color("222b52").lerp(Color("a59ccb"), day).lerp(Color("8a6496"), low * 0.6))
 	_tone.set_shader_parameter("blush", Color("3b4076").lerp(Color("e8a9a8"), day).lerp(Color("e88474"), low * 0.7))
 	_tone.set_shader_parameter("horizon", Color("2d3b60").lerp(Color("c3d3e6"), day).lerp(Color("e6a890"), low * 0.6))
+	_far.tint(Color("2d3b60").lerp(Color("c3d3e6"), day).lerp(Color("e6a890"), low * 0.6), day)
 	_loose.set_shader_parameter("light", Color("5f6da4").lerp(Color("f0dfd4"), day).lerp(Color("f2c0a0"), low * 0.6))
 	_loose.set_shader_parameter("shade", Color("333d6a").lerp(Color("c4aecb"), day).lerp(Color("a87898"), low * 0.6))
 	_water.set_shader_parameter("bright", lerpf(0.34, 1.0, day))
