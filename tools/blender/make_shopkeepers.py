@@ -17,7 +17,8 @@ from mathutils.bvhtree import BVHTree
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 SRC = Path(ARGS[0])
 PREVIEW = Path(ARGS[1]) if len(ARGS) > 1 else None
-ONLY = ARGS[2:]
+ONLY = [n for n in ARGS[2:] if not n.startswith("+")]
+TAG = next((n[1:] for n in ARGS[2:] if n.startswith("+")), "")      # +_b: beside the one that is there
 OUT = Path(__file__).resolve().parents[2] / "assets" / "characters" / "npcs"
 GOLD = "e8b84a"
 
@@ -561,7 +562,7 @@ def whiskers(b, colour, beard=True):
 			b.solid("Beard", colour, lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1), "J_Bip_C_Head", (x, y, z0 - 0.008 - 0.012 * (1 - abs(f))), (0.2, f * 0.4, 0), (0.017, 0.016, 0.032 - 0.008 * abs(f)))
 
 
-def stubble(b, colour, deep=0.68):
+def stubble(b, colour, deep=0.68, full=0.0):
 	"""A short, neat beard, painted into the skin itself: along the jaw from ear to ear, round the mouth, thinner at its edges."""
 	eye = b.eyes().z
 	mesh, world = b.face.data, b.face.matrix_world
@@ -590,7 +591,7 @@ def stubble(b, colour, deep=0.68):
 		where[gy[inside], gx[inside]] = (u[..., None] * p[0] + v[..., None] * p[1] + w[..., None] * p[2])[inside]
 	ease = lambda x, lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((x - lo) / (hi - lo), 0, 1))
 	x, h = np.abs(where[..., 0]), (where[..., 2] - chin) / (eye - chin)
-	line = 0.19 + 0.50 * np.clip(x / 0.066, 0, 1.15) ** 4.0
+	line = 0.19 + full + 0.50 * np.clip(x / 0.066, 0, 1.15) ** 4.0
 	jaw = 1 - ease(h, line - 0.05, line + 0.09)
 	lip = 1 - ease(np.hypot(x / 0.024, (h - 0.335) / 0.088), 0.86, 1.12)
 	arch = 0.452 - 1.9 * x      # it comes down toward the corners of the mouth
@@ -613,7 +614,7 @@ def stubble(b, colour, deep=0.68):
 		image.pack()
 
 
-def sweep(b):
+def sweep(b, far=1.0):
 	"""The fringe lifted off his brow and laid to one side."""
 	eye, world = b.eyes(), b.hair.matrix_world
 	back = world.inverted()
@@ -622,6 +623,7 @@ def sweep(b):
 	for v in b.hair.data.vertices:
 		q = world @ v.co
 		k = (1 - ease(q.y, front + 0.030, front + 0.062)) * (1 - ease(q.x if q.x > 0 else -q.x * 1.25, 0.062, 0.100))
+		k *= far
 		if q.z < top and k > 0:
 			under = top - q.z
 			q.x += k * under * 0.55
@@ -1510,7 +1512,8 @@ def bramble(b):
 def garrick(b):
 	outfit(b, "top_vest", ("4a3a34", "5c483d"), "legs_breeches", ("4a4448", "2f2a2e"), ("extra_belt", "3a2a24", "ff9a4d"), boots=("2f2624", "6a5040"), strong=1.0, sleeves=False)
 	collar(b, "8a3a2c", 0.024, 0.012)
-	whiskers(b, "4a4650")
+	stubble(b, "211c1e", 1.0, 0.055)
+	sweep(b, 0.42)
 	for s in (-1, 1):   # leather over the shoulders, from the days when he carried the timbers
 		arm = f"J_Bip_{'L' if s > 0 else 'R'}_UpperArm"
 		at = b.bone(arm)
@@ -2068,7 +2071,7 @@ for name, (base, donor, hair, iris, paints, dress) in PEOPLE.items():
 	meta = b.arm.data.vrm_addon_extension
 	meta.vrm0.meta.title = f"Bloomworks {name}"
 	bpy.data.orphans_purge(do_recursive=True)
-	bpy.ops.export_scene.vrm(filepath=str(OUT / f"{name}.vrm"))
-	print("WROTE", name, (OUT / f"{name}.vrm").stat().st_size // 1000, "KB")
+	bpy.ops.export_scene.vrm(filepath=str(OUT / f"{name}{TAG}.vrm"))
+	print("WROTE", name, (OUT / f"{name}{TAG}.vrm").stat().st_size // 1000, "KB")
 	if PREVIEW:
 		preview(name)

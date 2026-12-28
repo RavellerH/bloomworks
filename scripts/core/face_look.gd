@@ -8,6 +8,8 @@ extends RefCounted
 const TOON := preload("res://addons/Godot-MToon-Shader/mtoon_common.gdshaderinc")
 const PEOPLE := 1 << 10        # the light that goes about with her after dark falls on people, and not on every leaf she passes
 enum { MOUTH, IRIS, SHINE, SKIN, WHITE, BROW, LASH, LINE }
+## The next step toward life, being tried out: planes to a face, calmer light, deeper hair (private/TODO.md).
+static var fine := OS.has_environment("HALUS")
 
 const KNOBS := """
 uniform float _Much = 1.0;
@@ -27,6 +29,7 @@ uniform float _Pore = 420.0;
 uniform float _Lips = 0.0;
 uniform float _Rouge = 1.0;
 uniform float _Wisp = 0.0;
+uniform float _Fine = 0.0;
 """
 
 ## A soft turn from light to shade, with a little red in it where the light comes through, and a sheen.
@@ -105,6 +108,7 @@ vec3 _bent(vec3 c) {
 		c *= mix(vec3(1.0), rose, exp(-dot(k, k)) * 0.62);
 	}
 	c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.79), smoothstep(0.125, 0.185, d.x) * 0.60);
+	c *= mix(vec3(1.0), vec3(0.72, 0.54, 0.56), smoothstep(1.275, 1.345, rest.y) * step(m.x, 0.07) * 0.62 * _Fine);     // under her chin
 	return c;
 }
 """
@@ -128,10 +132,13 @@ const LIGHT := """void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		t *= got;
 		float up = smoothstep(0.08, 0.70, t);
-		vec3 c = mix(shade.rgb, lit.rgb, up);
+		float plane = smoothstep(0.03, 1.04, t);
+		up = mix(up, plane, _Fine);
+		vec3 c = mix(shade.rgb * mix(1.0, _Strand > 0.0 ? 0.62 : 0.80, _Fine), lit.rgb * mix(1.0, 0.92, _Fine), up);
 		float edge = exp(-pow((t - 0.36) / 0.17, 2.0));
-		c += lit.rgb * vec3(0.19, 0.030, 0.012) * edge * _Blood * _Much;
+		c += lit.rgb * vec3(0.19, 0.030, 0.012) * edge * _Blood * _Much * mix(1.0, 0.55, _Fine);
 		vec3 l = LIGHT_COLOR / 3.14159;
+		l = mix(l, vec3(dot(l, vec3(0.30, 0.59, 0.11))), 0.55 * _Fine);     // an evening sun lies on people, and doesn't dye them
 		DIFFUSE_LIGHT += c * l / fragment_albedo_output;
 		vec3 h = normalize(LIGHT + VIEW);
 		SPECULAR_LIGHT += l * _Sheen * _Much * up * (pow(max(dot(n, h), 0.0), 18.0) * 0.070 + pow(max(dot(n, h), 0.0), 90.0) * 0.09);
@@ -151,6 +158,8 @@ const LIGHT := """void light() {
 			float hb = dot(b, h);
 			float narrow = pow(sqrt(max(1.0 - ha * ha, 0.0)), 150.0) * 0.17;
 			float broad = pow(sqrt(max(1.0 - hb * hb, 0.0)), 26.0) * 0.15;
+			narrow *= 1.0 + _Fine * (0.5 + 2.4 * _grain);
+			broad *= 1.0 + _Fine * 0.7;
 			SPECULAR_LIGHT += l * (mix(lit.rgb, vec3(1.0, 0.95, 0.92), 0.35) * narrow * 0.8 + lit.rgb * 1.5 * broad) * smoothstep(-0.2, 0.5, nl) * got * _Strand;
 		}
 	} else {
@@ -196,6 +205,24 @@ const PAINT := """
 		c *= mix(vec3(1.0), vec3(1.0, 0.86, 0.84), ear * 0.20 * k);
 		c *= 1.0 + 0.05 * k * ear * (exp(-pow((e - 0.60) / 0.06, 2.0)) + exp(-pow((e - 0.92) / 0.07, 2.0)));
 		c *= mix(vec3(1.0), vec3(0.84, 0.66, 0.68), smoothstep(14.6, 10.5, at.y) * 0.24 * k);
+		if (_Fine > 0.0) {           // the sides of the nose, the hollow under a cheekbone, the line where lips meet, the shadow under the hair
+			float flank = exp(-pow((abs(at.x - 16.0) - 0.72) / 0.30, 2.0)) * smoothstep(15.6, 17.6, at.y) * smoothstep(21.6, 20.6, at.y);
+			c *= mix(vec3(1.0), vec3(0.80, 0.58, 0.55), flank * 0.42 * _Fine);
+			q = (at - vec2(16.0, 21.75)) / vec2(1.15, 0.34);
+			c *= mix(vec3(1.0), vec3(0.74, 0.50, 0.48), exp(-dot(q, q)) * 0.45 * _Fine);
+			q = (m - vec2(8.7, 23.0)) / vec2(1.7, 2.3);
+			c *= mix(vec3(1.0), vec3(0.86, 0.68, 0.66), exp(-dot(q, q)) * 0.42 * _Fine);
+			q = (m - vec2(10.2, 19.2)) / vec2(1.9, 0.75);
+			c *= 1.0 + 0.05 * exp(-dot(q, q)) * _Fine;
+			float meet = 24.02 + 0.10 * cos((at.x - 16.0) * 2.6);
+			float mouth = smoothstep(1.62, 0.9, abs(at.x - 16.0));
+			c *= mix(vec3(1.0), vec3(0.50, 0.24, 0.26), exp(-pow((at.y - meet) / 0.085, 2.0)) * mouth * 0.55 * _Fine);
+			q = (at - vec2(16.0, 23.68)) / vec2(1.25, 0.24);
+			c *= mix(vec3(1.0), mix(vec3(0.86, 0.62, 0.60), vec3(0.84, 0.42, 0.44), _Rouge), exp(-pow(dot(q, q), 1.5)) * 0.62 * _Fine);
+			q = (at - vec2(16.0, 24.46)) / vec2(1.15, 0.34);
+			c *= mix(vec3(1.0), mix(vec3(0.92, 0.70, 0.68), vec3(0.96, 0.50, 0.52), _Rouge), exp(-pow(dot(q, q), 1.5)) * 0.60 * _Fine);
+			c *= mix(vec3(1.0), vec3(0.78, 0.60, 0.62), smoothstep(14.8, 11.0, at.y) * 0.36 * _Fine);
+		}
 		mainTex.rgb = c;
 		q = (at - vec2(16.0, 24.40)) / vec2(1.05, 0.26);
 		_gloss = exp(-dot(q, q)) * k * 0.5 * _Rouge;
@@ -287,7 +314,8 @@ const STRANDS := """
 		float mid = (_cloud(vec2(x * 130.0, mainUv.y * 2.2 + 3.0)) - 0.5) * smoothstep(0.55, 0.18, wide * 130.0);
 		float fine = (_cloud(vec2(x * 380.0, mainUv.y * 3.0 + 9.0)) - 0.5) * smoothstep(0.55, 0.18, wide * 380.0);
 		float strand = lock * 0.9 + mid * 0.8 + fine * 0.8;
-		mainTex.rgb *= 1.0 + strand * 0.25;
+		mainTex.rgb *= 1.0 + strand * mix(0.25, 0.62, _Fine);
+		mainTex.rgb *= mix(vec3(1.0), mix(vec3(0.58, 0.50, 0.62), vec3(1.06), smoothstep(0.0, 0.42, mainUv.y)), _Fine);     // dark at the root
 		_grain += strand * 0.34;
 		_dent = vec2(mid + fine, 0.0) * 0.45;
 		if (_Wisp > 0.0) {
@@ -319,6 +347,8 @@ static func over(code: String, extra := "", more := "") -> String:
 		code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	extra = "	_grain = 0.0;\n	_gloss = 0.0;\n	_dent = vec2(0.0);\n" + extra
 	code = code.replace("uniform vec4 _ShadeColor", KNOBS + GRAIN + more + "uniform vec4 _ShadeColor")
+	if fine:
+		code = code.replace("uniform float _Fine = 0.0;", "uniform float _Fine = 1.0;")
 	return code.replace("	// alpha\n	float alpha = _Color.a * mainTex.a;", extra + "	// alpha\n	float alpha = _Color.a * mainTex.a;")
 
 
@@ -430,6 +460,9 @@ static func _forward(x: float, y: float) -> float:
 	var root := exp(-pow(x / 0.0085, 2.0)) * smoothstep(-0.62, -0.30, down) * (1.0 - smoothstep(-0.12, 0.34, down)) * 0.0026
 	var ridge := exp(-pow((absf(x) - 0.034) / 0.026, 2.0)) * exp(-pow((y - 1.4775) / 0.0085, 2.0)) * 0.0022
 	var set_in := (1.0 - smoothstep(0.55, 1.45, Vector2((absf(x) - APART) / 0.030, (y - EYES - 0.003) / 0.022).length())) * 0.0055
+	if fine:
+		nose *= 1.2
+		lips *= 1.7
 	return (nose + root) * _nose + lips * _jaw + (ridge - set_in) * (0.5 + 0.5 * _eyes)
 
 
@@ -448,13 +481,15 @@ static func _moved(v: Vector3, k: float, s: int) -> Vector3:
 	var eye := Vector2(APART * signf(v.x), EYES)
 	var off := Vector2(v.x, v.y) - eye
 	var near := 1.0 - smoothstep(0.026, 0.046, off.length())
-	out.x -= off.x * 0.11 * near * k * _eyes
-	out.y -= off.y * 0.15 * near * k * _eyes
+	out.x -= off.x * (0.19 if fine else 0.11) * near * k * _eyes
+	out.y -= off.y * (0.30 if fine else 0.15) * near * k * _eyes
 	if s == IRIS:
 		out.x += off.x * 0.12 * k * _eyes
 		out.y += off.y * 0.10 * k * _eyes
 	elif s in [LASH, LINE]:
 		out.z += 0.0008 * k
+	elif s == BROW and fine and _jaw == 0.0 and _nose > 1.0:      # a man's are heavier
+		out.y += (v.y - 1.4775) * 0.45 * k
 	elif s == SHINE:                                        # the light in them is smaller, and further up
 		out.x -= (off.x + 0.004) * 0.42 * k
 		out.y -= (off.y - 0.009) * 0.42 * k

@@ -67,6 +67,8 @@ static func body(who: String) -> PackedScene:
 
 
 static func place_of(who: String) -> String:
+	if FaceLook.fine and ResourceLoader.exists("res://assets/characters/npcs/%s_b.vrm" % who):
+		return "res://assets/characters/npcs/%s_b.vrm" % who
 	var small := BODIES + who + ".scn"
 	return small if wanted() and ResourceLoader.exists(small) or _still_good(small, who) else "res://assets/characters/npcs/%s.vrm" % who
 
