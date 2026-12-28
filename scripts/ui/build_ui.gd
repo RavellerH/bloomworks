@@ -529,7 +529,7 @@ func _about(id: String) -> String:
 	if id == build.LAND:
 		return "Levels, raises, lowers or softens a patch of wild ground, and the grass goes along with it. T changes what it does, R how much it takes in, and RMB puts the ground back."
 	if build.is_piece(id):
-		return "Snaps to the house grid. Hold to drag a row, T changes its material."
+		return "Hold and draw: the walls follow, round corners too, and all the way round makes a room. Click a wall that's there to change it to this one. T changes the material." if Structures.PIECES.get(id, {}).get("slot", "") == "edge" else "Snaps to the house grid. Hold to drag a row, T changes its material."
 	if Unlocks.waits_for(id) != "":
 		return "Opens with the end of %s." % Unlocks.waits_for(id)
 	if not _known(id):

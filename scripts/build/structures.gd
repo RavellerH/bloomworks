@@ -172,6 +172,13 @@ func paint(key: String, color: String, back := false, low := false) -> bool:
 	return true
 
 
+## A wall becomes another kind of wall: a window or a door where it was plain.
+func become(key: String, type: String) -> void:
+	pieces[key].type = type
+	pieces[key].open = false
+	piece_changed.emit(key)
+
+
 func toggle_door(key: String) -> bool:
 	if not pieces.has(key) or not String(pieces[key].type).begins_with("wall_door"):
 		return false

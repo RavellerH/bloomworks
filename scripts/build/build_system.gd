@@ -82,6 +82,7 @@ var _message_timer := 0.0
 var _drag_from := ""
 var _drag_ghosts: Array[Node3D] = []   # the row of house pieces being drawn out
 var _drag_of := []
+var _walls := WallPath.new()          # and the way a wall is being drawn
 var _ghost: Node3D
 var _ghost_ok: Material
 var _ghost_bad: Material
@@ -388,7 +389,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_released("place") and _lay_from != Vector2i.MAX:
 		_lay_ribbons()
 	elif event.is_action_released("place") and _drag_from != "":
-		_build_pieces(Structures.keys_between(_drag_from, aimed_slot if has_aim and aimed_slot != "" else _drag_from))
+		_build_pieces(_drag_keys())
 		_drag_from = ""
 		_drop_drag()
 	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and has_aim:
@@ -404,6 +405,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if is_piece(tool):
 				_drag_from = aimed_slot
 				_drag_of = []
+				if aimed_slot.begins_with("edge"):
+					_walls.begin(aimed_slot, Vector2(aim_point.x, aim_point.z))
+					_wall_height = aim_point.y
 			elif tool == "ribbon_arc":
 				_place_arc_end()
 			elif tool in RibbonPath.BANDS:
@@ -731,12 +735,28 @@ func _drop_drag() -> void:
 	_drag_of = []
 
 
+var _wall_height := 0.0
+
+
+## What letting go now would build. Walls go after the crosshair, on the level they were begun on, whatever stands in between.
+func _drag_keys() -> Array[String]:
+	if not _drag_from.begins_with("edge"):
+		return Structures.keys_between(_drag_from, aimed_slot if has_aim and aimed_slot != "" else _drag_from)
+	var middle := get_viewport().get_visible_rect().size / 2.0
+	var from := camera.project_ray_origin(middle)
+	var way := camera.project_ray_normal(middle)
+	var far := (_wall_height - from.y) / way.y if absf(way.y) > 0.01 else -1.0
+	if far > 0.0 and far < REACH * 1.5:
+		_walls.follow(Vector2(from.x + way.x * far, from.z + way.z * far))
+	return _walls.keys()
+
+
 ## Shows every piece the row would build, and says how many.
 func _show_drag() -> String:
-	var now := [_drag_from, aimed_slot, dir]
+	var keys := _drag_keys()
+	var now := [_drag_from, keys, dir]
 	if now != _drag_of:
 		_drag_of = now
-		var keys := Structures.keys_between(_drag_from, aimed_slot)
 		keys = keys.filter(func(k: String) -> bool: return Structures.can_place(tool, k) and not (keys.size() > 1 and _over_stairs(k)))
 		while _drag_ghosts.size() < keys.size():
 			var ghost := StructureView.build_piece(tool, material)
@@ -749,7 +769,20 @@ func _show_drag() -> String:
 			if i < keys.size():
 				_drag_ghosts[i].transform = Structures.piece_transform(keys[i], dir)
 	var n := _drag_ghosts.filter(func(g: Node3D) -> bool: return g.visible).size()
-	return "Let go to build %s" % ("%d" % n if n > 1 else "it") if n > 0 else "All of this is built already"
+	if _drag_from.begins_with("edge") and keys.size() == 1 and n == 0 and _swaps(keys[0]):
+		return "Let go to change it to %s" % name_of(tool)
+	if n == 0:
+		return "All of this is built already"
+	if not _drag_from.begins_with("edge"):
+		return "Let go to build %s" % ("%d" % n if n > 1 else "it")
+	if _walls.closed():
+		return "A whole room. Let go to build %d walls   ·   Q  Never mind" % n
+	return "Let go to build %s   ·   Draw on, round corners too   ·   Q  Never mind" % ("%d walls" % n if n > 1 else "it")
+
+
+## Whether what's in this place is another kind of wall, that `tool` can take the place of.
+func _swaps(key: String) -> bool:
+	return tool.begins_with("wall") and Structures.is_wall(key) and Structures.pieces[key].type != tool
 
 
 ## Whether a floor here would close the way up of the stairs under it.
@@ -762,6 +795,10 @@ func _build_pieces(keys: Array[String]) -> void:
 	var built := 0
 	var left_open := false
 	var placed := []
+	if keys.size() == 1 and _swaps(keys[0]):
+		edits.change([["piece", keys[0]]], func(): Structures.become(keys[0], tool))
+		_cast("place")
+		return
 	for key in keys:
 		if not Structures.can_place(tool, key):
 			continue
@@ -1198,6 +1235,8 @@ func _physics_process(_delta: float) -> void:
 	if is_piece(tool):
 		# Nudge off the surface toward the camera: the empty space next to what we're looking at.
 		aimed_slot = Structures.target(tool, hit.position + hit.normal * 0.1)
+		if tool.begins_with("wall_") and _drag_from == "" and hit.normal.y < 0.5 and Structures.is_wall(aimed_object.trim_prefix("piece|")):
+			aimed_slot = aimed_object.trim_prefix("piece|")   # a window or a door goes into the wall one looks at
 
 
 func _process(delta: float) -> void:
@@ -1241,7 +1280,7 @@ func _process(delta: float) -> void:
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim and (not is_piece(tool) or (aimed_slot != "" and _drag_from == "" and Structures.pieces.get(aimed_slot, {}).get("type", "") != tool))
-	if _drag_from != "" and has_aim and aimed_slot != "":
+	if _drag_from != "" and (_drag_from.begins_with("edge") or (has_aim and aimed_slot != "")):
 		hint = _show_drag()
 		return
 	if is_piece(tool) and aimed_slot == "":
@@ -1309,7 +1348,7 @@ func _placement_problem() -> String:
 	var free: bool
 	if is_piece(tool):
 		_ghost.transform = Structures.piece_transform(aimed_slot, dir)
-		free = Structures.can_place(tool, aimed_slot)
+		free = Structures.can_place(tool, aimed_slot) or _swaps(aimed_slot)
 		flat = not needs_flat(tool) or is_flat(_ghost.transform.origin)
 	else:
 		var support := _support(aimed_cell)
@@ -1329,6 +1368,12 @@ func _placement_problem() -> String:
 		return "Resource patches are for gatherers"
 	if not flat:
 		return "Too steep, or too wet. A foundation will stand here"
+	if is_piece(tool) and _swaps(aimed_slot):
+		hint = "LMB  Change it to %s   ·   RMB  Take it away" % name_of(tool)
+		return " "
+	if is_piece(tool) and aimed_slot.begins_with("edge"):
+		hint = "LMB  Place %s   ·   Hold and draw for a whole row, round corners too" % name_of(tool)
+		return " "
 	if is_piece(tool) and _over_stairs(aimed_slot):
 		hint = "LMB  Place %s   ·   It will close off the stairs below" % name_of(tool)
 		return " "

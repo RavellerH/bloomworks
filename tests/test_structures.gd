@@ -43,6 +43,27 @@ func _init() -> void:
 	_check(factory.totals.wood == 100, "walls are free")
 	_check(not s.build("wall", "timber", row[0], 0), "edge already taken")
 
+	# Walls drawn like a ribbon: on from the first piece, round corners, back again, and closed into a room.
+	var path: RefCounted = load("res://scripts/build/wall_path.gd").new()
+	path.begin("edge|0|0|0|0", Vector2(2, 0.2))
+	path.follow(Vector2(2.4, 0.2))
+	_check(path.keys() == ["edge|0|0|0|0"], "a click is one wall")
+	path.follow(Vector2(8.1, 0.3))
+	_check(path.keys() == ["edge|0|0|0|0", "edge|1|0|0|0"], "drawn along, with the first piece")
+	path.follow(Vector2(8.2, 2.4))
+	_check(path.keys().size() == 2, "a little to the side is no corner yet")
+	path.follow(Vector2(8.1, 7.9))
+	_check(path.keys().slice(2) == ["edge|2|0|0|1", "edge|2|0|1|1"], "round the corner")
+	path.follow(Vector2(7.9, 4.1))
+	_check(path.keys().size() == 3, "going back takes the last away")
+	path.follow(Vector2(0.2, 4.1))
+	path.follow(Vector2(0.1, 0.1))
+	_check(path.closed() and path.keys().size() == 6 and path.keys()[5] == "edge|0|0|0|1", "home again: a room")
+	path.follow(Vector2(-8, 0))
+	_check(path.keys().size() == 6, "a closed room stays closed")
+	path.follow(Vector2(0.1, 4.0))
+	_check(not path.closed() and path.keys().size() == 5, "and opens when one goes back")
+
 	# Doors open and close; dismantle is free without refund.
 	_check(s.build("wall_door", "timber", "edge|0|0|2|0", 0), "build door")
 	_check(s.toggle_door("edge|0|0|2|0") and s.pieces["edge|0|0|2|0"].open, "door opens")

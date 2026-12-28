@@ -1191,4 +1191,4 @@ func _merge_cell(cell: Vector3i) -> void:
 
 
 func _paint_state(p: Dictionary) -> String:
-	return "%s|%s|%s|%s" % [p.get("paint", ""), p.get("paint_b", ""), p.get("paint_low", ""), p.get("paint_b_low", "")]
+	return "%s|%s|%s|%s|%s" % [p.type, p.get("paint", ""), p.get("paint_b", ""), p.get("paint_low", ""), p.get("paint_b_low", "")]
