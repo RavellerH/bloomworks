@@ -1,13 +1,14 @@
 class_name Musing
 extends CanvasLayer
-## What she thinks, when something turns up: a card at the top of the screen, with a thinking bubble's dots under it, that waits
-## until nobody is talking and goes by itself. If somebody cuts it short it comes again. It is in the journal afterwards (Wonders).
+## What she thinks, when something turns up: a cloud beside her head that goes where she goes, with its small bubbles coming
+## out of her hat. It waits until nobody is talking and goes by itself. If somebody cuts it short it comes again. It is in the journal afterwards (Wonders).
 
 const FIRST := 0.9             # a breath, before a thought
 const STAYS := 3.5
 const PER_LETTER := 0.07
-const SIZE := 27
-const WIDE := 700.0
+const SIZE := 23
+const WIDE := 470.0
+const BUMP := 17.0             # the edge of the cloud
 const MOST := 3                # waiting, at once
 
 var main: Node
@@ -16,7 +17,7 @@ var build: Node
 var talks: Node
 var knacks: Knacks
 var _words: Label
-var _moon: Control
+var _tail := Vector2.ZERO      # where her head is on the screen
 var _row: PanelContainer
 var _said := ""
 var _thought := {}
@@ -29,37 +30,18 @@ func _ready() -> void:
 	layer = 4
 	_row = PanelContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_row.offset_top = 92
-	var ground := UiKit.panel(16.0, 24)
-	ground.content_margin_left = 20.0
-	ground.content_margin_right = 28.0
-	ground.border_color = UiKit.LILAC
-	ground.shadow_color = Color("2a1c40", 0.35)
-	ground.shadow_size = 10
+	var ground := StyleBoxEmpty.new()
+	ground.content_margin_left = 24.0
+	ground.content_margin_right = 24.0
+	ground.content_margin_top = 16.0
+	ground.content_margin_bottom = 17.0
 	_row.add_theme_stylebox_override("panel", ground)
-	_row.draw.connect(_draw_dots)
+	_row.draw.connect(_draw_cloud)
 	add_child(_row)
-	var line := HBoxContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override("separation", 18)
-	_row.add_child(line)
-	_moon = Control.new()
-	_moon.custom_minimum_size = Vector2(54, 54)
-	_moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_moon.draw.connect(_draw_moon)
-	line.add_child(_moon)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	column.add_theme_constant_override("separation", 0)
-	line.add_child(column)
-	column.add_child(UiKit.heading("You think", 17, UiKit.GOLD_DEEP))
 	_words = UiKit.label("", SIZE, Color("3a2340"))
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_words)
+	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_row.add_child(_words)
 	_row.modulate.a = 0.0
 	StoryState.changed.connect(_look)
 	Quests.changed.connect(_look)
@@ -99,6 +81,8 @@ func speaking() -> bool:
 
 
 func _process(delta: float) -> void:
+	if _row.modulate.a > 0.0:
+		_stand_by_her(1.0 - exp(-9.0 * delta))
 	var alone := _alone()
 	_quiet = _quiet + delta if alone else 0.0
 	if _left > 0.0:
@@ -116,6 +100,7 @@ func _process(delta: float) -> void:
 	var text := StoryState.address(_said)
 	_words.text = _in_lines(text)
 	_row.reset_size()
+	_stand_by_her(1.0)
 	_left = STAYS + text.length() * PER_LETTER
 	_quiet = 0.0
 
@@ -134,21 +119,45 @@ func _in_lines(text: String) -> String:
 	return "\n".join(lines)
 
 
-func _draw_moon() -> void:
-	var c := Vector2(27, 27)
-	_moon.draw_circle(c, 27.0, Color("4a2f78"), true, -1.0, true)
-	var shape := PackedVector2Array()
-	for i in 15:
-		shape.append(c + Vector2(-2, 0) + Vector2.from_angle(lerpf(-1.9, 1.9, i / 14.0) + PI) * 15.0)
-	for i in 15:
-		shape.append(c + Vector2(4, 0) + Vector2.from_angle(lerpf(1.75, -1.75, i / 14.0) + PI) * 12.3)
-	_moon.draw_colored_polygon(shape, Color("ffe2a0"))
-	UiKit.star(_moon, c + Vector2(11, -7), 5.0, Color("fff8ec"))
+## Up and to the right of her head; or over the middle, when one looks out of her eyes.
+func _stand_by_her(how_soon: float) -> void:
+	var all := _row.get_viewport_rect().size
+	var to: Vector2
+	var tail: Vector2
+	if player.first_person:
+		to = Vector2((all.x - _row.size.x) * 0.5, all.y * 0.70 - _row.size.y)
+		tail = Vector2(all.x * 0.5, all.y * 0.70 + 74.0)
+	else:
+		var head: Vector3 = player._skeleton.global_transform * player._skeleton.get_bone_global_pose(player._head_bone).origin
+		var eye: Camera3D = player.camera
+		tail = eye.unproject_position(head + Vector3(0, 0.20, 0) + eye.global_basis.x * 0.20)
+		to = tail + Vector2(74.0, -46.0 - _row.size.y)
+		to.x = clampf(to.x, 250.0, all.x - _row.size.x - 190.0)     # clear of what's in the corners
+		to.y = clampf(to.y, 40.0, all.y * 0.55)
+	_row.position = _row.position.lerp(to, how_soon)
+	_tail = _tail.lerp(tail, how_soon)
+	_row.queue_redraw()
 
 
-## Smaller and smaller, down towards her.
-func _draw_dots() -> void:
-	var at := Vector2(_row.size.x * 0.5, _row.size.y)
-	for dot: Array in [[17.0, 8.0], [36.0, 5.0]]:
-		_row.draw_circle(at + Vector2(0, dot[0]), dot[1] + 2.0, UiKit.LILAC, true, -1.0, true)
-		_row.draw_circle(at + Vector2(0, dot[0]), dot[1], UiKit.CREAM, true, -1.0, true)
+func _draw_cloud() -> void:
+	var size := _row.size
+	var inner := Rect2(Vector2.ONE * BUMP * 0.7, size - Vector2.ONE * BUMP * 1.4)
+	var round_it: Array[Vector2] = []
+	for side in 2:
+		var across := maxi(roundi(inner.size.x / (BUMP * 1.45)), 2)
+		for i in across + 1:
+			round_it.append(inner.position + Vector2(inner.size.x * i / across, inner.size.y * side))
+		var down := maxi(roundi(inner.size.y / (BUMP * 1.45)), 1)
+		for i in range(1, down):
+			round_it.append(inner.position + Vector2(inner.size.x * side, inner.size.y * i / down))
+	var near := Vector2(clampf(_tail.x - _row.position.x, inner.position.x + 14.0, inner.end.x - 14.0), size.y + 2.0)
+	var way := _tail - _row.position - near
+	var dots := [[0.22, 9.0], [0.56, 6.5], [0.86, 4.5]]
+	for k in 2:                                 # the edge, and what's inside it
+		var dye := UiKit.LILAC if k == 0 else UiKit.CREAM
+		var more := 2.5 if k == 0 else 0.0
+		for i in round_it.size():
+			_row.draw_circle(round_it[i], BUMP * (1.0 + 0.16 * sin(i * 2.7)) + more, dye, true, -1.0, true)
+		for dot: Array in dots:
+			_row.draw_circle(near + way * float(dot[0]), float(dot[1]) + more, dye, true, -1.0, true)
+	_row.draw_rect(inner, UiKit.CREAM)
