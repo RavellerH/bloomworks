@@ -1066,9 +1066,9 @@ func _build_plaza_strings() -> void:
 	var f := Town.PLAZA
 	var c: Array[Vector3] = []
 	for p in _poles:
-		c.append(p + Vector3(0, 2.9, 0))
+		c.append(p + Vector3(0, 3.05, 0))
 	for i in 4:
-		_string(c[i], c[(i + 1) % 4], 0.9, i % 2 == 1)
+		_string(c[i], c[(i + 1) % 4], 0.45, i % 2 == 1)        # its flags hang clear of her hat
 	# Lights over Main Street, from eave to eave.
 	_string(Vector3(-12, 8.6, -121), Vector3(-8, 8.6, -128), 0.6, true)
 	_string(Vector3(12, 7.4, -121), Vector3(8, 8.6, -128), 0.6, false)
@@ -1088,7 +1088,7 @@ func _build_market_clutter() -> void:
 		_prop("crate", p + basis * Vector3(1.35, 0.66, 0.35), yaw + 0.1, false)
 	_prop("market_cart", Town.PLAZA + Vector3(13, 0, -1), PI * 0.55)
 	_prop("market_cart", Town.PLAZA + Vector3(-12, 0, -6), PI * 1.3)
-	for p in [Vector3(-3.2, 0, -74.2), Vector3(3.2, 0, -74.2)]:
+	for p in [Vector3(-3.9, 0, -74.2), Vector3(3.9, 0, -74.2)]:
 		_prop("barrel", p, 0.5)
 		_prop("plant", p + Vector3(0, 0.77, 0), 0.0, false)
 

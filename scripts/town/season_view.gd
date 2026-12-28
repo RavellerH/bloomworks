@@ -47,7 +47,10 @@ func _dress(kind: String, tell: bool) -> void:
 		_stand(DOOR[kind], d[0] + d[1] * 0.95 + side * s * 1.55, atan2(d[1].x, d[1].z) + 0.2 * s)
 	for i in Town.STALLS.size():
 		var out: Vector3 = (Town.STALLS[i] - Town.PLAZA).slide(Vector3.UP).normalized()
-		_stand(DOOR[kind], Town.STALLS[i] - out * 0.6 + out.cross(Vector3.UP) * 2.15, atan2(-out.x, -out.z))
+		var by := out.cross(Vector3.UP) * 2.15
+		if absf(Town.STALLS[i].x + by.x) < 3.5:                                  # not in the way in
+			by = -by
+		_stand(DOOR[kind], Town.STALLS[i] - out * 0.6 + by, atan2(-out.x, -out.z))
 	for x: float in [-3.4, 3.4]:
 		_stand(DOOR[kind], Vector3(x, 0, -65.6), 0.0)
 	for pole: Vector3 in town._poles:
