@@ -207,3 +207,17 @@ ROADMAP = [
         ("Tempat baru untuk didatangi, di luar Moonwell", "Somewhere new to travel to, beyond Moonwell"),
         ("Sesudah itu pulau-pulau lain, satu per satu", "After that, more islands, one at a time")]),
 ]
+
+# Where one can fish (Fishing.WATERS): Indonesian, English
+WATERS = {
+    "lake": ("Starfall Lake", "Starfall Lake"),
+    "river": ("Sungai di dekat Moonwell", "The river by Moonwell"),
+    "grove": ("Sungai di dekat Moonlight Grove", "The river by Moonlight Grove"),
+    "marsh": ("Misty Marsh", "The Misty Marsh"),
+    "fields": ("Muara sungai di dekat Blooming Fields", "The river mouth by the Blooming Fields"),
+    "elder": ("Sungai di Mossveil", "The river in Mossveil"),
+    "frost": ("Sungai di kaki Frostpeak", "The river below Frostpeak"),
+    "coast": ("Azure Coast", "The Azure Coast"),
+    "ember": ("Pantai di bawah Ember Crater", "The shore below Ember Crater"),
+    "bamboo": ("Pantai di dekat Verdant Bamboo", "The shore by the Verdant Bamboo"),
+}

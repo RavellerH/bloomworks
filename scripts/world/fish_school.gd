@@ -6,6 +6,9 @@ var pond := -1
 var round_ := 1.0              # how far out they swim
 var deep := 0.05               # how far up and down
 var size := 1.0
+var flat := 1.0                # how much of that toward the front and the back
+var tiers := 0.0               # the three rings one above the other, so far apart
+var longest := INF             # nobody longer than this, where there's little room to turn
 var _fish: Array = []          # [node, phase, pace, how far out]: three rings, so that nobody swims through anybody
 
 
@@ -23,7 +26,7 @@ func _fill() -> void:
 	var who := Fishing.living_in(pond)
 	for k in who.size():
 		var node := FishKit.fish(who[k][0], 0.6)
-		node.scale *= size
+		node.scale *= minf(size, longest / (node.get_aabb().size.x * node.scale.x))
 		node.visibility_range_end = 45.0
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
@@ -43,4 +46,4 @@ func _process(_delta: float) -> void:
 func _along(one: Array, t: float) -> Vector3:
 	var a: float = one[1] + t * one[2]
 	var far: float = round_ * (one[3] + 0.05 * sin(t * 0.43 + one[1] * 2.0))
-	return Vector3(cos(a) * far, deep * sin(t * 0.4 + one[1] * 5.0), sin(a) * far)
+	return Vector3(cos(a) * far, tiers * (0.64 - one[3]) / 0.29 + deep * sin(t * 0.4 + one[1] * 5.0), sin(a) * far * flat)

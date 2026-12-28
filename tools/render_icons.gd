@@ -68,6 +68,8 @@ func _init() -> void:
 		var model: Node3D = job[1].call()
 		if factory.MACHINES.has(job[0]):   # its front to the camera, where things come out
 			model.rotation.y = PI
+		if job[0].begins_with("fish_"):      # its side to the camera, and its eye
+			model.rotation.y = 0.75
 		view.add_child(model)
 		await process_frame
 		var box := AABB()

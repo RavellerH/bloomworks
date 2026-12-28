@@ -52,12 +52,46 @@ static var _made := {}
 
 ## A whole fish, as long as it is in life.
 static func fish(kind: String, lively := 1.0) -> MeshInstance3D:
-	if not _made.has(kind):
-		_made[kind] = _make(Fishing.KINDS[kind].shape)
+	var about: Dictionary = Fishing.KINDS[kind]
+	var key := kind
+	if about.has("seasons") and about.seasons.has(Season.now()):
+		key += Season.now()
+	if not _made.has(key):
+		var shape: Dictionary = about.shape
+		if key != kind:
+			var dyes: Array = about.seasons[Season.now()]
+			shape = shape.duplicate(true)
+			shape.skin.merge({"back": dyes[0], "side": dyes[1]}, true)
+			shape.fin.merge({"dye": dyes[2], "tip": dyes[3]}, true)
+		_made[key] = _make(shape)
 	var mi := MeshInstance3D.new()
-	mi.mesh = _made[kind]
+	mi.mesh = _made[key]
+	if kind == "mossback":
+		mi.add_child(_moss(about.shape))
 	mi.scale = Vector3.ONE * float(Fishing.KINDS[kind].long)
 	mi.set_instance_shader_parameter("lively", lively)
+	return mi
+
+
+## What grows on a Mossback.
+static func _moss(d: Dictionary) -> MeshInstance3D:
+	if not _made.has("moss"):
+		var st := Happenings._begun()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4
+		for k in 46:
+			var t := rng.randf_range(0.20, 0.60)
+			var a := rng.randf_range(-0.75, 0.75)
+			var h := _half(d, t)
+			TownKit.ball(st, _mid(d, t) + Vector3(0, cos(a) * h * 0.97, sin(a) * h * 0.72), Vector3(1, 0.55, 1) * rng.randf_range(0.022, 0.045), [Color("6f9a4e"), Color("86ad58"), Color("5b8646")][k % 3], 8)
+		var top := _mid(d, 0.36) + Vector3(0, _half(d, 0.36), 0)
+		TownKit.tube(st, top, top + Vector3(0.02, 0.10, 0), 0.006, 0.005, Color("5b8646"), 5)
+		TownKit.flower(st, top + Vector3(0.02, 0.105, 0), Vector3(-0.3, 0.7, 0.65).normalized(), 0.055, Color("fff4fa"))
+		TownKit.leaf(st, top + Vector3(0.01, 0.04, 0), Vector3(0.8, 0.5, 0.2).normalized(), Vector3.UP, 0.07, Color("86ad58"))
+		_made["moss"] = st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _made["moss"]
+	mi.material_override = TownGrowth._material(TownKit.PAINT)
 	return mi
 
 
@@ -175,6 +209,11 @@ static func _make(d: Dictionary) -> ArrayMesh:
 					row.append(c + Vector3(cos(a) * long * u * (1.0 - 0.3 * absf(v)), sin(a) * long * u + v * 0.02, s * long * u * f[3] * (1.0 - 0.3 * u)))
 				rows.append(row)
 			add.call(rows, 15)
+		for k in 3 if d.has("whiskers") else 0:
+			var root := _mid(d, 0.02) + Vector3(0.008 * k, -0.012 - 0.008 * k, s * 0.022)
+			for j in 5:
+				var p := root + Vector3(-0.2 - 0.25 * k, -0.35, s * 0.8) * float(d.whiskers) * (j / 5.0) + Vector3(0, -0.012 * j * j * 0.25, 0)
+				eyes.append_from(_bead(0.0055 - 0.0007 * j, d.skin.side), 0, Transform3D(Basis(Vector3(2.4, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 3.4)), p))
 		var et: float = d.get("eye_at", 0.095)
 		var r: float = d.get("eye", 0.022) * d.long
 		var at := _mid(d, et) + Vector3(0, _half(d, et) * 0.22, s * _half(d, et) * d.fat * 0.80)

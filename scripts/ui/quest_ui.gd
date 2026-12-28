@@ -1334,7 +1334,7 @@ func _fill_creatures() -> void:
 		for id: String in who:
 			var cell := VBoxContainer.new()
 			cell.add_theme_constant_override("separation", -4)
-			var picture := UiKit.picture(UiKit._icon("gloom_" + id), 62.0 if who.size() > 1 else 92.0)
+			var picture := UiKit.picture(UiKit._icon("gloom_" + id), 50.0 if who.size() > 1 else 64.0)
 			picture.modulate = Color.WHITE if Gloomlings.is_friend(id) else (Color(0.42, 0.44, 0.66) if Gloomlings.met.has(id) else Color(0.25, 0.18, 0.24, 0.35))
 			picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			cell.add_child(picture)
@@ -1344,14 +1344,16 @@ func _fill_creatures() -> void:
 				cell.add_child(name)
 			row.add_child(cell)
 	_left.add_child(UiKit.heading("Fish", 19, SEPIA))
-	var shelf := HBoxContainer.new()
-	shelf.add_theme_constant_override("separation", 6)
+	var shelf := GridContainer.new()
+	shelf.columns = 8
+	shelf.add_theme_constant_override("h_separation", 4)
+	shelf.add_theme_constant_override("v_separation", 4)
 	_left.add_child(shelf)
 	for id: String in Fishing.KINDS:
 		var b := Button.new()
 		b.icon = UiKit._icon("fish_" + id)
 		b.expand_icon = true
-		b.custom_minimum_size = Vector2(92, 58)
+		b.custom_minimum_size = Vector2(60, 46)
 		b.modulate = Color.WHITE if Fishing.met.has(id) else Color(0.25, 0.18, 0.24, 0.45)
 		for state in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(state, UiKit.box(UiKit.HONEY if _kind == id else UiKit.TILE, UiKit.GOLD, 11, 2, 4.0))
@@ -1385,9 +1387,9 @@ func _fill_fish(id: String) -> void:
 	var about: Dictionary = Fishing.KINDS[id]
 	if not Fishing.met.has(id):
 		_title(_right, "An empty page")
-		_right.add_child(_hand("%s, in %s. That's all that anybody will say.\n\nThere's a fishing rod at the end of the jetty, by the Boathouse." % [about.when, Biomes.LIST[about.water].name], 26, HORIZONTAL_ALIGNMENT_CENTER))
+		_right.add_child(_hand("%s, in %s. That's all that anybody will say.\n\n%s." % [about.when, Fishing.WATERS[about.water].name, Fishing.WATERS[about.water].where], 26, HORIZONTAL_ALIGNMENT_CENTER))
 		return
-	_title(_right, about.name, Biomes.LIST[about.water].name)
+	_title(_right, about.name, Fishing.WATERS[about.water].name.left(1).to_upper() + Fishing.WATERS[about.water].name.substr(1))
 	var picture := UiKit.picture(UiKit._icon("fish_" + id), 190.0)
 	picture.custom_minimum_size.y = 130
 	_right.add_child(picture)

@@ -31,6 +31,7 @@ const MOMENTS := {
 	"music_box": {"hint": "Wind it up", "does": "heart", "tune": "box", "lines": ["It remembers most of the tune, and makes up the rest", "It sings very quietly, as if somebody were asleep", "The last note always comes a little late, like a wave at the end of the road"]},
 	"mailbox": {"hint": "Write to your friends"},
 	"fish_pond": {"hint": "Look who's in the pond", "does": "look", "sound": ["bubble", -12.0], "lines": ["Nobody lives here yet. There's a fishing rod at the Boathouse on Starfall Lake", "Two water lilies, and your own face. There's room for a fish", "It's a very good pond. It only wants somebody to swim in it"]},
+	"aquarium": {"hint": "Look who's in the tank", "does": "look", "sound": ["bubble", -14.0], "lines": ["Nobody lives here yet. There are rods by the rivers and the sea, and at the Boathouse", "Clean water, a stone arch, and nobody to swim through it yet", "The plants are doing well. All it needs now is a fish"]},
 }
 const RECORDS := [["theme", "Moonwell in the Morning"], ["market", "Saturday at the Stalls"], ["lake", "Barefoot by the Lake"], ["town_night", "Lanterns, Slowly"], ["caravan", "Seven Wagons"], ["meadow", "Lying in the Clover"]]
 const OFF := "The needle lifts. The quiet comes back, and sits down"
@@ -84,9 +85,9 @@ func use(id: int) -> void:
 		wheel.serve(about.serve[int(_turn.get(it.type, 0)) % about.serve.size()])
 	else:
 		player.grace(about.does)
-	if it.type == "fish_pond":
+	if it.type in ["fish_pond", "aquarium"]:
 		var here: Array = Fishing.living_in(id).map(func(one: Array) -> String: return one[1])
-		main.build.say(line("fish_pond") if here.is_empty() else "%s come%s up to see whether it's you" % [here[0] if here.size() == 1 else ", ".join(here.slice(0, -1)) + " and " + here[-1], "s" if here.size() == 1 else ""])
+		main.build.say(line(it.type) if here.is_empty() else "%s come%s up to see whether it's you" % [here[0] if here.size() == 1 else ", ".join(here.slice(0, -1)) + " and " + here[-1], "s" if here.size() == 1 else ""])
 		return
 	if about.has("glow"):
 		player._light._burst(middle, Color(about.glow), 14, 0.2, 0.7, Vector3(0, 0.5, 0), 0.06)

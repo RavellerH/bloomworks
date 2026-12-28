@@ -392,7 +392,7 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 		var low: bool = kind in ["grass", "flower", "bush", "fern", "reeds"]
 		out[kind] = out[kind].filter(func(one: Array) -> bool:
 			var p := Vector2(one[0].origin.x, one[0].origin.z)
-			return not RiverBridge.keeps(p) and not (low and Travellers.trodden(p, 2.6 if kind == "bush" else 1.5)))
+			return not RiverBridge.keeps(p) and not Landings.keeps(p) and not (low and Travellers.trodden(p, 2.6 if kind == "bush" else 1.5)))
 	return out
 
 

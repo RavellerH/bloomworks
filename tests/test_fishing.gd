@@ -21,9 +21,11 @@ func _initialize() -> void:
 	fi.from_save({})
 	for id: String in fi.KINDS:
 		var one: Dictionary = fi.KINDS[id]
-		_check(load("res://scripts/world/biomes.gd").LIST.has(one.water) and town.NPCS.has(one.says[0]) and ResourceLoader.exists("res://assets/ui/icons/fish_%s.png" % id), "%s: a place, somebody's word and a picture" % id)
+		_check(fi.WATERS.has(one.water) and town.NPCS.has(one.says[0]) and ResourceLoader.exists("res://assets/ui/icons/fish_%s.png" % id), "%s: a place, somebody's word and a picture" % id)
 	var hours := range(48).map(func(k: int) -> float: return k * 0.5)
-	_check(hours.all(func(h: float) -> bool: return fi.who_comes("lake", h, false, 0.99) != ""), "somebody comes at any hour")
+	for water: String in fi.WATERS:
+		_check(hours.all(func(h: float) -> bool: return range(9).all(func(k: int) -> bool: return fi.about_now(fi.who_comes(water, h, false, k / 9.0), h))), "%s: somebody comes at any hour" % water)
+		_check(fi.KINDS.values().any(func(one: Dictionary) -> bool: return one.water == water and not one.has("plain")), "%s: it has a fish of its own" % water)
 	_check(fi.about_now("starscale", 23.0) and fi.about_now("starscale", 2.0) and not fi.about_now("starscale", 12.0), "the Starscale comes at night")
 	var seen := {}
 	for k in 40:
@@ -43,6 +45,9 @@ func _initialize() -> void:
 	var second: int = decor.place("fish_pond", Vector3(-43, 3, 74), 0.0)
 	_check(fi.living_in(first).size() == 1 and fi.living_in(second).size() == 1, "and share two between them")
 	decor.remove(second)
+	var tank: int = decor.place("aquarium", Vector3(-43, 3, 74), 0.0)
+	_check(fi.living_in(first).size() == 1 and fi.living_in(tank).size() == 1, "a tank indoors is as good as a pond")
+	decor.remove(tank)
 	decor.remove(first)
 	var before: Dictionary = JSON.parse_string(JSON.stringify(fi.to_save()))
 	fi.from_save(before)
@@ -97,6 +102,30 @@ func _initialize() -> void:
 	player.resting = ""
 	a._process(0.02)
 	_check(not a.busy(), "walking off puts the rod away")
+
+	var land: Node = main.build.landings
+	var view: Script = load("res://scripts/world/landings.gd")
+	var island: Script = load("res://scripts/world/island.gd")
+	for id: String in fi.WATERS:
+		if not fi.WATERS[id].has("at"):
+			continue
+		var g: Transform3D = view.at(id)
+		_check([6.5, 8.5].all(func(z: float) -> bool: return island.height((g * Vector3(0.3, 0, z)).x, (g * Vector3(0.3, 0, z)).z) < island.SEA_LEVEL - 0.8), "%s: water in front of the stool" % id)
+		_check(view.bank(id) > -6.0 and view.keeps(fi.WATERS[id].at), "%s: the planks come to the bank" % id)
+		var up: Node3D = land._put_up(id)
+		land._up[id] = up
+		player.global_position = up.global_transform * Vector3(-0.6, 0.1, 3.6)
+		await physics_frame
+		land.use(id)
+		var rod: Node = up.get_meta("angling")
+		rod.cast(rod.to_global(Vector3(0, 0, 40)))
+		_check(rod.busy() and _angling.now == rod and island.height(rod._to.x, rod._to.z) < island.SEA_LEVEL - 0.5, "%s: the line lands on water" % id)
+		_run(rod, 60.0, "look")
+		_check(rod.doing == "look" and (fi.KINDS[rod.fish].water == id or id in fi.KINDS[rod.fish].get("also", [])), "%s: one from here (%s)" % [id, rod.fish])
+		rod.choose("go")
+		_run(rod, 2.0, "ready")
+		rod.end()
+		_check(_angling.now == null, "%s: and up again" % id)
 	print("test_fishing: %s" % ("all passed" if _failures == 0 else "%d failed" % _failures))
 	quit(_failures)
 

@@ -46,6 +46,7 @@ def on_island(v):
 D["map"], D["sources"] = on_island(D["map"]), on_island(D["sources"])
 SHOPS, WORTH, PEOPLE, SOURCES, MAP = D["Shops"]["LIST"], D["Shops"]["WORTH"], D["people"], D["sources"], D["map"]
 DECOR, PIECES, GLOOMS, WEAR = D["Decor"]["ITEMS"], D["Structures"]["PIECES"], D["Gloomlings"]["KINDS"], D["wear"]
+PIECES = {i: p for i, p in PIECES.items() if not p.get("hidden")}
 SOON = D["version"] == NOT_OUT_YET
 used_pictures = set()
 
@@ -490,6 +491,7 @@ class Tongue:
 				body += f'<p>{t("Makhluk", "Creatures")}: <a href="creatures.html">{", ".join(k["name"] for k in GLOOMS.values())}</a></p>'
 		body += f'''<h2 id="under">{t("Di bawah air", "Under the water")}</h2>{self.photo("under", "Dasar Starfall Lake", "The bottom of Starfall Lake")}
 <p>{t("Starfall Lake dan laut di sekeliling pulau bisa diselami. Ada ikan, kebun karang, rumput laut, dan", "Starfall Lake and the sea round the island can be dived. There are fish, coral gardens, kelp, and")} {self.item("moon_pearl")}{t("di dalam kerang yang terbuka.", "lying in open clams.")}</p>'''
+		body += self.fishing()
 		body += self.spoiler(t("Spoiler: yang tersembunyi di bawah air", "Spoiler: what is hidden down there"), f'''<ul><li>{t("Ada tiga lengkung batu di dasar Starfall Lake. Berenanglah menembus ketiganya, dan danau memberimu", "Three stone arches stand on the bottom of Starfall Lake. Swim through all three, and the lake gives you")} {self.items({"golden_sprout": 1, "starshard": 2})}</li>
 <li>{t("Di sebelah barat daya, dekat mercusuar Azure Coast, ada perahu yang tenggelam dengan sebuah peti di sampingnya.", "To the south-west, off the lighthouse on the Azure Coast, lies a sunken boat with a chest beside it.")}</li></ul>{self.photo("boat", "", "", False)}''')
 		body += self.spoiler(t("Spoiler: Lonceng Arus di Pearlhaven", "Spoiler: the Tide Bells at Pearlhaven"), f'''<p>{t("Di laguna sebelah barat, sebuah kerang mengembuskan benang cahaya. Tembak loncengnya dengan percikan sihir, atau tekan E, untuk memutar arahnya. Bawa cahayanya melewati ketiga lampu kristal sampai ke anemon. Dari kerang: ke selatan, timur, utara, timur, selatan, lalu selatan lagi.", "In the lagoon to the west a shell breathes out a thread of light. Strike the bells with a spark, or press E, to turn them. Take the light through all three crystal lamps to the anemone. From the shell: south, east, north, east, south, and south again.")}</p>''')
@@ -555,6 +557,20 @@ class Tongue:
 <li>{t("Berikan", "Give them a")} {self.item("moon_ribbon")}{t("untuk mulai berpacaran. Setelah itu kalian bisa pergi berdua sekali sehari, sebelum pukul 21.00.", "to begin courting. After that you can go out together once a day, before 21:00.")}</li>
 <li>{t("Pada 10 hati, berikan", "At 10 hearts, give them a")} {self.item("promise_lantern")}{t("untuk menikah.", "to marry.")}</li>
 <li>{t("Setiap pagi pasanganmu menyiapkan sesuatu yang kecil untukmu.", "Each morning they will have put some little thing aside for you.")}</li></ol>"""
+
+	def fishing(self):
+		t = self.t
+		rows = "".join(f'<tr><td>{f["name"]}</td><td>{W.WATERS[f["water"]][self.code == "en"]}{t(", dan sungai atau laut lainnya", ", and other rivers or shores") if "also" in f else ""}</td><td>{self.when(f)}</td><td>{t("biasa", "ordinary") if "plain" in f else t("ajaib", "magical")}</td></tr>' for f in D["Fishing"]["KINDS"].values())
+		return f'''<h2 id="fishing">{t("Memancing", "Fishing")}</h2>
+<p>{t("Ada joran di ujung dermaga rumah perahu, dan sembilan dermaga tua dengan bangku dan joran di sungai dan pantai lain. Duduk dengan E, lempar dengan LMB, dan tunggu pelampungnya tenggelam. Tahan LMB, lalu gerakkan tetikus ke arah ikan berenang supaya ia lebih cepat mendekat. Tidak bisa gagal: ikan yang pergi akan kembali. Tekan R kalau ingin duduk saja dan membiarkan mereka datang sendiri.", "There is a rod at the end of the Boathouse jetty, and nine old landings with a stool and a rod by the other rivers and shores. Sit down with E, cast with LMB, and wait for the ball to go under. Hold LMB, and move the mouse the way the fish is swimming to bring it closer sooner. You can't fail: a fish that swims off comes back. Press R if you would rather just sit there and let them come.")}</p>
+<p>{t("Lepaskan ikannya, atau beri nama dan pelihara di Fish Pond atau Aquarium (Tab, Decor). Ikan biasa boleh digoreng di Wood Stove. Ikan ajaib tidak pernah dimakan. Buku ikan ada di jurnal, di bagian Creatures.", "Let it go, or give it a name and keep it in a Fish Pond or an Aquarium (Tab, Decor). An ordinary fish may be fried on a Wood Stove. A magical one is never eaten. The fish book is in the journal, under Creatures.")}</p>
+<div class="scroll"><table><tr><th>{t("Ikan", "Fish")}</th><th>{t("Tempat", "Where")}</th><th>{t("Jam", "Hours")}</th><th>{t("Jenis", "Kind")}</th></tr>{rows}</table></div>'''
+
+	def when(self, f):
+		a, b = f["hours"]
+		clock = lambda h: f"{int(h) % 24:02d}.{int(h % 1 * 60):02d}" if self.code == "id" else f"{int(h) % 24:02d}:{int(h % 1 * 60):02d}"
+		hours = self.t("kapan saja", "any time") if (a, b) == (0, 24) else f"{clock(a)}–{clock(b)}"
+		return hours + (self.t(", juga saat hujan", ", and when it rains") if "rain" in f else "")
 
 	def one_person(self, id_):
 		t = self.t

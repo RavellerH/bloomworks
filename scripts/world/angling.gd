@@ -52,7 +52,9 @@ const THREAD := """shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 void fragment() { ALBEDO = vec3(0.86, 0.97, 1.0) * 1.25; ALPHA = 0.85; }"""
 
+static var now: Angling         # the one she's sitting at
 var main: Node
+var water := "lake"            # see Fishing.WATERS
 var doing := ""                # "", ready, cast, fly, wait, touch, bite, lead, lift, look, back
 var fish := ""                 # which one it is
 var held := false              # LMB is down
@@ -181,6 +183,7 @@ func use() -> void:
 	_zoomed = player._zoom
 	player._zoom = minf(player._zoom, 2.9)
 	doing = "ready"
+	now = self
 	_t = 0.0
 	_way = REST
 	lean = 0.0
@@ -201,6 +204,7 @@ func end() -> void:
 	if _cam:
 		_shut()
 	doing = ""
+	now = null
 	held = false
 	var player: CharacterBody3D = main.player
 	player._zoom = _zoomed
@@ -268,6 +272,9 @@ func cast(at: Vector3) -> void:
 	var a := clampf(atan2(p.x, p.z), -1.05, 1.05)
 	var far := clampf(Vector2(p.x, p.z).length(), NEAREST, FURTHEST)
 	_to = to_global(Vector3(sin(a) * far, 0, cos(a) * far))
+	while far > NEAREST and Island.height(_to.x, _to.z) > Island.SEA_LEVEL - 0.8:       # not onto the other bank
+		far -= 0.5
+		_to = to_global(Vector3(sin(a) * far, 0, cos(a) * far))
 	_to.y = Island.SEA_LEVEL
 	lean = 0.0
 	_go("cast")
@@ -309,12 +316,17 @@ func _swim_on() -> void:
 
 ## The one that comes, out in the water already.
 func _come() -> void:
-	fish = Fishing.who_comes("lake", Town.hour(), Weather.amount("rain") > 0.3, randf())
+	fish = Fishing.who_comes(water, Town.hour(), Weather.amount("rain") > 0.3, randf())
 	_shoal = Node3D.new()
 	_shoal.top_level = true
 	add_child(_shoal)
 	_seen = FishKit.fish(fish, 1.0)
 	_shoal.add_child(_seen)
+	for k in int(Fishing.KINDS[fish].get("group", 1)) - 1:                  # the others, that wait for it
+		var other := FishKit.fish(fish, 1.0)
+		other.scale = Vector3.ONE * (0.86 - 0.08 * k)
+		other.position = Vector3(0.75 + 0.35 * k, -0.22 - 0.10 * k, 0.8 if k == 0 else -0.7)
+		_seen.add_child(other)
 	_shoal.global_position = _to + Vector3(0, -0.9, 0) + global_basis * Vector3(3.2 * dart, 0, 1.6)
 
 
@@ -458,6 +470,9 @@ func _lift() -> void:
 	_go("lift")
 	held = false
 	_bit = _shoal.global_position
+	if Fishing.KINDS[fish].has("group"):
+		for other in _seen.get_children():
+			other.queue_free()
 	_drop = MeshInstance3D.new()
 	_drop.mesh = SphereMesh.new()
 	_drop.mesh.radius = 0.5
@@ -491,6 +506,9 @@ func _show(delta: float) -> void:
 		return
 	_shoal.global_position = to_global(HELD_AT) + Vector3(0, 0.02 * sin(_t * 1.6), 0)
 	_seen.rotation.y = FishKit.heading(global_basis.x) + 0.35 * sin(_t * 0.7)
+	if Fishing.KINDS[fish].has("puffs"):
+		var full := 1.0 + 0.24 * smoothstep(0.4, 1.0, sin(_t * 1.1 - 0.6))
+		_seen.scale = Vector3(1.0 + (full - 1.0) * 0.4, full, full) * float(Fishing.KINDS[fish].long)
 
 
 # ---- looking at it ----
@@ -571,7 +589,7 @@ func choose(what: String, called := "") -> void:
 	match what:
 		"keep":
 			Fishing.keep(fish, called)
-			main.build.say("%s lives with you now, %s" % [name_, "in your pond" if not Fishing.ponds().is_empty() else "here by the jetty. Build a Fish Pond (Tab, Decor) to have it at home"])
+			main.build.say("%s lives with you now, %s" % [name_, "at home" if not Fishing.ponds().is_empty() else "and waits by the Boathouse jetty. Build a Fish Pond or an Aquarium (Tab, Decor) to have it at home"])
 		"cook":
 			Fishing.to_kitchen(fish)
 			main.build.say("Into the basket. Any wood stove will fry it for you")

@@ -62,6 +62,7 @@ var under: Undercloud
 var settlers: Settlers
 var lane: LaneView
 var gathering: GatheringView
+var landings: Landings
 var happenings: Happenings
 var travellers: Travellers
 var kitchen: Kitchen
@@ -1252,8 +1253,8 @@ func _process(delta: float) -> void:
 	if driver and driver.busy():
 		hint = driver.hint()
 		return
-	if gathering and is_instance_valid(gathering.angling) and gathering.angling.busy():
-		hint = gathering.angling.hint()
+	if is_instance_valid(Angling.now):
+		hint = Angling.now.hint()
 		return
 	if tool == PAINT:
 		var paintable := aimed_object.begins_with("piece|") or aimed_object.begins_with("decor|") or Factory.machines.has(aimed_cell)
@@ -1460,6 +1461,8 @@ func _aim_hint() -> String:
 			return WeaversLane.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|happen:"):
 			return happenings.hint(aimed_object.get_slice(":", 1))
+		if aimed_object.begins_with("story|rod:"):
+			return landings.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|road:"):
 			return travellers.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|place:"):
