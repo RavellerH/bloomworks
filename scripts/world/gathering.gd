@@ -55,6 +55,13 @@ const ALL := {
 			{"do": "Put on the roof and the dome", "cost": {"clay_brick": 14, "plank": 14, "moon_glass": 6}, "done": "There's a roof on it. Next: the oven, the awning, and glass to hang in the sun"},
 			{"do": "Light the oven and hang up the glass", "cost": {"quartz": 24, "moon_glass": 8, "cloud_thread": 6}, "done": "The Glass Workshop is open. People will come here now, to blow glass. There's a pipe on the porch for you"}],
 		"open": "The Glass Workshop. Stand behind the screen when the sun's out"},
+	"reed": {"name": "Reed House", "biome": "marsh", "sites": [[Vector2(-21.3, 200.0), -1.309], [Vector2(-52.7, 151.6), 1.904]], "half": Vector2(4.6, 5.4), "around": 15.0, "level": Island.SEA_LEVEL + ReedHouse.OVER,
+		"was": "The people who cut the reeds lived here once, out over the water. Some of the posts are still good",
+		"goes": [
+			{"do": "Set new posts, and lay the floor and the way to it", "cost": {"wood": 26, "plank": 20}, "done": "One can walk out to it again. Next: walls of reed, and a thatched roof"},
+			{"do": "Put up the reed walls and thatch the roof", "cost": {"wood": 16, "plank": 10, "moon_glass": 4}, "done": "There's a roof on it. Next: a stove, lamps, and a raft"},
+			{"do": "Bring in the stove, and build the raft", "cost": {"wood": 18, "bog_peat": 10, "cloud_thread": 6}, "done": "The Reed House is open. People will come here now, to cut reeds. The raft goes over to the other bank by itself"}],
+		"open": "The Reed House. The raft goes over to the other bank by itself"},
 }
 
 
@@ -83,6 +90,8 @@ static func at(id: String, k: int) -> Transform3D:
 	var where: Array = ALL[id].sites[k]
 	var turn := Basis(Vector3.UP, where[1])
 	var half: Vector2 = ALL[id].half
+	if ALL[id].has("level"):
+		return Transform3D(turn, Vector3(where[0].x, ALL[id].level, where[0].y))
 	var top := -INF
 	for i in 7:
 		for j in 7:
@@ -135,6 +144,12 @@ static func hint(what: String) -> String:
 		return "E  Blow a piece of glass, and hang it in the tree"
 	if what.ends_with(".mint"):
 		return "E  Have a glass of cold mint tea"
+	if what.ends_with(".raft"):
+		return "E  Sit down on the raft   ·   it goes across by itself"
+	if what.ends_with(".cut"):
+		return "E  Lift the sickle, and let it cut a bundle of reeds"
+	if what.ends_with(".cake"):
+		return "E  Have a honey cake"
 	if what.ends_with(".bun"):
 		return "E  Have a warm bun with butter and sea salt"
 	var k := step(id)

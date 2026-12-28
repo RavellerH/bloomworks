@@ -75,6 +75,7 @@ func _init() -> void:
 		story.set_flag("place:bridge:%d" % (k + 1))
 		story.set_flag("place:salt:%d" % (k + 1))
 		story.set_flag("place:glass:%d" % (k + 1))
+		story.set_flag("place:reed:%d" % (k + 1))
 	await process_frame
 	var boat: Node3D = view.boat
 	var least := -INF
@@ -104,6 +105,26 @@ func _init() -> void:
 		for k in 60:
 			view.pipe._process(0.2)
 	_check(view.pipe._hung.size() == trees and view.pipe._t < 0.0, "a full tree lets go of the oldest one")
+	view.use("reed.cut")
+	for k in 40:
+		view.sickle._process(0.2)
+	_check(view.sickle._tied.visible and not view.sickle.use(), "a bundle of reeds, cut and tied, and one at a time")
+	for k in 560:
+		view.sickle._process(0.2)
+	_check(not view.sickle._tied.visible and view.sickle._t < 0.0, "and the reeds have grown again")
+	var river_bed := func(p: Vector3) -> float: return load("res://scripts/world/island.gd").height(p.x, p.z)
+	var raft: Node3D = view.raft
+	var river: Node3D = view._houses.reed
+	_check(raft.way.get_baked_length() > 9.0 and raft.far.z < 26.0 and range(int(raft.way.get_baked_length())).all(func(m: int) -> bool: return river_bed.call(river.to_global(raft.way.sample_baked(m))) < -1.6), "there's another bank to go to, not at %s" % raft.far)
+	for there_ in [true, false]:
+		main.player.global_position = raft.global_position + Vector3(0, 0.6, 0)
+		view.use("reed.raft")
+		_check(raft.aboard and main.player.resting == "sit", "she sits down on the raft")
+		Engine.time_scale = 4.0
+		await create_timer(24.0).timeout
+		Engine.time_scale = 1.0
+		var now: Vector3 = river.to_local(main.player.global_position)
+		_check(not raft.aboard and not main.player.held() and raft.over == there_ and now.distance_to(raft.lands[1 if there_ else 0]) < 1.5 and now.y > -1.0, "over the river, and dry: %s" % now)
 	view.use("salt.rake")
 	for k in 25:
 		view.comb._process(0.2)
@@ -125,7 +146,8 @@ func _init() -> void:
 		"cap": [Rect2(5.55, -0.1, 1.5, 2.6), Rect2(5.55, 3.1, 1.5, 2.6), Rect2(-5.75, 4.3, 1.7, 0.9), Rect2(-0.6, 3.1, 0.12, 0.95), Rect2(2.0, 4.95, 1.0, 0.3), Rect2(-7.9, 2.1, 0.6, 0.6), Rect2(-6.7, -5.9, 0.6, 0.6), Rect2(0.5, -8.7, 0.6, 0.6), Rect2(6.9, -5.5, 0.6, 0.6), Rect2(8.5, 8.3, 0.6, 0.6), Rect2(-5.5, 8.7, 0.6, 0.6)],
 		"bridge": [Rect2(-5.2, 18.1, 1.6, 1.0), Rect2(-4.8, -18.1, 1.6, 1.0), Rect2(3.4, -18.9, 1.6, 1.0), Rect2(1.45, 4.0, 0.3, 1.2), Rect2(1.75, 15.1, 0.8, 0.8), Rect2(-2.55, 15.1, 0.8, 0.8), Rect2(1.9, -14.0, 0.4, 29.0), Rect2(-2.3, -14.0, 0.4, 29.0)],
 		"salt": [Rect2(-2.7, -2.7, 0.2, 4.7), Rect2(2.5, -2.7, 0.2, 4.7), Rect2(-2.7, -2.7, 5.4, 0.2), Rect2(-2.6, 1.9, 2.05, 0.2), Rect2(0.55, 1.9, 2.05, 0.2), Rect2(-5.2, 6.9, 4.3, 6.2), Rect2(0.9, 6.9, 4.3, 6.2), Rect2(-8.25, 11.75, 1.3, 1.3), Rect2(-7.0, 12.0, 1.8, 0.4), Rect2(6.5, 7.3, 1.6, 3.5), Rect2(5.5, 14.5, 2.8, 0.2), Rect2(-6.3, 15.5, 2.8, 0.2), Rect2(-0.6, 16.0, 1.8, 0.12), Rect2(1.9, 5.4, 1.2, 0.2), Rect2(-2.58, 3.47, 0.16, 0.16), Rect2(2.42, 3.47, 0.16, 0.16)],
-		"glass": [Rect2(-3.1, -3.1, 6.2, 0.42), Rect2(-3.1, -3.0, 0.42, 4.9), Rect2(2.68, -3.0, 0.42, 4.9), Rect2(-3.15, 1.5, 1.5, 0.42), Rect2(1.65, 1.5, 1.5, 0.42), Rect2(-2.65, -2.4, 1.8, 1.75), Rect2(1.25, -2.55, 1.4, 0.8), Rect2(2.25, -0.5, 0.5, 1.4), Rect2(-2.85, 2.0, 1.5, 0.4), Rect2(1.25, 2.85, 0.95, 0.3), Rect2(-7.4, 9.3, 4.0, 0.2), Rect2(5.0, 9.4, 0.4, 0.4), Rect2(0.1, 13.35, 2.2, 0.15), Rect2(-7.7, 3.8, 1.2, 1.2), Rect2(-3.0, 5.7, 0.6, 0.6), Rect2(1.95, 5.95, 1.1, 0.3)]}
+		"glass": [Rect2(-3.1, -3.1, 6.2, 0.42), Rect2(-3.1, -3.0, 0.42, 4.9), Rect2(2.68, -3.0, 0.42, 4.9), Rect2(-3.15, 1.5, 1.5, 0.42), Rect2(1.65, 1.5, 1.5, 0.42), Rect2(-2.65, -2.4, 1.8, 1.75), Rect2(1.25, -2.55, 1.4, 0.8), Rect2(2.25, -0.5, 0.5, 1.4), Rect2(-2.85, 2.0, 1.5, 0.4), Rect2(1.25, 2.85, 0.95, 0.3), Rect2(-7.4, 9.3, 4.0, 0.2), Rect2(5.0, 9.4, 0.4, 0.4), Rect2(0.1, 13.35, 2.2, 0.15), Rect2(-7.7, 3.8, 1.2, 1.2), Rect2(-3.0, 5.7, 0.6, 0.6), Rect2(1.95, 5.95, 1.1, 0.3)],
+		"reed": [Rect2(-2.7, -2.4, 0.2, 4.3), Rect2(2.5, -2.4, 0.2, 4.3), Rect2(-2.7, -2.4, 5.4, 0.2), Rect2(-2.64, 1.7, 2.08, 0.2), Rect2(0.56, 1.7, 2.08, 0.2), Rect2(-20, 5.4, 40, 20), Rect2(-20, -6.6, 15.6, 12.0), Rect2(-20, -6.6, 23.0, 4.1), Rect2(4.6, -6.6, 20, 12.0), Rect2(-2.7, 1.95, 1.3, 0.9), Rect2(-1.6, 3.8, 1.4, 0.15), Rect2(5.0, -8.4, 1.2, 0.4), Rect2(-2.85, -10.25, 2.7, 0.5), Rect2(-6.75, -10.85, 2.7, 0.5), Rect2(7.2, -10.95, 1.6, 0.7)]}
 	for id: String in places.ALL:
 		var house = view.HOUSES[id]
 		var g: Transform3D = view._houses[id].global_transform.affine_inverse()

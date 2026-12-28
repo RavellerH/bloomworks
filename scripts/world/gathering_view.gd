@@ -8,9 +8,9 @@ const RISES := 4.2
 const FLIES := 0.85
 const NEAR := 7.5
 const EDGE := 64              # a layer that only the people here keep to
-static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut, "glass": GlassHouse}
+static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut, "glass": GlassHouse, "reed": ReedHouse}
 ## Where what they bring in turns up in Moonwell.
-const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6), "glass": Vector3(-17.0, 0.0, -95.4)}
+const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6), "glass": Vector3(-17.0, 0.0, -95.4), "reed": Vector3(-23.2, 0.0, -91.1)}
 ## Who has a lantern along.
 const LANTERN_FOR := {"cap": ["pick"]}
 
@@ -23,6 +23,8 @@ var angling: Angling
 var sticks: OldBridge.Sticks
 var comb: SaltHut.Comb
 var pipe: GlassHouse.Pipe
+var raft: ReedHouse.Raft
+var sickle: ReedHouse.Sickle
 var _rise := {}
 var _folk := {}                      # id -> [townsfolk, ...], in the order of WHO
 var _spots := {}                     # id -> {what: spots}
@@ -65,7 +67,7 @@ func _build(id: String, now: Array) -> void:
 	if now[1] == 0:
 		house.add_child(_joined(HOUSES[id].ruin(sea(house))))
 	else:
-		var parts: Array = TeaHouse.stones(true) if id == "tea" else HOUSES[id].base() if id in ["cap", "bridge"] else TeaHouse.stones(true, HOUSES[id].WIDE - 0.3, HOUSES[id].BACK + 0.25, HOUSES[id].FRONT - 0.25)
+		var parts: Array = TeaHouse.stones(true) if id == "tea" else HOUSES[id].base() if id in ["cap", "bridge", "reed"] else TeaHouse.stones(true, HOUSES[id].WIDE - 0.3, HOUSES[id].BACK + 0.25, HOUSES[id].FRONT - 0.25)
 		for k in mini(now[1], 2):
 			parts += HOUSES[id].parts(k, sea(house))
 		house.add_child(_joined(parts))
@@ -149,6 +151,9 @@ void fragment() {
 func _sign(id: String, house: Node3D, now: int) -> void:
 	var node := Node3D.new()
 	node.position = Vector3(2.5, 0, HOUSES[id].FRONT + (1.5 if id == "tea" else 1.8))
+	if id == "reed":
+		node.position = Vector3(ReedHouse.SIGN[0].x, 0, ReedHouse.SIGN[0].y)
+		node.rotation.y = ReedHouse.SIGN[1]
 	house.add_child(node)
 	node.global_position.y = Island.height(node.global_position.x, node.global_position.z)
 	var out := []
@@ -437,6 +442,18 @@ func use(what: String) -> void:
 		if pipe.use():
 			main.player.grace("wave")
 			Sound.at("spell", pipe.global_position, -12.0)
+		return
+	if what.ends_with(".raft"):
+		raft.use()
+		return
+	if what.ends_with(".cut"):
+		if sickle.use():
+			main.player.grace("wave")
+			Sound.at("spell", sickle.global_position, -12.0)
+		return
+	if what.ends_with(".cake"):
+		main.get_node("SpellWheel").serve("bun")
+		main.build.say("A honey cake, still warm. It sticks to your fingers a little")
 		return
 	if what.ends_with(".mint"):
 		main.get_node("SpellWheel").serve("tea")
