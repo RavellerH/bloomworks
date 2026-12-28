@@ -429,6 +429,21 @@ func _paving() -> MeshInstance3D:
 	mi.mesh = st.commit()
 	mi.position = Town.PLAZA
 	_skin(mi, "cobble", COBBLE, "b99a78")
+	var faces := PackedVector3Array()                             # what is underfoot, sloping off to the grass
+	for k in n:
+		var a: Vector3 = Town.PLAZA + rim[k] + top
+		var b: Vector3 = Town.PLAZA + rim[k + 1] + top
+		var c: Vector3 = Town.PLAZA + rim[k] * 1.03 + Vector3(0, -0.06, 0)
+		var d: Vector3 = Town.PLAZA + rim[k + 1] * 1.03 + Vector3(0, -0.06, 0)
+		faces.append_array([Town.PLAZA + top, a, b, a, c, b, b, c, d])
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var hold := CollisionShape3D.new()
+	hold.shape = shape
+	var floor_ := StaticBody3D.new()
+	floor_.add_child(hold)
+	add_child(floor_)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var i := 0
