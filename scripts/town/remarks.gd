@@ -47,6 +47,14 @@ const NEWS := {
 	"salt:ruin": {
 		"marlow": "Do you know the cove on the Azure Coast, north of the lighthouse? They used to make salt there. There's a sign now, that says what the old hut needs. I'd like to see it standing.",
 		"bramble": "I'm paying too much for salt. There used to be a hut for it, down on the Azure Coast. Good salt. Pink, some of it. Somebody ought to do something about that."},
+	"kiln:ruin": {
+		"garrick": "...Good charcoal used to come from below the Crater. From a kiln, bricks. Bottom of it's still there. ...There's a sign.",
+		"juniper": "There's half a ring of bricks on the way up to the Ember Crater, and a sign by it that says what's missing. I'd call that polite, for a ruin."},
+	"place:kiln:3": {
+		"garrick": "...Crater charcoal. Put some in my stove last night. Burned till morning. First time in years I've not woken up cold. ...Thank you.",
+		"juniper": "There's a stone at the kiln that a bit of charcoal draws on by itself. I asked it for a map. I got a cat.",
+		"pippa": "I had a potato from the ASHES! I dropped it four times! It was the best one ever!",
+		"bramble": "I leaned on the kiln for a bit to warm my back. I've been told that there's a print of me on it now."},
 	"weave:ruin": {
 		"elowen": "The abbey's oldest lantern was woven in the Verdant Bamboo. There was a hall there, past the red gate, where you can see the sea. The stones must still be there. I believe there's a sign, too.",
 		"pippa": "I found a floor in the bamboo! Just a floor! With a sign that says what it wants! What does a floor want?"},
@@ -337,6 +345,8 @@ static func _happened(what: String) -> bool:
 			return StoryState.has_flag("chapter_2") and Gathering.step("bridge") == 0
 		"salt:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("salt") == 0
+		"kiln:ruin":
+			return StoryState.has_flag("chapter_2") and Gathering.step("kiln") == 0
 		"weave:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("weave") == 0
 		"reed:ruin":

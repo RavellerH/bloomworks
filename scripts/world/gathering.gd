@@ -69,6 +69,13 @@ const ALL := {
 			{"do": "Hang the mats and put on the roof", "cost": {"bamboo": 30, "plank": 10}, "done": "There's a roof on it. Next: shelves, chimes, and a line for lanterns"},
 			{"do": "Furnish it, and hang up the chimes", "cost": {"bamboo": 16, "cloud_thread": 8, "moon_potion": 2}, "done": "The Weaving Hall is open. People will come here now, to weave. There's a stand in it for you, and a line for your lanterns"}],
 		"open": "The Weaving Hall. Walk through under the chimes"},
+	"kiln": {"name": "Charcoal Kiln", "biome": "ember", "sites": [[Vector2(-172.2, -206.3), 0.78]], "half": Vector2(4.6, 3.7), "around": 14.0,
+		"was": "Somebody made charcoal here once, in a kiln of bricks. The lowest ones are still standing",
+		"goes": [
+			{"do": "Lay the floor and the first bricks of the dome", "cost": {"clay_brick": 24, "stone": 16}, "done": "Half a dome, and posts for a roof. Next: the top of it, the chimney and the slates"},
+			{"do": "Close the dome and put on the roof", "cost": {"clay_brick": 20, "plank": 14}, "done": "The kiln's closed. Next: an iron door, firewood, and the first fire"},
+			{"do": "Hang the iron door, and light it", "cost": {"wood": 20, "starmetal_ingot": 1, "moon_potion": 2}, "done": "The Charcoal Kiln is burning. One or two people will come here now, to look after it"}],
+		"open": "The Charcoal Kiln. The bricks are warm to lean on"},
 }
 
 
@@ -155,6 +162,12 @@ static func hint(what: String) -> String:
 		return "E  Sit down on the raft   ·   it goes across by itself"
 	if what.ends_with(".cut"):
 		return "E  Lift the sickle, and let it cut a bundle of reeds"
+	if what.ends_with(".door"):
+		return "E  Look into the kiln"
+	if what.ends_with(".draw"):
+		return "E  Let the charcoal draw something"
+	if what.ends_with(".potato"):
+		return "E  Take a potato out of the ashes"
 	if what.ends_with(".lantern"):
 		return "E  Weave a lantern, and hang it on the line outside"
 	if what.ends_with(".rice"):

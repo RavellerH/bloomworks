@@ -198,7 +198,8 @@ func _check_navigation(game: Node3D) -> void:
 	mini._unhandled_input(_pressed("toggle_minimap"))
 	_check(mini.visible, "M opens the minimap")
 	for id in Factory.MACHINES.keys() + Structures.PIECES.keys() + Decor.ITEMS.keys():
-		_check(UiKit.tool_icon(id) != null, "icon for %s" % id)
+		if not Structures.PIECES.get(id, {}).get("hidden", false):          # those are never in a list to pick from
+			_check(UiKit.tool_icon(id) != null, "icon for %s" % id)
 	for id in Factory.ITEMS:
 		_check(UiKit.item_icon(id) != null, "icon for item %s" % id)
 	world._unhandled_input(_pressed("toggle_world_map"))

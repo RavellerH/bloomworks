@@ -6,10 +6,10 @@ extends SceneTree
 
 func _init() -> void:
 	await process_frame
-	var world := WorldTerrain.new()
+	var world: Node = load("res://scripts/world/world_terrain.gd").new()    # not by its class name: that would compile it before the autoloads are there
 	world.regenerate = true
 	get_root().add_child(world)
 	await process_frame
 	world.bake()
-	print("baked terrain to ", WorldTerrain.BAKED)
+	print("baked terrain to ", world.BAKED)
 	quit()

@@ -8,9 +8,9 @@ const RISES := 4.2
 const FLIES := 0.85
 const NEAR := 7.5
 const EDGE := 64              # a layer that only the people here keep to
-static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut, "glass": GlassHouse, "reed": ReedHouse, "weave": WeaveHall}
+static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut, "glass": GlassHouse, "reed": ReedHouse, "weave": WeaveHall, "kiln": CoalKiln}
 ## Where what they bring in turns up in Moonwell.
-const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6), "glass": Vector3(-17.0, 0.0, -95.4), "reed": Vector3(-23.2, 0.0, -91.1), "weave": Vector3(-26.2, 0.0, -91.1)}
+const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6), "glass": Vector3(-17.0, 0.0, -95.4), "reed": Vector3(-23.2, 0.0, -91.1), "weave": Vector3(-26.2, 0.0, -91.1), "kiln": Vector3(-10.6, 0.0, -104.8)}
 ## Who has a lantern along.
 const LANTERN_FOR := {"cap": ["pick"]}
 
@@ -27,6 +27,8 @@ var raft: ReedHouse.Raft
 var sickle: ReedHouse.Sickle
 var chimes: WeaveHall.Chimes
 var weaver: WeaveHall.Weaver
+var kiln: CoalKiln.Kiln
+var stick: CoalKiln.Stick
 var _rise := {}
 var _folk := {}                      # id -> [townsfolk, ...], in the order of WHO
 var _spots := {}                     # id -> {what: spots}
@@ -455,6 +457,19 @@ func use(what: String) -> void:
 		if sickle.use():
 			main.player.grace("wave")
 			Sound.at("spell", sickle.global_position, -12.0)
+		return
+	if what.ends_with(".door"):
+		if kiln.use():
+			Sound.at("tap", kiln.to_global(Vector3(0, 0.8, 2.0)), -8.0, 0.05)
+		return
+	if what.ends_with(".draw"):
+		if stick.use():
+			main.player.grace("wave")
+			Sound.at("spell", stick.global_position, -14.0)
+		return
+	if what.ends_with(".potato"):
+		main.get_node("SpellWheel").serve("bun")
+		main.build.say("A potato out of the ashes. Too hot to hold, so it changes hands a lot")
 		return
 	if what.ends_with(".lantern"):
 		if weaver.use():
