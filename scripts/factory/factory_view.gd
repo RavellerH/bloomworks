@@ -93,11 +93,7 @@ static func build_machine_mesh(type: String) -> Node3D:
 	if Factory.MACHINES.get(type, {}).has("brook"):
 		return BrookView.sample(type)
 	if ResourceLoader.exists("res://assets/sites/%s.glb" % type):   # stops, docks and rail posts
-		var stand := Couriers.piece(type)
-		for mi: MeshInstance3D in stand.find_children("*", "MeshInstance3D", true, false):
-			mi.set_surface_override_material(0, mi.material_override)
-			mi.material_override = null
-		return stand
+		return _sited(type)
 	if type in ["ribbon_arc", "ribbon_arc_end"]:
 		var post := _variant_of("ribbon", "ribbon_arc")
 		for s: float in [-0.62, 0.62]:
@@ -111,6 +107,14 @@ static func build_machine_mesh(type: String) -> Node3D:
 	if type == "big_trunk":
 		return _variant_of("chest", type)
 	return _procedural_mesh(type)
+
+
+static func _sited(piece: String) -> Node3D:
+	var stand := Couriers.piece(piece)
+	for mi: MeshInstance3D in stand.find_children("*", "MeshInstance3D", true, false):
+		mi.set_surface_override_material(0, mi.material_override)
+		mi.material_override = null
+	return stand
 
 
 static func _machine_material(type: String, mesh_name: String, source: StandardMaterial3D) -> StandardMaterial3D:
@@ -354,13 +358,13 @@ static func _procedural_mesh(type: String) -> Node3D:
 			root.add_child(_spin(_bob(eye)))
 			root.add_child(_spin(_torus(0.28, 0.035, Color("fff5cf"), Vector3(0, 0.5, 0), true)))
 		"waystone":
-			root.add_child(_cyl(0.9, 1.1, 0.4, stone, Vector3(0, 0.2, 0)))
-			var slab := _box(Vector3(0.9, 2.4, 0.5), Color("a7a1b8"), Vector3(0, 1.6, 0))
-			slab.rotation.y = 0.15
-			root.add_child(slab)
-			root.add_child(_box(Vector3(0.12, 1.4, 0.04), c, Vector3(0, 1.7, -0.27), true))
-			root.add_child(_spin(_bob(_sphere(0.18, c, Vector3(0, 3.1, 0), true))))
-			root.add_child(_spin(_torus(0.55, 0.04, c, Vector3(0, 0.5, 0), true)))
+			root.add_child(_sited("way_stone"))
+			for part: String in ["way_gem", "way_hoop"]:
+				for mi: MeshInstance3D in _sited(part).find_children("*", "MeshInstance3D", true, false):
+					mi.owner = null
+					mi.get_parent().remove_child(mi)
+					mi.position = Vector3(0, 2.17, 0)
+					root.add_child(_spin(_bob(mi) if part == "way_gem" else mi))
 		"giving_bowl":
 			root.add_child(_cyl(0.62, 0.78, 0.16, stone, Vector3(0, 0.08, 0)))
 			root.add_child(_cyl(0.3, 0.46, 0.34, stone.lightened(0.12), Vector3(0, 0.33, 0)))

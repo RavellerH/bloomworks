@@ -1546,8 +1546,14 @@ func _play_scene(id: String) -> void:
 		var tree := Landmarks.elder
 		var w := Chapter.speaker()
 		var way := (player.global_position - w) * Vector3(1, 0, 1)
-		way = way.normalized() if way.length() > 0.3 else Vector3.LEFT
+		var stone := Factory.world_to_cell(w)
+		var front := Vector3.BACK.rotated(Vector3.UP, FactoryView.dir_to_yaw(Factory.machines[stone].dir if Factory.machines.has(stone) else 0))
+		way = front if way.dot(front) >= 0.0 else -front      # the side with the writing on it that she is nearest to
 		var by := way.cross(Vector3.UP)
+		var here := w + way * 2.1 - by * 0.25
+		if not Factory.machines.has(Factory.world_to_cell(here)):
+			player.global_position = here + Vector3(0, 0.15, 0)
+			player._model.rotation.y = atan2(way.x, way.z)
 		tree.bloom(false, 0.0)
 		_scene.play([
 			{"from": w + way * 5.4 + by * 1.7 + Vector3(0, 2.3, 0), "to": w + way * 5.0 + by * 1.5 + Vector3(0, 2.2, 0), "look": w + way * 0.5 - by * 1.3 + Vector3(0, 1.5, 0), "time": 2.6, "fov": 48.0,

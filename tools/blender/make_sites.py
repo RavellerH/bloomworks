@@ -30,6 +30,7 @@ import ship_sites  # noqa: E402
 import snack_sites  # noqa: E402
 import stall_sites  # noqa: E402
 import tale_sites  # noqa: E402
+import way_sites  # noqa: E402
 import make_interiors as mi  # noqa: E402
 from make_interiors import (B, C, CLAY, COPPER, CREAM, FIRE, GOLD, HONEY, IRON, L, LEAF, LEAF2, LILAC, LINEN,  # noqa: E402
 	MOSS, NAVY, OAK, PINE, PINK, R, RED, ROSE, S, STONE, T, TAU, TEAL, WALNUT, WARM, light, prism, put)
@@ -2104,7 +2105,7 @@ SITES = {fn.__name__: fn for fn in (butterfly_wing, pond_bank, cache, cache_door
 	umbrel_body, umbrel_bell, umbrel_eyes_open, umbrel_eyes_shut, long_tide_body, long_tide_tail, long_tide_fin, long_tide_eyes_open, long_tide_eyes_shut,
 	flower_lavender, flower_sunflower, flower_rose, flower_snowdrop, flower_sea_thrift, flower_forget_me_not, flower_poppy,
 	cat_body, cat_sit, cat_curl, cat_leg, cat_tail_bit, cat_tail_tip, cat_head, cat_eyes_open, cat_eyes_shut, cat_collar, cat_bow, cat_hat, cat_basket)}
-SITES.update({f.__name__: f for f in bath_sites.ALL + camp_sites.ALL + caravan_sites.ALL + cook_sites.ALL + count_sites.ALL + fest_sites.ALL + old_sites.ALL + cloud_sites.ALL + gate_sites.ALL + hollow_sites.ALL + mere_sites.ALL + row_sites.ALL + school_sites.ALL + season_sites.ALL + ship_sites.ALL + snack_sites.ALL + stall_sites.ALL + tale_sites.ALL})
+SITES.update({f.__name__: f for f in bath_sites.ALL + camp_sites.ALL + caravan_sites.ALL + cook_sites.ALL + count_sites.ALL + fest_sites.ALL + old_sites.ALL + cloud_sites.ALL + gate_sites.ALL + hollow_sites.ALL + mere_sites.ALL + row_sites.ALL + school_sites.ALL + season_sites.ALL + ship_sites.ALL + snack_sites.ALL + stall_sites.ALL + tale_sites.ALL + way_sites.ALL})
 # Creatures, petals and the like, which have no grain.
 PLAIN = ("tale_gown", "tale_petal", "tale_cup", "tale_cake", "tale_hank", "hushcap", "wick_body", "wick_wing", "wick_eyes", "old_hush", "fish_", "umbrel_", "long_tide", "cat_body", "cat_sit", "cat_curl", "cat_leg", "cat_tail", "cat_head", "cat_eyes", "cat_bow", "cat_hat",
 	"fluff_", "flower_", "mere_", "big_cap", "bud_petal", "butterfly", "frog", "starfish", "snack_", "anemone", "cloud_pony", "cloud_sun", "cloud_rain", "cloud_snow", "find_", "tablet", "way_flame", "light_eye", "umbrella_")
