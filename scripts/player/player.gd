@@ -42,6 +42,7 @@ const BROOM_BOOST := 24.0
 const BROOM_LIFT := 7.0
 const GLIDE_SPEED := 6.0            # off the broom, high up: she sinks softly, and goes where she likes
 const GLIDE_SINK := [1.6, 7.0]      # near the ground, and high over it
+const GLIDE_HURRY := 18.0           # with Ctrl held
 const WAND := preload("res://assets/characters/wand.glb")
 const WAND_STAYS := 2.2     # seconds the wand stays out after its last use
 
@@ -117,6 +118,7 @@ var _head_surfaces: Array = []  # [mesh, surface]
 var _rider_pose: SkeletonModifier3D
 var _flight_wind: GPUParticles3D
 var _wake: Wake
+var _dust: SoftFall             # what bears her down when she gets off in the air
 var _stroke := 0.0
 
 
@@ -766,6 +768,8 @@ func _process(delta: float) -> void:
 			_glance = Glance.new(_skeleton)
 		_glance.look(delta, _looks_at())
 	_follow(delta)
+	if _dust != null:
+		_dust.follow(_drawn.global_position, gliding and not is_on_floor(), Input.is_action_pressed("fly_down") and not controls_locked, delta)
 	var close := not first_person and camera.current and not controls_locked and _reach < (0.80 if _close else 0.62)
 	if close != _close:      # her back isn't all there is to see when a wall leaves no room
 		_close = close
@@ -778,9 +782,11 @@ func _glide(dir: Vector3, delta: float) -> void:
 	var high: float = global_position.y - maxf(hit.position.y, Island.SEA_LEVEL) if not hit.is_empty() else global_position.y - Island.SEA_LEVEL
 	var sink := clampf(high * 0.24, GLIDE_SINK[0], GLIDE_SINK[1])
 	if Input.is_action_pressed("fly_down") and not controls_locked:
-		sink = minf(sink * 2.0, 10.0)
-	velocity = velocity.lerp(Vector3(dir.x * GLIDE_SPEED, -sink, dir.z * GLIDE_SPEED), 1.0 - exp(-2.6 * delta))
+		sink = clampf(high * 1.5, 3.0, GLIDE_HURRY)
+	velocity = velocity.lerp(Vector3(dir.x * GLIDE_SPEED, -sink, dir.z * GLIDE_SPEED), 1.0 - exp(-(5.5 if sink < -velocity.y else 2.6) * delta))
 	move_and_slide()
+	if is_on_floor() and _dust != null:
+		_dust.land(global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -789,6 +795,9 @@ func _physics_process(delta: float) -> void:
 	_move(delta)
 	_now_at = global_position
 	_look_up(delta)
+	if gliding and _dust == null:
+		_dust = SoftFall.new()
+		add_child(_dust)
 
 
 func _move(delta: float) -> void:
