@@ -63,6 +63,7 @@ var settlers: Settlers
 var lane: LaneView
 var gathering: GatheringView
 var happenings: Happenings
+var travellers: Travellers
 var kitchen: Kitchen
 var count: CountDay
 var together: Together
@@ -1459,6 +1460,8 @@ func _aim_hint() -> String:
 			return WeaversLane.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|happen:"):
 			return happenings.hint(aimed_object.get_slice(":", 1))
+		if aimed_object.begins_with("story|road:"):
+			return travellers.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|place:"):
 			return gathering.boat.hint() if aimed_object.ends_with(".row") else Gathering.hint(aimed_object.get_slice(":", 1))
 		if aimed_object == "story|desk":

@@ -388,6 +388,11 @@ func _scatter(cx: int, cz: int) -> Dictionary:
 		t.basis = t.basis * Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)))
 		var g := rng.randf_range(0.88, 1.08)
 		out.rock.append([t, Color(g, g, g)])
+	for kind: String in out:                  # taken out afterwards, so that everything else stays where it was
+		var low: bool = kind in ["grass", "flower", "bush", "fern", "reeds"]
+		out[kind] = out[kind].filter(func(one: Array) -> bool:
+			var p := Vector2(one[0].origin.x, one[0].origin.z)
+			return not RiverBridge.keeps(p) and not (low and Travellers.trodden(p, 2.6 if kind == "bush" else 1.5)))
 	return out
 
 

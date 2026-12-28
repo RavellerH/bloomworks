@@ -442,6 +442,9 @@ func _ready() -> void:
 		if object.begins_with("happen:"):
 			build.happenings.use(object.get_slice(":", 1))
 			return
+		if object.begins_with("road:"):
+			build.travellers.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("place:"):
 			build.gathering.use(object.get_slice(":", 1))
 			return
@@ -565,6 +568,9 @@ func _ready() -> void:
 	build.happenings = Happenings.new()
 	build.happenings.main = self
 	add_child(build.happenings)
+	build.travellers = Travellers.new()
+	build.travellers.main = self
+	add_child(build.travellers)
 	add_child(LightChannel.new())
 	var moments := Moments.new()
 	moments.name = "Moments"
