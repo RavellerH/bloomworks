@@ -74,6 +74,7 @@ const FOLDS := {
 	"barnaby": [0.723, 1.934, 0.017, 0.95, 1.352, -0.05, 1.007, 1.2, 0.561, 1.2, 0.087, 0.102],
 }
 var fold: Array = FOLDS.orin
+const AHEAD := Vector3(1.30, -1.0, -0.15)      # where a broad chest leaves room for the elbow of a hand at the chin
 const LAID := {"crossed": 0.0, "clasped": 0.030, "shy": 0.030, "lap": 0.030}      # the right hand lies on the left
 
 
@@ -187,7 +188,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			continue
 		var place: Vector3 = still if still != null else moved
 		var weight := _hold * (1.0 if still != null else k)
-		bends = (rest[2] if stance != "crossed" or not man else Vector3(fold[6 + i * 2], -1.0, fold[7 + i * 2])) if still != null else does[5]
+		var chest_out := man and still != null and stance == "chin"
+		bends = AHEAD if chest_out else (rest[2] if stance != "crossed" or not man else Vector3(fold[6 + i * 2], -1.0, fold[7 + i * 2])) if still != null else does[5]
 		var there := not met.is_empty() and still != null
 		if there:
 			place = met[i][0]
@@ -201,7 +203,7 @@ func _process_modification_with_delta(delta: float) -> void:
 			elif there and to.x < 0.0:
 				to.x *= _wide
 			place = _sweep(place, to + beat, k)
-			bends = bends.lerp(does[5], k)
+			bends = bends.lerp(AHEAD if man and _doing == "think" else does[5], k)
 		place.y += sin(_breath * 1.6) * 0.008
 		if moved != null and place.length() < FOLDED * k and (goes.is_empty() or goes[i] == null):
 			place = place.normalized() * FOLDED * k
@@ -228,8 +230,22 @@ func _process_modification_with_delta(delta: float) -> void:
 			place = _from_hanging(skel, side, place, weight)
 		_reach(skel, side, Vector3(place.x * out, place.y, place.z), point.normalized(), weight, true)
 		if girth:
-			_close(skel, side, what, SHUT.get(what, EASY) if side == "Right" or what not in ["chin", "think"] else [0.42, 0.50], absf(k * 2.0 - 1.0) * weight)
+			_close(skel, side, what, SHUT.get(what, EASY) if side == "Right" or what not in ["chin", "think"] else ([0.80, 0.95] if man else [0.42, 0.50]), absf(k * 2.0 - 1.0) * weight)
 	_keep_clear(skel, delta)
+	_shrug_up(skel)
+
+
+## An arm that goes up takes its shoulder along.
+func _shrug_up(skel: Skeleton3D) -> void:
+	for side: String in ["Left", "Right"]:
+		var arm := skel.get_bone_global_pose(_bones[side + "UpperArm"])
+		var up := (skel.get_bone_global_pose(_bones[side + "LowerArm"]).origin - arm.origin).normalized().y
+		var much := smoothstep(-0.35, 0.95, up) * 0.42
+		if much < 0.004:
+			continue
+		var turn := Quaternion(Vector3.BACK, much if side == "Left" else -much)
+		_turn_by(skel, skel.find_bone(side + "Shoulder"), turn)
+		_turn_by(skel, _bones[side + "UpperArm"], turn.inverse())
 
 
 ## Where to reach for, so that reaching `w` of the way there from where the hand hangs is on the way of _sweep.
@@ -306,7 +322,7 @@ func _meet(skel: Skeleton3D, what: String) -> Array:
 		way = {"Right": (FACE[what][2] as Vector3).normalized()}
 		goal = {"Right": face.origin + (face.basis * skel.get_bone_global_rest(_bones.Head).basis.inverse()).orthonormalized() * (chin + FACE[what][1]) - way.Right * at.Right[2] * float(FACE[what][0])}
 		if what in ["chin", "think"]:
-			var er := _elbow(at.Right[0], goal.Right, at.Right[1], at.Right[2], Vector3(-0.5, -1.0, -0.45))
+			var er := _elbow(at.Right[0], goal.Right, at.Right[1], at.Right[2], Vector3(-AHEAD.x, AHEAD.y, AHEAD.z) if man else Vector3(-0.5, -1.0, -0.45))
 			way.Left = Vector3(-0.92, 0.12, 0.10).normalized()
 			goal.Left = er + Vector3(0.0, -thick.y - 0.014, 0.012) - way.Left * palm
 	else:

@@ -19,6 +19,7 @@ const RUN := {
 	true: {"Chest": [0.35, 1.0], "UpperChest": [0.35, 1.0], "Neck": [0.5, 0.6], "Head": [0.5, 0.5]},
 	false: {"Hips": [0.25, 1.0], "Chest": [0.55, 0.85], "UpperChest": [0.55, 0.85], "Neck": [0.6, 0.6], "Head": [0.6, 0.5], "UpperArm": [0.0, 0.8], "LowerArm": [0.12, 0.85]},
 }
+const CHILDREN := ["Pim", "Dot", "Posy", "Tobin", "Basil", "Linnet", "Pippa", "Fenna", "Folk_E", "Folk_F"]
 const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Alaric", "Osbert", "Hollis", "Tavren", "Corwin", "Pell", "Tobin", "Folk_C", "Folk_D", "Folk_F"]
 ## Whoever has a hem at her ankles: smaller, quicker steps, and no heel kicked up through the cloth behind.
 const GOWNS := ["Moira", "Thessaly", "Pim", "Wren", "Juniper", "Bramble", "Tansy", "Hesper", "Amabel", "Mirelle", "Folk_A", "Folk_B"]
@@ -35,6 +36,7 @@ const UP := &"ual/Sitting_Exit"
 const KNEEL := &"ual/Fixing_Kneeling"
 const KNELT := [1.2, 4.0]          # the part of that clip spent down on the ground: before and after it they stand
 const UPRIGHT := {"Spine": 0.42, "Chest": 0.42, "UpperChest": 0.42, "Neck": 0.3, "Head": 0.3}
+const SHIN := 0.065                # how high a knee and an ankle are above the ground they lie on
 const LEAN := 0.2                  # the still beginning of getting up, left out
 
 static var _made := {}
@@ -42,7 +44,8 @@ static var _made := {}
 
 ## The clips for somebody. `plain` is for people without a Bearing to stand them up straight.
 static func clips(skel: Skeleton3D, man: bool, plain := false, gown := false) -> AnimationLibrary:
-	var key := [man, plain, gown]
+	var hips := skel.get_bone_global_rest(skel.find_bone("Hips")).origin.y
+	var key := [man, plain, gown, snappedf(skel.get_bone_global_rest(skel.find_bone("LeftUpperLeg")).origin.y / hips, 0.02), snappedf(skel.get_bone_global_rest(skel.find_bone("LeftFoot")).origin.y / hips, 0.02)]
 	if _made.has(key):
 		return _made[key]
 	var out: AnimationLibrary = CLIPS.duplicate()
@@ -299,7 +302,58 @@ static func _knelt(from: Animation, skel: Skeleton3D) -> Animation:
 				to.position_track_insert_key(t, at, from.position_track_interpolate(t, KNELT[0] + at).lerp(from.position_track_interpolate(t, KNELT[0] + at - long), back))
 			else:
 				to.rotation_track_insert_key(t, at, from.rotation_track_interpolate(t, KNELT[0] + at).slerp(from.rotation_track_interpolate(t, KNELT[0] + at - long), back).slerp(rest, up))
+	_on_the_knee(to, skel, many)
 	return to
+
+
+## The shin that is down lies on the ground, not in it, and the other foot stands on it.
+static func _on_the_knee(clip: Animation, skel: Skeleton3D, many: int) -> void:
+	var by := {}
+	for t in clip.get_track_count():
+		var b := skel.find_bone(String(clip.track_get_path(t)).get_slice(":", 1))
+		if b >= 0 and clip.track_get_type(t) in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D]:
+			by[[b, clip.track_get_type(t)]] = t
+	var hips := skel.find_bone("Hips")
+	var high: int = by[[hips, Animation.TYPE_POSITION_3D]]
+	var lift := -1.0
+	for i in many + 1:
+		for k: Array in by:
+			if k[1] == Animation.TYPE_POSITION_3D:
+				skel.set_bone_pose_position(k[0], clip.track_get_key_value(by[k], i) * skel.motion_scale)
+			else:
+				skel.set_bone_pose_rotation(k[0], clip.track_get_key_value(by[k], i))
+		var up := "Left" if skel.get_bone_global_pose(skel.find_bone("LeftLowerLeg")).origin.y > skel.get_bone_global_pose(skel.find_bone("RightLowerLeg")).origin.y else "Right"
+		var down := "Right" if up == "Left" else "Left"
+		if lift < 0.0:
+			lift = clampf(SHIN - minf(skel.get_bone_global_pose(skel.find_bone(down + "LowerLeg")).origin.y, skel.get_bone_global_pose(skel.find_bone(down + "Foot")).origin.y), 0.0, 0.16)
+		var thigh := skel.find_bone(up + "UpperLeg")
+		var shin := skel.find_bone(up + "LowerLeg")
+		var foot := skel.find_bone(up + "Foot")
+		var sole := skel.get_bone_global_pose(foot)
+		var goal := Vector3(sole.origin.x, skel.get_bone_global_rest(foot).origin.y, sole.origin.z)
+		clip.track_set_key_value(high, i, clip.track_get_key_value(high, i) + Vector3(0, lift / skel.motion_scale, 0))
+		skel.set_bone_pose_position(hips, clip.track_get_key_value(high, i) * skel.motion_scale)
+		var hip := skel.get_bone_global_pose(thigh).origin
+		var knee := skel.get_bone_global_pose(shin).origin
+		var a := hip.distance_to(knee)
+		var b := knee.distance_to(skel.get_bone_global_pose(foot).origin)
+		var line := goal - hip
+		var d := clampf(line.length(), absf(a - b) + 0.01, a + b - 0.002)
+		line = line.normalized()
+		var along := (a * a - b * b + d * d) / (2.0 * d)
+		var pole := (knee - hip) - line * (knee - hip).dot(line)
+		var bend := hip + line * along + pole.normalized() * sqrt(maxf(a * a - along * along, 0.0))
+		for turn: Array in [[thigh, knee - hip, bend - hip], [shin, Vector3.ZERO, hip + line * d - bend]]:
+			var from: Vector3 = turn[1] if turn[1] != Vector3.ZERO else skel.get_bone_global_pose(foot).origin - skel.get_bone_global_pose(shin).origin
+			var whole := Quaternion(from.normalized(), (turn[2] as Vector3).normalized()) * skel.get_bone_global_pose(turn[0]).basis.get_rotation_quaternion()
+			_face(clip, skel, by, turn[0], whole, i)
+		_face(clip, skel, by, foot, sole.basis.get_rotation_quaternion(), i)
+
+
+static func _face(clip: Animation, skel: Skeleton3D, by: Dictionary, bone: int, whole: Quaternion, i: int) -> void:
+	var own := (skel.get_bone_global_pose(skel.get_bone_parent(bone)).basis.get_rotation_quaternion().inverse() * whole).normalized()
+	skel.set_bone_pose_rotation(bone, own)
+	clip.track_set_key_value(by[[bone, Animation.TYPE_ROTATION_3D]], i, own)
 
 
 ## The plain idle with the fight taken out of it, as Bearing does for those who have one.

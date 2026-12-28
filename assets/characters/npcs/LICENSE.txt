@@ -7,6 +7,8 @@ Made for Bloomworks by tools/blender/make_shopkeepers.py from the CC0 samples
 Sendagaya_Shibu, Sendagaya_Shino, Sakurada_Fumiriya, Vita, Vivi, Victoria_Rubin,
 HairSample_Female, HairSample_Male and Darkness_Shibu (same mirror, metadata also reads CC0):
 hair swapped, textures repainted, clothing and accessories modelled by us.
+The grown men's bodies below the neck, and the pictures of their skin, are made from the
+MakeHuman base mesh and assets (http://www.makehumancommunity.org), released under CC0 1.0.
 Isolde.vrm    -> Isolde Quillfeather (mayor)
 Moira.vrm     -> Moira (your grandmother; HairSample_Female body, Sendagaya_Shibu hair)
 Barnaby.vrm  -> Barnaby Hollowell (innkeeper)

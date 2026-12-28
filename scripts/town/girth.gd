@@ -160,6 +160,11 @@ func _measure(skel: Skeleton3D) -> void:
 						most = j
 				if counts[which[most]] == 0:
 					continue
+				var limb := 0.0          # an armhole goes along with the arm
+				for j in range(v * each, v * each + each):
+					limb += weigh[j] * (1 - counts[which[j]])
+				if limb > 0.22:
+					continue
 				var p := at[v]
 				var h := clampi(int(p.y / STEP), 0, UP - 1)
 				var a := int(fposmod(atan2(p.x, p.z) / TAU, 1.0) * ROUND) % ROUND

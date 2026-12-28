@@ -26,20 +26,24 @@ func _init() -> void:
 	_check(Manners.mood_of("You CAME! You had the CRUST! Oh!") == "joy" and Manners.mood_of("...Aye. That'll do.") == "shy" and Manners.mood_of("I'm sorry, my love.") in ["love", "sad"], "moods from words")
 	_check(Manners.mood_of("Would you take the drain?") == "ask" and Manners.mood_of("Mine's shut.") == "calm" and Manners.mood_of("Lovely to see you!") == "glad", "and calmer ones")
 	# Everybody's feet stay where they are put, his and hers.
+	var walks: Array = []
 	for who: String in ["Marlow", "Wren"]:
 		var body: Node3D = load("res://assets/characters/npcs/%s.vrm" % who).instantiate()
 		root.add_child(body)
 		var skel: Skeleton3D = body.get_node("GeneralSkeleton")
 		var anim: AnimationPlayer = body.get_node("AnimationPlayer")
 		anim.add_animation_library(&"ual", Gait.clips(skel, who in Gait.MEN))
+		walks.append(anim.get_animation_library(&"ual"))
 		var step := Gait.stride(anim, skel)
 		_check(step > 0.8 and step < 1.7 and Gait.pace(anim, skel, 1.0) / step < 1.4, "%s walks at a pace that fits (%.2f)" % [who, step])
 		var brolly: Node = load("res://scripts/town/umbrella.gd").give(skel, "rose")
 		brolly.up = true
+		var fist := [Vector3.ZERO]        # the arm goes back to its pose once the frame is drawn, so it is looked at while it holds
+		brolly.modification_processed.connect(func() -> void: fist[0] = skel.get_bone_global_pose(skel.find_bone("LeftHand")).origin)
 		for i in 60:
 			await process_frame
-		_check(brolly._cloth.visible and brolly._cloth.position.distance_to(skel.get_bone_global_pose(skel.find_bone("LeftHand")).origin) < 0.6, "%s holds an umbrella" % who)
-	_check(Gait.clips(null, true) != Gait.clips(null, false), "men and women walk their own way")
+		_check(brolly._cloth.visible and brolly._cloth.position.distance_to(fist[0]) < 0.15, "%s holds an umbrella" % who)
+	_check(walks[0] != walks[1], "men and women walk their own way")
 	for f in _failures:
 		print("FAIL: ", f)
 	print("PASS" if _failures.is_empty() else "FAILED %d" % _failures.size())

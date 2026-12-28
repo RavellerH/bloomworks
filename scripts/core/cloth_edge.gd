@@ -7,7 +7,11 @@ const FAR := 0.10
 
 
 static func measured(mesh: Mesh) -> ArrayMesh:
+	if mesh.has_meta("measured"):
+		return mesh
 	var out := ArrayMesh.new()
+	out.set_meta("measured", true)
+	var far_off := plainer(mesh)
 	for s in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(s)
 		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -21,11 +25,23 @@ static func measured(mesh: Mesh) -> ArrayMesh:
 			kept[i * 4 + 3] = edge[i]
 		arrays[Mesh.ARRAY_CUSTOM0] = kept
 		var eight: int = Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if arrays[Mesh.ARRAY_BONES] and arrays[Mesh.ARRAY_BONES].size() / at.size() == 8 else 0
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | eight)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], far_off[s], Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | eight)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 		var was := mesh.surface_get_material(s)
 		out.surface_set_name(s, was.resource_name if was else "")
 	return out
+
+
+## The plainer versions of each surface that are drawn from further off: a mesh made anew has to be told of them.
+static func plainer(mesh: Mesh) -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	var from := ImporterMesh.from_mesh(mesh)
+	for s in mesh.get_surface_count():
+		var steps := {}
+		for k in from.get_surface_lod_count(s):
+			steps[from.get_surface_lod_size(s, k)] = from.get_surface_lod_indices(s, k)
+		all.append(steps)
+	return all
 
 
 ## From each point to the nearest side that only one triangle has. Points in the same place count as one.

@@ -8,8 +8,7 @@ extends RefCounted
 const TOON := preload("res://addons/Godot-MToon-Shader/mtoon_common.gdshaderinc")
 const PEOPLE := 1 << 10        # the light that goes about with her after dark falls on people, and not on every leaf she passes
 enum { MOUTH, IRIS, SHINE, SKIN, WHITE, BROW, LASH, LINE }
-## The next step toward life, being tried out: planes to a face, calmer light, deeper hair (private/TODO.md).
-static var fine := OS.has_environment("HALUS")
+const TALLER := 0.118       # by how much the witch's shoulders are higher than the shader's own marks
 
 const KNOBS := """
 uniform float _Much = 1.0;
@@ -30,8 +29,10 @@ uniform float _Lips = 0.0;
 uniform float _Rouge = 1.0;
 uniform float _Wisp = 0.0;
 uniform float _Fine = 0.0;
+uniform float _Lift = 0.0;        // how much higher their shoulders are than those the numbers below were taken from
 uniform float _Edged = 0.0;       // the mesh knows how far it is to the cloth's edge (ClothEdge)
 uniform float _Band = 0.0;        // embroidered along it
+uniform float _Folded = 0.0;      // its folds are modelled, and the shade in them painted into its points
 uniform vec3 _Gilt : source_color = vec3(0.88, 0.64, 0.27);
 varying float hem;
 varying float _thread;
@@ -113,7 +114,7 @@ vec3 _bent(vec3 c) {
 		c *= mix(vec3(1.0), rose, exp(-dot(k, k)) * 0.62);
 	}
 	c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.79), smoothstep(0.125, 0.185, d.x) * 0.60);
-	c *= mix(vec3(1.0), vec3(0.72, 0.54, 0.56), smoothstep(1.275, 1.345, rest.y) * step(m.x, 0.07) * 0.62 * _Fine);     // under her chin
+	c *= mix(vec3(1.0), vec3(0.72, 0.54, 0.56), smoothstep(-0.001, 0.069, rest.y - _Elbow.y) * step(m.x, 0.07) * 0.62 * _Fine);     // under her chin
 	return c;
 }
 """
@@ -224,11 +225,11 @@ const PAINT := """
 			c *= 1.0 + 0.05 * exp(-dot(q, q)) * _Fine;
 			float meet = 24.02 + 0.10 * cos((at.x - 16.0) * 2.6);
 			float mouth = smoothstep(1.62, 0.9, abs(at.x - 16.0));
-			c *= mix(vec3(1.0), vec3(0.50, 0.24, 0.26), exp(-pow((at.y - meet) / 0.085, 2.0)) * mouth * 0.55 * _Fine);
-			q = (at - vec2(16.0, 23.68)) / vec2(1.25, 0.24);
-			c *= mix(vec3(1.0), mix(vec3(0.86, 0.62, 0.60), vec3(0.84, 0.42, 0.44), _Rouge), exp(-pow(dot(q, q), 1.5)) * 0.62 * _Fine);
-			q = (at - vec2(16.0, 24.46)) / vec2(1.15, 0.34);
-			c *= mix(vec3(1.0), mix(vec3(0.92, 0.70, 0.68), vec3(0.96, 0.50, 0.52), _Rouge), exp(-pow(dot(q, q), 1.5)) * 0.60 * _Fine);
+			c *= mix(vec3(1.0), vec3(0.50, 0.24, 0.26), exp(-pow((at.y - meet) / 0.085, 2.0)) * mouth * 0.40 * _Fine);
+			q = (at - vec2(16.0, 23.72)) / vec2(1.15, 0.24);
+			c *= mix(vec3(1.0), mix(vec3(0.86, 0.62, 0.60), vec3(0.84, 0.42, 0.44), _Rouge), exp(-dot(q, q)) * 0.50 * _Fine);
+			q = (at - vec2(16.0, 24.36)) / vec2(1.05, 0.30);
+			c *= mix(vec3(1.0), mix(vec3(0.92, 0.70, 0.68), vec3(0.96, 0.50, 0.52), _Rouge), exp(-dot(q, q)) * 0.46 * _Fine);
 			c *= mix(vec3(1.0), vec3(0.78, 0.60, 0.62), smoothstep(14.8, 11.0, at.y) * 0.36 * _Fine);
 		}
 		mainTex.rgb = c;
@@ -275,7 +276,7 @@ const THREADS := """
 	if (_Kind > 0) {
 		// Threads go round her and down her, along the sleeves and round those.
 		vec3 here = _ByUv > 0.5 ? vec3(mainUv * 0.25, 0.0) : rest;
-		vec2 at = _ByUv > 0.5 ? here.xy : abs(rest.x) > 0.175 && rest.y > 1.10 ? vec2(rest.x, atan(rest.z, rest.y - 1.26) * 0.052) : vec2(atan(rest.x, rest.z) * (rest.y > 0.92 ? 0.13 : 0.26), rest.y);
+		vec2 at = _ByUv > 0.5 ? here.xy : abs(rest.x) > 0.175 && rest.y > 1.10 + _Lift ? vec2(rest.x, atan(rest.z, rest.y - 1.26 - _Lift) * 0.052) : vec2(atan(rest.x, rest.z) * (rest.y > 0.92 ? 0.13 : 0.26), rest.y);
 		float wide = max(length(dFdx(here)), length(dFdy(here))) + 0.00001;
 		// Cloth is never quite flat: soft creases, a hand's breadth apart.
 		vec3 c = here * vec3(24.0, 11.0, 24.0);
@@ -283,12 +284,13 @@ const THREADS := """
 		float deep = _Kind == 3 ? 0.0042 : _Kind == 4 ? 0.0016 : _Kind == 7 ? 0.0 : 0.0032;
 		_dent += clamp(vec2(-dFdx(crease), dFdy(crease)) * deep / wide, vec2(-0.5), vec2(0.5)) * smoothstep(0.012, 0.004, wide) / 0.16;
 		mainTex.rgb *= 1.0 + (crease - 0.5) * 0.09 * step(0.0001, deep);
+		mainTex.rgb *= mix(vec3(1.0), mix(vec3(0.42, 0.36, 0.46), vec3(1.04), smoothstep(0.30, 0.96, COLOR.r)), _Folded);
 		if (_Fine > 0.0 && _Edged > 0.5 && _Kind != 7) {
 			// Folds that hang: long ones down a skirt and a leg, slanting ones across a body.
 			vec3 f = here.y < 0.98 ? here * vec3(30.0, 3.2, 30.0) : vec3(here.x * 17.0 + here.y * 9.0, here.y * 15.0 - abs(here.x) * 12.0, here.z * 17.0);
 			float fold = _cloud3(f + _cloud3(f * 0.5 + 3.0) * 0.9);
-			_dent += clamp(vec2(-dFdx(fold), dFdy(fold)) * 0.013 / wide, vec2(-1.6), vec2(1.6)) * smoothstep(0.012, 0.004, wide) * (_Kind == 4 ? 0.4 : 1.0) / 0.16 * 0.5;
-			mainTex.rgb *= mix(0.74, 1.12, smoothstep(0.22, 0.70, fold));
+			_dent += clamp(vec2(-dFdx(fold), dFdy(fold)) * 0.013 / wide, vec2(-1.6), vec2(1.6)) * smoothstep(0.012, 0.004, wide) * (_Kind == 4 ? 0.4 : 1.0) / 0.16 * mix(0.5, 0.22, _Folded);
+			mainTex.rgb *= mix(mix(0.74, 0.93, _Folded), mix(1.12, 1.03, _Folded), smoothstep(0.22, 0.70, fold));
 			// The edge turned in and sewn down.
 			float along = at.x + at.y;
 			float soft = max(fwidth(hem), 0.0002);
@@ -380,8 +382,8 @@ static func over(code: String, extra := "", more := "") -> String:
 		code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	extra = "	_grain = 0.0;\n	_thread = 0.0;\n	_gloss = 0.0;\n	_dent = vec2(0.0);\n" + extra
 	code = code.replace("uniform vec4 _ShadeColor", KNOBS + GRAIN + more + "uniform vec4 _ShadeColor")
-	if fine:
-		code = code.replace("uniform float _Fine = 0.0;", "uniform float _Fine = 1.0;")
+	code = code.replace("uniform float _Lift = 0.0;", "uniform float _Lift = %.3f;" % TALLER)
+	code = code.replace("uniform float _Fine = 0.0;", "uniform float _Fine = 1.0;")
 	return code.replace("	// alpha\n	float alpha = _Color.a * mainTex.a;", extra + "	// alpha\n	float alpha = _Color.a * mainTex.a;")
 
 
@@ -493,9 +495,8 @@ static func _forward(x: float, y: float) -> float:
 	var root := exp(-pow(x / 0.0085, 2.0)) * smoothstep(-0.62, -0.30, down) * (1.0 - smoothstep(-0.12, 0.34, down)) * 0.0026
 	var ridge := exp(-pow((absf(x) - 0.034) / 0.026, 2.0)) * exp(-pow((y - 1.4775) / 0.0085, 2.0)) * 0.0022
 	var set_in := (1.0 - smoothstep(0.55, 1.45, Vector2((absf(x) - APART) / 0.030, (y - EYES - 0.003) / 0.022).length())) * 0.0055
-	if fine:
-		nose *= 1.2
-		lips *= 1.7
+	nose *= 1.2
+	lips *= 1.7
 	return (nose + root) * _nose + lips * _jaw + (ridge - set_in) * (0.5 + 0.5 * _eyes)
 
 
@@ -514,14 +515,14 @@ static func _moved(v: Vector3, k: float, s: int) -> Vector3:
 	var eye := Vector2(APART * signf(v.x), EYES)
 	var off := Vector2(v.x, v.y) - eye
 	var near := 1.0 - smoothstep(0.026, 0.046, off.length())
-	out.x -= off.x * (0.19 if fine else 0.11) * near * k * _eyes
-	out.y -= off.y * (0.30 if fine else 0.15) * near * k * _eyes
+	out.x -= off.x * 0.11 * near * k * _eyes
+	out.y -= off.y * 0.15 * near * k * _eyes
 	if s == IRIS:
 		out.x += off.x * 0.12 * k * _eyes
 		out.y += off.y * 0.10 * k * _eyes
 	elif s in [LASH, LINE]:
 		out.z += 0.0008 * k
-	elif s == BROW and fine and _jaw == 0.0 and _nose > 1.0:      # a man's are heavier
+	elif s == BROW and _jaw == 0.0 and _nose > 1.0:      # a man's are heavier
 		out.y += (v.y - 1.4775) * 0.45 * k
 	elif s == SHINE:                                        # the light in them is smaller, and further up
 		out.x -= (off.x + 0.004) * 0.42 * k
@@ -591,6 +592,7 @@ static func reshape(mesh: ArrayMesh, k := 1.0, forms := []) -> ArrayMesh:
 		out.add_blend_shape("Form_" + form)
 	var role := roles(mesh)
 	var own := measure(mesh, role)
+	var far_off := ClothEdge.plainer(mesh)
 	for s in mesh.get_surface_count():
 		var part: int = role.get(s, -1)
 		var base := mesh.surface_get_arrays(s)
@@ -625,7 +627,7 @@ static func reshape(mesh: ArrayMesh, k := 1.0, forms := []) -> ArrayMesh:
 			with[Mesh.ARRAY_NORMAL] = facing
 			with[Mesh.ARRAY_TANGENT] = base[Mesh.ARRAY_TANGENT]
 			shapes.append(with)
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, base, shapes, {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if base[Mesh.ARRAY_BONES].size() / first.size() == 8 else 0)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, base, shapes, far_off[s], Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if base[Mesh.ARRAY_BONES].size() / first.size() == 8 else 0)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 		out.surface_set_name(s, mesh.surface_get_name(s))
 	_shaped[mesh] = out
@@ -694,6 +696,8 @@ static func fitted(mesh: ArrayMesh, man: bool) -> ArrayMesh:
 ## Somebody from the town, in the same light as the witch: face, skin, hair and clothes. A man keeps the jaw he
 ## came with and wears no rouge, and a child's face is left as round as it is.
 static func person(body: Node3D, man: bool, sewn := false) -> void:
+	var bones := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var lift := bones.get_bone_global_rest(bones.find_bone("LeftUpperArm")).origin.y - 1.276 if sewn else 0.0
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mi.layers |= PEOPLE
 		var role := roles(mi.mesh)
@@ -726,6 +730,9 @@ static func person(body: Node3D, man: bool, sewn := false) -> void:
 				mat.set_shader_parameter("_Much", MUCH)
 				mat.set_shader_parameter("_Cast", 0.8)
 				_rosy(mat)
+				if sewn:
+					mat.set_shader_parameter("_Sheen", 0.30)
+					mat.set_shader_parameter("_Edge", 0.12)
 			elif "HAIR" in name:
 				_recode(mat, STRANDS)
 				mat.next_pass = null
@@ -744,12 +751,14 @@ static func person(body: Node3D, man: bool, sewn := false) -> void:
 				_recode(mat, THREADS)
 				mat.next_pass = null
 				mat.set_shader_parameter("_ByUv", 0.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0 else 1.0)
-				mat.set_shader_parameter("_Edged", 1.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0 else 0.0)
+				mat.set_shader_parameter("_Edged", 1.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0 and name.begins_with("Wear") else 0.0)
 				cloth(mat, false, _made_of(name))
+				mat.set_shader_parameter("_Lift", lift)
+				mat.set_shader_parameter("_Folded", 1.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR and name.begins_with("Wear") else 0.0)
 
 
 static func _sewn(mesh: Mesh) -> bool:
-	return range(mesh.get_surface_count()).any(func(s: int) -> bool: return mesh.surface_get_material(s) and mesh.surface_get_material(s).resource_name.begins_with("Wear"))
+	return range(mesh.get_surface_count()).any(func(s: int) -> bool: return mesh.surface_get_material(s) and (mesh.surface_get_material(s).resource_name.begins_with("Wear") or "_own_dress_" in mesh.surface_get_material(s).resource_name))
 
 
 ## The townsfolk's clothes, by the name of the cloth: Wear_<role>_<picture>_<colour>_<colour>.
@@ -777,7 +786,7 @@ static func _rosy(mat: ShaderMaterial) -> void:
 static func skin(mat: ShaderMaterial) -> ShaderMaterial:
 	mat = redo(mat, SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n", BENDS)
 	if not "_Under" in mat.shader.code:
-		mat.shader.code = tucked(mat.shader.code, "step(rest.y, 1.02) * step(abs(rest.x), 0.30)")   # her thighs, under a skirt
+		mat.shader.code = tucked(mat.shader.code, "step(rest.y, 1.973 * _Knee.y) * step(abs(rest.x), 0.30)")   # her thighs, under a skirt
 	mat.next_pass = null
 	bare(mat)
 	return mat

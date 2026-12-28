@@ -194,7 +194,7 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 	_own[BODY_SKIN] = FaceLook.skin(_own[BODY_SKIN])
 	FaceLook.bends(_own[BODY_SKIN], skeleton)
 	if _measured_body == null:
-		_measured_body = with_height(_body.mesh)
+		_measured_body = ClothEdge.measured(_body.mesh)
 	_body.mesh = _measured_body
 	_body.set_surface_override_material(BODY_SKIN, _own[BODY_SKIN])
 	_body.set_surface_override_material(BODY_DRESS, _hide)
@@ -210,7 +210,7 @@ func _init(skeleton: Skeleton3D, head: Node3D) -> void:
 static func _stock() -> void:
 	if not _library.is_empty():
 		return
-	var pieces := PIECES.instantiate()
+	var pieces: Node = PIECES.instantiate()
 	for mi: MeshInstance3D in pieces.find_children("*", "MeshInstance3D", true, false):
 		_library[String(mi.name)] = {"mesh": mi.mesh, "skin": mi.skin}
 	pieces.free()
@@ -236,7 +236,7 @@ static func _stock() -> void:
 	code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	code = code.replace("shade *= _ShadeColor;", "shade *= vec4(_ShadeColor.rgb * dye, 1.0);")
 	code = code.replace("lit *= _Color;", "lit *= vec4(dye, _Color.a);")
-	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.42, 1.20);\nvarying float tall;\nuniform vec4 _ShadeColor")
+	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.55, 1.33);\nvarying float tall;\nuniform vec4 _ShadeColor")
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
 	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
 	code = FaceLook.tucked(code)
@@ -274,24 +274,8 @@ func _hang(piece: String) -> MeshInstance3D:
 static func _measured(piece: String) -> ArrayMesh:
 	var from: Dictionary = _library[piece]
 	if not from.has("measured"):
-		from.measured = with_height(from.mesh)
+		from.measured = ClothEdge.measured(from.mesh)
 	return from.measured
-
-
-static func with_height(mesh: Mesh) -> ArrayMesh:
-	if FaceLook.fine:
-		return ClothEdge.measured(mesh)
-	var out := ArrayMesh.new()
-	for s in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(s)
-		var heights := PackedFloat32Array()
-		for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-			heights.append_array([v.y, v.x, v.z])
-		arrays[Mesh.ARRAY_CUSTOM0] = heights
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		var was := mesh.surface_get_material(s)
-		out.surface_set_name(s, was.resource_name if was else "")
-	return out
 
 
 ## Cloth in two colours. mode: see the shader.
@@ -307,7 +291,7 @@ func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, hair := f
 	mat.set_shader_parameter("_ShadeColor", Color(0.70, 0.66, 0.86))
 	mat.set_shader_parameter("_EmissionColor", Color.BLACK)
 	mat.set_shader_parameter("_Mode", mode)
-	mat.set_shader_parameter("_Edged", 0.0 if hair or mode >= 3 or not FaceLook.fine else 1.0)
+	mat.set_shader_parameter("_Edged", 0.0 if hair or mode >= 3 else 1.0)
 	FaceLook.cloth(mat, hair, FaceLook.PLAIN if hair else kind)
 	return mat
 
@@ -379,6 +363,8 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 			_:
 				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, false))
 				mat.set_shader_parameter("_Band", 1.0 if String(mi.name).begins_with("skirt") or picture == "own_dress" else 0.0)
+		if mat is ShaderMaterial and (mi.mesh as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR:
+			mat.set_shader_parameter("_Folded", 1.0)
 		mi.set_surface_override_material(s, mat)
 
 

@@ -67,8 +67,6 @@ static func body(who: String) -> PackedScene:
 
 
 static func place_of(who: String) -> String:
-	if FaceLook.fine and ResourceLoader.exists("res://assets/characters/npcs/%s_b.vrm" % who):
-		return "res://assets/characters/npcs/%s_b.vrm" % who
 	var small := BODIES + who + ".scn"
 	return small if wanted() and ResourceLoader.exists(small) or _still_good(small, who) else "res://assets/characters/npcs/%s.vrm" % who
 
@@ -78,7 +76,7 @@ static func _still_good(small: String, who: String) -> bool:
 	if recording or not OS.has_feature("editor") or not FileAccess.file_exists(small):
 		return false
 	var baked := FileAccess.get_modified_time(small)
-	return ["res://assets/characters/npcs/%s.vrm" % who, "res://scripts/core/face_look.gd", "res://scripts/town/gait.gd", "res://tools/bake_world.gd"].all(func(from: String) -> bool:
+	return ["res://assets/characters/npcs/%s.vrm" % who, "res://scripts/core/face_look.gd", "res://scripts/town/gait.gd", "res://scripts/core/cloth_edge.gd", "res://tools/bake_world.gd"].all(func(from: String) -> bool:
 		return FileAccess.get_modified_time(from) < baked)
 
 
@@ -88,7 +86,7 @@ static func person(who: String, with := "") -> Node3D:
 	for spare in it.find_children("Spare*", "MeshInstance3D", true, false):
 		if spare.name != "Spare" + with:
 			spare.free()
-	FaceLook.person(it, who in Gait.MEN, place_of(who).ends_with("_b.vrm"))
+	FaceLook.person(it, who in Gait.MEN, who not in Gait.CHILDREN)
 	return it
 
 
