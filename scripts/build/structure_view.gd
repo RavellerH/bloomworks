@@ -246,6 +246,11 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			prism.size = Vector3(T, ROOF_RISE, T)
 			prism.left_to_right = 1.0
 			_shape(root, prism, Vector3(0, ROOF_RISE / 2, 0), c.roof, key, 1.0, surface(paint, key, c.roof, 1))
+		"stairs" when p.get("side", 0) != 0:
+			CottageKit.flight(root, p.side, key)
+		"landing":
+			_box(root, Vector3(T, 0.208, T / 2 + 0.5), Vector3(0, -0.096, -int(p.side) * (T / 4 - 0.25)), c.floor, key, 1.0, floor_mat)
+			CottageKit.balustrade(root, p.side, p.get("open", false), key)
 		"stairs" when cottage:
 			CottageKit.stairs(root, key)
 		"stairs":
@@ -255,15 +260,14 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 				_box(root, Vector3(T / steps, h, 1.6), Vector3(-T / 2 + (i + 0.5) * T / steps, h / 2, 0), c.floor, "", 1.0, floor_mat)
 			if key != "":
 				# One smooth ramp collider so walking up doesn't snag on every step.
-				var ramp := PrismMesh.new()
-				ramp.size = Vector3(T, S, 1.6)
-				ramp.left_to_right = 1.0
-				_add_collider(root, ramp.create_convex_shape(), Vector3(0, S / 2, 0), key)
+				_add_collider(root, CottageKit.slope(-0.8, 0.8), Vector3.ZERO, key)
 		"ramp":
 			var ramp_mesh := PrismMesh.new()
 			ramp_mesh.size = Vector3(T, S, T)
 			ramp_mesh.left_to_right = 1.0
-			_shape(root, ramp_mesh, Vector3(0, S / 2, 0), c.floor, key, 1.0, floor_mat)
+			_shape(root, ramp_mesh, Vector3(0, S / 2, 0), c.floor, "", 1.0, floor_mat)
+			if key != "":
+				_add_collider(root, CottageKit.slope(-T / 2, T / 2), Vector3.ZERO, key)
 			# Side rails for readability.
 			for side in [-T / 2 + 0.08, T / 2 - 0.08]:
 				_box(root, Vector3(0.12, 0.5, T), Vector3(side, S * 0.35, 0), c.trim, "")

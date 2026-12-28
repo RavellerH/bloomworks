@@ -1279,6 +1279,7 @@ func load_game(slot := "") -> void:
 	if not data.has("plot"):
 		HomePlot.settle(data.get("decor", {}))
 	Decor.from_save(data.get("decor", {}))
+	HouseShape.tuck_stairs()
 	Town.from_save(data.get("town", {}))
 	StoryState.from_save(data.get("story", {}))
 	Quests.from_save(data.get("quests", {}))

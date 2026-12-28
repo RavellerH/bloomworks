@@ -386,7 +386,7 @@ func _fill_menu() -> void:
 	for category in Factory.CATEGORIES:
 		groups.append([category, {"gathering": "Gather", "logistics": "Move", "processing": "Make", "storage": "Store"}[category],
 			Factory.MACHINES.keys().filter(func(id): return Factory.MACHINES[id].category == category)])
-	groups.append(["structures", "Build  ·  %s" % Structures.MATERIALS[build.material].name, Structures.PIECES.keys()])
+	groups.append(["structures", "Build  ·  %s" % Structures.MATERIALS[build.material].name, Structures.PIECES.keys().filter(func(id): return not Structures.PIECES[id].has("hidden"))])
 	groups.append(["furniture", "Decor", Decor.ITEMS.keys()])
 	groups.append(["tools", "Houses, paint, copies and the land", [build.HOUSE, build.TOWER, build.LINE, build.GARDEN, build.PAINT, build.COPY, build.LAND]])
 	for group: Array in groups:

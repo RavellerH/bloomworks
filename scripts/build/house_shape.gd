@@ -315,6 +315,8 @@ func pulled(side: int, k: int) -> HouseShape:
 				if String(copy.type).begins_with("wall_door"):
 					copy.type = "wall_window"
 					copy.open = false
+				if copy.type == "landing":
+					copy = _floor(p[2])
 				out.pieces[_key(p, axis, u + (q + 1) * (1 if plus else -1))] = copy
 	for key: String in out.pieces:                                            # stairs inside need room at both ends
 		if key.begins_with("fill") and out.pieces[key].type == "stairs":
@@ -329,6 +331,10 @@ func pulled(side: int, k: int) -> HouseShape:
 					var key := "tile|%d|%d|%d" % [x, l, z]
 					if not rect.has_point(Vector2i(x, z)) and not out.pieces.has(key):
 						out.pieces[key] = _floor(l)
+		for key: String in out.pieces.keys():                                 # and no wall beside them any more
+			if out.pieces[key].type == "landing":
+				var p := _part(key)
+				out._rail(Vector2i(p[1], p[3]), (int(out.pieces[key].dir) + int(out.pieces[key].side) + 4) % 4, p[2])
 	var way := 1.0 if plus else -1.0
 	var goes := func(it: Dictionary) -> bool:
 		var u: float = ((it.pos.x if axis == 0 else it.pos.z) / T - wall) * way
@@ -362,7 +368,7 @@ static func _settle(it: Dictionary, old: Vector3, alone: bool) -> void:
 func _floor(l: int) -> Dictionary:
 	for key: String in pieces:
 		var p := _part(key)
-		if p[0] == "tile" and p[2] == l:
+		if p[0] == "tile" and p[2] == l and pieces[key].type != "landing":
 			return pieces[key].duplicate()
 	return {"type": "floor", "material": _stuff(), "dir": 0, "open": false}
 
@@ -409,14 +415,63 @@ func _up() -> HouseShape:
 				copy.open = false
 			out.pieces["edge|%d|%d|%d|%d" % [p[1], top, p[3], p[4]]] = copy
 	var t: Vector2i = stair[0]
-	out.pieces["fill|%d|%d|%d" % [t.x, top - 1, t.y]] = {"type": "stairs", "material": "timber", "dir": stair[1], "open": false}
-	for s in 4:                                                              # a rail round the hole, but where one comes up
-		if s != stair[1]:
-			out._rail(t, s, top)
-	var low_end := _edge(t, (stair[1] + 2) % 4, top - 1)                     # and none where the new stairs begin
+	var side := _wall_by(t, stair[1])
+	out.pieces["fill|%d|%d|%d" % [t.x, top - 1, t.y]] = {"type": "stairs", "material": "timber", "dir": stair[1], "open": false, "side": side}
+	out.pieces["tile|%d|%d|%d" % [t.x, top, t.y]] = {"type": "landing", "material": _stuff(), "dir": stair[1], "open": false, "side": side}
+	if side_of(_edge(t, (stair[1] + side + 4) % 4, top - 1)) < 0:
+		out._rail(t, (stair[1] + side + 4) % 4, top)
+	var low_end := _edge(t, (stair[1] + 2) % 4, top - 1)                     # no rail where the new stairs begin
 	if out.pieces.get(low_end, {}).get("type", "") == "railing":
 		out.pieces.erase(low_end)
+	var under := "tile|%d|%d|%d" % [t.x, top - 1, t.y]
+	if out.pieces.get(under, {}).get("type", "") == "landing":
+		out.pieces[under].open = true
 	return out._finish(self)
+
+
+## On which side the wall is for stairs that go up toward `dir`: 1 on the right, -1 on the left.
+func _wall_by(t: Vector2i, dir: int) -> int:
+	var below: int = pieces.get("fill|%d|%d|%d" % [t.x, top - 2, t.y], {}).get("side", 0)
+	return below if below != 0 else 1 if side_of(_edge(t, (dir + 1) % 4, top - 1)) >= 0 or side_of(_edge(t, (dir + 3) % 4, top - 1)) < 0 else -1
+
+
+## Houses from before had stairs in the middle of a tile with no floor beside them: those go to the wall too.
+static func tuck_stairs() -> void:
+	for key: String in Structures.pieces.keys():
+		var old: Dictionary = Structures.pieces[key]
+		if old.type != "stairs" or old.material != "timber" or old.has("side"):
+			continue
+		var p := _part(key)
+		var t := Vector2i(p[1], p[3])
+		var l: int = p[2]
+		var dir := int(old.dir)
+		var kind := func(k: String) -> String: return Structures.pieces.get(k, {}).get("type", "")
+		var over := "tile|%d|%d|%d" % [t.x, l + 1, t.y]
+		var on: Vector2i = t + HousePlan.SIDES[dir]
+		var beside: Dictionary = Structures.pieces.get("tile|%d|%d|%d" % [on.x, l + 1, on.y], {})
+		if Structures.pieces.has(over) or beside.get("type", "") != "floor":
+			continue
+		for side: int in [1, -1]:
+			var wall := (dir + side + 4) % 4
+			var rail := _edge(t, (dir - side + 4) % 4, l + 1)
+			if not kind.call(_edge(t, wall, l)).begins_with("wall") or not kind.call(_edge(t, wall, l + 1)).begins_with("wall") or kind.call(rail) != "railing":
+				continue
+			var strip := Rect2(Vector2(t) * T, Vector2(T, T)).grow_side([SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM, SIDE_LEFT][(wall + 2) % 4], -2.4).grow(-0.05)
+			if Decor.items.values().any(func(it: Dictionary) -> bool: return it.pos.y > l * S - 0.1 and it.pos.y < (l + 1) * S + 1.2 and strip.has_point(Vector2(it.pos.x, it.pos.z))):
+				break
+			var low_end := _edge(t, (dir + 2) % 4, l + 1)
+			var railed: bool = kind.call(low_end) == "railing"
+			Structures.remove(rail)
+			if railed:
+				Structures.remove(low_end)
+			var landing := beside.duplicate()
+			landing.merge({"type": "landing", "dir": dir, "open": not railed, "side": side}, true)
+			Structures.restore(over, landing)
+			var anew := old.duplicate()
+			anew.side = side
+			Structures.remove(key)
+			Structures.restore(key, anew)
+			break
 
 
 static func _edge(t: Vector2i, s: int, l: int) -> String:
@@ -456,7 +511,11 @@ func _down() -> HouseShape:
 	for key: String in out.pieces.keys():                                    # the hole that led on up has its rail again
 		var p := _part(key)
 		if p[0] == "fill" and p[2] == top - 3 and out.pieces[key].type == "stairs":
-			out._rail(Vector2i(p[1], p[3]), (int(out.pieces[key].dir) + 2) % 4, top - 2)
+			var landing := "tile|%d|%d|%d" % [p[1], top - 2, p[3]]
+			if out.pieces.get(landing, {}).get("type", "") == "landing":
+				out.pieces[landing].open = false
+			else:
+				out._rail(Vector2i(p[1], p[3]), (int(out.pieces[key].dir) + 2) % 4, top - 2)
 	return out._finish(self)
 
 

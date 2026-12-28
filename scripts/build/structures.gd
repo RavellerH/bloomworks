@@ -52,6 +52,7 @@ const PIECES := {
 	"roof": {"name": "Roof Slope", "slot": "tile", "cost": 0},
 	"opening": {"name": "Open Frame", "slot": "edge", "cost": 0},
 	"railing": {"name": "Railing", "slot": "edge", "cost": 0},
+	"landing": {"name": "Landing", "slot": "tile", "cost": 0, "hidden": true},   # the floor beside the top of a house's own stairs
 	"pillar": {"name": "Porch Pillar", "slot": "block", "cost": 0},
 	"stairs": {"name": "Stairs", "slot": "fill", "cost": 0},
 	"ramp": {"name": "Ramp", "slot": "fill", "cost": 0},
@@ -61,7 +62,7 @@ const PIECES := {
 	"block_stairs": {"name": "Block Stairs", "slot": "block", "cost": 0},
 }
 
-var pieces: Dictionary = {}  # slot key -> {type, material, dir, open}
+var pieces: Dictionary = {}  # slot key -> {type, material, dir, open}; stairs along a wall and their landing: side, 1 when it is on the right going up
 var fresh := {}              # keys that are being put up together
 
 
@@ -109,7 +110,7 @@ func can_place(type: String, key: String) -> bool:
 	if is_foundation(type):
 		return level >= 0
 	match type:
-		"floor", "roof", "roof_auto", "roof_hip", "roof_flat", "roof_cone":
+		"floor", "landing", "roof", "roof_auto", "roof_hip", "roof_flat", "roof_cone":
 			return level >= 1
 	return true
 
@@ -245,4 +246,6 @@ func from_save(data: Dictionary) -> void:
 		var p: Dictionary = data.pieces[key]
 		all[key] = {"type": p.type, "material": p.material, "dir": int(p.dir), "open": bool(p.open), "paint": str(p.get("paint", "")), "paint_b": str(p.get("paint_b", "")),
 			"paint_low": str(p.get("paint_low", "")), "paint_b_low": str(p.get("paint_b_low", ""))}
+		if p.has("side"):
+			all[key].side = int(p.side)
 	restore_all(all)

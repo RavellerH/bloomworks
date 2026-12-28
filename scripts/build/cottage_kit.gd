@@ -429,16 +429,94 @@ static func stairs(root: Node3D, key: String) -> void:
 				_course(cheek, Vector3(x - T / 10, high - (row + 1) * 0.36, s * 0.92), Vector3(x + T / 10, high - (row + 1) * 0.36, s * 0.92), 0.36, 0.24, rng, 0.4, 0.8)
 		_join(root, cheek)
 	if key != "":
-		var slope := ConvexPolygonShape3D.new()
-		var points := PackedVector3Array()
-		for z: float in [-0.8, 0.8]:
-			points.append_array([Vector3(-T / 2 - 0.1, 0, z), Vector3(T / 2, 0, z), Vector3(T / 2, S + 0.03, z)])
-		slope.points = points
-		StructureView._add_collider(root, slope, Vector3.ZERO, key)
+		StructureView._add_collider(root, slope(-0.8, 0.8), Vector3.ZERO, key)
 		for s: float in [-1.0, 1.0]:
 			for k in 5:
 				var high := (k + 1) * S / 5 + 0.05
 				_solid(root, Vector3(T / 5, high, 0.24), Vector3(-T / 2 + (k + 0.5) * T / 5, high / 2, s * 0.92), key)
+
+
+## What is underfoot on a flight: even, and just over the edge of the floor it leads to.
+static func slope(a: float, b: float) -> ConvexPolygonShape3D:
+	var out := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	for z: float in [a, b]:
+		points.append_array([Vector3(-T / 2 - 0.08, 0, z), Vector3(-T / 2 + 0.35, 0, z), Vector3(T / 2, S + 0.035, z), Vector3(T / 2 + 0.2, S + 0.035, z), Vector3(T / 2 + 0.2, S - 0.2, z)])
+	out.points = points
+	return out
+
+
+static func _board(root: Node3D, a: Vector2, b: Vector2, high: float, z: float, key: String) -> void:
+	if key != "":
+		var shape := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array()
+		for s: float in [-0.03, 0.03]:
+			points.append_array([Vector3(a.x, a.y, z + s), Vector3(b.x, b.y, z + s), Vector3(a.x, a.y + high, z + s), Vector3(b.x, b.y + high, z + s)])
+		shape.points = points
+		StructureView._add_collider(root, shape, Vector3.ZERO, key)
+
+
+## Oak stairs up toward +X, close along the wall on `side`: open underneath, a rail on the other side.
+static func flight(root: Node3D, side: int, key: String) -> void:
+	var rng := _luck(key)
+	const MANY := 14
+	var go := T / MANY
+	var rise := S / MANY
+	var tilt := Basis(Vector3.BACK, atan2(S, T))
+	var long := Vector2(T, S).length()
+	var treads := []
+	for k in MANY:
+		var x := -T / 2 + (k + 0.5) * go
+		_put(treads, Vector3(go + 0.04, 0.05, 1.3), OAK[rng.randi() % 3].lightened(0.16), Vector3(x - 0.02, (k + 1) * rise - 0.025, side * 1.2))
+		_put(treads, Vector3(0.025, rise - 0.05, 1.22), OAK[2].lightened(0.06), Vector3(x - go / 2 + 0.02, k * rise + (rise - 0.05) / 2, side * 1.2))
+	_join(root, treads)
+	var frame := []
+	for z: float in [0.57, 1.82]:
+		_put(frame, Vector3(long - 0.32, 0.26, 0.07), OAK[0], Vector3(0.06, S / 2 - 0.12, side * z), tilt)
+	_put(frame, Vector3(0.12, 1.12, 0.12), OAK[1], Vector3(-T / 2 + 0.06, 0.56, side * 0.5))
+	_put(frame, Vector3(0.17, 0.05, 0.17), OAK[2], Vector3(-T / 2 + 0.06, 1.145, side * 0.5))
+	var from := Vector3(-T / 2 + 0.08, 0.98, side * 0.5)
+	var to := Vector3(0.36, 0.98 + (0.36 + T / 2 - 0.08) * S / T, side * 0.5)
+	_put(frame, Vector3(from.distance_to(to), 0.07, 0.09), OAK[1], (from + to) / 2, tilt)
+	_join(root, frame)
+	var bars := []
+	for k in range(1, 8):
+		for half: float in [0.25, 0.75]:
+			var x := -T / 2 + (k + half) * go
+			var foot := (k + 1) * rise - 0.03
+			var head := 0.96 + (x + T / 2 - 0.08) * S / T
+			_put(bars, Vector3(0.035, head - foot, 0.035), OAK[0], Vector3(x, (head + foot) / 2, side * 0.53))
+	_join(root, bars)
+	if key != "":
+		var edges := [side * 0.53, side * 1.87]
+		StructureView._add_collider(root, slope(edges.min(), edges.max()), Vector3.ZERO, key)
+		_board(root, Vector2(-T / 2, 0), Vector2(0.36, 1.77), 1.0, side * 0.5, key)
+
+
+## The rail round the top of such a flight. `open` where the next one begins.
+static func balustrade(root: Node3D, side: int, open: bool, key: String) -> void:
+	var parts := []
+	_put(parts, Vector3(T, 0.27, 0.07), OAK[0], Vector3(0, -0.126, side * 0.53))
+	var runs := [[Vector3(-T / 2 + 0.06, 0, side * 0.44), Vector3(T / 2 - 0.06, 0, side * 0.44)]]
+	if not open:
+		runs.append([Vector3(-T / 2 + 0.06, 0, side * 0.44), Vector3(-T / 2 + 0.06, 0, side * 1.8)])
+		_put(parts, Vector3(0.12, 1.06, 0.12), OAK[1], Vector3(-T / 2 + 0.06, 0.53, side * 1.79))
+	for x: float in [-T / 2 + 0.06, T / 2 - 0.06]:
+		_put(parts, Vector3(0.12, 1.06, 0.12), OAK[1], Vector3(x, 0.53, side * 0.44))
+		_put(parts, Vector3(0.17, 0.05, 0.17), OAK[2], Vector3(x, 1.085, side * 0.44))
+	for run: Array in runs:
+		var a: Vector3 = run[0]
+		var b: Vector3 = run[1]
+		var along := b - a
+		var lying := Vector3(absf(along.x), 0, absf(along.z))
+		var across := Vector3(0.08, 0, 0) if lying.x == 0.0 else Vector3(0, 0, 0.08)
+		_put(parts, lying + across + Vector3(0, 0.06, 0), OAK[1], (a + b) / 2 + Vector3(0, 0.96, 0))
+		_put(parts, lying + across * 0.7 + Vector3(0, 0.05, 0), OAK[0], (a + b) / 2 + Vector3(0, 0.12, 0))
+		var many := roundi(along.length() / 0.17)
+		for i in range(1, many):
+			_put(parts, Vector3(0.035, 0.82, 0.035), OAK[0], a + along * i / many + Vector3(0, 0.54, 0))
+		_solid(root, lying + Vector3(0.06, 1.0, 0.06), (a + b) / 2 + Vector3(0, 0.5, 0), key)
+	_join(root, parts)
 
 
 ## A metre of steps, up toward +X: worn stones, and one even slope underfoot.
