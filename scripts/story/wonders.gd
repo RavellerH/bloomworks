@@ -36,6 +36,7 @@ const CHAPTERS := [
 		["roots_joined", "I thought the tree gave light to the town. It's the other way round: the light was going back to the tree."],
 		["page_3", "The Waystones were made for saying good evening to it. We forgot, and we only use them for travelling."],
 		["page_3_read", "It never stopped talking to us. We took away the stones it used to hear us with. That's so sad."],
+		["stone_raised", "The stone is up. Now somebody has to say good evening, out loud. What if nobody answers?"],
 		["chapter_3", "I put a stone back, and every leaf on the tree turned to me. It isn't angry. It's lonely."],
 	]},
 	{"ask": "Who put out Orin's star?", "notes": [

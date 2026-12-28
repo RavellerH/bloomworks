@@ -56,6 +56,8 @@ func from_save(data: Dictionary) -> void:
 	flags = DEFAULT_FLAGS.duplicate(true)
 	for k in data.get("flags", {}).keys():
 		flags[k] = bool(data.flags[k])
+	if has_flag("chapter_3"):       # from before good evening had a step of its own
+		flags["stone_raised"] = true
 	witch_name = str(data.get("witch_name", ""))
 	moments = {}
 	for id: String in data.get("moments", {}):

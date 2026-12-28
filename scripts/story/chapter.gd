@@ -13,8 +13,8 @@ const CHAPTERS := [
 	{"title": "Chapter One", "name": "The Dimming Town"},
 	{"title": "Chapter Two", "name": "Borrowed Warmth"},
 	{"title": "Chapter Three", "name": "What the Roots Remember"},
-	{"title": "Chapter Four", "name": "An Honest Light"},
-	{"title": "Chapter Five", "name": "Share Evenly"},
+	{"title": "Chapter Four", "name": "A Light of Our Own"},
+	{"title": "Chapter Five", "name": "A Fair Share"},
 	{"title": "Chapter Six", "name": "What Isolde Said"},
 	{"title": "Chapter Seven", "name": "The Other Way Round"},
 	{"title": "Chapter Eight", "name": "Good Evening"},
@@ -77,86 +77,87 @@ const STEPS := [
 		]},
 	{"chapter": 1, "done": "horn_asked", "npc": "fennick", "goal": "Ask Fennick at the Copper Kettle Lab about the words 'listen first'",
 		"lines": [
-			"'Listen first, Fennick, then hammer.' Your gran used to say that to me! She stood right there when she said it!",
-			"I went to that forge once! There are four vents in the ground, and they puff out steam! I thought it was just noise, so I hit things with a hammer. Nothing happened!",
-			"But what if the vents puff in a certain order? What if you have to copy it? You'd need to hear them properly. You'd need a listening horn!",
-			"I can make one! Bring me two Moon Glass, two Clay Bricks and three Planks!",
+			"'Listen first, Fennick, then hammer!' Your gran used to say that! Usually just before I hit something I shouldn't.",
+			"I went to that old forge once. Four vents in the ground. They puff steam, one after another. I thought it was a pressure problem, so I hit the nearest pipe with a hammer. Nothing happened. Not even a little bang. Very disappointing.",
+			"But what if the vents are doing it in a pattern? What if the forge is trying to tell us something? We'd need to hear it properly. A listening horn!",
+			"I can build one. Bring me two Moon Glass, two Clay Bricks, and three Planks. And don't worry, this time I'll use fewer moving parts.",
 		]},
-	{"chapter": 1, "done": "horn_made", "npc": "fennick", "goal": "Bring Fennick 2 Moon Glass, 2 Clay Bricks and 3 Planks for a listening horn", "need": {"moon_glass": 2, "clay_brick": 2, "plank": 3},
+	{"chapter": 1, "done": "horn_made", "npc": "fennick", "goal": "Bring Fennick 2 Moon Glass, 2 Clay Bricks, and 3 Planks for a listening horn", "need": {"moon_glass": 2, "clay_brick": 2, "plank": 3},
 		"lines": [
-			"Glass to hear with, brick against the heat, wood for the handle. And... done! I wanted to put wheels on it, but I didn't!",
-			"Here's what I think you do. Watch which vent puffs first, then second, and so on. Each vent has a bell. Ring the bells in the same order. And take your time! I never do!",
-			"If you find out what's down there, will you come and tell me? Please? Whatever it is!",
+			"Glass to catch the sound, brick to protect it from the heat, and wood for the handle. A little adjustment here... and there! Done!",
+			"Watch the vents carefully. One puffs first, then another, then another. Use the horn to hear the order, and ring the bells to match it. No guessing! Well, not too much guessing.",
+			"If you find out what's down there, come back and tell me. I've spent years wondering what keeps that forge warm. I'd quite like to know whether I've been arguing with a stove or something else.",
 		]},
-	{"chapter": 1, "done": "forge_answered", "object": "vent", "goal": "Go to the old forge on the east edge of the Ember Crater. Watch the order the vents puff in, then ring the bells in the same order"},
-	{"chapter": 1, "done": "page_2", "object": "page2", "goal": "The forge is open. Take the second page from inside"},
+	{"chapter": 1, "done": "forge_answered", "object": "vent", "goal": "Go to the old forge on the east edge of Ember Crater. Listen to the four vents and watch the order in which they breathe. Then ring the bells in the same order"},
+	{"chapter": 1, "done": "page_2", "object": "page2", "goal": "The forge has opened. Take the second page from inside"},
 	{"chapter": 1, "done": "page_2_read", "npc": "fennick", "goal": "Read the second page to Fennick, as you promised",
 		"lines": [
-			"Read me the part about the cauldrons again.",
-			"So that's why nobody ever found a fire down there. There isn't one! Something alive is keeping us warm! And I've spent years trying to build a better stove!",
-			"Your gran tried to give some of the warmth back. But she only had her own two hands, so it wore her out. You've got a WORKSHOP! Your machines run on magic you put in yourself, and they keep working while you sleep! They don't take anything from down there! I checked!",
-			"So let's give something back! Pour twelve Moon Potions into the basin at the forge. I don't think anyone but her has ever done that!",
+			"Read me the bit about the cauldrons again. Slowly, if you don't mind.",
+			"Something alive? Under the whole island? And we've been using its warmth to boil soup, heat houses, and run every little furnace in town? Well, that explains why I could never find a proper fire down there. I've spent years trying to build a better stove. Turns out I've been looking in entirely the wrong place!",
+			"Your gran tried to give some of that warmth back. But she was doing it by hand, one potion at a time. That's exhausting. Your workshop is different. It runs on your own magic, and you can keep a process going without standing over it all day.",
+			"What if we use that? Not to take more, but to give something back. Let's fill the basin with twelve Moon Potions. If Moira managed to reach it with one, imagine what twelve might do!",
 		]},
-	{"chapter": 1, "done": "chapter_2", "object": "basin", "goal": "Pour 12 Moon Potions into the basin at the old forge", "need": {"moon_potion": 12}, "gives": {"starmetal_ingot": 3}},
-	{"chapter": 2, "done": "root_seen", "npc": "juniper", "goal": "Something strange is growing in Juniper's flower beds. Go and see her",
+	{"chapter": 1, "done": "chapter_2", "object": "basin", "goal": "Bring 12 Moon Potions to the old forge and pour them into the basin", "need": {"moon_potion": 12}, "gives": {"starmetal_ingot": 3}},
+	{"chapter": 2, "done": "root_seen", "npc": "juniper", "goal": "Something strange has appeared in Juniper's flower beds. Go and see what she has found",
 		"lines": [
-			"Oh good, you're here. Careful, don't step on that. Look.",
-			"This root came up last night, right through my flower bed. It isn't from anything I planted. And it's glowing.",
-			"I followed it to the east wall. It goes on towards Mossveil. I think it comes from the Elder Tree, and that's half a mile away.",
-			"But it's dry. It's cracked all along here. Could you ask Sorrel if she has something for a root that needs water badly?",
+			"Oh, good. You're here. Mind your step. No, the other way. Look down.",
+			"This root came up during the night. Straight through my flower bed. I didn't plant it, and it wasn't here yesterday. It's warm, too. Not sun-warm. More like... someone holding your hand.",
+			"I followed it to the east wall. It disappears under the stones and carries on towards Mossveil. I think it comes from the Elder Tree.",
+			"But look at it. It's all cracked and dry. Could you ask Sorrel if she has something to help it? I'd rather not experiment with my gardening shears.",
 		]},
 	{"chapter": 2, "done": "balm_asked", "npc": "sorrel", "goal": "Ask Sorrel at the Starlight Apothecary how to treat a dried-out root",
 		"lines": [
-			"A glowing root, under the town. And Juniper sent you to me for ointment. Of course she did.",
-			"I can make a balm, but it won't last. Every medicine I make goes grey by evening. I've tried new jars and new water. I'm starting to think that it's me.",
-			"Your potions don't go grey. I bought one from Marlow and watched it all night. It was still bright in the morning. I was very annoyed.",
-			"So we'll make it together. Bring two Glowcap Salves and two Spring Water. You do the mixing, and I'll tell you what you're doing wrong.",
+			"A glowing root, you say? And Juniper sent you to me. Of course she did. She never asks for anything ordinary.",
+			"I can make a balm for it. Though I can't promise how long it'll last. Everything I brew loses its colour by evening. I've changed the water, the jars, the ingredients. Nothing helps. I'm beginning to think it's my hands.",
+			"Yours don't seem to have the same trouble. I bought one from Marlow, just to check, and it stayed bright for days. I was rather cross about it.",
+			"Let's make this one together. Bring me two Glowcap Salves and two Spring Water. You do the mixing. I'll watch. Very closely.",
 		]},
-	{"chapter": 2, "done": "balm_made", "object": "counter", "cook": "root_balm", "goal": "Make the balm with Sorrel, at the counter in the Starlight Apothecary. Bring 2 Glowcap Salves and 2 Spring Water", "need": {"glowcap_salve": 2, "spring_water": 2},
+	{"chapter": 2, "done": "balm_made", "object": "counter", "cook": "root_balm", "goal": "Make the balm with Sorrel at the counter in the Starlight Apothecary. Bring 2 Glowcap Salves and 2 Spring Water", "need": {"glowcap_salve": 2, "spring_water": 2},
 		"lines": [
-			"It's still green. I've held it for a whole minute, and it's still green. ...So it was never my hands. I'm keeping the lid of this one. Don't tell anybody.",
-			"Rub it on the dry ends of the roots. Then leave them alone. They'll do the rest.",
-			"By the Elder Tree the roots run through some round stones. The stones have been turned the wrong way. Turn them until the roots join up again.",
-			"And if you can feel a pulse in there, count it and tell me. If it's slow, don't tell Juniper. She'll worry.",
+			"It's still green. Look at that. I've been holding it for a whole minute, and it hasn't faded at all.",
+			"...So it was never my hands. Well. That's a relief. I'm keeping this jar. Don't tell anybody.",
+			"Take it to the Elder Tree. Rub a little into the dry ends of the roots. Don't force anything. Let the balm do its work.",
+			"There's something else. Juniper says there are round stones where the roots meet the tree. Perhaps they've been turned out of place. See if you can join the roots up again.",
 		]},
 	{"chapter": 2, "done": "roots_joined", "object": "root", "goal": "Go to the Elder Tree in Mossveil. Turn the stones in front of it until the light runs along the roots all the way to the tree"},
-	{"chapter": 2, "done": "page_3", "object": "page3", "goal": "The tree has opened. Take the third page from the hollow"},
-	{"chapter": 2, "done": "page_3_read", "npc": "thessaly", "goal": "Read the third page to Thessaly",
+	{"chapter": 2, "done": "page_3", "object": "page3", "goal": "The Elder Tree has opened. Take the third page from its hollow"},
+	{"chapter": 2, "done": "page_3_read", "npc": "thessaly", "goal": "Show the third page to Thessaly at Quill & Candle",
 		"lines": [
-			"The old books call the Waystones 'speakers'. I always thought that was a mistake. I was wrong!",
-			"So people used them to talk to whatever is down there. Every night, 'as was promised'. But what did they promise? That's the page somebody cut out of the town ledger.",
-			"And we only use them for travelling! It's like finding a letterbox and using it as a chair.",
-			"You can build a Waystone in your workshop. Put one next to the Elder Tree, and then say good evening to it. I think nobody has for a very long time.",
+			"The old books call the Waystones 'speakers'. I always thought it was a mistranslation. I was wrong!",
+			"They weren't just markers for travelling. They were how people spoke to the one beneath the island. 'As was promised.' That phrase is in my old records too, beside the evening entries, year after year. Then, quite suddenly, it stops. The page that would tell us why is the one somebody cut out.",
+			"Imagine that. An entire town forgetting to say good evening to someone. And eventually forgetting that someone was there at all.",
+			"You can build a Waystone in your workshop. Put it beside the Elder Tree. Moira asked for a greeting, not a grand ceremony. Perhaps that's all it needs to hear.",
 		]},
-	{"chapter": 2, "done": "chapter_3", "build": "waystone", "site": "elder", "near": 20.0, "goal": "Build a Waystone in the clearing by the Elder Tree. (Tab, then Move)", "gives": {"moon_silk": 2}},
+	{"chapter": 2, "done": "stone_raised", "build": "waystone", "site": "elder", "near": 20.0, "goal": "Build a Waystone in the clearing by the Elder Tree. (Tab, then Move)"},
+	{"chapter": 2, "done": "chapter_3", "object": "greeting", "goal": "Say good evening at the new Waystone", "gives": {"moon_silk": 2}},
 	{"chapter": 3, "done": "blink_seen", "npc": "orin", "goal": "Orin saw a light on the Azure Coast. Ask him about it",
 		"lines": [
 			"Ah, good. I was just coming to find you. I'd got as far as one shoe.",
-			"There's a lighthouse on the Azure Coast. Nobody lives there, and it has been dark for years. Last night it flashed, once.",
-			"It went dark at almost the same time as my star. I don't think that's a coincidence.",
-			"Marlow sailed past it on the night he first came here. Ask him how to get inside.",
+			"There's a lighthouse on the Azure Coast. Nobody lives there anymore. It's been dark for years. But last night, it flashed. Just once.",
+			"It went dark at almost the same time as my star did. The one above the mountain. I don't think that's a coincidence.",
+			"Marlow sailed past it the night he first came here. He might know how to get inside. Ask him, would you?",
 		]},
 	{"chapter": 3, "done": "oil_asked", "npc": "marlow", "goal": "Ask Marlow how to get into the lighthouse",
 		"lines": [
-			"The lighthouse! I looked for its light the night I first came here. There wasn't one. I nearly hit the rocks.",
-			"There are nine lamps on the stones in front of the door. Light all nine, and the door opens.",
-			"It's trickier than it sounds. When you touch one lamp, the lamps right next to it change too. The lit ones go out, and the dark ones light up.",
-			"You'll need lamp oil that can stand the sea wind. Bring me three Elder Sap, from Mossveil, and three Glass Jars, and I'll make it.",
+			"The lighthouse! I remember that place. I looked for its light the night I first came here. There wasn't one. Nearly put my boat on the rocks.",
+			"There are nine lamps set into the stones in front of the door. Light all nine, and the door opens.",
+			"There's a trick to it, though. Touch one lamp and the ones beside it change too. Lit ones go dark, dark ones light up. Rather clever, if you ask me. Rather annoying, if you don't.",
+			"You'll need oil that can survive the sea wind. Bring me three Elder Sap from Mossveil and three Glass Jars. I'll make you a batch.",
 		]},
 	{"chapter": 3, "done": "oil_made", "npc": "marlow", "goal": "Bring Marlow 3 Elder Sap and 3 Glass Jars for the lamp oil", "need": {"elder_sap": 3, "glass_jar": 3},
 		"lines": [
-			"There you are: lamp oil, and I'm not charging you for it. Somebody should write that down.",
-			"Remember, nine lamps in three rows. You can start with any of them. If it goes wrong, just keep trying. You can't break it.",
-			"And if you find the harbour book in there, don't look me up. I never paid my docking fee.",
+			"There you are. Lamp oil, made fresh. And I'm not charging you for it. Somebody ought to write this day down.",
+			"Nine lamps, three rows. Start wherever you like. If you get the pattern wrong, try again. You can't break it.",
+			"And if you find the old harbour book in there, don't look me up. I never paid my docking fee.",
 		]},
-	{"chapter": 3, "done": "lamps_lit", "object": "lamp", "goal": "Light all nine lamps in front of the lighthouse on the Azure Coast. Touching a lamp also changes the ones next to it"},
+	{"chapter": 3, "done": "lamps_lit", "object": "lamp", "goal": "Light all nine lamps in front of the lighthouse on the Azure Coast. Touching a lamp also changes the lamps beside it"},
 	{"chapter": 3, "done": "page_4", "object": "page4", "goal": "The lighthouse door is open. Take the fourth page from the step"},
 	{"chapter": 3, "done": "page_4_read", "npc": "orin", "goal": "Read the fourth page to Orin",
 		"lines": [
 			"Read that again, please. The part about the boy.",
-			"That boy was me. She knew. She even knew what I'd named it. I found that star when I was nine, and I looked at it every night until I was seventeen. Then it was gone, and I thought it was my fault. That I'd looked at it too much. It's silly, but I think I've believed it ever since.",
-			"'We shall tell him nothing.' Who is 'we'? Who else knew? ...No, don't tell me. I'd rather not know yet.",
-			"She says you could put a light back. Could you really? I know exactly where it was. I still point the telescope there every night.",
+			"That boy was me. I found that star when I was nine. I named it after my mother, and I looked for it every night until I was seventeen. Then it disappeared. I thought I'd done something wrong. That perhaps I'd wished on it too often, or wanted too much from it. It's silly, isn't it? But I've carried that thought for years.",
+			"And Isolde knew. She was there, too. Who decided I wasn't worth telling? No. I don't want you to answer for them. I've had enough of other people deciding what I should know.",
+			"I'll speak to Isolde myself. Not today. I need a little time. But I won't pretend I never read this. She says a light can be made without taking it from anyone. Could you help me put one there? I still know exactly where my star used to be.",
 		]},
 	{"chapter": 3, "done": "chapter_4", "object": "beacon", "goal": "Bring 3 Glowing Lanterns and 4 Star Ore to the lighthouse, and light its lamp", "need": {"glowing_lantern": 3, "star_ore": 4}, "gives": {"glass_lens": 3}},
 	{"chapter": 4, "done": "box_open", "npc": "nettie", "goal": "Nettie at Odds & Ends has news about the box marked M. Go and see her",
@@ -279,9 +280,9 @@ const PAGES := {
 	"school_note": ["Behind the panel", "To whoever sleeps in this bed now,\n\nI came back to look at the bell. It cracked tonight. You would hardly notice. But it used to be heard all the way down in Moonwell, and now the sound stops at the clouds.\n\nThat is my fault. I stopped something, and everything that was made from the same silver felt it.\n\nThat silver does not come from a mine. The mountain gives it, and you can't take it; I have tried. You have to go down as far as you can, with empty hands, and ask for it.\n\nYou will need a light that can't go out. They used to make them here. Ask in the glasshouse.\n\nI am too ashamed to ask the mountain for anything. You could.\n\nMoira\n\nP.S. There's a good blanket. Make her give it to you."],
 	"journal_found": ["The Half Journal", "If you're reading this, you've got the fountain running again. I hoped it would be you.\n\nI've removed five pages from this book and hidden them around the island. Everything written on them is true. Some truths are best read when you're ready for them.\n\nThe first page is at the hot springs on Frostpeak. You'll find three stones there. Begin at the one beside the sign, then follow them towards the snow: dawn, noon, and night.\n\nBuild what you like. Make a home, if you wish. But listen to the ground while you do it.\n\n— Moira"],
 	"page_1": ["First Page", "The Moon Gate is not broken. I turned it off myself. Isolde held the lantern while I did it.\n\nEveryone thinks it is a door. It isn't. It is a tap. The first people who settled here built it to draw a little warmth from beneath the ground. Only a little, they said. Just enough to carry us through the winter.\n\nThen we wanted more lamps. Then a fountain. Then brighter streets, warmer homes, longer harvests. For three hundred years, we took a little more each time. Nobody thought to ask where it all came from.\n\nI asked.\n\nSomething answered me.\n\nIt was very tired."],
-	"page_2": ["Second page", "I went up to the Ember Crater and put my ear to the ground. People say that it is angry. It isn't. It has a fever.\n\nEvery cauldron on this island is warm because something under us is warm. We have been cooking on somebody else's fire.\n\nSo I gave some back. I poured one potion into the basin at the old forge, with all the strength I had. The whole crater sighed. That night nobody in Moonwell had a bad dream, and I slept for two days.\n\nOne potion was not enough, and I only have two hands. I hope that you have built something better."],
-	"page_3": ["Third page", "We use the old stones for travelling. That is not what they were made for. The first people here used them to talk to the one who lives under the island.\n\nEvery night they went to a stone and said good evening, 'as was promised'. Then people got busy, and one by one they stopped. After that, the one below had nobody to talk to.\n\nI sat under the Elder Tree for nine nights. On the ninth night I said good evening, out loud, and I felt like an old fool. Every leaf on the tree turned toward me.\n\nIt is not angry with us. I think that it is ill, and I think that it is lonely. Please put a stone here if you can. I never had one to spare."],
-	"page_4": ["Fourth page", "There was a star over Moonwell that was not a star. It was the lamp of the Moon Gate, high up in the sky.\n\nTo turn the Gate off, I have to put out its lamp. A boy in the town found that star when he was nine, and he named it after his mother. I know that, and I am going to do it anyway. Isolde asked me what we should tell him. Neither of us knew. So I am afraid that we shall tell him nothing.\n\nA lamp does no harm if you make the light for it yourself. So I have come to this lighthouse every evening and kept the lamp burning with my own work. I wanted one light on this island that wasn't taken from anybody.\n\nIf you can, put a light back in his sky."],
+	"page_2": ["Second Page", "I went to Ember Crater and put my ear against the ground.\n\nPeople say it is angry. It isn't. It has a fever.\n\nEvery cauldron on this island is warm because something beneath us is warm. We have been cooking on somebody else's fire.\n\nI found a basin at the old forge. I poured a potion into it, with every bit of strength I had. The ground shuddered, then let out a long, quiet breath.\n\nThat night, the town slept peacefully. Even the old pipes stopped rattling. I slept for two days afterwards.\n\nOne potion was not enough. I could only give what my own hands could make, and there was so much to give back.\n\nI hope you have found a better way."],
+	"page_3": ["Third Page", "We use the old stones for travelling now. That is not what they were made for.\n\nThe first people here used them to speak to the one who lives beneath the island.\n\nEvery evening, they went to a stone and said good evening. Always the same words: 'As was promised.'\n\nIt was a small thing. A greeting before sleep. A way of letting the one below know that we were still here, and that it was not alone.\n\nThen people grew busy. The stones became roads. The greetings became stories. One by one, people stopped.\n\nAnd the one below had nobody to talk to.\n\nI sat beneath the Elder Tree for nine nights. On the ninth, I said good evening aloud. I felt rather foolish.\n\nThen every leaf on the tree turned towards me.\n\nIt isn't angry with us. I think it is ill. And I think it is lonely.\n\nPlease put a Waystone here, if you can. Let somebody say good evening again."],
+	"page_4": ["Fourth Page", "There was a star over Moonwell that was not a star. It was the lamp of the Moon Gate, high above the island.\n\nTo turn the Gate off, I have to put out its lamp. A boy in town found that star when he was nine. He named it after his mother. I know that. I know how much he loves it. And I am going to put it out anyway.\n\nIsolde asked me what we should tell him. Neither of us knew. So we have told him nothing.\n\nI could not bear to leave every light on this island dark. A light does no harm when you make it yourself, rather than taking it from someone else.\n\nSo I have come to this lighthouse every evening. I have kept its lamp burning with my own work. It is a small thing, but it is mine to give.\n\nIf you can, put a light back in his sky."],
 	"page_5": ["Last page", "I think that you have guessed by now. But I want to say it.\n\nThe old bones on the east ridge are a dragon, and she is alive. Three hundred years ago there was a flood. She put her back under this island and lifted it out of the water, up into the sky. She has been holding it up ever since. The first people promised that she would never have to do it alone.\n\nWe forgot that promise. We only remembered the tap.\n\nShe used to be much bigger. All the light and the warmth that came out of the Gate came out of her, and it made her smaller and smaller. If she dies, the island falls.\n\nIsolde and I turned the Gate off so that she could rest. It wasn't enough. She doesn't need to be left alone. She needs somebody to look after her.\n\nShe asked me to take care of one thing for her, and I have gone to do that. Don't look for me yet. Look after her first.\n\nShare evenly. — Your grandmother, who loves you."],
 	"letter_found": ["A letter under a teacup", "My dear{ name},\n\nIf you have come all this way, then the dragon is awake, and you have read my five pages.\n\nThis is the thing that she asked me to look after. It's her egg. One day, a long time from now, the little one will be big enough to hold up the island, and she can rest.\n\nThe egg can't keep itself warm yet, so I have been giving it my own warmth. At first I could carry it around with me in my shawl, while I hid the pages. Now it's too big, and I can't leave it for longer than it takes to fetch water. I kept a cloud around us, so that nobody would worry. But I can't finish this alone.\n\nThen Celandine wrote to me that you had chosen arcane technology, the one subject that goes on helping while you sleep. So I sent for you. I would have wanted you here even if you had known nothing at all.\n\nI have gone down for water. I'm slow on the rocks these days. Please make yourself some tea. And if the egg knocks, be polite.\n\n— Moira"],
 	"diary_1": ["The blue notebook", "This is the property of MOIRA, aged ten. KEEP OUT. This means you, Isolde.\n\n(I have read it. It is 'property', with two Rs. — I.)\n\nToday I exploded the scullery. It was an accident, but it was a beautiful one, and it was purple. Isolde told everybody that she did it, because she never gets into trouble and she wanted to see what it was like.\n\nShe didn't enjoy it. She says that she'd do it again.\n\nI have decided to have only one best friend, because it's less washing up."],
@@ -357,11 +358,13 @@ const NEWS := {
 		"zahra": "The lanterns don't pull toward the mountain any more. Now they nod. In thirteen years I've never seen that.",
 	},
 	"page_4": {
-		"isolde": "I held the lantern while Moira put out Orin's star. I've hardly dared to look up at the sky since.",
+		"isolde": "Orin didn't say good morning today. He looked at me as if he had a question, and then he went the other way round the fountain. ...He has every right to.",
+		"orin": "I've written down what I want to ask Isolde. It's one line. I keep crossing it out and writing the same line again.",
 		"thessaly": "I have three star charts with that star on them, and one without it. I thought that the fourth one was a mistake.",
 		"barnaby": "So that's where your gran went in the evenings. She came back smelling of lamp oil, and told me that she'd been out walking.",
 	},
 	"chapter_4": {
+		"barnaby": "Orin and Isolde both came in for soup last night. They sat at opposite ends of the room. I've never known a room so long.",
 		"orin": "I haven't slept. I've been looking at my star all night. I gave it the same name as before.",
 		"marlow": "Three boats came in past the point last night, and every one of them asked who the new keeper was. I said she was very good and very busy.",
 		"wren": "I've made a hat with a star on it. It's subtle. The star is this big. It lights up.",
@@ -511,15 +514,24 @@ func _ready() -> void:
 ## Finishes a step that waits for something to be built, once it stands in the right place.
 func _look_for_build() -> void:
 	var step := current()
-	if not step.has("build"):
-		return
-	var to := target()
+	if step.has("build") and _built(step) != Vector3.INF:
+		_finish(step)
+		raised.emit(step.done)
+
+
+## Where what `step` asked for stands, or INF.
+func _built(step: Dictionary) -> Vector3:
+	var s: Array = Island.PEAK_SITES[step.site]
 	for cell: Vector2i in Factory.machines:
 		var at := Factory.cell_to_world(cell)
-		if Factory.machines[cell].type == step.build and Vector2(at.x - to.x, at.z - to.z).length() < step.near:
-			_finish(step)
-			raised.emit(step.done)
-			return
+		if Factory.machines[cell].type == step.build and Vector2(at.x - s[0].x, at.z - s[0].y).length() < step.near:
+			return at + Vector3.UP * Factory.height_of(cell)
+	return Vector3.INF
+
+
+## The stone by the Elder Tree that good evening is said to, or INF if it has been taken away again.
+func speaker() -> Vector3:
+	return _built(STEPS.filter(func(s: Dictionary) -> bool: return s.done == "stone_raised")[0])
 
 
 func _on_given(cell: Vector2i, count: int) -> void:
@@ -663,12 +675,12 @@ func hint(object: String) -> String:
 		return "E  Tuck the egg in" if _paid(current()) else "It wants 6 Ember Coal to keep it warm. You have %d" % Factory.totals.get("ember_coal", 0)
 	return {"letter": "E  Read the letter", "egg": "E  Knock", "wheel": "E  Turn the wheel", "trunk": "E  Open the trunk", "stone": "E  Turn the crystal", "page": "E  Take the page", "vent": "E  Ring the bell", "page2": "E  Take the page",
 		"root": "E  Turn the stone", "page3": "E  Take the page", "lamp": "E  Touch the lamp", "page4": "E  Take the page",
-		"page5": "E  Take the page", "heart": "E  Put your hand on it"}[kind]
+		"page5": "E  Take the page", "heart": "E  Put your hand on it", "greeting": "E  Say good evening"}[kind]
 
 
 ## Uses a story object. True when that finished a step.
 func use(object: String) -> bool:
-	if hint(object) == "" or not _paid(current()):
+	if hint(object) == "" or object == "greeting" and speaker() == Vector3.INF or not _paid(current()):
 		return false
 	if object.begins_with("stone"):
 		var i := object.get_slice(":", 1).to_int()
@@ -758,6 +770,9 @@ func target() -> Vector3:
 		"root", "page3":
 			var s: Array = Island.PEAK_SITES.elder
 			return Vector3(s[0].x, s[2], s[0].y)
+		"greeting":
+			var s: Array = Island.PEAK_SITES.elder
+			return speaker() if speaker() != Vector3.INF else Vector3(s[0].x, s[2], s[0].y)
 		"lamp", "page4", "beacon":
 			var s: Array = Island.PEAK_SITES.beacon
 			return Vector3(s[0].x, s[2], s[0].y)
@@ -788,6 +803,8 @@ func goal() -> String:
 		for item in step.need:
 			parts.append("%d/%d %s" % [mini(Factory.totals.get(item, 0), step.need[item]), step.need[item], Factory.ITEMS[item].name])
 		return "%s: %s" % [step.goal, ", ".join(parts)]
+	if step.get("object", "") == "greeting" and speaker() == Vector3.INF:
+		return STEPS.filter(func(s: Dictionary) -> bool: return s.done == "stone_raised")[0].goal
 	if step.has("pour"):
 		return "%s: %d/%d given" % [step.goal, poured, step.pour]
 	if step.has("festival") and not Festival.lanterns_lit():

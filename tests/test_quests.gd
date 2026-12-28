@@ -113,8 +113,14 @@ func _ready() -> void:
 	Factory.place("waystone", Vector2i(0, 0), 0)
 	await get_tree().process_frame
 	_check(not StoryState.has_flag("chapter_3"), "not just anywhere")
-	Factory.place("waystone", Factory.world_to_cell(Chapter.target() + Vector3(6, 0, 10)), 0)
+	var stone := Factory.world_to_cell(Chapter.target() + Vector3(6, 0, 10))
+	Factory.place("waystone", stone, 0)
 	await get_tree().process_frame
+	_check(StoryState.has_flag("stone_raised") and not StoryState.has_flag("chapter_3") and Chapter.goal().begins_with("Say good evening"), "somebody has to say it")
+	Factory.remove(stone)
+	_check(Chapter.goal().begins_with("Build a Waystone") and not Chapter.use("greeting"), "no stone, nobody to say it to")
+	Factory.place("waystone", stone, 0)
+	_check(Chapter.use("greeting"), "good evening")
 	_check(StoryState.has_flag("chapter_3") and Chapter.title() == "Chapter Four" and Factory.totals.moon_silk >= 2, "chapter four begins")
 	# Chapter Four, start to end.
 	Chapter.finish_talk("orin")

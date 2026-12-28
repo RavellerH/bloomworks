@@ -38,6 +38,7 @@ var _glow: OmniLight3D
 var _flowers: MeshInstance3D
 var _halo: OmniLight3D
 var _motes: CPUParticles3D
+var _crown_leaves: MeshInstance3D
 
 
 func _ready() -> void:
@@ -150,6 +151,7 @@ func _crown(rng: RandomNumberGenerator) -> void:
 	crown.mesh = TreeKit.finish(st)
 	crown.material_override = TreeKit.material("leaf", 0.00012, false)
 	add_child(crown)
+	_crown_leaves = crown
 	st = TreeKit.begin()
 	for i in 120:
 		var at := _on_crown(rng, i, 120, 1.18)
@@ -293,6 +295,12 @@ func open(on: bool, seconds: float) -> void:
 		create_tween().set_trans(Tween.TRANS_SINE).tween_property(_weave, "position:y", to, seconds)
 	else:
 		_weave.position.y = to
+
+
+## All its leaves come round a little, as if to look, and stay so.
+func look_round(seconds: float) -> void:
+	_crown_leaves.rotation.y = 0.0
+	create_tween().set_trans(Tween.TRANS_SINE).tween_property(_crown_leaves, "rotation:y", 0.13, seconds)
 
 
 func bloom(on: bool, seconds: float) -> void:

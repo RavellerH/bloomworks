@@ -27,6 +27,7 @@ var _caption: Label
 var _open := 0.0
 var _shown := 0.0
 var _scene := false
+var _asked := false      # answers of hers in the middle of a scene, with nobody's speech box under them
 var _who := ""
 var _breath := 0.0       # till the next word
 var _muse := 0.0
@@ -154,6 +155,11 @@ func offer(replies: Array) -> void:
 		_replies.add_child(tag)
 
 
+func ask(words: Array) -> void:
+	offer(range(words.size()).map(func(i: int) -> Array: return [str(i + 1), words[i]]))
+	_asked = not words.is_empty()
+
+
 func _draw_hearts() -> void:
 	var points := int(Town.friendship.get(_who, 0))
 	for i in Town.MAX_FRIENDSHIP:
@@ -218,11 +224,11 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
-	_open = move_toward(_open, 1.0 if _panel.visible or _scene else 0.0, delta * 3.0)
+	_open = move_toward(_open, 1.0 if _panel.visible or _scene or _asked else 0.0, delta * 3.0)
 	var height := get_viewport().get_visible_rect().size.y * BAR * smoothstep(0.0, 1.0, _open)
 	_bars[0].offset_bottom = height
 	_bars[1].offset_top = -height
-	_replies.visible = _panel.visible and not typing()
+	_replies.visible = _asked or _panel.visible and not typing()
 	if _panel.visible:
 		var before := _text.visible_characters
 		if _breath > 0.0:

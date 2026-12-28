@@ -6,6 +6,8 @@ extends Camera3D
 ##
 ## A shot: {from, to: camera positions, look, look_to: what it faces, time: seconds, fov, text,
 ## at: when `act` (a Callable) runs, in seconds, roll, roll_to: how far over the camera is, in degrees}.
+## More captions in the same shot: `words`, [[seconds, text], ...]. `choices`, a list of things she could say, stops
+## the scene at the end of the shot until one is picked.
 ##
 ## The camera goes round what it looks at rather than past it, comes to a wide view from further off, and is
 ## never quite still. A scene that's long enough has a song of its own (`score`; "none" for none).
@@ -23,6 +25,8 @@ var _shots: Array = []
 var _index := -1
 var _time := 0.0
 var _acted := false
+var _worded := 0             # how many of the shot's `words` have been shown
+var _asking := false
 var _hidden: Array[CanvasLayer] = []
 var _leaving := 0.0          # a last moment of it, on the way back to her
 var _left_at := Transform3D()
@@ -62,6 +66,8 @@ func play(shots: Array) -> void:
 	_leaving = 0.0
 	_time = 0.0
 	_acted = false
+	_worded = 0
+	_asking = false
 	player.controls_locked = true
 	player.velocity = Vector3.ZERO
 	_hidden = TalkCamera.hide_layers(get_parent(), dialogue)
@@ -77,6 +83,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
 		get_viewport().set_input_as_handled()
+		if _asking:
+			var key: int = event.physical_keycode - KEY_1 if event is InputEventKey and event.pressed and not event.is_echo() else -1
+			if key >= 0 and key < _shots[_index].choices.size():
+				_asking = false
+				dialogue.ask([])
+				_next()
+			if not event.is_action_pressed("ui_cancel"):
+				return
 		for action in ["interact", "place", "jump", "ui_cancel", "release_mouse"]:
 			if event.is_action_pressed(action) and not event.is_echo() and (_index > 0 or _time > 1.5):
 				_skip()
@@ -167,6 +181,10 @@ func _process(delta: float) -> void:
 	if _index < 0:
 		_go_back(delta)
 		return
+	if _asking:
+		_going += delta
+		_frame()
+		return
 	_time += delta
 	_going += delta
 	var shot: Dictionary = _shots[_index]
@@ -175,15 +193,29 @@ func _process(delta: float) -> void:
 		shot.act.call()
 	if kept != "" and _index == mini(keep_at, _shots.size() - 1) and _time >= shot.time * 0.6:
 		_keep()
+	var words: Array = shot.get("words", [])
+	if _worded < words.size() and _time >= words[_worded][0]:
+		dialogue.caption(words[_worded][1])
+		_worded += 1
 	if _time >= shot.time:
-		_index += 1
-		_time = 0.0
-		_acted = false
-		if _index >= _shots.size():
-			_stop()
+		if shot.has("choices"):
+			_asking = true
+			dialogue.ask(shot.choices)
+		elif not _next():
 			return
-		dialogue.caption(_shots[_index].get("text", ""))
 	_frame()
+
+
+func _next() -> bool:
+	_index += 1
+	_time = 0.0
+	_acted = false
+	_worded = 0
+	if _index >= _shots.size():
+		_stop()
+		return false
+	dialogue.caption(_shots[_index].get("text", ""))
+	return true
 
 
 func _frame() -> void:
@@ -262,6 +294,9 @@ static func melt(tree: SceneTree, seconds := 0.55) -> void:
 
 func _stop() -> void:
 	_index = -1
+	if _asking:
+		_asking = false
+		dialogue.ask([])
 	keep_at = 1
 	Music.let_go(score)
 	score = "cine_wonder"

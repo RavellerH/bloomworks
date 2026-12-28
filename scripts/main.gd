@@ -490,6 +490,9 @@ func _ready() -> void:
 		elif done.begins_with("chapter_") or done == "gate_turned":
 			_play_scene(done)
 		else:
+			if done == "roots_joined":
+				_play_scene(done)
+				await _scene.ended
 			build.say({"springs_solved": "Stone slides on stone behind you", "forge_answered": "The forge doors swing open", "roots_joined": "The roots draw back from the hollow", "lamps_lit": "Nine lamps burn. The keeper's door swings open",
 				"water_shared": "Four and four. Something settles on the altar",
 				"gate_open": "The key turns by itself. Behind the lock, something stops pulling",
@@ -640,7 +643,7 @@ func _ready() -> void:
 		else:
 			if done == "bowl_set":
 				plan.close_up()
-			build.say({"bowl_set": "The bowl begins to hum. Press E at it to pour something in. A ribbon that ends at it does that by itself", "poured_back": "The rings are full to the brim. The Gate is waiting",
+			build.say({"stone_raised": "The stone settles into the earth. Press E at it to say good evening", "bowl_set": "The bowl begins to hum. Press E at it to pour something in. A ribbon that ends at it does that by itself", "poured_back": "The rings are full to the brim. The Gate is waiting",
 				"egg_answered": "Behind you, somebody puts down a bucket"}[done]))
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()
@@ -1450,6 +1453,35 @@ const KEPT := {"fountain": "The day the fountain woke", "supper": "Four places",
 const SCORES := {"supper": "cine_tender", "chapter_1": "cine_awe", "chapter_2": "cine_awe", "chapter_4": "cine_awe", "chapter_5": "cine_awe", "chapter_6": "cine_tender"}
 
 
+func _person(id: String) -> Node3D:
+	return get_tree().get_nodes_in_group("npc").filter(func(n: Node3D) -> bool: return n.id == id)[0]
+
+
+## Somebody standing behind a lit window, seen only as her outline.
+func _shade_in(pane: Vector3) -> Node3D:
+	var half := [Vector2(0, 0.405), Vector2(0.03, 0.4), Vector2(0.045, 0.375), Vector2(0.042, 0.345), Vector2(0.066, 0.325), Vector2(0.081, 0.285), Vector2(0.08, 0.24), Vector2(0.066, 0.195), Vector2(0.042, 0.165), Vector2(0.034, 0.135), Vector2(0.045, 0.112),
+		Vector2(0.10, 0.09), Vector2(0.138, 0.06), Vector2(0.155, 0.01), Vector2(0.162, -0.10), Vector2(0.158, -0.22), Vector2(0.15, -0.30), Vector2(0.165, -0.449)]
+	var line := PackedVector2Array(half)
+	for k in range(half.size() - 1, 0, -1):
+		line.append(half[k] * Vector2(-1, 1))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k: int in Geometry2D.triangulate_polygon(line):
+		st.add_vertex(Vector3(line[k].x, line[k].y, 0))
+	var out := MeshInstance3D.new()
+	out.mesh = st.commit()
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dark.albedo_color = Color("54434a")
+	out.material_override = dark
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(out)
+	out.global_position = pane - Vector3(0.09, 0, 0)
+	out.hide()
+	return out
+
+
 func _play_scene(id: String) -> void:
 	_scene.kept = KEPT.get(id, "")
 	_scene.score = SCORES.get(id, "cine_wonder")
@@ -1477,68 +1509,73 @@ func _play_scene(id: String) -> void:
 		])
 	elif id == "chapter_2":
 		var f: Vector3 = _forge.global_position
-		var t := Town.PLAZA
-		var s: Array = Island.PEAK_SITES.dragon
-		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
+		var fennick := _person("fennick")
 		_forge.calm(false, 0.0)
-		_props.open_face(0, false, 0.0)
 		_scene.play([
-			{"from": f + Vector3(-1.6, 2.5, 5.0), "to": f + Vector3(-2.2, 2.1, 3.9), "look": f + Vector3(-3.9, 1.1, 0), "time": 5.5, "fov": 42.0,
-				"text": "Twelve potions, back where the warmth came from.", "at": 1.8, "act": _forge.calm.bind(true, 2.2)},
+			{"from": f + Vector3(-0.6, 2.7, 4.2), "to": f + Vector3(-1.0, 2.2, 3.4), "look": f + Vector3(-3.4, 0.7, 0), "time": 5.0, "fov": 46.0, "at": 1.4, "act": _forge.run_down},
+			{"from": f + Vector3(6.4, 3.0, 5.4), "to": f + Vector3(5.6, 2.7, 4.8), "look": f + Vector3(-2.6, 1.0, 0), "time": 8.0, "fov": 52.0, "at": 1.0, "act": _forge.answer},
+			{"from": f + Vector3(1.5, 1.75, 1.5), "to": f + Vector3(1.0, 1.7, 1.3), "look": f + Vector3(-1.9, 1.45, 0.5), "time": 10.5, "fov": 40.0,
+				"at": 0.0, "act": fennick.pose.bind(f + Vector3(-1.9, 0.1, 0.5), Vector3(1.0, 0, 0.55)),
+				"words": [[1.0, "“Did you feel that?”"], [3.8, "“That wasn't the furnace. That was something answering.”"], [7.8, "“...I think it heard us.”"]]},
 			{"from": f + Vector3(9.0, 3.4, 8.0), "to": f + Vector3(13.0, 7.0, 11.0), "look": f + Vector3(-4, 2.0, 0), "time": 5.0, "fov": 48.0,
-				"text": "The whole crater let go of a breath it had been holding for three hundred years."},
-			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 10, 17), "look": t + Vector3(0, 4, -20), "time": 5.0, "fov": 52.0,
-				"text": "In Moonwell, every cauldron began to hum the same low note."},
-			{"from": c + Vector3(-4.5, 1.6, 7.0), "to": c + Vector3(-3.4, 2.4, 6.0), "look": c + Vector3(0, 1.0, 0), "time": 5.0, "fov": 44.0,
-				"text": "And on the east ridge, the crystal opened a second face.", "at": 1.0, "act": _props.open_face.bind(0, true, 2.4)},
-			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
-				"text": "Chapter Two  ·  Borrowed Warmth"},
+				"text": "Chapter Two  ·  Borrowed Warmth", "at": 0.0, "act": func():
+					fennick.unpose()
+					_props.open_face(0, true, 2.4)},
+		])
+	elif id == "roots_joined":
+		var r: Vector3 = _roots.global_position
+		_scene.play([
+			{"from": r + Vector3(-10.5, 4.2, 6.8), "to": r + Vector3(-7.0, 3.4, 5.8), "look": r + Vector3(-7.5, 0.2, 0), "look_to": r + Vector3(-1.0, 1.0, 0), "time": 5.0, "fov": 52.0, "at": 0.6, "act": _roots.flow},
+			{"from": r + Vector3(-34, 26, 26), "to": r + Vector3(-31, 25, 24), "look": r + Vector3(7, 26, 0), "time": 6.0, "fov": 56.0, "at": 1.0, "act": Landmarks.elder.look_round.bind(4.0)},
+			{"from": r + Vector3(-13.0, 2.4, 6.0), "to": r + Vector3(-12.0, 2.2, 5.4), "look": r + Vector3(4, 4.0, 0), "time": 7.0, "fov": 56.0, "at": 0.8, "act": _roots.beat},
 		])
 	elif id == "chapter_3":
 		var r: Vector3 = _roots.global_position
 		var tree := Landmarks.elder
-		var t := Town.PLAZA
-		var s: Array = Island.PEAK_SITES.dragon
-		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
+		var w := Chapter.speaker()
+		var way := (player.global_position - w) * Vector3(1, 0, 1)
+		way = way.normalized() if way.length() > 0.3 else Vector3.LEFT
+		var by := way.cross(Vector3.UP)
 		tree.bloom(false, 0.0)
-		_props.open_face(1, false, 0.0)
 		_scene.play([
-			{"from": r + Vector3(-13.0, 2.4, 6.0), "to": r + Vector3(-11.0, 2.0, 4.5), "look": r + Vector3(4, 5.0, 0), "time": 5.0, "fov": 56.0,
-				"text": "The stone hummed once, and then it waited, the way you wait for someone to look up."},
-			{"from": r + Vector3(-34, 26, 26), "to": r + Vector3(-40, 32, 30), "look": r + Vector3(7, 26, 0), "time": 7.0, "fov": 56.0,
-				"text": "Every leaf on the Elder Tree turned round.", "at": 1.6, "act": tree.bloom.bind(true, 3.6)},
-			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 4.5, "fov": 52.0,
-				"text": "In Moonwell, everybody stopped in the street and felt it."},
-			{"from": c + Vector3(-5.5, 2.0, 8.0), "to": c + Vector3(-4.2, 2.8, 7.0), "look": c + Vector3(0, 1.4, 0), "time": 5.5, "fov": 46.0,
-				"text": "For the first time in eleven years, something under the island said good evening back.", "at": 1.0, "act": _props.open_face.bind(1, true, 2.4)},
-			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
-				"text": "Chapter Three  ·  What the Roots Remember"},
+			{"from": w + way * 5.4 + by * 1.7 + Vector3(0, 2.3, 0), "to": w + way * 5.0 + by * 1.5 + Vector3(0, 2.2, 0), "look": w + way * 0.5 - by * 1.3 + Vector3(0, 1.5, 0), "time": 2.6, "fov": 48.0,
+				"choices": ["Good evening.", "Good evening. I'm sorry it's been so long.", "(Put your hand on the stone) Good evening."]},
+			{"from": w + way * 5.0 + by * 1.5 + Vector3(0, 2.2, 0), "to": w + way * 6.6 + by * 2.6 + Vector3(0, 3.2, 0), "look": w + Vector3(0, 1.3, 0), "time": 5.5, "fov": 48.0, "at": 0.4, "act": _roots.hear},
+			{"from": r + Vector3(-34, 26, 26), "to": r + Vector3(-37, 28, 28), "look": r + Vector3(7, 26, 0), "time": 7.5, "fov": 56.0, "at": 2.4, "act": func():
+				tree.look_round(4.0)
+				tree.bloom(true, 3.6)},
+			{"from": r + Vector3(-11.0, 2.4, 6.0), "to": r + Vector3(-9.6, 2.1, 5.0), "look": r + Vector3(1.0, 1.8, 0), "time": 7.5, "fov": 52.0, "at": 0.8, "act": _roots.reply,
+				"words": [[3.0, "I don't know if it understood me. But something answered."]]},
+			{"from": r + Vector3(-30, 14, 26), "to": r + Vector3(-40, 20, 32), "look": r + Vector3(4, 20, 0), "time": 5.0, "fov": 56.0,
+				"text": "Chapter Three  ·  What the Roots Remember", "at": 0.0, "act": _props.open_face.bind(1, true, 2.4)},
 		])
 	elif id == "chapter_4":
 		var b: Vector3 = _beacon.global_position
 		var tower := b + Vector3(-6, 0, 0)
-		var s: Array = Island.PEAK_SITES.dragon
-		var c := Vector3(s[0].x + 2.0, s[2] + 1.2, s[0].y + 8.5)
 		var roof := Vector3(-7.0, 6.0, -146.5)
-		var orin: Node3D
-		for npc: Node3D in get_tree().get_nodes_in_group("npc"):
-			if npc.id == "orin":
-				orin = npc
+		var pane := Town.center("tower_e") + Vector3(4.0, 9.2, 5.052)
+		var watching := _shade_in(pane)
+		var orin := _person("orin")
 		var up := BeaconProps.STAR_WAY.normalized()
+		var toward := Vector3(up.x, 0, up.z).normalized()
 		_beacon.burn(false)
-		_props.open_face(2, false, 0.0)
 		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 19.6 * 60.0)
 		_scene.play([
 			{"from": b + Vector3(3.8, 2.6, 5.6), "to": b + Vector3(2.8, 2.2, 4.5), "look": b + Vector3(0.4, 1.4, 1.2), "time": 5.5, "fov": 44.0,
 				"text": "Three lanterns, four pieces of fallen star, and nothing borrowed.", "at": 1.8, "act": _beacon.burn.bind(true)},
-			{"from": tower + Vector3(34, 9, -26), "to": tower + Vector3(40, 7, -30), "look": tower + Vector3(0, 18, 0), "look_to": tower + Vector3(2, 33, 2), "time": 7.5, "fov": 58.0,
-				"text": "The lighthouse drew one breath, and let it go upward.", "at": 0.6, "act": _beacon.raise_star.bind(6.5)},
+			{"from": tower + Vector3(34, 9, -26), "to": tower + Vector3(40, 7, -30), "look": tower + Vector3(0, 18, 0), "look_to": tower + Vector3(2, 33, 2), "time": 7.5, "fov": 58.0, "at": 0.6, "act": _beacon.raise_star.bind(6.5)},
+			{"from": roof + toward * 2.3 + Vector3(0.7, 1.5, 0), "to": roof + toward * 1.9 + Vector3(0.5, 1.55, 0), "look": roof + Vector3(0, 1.55, 0), "time": 6.0, "fov": 36.0, "at": 0.0, "act": orin.pose.bind(roof, toward),
+				"words": [[1.0, "“There it is. Nobody had to lose anything for that one.”"]]},
 			{"from": roof + Vector3(2.2, 0.9, -2.3), "to": roof + Vector3(1.8, 0.8, -1.9), "look": roof + Vector3(0, 1.5, 0) + up * 24.0, "time": 6.5, "fov": 58.0,
-				"text": "On the citadel hill, a man who had once been nine looked up.", "at": 0.0, "act": orin.pose.bind(roof, Vector3(up.x, 0, up.z))},
-			{"from": c + Vector3(-5.5, 2.4, 9.0), "to": c + Vector3(-4.2, 3.2, 8.0), "look": c + Vector3(0, 1.6, 0), "time": 5.0, "fov": 48.0,
-				"text": "And under the ridge, something opened one eye to look at it too.", "at": 1.0, "act": _props.open_face.bind(2, true, 2.4)},
-			{"from": c + Vector3(6, 7, 14), "to": c + Vector3(10, 14, 22), "look": c + Vector3(-2, 1, -8), "time": 5.0, "fov": 50.0,
-				"text": "Chapter Four  ·  An Honest Light", "at": 0.0, "act": orin.unpose},
+				"words": [[0.8, "“I'll sit with it for a while, if you don't mind. On my own.”"]]},
+			{"from": pane + Vector3(0.9, -0.5, 3.6), "to": pane + Vector3(0.6, -0.3, 2.9), "look": pane + Vector3(0, 0.1, 0), "time": 5.5, "fov": 36.0, "at": 0.2, "act": func():
+				watching.show()
+				watching.create_tween().set_trans(Tween.TRANS_SINE).tween_property(watching, "position:x", pane.x + 0.05, 2.2)},
+			{"from": tower + Vector3(44, 6, -32), "to": tower + Vector3(56, 10, -40), "look": tower + Vector3(2, 30, 2), "time": 5.0, "fov": 58.0,
+				"text": "Chapter Four  ·  A Light of Our Own", "at": 0.0, "act": func():
+					orin.unpose()
+					watching.queue_free()
+					_props.open_face(2, true, 2.4)},
 		])
 	elif id == "chapter_5":
 		var s: Array = Island.PEAK_SITES.dragon
@@ -1564,7 +1601,7 @@ func _play_scene(id: String) -> void:
 			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(18, 5, 17), "look": nest + Vector3(0, 2, 0), "time": 6.0, "fov": 46.0,
 				"text": "And on the smallest of the sky islands, something that had not hatched yet turned over in its sleep."},
 			{"from": c + Vector3(10, 9, 20), "to": c + Vector3(15, 16, 30), "look": chest + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
-				"text": "Chapter Five  ·  Share Evenly"},
+				"text": "Chapter Five  ·  A Fair Share"},
 		])
 	elif id == "chapter_6":
 		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 20.9 * 60.0)

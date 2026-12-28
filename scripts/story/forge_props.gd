@@ -72,6 +72,40 @@ func calm(on: bool, seconds: float) -> void:
 			create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(part, "scale", Vector3.ONE, seconds)
 
 
+## What was poured in runs off through the cracks in the floor, and down.
+func run_down() -> void:
+	var from := global_position + Vector3(-3.4, 0.16, 0)
+	for i in 4:
+		var to: Vector3 = global_position + VENTS[i] + Vector3(0, 0.16, 0)
+		LightThread.run(self, from, to, CALM, 1.6, 0.04, 0.12, i * 0.12)
+		LightThread.run(self, to, to - Vector3(0, 5, 0), CALM, 1.0, 0.0, 0.12, 1.5 + i * 0.12)
+
+
+## The ground gives one beat; the vents let go of their steam; and then it's only warm.
+func answer() -> void:
+	for i in 4:
+		_flares[i].light_energy = 9.0
+		var ring := MeshInstance3D.new()
+		var round_it := TorusMesh.new()
+		round_it.inner_radius = 0.93
+		round_it.outer_radius = 1.0
+		round_it.rings = 48
+		ring.mesh = round_it
+		ring.material_override = Palette.toon(HOT.lerp(Color.WHITE, 0.4), 1.0, true)
+		ring.position = VENTS[i] + Vector3(0, 0.18, 0)
+		ring.transparency = 0.3
+		add_child(ring)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(ring, "scale", Vector3(3.4, 0.4, 3.4), 1.1)
+		tw.tween_property(ring, "transparency", 1.0, 1.1)
+		tw.chain().tween_callback(ring.queue_free)
+	await get_tree().create_timer(0.9).timeout
+	for i in 4:
+		_breathe(i)
+	await get_tree().create_timer(1.9).timeout
+	calm(true, 2.6)
+
+
 func _on_rang(vent: int, right: bool) -> void:
 	_hold = QUIET
 	_swing[vent] = 0.0
