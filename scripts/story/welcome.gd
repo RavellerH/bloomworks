@@ -225,7 +225,7 @@ func _process(delta: float) -> void:
 				_dressing = true
 			elif _dressing:
 				StoryState.set_flag("welcome_dress")
-				build.say("The house is yours to change, all of it: Tab, then House and Decor")
+				build.say("Too small? Tab, House charm, click the house, then pull an arrow. It grows, and everything in it stays")
 				build._message_timer = 7.0
 		"town":
 			if _met() >= 3 and not talk.active():

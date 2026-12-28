@@ -24,7 +24,7 @@ const ALL := [
 	["journal", "J", "Your journal, and what you've been wondering", "quest_log"],
 	["catalog", "Tab", "Everything that you can build", "build_menu"],
 	["house", "Tab", "The House charm puts up a whole house: drag it out on the ground", ""],
-	["pull", "Tab", "Click a house with the House charm, and you can pull it larger or move it", ""],
+	["pull", "Tab", "Click a house with the House charm, and you can pull it larger, move it or take it away", ""],
 	["draw", "Tab", "Paths and Fences: draw on the ground, and one comes up along the line", ""],
 	["garden", "Tab", "The Garden Brush draws flower beds, ponds, bare earth and ivy", ""],
 	["tower", "Tab", "The Round Tower charm: hold and pull outward, and you can climb up inside it", ""],

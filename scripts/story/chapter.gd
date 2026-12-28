@@ -236,7 +236,7 @@ const STEPS := [
 		]},
 	{"chapter": 6, "done": "gate_open", "object": "keyhole", "goal": "Make a Moon Gate Key at an Enchanting Altar, then use it on the Moon Gate", "need": {"moon_gate_key": 1}},
 	{"chapter": 6, "done": "bowl_set", "build": "giving_bowl", "site": "gate", "near": 22.0, "goal": "Build a Giving Bowl next to the Moon Gate. (Tab, then Move)"},
-	{"chapter": 6, "done": "poured_back", "pour": 60, "site": "gate", "near": 22.0, "goal": "Send items into the Giving Bowl with a ribbon. Anything works, but things that take more steps to make count for more"},
+	{"chapter": 6, "done": "poured_back", "pour": 60, "site": "gate", "near": 22.0, "goal": "Give 60 things to the Moon Gate. Stand at a Giving Bowl and press E, or lead a ribbon into the bowl. Anything works"},
 	{"chapter": 6, "done": "chapter_7", "npc": "isolde", "goal": "The Moon Gate is full. Isolde helped to shut it down, so she should be there. Go and get her",
 		"lines": [
 			"It's full already? You did that with those ribbons I can see from my window? I thought you were making jam!",
@@ -528,7 +528,7 @@ func _on_given(cell: Vector2i, count: int) -> void:
 		return
 	var at := Factory.cell_to_world(cell)
 	var to := target()
-	if Vector2(at.x - to.x, at.z - to.z).length() >= step.near:
+	if Vector2(at.x - to.x, at.z - to.z).length() >= step.near and not Warmth.at_gate(cell):
 		return
 	poured += count
 	if poured >= step.pour:
@@ -792,7 +792,7 @@ func goal() -> String:
 		return "%s: %d/%d given" % [step.goal, poured, step.pour]
 	if step.has("festival") and not Festival.lanterns_lit():
 		var day := Festival.next_day("lantern")
-		return "%s. It opens %s at %d:00, on the plaza" % [step.goal, "today" if day == Town.day() else "on day %d" % day, int(Festivals.ALL.lantern.opens)]
+		return "%s. It's on for one evening: %s, from %d:00 to 23:30, on the plaza" % [step.goal, "today" if day == Town.day() else "day %d" % day, int(Festivals.ALL.lantern.opens)]
 	return step.get("goal", "")
 
 

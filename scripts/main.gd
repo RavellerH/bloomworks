@@ -622,7 +622,7 @@ func _ready() -> void:
 		else:
 			if done == "bowl_set":
 				plan.close_up()
-			build.say({"bowl_set": "The bowl begins to hum. Pour something into it", "poured_back": "The rings are full to the brim. The Gate is waiting",
+			build.say({"bowl_set": "The bowl begins to hum. Press E at it to pour something in. A ribbon that ends at it does that by itself", "poured_back": "The rings are full to the brim. The Gate is waiting",
 				"egg_answered": "Behind you, somebody puts down a bucket"}[done]))
 	build.board_requested.connect(quest_ui.open)
 	var caravan_panel := CARAVAN_PANEL.new()
@@ -1958,7 +1958,7 @@ func _name_the_place() -> void:
 		return
 	if HomePlot.has(Vector2(p.x, p.z)) and not StoryState.has_flag("been_home"):
 		StoryState.set_flag("been_home")
-		build.say("This plot is yours. Build a house on it any way you like: Tab, then House and Decor")
+		build.say("This house is yours, and the ground inside the fence. To make it bigger: Tab, House charm, click the house, then pull an arrow")
 		build._message_timer = 8.0
 		return
 	if Island.tier_distance(0, p.x, p.z) < 4.0:

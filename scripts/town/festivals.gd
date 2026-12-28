@@ -13,7 +13,7 @@ const ORDER := ["lantern", "bloom", "harvest", "stars"]
 const ALL := {
 	"lantern": {
 		"name": "Lantern Festival", "opens": 17.0, "closes": 23.5,
-		"soon": "The Lantern Festival is this evening, from 17:00 on the plaza",
+		"soon": "The Lantern Festival is this evening on the plaza, from 17:00 to 23:30",
 		"begun": "The Lantern Festival has begun. Everyone is at the plaza!",
 		"offer": {"item": "glowing_lantern", "hint": "Hang a Glowing Lantern", "lack": "Bring Glowing Lanterns to hang", "count": "hung", "done": "Hung! That makes %d",
 			"gifts": {2: {"moon_dye": 2}, 5: {"star_ore": 4}, 10: {"moon_silk": 3}}},

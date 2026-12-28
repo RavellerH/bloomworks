@@ -103,6 +103,9 @@ func takes(event: InputEvent) -> bool:
 	if _mine != null and event.is_action_pressed("remove"):
 		_choose(null)
 		return true
+	if _mine != null and event.is_action_pressed("copy_tool"):
+		_take_down()
+		return true
 	if event.is_action_pressed("place") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _took():
 		return true
 	if event.is_action_pressed("rotate_build"):
@@ -440,8 +443,8 @@ func _hold() -> String:
 	if _aimed >= 0:
 		return "LMB  Hold and pull this side out or in"
 	if build.has_aim and _mine.pieces.has(_aimed_key()):
-		return "LMB  Hold to move the house   ·   R  Turn it   ·   RMB  Done"
-	return "Pull an arrow, or hold the house itself to move it   ·   R  Turn it   ·   RMB  Done"
+		return "LMB  Hold to move the house   ·   R  Turn it   ·   X  Take it away   ·   RMB  Done"
+	return "Pull an arrow, or hold the house itself to move it   ·   R  Turn it   ·   X  Take it away   ·   RMB  Done"
 
 
 func _point() -> void:
@@ -554,6 +557,31 @@ func _turn_round() -> void:
 	_become(next)
 	_keep()
 	_choose(_afresh())
+
+
+## The whole house goes, with what stands in it, but for a wall that a neighbour leans on.
+func _take_down() -> void:
+	var keys := []
+	for key: String in _mine.pieces:
+		if build._carries_machine(key):
+			build.say("Move the machines off it first")
+			return
+		if not _mine._shared(key):
+			keys.append(["piece", key])
+	var room := Rect2(_mine.rect).grow(0.1)
+	for id: int in _mine.things:
+		var at: Vector3 = _mine.things[id].pos
+		if room.has_point(Vector2(at.x, at.z) / HousePlan.T):
+			keys.append(["decor", id])
+	_choose(null)
+	build.edits.change(keys, func() -> void:
+		for k: Array in keys:
+			if k[0] == "piece":
+				Structures.remove(k[1])
+			else:
+				Decor.remove(k[1]))
+	build._cast("remove")
+	build.say("The house is packed away. Z puts it back, with everything in it")
 
 
 ## An arrow along -Z, with a rim that is seen against the sky.

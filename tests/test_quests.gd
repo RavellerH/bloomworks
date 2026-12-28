@@ -163,7 +163,7 @@ func _ready() -> void:
 	_check(not Festival.today(), "no festival on day three")
 	Chapter.finish_talk("vesper")
 	_check(Festival.called == 3 and Festival.today() and not Festival.is_open(), "called for this evening")
-	_check(Chapter.lines_for("isolde").is_empty() and Chapter.goal().contains("today at 17:00"), "she waits for the evening")
+	_check(Chapter.lines_for("isolde").is_empty() and Chapter.goal().contains("today, from 17:00"), "she waits for the evening")
 	await get_tree().process_frame
 	Town.minutes = 2.0 * 1440.0 + 18.0 * 60.0
 	_check(Town.scheduled("pim")[0].begins_with("fest:") and Town.place_name("fest:1") != "", "everyone comes")
@@ -221,6 +221,12 @@ func _ready() -> void:
 	_check(Factory.accept(by_gate, "moon_potion", by_gate + Vector2i(1, 0)) and not Factory.accept(by_gate, "moon_gate_key", by_gate + Vector2i(1, 0)), "the bowl takes anything but a key")
 	Factory.accept(Vector2i(3, 30), "moon_potion", Vector2i(4, 30))
 	_check(Chapter.poured == 1, "only what is given at the Gate counts")
+	var by_town := Factory.world_to_cell(Vector3(LightChannel.MOUTH.x, 0, LightChannel.MOUTH.y))
+	Factory.place("giving_bowl", by_town, 0)
+	Factory.accept(by_town, "moon_potion", by_town + Vector2i(1, 0))
+	_check(Chapter.poured == 2, "and what the old channel carries there")
+	Chapter.poured = 1
+	Factory.remove(by_town)
 	Factory.add_items("sweet_elixir", 70)
 	_check(Factory.give(by_gate, "sweet_elixir", 40) == 40 and Chapter.poured == 41, "a bag can be poured in by hand")
 	var brimming := Chapter.to_save()

@@ -137,6 +137,12 @@ func _shapes(s: Node, decor: Node, plan: Script, charm: Node) -> void:
 	_check(s.pieces.size() > before.size(), "pulled by hand")
 	charm.build.edits.undo()
 	_check(_same(s.pieces, before) and charm._mine.rect == r, "one step takes it back, and it's still chosen")
+	var all_of_it: int = charm._mine.pieces.size()
+	var stood: int = s.pieces.size()
+	charm._take_down()
+	_check(s.pieces.size() == stood - all_of_it and charm._mine == null, "the whole house can be taken away")
+	charm.build.edits.undo()
+	_check(_same(s.pieces, before), "and put back as it was")
 	charm.let_go()
 
 

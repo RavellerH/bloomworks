@@ -84,6 +84,7 @@ var _moment_left := 0.0
 var _yaw: Node3D
 var _pitch: Node3D
 var _arm: SpringArm3D
+var _sight := ClearSight.new()
 var camera: Camera3D
 var _model: Node3D
 var _broom: Node3D
@@ -172,6 +173,8 @@ func _ready() -> void:
 	_arm.add_child(camera_socket)
 	camera_socket.add_child(camera)
 	camera.make_current()
+	_sight.player = self
+	add_child(_sight)
 
 	Graphics.applied.connect(func(): camera.attributes.dof_blur_far_enabled = not first_person and Graphics.detail().blur)
 	camera.attributes.dof_blur_far_enabled = Graphics.detail().blur
@@ -639,7 +642,7 @@ func _update_rider(delta: float) -> void:
 		var head := _yaw.to_local(_skeleton.global_transform * _skeleton.get_bone_global_pose(_head_bone).origin)
 		camera.position = camera.position.lerp(FP_LOCAL + Vector3(0, 0, minf(head.z, 0.0)), 1.0 - exp(-16.0 * delta))
 	if not first_person:
-		_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
+		_arm.spring_length = lerpf(_arm.spring_length, minf(_zoom, _sight.room), 1.0 - exp(-12.0 * delta))
 	var camera_height := (FLIGHT_CAMERA_HEIGHT if flying else FOOT_CAMERA_HEIGHT) + (0.0 if first_person else TP_LIFT)
 	if diving:
 		camera_height = 1.12 if first_person else 1.25

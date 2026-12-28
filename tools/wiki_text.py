@@ -182,7 +182,7 @@ STEPS = [
     "Pergi ke tulang-tulang tua di punggung timur Frostpeak, dan letakkan tanganmu pada kristalnya",
     "Isolde sudah menemukan tongkatnya. Temuilah", "Tanyakan kepada Vesper secepat apa Lantern Festival bisa diadakan", "Bawakan Vesper lentera untuk barisan depan", "Berdirilah bersama Isolde di Lantern Festival",
     "Fennick punya gambar. Isinya kebanyakan panah", "Putar roda di Moon Gate, di bukit sebelah timur padang, sampai ketiga bulan berada di atas", "Ada lubang kunci di bawah cincinnya. Tanyakan kepada Thessaly apa yang cocok",
-    "Buat Moon Gate Key di Enchanting Altar dan masukkan ke lubangnya", "Bangun Giving Bowl di samping Moon Gate", "Alirkan apa saja dengan pita ke Giving Bowl. Yang lebih sulit dibuat lebih hangat",
+    "Buat Moon Gate Key di Enchanting Altar dan masukkan ke lubangnya", "Bangun Giving Bowl di samping Moon Gate", "Beri 60 barang untuk Moon Gate. Berdiri di Giving Bowl dan tekan E, atau alirkan dengan pita. Apa saja boleh",
     "Gerbangnya penuh. Isolde yang memegang lentera saat gerbang ditidurkan. Jemputlah",
     "Terbang ke pulau langit terkecil, melewati Ember Crater. Ada yang mengetuk di atas sana", "Suratnya bilang telur itu selalu kedinginan. Odile sedang membuat selimut", "Bawakan Odile bahan untuk selimut yang sangat kecil",
     "Bawa selimut ke telur itu, dengan Ember Coal untuk diselipkan di sekelilingnya", "Ia mengetuk. Sopanlah: ketuk balik sebanyak ketukannya", "Seseorang baru saja meletakkan ember di belakangmu. Berbaliklah",

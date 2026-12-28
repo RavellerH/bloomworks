@@ -223,7 +223,7 @@ static func _open() -> bool:
 func _refresh() -> void:
 	if not _open():
 		_lit = 0.0
-	_hint.text = "Whatever's given here runs all the way there. Set down a Giving Bowl" if _open() else "The stones are dry"
+	_hint.text = "A Giving Bowl here works too. The channel carries it to the Moon Gate" if _open() else "The stones are dry"
 	_shown = -1.0
 
 
