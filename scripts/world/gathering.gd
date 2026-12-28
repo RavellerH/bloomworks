@@ -62,6 +62,13 @@ const ALL := {
 			{"do": "Put up the reed walls and thatch the roof", "cost": {"wood": 16, "plank": 10, "moon_glass": 4}, "done": "There's a roof on it. Next: a stove, lamps, and a raft"},
 			{"do": "Bring in the stove, and build the raft", "cost": {"wood": 18, "bog_peat": 10, "cloud_thread": 6}, "done": "The Reed House is open. People will come here now, to cut reeds. The raft goes over to the other bank by itself"}],
 		"open": "The Reed House. The raft goes over to the other bank by itself"},
+	"weave": {"name": "Weaving Hall", "biome": "bamboo", "sites": [[Vector2(297, 265), 0.39], [Vector2(273, 286), 0.79]], "half": Vector2(4.6, 2.9), "around": 16.0,
+		"was": "They wove baskets and lanterns here once, out of bamboo. The stones are still good",
+		"goes": [
+			{"do": "Lay the floor and put up the canes", "cost": {"bamboo": 24, "stone": 12}, "done": "The frame stands. Next: mats for walls, and a roof of split canes"},
+			{"do": "Hang the mats and put on the roof", "cost": {"bamboo": 30, "plank": 10}, "done": "There's a roof on it. Next: shelves, chimes, and a line for lanterns"},
+			{"do": "Furnish it, and hang up the chimes", "cost": {"bamboo": 16, "cloud_thread": 8, "moon_potion": 2}, "done": "The Weaving Hall is open. People will come here now, to weave. There's a stand in it for you, and a line for your lanterns"}],
+		"open": "The Weaving Hall. Walk through under the chimes"},
 }
 
 
@@ -148,6 +155,10 @@ static func hint(what: String) -> String:
 		return "E  Sit down on the raft   ·   it goes across by itself"
 	if what.ends_with(".cut"):
 		return "E  Lift the sickle, and let it cut a bundle of reeds"
+	if what.ends_with(".lantern"):
+		return "E  Weave a lantern, and hang it on the line outside"
+	if what.ends_with(".rice"):
+		return "E  Have a rice cake in a bamboo leaf"
 	if what.ends_with(".cake"):
 		return "E  Have a honey cake"
 	if what.ends_with(".bun"):

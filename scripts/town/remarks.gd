@@ -47,6 +47,14 @@ const NEWS := {
 	"salt:ruin": {
 		"marlow": "Do you know the cove on the Azure Coast, north of the lighthouse? They used to make salt there. There's a sign now, that says what the old hut needs. I'd like to see it standing.",
 		"bramble": "I'm paying too much for salt. There used to be a hut for it, down on the Azure Coast. Good salt. Pink, some of it. Somebody ought to do something about that."},
+	"weave:ruin": {
+		"elowen": "The abbey's oldest lantern was woven in the Verdant Bamboo. There was a hall there, past the red gate, where you can see the sea. The stones must still be there. I believe there's a sign, too.",
+		"pippa": "I found a floor in the bamboo! Just a floor! With a sign that says what it wants! What does a floor want?"},
+	"place:weave:3": {
+		"pippa": "If you RUN under the chimes, they go all at once! If you hop, it's nearly a song!",
+		"elowen": "I wove a lantern at the Weaving Hall. It leans a little to the left. I've hung it over my desk, and now I lean a little to the left as well.",
+		"garrick": "...They split a cane in one go, up there. One tap, whole length. ...I watched for an hour.",
+		"sorrel": "There's a cane at the Weaving Hall that fills with water and goes knock. Best nap I've had in years."},
 	"reed:ruin": {
 		"tobin": "There's a sign in the Misty Marsh, by the river, and some old posts. People used to LIVE out there, on the water. On purpose! Can we build it again?",
 		"juniper": "Have you seen the reeds in the Misty Marsh? Nobody cuts them any more. They used to thatch roofs with them. There are still some old posts in the river there, and a sign."},
@@ -329,6 +337,8 @@ static func _happened(what: String) -> bool:
 			return StoryState.has_flag("chapter_2") and Gathering.step("bridge") == 0
 		"salt:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("salt") == 0
+		"weave:ruin":
+			return StoryState.has_flag("chapter_2") and Gathering.step("weave") == 0
 		"reed:ruin":
 			return StoryState.has_flag("chapter_2") and Gathering.step("reed") == 0
 		"glass:ruin":

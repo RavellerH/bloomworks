@@ -76,6 +76,7 @@ func _init() -> void:
 		story.set_flag("place:salt:%d" % (k + 1))
 		story.set_flag("place:glass:%d" % (k + 1))
 		story.set_flag("place:reed:%d" % (k + 1))
+		story.set_flag("place:weave:%d" % (k + 1))
 	await process_frame
 	var boat: Node3D = view.boat
 	var least := -INF
@@ -105,6 +106,20 @@ func _init() -> void:
 		for k in 60:
 			view.pipe._process(0.2)
 	_check(view.pipe._hung.size() == trees and view.pipe._t < 0.0, "a full tree lets go of the oldest one")
+	view.use("weave.lantern")
+	_check(not view.weaver.use(), "one lantern at a time")
+	for k in 60:
+		view.weaver._process(0.2)
+	_check(view.weaver._hung.size() == 1 and view.weaver._t < 0.0 and story.has_flag("place:weave:hung:0"), "it's woven, and hangs on the line")
+	for n in 8:
+		view.use("weave.lantern")
+		for k in 60:
+			view.weaver._process(0.2)
+	_check(view.weaver._hung.size() == 8, "a full line lets go of the oldest one")
+	for z: float in [-0.6, 0.6]:
+		main.player.global_position = view.chimes.to_global(Vector3(0.2, 0.1, z))
+		view.chimes._process(0.02)
+	_check(view.chimes.rung == 1, "the chimes ring for whoever walks through")
 	view.use("reed.cut")
 	for k in 40:
 		view.sickle._process(0.2)
@@ -147,7 +162,8 @@ func _init() -> void:
 		"bridge": [Rect2(-5.2, 18.1, 1.6, 1.0), Rect2(-4.8, -18.1, 1.6, 1.0), Rect2(3.4, -18.9, 1.6, 1.0), Rect2(1.45, 4.0, 0.3, 1.2), Rect2(1.75, 15.1, 0.8, 0.8), Rect2(-2.55, 15.1, 0.8, 0.8), Rect2(1.9, -14.0, 0.4, 29.0), Rect2(-2.3, -14.0, 0.4, 29.0)],
 		"salt": [Rect2(-2.7, -2.7, 0.2, 4.7), Rect2(2.5, -2.7, 0.2, 4.7), Rect2(-2.7, -2.7, 5.4, 0.2), Rect2(-2.6, 1.9, 2.05, 0.2), Rect2(0.55, 1.9, 2.05, 0.2), Rect2(-5.2, 6.9, 4.3, 6.2), Rect2(0.9, 6.9, 4.3, 6.2), Rect2(-8.25, 11.75, 1.3, 1.3), Rect2(-7.0, 12.0, 1.8, 0.4), Rect2(6.5, 7.3, 1.6, 3.5), Rect2(5.5, 14.5, 2.8, 0.2), Rect2(-6.3, 15.5, 2.8, 0.2), Rect2(-0.6, 16.0, 1.8, 0.12), Rect2(1.9, 5.4, 1.2, 0.2), Rect2(-2.58, 3.47, 0.16, 0.16), Rect2(2.42, 3.47, 0.16, 0.16)],
 		"glass": [Rect2(-3.1, -3.1, 6.2, 0.42), Rect2(-3.1, -3.0, 0.42, 4.9), Rect2(2.68, -3.0, 0.42, 4.9), Rect2(-3.15, 1.5, 1.5, 0.42), Rect2(1.65, 1.5, 1.5, 0.42), Rect2(-2.65, -2.4, 1.8, 1.75), Rect2(1.25, -2.55, 1.4, 0.8), Rect2(2.25, -0.5, 0.5, 1.4), Rect2(-2.85, 2.0, 1.5, 0.4), Rect2(1.25, 2.85, 0.95, 0.3), Rect2(-7.4, 9.3, 4.0, 0.2), Rect2(5.0, 9.4, 0.4, 0.4), Rect2(0.1, 13.35, 2.2, 0.15), Rect2(-7.7, 3.8, 1.2, 1.2), Rect2(-3.0, 5.7, 0.6, 0.6), Rect2(1.95, 5.95, 1.1, 0.3)],
-		"reed": [Rect2(-2.7, -2.4, 0.2, 4.3), Rect2(2.5, -2.4, 0.2, 4.3), Rect2(-2.7, -2.4, 5.4, 0.2), Rect2(-2.64, 1.7, 2.08, 0.2), Rect2(0.56, 1.7, 2.08, 0.2), Rect2(-20, 5.4, 40, 20), Rect2(-20, -6.6, 15.6, 12.0), Rect2(-20, -6.6, 23.0, 4.1), Rect2(4.6, -6.6, 20, 12.0), Rect2(-2.7, 1.95, 1.3, 0.9), Rect2(-1.6, 3.8, 1.4, 0.15), Rect2(5.0, -8.4, 1.2, 0.4), Rect2(-2.85, -10.25, 2.7, 0.5), Rect2(-6.75, -10.85, 2.7, 0.5), Rect2(7.2, -10.95, 1.6, 0.7)]}
+		"reed": [Rect2(-2.7, -2.4, 0.2, 4.3), Rect2(2.5, -2.4, 0.2, 4.3), Rect2(-2.7, -2.4, 5.4, 0.2), Rect2(-2.64, 1.7, 2.08, 0.2), Rect2(0.56, 1.7, 2.08, 0.2), Rect2(-20, 5.4, 40, 20), Rect2(-20, -6.6, 15.6, 12.0), Rect2(-20, -6.6, 23.0, 4.1), Rect2(4.6, -6.6, 20, 12.0), Rect2(-2.7, 1.95, 1.3, 0.9), Rect2(-1.6, 3.8, 1.4, 0.15), Rect2(5.0, -8.4, 1.2, 0.4), Rect2(-2.85, -10.25, 2.7, 0.5), Rect2(-6.75, -10.85, 2.7, 0.5), Rect2(7.2, -10.95, 1.6, 0.7)],
+		"weave": [Rect2(-4.4, -2.7, 0.2, 5.3), Rect2(4.2, -2.7, 0.2, 5.3), Rect2(-4.4, -2.7, 8.8, 0.2), Rect2(-4.4, 2.5, 3.0, 0.2), Rect2(1.4, 2.5, 3.0, 0.2), Rect2(-4.25, -2.15, 0.6, 1.6), Rect2(2.0, -0.15, 0.7, 0.7), Rect2(2.85, -2.2, 1.0, 0.5), Rect2(-1.5, 8.3, 0.2, 0.2), Rect2(1.3, 8.3, 0.2, 0.2), Rect2(5.3, 5.7, 1.2, 1.2), Rect2(-7.5, 4.5, 2.4, 0.8), Rect2(1.6, 12.15, 2.0, 0.12), Rect2(-3.2, 4.25, 1.3, 0.3)]}
 	for id: String in places.ALL:
 		var house = view.HOUSES[id]
 		var g: Transform3D = view._houses[id].global_transform.affine_inverse()

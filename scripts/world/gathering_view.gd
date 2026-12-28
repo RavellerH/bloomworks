@@ -8,9 +8,9 @@ const RISES := 4.2
 const FLIES := 0.85
 const NEAR := 7.5
 const EDGE := 64              # a layer that only the people here keep to
-static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut, "glass": GlassHouse, "reed": ReedHouse}
+static var HOUSES := {"tea": TeaHouse, "boat": BoatHouse, "hut": FireHut, "cap": MushroomHouse, "bridge": OldBridge, "salt": SaltHut, "glass": GlassHouse, "reed": ReedHouse, "weave": WeaveHall}
 ## Where what they bring in turns up in Moonwell.
-const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6), "glass": Vector3(-17.0, 0.0, -95.4), "reed": Vector3(-23.2, 0.0, -91.1)}
+const IN_TOWN := {"tea": Vector3(-9.8, 3.0, -123.4), "boat": Vector3(4.2, 0.0, -84.6), "hut": Vector3(8.6, 0.0, -101.2), "cap": Vector3(20.4, 0.0, -89.4), "bridge": Vector3(-9.6, 0.0, -100.4), "salt": Vector3(18.7, 0.0, -95.6), "glass": Vector3(-17.0, 0.0, -95.4), "reed": Vector3(-23.2, 0.0, -91.1), "weave": Vector3(-26.2, 0.0, -91.1)}
 ## Who has a lantern along.
 const LANTERN_FOR := {"cap": ["pick"]}
 
@@ -25,6 +25,8 @@ var comb: SaltHut.Comb
 var pipe: GlassHouse.Pipe
 var raft: ReedHouse.Raft
 var sickle: ReedHouse.Sickle
+var chimes: WeaveHall.Chimes
+var weaver: WeaveHall.Weaver
 var _rise := {}
 var _folk := {}                      # id -> [townsfolk, ...], in the order of WHO
 var _spots := {}                     # id -> {what: spots}
@@ -221,6 +223,9 @@ func _in_town(id: String, house: Node3D) -> void:
 	house.add_child(node)
 	node.global_position = IN_TOWN[id]
 	_thing(node, gift[1], TownGrowth._material(TownKit.PAINT), Vector3.ZERO, 45.0)
+	if id == "weave":
+		for k in 3:
+			WeaveHall.hung(node, k, 0.10, 45.0).position = Vector3((k - 1) * 0.27, 0.29, 0)
 	if id == "glass":
 		_thing(node, GlassHouse.wares(), GlassHouse.clear_glass(), Vector3.ZERO, 45.0)
 	var out := []
@@ -450,6 +455,15 @@ func use(what: String) -> void:
 		if sickle.use():
 			main.player.grace("wave")
 			Sound.at("spell", sickle.global_position, -12.0)
+		return
+	if what.ends_with(".lantern"):
+		if weaver.use():
+			main.player.grace("wave")
+			Sound.at("spell", weaver.to_global(WeaveHall.LOOM), -12.0)
+		return
+	if what.ends_with(".rice"):
+		main.get_node("SpellWheel").serve("bun")
+		main.build.say("A rice cake with sweet beans in it. The leaf smells of rain")
 		return
 	if what.ends_with(".cake"):
 		main.get_node("SpellWheel").serve("bun")
