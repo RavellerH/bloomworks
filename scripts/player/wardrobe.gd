@@ -4,6 +4,7 @@ extends RefCounted
 ## second colour]}. The garments come from assets/characters/wear/wardrobe.glb (made by
 ## tools/blender/make_wardrobe.py), are hung on her own bones and dyed in two colours.
 
+const SIZE := 0.958          # she stands 1.65 m, and is drawn at 1.72
 const PIECES := preload("res://assets/characters/wear/wardrobe.glb")
 const FABRICS := "res://assets/characters/wear/"
 const TOON := preload("res://addons/Godot-MToon-Shader/mtoon_common.gdshaderinc")

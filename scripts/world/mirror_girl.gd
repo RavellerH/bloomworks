@@ -27,6 +27,7 @@ func _ready() -> void:
 	scale.y = -1.0
 	_body = BODY.instantiate()
 	_body.rotation.y = PI
+	_body.scale = Vector3.ONE * Wardrobe.SIZE
 	add_child(_body)
 	_bones = _body.get_node("GeneralSkeleton")
 	_hips = _bones.find_bone("Hips")

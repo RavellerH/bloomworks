@@ -190,6 +190,7 @@ func _ready() -> void:
 func _build_body() -> void:
 	var body: Node3D = BODY.instantiate()
 	body.rotation.y = PI  # VRM faces +Z; the player's forward is -Z.
+	body.scale = Vector3.ONE * Wardrobe.SIZE
 	_model.add_child(body)
 
 	_anim = body.get_node("AnimationPlayer")
@@ -413,7 +414,7 @@ func stand_up() -> void:
 	global_position = _room_to_stand(step) + Vector3(0, 0.1, 0)
 	if up and sat.distance_to(global_position) < 2.0:
 		_rising = 1.0
-		_body.position = _model.to_local(sat) - Basis(Vector3.UP, PI) * (_skeleton.transform * Gait.seat(_anim, _skeleton))
+		_body.position = _model.to_local(sat) - Basis(Vector3.UP, PI) * (_skeleton.transform * Gait.seat(_anim, _skeleton)) * Wardrobe.SIZE
 		_anim.speed_scale = 1.0
 		_anim.play(Gait.UP, 0.12, 1.35)
 		_anim.seek(Gait.LEAN)
@@ -629,7 +630,7 @@ func _update_rider(delta: float) -> void:
 		if _lowering:
 			var k := _anim.current_animation_position / _anim.current_animation_length
 			_body.rotation.y = lerp_angle(_body.rotation.y, PI, 1.0 - exp(-11.0 * delta))
-			body_position = _rest_seat - Basis(Vector3.UP, PI) * (_skeleton.transform * Gait.seat(_anim, _skeleton))
+			body_position = _rest_seat - Basis(Vector3.UP, PI) * (_skeleton.transform * Gait.seat(_anim, _skeleton)) * Wardrobe.SIZE
 			body_position.y *= smoothstep(0.35, 0.68, k)
 			if k > 0.8 or _held != null:
 				_lowering = false
@@ -916,7 +917,7 @@ func _move(delta: float) -> void:
 	_be_graceful(delta, clip)
 	if _anim.current_animation != clip:
 		Gait.to(_anim, clip, 0.45 if swimming else BLEND, false)
-	_anim.speed_scale = clampf(ground_speed / SWIM, 0.7, 1.35) if clip == &"ual/Swim_Fwd" else Gait.beat(_anim, _skeleton, clip, ground_speed)
+	_anim.speed_scale = clampf(ground_speed / SWIM, 0.7, 1.35) if clip == &"ual/Swim_Fwd" else Gait.beat(_anim, _skeleton, clip, ground_speed, Wardrobe.SIZE)
 	var tilt := clampf(velocity.y / BROOM_LIFT, -1.0, 1.0) * 0.16 if flying else 0.0
 	var bank := -input.x * 0.21 if flying else _lean
 	_lean = 0.0
