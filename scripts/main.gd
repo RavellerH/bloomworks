@@ -1457,6 +1457,18 @@ func _person(id: String) -> Node3D:
 	return get_tree().get_nodes_in_group("npc").filter(func(n: Node3D) -> bool: return n.id == id)[0]
 
 
+## `shot` with these said in it, one after another, each for as long as it takes to read.
+func _spoken(shot: Dictionary, lines: Array) -> Dictionary:
+	var out := shot.duplicate()
+	var at := 0.6
+	out.words = []
+	for one: String in lines:
+		out.words.append([at, one])
+		at += 1.5 + one.length() / 15.0
+	out.time = at + 0.2
+	return out
+
+
 ## Somebody standing behind a lit window, seen only as her outline.
 func _shade_in(pane: Vector3) -> Node3D:
 	var half := [Vector2(0, 0.405), Vector2(0.03, 0.4), Vector2(0.045, 0.375), Vector2(0.042, 0.345), Vector2(0.066, 0.325), Vector2(0.081, 0.285), Vector2(0.08, 0.24), Vector2(0.066, 0.195), Vector2(0.042, 0.165), Vector2(0.034, 0.135), Vector2(0.045, 0.112),
@@ -1585,21 +1597,22 @@ func _play_scene(id: String) -> void:
 		var face := head.origin
 		var ahead := head.basis.z.normalized()
 		var aside := ahead.cross(Vector3.UP)
-		var isle: Dictionary = SkyIslands.LIST.sky_west
-		var nest := Vector3(isle.center.x, isle.y, isle.center.y)
+		var her := player.global_position
+		var off := (her - c).slide(Vector3.UP).normalized()
+		var to_face := (face - her).slide(Vector3.UP).normalized()
 		_props.wake(false, 0.0)
 		_props.open_face(3, false, 0.0)
 		_scene.play([
-			{"from": player.global_position + (player.global_position - c).normalized() * 3.4 + Vector3(0.8, 2.2, 0), "to": player.global_position + (player.global_position - c).normalized() * 2.6 + Vector3(0.6, 2.0, 0), "look": c + Vector3(0, 1.0, 0), "time": 5.5, "fov": 46.0,
-				"text": "It was warm. It had always been warm.", "at": 1.6, "act": _props.open_face.bind(3, true, 2.4)},
-			{"from": c + Vector3(-7.0, 1.6, 9.0), "to": c + Vector3(-4.0, 2.2, 5.0), "look": chest, "time": 7.0, "fov": 48.0,
-				"text": "Under the ribs, very slowly, a light went on, and off, and on.", "at": 0.8, "act": _props.wake.bind(true, 9.0)},
-			{"from": Frostpeak.before_her(8.6, 4.6, 0.6), "to": Frostpeak.before_her(7.0, 3.4, 0.2), "look": Frostpeak.before_her(1.6, 0.1, 0.1), "time": 7.0, "fov": 42.0,
-				"text": "She looked for a long time at the small witch who had Moira's eyes."},
-			{"from": Frostpeak.before_her(7.0, -3.0, 1.0), "to": Frostpeak.before_her(11.0, -6.0, 3.0), "look": Frostpeak.before_her(0.0, 0.0, 0.3), "time": 6.5, "fov": 52.0,
-				"text": "Then she breathed out, and it was spring as far as the coast."},
-			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(18, 5, 17), "look": nest + Vector3(0, 2, 0), "time": 6.0, "fov": 46.0,
-				"text": "And on the smallest of the sky islands, something that had not hatched yet turned over in its sleep."},
+			{"from": her + off * 3.4 + Vector3(0.8, 2.2, 0), "to": her + off * 2.6 + Vector3(0.6, 2.0, 0), "look": c + Vector3(0, 1.0, 0), "time": 5.5, "fov": 46.0, "at": 1.4, "act": _props.open_face.bind(3, true, 2.4)},
+			{"from": c + Vector3(-7.0, 1.6, 9.0), "to": c + Vector3(-4.0, 2.2, 5.0), "look": chest, "time": 7.0, "fov": 48.0, "at": 0.8, "act": func():
+				_props.wake(true, 11.0)
+				_props.shed()},
+			{"from": Frostpeak.before_her(8.6, 4.6, 0.6), "to": Frostpeak.before_her(7.0, 3.4, 0.2), "look": Frostpeak.before_her(1.6, 0.1, 0.1), "time": 9.0, "fov": 42.0, "words": [[5.2, "“...Moira?”"]]},
+			_spoken({"from": Frostpeak.before_her(5.6, 1.8, 0.5), "to": Frostpeak.before_her(5.0, 1.5, 0.4), "look": Frostpeak.before_her(1.2, 0.0, 0.2), "fov": 40.0}, [
+				"“No. You are not Moira. You have her eyes, though.”", "“How long has it been? I can no longer count the seasons from down here.”"]),
+			_spoken({"from": her - to_face * 3.6 + to_face.cross(Vector3.UP) * 1.2 + Vector3(0, 2.0, 0), "to": her - to_face * 3.2 + to_face.cross(Vector3.UP) * 1.0 + Vector3(0, 1.9, 0), "look": her + to_face * 6.0 + Vector3(0, 2.6, 0) - to_face.cross(Vector3.UP) * 0.6, "fov": 54.0}, [
+				"“You came all this way to see me. Tell me, little witch... did she send you?”"]).merged({"choices": ["She told me to look after you.", "I came to find out what holds this island up.", "I'm here because you shouldn't have to do this alone."]}),
+			_spoken({"from": Frostpeak.before_her(7.0, -3.0, 1.0), "to": Frostpeak.before_her(8.4, -4.0, 1.6), "look": Frostpeak.before_her(0.6, 0.0, 0.3), "fov": 50.0}, ["“I see.”", "“Then perhaps... the promise has not been entirely forgotten.”"]),
 			{"from": c + Vector3(10, 9, 20), "to": c + Vector3(15, 16, 30), "look": chest + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
 				"text": "Chapter Five  ·  A Fair Share"},
 		])
@@ -1641,97 +1654,112 @@ func _play_scene(id: String) -> void:
 		var ring := _gate.middle()
 		var sky: DayNightEnvironment = past.sky
 		var eye := {"from": mayor + Vector3(-1.0, 0.0, 1.9), "to": mayor + Vector3(-0.7, 0.0, 1.6), "look": mayor, "fov": 32.0}
+		var says := func(who: String) -> void:
+			for one: String in folk:
+				folk[one].speaking = one == who
+				folk[one]._mood = "sad" if one in ["isolde", "sorrel", "orin"] else "calm"
+		var near := {"from": mayor + Vector3(0.9, 0.05, 2.5), "to": mayor + Vector3(0.6, 0.03, 2.0), "look": mayor, "fov": 34.0, "at": 0.0, "act": says.bind("isolde")}
+		var nearer := {"from": mayor + Vector3(0.5, 0.05, 2.1), "to": mayor + Vector3(0.35, 0.03, 1.7), "look": mayor, "fov": 32.0, "at": 0.0, "act": says.bind("isolde")}
+		var of := func(who: String, side: float, lines: Array, act = null) -> Dictionary:
+			return _spoken(close_up.call(who, side).merged({"fov": 34.0, "at": 0.0, "act": act if act != null else says.bind(who)}), lines)
 		_scene.play([
-			{"from": step + Vector3(-1.5, 5.2, 13.5), "to": step + Vector3(-0.8, 3.6, 10.5), "look": step + Vector3(0, 1.8, 0), "time": 5.5, "fov": 50.0,
-				"text": "When the last lantern was lit, the mayor of Moonwell put down her stick and asked for quiet."},
-			{"from": mayor + Vector3(0.9, 0.05, 2.5), "to": mayor + Vector3(0.6, 0.03, 2.0), "look": mayor, "time": 6.5, "fov": 34.0,
-				"text": "“I have something to tell you. I have been eleven years not telling it.”", "at": 0.0, "act": func(): speaker.speaking = true},
-			{"from": step + Vector3(1.4, 2.0, -1.4), "to": step + Vector3(0.8, 2.1, -1.8), "look": step + Vector3(-0.4, 1.0, 5.0), "time": 7.0, "fov": 52.0,
-				"text": "“The Moon Gate never broke. Moira and I put it to sleep, because it was drinking someone dry.”"},
-			past.book.shot("flood", "“She's a dragon. We've been calling her the old bones. When the flood came, she lay down round this village, to keep the water off.”", Vector3(0.5, 0.52, 0.80), Vector3(0.45, 0.50, 0.92), 7.5, eye),
-			past.book.shot("lift", "“Then she put her back under the island, and she lifted. She has held it up for three hundred years.”", Vector3(0.46, 0.62, 0.84), Vector3(0.55, 0.42, 0.92), 7.5, eye),
-			past.book.shot("promise", "“The first people promised that she should never have to do it alone. They came and said good evening to her, every night.”", Vector3(0.40, 0.58, 0.80), Vector3(0.52, 0.48, 0.92), 7.5, eye),
-			past.book.shot("glory", "“And for a good long while, they did.”", Vector3(0.55, 0.45, 0.80), Vector3(0.50, 0.50, 0.98), 5.0, eye),
-			past.book.shot("gate", "“Then they built the Gate, to share a little of it out. It was kindly meant. It was only ever supposed to drip.”", Vector3(0.50, 0.45, 0.78), Vector3(0.50, 0.54, 0.96), 7.0, eye),
-			past.book.shot("forgot", "“But there was always one more lamp to light. We remembered the tap. We forgot that there was anybody on the other end of it.”", Vector3(0.52, 0.36, 0.72), Vector3(0.42, 0.66, 0.78), 8.0, eye),
-			past.book.shot("lift", "“She was larger, then. You couldn't have seen the end of her. She has got smaller by everything that we took. What's left is about as big as a mountain.”", Vector3(0.52, 0.40, 0.70), Vector3(0.50, 0.52, 0.98), 8.0, eye),
-			{"from": bench + Vector3(1.6, 1.5, 4.6), "to": bench + Vector3(0.9, 1.35, 3.7), "look": bench + Vector3(0, 0.95, 0), "time": 7.0, "fov": 40.0,
-				"text": "“She told me on the bench, eleven years ago, at four o'clock. ‘You don't want to know,’ she said.”", "at": 0.0, "act": func():
+			{"from": step + Vector3(-1.5, 5.2, 13.5), "to": step + Vector3(-0.8, 3.6, 10.5), "look": step + Vector3(0, 1.8, 0), "time": 5.5, "fov": 50.0},
+			_spoken(near, ["“I have something to tell you. I have spent eleven years not telling it.”"]),
+			_spoken({"from": step + Vector3(1.4, 2.0, -1.4), "to": step + Vector3(0.8, 2.1, -1.8), "look": step + Vector3(-0.4, 1.0, 5.0), "fov": 52.0}, [
+				"“The Moon Gate never broke. Moira and I put it to sleep, because it was draining someone dry.”"]),
+			_spoken(past.book.shot("flood", "", Vector3(0.5, 0.52, 0.80), Vector3(0.45, 0.50, 0.92), 10.0, eye), [
+				"“There is a dragon beneath this island. You have seen the old bones on the east ridge. They are hers. She is alive.”"]),
+			_spoken(past.book.shot("lift", "", Vector3(0.46, 0.62, 0.84), Vector3(0.55, 0.42, 0.92), 10.0, eye), [
+				"“When the great flood came, she put her back under this land and lifted it into the sky. She has held us up for three hundred years.”"]),
+			_spoken(past.book.shot("promise", "", Vector3(0.40, 0.58, 0.80), Vector3(0.52, 0.48, 0.92), 10.0, eye), [
+				"“The first people promised that she would never have to carry us alone. They came every evening, with food and water. They said good evening.”"]),
+			_spoken(past.book.shot("gate", "", Vector3(0.50, 0.45, 0.78), Vector3(0.50, 0.54, 0.96), 16.0, eye), [
+				"“Then they built the Gate. It was meant to take only a little warmth, a little light. But there was always another lamp to light.”",
+				"“We remembered the tap. We forgot that there was someone on the other end of it.”"]),
+			_spoken({"from": bench + Vector3(1.6, 1.5, 4.6), "to": bench + Vector3(0.9, 1.35, 3.7), "look": bench + Vector3(0, 0.95, 0), "fov": 40.0, "at": 0.0, "act": func():
+					says.call("")
 					past.book.visible = false
 					past.sheet.visible = true
 					past.tea.visible = true
 					sky.recall = 16.0
-					speaker.speaking = false
 					speaker.pose(bench + Vector3(-0.38, 0, 0.12), Vector3(0.35, 0, 1), &"ual/Sitting_Idle")
 					gran.visible = true
 					gran.process_mode = Node.PROCESS_MODE_INHERIT
 					gran.pose(bench + Vector3(0.38, 0, 0.12), Vector3(-0.35, 0, 1), &"ual/Sitting_Idle")
 					gran._mood = "sad"
 					speaker._mood = "sad"
-					gran.speaking = true},
-			{"from": bench + Vector3(0.5, 1.3, 2.3), "to": bench + Vector3(0.3, 1.27, 1.9), "look": bench + Vector3(-0.32, 1.08, 0.1), "time": 6.0, "fov": 36.0,
-				"text": "“And I said, ‘No. I don't. Tell me anyway.’”", "at": 0.0, "act": func():
-					gran.speaking = false
-					speaker.speaking = true},
-			{"from": _gate.yard(Vector3(-2.6, 1.9, 14.0)), "to": _gate.yard(Vector3(-2.0, 1.7, 11.0)), "look": ring + Vector3(0, -3.4, 0), "time": 8.0, "fov": 62.0,
-				"text": "“So we went up the hill, that same week, and she put it to sleep. And I held the lantern.”", "at": 0.0, "act": func():
+					gran.speaking = true}, ["“When Moira understood what was happening, she came to me.”"]),
+			_spoken({"from": _gate.yard(Vector3(-2.6, 1.9, 14.0)), "to": _gate.yard(Vector3(-2.0, 1.7, 11.0)), "look": ring + Vector3(0, -3.4, 0), "fov": 62.0, "at": 0.0, "act": func():
 					sky.recall = 21.5
 					past.lamp.visible = true
-					speaker.speaking = false
 					speaker.smile_for(held, (ring - held).slide(Vector3.UP), "carry")
 					gran.smile_for(shut, (ring - shut).slide(Vector3.UP), "conjure")
 					speaker._mood = "calm"
 					gran._mood = "calm"
 					_gate.recalled = 1.0
-					create_tween().tween_property(_gate, "recalled", 0.0, 7.0).set_trans(Tween.TRANS_SINE)},
-			{"from": _gate.yard(Vector3(0.7, 1.5, -0.4)), "to": _gate.yard(Vector3(0.3, 1.5, 0.2)), "look": held + Vector3(0, 1.2, 0), "time": 6.5, "fov": 38.0,
-				"text": "“That was all I did. I held the lantern, and I looked at my shoes.”"},
-			{"from": bench + Vector3(-0.2, 1.3, 2.7), "to": bench + Vector3(0.5, 1.5, 3.5), "look": bench + Vector3(0, 0.9, 0), "time": 7.5, "fov": 40.0,
-				"text": "“The next day I put two cups out. And somebody asked me why the lamps were low. And I said that it was the winters.”", "at": 0.0, "act": func():
+					create_tween().tween_property(_gate, "recalled", 0.0, 7.0).set_trans(Tween.TRANS_SINE)}, [
+				"“We went up the hill together, and she put the Gate to sleep. I held the lantern.”"]),
+			_spoken({"from": bench + Vector3(-0.2, 1.3, 2.7), "to": bench + Vector3(0.5, 1.5, 3.5), "look": bench + Vector3(0, 0.9, 0), "fov": 40.0, "at": 0.0, "act": func():
 					sky.recall = 16.0
 					past.lamp.visible = false
 					speaker._bearing.held = ""
 					speaker.pose(bench + Vector3(-0.38, 0, 0.12), Vector3(0.2, 0, 1), &"ual/Sitting_Idle")
 					speaker._mood = "sad"
 					_nest._place_moira()
-					gran._bearing.held = ""},
-			past.book.shot("dark", "“And people began to pack. I stood on the bridge, and I waved to them, and I told them that it was only the winters.”", Vector3(0.44, 0.75, 0.52), Vector3(0.52, 0.75, 0.52), 7.5, eye),
-			{"from": mayor + Vector3(0.5, 0.05, 2.1), "to": mayor + Vector3(0.35, 0.03, 1.7), "look": mayor, "time": 8.5, "fov": 32.0,
-				"text": "“We promised to look after her, and we forgot. I knew. And I let you think that it was the winters, or that it was you.”", "at": 0.0, "act": func():
+					gran._bearing.held = ""}, ["“The next morning, someone asked me why the lights were dim. I said that it was the winter.”"]),
+			_spoken(past.book.shot("dark", "", Vector3(0.44, 0.75, 0.52), Vector3(0.52, 0.75, 0.52), 9.0, eye), [
+				"“When people began to leave, I stood on the bridge and waved goodbye. I told them the same thing.”"]),
+			_spoken(nearer.merged({"act": func():
 					past.over.call()
 					_gate.recalled = -1.0
 					sky.recall = -1.0
 					speaker.pose(step + Vector3(0, 0.02, 0), Vector3(0, 0, 1))
-					speaker.speaking = true},
-			{"from": step + Vector3(0.6, 2.1, 9.6), "to": step + Vector3(0.9, 2.3, 10.6), "look": step + Vector3(0, 1.5, 0), "time": 5.5, "fov": 48.0,
-				"text": "Nobody said anything. The fountain went on, as it does.", "at": 0.0, "act": func(): speaker.speaking = false},
-			close_up.call("sorrel", 0.5).merged({"time": 6.0, "fov": 34.0,
-				"text": "“I thought that it was my hands,” said Sorrel. “Eleven years. I thought that it was my hands.”", "at": 0.0, "act": func(): folk.sorrel.speaking = true}),
-			close_up.call("orin", -0.5).merged({"time": 6.0, "fov": 36.0,
-				"text": "Orin looked at the mayor for a long moment. Then he turned his back.", "at": 2.4, "act": func():
-					folk.sorrel.speaking = false
-					folk.orin.pose(seats.orin + Vector3(0, 0.02, 0), seats.orin - step)}),
-			{"from": mayor + Vector3(-0.8, 0.0, 2.0), "to": mayor + Vector3(-0.5, 0.0, 1.6), "look": mayor, "time": 6.5, "fov": 32.0,
-				"text": "“I shan't ask you to forgive it,” said Isolde. “I only want to ask what we're going to do now.”", "at": 0.0, "act": func(): speaker.speaking = true},
-			close_up.call("vesper", 0.5).merged({"time": 5.5, "fov": 34.0,
-				"text": "“Then we owe somebody,” said the guildmaster, “and I should like to see the bill.”", "at": 0.0, "act": func():
-					speaker.speaking = false
-					folk.vesper.speaking = true}),
-			close_up.call("pim", -0.5).merged({"time": 6.5, "fov": 34.0,
-				"text": "Pim was looking at the lamp on her stall. “There's a bit of her in that one,” she said. And she put it out.", "at": 0.0, "act": func():
-					folk.vesper.speaking = false
-					folk.pim.speaking = true}),
-			{"from": step + Vector3(-7, 9.0, 17), "to": step + Vector3(-5, 11.0, 20), "look": step + Vector3(0, 4.5, -22), "time": 8.5, "fov": 56.0,
-				"text": "Then Barnaby did. Then the whole hill, one window after another, until there was only what they'd lit themselves.", "at": 0.8, "act": func():
-					folk.pim.speaking = false
-					Night.hush(true, get_tree())},
+					says.call("isolde")}, true), ["“I let you think it was the weather. I let you think it was your own fault.”", "“I knew. And I said nothing.”"]),
+			{"from": step + Vector3(0.6, 2.0, 8.0), "to": step + Vector3(0.8, 2.1, 8.7), "look": step + Vector3(0, 1.5, 0), "time": 5.5, "fov": 48.0,
+				"text": "Nobody moved. The fountain went on, as it always had.", "at": 0.0, "act": says.bind("")},
+			of.call("sorrel", 0.5, ["“It was my hands.”"]),
+			of.call("sorrel", -0.4, ["She looked down at her palms.", "“Eleven years, I thought my hands were ruining every potion I made.”", "“I changed my recipes. I changed my ingredients. I even stopped teaching people.”", "“You could have told me.”"], func():
+					says.call("sorrel")
+					folk.sorrel.smile_for(seats.sorrel + Vector3(0, 0.02, 0), step - seats.sorrel, "letter")
+					folk.sorrel._mood = "sad"),
+			{"from": mayor + Vector3(-0.8, 0.0, 2.0), "to": mayor + Vector3(-0.5, 0.0, 1.6), "look": mayor, "time": 5.5, "fov": 32.0,
+				"text": "Isolde lowered her eyes. She did not try to answer.", "at": 0.0, "act": func():
+					says.call("")
+					speaker._mood = "sad"},
+			of.call("orin", -0.5, ["“You knew about my star.”"]),
+			_spoken(nearer, ["“Yes, Orin. I did.”"]),
+			of.call("orin", 0.4, ["“You watched me look for it every night. You knew I thought it was my fault.”", "“I don't know what to say to you.”"]),
+			_spoken(close_up.call("orin", -0.9).merged({"fov": 44.0, "at": 1.4, "act": func():
+					says.call("")
+					folk.orin.pose(seats.orin + Vector3(0, 0.02, 0), seats.orin - step)}), ["He turned away from the fountain. But he didn't leave the square."]),
+			of.call("vesper", 0.5, ["“And what do you expect us to do now?”"]),
+			_spoken(near, ["“I don't know. I don't have a plan that can make eleven years right again.”"]),
+			of.call("vesper", -0.4, ["“Then we start by finding out what she needs. And we stop pretending that this is somebody else's problem.”"]),
+			of.call("pim", -0.5, ["“There's a bit of her in that one, isn't there?”", "She reached up to the lamp on her stall, and put it out."]),
+			of.call("barnaby", 0.5, ["“Then I suppose I can manage without mine for one evening.”"]),
+			_spoken({"from": step + Vector3(-7, 9.0, 17), "to": step + Vector3(-5, 11.0, 20), "look": step + Vector3(0, 4.5, -22), "fov": 56.0, "at": 0.8, "act": func():
+					says.call("")
+					Night.hush(true, get_tree(), true)}, ["One by one, other people followed. Not everyone.", "The lights that remained were the ones that people had made themselves."]),
 			{"from": step + Vector3(1.5, 1.4, 13.0), "to": step + Vector3(0.5, 2.2, 17.0), "look": step + Vector3(0, 5.0, -4), "look_to": step + Vector3(7, 25.0, -34), "time": 7.5, "fov": 58.0,
-				"text": "And that they let go of. All of it, toward the mountain.", "at": 0.3, "act": view.turn_north.bind(true)},
+				"text": "For the first time in eleven years, Moonwell looked towards the east ridge together.", "at": 0.3, "act": view.turn_north.bind(true)},
+			of.call("orin", 0.5, ["“I don't think I can forgive her tonight.”"], func():
+					folk.orin.pose(seats.orin + Vector3(0, 0.02, 0), step - seats.orin)
+					says.call("orin")),
+			of.call("pim", 0.5, ["“You don't have to.”"]),
+			of.call("orin", 0.3, ["“But I can help find another way to light the town.”"]),
+			_spoken({"from": step + Vector3(-1.2, 4.2, 11.0), "to": step + Vector3(-1.5, 5.0, 13.0), "look": step + Vector3(0, 1.0, 2.6), "fov": 50.0, "at": 0.0, "act": func():
+					says.call("")
+					for pair: Array in [["sorrel", "juniper"], ["orin", "pim"], ["vesper", "barnaby"], ["fennick", "thessaly"]]:
+						if folk.has(pair[0]) and folk.has(pair[1]):
+							for k in 2:
+								folk[pair[k]].pose(seats[pair[k]] + Vector3(0, 0.02, 0), seats[pair[1 - k]] - seats[pair[k]])}, [
+				"The festival did not end with dancing.", "People stayed by the fountain, talking quietly, and asking questions that should have been asked years ago."]),
 			{"from": Frostpeak.before_her(6.4, 3.2, 0.2), "to": Frostpeak.before_her(7.6, 4.0, 0.8), "look": Frostpeak.before_her(1.4, 0.0, 0.1), "time": 6.5, "fov": 46.0,
-				"text": "On the east ridge, someone very old watched three hundred years of thank-you arrive all at once."},
+				"text": "And up on the ridge, something very old felt a little less being taken."},
 			{"from": step + Vector3(0, 11, 17), "to": step + Vector3(0, 15, 20), "look": step + Vector3(0, 5, -10), "time": 5.5, "fov": 54.0,
 				"text": "Chapter Six  ·  What Isolde Said", "at": 0.0, "act": func():
 					Night.hush(false, get_tree())
+					folk.sorrel._bearing.held = ""
 					for n: Node3D in folk.values():
 						n.unpose()},
 		])
@@ -1797,33 +1825,35 @@ func _play_scene(id: String) -> void:
 			{"from": g + Vector3(-7.5, 2.4, 12.5), "to": g + Vector3(-6.0, 2.0, 10.5), "look": g + Vector3(0, 3.2, -1), "time": 6.5, "fov": 58.0,
 				"text": "Nobody had called them. They had come up the hill by themselves, and every one of them had brought something."},
 			{"from": stand + Vector3(-1.5, 1.6, -2.4), "to": stand + Vector3(-1.1, 1.5, -2.1), "look": stand + Vector3(0, 1.1, 0), "time": 6.0, "fov": 42.0,
-				"text": "Eleven years ago she had held the lantern while it went to sleep. It was heavier than she remembered."},
+				"text": "Isolde took out the old lantern. Its handle was worn smooth, where her fingers had held it eleven years ago."},
 			{"from": stand + Vector3(1.6, 1.6, -2.9), "to": stand + Vector3(1.2, 1.55, -2.5), "look": stand + Vector3(0.32, 1.15, 0), "time": 6.5, "fov": 42.0,
-				"text": "Somebody took hold of the other side of it. “I'm still cross,” said Orin.", "at": 0.0, "act": func():
+				"words": [[0.2, "Somebody took hold of the other side."], [3.4, "“I'm still cross.”"]], "at": 0.0, "act": func():
 					orin.smile_for(stand + Vector3(0.74, 0, 0), Vector3(-0.05, 0, -1), "carry_left")
 					orin._mood = "calm"
 					shared[0] = true
 					orin.speaking = true},
 			{"from": stand + Vector3(1.2, 1.55, -2.5), "to": stand + Vector3(0.9, 1.52, -2.2), "look": stand + Vector3(0.3, 1.17, 0), "time": 4.0, "fov": 40.0,
-				"text": "“I know, dear,” said Isolde. “Lift.”", "at": 0.0, "act": func():
+				"text": "“I know, dear. Lift.”", "at": 0.0, "act": func():
 					orin.speaking = false
 					mayor.speaking = true},
-			{"from": stand + Vector3(0.4, 1.7, -3.4), "to": stand + Vector3(0.4, 1.75, -3.9), "look": stand + Vector3(0.3, 1.3, 0), "time": 5.5, "fov": 48.0,
-				"text": "“Good evening,” she said, to the Gate. “We've brought some back.”"},
-			{"from": g + Vector3(6.5, 3.0, 13.0), "to": g + Vector3(8.5, 4.0, 17.0), "look": m, "look_to": m + Vector3(0, 9, -10), "time": 7.5, "fov": 64.0,
-				"text": "And for the first time since it was built, the Moon Gate did not drink. It poured.", "at": 0.8, "act": func():
+			{"from": stand + Vector3(0.4, 1.7, -3.4), "to": stand + Vector3(0.4, 1.75, -3.9), "look": stand + Vector3(0.3, 1.3, 0), "time": 7.5, "fov": 48.0,
+				"words": [[0.2, "Together, they raised the lantern towards the Gate."], [4.0, "“Good evening. We've brought some back.”"]]},
+			{"from": g + Vector3(6.5, 3.0, 13.0), "to": g + Vector3(8.5, 4.0, 17.0), "look": m, "look_to": m + Vector3(0, 9, -10), "time": 8.0, "fov": 64.0,
+				"words": [[0.3, "For the first time since it was built, the Moon Gate did not drink."], [5.2, "It poured."]], "at": 0.8, "act": func():
 					mayor.speaking = false
 					_gate.flow(true, 9.0, true)},
 			{"from": g + Vector3(-34, 14, 46), "to": g + Vector3(-42, 24, 56), "look": g + Vector3(0, 40, -90), "time": 7.0, "fov": 66.0,
-				"text": "All the way over the forest, and up, and up."},
+				"text": "Over the meadow, over the forest, and up towards the east ridge."},
 			{"from": t + Vector3(-7, 7, 14), "to": t + Vector3(-3, 9, 16), "look": t + Vector3(0, 4, -20), "time": 7.0, "fov": 52.0,
-				"text": "They had left their lamps to go out, and hadn't minded. Not one of them did. They were burning what the town had made."},
+				"text": "The town's lamps had gone out, and nobody seemed to mind. The lights that they had made themselves were still burning."},
 			{"from": chest + Vector3(-150, 90, -170), "to": chest + Vector3(-150, 120, 90), "look": tail.lerp(chest, 0.6), "look_to": face, "time": 10.0, "fov": 56.0,
-				"text": "It reached her tail first. Then the long back, that had held up an island, and waited for somebody to remember.", "at": 0.3, "act": _props.mend.bind(true, 9.5)},
+				"words": [[0.3, "It reached her tail first."], [3.4, "Then it ran along the back that had carried an island for three hundred years."]], "at": 0.3, "act": _props.mend.bind(true, 9.5)},
 			{"from": Frostpeak.before_her(10.0, 6.0, 1.2), "to": Frostpeak.before_her(8.0, 4.6, 0.6), "look": Frostpeak.before_her(1.2, 0.0, 0.1), "time": 7.0, "fov": 44.0,
-				"text": "You could not see through her any more."},
+				"words": [[0.3, "Slowly, the dragon became whole again. You could no longer see through her."]]},
+			{"from": t + Vector3(-60, 60, 120), "to": t + Vector3(-70, 66, 140), "look": t + Vector3(40, 10, -120), "time": 7.5, "fov": 58.0,
+				"text": "High above the clouds, the island trembled gently. Not as if it were falling. As if someone had finally been allowed to rest."},
 			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(16, 4.5, 15), "look": nest + Vector3(0, 2, 0), "time": 6.5, "fov": 44.0,
-				"text": "On the smallest of the sky islands, something tapped, twice, from the inside."},
+				"text": "And on the smallest of the sky islands, something tapped twice, from the inside."},
 			{"from": g + Vector3(-22, 9, 34), "to": g + Vector3(-28, 14, 42), "look": g + Vector3(0, 26, -60), "time": 6.0, "fov": 62.0,
 				"text": "Chapter Seven  ·  The Other Way Round", "at": 0.0, "act": func():
 					for who: String in ["isolde", "orin"] + came:
@@ -1859,29 +1889,31 @@ func _play_scene(id: String) -> void:
 			{"from": e + Vector3(5.0, 2.4, 3.8), "to": e + Vector3(4.0, 2.0, 3.0), "look": e + Vector3(0.5, 0.9, 0.5), "time": 5.5, "fov": 46.0,
 				"text": "It knocked once. They knocked once back."},
 			{"from": e + Vector3(1.9, 1.3, 2.7), "to": e + Vector3(1.5, 1.2, 2.2), "look": e + Vector3(0, 0.85, 0), "time": 5.0, "fov": 40.0,
-				"text": "And then it did not knock.", "at": 1.0, "act": _nest.crack},
+				"text": "For a moment, there was no answer. Then the shell gave a little shiver.", "at": 1.0, "act": _nest.crack},
 			{"from": baby + Vector3(1.5, 0.75, 1.9), "to": baby + Vector3(1.1, 0.65, 1.45), "look": baby + Vector3(0, 0.42, 0.1), "time": 6.5, "fov": 42.0,
 				"text": "She was about the size of a kettle, and very surprised.", "at": 0.3, "act": _nest.hatch},
 			{"from": gran.global_position + Vector3(-1.5, 1.45, -0.9), "to": gran.global_position + Vector3(-1.2, 1.42, -0.7), "look": gran.global_position + Vector3(0, 1.36, 0), "time": 5.5, "fov": 36.0,
-				"text": "“Good evening,” said Moira.", "at": 0.6, "act": func(): gran.speaking = true},
-			{"from": Frostpeak.before_her(7.4, 4.4, 0.6), "to": Frostpeak.before_her(6.6, 3.8, 0.4), "look": Frostpeak.before_her(1.6, 0.1, 0.0), "time": 6.5, "fov": 44.0,
-				"text": "And on the east ridge, someone who had not said a word out loud in three hundred years said one. “Home.”", "at": 0.0, "act": func(): gran.speaking = false},
-			{"from": e + Vector3(-7.5, 3.0, -1.5), "to": e + Vector3(-9.0, 4.0, -2.0), "look": e + Vector3(2, 2.0, 0.5), "look_to": e + Vector3(60, 11, 15), "time": 6.5, "fov": 52.0,
-				"text": "It isn't far, if you've got wings. She had two, and used them more or less in turns.", "at": 0.0, "act": func():
-					_nest.fly_home(17.0)
-					gran.pose(gran.global_position, Vector3(1, 0, 0.15))
-					player._model.rotation.y = atan2(-1.0, -0.15)},
-			{"from": head * Vector3(0.16, 0.90, 3.75), "to": head * Vector3(0.10, 0.80, 3.55), "look": head * Vector3(0.0, 0.66, 3.2), "look_to": head * Vector3(0.05, 0.80, 2.6), "time": 7.5, "fov": 58.0,
-				"text": "One day, not soon, she would take her turn at holding up the island. Tonight she only had to be held.", "at": 0.0, "act": _nest.at_home},
+				"text": "“Good evening.”", "at": 0.6, "act": func(): gran.speaking = true},
+			{"from": Frostpeak.before_her(7.4, 4.4, 0.6), "to": Frostpeak.before_her(6.6, 3.8, 0.4), "look": Frostpeak.before_her(1.6, 0.1, 0.0), "time": 9.0, "fov": 44.0,
+				"words": [[0.2, "And on the east ridge, someone who had not spoken to the people of Moonwell in three hundred years said one word."], [6.8, "“Home.”"]], "at": 0.0, "act": func(): gran.speaking = false},
+			_spoken({"from": e + Vector3(4.6, 1.7, 1.9), "to": e + Vector3(4.2, 1.6, 1.7), "look": e + Vector3(1.6, 1.15, 0.9), "fov": 44.0, "at": 0.0, "act": func():
+					_nest.carried(true)
+					gran.smile_for(gran.global_position, Vector3(1, 0, 0.35), "cradle")}, [
+				"It isn't far, if you've got wings. The little one had two, and hadn't quite worked out what they were for.", "So Moira carried her."]),
+			{"from": head * Vector3(0.16, 0.90, 3.75), "to": head * Vector3(0.10, 0.80, 3.55), "look": head * Vector3(0.0, 0.66, 3.2), "look_to": head * Vector3(0.0, 0.68, 3.0), "time": 7.5, "fov": 50.0,
+				"text": "One day, not soon, she would take her turn at holding up the island. Tonight she only had to be held.", "at": 0.0, "act": func():
+					_nest.carried(false)
+					gran._bearing.held = ""
+					_nest.at_home()},
 			{"from": bench + Vector3(0.9, 1.6, 3.6), "to": bench + Vector3(0.7, 1.5, 3.2), "look": bench + Vector3(0.5, 1.0, 0.1), "time": 5.5, "fov": 50.0,
-				"text": "At four o'clock the next day, “You're late,” said the mayor of Moonwell.", "at": 0.0, "act": func():
+				"text": "At four o'clock the next day, on the same old bench: “You're late.”", "at": 0.0, "act": func():
 					Town.minutes = Town.day() * 1440.0 + 16.0 * 60.0
 					past.tea.visible = true
 					folk.isolde.pose(bench + Vector3(-0.38, 0, 0.12), Vector3(0.5, 0, 1), &"ual/Sitting_Idle")
 					gran.pose(bench + Vector3(1.55, 0, 0.75), Vector3(-1, 0, -0.25))
 					folk.isolde.speaking = true},
 			{"from": bench + Vector3(0.15, 1.5, 2.3), "to": bench + Vector3(0.3, 1.48, 2.0), "look": bench + Vector3(1.5, 1.36, 0.75), "time": 5.0, "fov": 36.0,
-				"text": "“I know,” said Moira. “You've got flour on you.”", "at": 0.0, "act": func():
+				"text": "“I know. You've got flour on you.”", "at": 0.0, "act": func():
 					folk.isolde.speaking = false
 					gran.speaking = true},
 			{"from": bench + Vector3(0.6, 1.3, 2.3), "to": bench + Vector3(0.4, 1.27, 1.9), "look": bench + Vector3(-0.34, 1.08, 0.1), "time": 7.0, "fov": 36.0,

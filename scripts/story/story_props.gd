@@ -347,6 +347,47 @@ func mend(on: bool, seconds: float) -> void:
 		Frostpeak.dragon_body.fill = 1.0 if on else 0.0
 
 
+## Three hundred years of snow comes off her back.
+func shed() -> void:
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.5, 0.5)
+	var white := StandardMaterial3D.new()
+	var soft := GradientTexture2D.new()
+	soft.gradient = Gradient.new()
+	soft.gradient.set_color(0, Color.WHITE)
+	soft.gradient.set_color(1, Color(1, 1, 1, 0))
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	soft.width = 32
+	soft.height = 32
+	white.albedo_texture = soft
+	white.albedo_color = Color(0.96, 0.98, 1.0, 0.8)
+	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	white.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flake.material = white
+	for place: Array in [[Frostpeak.dragon_chest + Vector3(0, 12, 0), 26.0], [Frostpeak.before_her(1.4, 0.0, 1.2), 22.0]]:
+		var snow := CPUParticles3D.new()
+		snow.mesh = flake
+		snow.amount = 260
+		snow.lifetime = 5.0
+		snow.one_shot = true
+		snow.explosiveness = 0.35
+		snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		snow.emission_box_extents = Vector3(place[1], 3.0, place[1])
+		snow.direction = Vector3.DOWN
+		snow.initial_velocity_min = 1.0
+		snow.initial_velocity_max = 5.0
+		snow.gravity = Vector3(0, -5.0, 0)
+		snow.scale_amount_min = 0.5
+		snow.scale_amount_max = 2.4
+		add_child(snow)
+		snow.global_position = place[0]
+		snow.emitting = true
+		snow.finished.connect(snow.queue_free)
+
+
 func wake(on: bool, seconds: float) -> void:
 	Frostpeak.dragon_stone.veil(not on, seconds)
 	if seconds > 0.0:

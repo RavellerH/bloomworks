@@ -159,7 +159,7 @@ func _asleep() -> bool:
 ## Where she would be now: on her loop, or curled up at home.
 func _live(t: float) -> void:
 	var hour := Town.hour()
-	flying = hour > UP_AT and hour < DOWN_AT
+	flying = hour > UP_AT and hour < DOWN_AT and Town.day() >= StoryState.little_day + 3      # it takes her a few days
 	if not flying:
 		var head := Frostpeak.dragon_head
 		var s: Array = Island.PEAK_SITES.dragon

@@ -12,7 +12,7 @@ const SEPIA := Color("6b4a3e")
 const ROSE := Color("e0668f")
 const TABS := [["Story", Color("f0a3bb")], ["Requests", Color("c9b6ff")], ["People", Color("a9dcc3")], ["Creatures", Color("a9c8f0")], ["Scrapbook", Color("f3cf8e")], ["Things", Color("f2b48f")], ["Firsts", Color("e8a0a0")]]
 ## What is drawn under each of Moira's pages.
-const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "dragon", "letter_found": "egg"}
+const SKETCHES := {"journal_found": "mountain", "page_1": "gate", "page_2": "forge", "page_3": "tree", "page_4": "lighthouse", "page_5": "cups", "letter_found": "egg"}
 
 var player: Node
 var build: Node
@@ -903,6 +903,18 @@ func _draw_sketch(on: Control, kind: String) -> void:
 		line.call([Vector2(96, -46), Vector2(92, 0)], 1.2)
 		for s: float in [-1.0, 0.0, 1.0]:
 			line.call([Vector2(s * 16 - 4, -92), Vector2(s * 22 - 6, -104)], 1.6)
+	elif kind == "cups":
+		for cup: Array in [[-84.0, 30.0, 62.0, 0.5], [0.0, 18.0, 36.0, 0.0], [84.0, 30.0, 62.0, 0.5]]:
+			var w: float = cup[1]
+			var h: float = cup[2]
+			line.call([Vector2(cup[0] - w, -h), Vector2(cup[0] - w * 0.72, 0), Vector2(cup[0] + w * 0.72, 0), Vector2(cup[0] + w, -h)], 2.2)
+			var rim := []
+			for i in 25:
+				rim.append(Vector2(cup[0] + cos(TAU * i / 24.0) * w, -h + sin(TAU * i / 24.0) * w * 0.2))
+			line.call(rim, 1.8)
+			if cup[3] > 0.0:
+				line.call([Vector2(cup[0] - w * 0.84, -h * 0.5), Vector2(cup[0] - w * 0.3, -h * 0.5 + 3), Vector2(cup[0] + w * 0.3, -h * 0.5 - 2), Vector2(cup[0] + w * 0.84, -h * 0.5)], 1.4)
+		line.call([Vector2(-44, -76), Vector2(-20, -92), Vector2(20, -92), Vector2(44, -76)], 1.4)
 	elif kind == "dragon":
 		line.call([Vector2(-150, -4), Vector2(-120, -22), Vector2(-88, -46), Vector2(-44, -64), Vector2(2, -66), Vector2(44, -52), Vector2(74, -40)], 2.4)
 		for i in 9:

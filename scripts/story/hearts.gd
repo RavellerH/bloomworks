@@ -257,7 +257,7 @@ func give(id: String, item: String) -> String:
 # ---- Heart talks ----
 
 ## What has to have happened, before they can talk about it.
-const WAITS := {"bramble|8": "chapter_8", "thessaly|8": "chapter_8", "elowen|8": "chapter_7", "sorrel|8": "chapter_6"}
+const WAITS := {"bramble|8": "chapter_8", "thessaly|8": "chapter_8", "elowen|5": "chapter_5", "elowen|8": "chapter_7", "sorrel|8": "chapter_6"}
 
 
 ## The hearts of a talk they are ready to have, or 0.

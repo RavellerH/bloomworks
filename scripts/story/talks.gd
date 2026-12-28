@@ -26,6 +26,7 @@ var _told := Callable()       # runs with its last line
 var _after := Callable()      # runs once they part
 var _chats := 0
 var _choices: Array = []      # [what the witch can say, what they answer]
+var _part := 0                # how many times she has answered in this step of the story
 var _beat := ""               # which moment of somebody's own story these belong to; "" for the main one
 var _cast: Array = []         # who belongs in the scene that is playing
 var _sent_off: Array = []     # who stepped out of its picture
@@ -110,16 +111,7 @@ func begin(npc: Node3D) -> void:
 			dialogue.say(id, Quests.delivery_line(quest))
 	elif not Chapter.lines_for(id).is_empty():
 		camera.begin(npc)
-		_tell(npc, Chapter.lines_for(id), func():
-			var step := Chapter.current()
-			_choices = step.get("choices", [])
-			if not _choices.is_empty():
-				camera.waiting = true
-				dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]]))
-				return
-			Chapter.finish_talk(id)
-			if step.done.begins_with("chapter_"):
-				_after = main._play_scene.bind(step.done))
+		_step_talk(npc, 0)
 	elif Supper.word(id) != "" and not Festival.is_open():
 		camera.begin(npc)
 		_tell(npc, Supper.lines(id), func():
@@ -282,6 +274,22 @@ func tell(who: Node3D, lines: Array, told := func(): pass) -> void:
 
 
 ## Runs through `lines`, one per press; `told` runs as the last one shows.
+## The story step they're ready to talk about; `part` of it, after `first`, if she has answered something.
+func _step_talk(npc: Node3D, part: int, first := "") -> void:
+	var step := Chapter.current()
+	var now: Dictionary = step if part == 0 else step.more[part - 1]
+	_part = part
+	_tell(npc, ([first] if first != "" else []) + now.lines, func():
+		_choices = now.get("choices", [])
+		if not _choices.is_empty():
+			camera.waiting = true
+			dialogue.offer(_choices.map(func(c): return [str(_choices.find(c) + 1), c[0]]))
+			return
+		Chapter.finish_talk(npc.id)
+		if step.done.begins_with("chapter_"):
+			_after = main._play_scene.bind(step.done))
+
+
 func _tell(npc: Node3D, lines: Array, told: Callable) -> void:
 	_lines = lines
 	_told = told
@@ -452,7 +460,8 @@ func _reply(key: String) -> void:
 		_tell(npc, words, func(): pass)
 		return
 	if not _choices.is_empty() and key.to_int() in range(1, _choices.size() + 1):
-		dialogue.say(npc.id, _choices[key.to_int() - 1][1])
+		var dialogue_line: String = _choices[key.to_int() - 1][1]
+		dialogue.say(npc.id, dialogue_line)
 		_choices = []
 		camera.waiting = false
 		if _beat.begins_with("school"):
@@ -477,6 +486,9 @@ func _reply(key: String) -> void:
 			_beat = ""
 			return
 		var step := Chapter.current()
+		if _part < step.get("more", []).size():
+			_step_talk(npc, _part + 1, dialogue_line)
+			return
 		Chapter.finish_talk(npc.id)
 		_after = main._play_scene.bind(step.done)
 		return

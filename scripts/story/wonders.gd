@@ -53,9 +53,9 @@ const CHAPTERS := [
 		["cakes_asked", "Pim's gran took cakes to somebody every autumn. So she knew that there's somebody down there!"],
 		["cakes_made", "It breathes, it sighs, and it likes cake. I should stop saying 'it'. I think it's a 'she'."],
 		["water_shared", "Four in each cup. That's all she ever asked of us: to share evenly."],
-		["page_5", "The old bones on the ridge are a dragon, and she's alive! She holds up our island. We never knew."],
-		["page_5_read", "Isolde knew about the dragon all along. I was angry, but her hands were shaking. She was so scared to tell me."],
-		["chapter_5", "The dragon is so weak that I can see through her, and she still holds us up. I have to help her."],
+		["page_5", "There's somebody under our island. Gran wouldn't say who. She only said to go and find her."],
+		["page_5_read", "Isolde told me all of it, and her hands were shaking. She says that she'll tell the town. I think that she means it."],
+		["chapter_5", "The old bones are a dragon, and she's alive! She holds up our island. She's so weak that I can see through her. I have to help her."],
 	]},
 	{"ask": "How can Isolde tell the whole town the truth?", "notes": [
 		["speech_asked", "Isolde is going to tell the whole town. She's very frightened, and she's going to do it anyway."],

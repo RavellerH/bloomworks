@@ -99,10 +99,10 @@ const QUESTS := {
 	"garrick_below": {
 		"type": "side", "giver": "garrick", "title": "The Warm Dark",
 		"summary": "Garrick has opened the old mine again. He's sure that he heard something alive at the bottom. Go all the way down and find out what it is.",
-		"need": {}, "after": "hollow_done", "marks": ["hollow_boulder", "hollow_bridge", "hollow_gate", "hollow_water", "hollow_stubborn", "page_5_read"],
+		"need": {}, "after": "hollow_done", "marks": ["hollow_boulder", "hollow_bridge", "hollow_gate", "hollow_water", "hollow_stubborn", "chapter_5"],
 		"clues": ["A boulder blocks the way, with pale green caps growing on it. It might like some more of them", "The road is broken in two. Put a lamp in the niche, and turn the two lenses",
 			"The round door is humming a tune. Play it on the five bells. The frogs in the marsh know it, too", "Listen by the still water. One of the stones answers you. Go to that one",
-			"Something very big is asleep on the road. Wake it gently: first sparks, then walls, then warmth", "The lift doesn't go to the bottom yet. Go on with the main story until you've read Moira's last page", "Go to the bottom of the mine and put your hand on the warm wall"],
+			"Something very big is asleep on the road. Wake it gently: first sparks, then walls, then warmth", "The lift doesn't go to the bottom yet. Go on with the main story until you've put your hand on the crystal on the east ridge", "Go to the bottom of the mine and put your hand on the warm wall"],
 		"prereq": ["hollow_met"],
 		"sets": ["garrick_heard"],
 		"gives": {"moonsilver_bar": 1}, "coins": 80,

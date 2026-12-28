@@ -306,8 +306,8 @@ func use(what: String) -> void:
 		"lift":
 			ride(_stop())
 		"liftdown":
-			if floor_no == 2 and not StoryState.has_flag("page_5_read"):
-				said.emit("The lift won't go lower yet. Find and read the fifth ledger page first")
+			if floor_no == 2 and not StoryState.has_flag("chapter_5"):
+				said.emit("The lift won't go lower yet. Go on with the main story, until you've put your hand on the crystal on the east ridge")
 			else:
 				ride(floor_no + 1)
 		_:

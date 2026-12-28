@@ -382,6 +382,10 @@ func _keep_cloud() -> void:
 
 func _process(delta: float) -> void:
 	_keep_cloud()
+	if _borne:
+		var front: Vector3 = -moira._model.global_basis.z.slide(Vector3.UP).normalized()
+		hatchling.global_position = moira.global_position + front * 0.30 + Vector3(0, 0.84 + sin(Time.get_ticks_msec() * 0.006) * 0.015, 0)
+		hatchling.face(front.rotated(Vector3.UP, 1.35))
 	var t := Time.get_ticks_msec() * 0.001
 	_wobble = move_toward(_wobble, 0.0, delta * 0.9)
 	_egg.rotation = Vector3(sin(t * 31.0) * _wobble * 0.22, 0, cos(t * 27.0) * _wobble * 0.3)
@@ -442,30 +446,19 @@ func hatch() -> void:
 		_half.scale = Vector3.ONE)
 
 
-var _flight: Tween
+var _borne := false
 
 
-## Sends her from the island to her mother.
-func fly_home(seconds: float) -> void:
+## In Moira's arms, trying her wings out.
+func carried(on: bool) -> void:
+	_borne = on
 	hatchling.held = true
-	hatchling.flying = true
-	hatchling.scale = Vector3.ONE * 1.5
-	var a := at(EGG) + Vector3(0, 2.0, 0)
-	var head := Frostpeak.dragon_head
-	var b := head * Vector3(0.0, 0.75, 3.3)
-	var top := (a + b) / 2.0 + Vector3(0, 34.0, 60.0)
-	_flight = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_flight.tween_method(func(u: float):
-		var here := a.lerp(top, u).lerp(top.lerp(b, u), u)
-		var way := (top - a).lerp(b - top, u)
-		hatchling.global_position = here + Vector3(0, sin(u * 40.0) * 0.4, 0)
-		hatchling.face(way), 0.0, 1.0, seconds)
+	hatchling.flying = on
+	hatchling.scale = Vector3.ONE * 0.4
 
 
 ## Beside her mother's nose, looking up at her.
 func at_home() -> void:
-	if _flight:
-		_flight.kill()
 	hatchling.held = true
 	hatchling.flying = false
 	hatchling.scale = Vector3.ONE * 1.5
@@ -477,5 +470,6 @@ func at_home() -> void:
 
 func settle() -> void:
 	hatchling.held = false
+	StoryState.little_day = Town.day()
 	_where = ""
 	_refresh()
