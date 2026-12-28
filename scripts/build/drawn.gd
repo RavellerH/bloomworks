@@ -18,6 +18,7 @@ const GATED := ["fence", "wall", "hedge"]
 const WIDTHS := {"path": [1.6, 2.4, 1.0], "flowers": [1.5, 2.3, 0.9], "earth": [2.6, 4.0, 1.7]}     # R goes through them
 const STEP := 0.5              # metres from point to point
 const LONGEST := 160           # points in one line
+const POND := 1.7              # half as wide as the smallest pond
 const GATE := 1.25             # half as wide as a gate
 
 static var lines := {}         # id -> {"kind", "points": [[x, z], ...], "round"}, and a pond's "level" and what the ground "was": [x, z, height, ...]; ivy has how "tall" it is, and the side it was drawn "from"
@@ -191,20 +192,48 @@ static func from_save(all: Array) -> void:
 		put(int(one[0]), line)
 
 
+## The ring a stroke makes for water: hardly a stroke is a small round pond where it was drawn, and one that
+## doesn't close or crosses itself is drawn round the outside.
+static func basin(stroke: PackedVector2Array) -> PackedVector2Array:
+	var hull := Geometry2D.convex_hull(stroke) if stroke.size() > 2 else PackedVector2Array()
+	var middle := Vector2.ZERO
+	for q in stroke:
+		middle += q / stroke.size()
+	if hull.size() < 4 or _area(hull) < 3.0:
+		var out := PackedVector2Array()
+		for i in 20:
+			out.append(middle + Vector2.from_angle(TAU * i / 20.0) * POND)
+		return out
+	var ring := stroke
+	if _area(stroke) < _area(hull) * 0.6 or Geometry2D.triangulate_polygon(stroke).is_empty():
+		ring = hull.slice(0, -1)
+	var by := maxf(1.0, sqrt(PI * POND * POND / _area(ring)))
+	var out := PackedVector2Array()
+	for i in ring.size():
+		var a := middle + (ring[i] - middle) * by
+		var b := middle + (ring[(i + 1) % ring.size()] - middle) * by
+		for k in maxi(ceili(a.distance_to(b) / STEP), 1):
+			out.append(a.lerp(b, float(k) / maxi(ceili(a.distance_to(b) / STEP), 1)))
+	return out
+
+
+static func _area(p: PackedVector2Array) -> float:
+	var area := 0.0
+	for i in p.size():
+		area += p[i].cross(p[(i + 1) % p.size()]) / 2.0
+	return absf(area)
+
+
 ## What it takes to have water inside a ring of points: how high it stands, and the ground for it
 ## (Vector2i -> height), or why there can't be any.
 static func dug(space: PhysicsDirectSpaceState3D, p: PackedVector2Array) -> Dictionary:
 	var box := Rect2(p[0], Vector2.ZERO)
 	var low := INF
 	var high := -INF
-	var area := 0.0
 	for i in p.size() - 1:
 		box = box.expand(p[i])
 		low = minf(low, Island.height(p[i].x, p[i].y))
 		high = maxf(high, Island.height(p[i].x, p[i].y))
-		area += p[i].cross(p[i + 1]) / 2.0
-	if absf(area) < 5.0:
-		return {"no": "Draw it a little wider, so that there's room for water"}
 	if high - low > 1.8:
 		return {"no": "It's too steep for water here. Level the ground with the Land Charm first"}
 	var level := low - 0.10
@@ -217,16 +246,18 @@ static func dug(space: PhysicsDirectSpaceState3D, p: PackedVector2Array) -> Dict
 			var now := Island.height(x, z)
 			var new := now
 			if Geometry2D.is_point_in_polygon(at, p):
-				new = minf(now, level - clampf(far * 0.55, 0.12, 0.8))
+				new = minf(now, level - clampf(0.3 + far * 0.45, 0.3, 0.85))   # the ground has a point every metre: less, and grass stands over the water
+			elif far < 0.25:
+				new = level + 0.02
 			elif far < 1.8:                                   # and a bank, where the ground falls away
-				new = maxf(now, level + 0.14)
+				new = maxf(now, level + 0.09)
 			if absf(new - now) < 0.005:
 				continue
 			var no := why_not(at)
 			if no == "" and Island.flat_distance(x, z) < 3.0 and at.distance_to(Island.PEAK_SITES.home[0]) > 40.0:
 				no = "This ground has to stay level"
-			if no == "" and Shaping._stood_on(space, Vector2i(x, z)):
-				no = "Something is standing there"
+			if no == "" and Shaping._stood_on(space, Vector2i(x, z), 0.8):
+				no = "Something is standing too close to that. Draw it a step further away"
 			if no != "":
 				return {"no": no}
 			ground[Vector2i(x, z)] = snappedf(new, 0.01)

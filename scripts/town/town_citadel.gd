@@ -11,7 +11,8 @@ const WOOD := Color("9a6a42")
 const DARK_WOOD := Color("6b4630")
 const FLOWERS := [Color("ff9cc6"), Color("c9b6ff"), Color("fff4c2"), Color("ff8a65"), Color("8dd8ff")]
 
-const LIFT := 0.30        # how far the narrow steps stand above the ground's own slope
+const LIFT := 0.30        # how far the steps stand above the ground's own slope
+const BROAD_LIFT := 0.24  # and the broad ones, which are lower
 
 var _crystal: Node3D
 
@@ -23,7 +24,8 @@ func _ready() -> void:
 		var hi: Vector3 = s[1]
 		var dir := Vector3(hi.x - lo.x, 0, hi.z - lo.z).normalized()
 		_stairs(lo - dir * 0.5, hi + dir * 0.5, s[2], 18 if s[3] else 10)
-		_tread(lo - dir * 0.5, hi + dir * 0.5, s[2], not s[3])
+		_tread(lo - dir * 0.5, hi + dir * 0.5, s[2], BROAD_LIFT if s[3] else LIFT)
+		_sink(lo - dir * 0.5, hi + dir * 0.5, s[2])
 	var upper: Vector3 = Island.stair(3)[0]
 	_bridge(upper.z - 1.6, 6.2, 6.4)
 	_citadel()
@@ -67,9 +69,34 @@ func _solid(size: Vector3, at: Vector3) -> void:
 	add_child(body)
 
 
-## The cheeks of a flight made solid, and over the steps of a narrow one a smooth slope. The ground there is
-## drawn too coarsely to climb by: she sank into the steps, or slid off beside them.
-func _tread(a: Vector3, b: Vector3, width: float, narrow: bool) -> void:
+## No earth above the steps of a flight: the ground has a point every metre, and stood out between them.
+func _sink(a: Vector3, b: Vector3, width: float) -> void:
+	if Island.data == null:
+		return
+	var way := Vector2(b.x - a.x, b.z - a.z)
+	var long := way.length()
+	way /= long
+	var regions := {}
+	var box := Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z)).grow(width / 2.0 + 1.0)
+	for x in range(ceili(box.position.x), floori(box.end.x) + 1):
+		for z in range(ceili(box.position.y), floori(box.end.y) + 1):
+			var off := Vector2(x - a.x, z - a.z)
+			var along := off.dot(way)
+			var most := lerpf(a.y, b.y, along / long) - 0.12
+			if along < 0.4 or along > long - 0.4 or absf(off.cross(way)) > width / 2.0 + 0.7 or Island.height(x, z) <= most:
+				continue
+			Island.data.set_height(Vector3(x, 0, z), most)
+			regions[Island.data.get_region_location(Vector3(x, 0, z))] = true
+	for region: Vector2i in regions:
+		Island.data.get_region(region).set_edited(true)
+	Island.data.update_maps(Terrain3DRegion.TYPE_HEIGHT, false)
+	for region: Vector2i in regions:
+		Island.data.get_region(region).set_edited(false)
+
+
+## The cheeks of a flight made solid, and over the steps a smooth slope, `lift` above the ground's. The ground
+## there is drawn too coarsely to climb by: she sank into the steps, or slid off beside them.
+func _tread(a: Vector3, b: Vector3, width: float, lift: float) -> void:
 	var dir := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
 	var side := dir.cross(Vector3.UP)
 	var along := Vector2(b.x - a.x, b.z - a.z).length()
@@ -77,9 +104,8 @@ func _tread(a: Vector3, b: Vector3, width: float, narrow: bool) -> void:
 	body.set_meta("piece_key", "town")
 	body.position = a
 	# Seen from the side: [how far along, how high], easing in at the foot and out at the head.
-	var outline := [[-1.0, -0.12], [0.0, LIFT], [along, b.y - a.y + LIFT], [along + 1.0, b.y - a.y - 0.12], [along + 1.0, -2.0], [-1.0, -2.0]]
-	if narrow:
-		_wedge(body, outline, dir, side, -width / 2.0 - 0.1, width / 2.0 + 0.1)
+	var outline := [[-1.0, -0.12], [0.0, lift + 0.04], [along, b.y - a.y + lift + 0.04], [along + 1.0, b.y - a.y - 0.12], [along + 1.0, -2.0], [-1.0, -2.0]]
+	_wedge(body, outline, dir, side, -width / 2.0 - 0.1, width / 2.0 + 0.1)
 	for s: float in [-1.0, 1.0]:
 		var near := s * (width / 2.0 + 0.05)
 		_wedge(body, [[0.0, -1.0], [0.0, 1.8], [along, b.y - a.y + 1.8], [along, b.y - a.y - 1.0]], dir, side, near, near + s * 0.75)
@@ -104,13 +130,16 @@ func _stairs(a: Vector3, b: Vector3, width: float, count: int) -> void:
 	var dir := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
 	var side := dir.cross(Vector3.UP)
 	var yaw := atan2(dir.x, dir.z)
+	var steps := Node3D.new()
+	steps.set_meta("trodden", true)
+	add_child(steps)
 	for i in count:
 		var t := (i + 0.5) / count
-		var top := lerpf(a.y, b.y, t) + (0.08 if count > 10 else LIFT)
+		var top := lerpf(a.y, b.y, t) + (BROAD_LIFT if count > 10 else LIFT)
 		var p := a.lerp(b, t)
 		var step := Palette.box(Vector3(width, top - a.y + 0.36, run + 0.04), TownStone.CREAMS[3], Vector3(p.x, (top - 0.04 + a.y - 0.4) / 2.0, p.z))
 		step.rotation.y = yaw
-		add_child(step)
+		steps.add_child(step)
 		var slabs := maxi(2, roundi(width / 1.3))                 # every step of a few long slabs
 		var parts := []
 		var from := -width / 2.0
@@ -118,7 +147,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, count: int) -> void:
 			var till := width / 2.0 if q == slabs - 1 else -width / 2.0 + (q + 1 + (0.22 if i % 2 == 0 else -0.22)) * width / slabs
 			CottageKit._put(parts, Vector3(till - from - 0.01, 0.15, run + 0.09), [TownStone.CREAMS, TownStone.COPE][(i + q) % 2][(i * 3 + q) % 3], Vector3(p.x, top - 0.055, p.z) + side * (from + till) / 2.0 - dir * 0.03, Basis(side, Vector3.UP, side.cross(Vector3.UP)))
 			from = till
-		CottageKit._join(self, parts)
+		CottageKit._join(steps, parts)
 	for s: float in [-1.0, 1.0]:
 		var edge := side * s * (width / 2.0 + 0.4)
 		var low := a + edge

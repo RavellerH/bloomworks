@@ -56,8 +56,8 @@ static func _spots() -> Array[Vector2]:
 
 
 ## Whether something stands on the ground at `at`: a machine, a wall, a mill.
-static func _stood_on(space: PhysicsDirectSpaceState3D, at: Vector2i) -> bool:
-	for off: Vector2 in [Vector2.ZERO, Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)]:
+static func _stood_on(space: PhysicsDirectSpaceState3D, at: Vector2i, near := 1.3) -> bool:
+	for off: Vector2 in [Vector2.ZERO, Vector2(near, 0), Vector2(-near, 0), Vector2(0, near), Vector2(0, -near)]:
 		var y := Island.height(at.x + off.x, at.y + off.y)
 		var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x + off.x, y + 9.0, at.y + off.y), Vector3(at.x + off.x, y + 0.06, at.y + off.y), 3)
 		var hit := space.intersect_ray(ray)

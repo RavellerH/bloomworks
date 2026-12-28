@@ -92,7 +92,6 @@ func _init() -> void:
 	_check(garden._kinds() == ["flowers", "pond", "earth", "ivy"] and charm._kinds() == ["path", "fence", "wall", "hedge"], "each charm has its own")
 	var pond: int = garden.add_line(_line("pond", round_it, true))
 	_check(pond > 0 and drawn.lines[pond].level < dry and island.height(home.x, home.y) < drawn.lines[pond].level - 0.5, "a pond is a hollow with water in it")
-	_check(garden.add_line(_line("pond", [[home.x + 12, home.y], [home.x + 12.5, home.y], [home.x + 13, home.y], [home.x + 13, home.y + 0.5], [home.x + 12.5, home.y + 0.5], [home.x + 12, home.y + 0.5]], true)) == -1, "a puddle isn't one")
 	saved = JSON.parse_string(JSON.stringify(drawn.to_save()))
 	drawn.from_save(saved)
 	_check(drawn.lines.has(pond) and drawn.lines[pond].level < dry and drawn.lines[pond].was.size() > 30, "it's saved with its water")
@@ -107,6 +106,23 @@ func _init() -> void:
 	build.edits.undo()
 	_check(drawn.lines.has(pond) and island.height(home.x, home.y) < dry - 0.5, "one step brings it back")
 	build.edits.undo()
+	for drawn_so: Array in [[Vector2(0, 0)], [Vector2(-1, 0), Vector2(1, 0.2)], [Vector2(-1.2, -1), Vector2(1.2, -1), Vector2(1.2, 1), Vector2(-1.2, 1)], [Vector2(-3, -3), Vector2(3, 3), Vector2(3, -3), Vector2(-3, 3)]]:
+		garden.way = garden._kinds().find("pond")
+		garden._drawing = true
+		garden._stroke = PackedVector2Array(drawn_so.map(func(q: Vector2) -> Vector2: return q + home))
+		garden.let_go()
+		var wet := 0
+		var all := 0
+		if drawn.lines.size() == 1:
+			var one: Dictionary = drawn.lines.values()[0]
+			var shore: PackedVector2Array = drawn.points(one)
+			for i in 400:
+				var at := home + Vector2(i % 20 - 9.5, i / 20 - 9.5) * 0.4
+				if Geometry2D.is_point_in_polygon(at, shore):
+					all += 1
+					wet += int(island.height(at.x, at.y) < one.level)
+		_check(all > 40 and wet > all * 0.85, "however it's drawn, there's water to be seen in it (%d of %d)" % [wet, all])
+		build.edits.undo()
 	var paint: int = island.data.get_control(Vector3(roundf(home.x), 0, roundf(home.y)))
 	var bare: int = garden.add_line(_line("earth", row))
 	garden.add_line(_line("flowers", down))

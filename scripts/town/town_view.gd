@@ -897,7 +897,7 @@ func _merge_static() -> void:
 				keep = true
 		if keep:
 			continue
-		if not _in_piece(mi):
+		if not _in_piece(mi) and not mi.get_parent().has_meta("trodden"):    # steps have a slope over them
 			solid.add(mi.mesh, xform, Solid.ground)
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s)

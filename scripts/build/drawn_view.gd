@@ -31,7 +31,7 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, vec3(0.82, 0.92, 0.90), edge * 0.35);
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.55;
-	ALPHA = clamp(0.30 + deep * 0.85, 0.0, 0.88) * smoothstep(0.0, 0.03, deep);
+	ALPHA = clamp(0.42 + deep * 1.0, 0.0, 0.92) * smoothstep(0.0, 0.03, deep);
 }"""
 
 var _fresh := {}               # drawn by hand just now: these come up out of the ground
@@ -54,7 +54,7 @@ func _ready() -> void:
 ## A line has come, gone or changed; a path also changes what it goes through.
 func changed(id: int, was: Dictionary) -> void:
 	_grass(was, false)
-	if "earth" in [was.get("kind", ""), Drawn.lines.get(id, {}).get("kind", "")]:
+	if [was.get("kind", ""), Drawn.lines.get(id, {}).get("kind", "")].any(func(k: String) -> bool: return k in ["earth", "pond"]):
 		_wear.call_deferred()
 	for other: int in Drawn.lines:                          # what grew back may lie under another
 		if other != id and not was.is_empty():
@@ -593,6 +593,12 @@ func _wear() -> void:
 	noise.frequency = 0.3
 	var within := {}
 	for line: Dictionary in Drawn.lines.values():
+		if line.kind == "pond":                               # and there's no grass under water
+			var ring := Drawn.points(line)
+			for i in range(0, line.was.size() - 2, 3):
+				var at := Vector2(line.was[i], line.was[i + 1])
+				if Geometry2D.is_point_in_polygon(at, ring):
+					within[Vector2i(at)] = 9.0
 		if line.kind != "earth":
 			continue
 		for p in Drawn.points(line):

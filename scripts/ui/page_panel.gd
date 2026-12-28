@@ -1,5 +1,5 @@
 extends CanvasLayer
-## A page of Moira's journal held up to read. E, Esc or a click puts it away.
+## A page of Moira's journal held up to read. E or a click reads on, and at the end puts it away; Esc does at once.
 
 signal closed
 
@@ -10,6 +10,8 @@ var _shade: ColorRect
 var _title: Label
 var _text: Label
 var _margin: Control
+var _scroll: ScrollContainer
+var _hint: Label
 
 
 func _ready() -> void:
@@ -48,11 +50,33 @@ func _ready() -> void:
 	_text.add_theme_font_override("font", UiKit.hand_font())
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.add_theme_constant_override("line_spacing", -2)
-	box.add_child(_text)
-	var hint := _label(14, Color(INK, 0.6))
-	hint.text = "E  put it away   ·   J  your journal"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	box.add_child(hint)
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_scroll)
+	var sheet := VBoxContainer.new()
+	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sheet.add_theme_constant_override("separation", 16)
+	_scroll.add_child(sheet)
+	sheet.add_child(_text)
+	_hint = _label(17, Color(INK, 0.75))
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	box.add_child(_hint)
+
+
+func _process(_delta: float) -> void:
+	if not _shade.visible:
+		return
+	var sheet: Control = _scroll.get_child(0)
+	_scroll.custom_minimum_size.y = minf(sheet.get_combined_minimum_size().y, get_viewport().get_visible_rect().size.y - 250.0)
+	_hint.text = "E  read on   ·   Wheel  up and down   ·   Esc  put it away" if _left() > 4.0 else "E  put it away   ·   J  your journal"
+
+
+## How much of it is still below the edge.
+func _left() -> float:
+	return _scroll.get_child(0).size.y - _scroll.size.y - _scroll.scroll_vertical
 
 
 func open(page: Array, flag := "") -> void:
@@ -62,6 +86,7 @@ func open(page: Array, flag := "") -> void:
 	_margin = GivingPlan.pencil(flag, 150.0)
 	_text.add_sibling(_margin)
 	_text.text = page[1]
+	_scroll.scroll_vertical = 0
 	_shade.visible = true
 	Sound.play("page", -6.0)
 	player.controls_locked = true
@@ -73,6 +98,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton:
 		get_viewport().set_input_as_handled()
 	if event.is_echo():
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_scroll.scroll_vertical += 60 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -60
+		return
+	if (event.is_action_pressed("interact") or event.is_action_pressed("place")) and _left() > 4.0:
+		create_tween().tween_property(_scroll, "scroll_vertical", _scroll.scroll_vertical + int(_scroll.size.y * 0.85), 0.35).set_trans(Tween.TRANS_SINE)
+		Sound.play("page", -10.0)
 		return
 	for action in ["interact", "place", "ui_cancel", "release_mouse"]:
 		if event.is_action_pressed(action):

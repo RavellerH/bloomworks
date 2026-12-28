@@ -125,6 +125,8 @@ func let_go() -> void:
 			var across: Vector3 = build.camera.global_basis.x
 			var a := Vector2(across.x, across.z).normalized() * 0.65
 			_stroke = PackedVector2Array([_stroke[0] - a, _stroke[0], _stroke[0] + a])
+		if _kind() == "pond":
+			_stroke = Drawn.basin(_stroke)
 		if Drawn.length(_stroke) >= 1.2:
 			var closed := _closes()
 			var p := Drawn.smooth(_stroke, closed)
@@ -139,7 +141,7 @@ func add_line(line: Dictionary) -> int:
 	if line.kind == "ivy":
 		line.merge({"tall": snappedf(clampf(_tall, 0.8, 9.0), 0.01), "from": [snappedf(build.camera.global_position.x, 0.01), snappedf(build.camera.global_position.z, 0.01)]})
 	if line.kind == "pond":
-		var hole := Drawn.dug(get_world_3d().direct_space_state, Drawn.points(line)) if line.points.size() > 5 else {"no": "Draw all the way round it"}
+		var hole := Drawn.dug(get_world_3d().direct_space_state, Drawn.points(line))
 		if hole.no != "":
 			build.say(hole.no)
 			return -1
@@ -187,6 +189,8 @@ func hint() -> String:
 	if _drawing:
 		if _no != "":
 			return _no
+		if _kind() == "pond" and Drawn.length(_stroke) < 3.0:
+			return "Let go for a small pond, or draw all the way round a bigger one   ·   RMB  Never mind"
 		return "Let go to build it: %d m%s   ·   RMB  Never mind" % [roundi(Drawn.length(_stroke)), ", all the way round" if _closes() else ""]
 	var no := _here()
 	if no != "" and not _rubs:
