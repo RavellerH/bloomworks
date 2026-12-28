@@ -389,6 +389,9 @@ func _by_day(id: String) -> Array:
 	var company := Company.spot(id)
 	if not company.is_empty():
 		return company
+	var odd := OddDays.spot(id) if not now[0].begins_with("table:") else []
+	if not odd.is_empty():
+		return odd
 	if Hearts.stage(id) == "married" and ((hour() >= 5.0 and hour() < BREAKFAST_TILL) or now[0].begins_with("inside:") or (NPCS[id].home == "" and now[0] == NPCS[id].schedule[0][1] and (hour() < 8.0 or hour() >= 19.0)) or (NPCS[id].get("caravan", false) and not Caravan.here())):
 		return ["yours:0", "idle"]
 	return now
@@ -755,7 +758,8 @@ func talk(id: String, outfit_name: String) -> String:
 	if npc.get("fashion", false) and not Remarks.heard.has(look):
 		Remarks.heard[look] = day()
 		return "Is that the %s look? The colours really suit you." % outfit_name
-	return Chatter.next(id)
+	var odd := OddDays.says(id)
+	return odd if odd != "" else Chatter.next(id)
 
 
 func to_save() -> Dictionary:

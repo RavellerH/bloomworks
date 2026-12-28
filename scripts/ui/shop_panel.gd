@@ -127,7 +127,8 @@ func open(shop: String) -> void:
 	_face.modulate = Color.WHITE if here else Color(1, 1, 1, 0.35)
 	_name.text = keeper.name
 	_role.text = keeper.role if here else "Not at the counter. A note says:"
-	_bark.text = "“%s”" % (about.says[Town.day() % about.says.size()] if here else about.away)
+	var note := OddDays.note(about.keeper)
+	_bark.text = "“%s”" % (about.says[Town.day() % about.says.size()] if here else (note if note != "" else about.away))
 	_shade.visible = true
 	player.controls_locked = true
 	player.velocity = Vector3.ZERO

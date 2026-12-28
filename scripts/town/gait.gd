@@ -32,6 +32,9 @@ const STANDING := [&"ual/Idle", &"ual/Idle_Talking"]
 const SIT := &"ual/Sitting_Idle"
 const DOWN := &"ual/Sitting_Enter"
 const UP := &"ual/Sitting_Exit"
+const KNEEL := &"ual/Fixing_Kneeling"
+const KNELT := [1.2, 4.0]          # the part of that clip spent down on the ground: before and after it they stand
+const UPRIGHT := {"Spine": 0.42, "Chest": 0.42, "UpperChest": 0.42, "Neck": 0.3, "Head": 0.3}
 const LEAN := 0.2                  # the still beginning of getting up, left out
 
 static var _made := {}
@@ -46,6 +49,8 @@ static func clips(skel: Skeleton3D, man: bool, plain := false, gown := false) ->
 	for clip: StringName in [&"Walk", &"Jog_Fwd", &"Sprint"]:
 		out.remove_animation(clip)
 		out.add_animation(clip, _cut(CLIPS.get_animation(clip), skel, (WALK if clip == &"Walk" else RUN)[man].merged(HEM if gown else {}, true).merged({"aside": ASIDE} if gown and plain else {}), TREAD[man] if clip == &"Walk" else TREAD[man] * 0.4, clip == &"Walk", out))
+	out.remove_animation(&"Fixing_Kneeling")
+	out.add_animation(&"Fixing_Kneeling", _knelt(CLIPS.get_animation(&"Fixing_Kneeling"), skel))
 	if plain:
 		for clip: StringName in [&"Idle", &"Idle_Talking"]:
 			out.remove_animation(clip)
@@ -101,6 +106,8 @@ static func to(anim: AnimationPlayer, clip: StringName, blend: float, soft: bool
 		anim.play(UP, 0.12)
 		anim.seek(LEAN)
 		anim.queue(clip)
+	elif soft and KNEEL in [now, clip]:
+		anim.play(clip, maxf(blend, 0.55))
 	else:
 		var at := anim.current_animation_position / anim.current_animation_length if now in STEPS and clip in STEPS else 0.0
 		anim.play(clip, blend)
@@ -266,6 +273,33 @@ static func _lowest(skel: Skeleton3D, turns: Dictionary, at: Array[Vector3], hip
 			on += absf(where[i + 1][foot].z - where[i][foot].z)
 			many += 1
 	return [low, back, on / maxi(many, 1)]
+
+
+## Kneeling for as long as they like: only the part spent on the ground, its end led back into its beginning, and
+## the back straight enough to keep the hands and the hair out of a skirt.
+static func _knelt(from: Animation, skel: Skeleton3D) -> Animation:
+	var to: Animation = from.duplicate(true)
+	var long: float = KNELT[1] - KNELT[0]
+	var many := roundi(long * 30.0)
+	to.length = long
+	to.loop_mode = Animation.LOOP_LINEAR
+	for t in from.get_track_count():
+		var kind := from.track_get_type(t)
+		if not kind in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D]:
+			continue
+		while to.track_get_key_count(t) > 0:
+			to.track_remove_key(t, 0)
+		var bone := String(from.track_get_path(t)).get_slice(":", 1)
+		var up: float = UPRIGHT.get(bone, 0.0)
+		var rest := skel.get_bone_rest(skel.find_bone(bone)).basis.get_rotation_quaternion() if up > 0.0 else Quaternion.IDENTITY
+		for i in many + 1:
+			var at := long * i / many
+			var back := smoothstep(long - 0.4, long, at)
+			if kind == Animation.TYPE_POSITION_3D:
+				to.position_track_insert_key(t, at, from.position_track_interpolate(t, KNELT[0] + at).lerp(from.position_track_interpolate(t, KNELT[0] + at - long), back))
+			else:
+				to.rotation_track_insert_key(t, at, from.rotation_track_interpolate(t, KNELT[0] + at).slerp(from.rotation_track_interpolate(t, KNELT[0] + at - long), back).slerp(rest, up))
+	return to
 
 
 ## The plain idle with the fight taken out of it, as Bearing does for those who have one.

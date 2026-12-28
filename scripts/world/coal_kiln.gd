@@ -551,7 +551,7 @@ class Stick extends Node3D:
 	var _stick: MeshInstance3D
 	static var _chalk: ShaderMaterial
 
-	func _ready() -> void:
+	static func chalk() -> ShaderMaterial:
 		if _chalk == null:
 			_chalk = ShaderMaterial.new()
 			_chalk.shader = Shade.of("
@@ -572,8 +572,11 @@ void fragment() {
 	ROUGHNESS = 1.0;
 }
 ")
+		return _chalk
+
+	func _ready() -> void:
 		_sheet = MeshInstance3D.new()
-		_sheet.material_override = _chalk
+		_sheet.material_override = chalk()
 		_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_sheet.visibility_range_end = 35.0
 		add_child(_sheet)

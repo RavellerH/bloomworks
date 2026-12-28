@@ -439,6 +439,9 @@ func _ready() -> void:
 		if object.begins_with("lane:"):
 			build.lane.use(object.get_slice(":", 1))
 			return
+		if object.begins_with("happen:"):
+			build.happenings.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("place:"):
 			build.gathering.use(object.get_slice(":", 1))
 			return
@@ -559,6 +562,9 @@ func _ready() -> void:
 	build.gathering = GatheringView.new()
 	build.gathering.main = self
 	add_child(build.gathering)
+	build.happenings = Happenings.new()
+	build.happenings.main = self
+	add_child(build.happenings)
 	add_child(LightChannel.new())
 	var moments := Moments.new()
 	moments.name = "Moments"
