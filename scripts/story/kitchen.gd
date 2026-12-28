@@ -1,7 +1,8 @@
 class_name Kitchen
 extends Node3D
 ## Oma Bramble's table, with room to stand behind it: one dish at a time, made by hand and a little magic (Dishes).
-## She stands at the far side, and one looks at her over the table. What's in her hand goes where the mouse goes.
+## She stands at the far side, and one looks at her over the table. Nothing is held: it hangs in the air before her
+## open hands, on threads of light, and goes where the mouse goes.
 ## Nothing goes wrong here: there's no clock, and every way that it can turn out is a way that somebody likes.
 
 const MODELS := "res://assets/sites/%s.glb"
@@ -16,10 +17,13 @@ const KEYS := {
 	"chop": "LMB  Cut", "honey": "Hold LMB  Honey", "stir": "Go round with the mouse", "pour": "Hold LMB  Water",
 	"salt": "LMB  on the salt, or on the pot, just as it is", "warm": "Hold LMB  Ask it nicely", "toast": "LMB  This one",
 }
+const WALL := -1.36
+const AIR := 0.045                     # the onions hang over the board, too
 const SLICES := 6                      # of each of the two onions
 const RAW := Color("fbf3dc")
 const GOLD := Color("dc9a3a")
 const DARK := Color("6e3517")
+const THREAD := Color("ffb84a")
 
 var main: Node
 var steps: Array = STEPS
@@ -41,7 +45,11 @@ var _things := {}
 var _rings: Array = []                 # [MeshInstance3D, angle, how far out, how high, lean]
 var _marks: Array[Node3D] = []
 var _tool: Node3D
-var _long := 0.2                       # from her hand to the end of what's in it
+var _long := 0.2                       # from the grip to the end that does the work
+var _threads: MeshInstance3D
+var _seals: Array[MeshInstance3D] = []
+var _glint: GPUParticles3D
+var _will := 0.0                       # how strongly she calls just now
 var _tip := Vector3.ZERO
 var _dip := 0.0
 var _swirl := 0.0
@@ -75,6 +83,7 @@ func _ready() -> void:
 	add_child(body)
 	for spot: Array in [["cook_board", BOARD + Vector3(-0.30, 0, 0.12), 0.3], ["cook_pot", PAN + Vector3(0.20, 0, 0.0), 0.6], ["cook_honey", Vector3(0.08, TOP, 0.24), 0.0]]:
 		_still.append(_put(spot[0], spot[1], spot[2]))
+	_put("cook_wall", Vector3(-0.02, 1.53, WALL))
 	process_priority = 5
 	_bed = Node3D.new()
 	_bed.top_level = true
@@ -183,7 +192,7 @@ func begin(id: String) -> void:
 	for node in _still:
 		node.visible = false
 	_cam = Camera3D.new()
-	_cam.fov = 46.0
+	_cam.fov = 48.0
 	add_child(_cam)
 	_cam.position = Vector3(0.0, 1.80, 0.96)
 	_cam.look_at(to_global(Vector3(0.0, 1.06, -0.40)))
@@ -203,6 +212,9 @@ func begin(id: String) -> void:
 
 
 func _lay() -> void:
+	_things.cloth = _put("cook_cloth", Vector3(0.02, TOP, -0.06))
+	_things.candles = _put("cook_candles", Vector3(-0.66, TOP, -0.36))
+	_things.herbs = _put("cook_herbs", Vector3(0.70, TOP, -0.38))
 	_things.board = _put("cook_board", BOARD)
 	_things.pan = _put("cook_pot", PAN + Vector3(0.34, 0, 0.0))
 	_things.honey = _put("cook_honey", Vector3(0.62, TOP, -0.30))
@@ -211,7 +223,7 @@ func _lay() -> void:
 	for n in 2:
 		for k in SLICES:
 			var ring := _slice(0.066 * [0.55, 0.85, 1.0, 1.0, 0.85, 0.55][k], 0.017, RAW)
-			ring.position = BOARD + Vector3(-0.13 + n * 0.25 - 0.05 + k * 0.020, 0.095, 0.0)
+			ring.position = BOARD + Vector3(-0.13 + n * 0.25 - 0.05 + k * 0.020, 0.095 + AIR, 0.0)
 			ring.rotation.z = PI / 2.0
 			add_child(ring)
 			_rings.append([ring, randf() * TAU, randf_range(0.0, 0.062), randf_range(0.0, 0.03), Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))])
@@ -271,6 +283,7 @@ static func _puffs() -> CPUParticles3D:
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	paint.billboard_keep_scale = true
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paint.vertex_color_use_as_albedo = true
 	var soft := GradientTexture2D.new()
@@ -554,10 +567,81 @@ func _hold(model: String, long: float) -> void:
 		return
 	_tool = Node3D.new()
 	_tool.add_child(ShopInteriors.furnish((load(MODELS % model) as PackedScene).instantiate(), Transform3D(), 1))
-	_tool.transform = main.player._wand.transform
-	_tool.scale = Vector3.ONE
-	main.player._hand.add_child(_tool)
-	Sound.play("pick", -14.0)
+	add_child(_tool)
+	_tool.position = Vector3(0.10, TOP + 0.42, -0.36)
+	Sound.play("wish", -20.0)
+
+
+## What works by itself, and the hands that ask it to: open, over the table, each on its own side of her.
+func _lead(lean: Vector3, delta: float, other := Vector3.INF) -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	var calls := _held or _dip > 0.05 or absf(_swirl) > 0.4
+	_will = lerpf(_will, 1.0 if calls else 0.35, 1.0 - exp(-6.0 * delta))
+	if _tool:
+		var flat := (Vector3.RIGHT - lean * lean.x).normalized()
+		var to := Transform3D(Basis(flat, lean, flat.cross(lean)), _tip - lean * _long + Vector3(0, 0.004 * sin(now * 2.3), 0))
+		_tool.transform = Transform3D(Basis(_tool.quaternion.slerp(to.basis.get_rotation_quaternion(), 1.0 - exp(-14.0 * delta))), _tool.position.lerp(to.origin, 1.0 - exp(-22.0 * delta)))
+	var sway := Vector3(_tip.x - PAN.x, 0, _tip.z - PAN.z).limit_length(0.3)
+	var right := Vector3(-0.02, TOP + 0.36 - 0.05 * _dip, -0.52) + sway * 0.42 + Vector3(0, 0.010 * sin(now * 1.7), 0)
+	var left := Vector3(0.45, TOP + 0.33, -0.53) - sway * 0.16 + Vector3(0, 0.010 * sin(now * 1.7 + 1.4), 0) if other == Vector3.INF else other
+	var spell: SpellPose = main.player._spell
+	spell.work = [to_global(right), global_basis * Vector3(0.10, 0.18 - 0.30 * _dip, 1.0).normalized(), false]
+	spell.work_left = [to_global(left), global_basis * Vector3(-0.12, 0.22, 1.0).normalized()]
+	_light_up(right, left, now)
+
+
+## The threads from her fingers to what they move, a small seal before each palm, and glints about the tool.
+func _light_up(right: Vector3, left: Vector3, now: float) -> void:
+	if _threads == null:
+		_threads = MeshInstance3D.new()
+		_threads.mesh = ImmediateMesh.new()
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.vertex_color_use_as_albedo = true
+		_threads.material_override = mat
+		_threads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_threads)
+		for k in 2:
+			var seal := Arcane.seal(THREAD, true)
+			add_child(seal)
+			_seals.append(seal)
+		_glint = SpellLight.trail()
+		_glint.material_override = SpellLight.paint(Color("ffd98a"))
+		_glint.amount = 12
+		_glint.draw_pass_1 = SpellLight._star_of(0.020)
+		add_child(_glint)
+	var pan: Vector3 = _things.pan.position + Vector3(0, 0.10, 0) if _things.has("pan") else PAN
+	var goals := [_tool.position + _tool.basis.y * 0.02 if _tool else pan, pan]
+	_glint.emitting = _will > 0.5
+	_glint.position = goals[0]
+	var eye := to_local(_cam.global_position)
+	var mesh: ImmediateMesh = _threads.mesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for h in 2:
+		var palm: Vector3 = [right, left][h] + Vector3(0, -0.01, 0.13)
+		var seal := _seals[h]
+		var way: Vector3 = (goals[h] - palm).normalized()
+		var side := way.cross(Vector3.UP).normalized()
+		seal.transform = Transform3D(Basis(side, way, side.cross(way)).scaled(Vector3.ONE * (0.050 + 0.012 * _will)), palm + way * 0.035)
+		Arcane._say(seal, 1.0, 0.35 + 0.55 * _will, 0.0, now * (0.9 if h == 0 else -0.7))
+		for s in 3:
+			var a := s * TAU / 3.0
+			var last := Vector3.ZERO
+			for k in 15:
+				var t := k / 14.0
+				var p := palm.lerp(goals[h], t) + Vector3(0, 0.045 * sin(PI * t), 0)
+				p += (side * cos(a + t * 5.0 - now * 2.6) + Vector3.UP * sin(a + t * 5.0 - now * 2.6)) * 0.016 * sin(PI * t)
+				if k > 0:
+					var wide := (p - last).cross(eye - p).normalized() * 0.0026
+					var glow := Color(THREAD, (0.30 + 0.70 * _will) * (0.45 + 0.55 * pow(absf(sin(t * 4.0 - now * 3.2 + s)), 3.0)) * smoothstep(0.0, 0.15, t) * (1.0 if h == 0 else 0.6))
+					for v: Vector3 in [last - wide, last + wide, p + wide, last - wide, p + wide, p - wide]:
+						mesh.surface_set_color(glow)
+						mesh.surface_add_vertex(v)
+				last = p
+	mesh.surface_end()
 
 
 func _mouse() -> Vector3:
@@ -573,11 +657,11 @@ func _mouse() -> Vector3:
 func _reach_for(delta: float) -> void:
 	var m := _mouse()
 	var to := m
-	var lean := Vector3(-0.15, -0.70, 0.62)
+	var lean := Vector3(-0.22, -0.95, 0.12)
 	var pressed := _held
 	match steps[_step]:
 		"chop":
-			to = Vector3(clampf(m.x, -0.36, 0.14), TOP + 0.17 - 0.13 * _dip, BOARD.z + 0.05)
+			to = Vector3(clampf(m.x, -0.36, 0.14), TOP + 0.21 - 0.13 * _dip, BOARD.z + 0.05)
 			lean = Vector3(0.0, -0.25, 1.0)
 		"honey":
 			to = PAN + Vector3(clampf(m.x - PAN.x, -0.08, 0.08), 0.20, clampf(m.z - PAN.z, -0.07, 0.0) - 0.02)
@@ -597,12 +681,7 @@ func _reach_for(delta: float) -> void:
 			to = Vector3(clampf(m.x, -0.36, 0.20), TOP + 0.24, -0.34)
 			lean = Vector3(0.0, 0.1, 1.0)
 	_tip = _tip.lerp(to, 1.0 - exp(-16.0 * delta))
-	lean = lean.normalized()
-	var spell: SpellPose = main.player._spell
-	var hand := _tip - lean * _long
-	spell.work = [to_global(hand), global_basis * lean, _tool != null]
-	var other := Vector3(0.24, TOP + 0.05, -0.42) if steps[_step] in ["chop", "toast"] else Vector3(PAN.x + 0.20, _things.pan.position.y + 0.12, PAN.z - 0.07)
-	spell.work_left = [to_global(other), global_basis * Vector3(-0.35, -0.30, 0.9).normalized()]
+	_lead(lean.normalized(), delta)
 
 
 # ---- what she does ----
@@ -667,7 +746,7 @@ func _cut() -> void:
 		var ring: MeshInstance3D = _rings[n * SLICES + j][0]
 		var tw := ring.create_tween().set_parallel()
 		tw.tween_property(ring, "rotation:z", 0.25, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(ring, "position", BOARD + Vector3(-0.13 + n * 0.25 + (j - 2.5) * 0.034, 0.036 + 0.012 * (j % 2), 0.055 * (1 if j % 2 else -1) * 0.6), 0.22).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(ring, "position", BOARD + Vector3(-0.13 + n * 0.25 + (j - 2.5) * 0.034, 0.036 + AIR + 0.012 * (j % 2), 0.055 * (1 if j % 2 else -1) * 0.6), 0.22).set_trans(Tween.TRANS_QUAD)
 	if _cuts == 5:
 		main.player.wardrobe.face.mood = "soft"
 		main.player.wardrobe.face._hold(0.0)
@@ -917,7 +996,7 @@ func end() -> void:
 	for m in _marks:
 		if is_instance_valid(m):
 			m.queue_free()
-	for node: Node in [_cam, _ui, _steam, _lamp, _sizzle, _flame, _circle]:
+	for node: Node in [_cam, _ui, _steam, _lamp, _sizzle, _flame, _circle, _threads, _glint] + _seals:
 		if node:
 			node.queue_free()
 	_things = {}
@@ -927,6 +1006,9 @@ func end() -> void:
 	_cooked = 0.0
 	_flame = null
 	_circle = null
+	_threads = null
+	_glint = null
+	_seals.clear()
 	Cutscene.melt(get_tree())
 	for node in _still:
 		node.visible = true

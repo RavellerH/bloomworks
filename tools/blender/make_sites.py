@@ -2124,7 +2124,7 @@ def build(name):
 	parts = mi.join(8, name.startswith(PLAIN))
 	if name in school_sites.ROOMS and name != "school_glass":
 		mi.shade(parts["Paint"], mi.DEPTH)
-	elif "Paint" in parts and name not in ("butterfly_wing", "big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_")):
+	elif "Paint" in parts and name not in ("butterfly_wing", "big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_", "cook_cloth")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

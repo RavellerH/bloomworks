@@ -81,6 +81,102 @@ def cook_salt():
 	R((0.01, 0, 0.030), (0.066, 0, 0.062), 0.004, OAK, 8)
 
 
+def _pan(x, z, r, col):
+	"""Hung by its handle, its inside to the room."""
+	R((x, -0.045, z), (x, -0.045, z - 0.05), 0.004, IRON, 6)
+	B((0.022, 0.012, 0.15), IRON, (x, -0.045, z - 0.11), bev=0.005)
+	T(0.012, 0.004, IRON, (x, -0.045, z - 0.035), (90, 0, 0), 12)
+	c = z - 0.18 - r
+	L([(0, 0), (r * 0.86, 0), (r, 0.045), (r * 1.03, 0.047), (r * 0.96, 0.043), (r * 0.83, 0.008), (0, 0.008)], col, (x, -0.022, c), (90, 0, 0), 32)
+	T(r * 1.0, 0.004, "d98a52", (x, -0.068, c), (90, 0, 0), 32)
+
+
+def _bundle(x, z, stem, bloom, n=9):
+	"""Something from the garden, tied and hung to dry, heads down."""
+	R((x, -0.045, z), (x, -0.045, z - 0.05), 0.003, LINEN, 6)
+	for k in range(n):
+		a = k * math.tau / n
+		r = 0.020 if k % 2 else 0.040
+		tip = (x + math.cos(a) * r, -0.050 + math.sin(a) * r * 0.6, z - 0.21 - 0.03 * (k % 3))
+		R((x + math.cos(a) * 0.008, -0.047, z - 0.03), tip, 0.0035, stem, 5, 0.002)
+		for j in range(4):
+			f = 0.60 + j * 0.13
+			q = tuple(u + (v - u) * f for u, v in zip((x, -0.047, z - 0.05), tip))
+			S(0.013 - j * 0.0012, bloom, (q[0] + math.cos(a + j * 2.1) * 0.006, q[1] + math.sin(a + j * 2.1) * 0.005, q[2]), (0.8, 0.8, 1.3), 10)
+	T(0.014, 0.005, LINEN, (x, -0.047, z - 0.055), seg=12)
+
+
+def cook_wall():
+	"""The rail over the table, with what a kitchen needs within reach. Its middle is at the wall."""
+	R((-1.0, -0.045, 0), (0.76, -0.045, 0), 0.010, "b98448", 10)
+	for x in (-0.98, -0.12, 0.74):
+		B((0.034, 0.012, 0.075), IRON, (x, -0.006, 0.0), bev=0.004)
+		R((x, 0, 0), (x, -0.045, 0), 0.007, IRON, 8)
+	for x in (-1.0, 0.76):
+		S(0.018, GOLD, (x, -0.045, 0), seg=12)
+	_pan(-0.86, 0, 0.105, COPPER)
+	_pan(-0.62, 0, 0.085, "c9794a")
+	_pan(-0.43, 0, 0.062, COPPER)
+	# a ladle and a whisk
+	R((-0.20, -0.045, 0.01), (-0.20, -0.045, -0.24), 0.006, STEEL, 8)
+	L([(0, 0), (0.022, 0.004), (0.036, 0.022), (0.038, 0.034), (0.034, 0.034), (0.019, 0.010), (0, 0.007)], STEEL, (-0.20, -0.070, -0.275), (25, 0, 0), 20)
+	R((-0.05, -0.045, 0.01), (-0.05, -0.045, -0.13), 0.009, WALNUT, 8)
+	for k in range(4):
+		a = k * math.pi / 4
+		pts = [(math.cos(a) * u, math.sin(a) * u, v) for u, v in ((0.004, -0.13), (0.026, -0.19), (0.030, -0.23), (0.018, -0.262), (0, -0.270), (-0.018, -0.262), (-0.030, -0.23), (-0.026, -0.19), (-0.004, -0.13))]
+		for q, w in zip(pts, pts[1:]):
+			R((q[0] - 0.05, q[1] - 0.045, q[2]), (w[0] - 0.05, w[1] - 0.045, w[2]), 0.0018, STEEL, 5)
+	_bundle(0.40, 0, "7d9a5c", "9a86c9")
+	_bundle(0.52, 0, "6f8f52", "8fae62", 11)
+	# onions, plaited by their own stalks
+	R((0.66, -0.045, 0.01), (0.66, -0.045, -0.44), 0.010, "c9ae72", 8)
+	for k in range(9):
+		a = k * 2.4
+		S(0.034 - 0.001 * k, ("d9a25c", "e6bd7c", "c98f52")[k % 3], (0.66 + math.cos(a) * 0.026, -0.055 - abs(math.sin(a)) * 0.022, -0.09 - k * 0.042), (1, 1, 0.9), 14)
+		R((0.66 + math.cos(a) * 0.026, -0.055, -0.06 - k * 0.042), (0.66, -0.046, -0.03 - k * 0.042), 0.006, "c9ae72", 5, 0.003)
+
+
+def cook_cloth():
+	"""A runner for the table: linen, with a woven edge at both ends and a hem."""
+	B((1.16, 0.56, 0.003), "fff6e6", (0, 0, 0.0015), bev=0.001)
+	for s in (-1, 1):
+		for k, (w, col) in enumerate(((0.020, "7da6c9"), (0.006, "7da6c9"), (0.006, "d98a72"))):
+			B((w, 0.561, 0.0008), col, (s * (0.545 - k * 0.022), 0, 0.0033), bev=0)
+		B((1.161, 0.005, 0.0008), "7da6c9", (0, s * 0.262, 0.0033), bev=0)
+		for k in range(28):
+			R((s * 0.58, -0.27 + k * 0.02, 0.0015), (s * 0.606, -0.27 + k * 0.02 + 0.003 * (k % 3 - 1), 0.0012), 0.0018, "fff6e6", 4)
+
+
+def cook_candles():
+	"""Three of them on a dish, burnt down to different heights."""
+	L([(0, 0), (0.070, 0), (0.088, 0.012), (0.084, 0.013), (0.066, 0.005), (0, 0.005)], "b98448", seg=28)
+	for x, y, h, r in ((-0.026, 0.012, 0.115, 0.018), (0.028, 0.020, 0.080, 0.020), (0.004, -0.032, 0.055, 0.019)):
+		L([(0, 0), (r * 1.25, 0), (r * 1.05, 0.006), (r, 0.012), (r * 0.98, h - 0.006), (r * 0.80, h), (r * 0.55, h - 0.005), (0, h - 0.007)], "f7ecd2", (x, y, 0.005), seg=18)
+		for j in range(3):
+			a = j * 2.2 + h * 40
+			R((x + math.cos(a) * r, y + math.sin(a) * r, h), (x + math.cos(a) * r * 1.04, y + math.sin(a) * r * 1.04, h * (0.45 + 0.13 * j)), 0.0036, "f7ecd2", 6, 0.0022)
+		R((x, y, h - 0.004), (x, y, h + 0.012), 0.0014, "3a2a24", 5)
+		S(0.0075, "ffcf6a*", (x, y, h + 0.026), (0.8, 0.8, 1.9), 10)
+		S(0.0040, "fff6d8*", (x, y, h + 0.022), (0.8, 0.8, 1.7), 8)
+
+
+def cook_herbs():
+	"""A pot of thyme by the stove."""
+	L([(0, 0), (0.042, 0), (0.056, 0.075), (0.062, 0.076), (0.062, 0.092), (0.053, 0.092), (0.050, 0.078), (0, 0.078)], "c4714a", seg=26)
+	S(0.049, "5a4030", (0, 0, 0.074), (1, 1, 0.25), 14)
+	for k in range(12):
+		a = k * 2.4
+		r = 0.008 + 0.0037 * k
+		top = (math.cos(a) * r * 1.9, math.sin(a) * r * 1.9, 0.185 - 0.0045 * k)
+		low = (math.cos(a) * r * 0.7, math.sin(a) * r * 0.7, 0.080)
+		R(low, top, 0.0026, "6f8a4c", 5, 0.0014)
+		for j in range(5):
+			f = 0.35 + j * 0.16
+			q = tuple(u + (v - u) * f for u, v in zip(low, top))
+			for g in (0, math.pi):
+				S(0.0085, ("7fa85a", "93b96a")[j % 2], (q[0] + math.cos(a + g + j * 1.6) * 0.008, q[1] + math.sin(a + g + j * 1.6) * 0.008, q[2]), (1.1, 0.9, 0.45), 10)
+
+
 def rose_onions():
 	"""The two in the municipal roses, with the little sign that Juniper put up."""
 	L([(0, 0), (0.50, 0), (0.44, 0.06), (0, 0.10)], "7a5238", seg=20)
@@ -98,4 +194,4 @@ def rose_sign():
 	B((0.30, 0.018, 0.15), LINEN, (0, -0.016, 0.33), (6, 0, 3), 0.008)
 
 
-ALL = (cook_board, cook_pot, cook_honey, cook_dipper, cook_knife, cook_spoon, cook_bowl, cook_jug, cook_salt, rose_onions, rose_sign)
+ALL = (cook_board, cook_pot, cook_honey, cook_dipper, cook_knife, cook_spoon, cook_bowl, cook_jug, cook_salt, cook_wall, cook_cloth, cook_candles, cook_herbs, rose_onions, rose_sign)

@@ -260,7 +260,7 @@ func _shape_cakes() -> void:
 func _reach_for(delta: float) -> void:
 	var m := _mouse()
 	var to := m
-	var lean := Vector3(-0.15, -0.70, 0.62)
+	var lean := Vector3(-0.22, -0.95, 0.12)
 	match steps[_step]:
 		"pour_honey":
 			to = PAN + Vector3(clampf(m.x - PAN.x, -0.06, 0.06), 0.22, clampf(m.z - PAN.z, -0.06, 0.0) - 0.02)
@@ -284,11 +284,17 @@ func _reach_for(delta: float) -> void:
 				lean = Vector3(-0.15, -0.10, 1.0)
 	_tip = _tip.lerp(to, 1.0 - exp(-16.0 * delta))
 	lean = lean.normalized()
+	if steps[_step] not in ["bake", "hold"]:
+		_lead(lean, delta)
+		return
+	if _threads:                  # this one is done with her hands
+		_threads.visible = false
+		_glint.emitting = false
+		for seal in _seals:
+			seal.visible = false
 	var other := PAN + Vector3(0.135, 0.075, -0.06)      # the bowl wants steadying
 	var way := Vector3(-0.35, -0.30, 0.9)
-	if steps[_step] == "press":
-		other = Vector3(0.40, TOP + 0.045, -0.45)
-	elif steps[_step] == "bake":
+	if steps[_step] == "bake":
 		other = TRAY + Vector3(0.24, 0.22 + 0.02 * sin(Time.get_ticks_msec() * 0.002), -0.12)
 		way = Vector3(0.10, -0.10, 1.0)
 	main.player._spell.work_left = [to_global(other), global_basis * way.normalized()]
