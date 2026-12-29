@@ -1533,8 +1533,8 @@ func _play_scene(id: String) -> void:
 				"text": "That night, a small light came on, high up on Frostpeak. Nobody had lit it.", "at": 1.6, "act": func():
 					_props.grow(true, 2.4)
 					create_tween().tween_property(spark, "scale", Vector3.ONE, 2.4).set_trans(Tween.TRANS_SINE)},
-			{"from": Vector3(24, 64, -8), "to": Vector3(22, 70, 4), "look": d + Vector3(-14, 2, 0), "time": 5.0, "fov": 40.0,
-				"text": "Chapter One  ·  The Dimming Town"},
+			{"from": Vector3(24, 64, -8), "to": Vector3(22, 70, 4), "look": d + Vector3(-14, 2, 0), "time": 8.4, "fov": 40.0,
+				"over": 0},
 		])
 	elif id == "chapter_2":
 		var f: Vector3 = _forge.global_position
@@ -1546,8 +1546,8 @@ func _play_scene(id: String) -> void:
 			{"from": f + Vector3(1.5, 1.75, 1.5), "to": f + Vector3(1.0, 1.7, 1.3), "look": f + Vector3(-1.9, 1.45, 0.5), "time": 10.5, "fov": 40.0,
 				"at": 0.0, "act": fennick.pose.bind(f + Vector3(-1.9, 0.1, 0.5), Vector3(1.0, 0, 0.55)),
 				"words": [[1.0, "“Did you feel that?”"], [3.8, "“That wasn't the furnace. That was something answering.”"], [7.8, "“...I think it heard us.”"]]},
-			{"from": f + Vector3(9.0, 3.4, 8.0), "to": f + Vector3(13.0, 7.0, 11.0), "look": f + Vector3(-4, 2.0, 0), "time": 5.0, "fov": 48.0,
-				"text": "Chapter Two  ·  Borrowed Warmth", "at": 0.0, "act": func():
+			{"from": f + Vector3(9.0, 3.4, 8.0), "to": f + Vector3(13.0, 7.0, 11.0), "look": f + Vector3(-4, 2.0, 0), "time": 8.4, "fov": 48.0,
+				"over": 1, "at": 0.0, "act": func():
 					fennick.unpose()
 					_props.open_face(0, true, 2.4)},
 		])
@@ -1581,8 +1581,8 @@ func _play_scene(id: String) -> void:
 				tree.bloom(true, 3.6)},
 			{"from": r + Vector3(-11.0, 2.4, 6.0), "to": r + Vector3(-9.6, 2.1, 5.0), "look": r + Vector3(1.0, 1.8, 0), "time": 7.5, "fov": 52.0, "at": 0.8, "act": _roots.reply,
 				"words": [[3.0, "I don't know if it understood me. But something answered."]]},
-			{"from": r + Vector3(-30, 14, 26), "to": r + Vector3(-40, 20, 32), "look": r + Vector3(4, 20, 0), "time": 5.0, "fov": 56.0,
-				"text": "Chapter Three  ·  What the Roots Remember", "at": 0.0, "act": _props.open_face.bind(1, true, 2.4)},
+			{"from": r + Vector3(-30, 14, 26), "to": r + Vector3(-40, 20, 32), "look": r + Vector3(4, 20, 0), "time": 8.4, "fov": 56.0,
+				"over": 2, "at": 0.0, "act": _props.open_face.bind(1, true, 2.4)},
 		])
 	elif id == "chapter_4":
 		var b: Vector3 = _beacon.global_position
@@ -1606,8 +1606,8 @@ func _play_scene(id: String) -> void:
 			{"from": pane + Vector3(0.9, -0.5, 3.6), "to": pane + Vector3(0.6, -0.3, 2.9), "look": pane + Vector3(0, 0.1, 0), "time": 5.5, "fov": 36.0, "at": 0.2, "act": func():
 				watching.show()
 				watching.create_tween().set_trans(Tween.TRANS_SINE).tween_property(watching, "position:x", pane.x + 0.05, 2.2)},
-			{"from": tower + Vector3(44, 6, -32), "to": tower + Vector3(56, 10, -40), "look": tower + Vector3(2, 30, 2), "time": 5.0, "fov": 58.0,
-				"text": "Chapter Four  ·  A Light of Our Own", "at": 0.0, "act": func():
+			{"from": tower + Vector3(44, 6, -32), "to": tower + Vector3(56, 10, -40), "look": tower + Vector3(2, 30, 2), "time": 8.4, "fov": 58.0,
+				"over": 3, "at": 0.0, "act": func():
 					orin.unpose()
 					watching.queue_free()
 					_props.open_face(2, true, 2.4)},
@@ -1636,8 +1636,8 @@ func _play_scene(id: String) -> void:
 			_spoken({"from": her - to_face * 3.6 + to_face.cross(Vector3.UP) * 1.2 + Vector3(0, 2.0, 0), "to": her - to_face * 3.2 + to_face.cross(Vector3.UP) * 1.0 + Vector3(0, 1.9, 0), "look": her + to_face * 6.0 + Vector3(0, 2.6, 0) - to_face.cross(Vector3.UP) * 0.6, "fov": 54.0}, [
 				"“You came all this way to see me. Tell me, little witch... did she send you?”"]).merged({"choices": ["She told me to look after you.", "I came to find out what holds this island up.", "I'm here because you shouldn't have to do this alone."]}),
 			_spoken({"from": Frostpeak.before_her(7.0, -3.0, 1.0), "to": Frostpeak.before_her(8.4, -4.0, 1.6), "look": Frostpeak.before_her(0.6, 0.0, 0.3), "fov": 50.0}, ["“I see.”", "“Then perhaps... the promise has not been entirely forgotten.”"]),
-			{"from": c + Vector3(10, 9, 20), "to": c + Vector3(15, 16, 30), "look": chest + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
-				"text": "Chapter Five  ·  A Fair Share"},
+			{"from": c + Vector3(10, 9, 20), "to": c + Vector3(15, 16, 30), "look": chest + Vector3(0, 2, 0), "time": 8.4, "fov": 50.0,
+				"over": 4},
 		])
 	elif id == "chapter_6":
 		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 20.9 * 60.0)
@@ -1779,8 +1779,8 @@ func _play_scene(id: String) -> void:
 				"The festival did not end with dancing.", "People stayed by the fountain, talking quietly, and asking questions that should have been asked years ago."]),
 			{"from": Frostpeak.before_her(6.4, 3.2, 0.2), "to": Frostpeak.before_her(7.6, 4.0, 0.8), "look": Frostpeak.before_her(1.4, 0.0, 0.1), "time": 6.5, "fov": 46.0,
 				"text": "And up on the ridge, the dragon felt it. A little less was being taken from her."},
-			{"from": step + Vector3(0, 11, 17), "to": step + Vector3(0, 15, 20), "look": step + Vector3(0, 5, -10), "time": 5.5, "fov": 54.0,
-				"text": "Chapter Six  ·  What Isolde Said", "at": 0.0, "act": func():
+			{"from": step + Vector3(0, 11, 17), "to": step + Vector3(0, 15, 20), "look": step + Vector3(0, 5, -10), "time": 8.4, "fov": 54.0,
+				"over": 5, "at": 0.0, "act": func():
 					Night.hush(false, get_tree())
 					folk.sorrel._bearing.held = ""
 					for n: Node3D in folk.values():
@@ -1879,8 +1879,8 @@ func _play_scene(id: String) -> void:
 				"text": "High above the clouds, the island trembled gently. Not as if it were falling. As if someone had finally been allowed to rest."},
 			{"from": nest + Vector3(26, 7, 24), "to": nest + Vector3(16, 4.5, 15), "look": nest + Vector3(0, 2, 0), "time": 6.5, "fov": 44.0,
 				"text": "And on the smallest of the sky islands, something tapped twice, from the inside."},
-			{"from": g + Vector3(-22, 9, 34), "to": g + Vector3(-28, 14, 42), "look": g + Vector3(0, 26, -60), "time": 6.0, "fov": 62.0,
-				"text": "Chapter Seven  ·  The Other Way Round", "at": 0.0, "act": func():
+			{"from": g + Vector3(-22, 9, 34), "to": g + Vector3(-28, 14, 42), "look": g + Vector3(0, 26, -60), "time": 8.4, "fov": 62.0,
+				"over": 6, "at": 0.0, "act": func():
 					for who: String in ["isolde", "orin"] + came:
 						folk[who]._bearing.held = ""
 						folk[who].unpose()
@@ -1973,8 +1973,8 @@ func _play_scene(id: String) -> void:
 			{"from": Vector3(-12, 26, 60), "to": Vector3(-12, 40, 78), "look": Vector3(0, 6, -60), "look_to": Vector3(0, 12, -110), "time": 7.5, "fov": 56.0,
 				"text": "You could see it from the sea. The first boat was in before the week was out, with somebody's kettle in it, and somebody's cat."},
 			book.shot("home", "And after that there was hardly a morning without one.", Vector3(0.50, 0.56, 0.78), Vector3(0.50, 0.48, 0.98), 7.0, {"from": Vector3(-12, 40, 78), "to": Vector3(-12, 40, 78), "look": Vector3(0, 12, -110), "fov": 56.0}),
-			{"from": Vector3(-12, 40, 78), "to": Vector3(-12, 48, 90), "look": Vector3(0, 12, -110), "look_to": Vector3(0, 18, -120), "time": 6.0, "fov": 56.0,
-				"text": "Chapter Eight  ·  Good Evening", "at": 0.0, "act": book.queue_free},
+			{"from": Vector3(-12, 40, 78), "to": Vector3(-12, 48, 90), "look": Vector3(0, 12, -110), "look_to": Vector3(0, 18, -120), "time": 8.4, "fov": 56.0,
+				"over": 7, "quiet": true, "at": 0.0, "act": book.queue_free},
 			{"from": Vector3(-12, 48, 90), "to": Vector3(-12, 54, 100), "look": Vector3(0, 18, -120), "look_to": Vector3(0, 24, -120), "time": 7.0, "fov": 56.0,
 				"text": "That was hers. There are a good many other stories in Moonwell, and most of them have been waiting for you to ask."},
 		])

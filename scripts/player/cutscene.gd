@@ -7,7 +7,8 @@ extends Camera3D
 ## A shot: {from, to: camera positions, look, look_to: what it faces, time: seconds, fov, text,
 ## at: when `act` (a Callable) runs, in seconds, roll, roll_to: how far over the camera is, in degrees}.
 ## More captions in the same shot: `words`, [[seconds, text], ...]. `choices`, a list of things she could say, stops
-## the scene at the end of the shot until one is picked.
+## the scene at the end of the shot until one is picked. `over`: the chapter that ends with this shot; whoever skips
+## the scene is told so as well, unless it's `quiet`, because a panel opens next.
 ##
 ## The camera goes round what it looks at rather than past it, comes to a wide view from further off, and is
 ## never quite still. A scene that's long enough has a song of its own (`score`; "none" for none).
@@ -174,6 +175,8 @@ func _skip() -> void:
 	for i in range(_index, _shots.size()):
 		if _shots[i].has("act") and not (i == _index and _acted):
 			_shots[i].act.call()
+		if _shots[i].has("over") and i > _index and not _shots[i].has("quiet"):
+			ChapterCard.show_over(get_tree(), _shots[i].over)
 	_stop()
 
 
@@ -215,6 +218,8 @@ func _next() -> bool:
 		_stop()
 		return false
 	dialogue.caption(_shots[_index].get("text", ""))
+	if _shots[_index].has("over"):
+		ChapterCard.show_over(get_tree(), _shots[_index].over)
 	return true
 
 
