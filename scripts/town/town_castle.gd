@@ -15,6 +15,7 @@ const FOOT := -7.0
 const GATE_X := -8.9
 const GATE := 0.95
 const SPRING := 2.5
+const HOLE := GATE + 0.05         # the plaster keeps behind the stones of the arch
 const FLOORS := [FLOOR, 7.4, 14.8, 22.2]
 const HEAD := 34.0
 const SPIRE := 18.0
@@ -143,13 +144,13 @@ static func _wing(root: Node3D, k: RoundTower, s: float) -> void:
 		_clad(root, Vector3(NEAR, FOOT, inner), Vector3(FAR, HIGH, DEEP), [1, 2, 3], 5)
 	else:
 		_box(wall, Vector3(-FAR, FOOT, inner), Vector3(-NEAR, 0.0, DEEP))
-		_box(wall, Vector3(-FAR, 0.0, inner), Vector3(GATE_X - GATE, HIGH, DEEP))
-		_box(wall, Vector3(GATE_X + GATE, 0.0, inner), Vector3(-NEAR, HIGH, DEEP))
-		_box(wall, Vector3(GATE_X - GATE, SPRING + GATE, inner), Vector3(GATE_X + GATE, HIGH, DEEP))
+		_box(wall, Vector3(-FAR, 0.0, inner), Vector3(GATE_X - HOLE, HIGH, DEEP))
+		_box(wall, Vector3(GATE_X + HOLE, 0.0, inner), Vector3(-NEAR, HIGH, DEEP))
+		_box(wall, Vector3(GATE_X - HOLE, SPRING + HOLE, inner), Vector3(GATE_X + HOLE, HIGH, DEEP))
 		for q in 16:
-			var x := GATE_X + GATE * ((q + 0.5) / 8.0 - 1.0)
-			var y := SPRING + sqrt(GATE * GATE - pow(x - GATE_X, 2.0))
-			_box(wall, Vector3(x - GATE / 16.0, y, inner), Vector3(x + GATE / 16.0, SPRING + GATE, DEEP))
+			var x := GATE_X + HOLE * ((q + 0.5) / 8.0 - 1.0)
+			var y := SPRING + sqrt(HOLE * HOLE - pow(maxf(absf(x - GATE_X) - HOLE / 16.0, 0.0), 2.0))
+			_box(wall, Vector3(x - HOLE / 16.0, y, inner), Vector3(x + HOLE / 16.0, SPRING + HOLE, DEEP))
 		_clad(root, Vector3(-FAR, FOOT, inner), Vector3(-NEAR, 0.0, DEEP), [1, 2, 3], 5)
 		_clad(root, Vector3(-FAR, 0.0, inner), Vector3(GATE_X - GATE, HIGH, DEEP), [1, 2, 3], 6)
 		_clad(root, Vector3(GATE_X + GATE, 0.0, inner), Vector3(-NEAR, HIGH, DEEP), [1, 2, 3], 7)

@@ -297,7 +297,7 @@ static func lining(root: Node3D, long: float, y0: float, y1: float, at: Callable
 			var from := maxf((q - 0.5 * (k % 2)) * long / many, 0.0)
 			var till := (q + 1 - 0.5 * (k % 2)) * long / many if q < many - 1 else long
 			var top := low + (0.13 if ledge else high)
-			if open.call(from, till, low, top) or (k > 3 and worn.get_noise_2d((from + till) / 2.0, low * 1.4) < 0.22):
+			if open.call(from, till, low, top) or (k > 3 and worn.get_noise_2d((from + till) / 2.0, low * 1.4) < 0.02):
 				continue
 			var p := [at.call(from, low), at.call(till, low), at.call(till, top), at.call(from, top)]
 			var dye: Color = COPE[q % 3] if ledge else dyes[rng.randi() % dyes.size()]

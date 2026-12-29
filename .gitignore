@@ -3,3 +3,7 @@
 export/
 assets/baked/
 __pycache__/
+
+# Keys stay on this PC
+.env
+.env.*

@@ -35,7 +35,43 @@ func _init() -> void:
 			if bumps > 0:
 				print("  %s: %s -> %s: %d" % [id, a, b, bumps])
 	print("%s: %d ways, walls in them %d before, %d now" % ["PASS" if after <= MOST else "FAIL", legs, before, after])
-	quit(0 if after <= MOST else 1)
+	var outside := await _go_in(town)
+	print("%s: over the doorstep, left outside: %s" % ["PASS" if outside.is_empty() else "FAIL", outside])
+	quit(0 if after <= MOST and outside.is_empty() else 1)
+
+
+## Every shopkeeper from their front to their counter: who is still before the door when they should long be in?
+func _go_in(town: Node) -> Array:
+	town.debug_clock_frozen = true
+	var all := {}
+	for n: Node3D in get_nodes_in_group("npc"):
+		for one: Array in town.NPCS[n.id].schedule:
+			if one[1].begins_with("counter:") and not all.values().has(one[1]):
+				all[n] = one[1]
+				break
+	for n: Node3D in all:
+		var shop: String = all[n].get_slice(":", 1)
+		n.unpose()
+		n.abed = ""
+		n._look = INF
+		n.set_process(false)            # as if she stood by: out of sight they take longer steps
+		n._seen = true
+		n._place = all[n]
+		n._activity = "idle"
+		n._settled = false
+		n._spot = Vector3.INF
+		n.global_position = town.place("front:" + shop)[0]
+		n._route = town.route("front:" + shop, all[n])
+	for i in 360:
+		await physics_frame
+	var out := []
+	for n: Node3D in all:
+		var d: Array = town.door(all[n].get_slice(":", 1))
+		if (n.global_position - d[0]).dot(d[1]) > -0.5:
+			out.append(n.id)
+	if all.size() < 8:
+		out.append("only %d shops" % all.size())
+	return out
 
 
 func _bumps(space: PhysicsDirectSpaceState3D, from: Vector3, route: Array[Vector3]) -> int:

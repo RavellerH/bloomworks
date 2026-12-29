@@ -8,6 +8,8 @@ const BLEND := 0.25
 ## Mouth shapes run through while speaking (blend shape name endings).
 const MOUTH := ["MTH_A", "MTH_I", "MTH_O", "MTH_E", "MTH_U"]
 const STUCK_TIME := 3.0
+const TOES := 0.45         # how far ahead of them a doorstep is seen
+const DOORSTEP := 0.2
 ## Farther than this (or indoors and past INDOOR_RANGE) the body isn't drawn; the walk goes on.
 const SHOW_RANGE := 90.0
 const INDOOR_RANGE := 22.0
@@ -729,8 +731,20 @@ func _sit(delta: float) -> void:
 	ElbowRoom.settle_down(body, _skeleton, _hips, _model.to_local(Town.seat(_place)) if sitting else Vector3.ZERO, sitting, delta, _anim)
 
 
+## The ground under them, or the doorstep just ahead: the foot is lifted before the body is at its edge.
 func _ground_height() -> float:
-	return _ground_at(global_position.x, global_position.z, global_position.y)
+	var here := _ground_at(global_position.x, global_position.z, global_position.y)
+	if _route.is_empty() or _in_talk or _slip:
+		return here
+	var toes := global_position + _heading * TOES
+	var ahead := _ground_at(toes.x, toes.z, global_position.y)
+	return ahead if ahead > here and ahead - here < DOORSTEP else here
+
+
+## Whether nothing built stands between them and a corner further on.
+func _open_way(to: Vector3) -> bool:
+	var up := Vector3(0, 0.6, 0)
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + up, to + up, 1)).is_empty()
 
 
 func _process(delta: float) -> void:
@@ -925,8 +939,12 @@ func _physics_process(delta: float) -> void:
 	if _near_look <= 0.0:
 		_near_look = ElbowRoom.LOOK
 		_near = ElbowRoom.near(self, Town.witch) if _seen else []
+	if _route.size() == 1 and _activity != "sit" and to.length() < 1.0 and _near.any(func(o: Node3D) -> bool: return is_instance_valid(o) and (o.global_position - _route[0]).slide(Vector3.UP).length() < 0.5):
+		_route.clear()             # somebody has it, and there's no room beside: here will do
+		_spot = global_position
+		return
 	# A corner somebody is standing on has been turned well enough from here.
-	if to.length() < (SEAT_REACH if _activity == "sit" and _route.size() == 1 and _stuck_timer > 0.1 else ARRIVE) or (_route.size() > 1 and to.length() < 1.1 and not _near.is_empty() and not _place.begins_with("visit:")):
+	if to.length() < (SEAT_REACH if _activity == "sit" and _route.size() == 1 and _stuck_timer > 0.1 else ARRIVE) or (_route.size() > 1 and to.length() < 1.1 and not _near.is_empty() and not _place.begins_with("visit:") and _open_way(_route[1])):
 		_route.pop_front()
 		_slip = false
 		_stuck_timer = 0.0
@@ -950,7 +968,7 @@ func _physics_process(delta: float) -> void:
 	_play(&"ual/Walk")
 	_anim.speed_scale = _pace / _stride
 	# Bumped into something and not getting anywhere: hop to the next waypoint.
-	_stuck_timer = _stuck_timer + delta if before.distance_to(global_position) < _pace * delta * 0.3 else 0.0
+	_stuck_timer = _stuck_timer + delta if (global_position - before).slide(Vector3.UP).length() < _pace * delta * 0.3 else 0.0
 	if _stuck_timer > STUCK_TIME:
 		var hop: Vector3 = _route.pop_front()
 		_slip = false
