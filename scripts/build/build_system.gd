@@ -928,6 +928,9 @@ func _dismantle_aimed() -> void:
 			say("Move the machines off it first")
 			return
 		done = edits.change([["piece", key]], func(): Structures.remove(key))
+	elif Factory.MACHINES.get(Factory.machines.get(aimed_cell, {}).get("type", ""), {}).has("fixed"):
+		say("That belongs to the town")
+		return
 	else:
 		done = edits.change(Factory.cells_of(aimed_cell).map(func(c: Vector2i): return ["machine", c]), func(): Factory.dismantle(aimed_cell))
 	if done:
@@ -1104,7 +1107,9 @@ func _interact() -> void:
 		if Input.is_key_pressed(KEY_SHIFT) and _movable(aimed_cell):
 			_pick_up(aimed_cell)
 			return
-		if Factory.MACHINES[type].has("well"):
+		if Factory.MACHINES[type].has("fixed"):
+			story_requested.emit("store:list")
+		elif Factory.MACHINES[type].has("well"):
 			shop_requested.emit(Shops.WELL)
 		elif Factory.MACHINES[type].has("gate"):
 			Factory.set_gate(aimed_cell, not Factory.machines[aimed_cell].shut)
@@ -1149,7 +1154,7 @@ func _fetch(item: String) -> void:
 ## Whether a machine can be picked up and put down elsewhere: not one with things in it, or tied to another.
 func _movable(cell: Vector2i) -> bool:
 	var m: Dictionary = Factory.machines[cell]
-	return Unlocks.waits_for(m.type) == "" and not m.has("to") and not m.has("from") and (not Factory.MACHINES[m.type].has("capacity") or m.get("contents", {}).values().all(func(n) -> bool: return int(n) <= 0))
+	return not Factory.MACHINES[m.type].has("fixed") and Unlocks.waits_for(m.type) == "" and not m.has("to") and not m.has("from") and (not Factory.MACHINES[m.type].has("capacity") or m.get("contents", {}).values().all(func(n) -> bool: return int(n) <= 0))
 
 
 func _pick_up(cell: Vector2i) -> void:
@@ -1468,6 +1473,8 @@ func _aim_hint() -> String:
 			return landings.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|road:"):
 			return travellers.hint(aimed_object.get_slice(":", 1))
+		if aimed_object.begins_with("story|store:"):
+			return Storehouse.hint()
 		if aimed_object.begins_with("story|place:"):
 			return gathering.boat.hint() if aimed_object.ends_with(".row") else Gathering.hint(aimed_object.get_slice(":", 1))
 		if aimed_object == "story|desk":
@@ -1536,6 +1543,8 @@ func _aim_hint() -> String:
 		var type: String = Factory.machines[aimed_cell].type
 		var def: Dictionary = Factory.MACHINES[type]
 		var use := ""
+		if def.has("fixed"):
+			return Storehouse.hint()
 		if def.has("well"):
 			use = "E  Make a wish%s   ·   " % (" (you have %d)" % Shops.wishes if Shops.wishes > 0 else "")
 		elif def.has("brook"):

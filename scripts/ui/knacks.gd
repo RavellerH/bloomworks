@@ -15,6 +15,7 @@ const ALL := [
 	["row", "Hold LMB", "and draw a whole row at once", ""],
 	["turn", "R", "Turn it round", "rotate_build"],
 	["sides", "Ribbons", "can go in at the back and at the sides. Use one for each ingredient", ""],
+	["store", "The Town Storehouse", "is outside the gate, beside the road. Bring it what the town needs, by hand or by ribbon", ""],
 	["signs", "Signs", "over a machine say that it has stopped. Point at the machine, and it tells you why", ""],
 	["material", "T", "Build it out of something else", "cycle_material"],
 	["away", "Q", "Put it away, and have your hands free", ""],
@@ -207,6 +208,8 @@ func _wants(what: String) -> bool:
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) < 2
 		"signs":
 			return free and out and _sign_near(30.0)
+		"store":
+			return free and out and Milestones.now() != "" and Milestones.level.is_empty() and Vector2(player.global_position.x, player.global_position.z).length() < 75.0
 		"glide":
 			return player.gliding
 		"material":
@@ -267,6 +270,8 @@ func _did(what: String) -> bool:
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) >= 2
 		"signs":
 			return build.has_aim and _view()._signs.has(build.aimed_cell) and _sign_near(12.0)
+		"store":
+			return get_tree().root.find_child("MilestonePanel", true, false).is_open()
 		"broom":
 			return player.flying
 		"glide":

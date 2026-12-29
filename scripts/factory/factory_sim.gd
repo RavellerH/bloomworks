@@ -21,6 +21,7 @@ signal helper_left(id: String)     # its machine was taken down
 signal thrown(item: String)        # something dropped down a Wishing Well
 signal given(cell: Vector2i, count: int)   # things poured away into a Giving Bowl
 signal poured(cell: Vector2i, item: String, count: int)
+signal housed(item: String)        # something the town asked for went in at the Storehouse
 
 const CELL := 2.0
 ## Machines sit at any height (ground, foundations, floors). Neighbours hand items across a
@@ -226,6 +227,7 @@ const MACHINES := {
 	"brook_gate": {"name": "Sluice Gate", "category": "logistics", "cost": {"wood": 4, "quartz": 1}, "brook": 5, "gate": true, "color": Color("e8bd62"), "collider": 1.0},
 	"wishing_well": {"name": "Wishing Well", "category": "storage", "cost": {"stone": 20, "moonpetal": 10, "moon_glass": 2}, "well": true, "color": Color("8fb4ff"), "collider": 1.0, "label_y": 2.9},
 	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": true, "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
+	"storehouse_hatch": {"name": "Storehouse Hatch", "category": "none", "cost": {}, "fixed": true, "color": Color("6f86c9"), "collider": 0.9, "label_y": 1.5},   # stands before the Storehouse; nobody builds one
 	# --- processing ---
 	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
 	"kiln": {"name": "Kiln", "category": "processing", "role": "processor", "cost": {"stone": 10, "wood": 6}, "color": Color("e8a87c"), "collider": 1.5, "label_y": 1.75},
@@ -273,6 +275,7 @@ const STARTING_ITEMS := {"moonpetal": 12, "wood": 24, "stone": 16}
 const SAVE_VERSION := 3
 
 var machines: Dictionary = {}   # Vector2i -> Dictionary
+var asked := {}                    # item -> how many more of it the Town Storehouse takes (Milestones)
 var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal beds, springs...)
 var totals: Dictionary = {}     # item id -> count in the witch's bag (hand-gathered, taken from chests)
 ## Creative (the default): building is free and dismantling refunds nothing.
@@ -1295,7 +1298,7 @@ func charge(cell: Vector2i, free := false) -> void:
 
 ## Removes a machine, refunding its full cost plus everything it holds (incl. active inputs).
 func dismantle(cell: Vector2i) -> bool:
-	if not machines.has(cell):
+	if not machines.has(cell) or MACHINES[machines[cell].type].has("fixed"):
 		return false
 	if machines[cell].has("from") and machines.has(cells_of(cell)[0]):
 		return dismantle(cells_of(cell)[0])   # both ends go together
@@ -1368,6 +1371,8 @@ func to_save() -> Dictionary:
 	settle_brooks()
 	var list := []
 	for cell in machines:
+		if MACHINES[machines[cell].type].has("fixed"):
+			continue
 		var m: Dictionary = machines[cell].duplicate(true)
 		m.x = cell.x
 		m.y = cell.y
@@ -1713,6 +1718,8 @@ func _carries_off(cell: Vector2i, item: String, from: Vector2i) -> bool:
 		return _candidate_recipes(m).any(func(rid: String) -> bool: return RECIPES[rid]["in"].has(item))
 	if def.has("capacity"):
 		return not def.has("accepts_kind") or ITEMS[item].kind == def.accepts_kind
+	if def.has("fixed"):
+		return int(asked.get(item, 0)) > 0
 	return def.has("well") or (def.has("gives") and gives_back(item)) or (def.has("brook") and ITEMS[item].kind == "liquid")
 
 
@@ -1913,6 +1920,11 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	elif def.has("gives") and gives_back(item):
 		_pour(cell, item, 1)
 		return true
+	elif def.has("fixed"):
+		if int(asked.get(item, 0)) > 0:
+			asked[item] -= 1
+			housed.emit(item)
+			return true
 	elif def.has("well") and not ITEMS[item].kind in ["key", "keepsake"]:
 		m.thrown = int(m.get("thrown", 0)) + 1
 		thrown.emit(item)

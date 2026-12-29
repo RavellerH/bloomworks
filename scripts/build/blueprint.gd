@@ -33,6 +33,8 @@ static func copied(a: Vector2i, b: Vector2i) -> Blueprint:
 			continue
 		if Factory.cells_of(cell).any(func(c: Vector2i): return not area.has_point(Vector2((c.x + 0.5) * C, (Factory.flat(c).y + 0.5) * C))):
 			continue
+		if Factory.MACHINES[Factory.machines[cell].type].has("fixed"):
+			continue
 		var state := Edits.state_of("machine", cell)
 		state.erase("free")   # a copy is paid for like anything else
 		out.machines.append([cell, state])

@@ -21,7 +21,23 @@ const ALL := {
 
 var level := {}        # id -> how many of its loads are complete
 var stock := {}        # id -> {item: how many have come for the load it's at}
+var site := -1         # which of its places the Storehouse stands at, once something has been brought
 var chosen := ""       # the one she's working on; what comes in goes to it
+
+
+func _ready() -> void:
+	Factory.housed.connect(func(item: String) -> void: bring(item, 1))
+	StoryState.changed.connect(_ask)
+	changed.connect(_ask)
+	_ask()
+
+
+## Has the hatches know what they may take.
+func _ask() -> void:
+	Factory.asked.clear()
+	for item: String in load_of(now()).get("cost", {}):
+		if wants(item) > 0:
+			Factory.asked[item] = wants(item)
 
 
 func open(id: String) -> bool:
@@ -60,6 +76,19 @@ func wants(item: String) -> int:
 	return maxi(int(cost.get(item, 0)) - int(stock.get(id, {}).get(item, 0)), 0)
 
 
+## In a line: "Storehouse: 5 of 12 Sweet Elixir".
+func words() -> String:
+	var id := now()
+	if id == "":
+		return ""
+	var left := []
+	for item: String in load_of(id).cost:
+		var need := int(load_of(id).cost[item])
+		if wants(item) > 0:
+			left.append("%d of %d %s" % [need - wants(item), need, Factory.ITEMS[item].name])
+	return "Town Storehouse: " + ", ".join(left)
+
+
 ## Takes in what it can use and says how many that was.
 func bring(item: String, count: int) -> int:
 	var id := now()
@@ -91,7 +120,7 @@ func bring_from_bag() -> int:
 
 
 func to_save() -> Dictionary:
-	return {"level": level.duplicate(), "stock": stock.duplicate(true), "chosen": chosen}
+	return {"level": level.duplicate(), "stock": stock.duplicate(true), "chosen": chosen, "site": site}
 
 
 func from_save(data: Dictionary) -> void:
@@ -107,6 +136,7 @@ func from_save(data: Dictionary) -> void:
 			for item: String in data.stock[id]:
 				if cost.has(item):
 					stock[id][item] = clampi(int(data.stock[id][item]), 0, cost[item])
+	site = int(data.get("site", -1))
 	chosen = str(data.get("chosen", ""))
 	if not ALL.has(chosen):
 		chosen = ""

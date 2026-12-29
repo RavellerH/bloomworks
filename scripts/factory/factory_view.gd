@@ -469,6 +469,9 @@ static func _procedural_mesh(type: String) -> Node3D:
 			root.add_child(_box(Vector3(0.4, 0.3, 0.05), stone, Vector3(0, 0.98, -0.52)))
 			root.add_child(_bob(_sphere(0.09, Color("bfe9ff"), Vector3(0, 1.28, 0), true)))
 			root.add_child(_sphere(0.18, cream, Vector3(0.5, 0.35, -0.25)))
+		"storehouse_hatch":
+			root.add_child(Storehouse.hatch())
+			root.add_child(_torus(0.27, 0.022, Color("ffe2a0"), Vector3(0, 0.86, -0.03), true))
 		"cistern":
 			root.add_child(_box(Vector3(1.55, 0.24, 1.45), stone, Vector3(0, 0.12, 0)))
 			root.add_child(_cyl(0.68, 0.74, 1.25, c, Vector3(0, 0.85, 0)))
@@ -531,6 +534,8 @@ static func status_line(cell: Vector2i) -> String:
 	if def.has("brook"):
 		var brook := Factory.brook_at(cell)
 		return "%s %d/%d" % [Factory.ITEMS[brook.liquid].name, brook.amount, brook.room] if int(brook.get("amount", 0)) > 0 else "Dry"
+	if def.has("fixed"):
+		return "Lead a ribbon in here. It takes only what the town needs" if not Factory.asked.is_empty() else "The town needs nothing just now"
 	if def.has("well"):
 		return "%d things thrown in" % int(m.get("thrown", 0))
 	if def.has("gives"):

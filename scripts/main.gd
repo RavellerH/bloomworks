@@ -575,6 +575,10 @@ func _ready() -> void:
 	build.gathering = GatheringView.new()
 	build.gathering.main = self
 	add_child(build.gathering)
+	var store := Storehouse.new()
+	store.name = "Storehouse"
+	store.main = self
+	add_child(store)
 	build.happenings = Happenings.new()
 	build.happenings.main = self
 	add_child(build.happenings)
@@ -672,6 +676,12 @@ func _ready() -> void:
 	town_book.player = player
 	add_child(town_book)
 	build.story_requested.connect(func(object: String): if object == "townbook" and Township.open(): town_book.open())
+	var list := MilestonePanel.new()
+	list.name = "MilestonePanel"
+	list.player = player
+	add_child(list)
+	build.story_requested.connect(func(object: String): if object == "store:list": list.open())
+	Milestones.finished.connect(func(id: String, n: int): build.say(Milestones.ALL[id].levels[n - 1].gets))
 	Township.shared.connect(func(coins: int, gifts: Dictionary):
 		build.say("The town's share: %d coins%s" % [coins, "".join(gifts.keys().map(func(i: String) -> String: return ", %d %s" % [gifts[i], Factory.ITEMS[i].name]))]))
 	Township.grown.connect(_show_growth)

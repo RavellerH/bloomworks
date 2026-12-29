@@ -29,6 +29,16 @@ func _init() -> void:
 		for item: String in M.load_of("plaza").cost:
 			M.bring(item, 999)
 	_is(ends.size() == 5 and ends[-1] == ["plaza", 5] and M.now() == "", "five loads, five endings, once each")
+	M.from_save({})
+	var hatch := Vector2i(40, 40)
+	F.place("storehouse_hatch", hatch, 0)
+	F.place("ribbon", hatch + Vector2i(0, 1), 0)
+	_is(F.accept(hatch, "sweet_elixir", hatch + Vector2i(0, 1)) and M.wants("sweet_elixir") == 11, "a ribbon's elixir counts")
+	_is(not F.accept(hatch, "plank", hatch + Vector2i(0, 1)) and M.wants("sweet_elixir") == 11, "and a plank stays on its ribbon")
+	_is(not F.dismantle(hatch) and F.machines.has(hatch), "nobody takes a hatch away")
+	_is(not F.to_save().machines.any(func(m: Dictionary) -> bool: return m.type == "storehouse_hatch"), "it isn't written down with her own machines")
+	F.remove(hatch)
+	F.remove(hatch + Vector2i(0, 1))
 	for id: String in M.ALL:
 		for one: Dictionary in M.ALL[id].levels:
 			for item: String in one.cost:

@@ -30,6 +30,7 @@ var _quest_title: Label
 var _quest_text: Label
 var _quest_way: Label
 var _quest_words := ""
+var _store: Label                # what the Town Storehouse is waiting for
 var _quest_more: VBoxContainer   # keys for a first step, or how to make what is missing
 var _needle: Control
 var _pointer: Control            # shows the way on the screen itself
@@ -229,6 +230,10 @@ func _make_quest() -> void:
 	_quest_more = VBoxContainer.new()
 	_quest_more.add_theme_constant_override("separation", 4)
 	text.add_child(_quest_more)
+	_store = UiKit.label("", 13, UiKit.INK_SOFT)
+	_store.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_store.custom_minimum_size.x = 272
+	text.add_child(_store)
 
 
 func _draw_needle() -> void:
@@ -738,7 +743,9 @@ func _show_quest() -> void:
 			_angle = angle
 			_needle.queue_redraw()
 		_quest_way.text = "%d m" % int(Vector2(d.x, d.z).length())
-	var words := _quest_title.text + _quest_text.text + str(has_way) + str(more)
+	_store.text = Milestones.words() if not guide.on() and not under else ""
+	_store.visible = _store.text != ""
+	var words := _quest_title.text + _quest_text.text + str(has_way) + str(more) + _store.text
 	if words != _quest_words:
 		_quest_words = words
 		for c in _quest_more.get_children():
