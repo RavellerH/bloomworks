@@ -7,10 +7,12 @@ uniform float sway = 0.12;
 uniform bool tint_leaves = true;
 uniform bool flat_normals = false;
 uniform float glow = 0.0;
+uniform bool on_land = false;   // grows out of the island's own ground, and is as deep a green (terrain.gdshader)
 uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;   // as in craft.gdshader
 uniform int skin = 0;   // 1 is bark, 3 is stone
 uniform float calm = 1000.0;   // the wind dies down towards this distance; Foliage uses a still copy past it
 
+global uniform float noon;   // how much the sun is up there (day_night.gd)
 global uniform vec4 witch_at;   // where she stands; small growth leans out of her way
 varying vec3 tint;
 varying float petal;
@@ -51,6 +53,9 @@ void fragment() {
 	vec3 leaf = tint_leaves ? dye * tint : dye;
 	if (flat_normals) {
 		leaf = pow(leaf, vec3(2.2));   // the colours are written down as they look
+		if (on_land) {
+			leaf *= mix(vec3(1.0), mix(vec3(0.88), vec3(0.48, 0.50, 0.525), smoothstep(0.20, 0.38, dot(leaf, vec3(0.2126, 0.7152, 0.0722)))), noon);
+		}
 	}
 	if (skin == 3) {   // laid on from three sides
 		vec3 w = pow(abs(normalize(faces)), vec3(4.0));

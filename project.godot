@@ -68,6 +68,10 @@ ground_rect={
 "type": "vec4",
 "value": Vector4(-512, -512, 1024, 1024)
 }
+noon={
+"type": "float",
+"value": 0.0
+}
 wet={
 "type": "float",
 "value": 0.0

@@ -298,6 +298,7 @@ float get_height(const vec2 index_id, const vec2 offset) {
 }
 
 
+global uniform float noon;   // how much the sun is up there (day_night.gd)
 global uniform float wet;   // rain on the ground (weather_view.gd)
 
 float wet_hash(vec2 p) {
@@ -556,7 +557,9 @@ void fragment() {
 			look *= 1.0 + up * near;
 			look *= 1.0 + (up - dot(textureLod(ground_map, at - _light_direction.xz * 0.007, far - 1.9).rgb - 0.5, weigh)) * 0.9 * near;   // and it stands up to the light
 		}
-		ALBEDO = look;
+		float light = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+		vec3 deep = mix(vec3(0.88), vec3(0.48, 0.50, 0.525), smoothstep(0.20, 0.38, light));   // light grass over half the picture is a glare: as in foliage.gdshader
+		ALBEDO = look * mix(vec3(1.0), mix(vec3(mix(0.80, 1.0, smoothstep(0.42, 0.60, light))), deep, green), noon);
 	}
 	if (steep > 0.02) {   // a face of rock: big blocks of it, beds that run through, smaller breaks close to
 		float off = distance(ground_at, v_camera_pos);

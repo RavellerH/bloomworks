@@ -45,6 +45,7 @@ void vertex() {
 	_mat.set_shader_parameter("sway", 0.2)
 	_mat.set_shader_parameter("tint_leaves", false)
 	_mat.set_shader_parameter("flat_normals", true)
+	_mat.set_shader_parameter("on_land", true)
 	_mat.set_shader_parameter("glow", 0.22)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

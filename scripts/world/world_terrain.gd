@@ -365,6 +365,7 @@ func _plant_meadow_edges() -> void:
 	blades.shader = Foliage.SHADER
 	blades.set_shader_parameter("sway", 0.2)
 	blades.set_shader_parameter("flat_normals", true)
+	blades.set_shader_parameter("on_land", true)
 	blades.set_shader_parameter("calm", 55.0)
 	for i in groups.size():
 		var batch := _multimesh(Foliage.tuft(7, 2, 1.25), groups[i], Color(0.92 + 0.08 * i, 1.0, 0.86 + 0.05 * i))

@@ -40,6 +40,7 @@ func _ready() -> void:
 		mat.set_shader_parameter("sway", 0.2)
 		mat.set_shader_parameter("tint_leaves", false)
 		mat.set_shader_parameter("flat_normals", true)
+		mat.set_shader_parameter("on_land", true)
 		mat.set_shader_parameter("glow", 0.18)
 		green.material_override = mat
 		green.visibility_range_end = 130.0

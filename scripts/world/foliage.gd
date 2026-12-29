@@ -98,6 +98,7 @@ func _ready() -> void:
 		mat.set_shader_parameter("sway", k[3])
 		mat.set_shader_parameter("tint_leaves", k[4])
 		mat.set_shader_parameter("flat_normals", k[5])
+		mat.set_shader_parameter("on_land", k[5])
 		mat.set_shader_parameter("glow", GLOW.get(kind, 0.0))
 		mat.set_shader_parameter("skin", {"rock": 3, "deadtree": 1}.get(kind, 0))
 		mat.set_shader_parameter("grain", load("res://assets/textures/craft.png"))

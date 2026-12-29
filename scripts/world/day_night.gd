@@ -15,6 +15,7 @@ var _last_minute := -1
 var _again := false
 var _exposure := 0.88
 var _saturation := 1.12
+var _contrast := 1.04
 var _fog := 0.0015
 var _by_her: OmniLight3D       # after dark there's always a little light on her face
 var _borrowed := 0.0         # how much of a night she has called down (Nightfall)
@@ -169,7 +170,7 @@ func _apply_indoors() -> void:
 		return
 	environment.ambient_light_color = _ambient.lerp(Color("ffcf9e"), _indoors * 0.7)
 	environment.ambient_light_energy = lerpf(_ambient_energy, maxf(_ambient_energy, 0.42), _indoors)
-	Taste.base(environment, lerpf(_exposure, 1.08, _indoors), 1.04, _saturation, 0.38, _fog)
+	Taste.base(environment, lerpf(_exposure, 1.08, _indoors), lerpf(_contrast, 1.04, _indoors), _saturation, 0.38, _fog)
 
 
 func _apply_time() -> void:
@@ -222,8 +223,14 @@ func _apply_time() -> void:
 	if follow and not above:      # up in the air she sees a good deal further
 		_fog *= lerpf(1.0, 0.5, smoothstep(30.0, 120.0, follow.global_position.y))
 	environment.fog_sun_scatter = 0.10 + golden * 0.32
-	_saturation = lerpf(0.98, 1.12, daylight) - gloom * 0.12
-	_exposure = lerpf(0.94, 0.86, daylight)
+	# When the sun stands high the grass would glare: then it's a deeper green, and the shade is deeper too.
+	var noon := smoothstep(0.15, 0.62, height) * (1.0 - gloom * 0.8)
+	RenderingServer.global_shader_parameter_set("noon", noon)
+	_ambient_energy *= lerpf(1.0, 0.82, noon)
+	_sun.light_energy *= lerpf(1.0, 1.06, noon)
+	_saturation = lerpf(0.98, 1.12, daylight) - gloom * 0.12 - noon * 0.06
+	_exposure = lerpf(0.94, 0.86, daylight) - noon * 0.06
+	_contrast = 1.04 + noon * 0.03
 	_by_her.light_energy = 0.26 * (1.0 - daylight)
 	_sun.shadow_normal_bias = (1.2 if Graphics.detail().splits == 4 else 3.0) * lerpf(2.4, 1.0, smoothstep(0.12, 0.5, height))   # low light finds every ridge in the ground
 	_by_her.visible = daylight < 0.9
