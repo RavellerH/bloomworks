@@ -19,6 +19,7 @@ const SEEN := {"helm": [Vector3(35, 0, 0), -PI / 2.0], "horn": [Vector3(39, 0, -
 var ride: DragonRide
 var _folk := {}
 var _door: Node3D
+var _hers: Node3D                 # the box with a leaf on it
 var _beams := {}
 var _was := INF                   # which side of the ring she was
 var _small := {}
@@ -196,14 +197,39 @@ func _front() -> void:
 	rng.seed = 40
 	var goods := _begin()
 	var dyes := [Color("a8604e"), Color("54708f"), Color("b8924a"), Color("66805e"), Color("7c6488"), Color("c8b898")]
+	var cards := _begin()
 	for i in 39:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var along := i / 2 % 7
 		var at := Vector3(x + 1.5 + along * 0.84, 0.32 + i / 14 * 0.62, side * (3.0 - 0.10 * along + rng.randf_range(-0.08, 0.08)))
 		var turn := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), at)
-		Bundle.add(goods, turn, Vector3(0.80, 0.63, 0.72), dyes[rng.randi() % 6], rng)
+		var dye: Color = dyes[rng.randi() % 6]
+		if i == 25:                    # the one that somebody has opened
+			stand("sites/gift_open", at - Vector3(0, 0.31, 0), 0.0, 1.0, false, _ship)
+			stand("sites/gift_shoes", at + Vector3(0.84, 0.335, 0.24), 0.0, 1.0, false, _ship)
+			continue
+		if i == 38:                    # her sister's, till it goes home
+			_hers = Node3D.new()
+			_ship.add_child(_hers)
+			var own := _begin()
+			Bundle.add(own, turn, Vector3(0.80, 0.63, 0.72), Color("66805e"), rng)
+			_mesh(own.commit(), _paint, true, _hers)
+			_hers.visible = not has("given")
+		else:
+			Bundle.add(goods, turn, Vector3(0.80, 0.63, 0.72), dye, rng)
+		var on := turn * Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI) * Basis(Vector3.BACK, rng.randf_range(-0.05, 0.05)), Vector3(0, 0.05, -side * 0.405))
+		if i == 38:
+			var card := _begin()
+			Masonry.box(card, on, Vector3(0.50, 0.17, 0.012), Color("efe4cc"))
+			Masonry.box(card, on * Transform3D(Basis(Vector3.BACK, PI / 4.0), Vector3(-0.18, 0, 0.006)), Vector3(0.075, 0.075, 0.008), Color("5f8a4a"))
+			_mesh(card.commit(), _paint, false, _hers)
+			_name_on(on * Transform3D(Basis(), Vector3(0.05, 0, 0)), "HALLA", _hers)
+		else:
+			Masonry.box(cards, on, Vector3(0.50, 0.17, 0.012), Color("efe4cc"))
+			_name_on(on, UnderWords.LIDS[i % UnderWords.LIDS.size()], _ship)
 	Bundle.add(goods, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x + 9.6, 0.31, 0)), Vector3(1.24, 0.64, 0.84), Color("a89a80"), rng)
 	_mesh(goods.commit(), _paint, true, _ship)
+	_mesh(cards.commit(), _paint, false, _ship)
 	touch("boxes", Vector3(6.4, 2.2, 1.3), Vector3(x + 4.0, 1.1, 2.7), _ship)
 	touch("boxes", Vector3(6.4, 2.2, 1.3), Vector3(x + 4.0, 1.1, -2.7), _ship)
 	for one: Array in [["books", Vector3(x + 9.5, 0.62, -0.2), 1.2, 1.0], ["candle", Vector3(x + 9.6, 0.62, 0.34), 0.0, 1.2]]:
@@ -215,6 +241,21 @@ func _front() -> void:
 	glow.omni_range = 11.0
 	glow.position = Vector3(x + 6.0, 3.4, 0)
 	_ship.add_child(glow)
+
+
+func _name_on(on: Transform3D, words: String, box: Node3D) -> void:
+	var name_card := Label3D.new()
+	name_card.text = words
+	name_card.font = load("res://assets/ui/fonts/Caveat.ttf")
+	name_card.font_size = 56
+	name_card.pixel_size = 0.0021 * minf(1.0, 8.5 / words.length())
+	name_card.modulate = Color("4a3a30")
+	name_card.outline_size = 0
+	name_card.shaded = true
+	name_card.double_sided = false
+	name_card.visibility_range_end = 13.0
+	name_card.transform = on * Transform3D(Basis(), Vector3(0, 0, 0.009))
+	box.add_child(name_card)
 
 
 func _on_deck() -> void:
@@ -431,6 +472,7 @@ func _open_front() -> void:
 
 func _see_the_coat() -> void:
 	mark("given")
+	_hers.visible = false
 	var npc: SchoolPerson = _folk.maelis
 	npc.position = coat_at() + Vector3(-1.5, 0, 1.1)
 	npc.look(PI - 0.6)

@@ -40,11 +40,12 @@ const VERSES := [
 		"told": ["Pearlhaven's? You'd want somebody from Pearlhaven, and there's nobody there to ask. ...You'll have to make do with me.",
 			"I had it off their ferryman. He sang it at everybody who looked green. I looked very green. I bought it from him, as a joke: one song, one copper. He wrote me out a receipt.",
 			"“The tide's gone out to turn the key, it won't be long, it's only the sea. It takes the sand, it brings it home. Nobody ever sank alone.”",
-			"I've still got the receipt. It's the only thing that I've never once been tempted to sell. You can have the song. No charge. It wasn't ever mine."]},
+			"I've still got the receipt. It's the only thing that I've never once been tempted to sell. You can have the song. No charge. It wasn't ever mine.",
+			"It's only one verse, mind. It's a long song, and every town kept the bit it liked best, and forgot about the rest. The mayor has the last one. I've heard her not singing it."]},
 	{"at": "lake", "of": "the lake", "who": "isolde", "where": "Somebody used to hum on the citadel steps at four o'clock, and somebody else pretended not to join in. Ask the mayor",
 		"lines": ["And if you wake, and if it's four,", "there's still a light beneath the door.", "And if there's no one there to hear,", "then sing it once again, my dear."],
 		"told": ["I don't sing, dear. It's a matter of record. I was asked to stop, at school, by a very kind woman with tears in her eyes.",
-			"...It was Moira who sang. I only sat there. She'd do it at four o'clock, with her feet up on the good chair. She said that it was the last verse, and that it had to be somebody's job to know how it ended.",
+			"...It was Moira who sang. I only sat there. She'd do it at four o'clock, with her feet up on the good chair. She said it was the last verse of a very long song, and that it had to be somebody's job to know how it ended.",
 			"“And if you wake, and if it's four, there's still a light beneath the door. And if there's no one there to hear, then sing it once again, my dear.”",
 			"Henceforth I'd be obliged if you didn't mention this to... oh, sing it to whomever you like. Sing it off the roof."]},
 ]
@@ -70,7 +71,7 @@ const TOWN := [
 	[Vector3(-3.0, 5.0, 18.0), Vector3(-5.0, 15.0, 27.0), Vector3(0, 2.0, 4.0), Vector3(0, 12.0, -30), 9.0, 58.0, "Up at Cloudmere, somebody rang the school bell. Nine seconds later the bell at the northern school rang too."],
 ]
 const HERS := [
-	[Vector3(-7.4, 2.7, -2.5), Vector3(-6.2, 2.3, -2.4), Vector3(14, -4, 24), Vector3(-7, 5.0, 24), 10.0, 60.0, "Then a very deep voice joined in. It was the dragon. She'd known the first verse all along, and she'd been waiting for somebody to ask her."],
+	[Vector3(-7.4, 2.7, -2.5), Vector3(-6.2, 2.3, -2.4), Vector3(14, -4, 24), Vector3(-7, 5.0, 24), 10.0, 60.0, "Then a very deep voice joined in. It was the dragon. She had known the first verse all along. In three hundred years, nobody had ever asked her to sing it with them."],
 	[Vector3(-0.8, 1.5, -2.3), Vector3(-0.8, 1.2, -2.7), Vector3(0.8, 9.0, 14), Vector3(3.0, 15.0, 16), 9.0, 56.0, "And one of them moved."],
 	[Vector3(2.6, 3.2, -2.1), Vector3(3.2, 4.4, -1.7), Vector3(-6, -14.0, 50), Vector3(-10, -26.0, 66), 11.0, 64.0, "The stars came down slowly, like snow. First one, then another, then hundreds of them. Nobody had ever sung to them before."],
 ]
@@ -79,7 +80,7 @@ const OH := [[Vector3(-3.6, 1.0, 13.5), Vector3(-3.0, 0.9, 12.6), Vector3(0.4, 2
 const WINGS := [
 	[Vector3(2.6, 1.6, -2.1), Vector3(3.2, 1.7, -1.9), Vector3(-2, 6.0, 16), Vector3(-6, 8.0, 20), 10.5, 62.0, "Just above the roofs, the stars remembered that they had wings."],
 	[Vector3(-2.5, 1.85, 1.2), Vector3(-1.9, 1.7, 1.05), Vector3(3.0, 0.95, -0.3), Vector3(3.0, 0.95, -0.3), 10.0, 52.0, "This one was as big as a horse. It had never had a nose before, so it tried it out by sniffing you."],
-	[Vector3(-12.0, 6.0, 16.0), Vector3(-22.0, 13.0, 32.0), Vector3(0, 1.0, -1), Vector3(2, 4.0, -8), 12.0, 54.0, "You never had to be clever to do it. You only have to sing to somebody. It doesn't matter who does it, as long as somebody does."],
+	[Vector3(-12.0, 6.0, 16.0), Vector3(-22.0, 13.0, 32.0), Vector3(0, 1.0, -1), Vector3(2, 4.0, -8), 12.0, 54.0, "You never had to be clever to do it. You only had to sing to somebody. It didn't matter who did it, as long as somebody did."],
 ]
 const DONE := "The last of the great spells: Lullaby. And somebody has left a gown over the railing. It's still warm, and it's got a good deal of sky on it"
 const HUSHED := ["Everything that can hear you breathes out", "The crickets come in on the second line. They've been practising", "It goes very quiet. It's the nice sort"]

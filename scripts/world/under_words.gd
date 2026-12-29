@@ -28,6 +28,7 @@ const TAVREN_AGAIN := ["West side's through the ship and out by the tail. Mind t
 const FENNA := [
 	"Is that a DRAGON? Is she yours? Are you hers? Does she bite? Can I tell people that she does?",
 	"I do the messages. All of them. There are only thirty-one of us, so mostly it's 'supper'.",
+	"We always put out one bowl too many at supper. It's a rule. Halla made it, and she was the very first of us. Nobody knows who it's for. I asked.",
 	"I know about the ship, there's a song! “Up went the proud ones, up in the blue, and one looked down, and the wind blew through.” It means that she got dizzy. From being proud. And she fell off the sky. It's a skipping song, so you have to be quick.",
 	"There's a word on her side. We call her the Nevel, because that's what it says. But I measured, and there's room for more. The end's come off.",
 	"Maelis says not to go in the front bit. It isn't forbidden. It's only that nobody's asked.",
@@ -57,9 +58,14 @@ const KNEW := "Fenna says that you knew before you'd opened the door. You'd look
 ## In the front of her, among the boxes.
 const HOLD := [
 	[Vector3(-4.6, 2.3, 0.0), Vector3(-3.4, 2.0, 0.0), Vector3(3, 0.8, 0), Vector3(3, 0.8, 0), 8.5, 62.0, "There were forty boxes inside. Somebody had wrapped every one in a blanket, and tied it twice."],
-	[Vector3(-2.4, 1.6, 1.3), Vector3(-1.0, 1.5, 1.2), Vector3(-0.6, 0.8, -2.8), Vector3(0.8, 0.8, -2.8), 9.0, 40.0, "Seeds. Needles. Good soap. A child's shoes in four sizes, from somebody who didn't know how much the child had grown. And a name on every lid."],
+	[Vector3(-3.2, 1.45, -0.5), Vector3(-1.7, 1.45, -0.5), Vector3(-3.0, 1.0, -2.8), Vector3(-1.5, 1.0, -2.8), 7.5, 44.0, "There was a name on every lid. TAM. OLD BETH. PERRIN, WHO WHISTLES."],
+	[Vector3(0.3, 2.0, -1.2), Vector3(0.55, 1.9, -1.3), Vector3(0.68, 0.95, -2.65), Vector3(0.72, 0.95, -2.65), 5.5, 40.0, "Seeds. Needles. Good soap."],
+	[Vector3(1.3, 1.95, -0.9), Vector3(1.6, 1.85, -1.0), Vector3(1.62, 1.12, -2.3), Vector3(1.68, 1.12, -2.3), 7.5, 42.0, "And a child's shoes, in four sizes. Somebody hadn't known how much the child would have grown."],
+	[Vector3(1.6, 1.85, -1.0), Vector3(1.64, 1.8, -1.1), Vector3(1.68, 1.12, -2.3), Vector3(1.68, 1.12, -2.3), 3.0, 42.0, ""],
 	[Vector3(1.0, 1.7, 0.9), Vector3(1.8, 1.5, 0.7), Vector3(4.6, 0.8, 0), Vector3(4.6, 0.8, 0), 7.5, 44.0, "These were presents. The ship hadn't been thrown away. It had been on its way to visit somebody."],
 ]
+## Whose they are. Some of the names go round again: somebody's always called after somebody.
+const LIDS := ["OLD BETH", "TAM", "WILLA", "PERRIN, WHO WHISTLES", "JORY", "THE TWINS", "NELL", "MARTA", "HOB AND HIS DOG", "LITTLE NELL", "WHOEVER MENDS THE BOATS", "ROSE", "OTTO", "THE BAKER", "SENN", "BRAN", "AUNT IDA", "FINN", "THE ONE WHO SINGS"]
 const LOG := ["The pilot's book", """The cloud-ship  N E V E L · · ·
 out of· · · V E L L A,  the ninth landing
 (it has been rained on, just there, both times)
@@ -91,10 +97,12 @@ const COAT := [
 	[Vector3(0.4, 1.4, 3.4), Vector3(0.2, 1.6, 4.4), Vector3(0, 1.5, 0), Vector3(0, 1.7, 0), 8.5, 42.0, "Maelis touched one of her own pointed ears. So that was where her family got them."],
 ]
 const TOLD := [
+	"So that's who the bowl was for. She came, and she sat down to it. And they went on putting one out, in case anybody else did.",
 	"So that's what it wants, up there. It isn't looking at us. It's looking for her.",
 	"All this time. It comes every evening, and it stands there, and it doesn't like to shout.",
 	"Well. Somebody ought to tell them that she got here.",
-	"There were stones for it, once. The old people had them everywhere, to talk with. There are three round here that used to do for the sky: one's on the great flat tower, one's on the thin one beside it. And the ring in the river.",
+	"There were stones for it, once. The old people had them everywhere, to talk with. There are three here, and they work together. The one on the flat tower listens to you. The one on the thin tower lifts your voice above the trees. And the ring in the river sends it up to the cloud.",
+	"You have to wake all three. Say good morning to the two stones. The ring is different. You have to go through it, because it carries whatever passes through.",
 	"I've never heard one of them say a word. But then, I don't believe that anybody's ever said good morning to one.",
 ]
 const STONES_WAITING := ["Good morning to the stones, from me. On the flat tower, and on the thin one, and the ring in the river. The ring only listens if you go through it. That's what's written on it. I'd always thought that it was a proverb."]
@@ -143,4 +151,4 @@ const AFTER := {
 	"fenna": ["I'm doing messages for the SKY now! There's only been one, and it was a feather! I've got it safe!", "“Up went the first ones, up in the blue, and one came down, and she brought us shoes!” It's better! You can jump on 'shoes'!", "Your dragon let me sit on her foot. She said that I could. Well, she didn't say that I couldn't.", "I've told everybody that she bites. She doesn't mind. I asked."],
 }
 const COAT_AGAIN := "Halla's sister's coat. It's been brushed"
-const BOXES_AGAIN := "Thirty-nine boxes. They're opening one a night, all of them together, and reading out the lid"
+const BOXES_AGAIN := "Thirty-nine boxes. The fortieth was Halla's, and Maelis keeps it by her bed. They're opening the rest one a night, all together, and reading out the lid"
