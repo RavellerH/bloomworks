@@ -163,18 +163,18 @@ SECRETS = {
 }
 SECRET_NAMES = {"grove": "Jamur yang mengingat", "desert": "Jam matahari tanpa matahari", "lake": "Batu yang datang kalau kamu menunggu", "fields": "Lingkaran yang membuka untuk yang tenang", "marsh": "Kodok yang bernyanyi berurutan"}
 
-CHAPTERS = ["Kota yang Meredup", "Kehangatan Pinjaman", "Yang Diingat Akar", "Cahaya yang Jujur", "Bagi Rata", "Kata Isolde", "Arah Sebaliknya", "Selamat Malam"]
+CHAPTERS = ["Kota yang Meredup", "Kehangatan Pinjaman", "Yang Diingat Akar", "Cahaya Milik Kita", "Bagi Rata", "Kata Isolde", "Arah Sebaliknya", "Selamat Malam"]
 STEPS = [
     "Tanyakan soal air mancur yang kering di papan serikat, atau tempelkan telingamu ke sana", "Wali kota melihat air mancur menyala. Bicaralah dengan Isolde", "Tanyakan kamar Moira kepada Barnaby di Crescent Inn",
-    "Buka peti di kamar Moira, di bagian belakang Crescent Inn", "Tunjukkan jurnal yang robek kepada Thessaly di Quill & Candle", "Temukan pemandian air panas di sisi barat Frostpeak. Ada tiga batu, masing-masing berukir satu jam: beri setiap kristal warna langit pada jam itu",
-    "Ambil yang disembunyikan batu-batu itu", "Tanyakan arti halaman itu kepada Isolde",
+    "Buka peti di kamar Moira, di bagian belakang Crescent Inn", "Tunjukkan jurnal yang robek kepada Thessaly di Quill & Candle", "Pergilah ke pemandian air panas di sisi barat Frostpeak. Tiga batunya bertuliskan Dawn, Noon, dan Night: beri setiap kristal warna langit pada waktu itu",
+    "Ambil yang disembunyikan batu-batu itu", "Tunjukkan halaman pertama kepada Isolde",
     "Masih ada empat halaman yang hilang. Tunjukkan yang pertama kepada Thessaly", "Tanyakan 'dengarkan dulu' kepada Fennick di Copper Kettle Lab", "Bawakan Fennick bahan untuk corong pendengar",
     "Temukan bengkel tempa tua di tepi timur Ember Crater. Perhatikan celah-celah yang bernapas, lalu bunyikan lonceng dengan urutan yang sama", "Bengkelnya terbuka. Ambil yang disimpan di dalamnya",
     "Kamu berjanji menceritakan isinya kepada Fennick", "Tuang Moon Potion ke baskom di bengkel tempa tua",
     "Ada yang tumbuh di petak bunga Juniper. Lihatlah", "Tanyakan kepada Sorrel di Starlight Apothecary apa yang menolong akar yang haus", "Buat balsemnya bersama Sorrel, di mejanya di Starlight Apothecary",
-    "Temukan Pohon Tetua di Mossveil. Putar batu-batu di depannya sampai cahaya mengalir lewat akar ke pohon", "Rongganya terbuka. Ambil yang digenggam pohon itu", "Thessaly pasti ingin mendengar tentang batu yang bicara",
+    "Temukan Pohon Tetua di Mossveil. Putar batu-batu di depannya sampai cahaya mengalir lewat akar ke pohon", "Rongganya terbuka. Ambil yang digenggam pohon itu", "Tunjukkan halaman ketiga kepada Thessaly di Quill & Candle",
     "Dirikan Waystone di tanah lapang dekat Pohon Tetua",
-    "Orin melihat sesuatu di atas Azure Coast. Cari tahu apa", "Tanyakan kepada Marlow cara masuk ke mercusuar", "Bawakan Marlow bahan untuk minyak lampunya",
+    "Ucapkan selamat malam di Waystone yang baru", "Orin melihat sesuatu di atas Azure Coast. Cari tahu apa", "Tanyakan kepada Marlow cara masuk ke mercusuar", "Bawakan Marlow bahan untuk minyak lampunya",
     "Nyalakan kesembilan lampu di depan mercusuar. Menyentuh satu lampu mengubah lampu di sebelahnya", "Pintu penjaga terbuka. Ambil yang ditinggalkan di anak tangga", "Orin sebaiknya mendengar ini darimu",
     "Beri mercusuar cahaya buatanmu sendiri",
     "Nettie di Odds & Ends berteriak soal sebuah kotak", "Tanyakan kepada Pim apa yang biasa dibawa ke kuil", "Buat kuenya bersama Pim, di meja toko roti Nan",
