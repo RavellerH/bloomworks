@@ -30,7 +30,7 @@ const GESTURES := {
 	"cheer": [1.4, Vector3(0.22, 0.90, 0.12), Vector3(0.22, 0.90, 0.12), Vector3(0, 0.08, 0), 3.4, Vector3(1.0, -0.2, 0.0), Vector3(-0.16, 0, 0), -0.05],
 	"hat": [1.6, Vector3(0.02, 0.58, 0.18), null, Vector3.ZERO, 0.0, Vector3(1.0, -0.4, 0.2), Vector3(0.12, 0, -0.06), 0.03],
 	"glasses": [1.4, Vector3(-0.18, 0.20, 0.30), null, Vector3(0, 0.02, 0), 2.0, Vector3(0.7, -1.0, -0.3), Vector3(0.08, 0, 0), 0.0],
-	"neck": [2.0, Vector3(-0.02, 0.30, -0.16), null, Vector3(0.05, 0.03, 0), 2.0, Vector3(1.0, 0.1, 0.4), Vector3(0.12, 0.10, 0.16), 0.0],
+	"neck": [2.0, Vector3(0.02, 0.22, -0.28), null, Vector3(0.05, 0.03, 0), 2.0, Vector3(1.0, 0.1, 0.4), Vector3(0.12, 0.10, 0.16), 0.0],
 	"look": [2.6, null, null, Vector3.ZERO, 0.0, Vector3(0.5, -1, 0), Vector3(0.0, 0.62, 0.0), 0.0],
 	"bow": [1.7, Vector3(-0.10, -0.32, 0.28), null, Vector3.ZERO, 0.0, Vector3(0.7, -0.9, 0.0), Vector3(0.18, 0, 0), 0.34],
 	"giggle": [1.6, Vector3(-0.24, 0.04, 0.34), null, Vector3(0, 0.02, 0), 5.0, Vector3(0.5, -1.0, -0.4), Vector3(0.12, 0.06, 0.12), 0.05],

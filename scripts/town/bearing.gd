@@ -270,6 +270,8 @@ static func _sweep(a: Vector3, b: Vector3, k: float) -> Vector3:
 		way.append(Vector3(0.30, -0.10, 0.85))        # up in front of them
 	elif way.size() == 2 and b.x < -0.2:
 		way.append(Vector3(0.25, -0.45, 0.85))        # and across from the front
+	if b.y > 0.1 and b.z < -0.05:
+		way.append(Vector3(0.85, 0.42, 0.15))         # round the side of the head, to the back of it
 	way.append(b)
 	if way.size() == 2:
 		return a.lerp(b, k) if a.normalized().dot(b.normalized()) < -0.98 else a.normalized().slerp(b.normalized(), k) * maxf(lerpf(a.length(), b.length(), k), minf(minf(a.length(), b.length()), 0.42))
@@ -404,9 +406,9 @@ func _keep_clear(skel: Skeleton3D, delta: float) -> void:
 		var was: Array = _pushed[side]
 		was[0] = (was[0] as Vector3).lerp(push, soft)
 		var goal: Vector3 = wrist + was[0]
-		if not tucked:          # the easing lets a quick hand in; the body doesn't
+		if not tucked or not man and stance == "crossed":          # the easing lets a quick hand in; the body doesn't
 			for part: float in [0.0, 0.30, 0.62]:
-				goal += girth.out(goal + ahead * long * part, 0.0, now)
+				goal += girth.out(goal + ahead * long * part, -0.012 if tucked else 0.0, now)
 		var a := shoulder.distance_to(elbow)
 		var line := goal - shoulder
 		var d := clampf(line.length(), absf(a - long) + 0.01, a + long - 0.002)
