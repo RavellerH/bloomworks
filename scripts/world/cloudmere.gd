@@ -444,7 +444,7 @@ func use(what: String) -> void:
 
 ## The bell: the piece that was given, and enough of its own kind to hold it.
 func _bell() -> void:
-	var missing: int = BARS - Factory.stored("moonsilver_bar")
+	var missing: int = Factory.bag_missing({"moonsilver_bar": BARS}).get("moonsilver_bar", 0)
 	var c := AT + HEAD
 	var h := c + Vector3(0, 1.36, 0)
 	var over := {"from": c + Vector3(1.25, 1.72, 3.2), "to": c + Vector3(1.05, 1.62, 2.9), "look": h, "fov": 38.0}

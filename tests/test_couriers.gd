@@ -61,6 +61,15 @@ func _init() -> void:
 	f.remove(b)
 	_run(f, 0.2)
 	_check(f.machines[a].contents.get("wood", 0) == 10 and f.machines[a].trip < 0.0, "with the stop gone it brings its load back")
+	var room: int = int(f.MACHINES[f.machines[a].type].slots) * f.STACK
+	f.machines[a].contents = {"wood": room}
+	f.machines[a].cargo = {"plank": 7}
+	f.machines[a].trip = 0.5
+	_run(f, 0.2)
+	_check(f.slots_used(a) <= int(f.MACHINES[f.machines[a].type].slots) and f.machines[a].cargo.get("plank", 0) == 7, "a full stop isn't filled over the brim")
+	f.machines[a].contents = {"wood": 10}
+	_run(f, 0.2)
+	_check(f.machines[a].contents.get("plank", 0) == 7 and f.machines[a].cargo.is_empty(), "and what waited comes in when there's room")
 	f.creative = true
 	f.dismantle(a)
 

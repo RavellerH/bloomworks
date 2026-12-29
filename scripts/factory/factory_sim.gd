@@ -1106,10 +1106,8 @@ func _rail_way(from: Vector2i, to: Vector2i) -> Array:
 func _travel(cell: Vector2i, m: Dictionary, delta: float) -> void:
 	var dest := link_of(cell)
 	if dest == cell or way(cell, dest).is_empty():
-		for id in m.cargo:
-			_store(cell, id, int(m.cargo[id]))
-		m.cargo = {}
-		m.trip = -1.0
+		_set_down(m, cell, cell)
+		m.trip = -1.0 if m.cargo.is_empty() else 2.0   # what there's no room for waits at the door
 		return
 	var shared := shares(cell)
 	if m.trip < 0.0:
@@ -1279,13 +1277,20 @@ func missing_for(type: String) -> Dictionary:
 
 
 ## Places a machine and takes its cost from the stash.
-func build(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) -> bool:
-	if not MACHINES.has(type) or not can_afford(type) or not can_place(type, cell, on_ground):
+func build(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true, free := false) -> bool:
+	if not MACHINES.has(type) or not (free or can_afford(type)) or not can_place(type, cell, on_ground):
 		return false
 	if not place(type, cell, dir, h, on_ground):
 		return false
-	pay(MACHINES[type].cost)
+	charge(cell, free)
 	return true
+
+
+## Pays for what now stands in a cell, unless it is free, and has it remember which: only what was paid for comes back.
+func charge(cell: Vector2i, free := false) -> void:
+	machines[cell]["free"] = free or creative
+	if not machines[cell].free:
+		spend(MACHINES[machines[cell].type].cost)
 
 
 ## Removes a machine, refunding its full cost plus everything it holds (incl. active inputs).
@@ -1301,7 +1306,7 @@ func dismantle(cell: Vector2i) -> bool:
 		if machines[end].item != "":
 			refund({machines[end].item: 1})
 		remove(end)
-	var back: Dictionary = {} if creative else MACHINES[m.type].cost.duplicate()
+	var back: Dictionary = {} if m.get("free", creative) else MACHINES[m.type].cost.duplicate()
 	for id in m.get("contents", {}):
 		back[id] = back.get(id, 0) + int(m.contents[id])
 	for id in m.get("cargo", {}):
@@ -1388,7 +1393,7 @@ func from_save(data: Dictionary) -> void:
 	totals = {}
 	creative = bool(data.get("creative", true))
 	for id in data.get("totals", {}):
-		totals[id] = int(data.totals[id])
+		totals[id] = maxi(int(data.totals[id]), 0)
 	for saved in data.get("machines", []):
 		var m: Dictionary = saved.duplicate(true)
 		var cell := Vector2i(int(m.x), int(m.y))

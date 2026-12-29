@@ -87,8 +87,8 @@ func use(what: String) -> void:
 		Sound.at("bubble", global_position + POT, -2.0, 0.3)
 		said.emit("It goes grey, and says “blup”, and hands it back. Not that. Not yet")
 		return
-	if id == "stormglass" and Factory.stored("stormglass") < GLASSES:
-		said.emit("There's none in the jar. It would have to be your own: %d Stormglass, out of the glasshouse" % GLASSES)
+	if id == "stormglass" and not Factory.bag_missing({"stormglass": GLASSES}).is_empty():
+		said.emit("There's none in the jar. It would have to be your own: %d Stormglass from the glasshouse, in your bag" % GLASSES)
 		return
 	if id == "stormglass":
 		Factory.spend({"stormglass": GLASSES})

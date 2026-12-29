@@ -260,7 +260,7 @@ func cost_of(id: String) -> Dictionary:
 		return {}
 	if id == PASTE:
 		return blueprint.cost()
-	return Factory.MACHINES[id].cost
+	return {} if _moving.get("free", false) else Factory.MACHINES[id].cost
 
 
 func requires_cost(id: String) -> bool:
@@ -484,7 +484,7 @@ func _try_build_machine() -> void:
 	if _say_missing(cost_of(tool)):
 		return
 	if edits.change([["machine", aimed_cell]], func():
-			if Factory.build(tool, aimed_cell, dir, support.h, support.ground) and not _moving.is_empty():
+			if Factory.build(tool, aimed_cell, dir, support.h, support.ground, _moving.get("free", false)) and not _moving.is_empty():
 				Edits.choose(aimed_cell, _moving)):
 		_cast("place")
 		if not _moving.is_empty():
@@ -581,7 +581,7 @@ func _place_arc_end() -> void:
 	var from := _arc_from
 	if edits.change([["machine", from.cell], ["machine", end.cell]], func():
 			if Factory.place_arc(from, end, ARCHES[_arch]):
-				Factory.pay(Factory.MACHINES.ribbon_arc.cost)):
+				Factory.charge(from.cell)):
 		_cast("place")
 	_arc_from = {}
 	_drop_band()

@@ -355,8 +355,8 @@ func _soften_boulder() -> void:
 	if not StoryState.has_flag("told:boulder"):
 		hollow.tell("boulder", "It fills the whole way. It's covered in little pale green caps, that shine. Something made from those might agree with it")
 		return
-	if Factory.stored("glowcap_salve") < 1:
-		hollow.said.emit("A Glowcap Salve would do it. Two glowcaps, in a cauldron")
+	if not Factory.bag_missing({"glowcap_salve": 1}).is_empty():
+		hollow.said.emit("A Glowcap Salve would do it. %s" % ("There's one in a chest at home: bring it along in your bag" if Factory.stored("glowcap_salve") > 0 else "Two glowcaps, in a cauldron"))
 		return
 	Factory.spend({"glowcap_salve": 1})
 	StoryState.set_flag("hollow_boulder")
