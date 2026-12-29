@@ -71,6 +71,8 @@ static func ready() -> Array[Dictionary]:
 		out.append({"id": Supper.ID, "who": "barnaby", "say": "Barnaby has something on his mind"})
 	if StoryState.has_flag("storm_lamp") and not StoryState.has_flag("hollow_met"):
 		out.append({"id": "garrick_below", "who": "garrick", "say": "Garrick has the key to the old mine, and you've got the lamp"})
+	if CoatDay.word("odile") == "come":
+		out.append({"id": "coat", "who": "odile", "say": "Odile has something to show you"})
 	for id: String in ASKS:
 		if _open(id):
 			var who: String = Quests.QUESTS[id].giver

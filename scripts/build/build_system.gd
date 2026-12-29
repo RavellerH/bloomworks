@@ -71,6 +71,7 @@ var together: Together
 var skyworks: Skyworks
 var dragon: DragonRide
 var long_song: LongSong
+var coat: CoatDay
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
@@ -1435,6 +1436,8 @@ func _aim_hint() -> String:
 	if aimed_object.begins_with("story|"):
 		if aimed_object == "story|long_song":
 			return long_song.hint()
+		if aimed_object == "story|coat":
+			return coat.hint()
 		if aimed_object.begins_with("story|fount:"):
 			return fountain.hint(aimed_object.trim_prefix("story|fount:"))
 		if aimed_object.begins_with("story|sup:"):

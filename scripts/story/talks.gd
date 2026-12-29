@@ -112,6 +112,9 @@ func begin(npc: Node3D) -> void:
 	elif not Chapter.lines_for(id).is_empty():
 		camera.begin(npc)
 		_step_talk(npc, 0)
+	elif CoatDay.word(id) != "" and not Festival.is_open():
+		camera.begin(npc)
+		_tell(npc, CoatDay.lines(id), func(): _after = build.say.bind(CoatDay.heard(id)))
 	elif Supper.word(id) != "" and not Festival.is_open():
 		camera.begin(npc)
 		_tell(npc, Supper.lines(id), func():

@@ -31,7 +31,7 @@ const SLOTS := {
 		"tied": ["Tied jacket", ["top_tied"]], "puff": ["Puff sleeves and corset", ["top_puff"]], "bell": ["Stargazer mantle", ["top_bell"]],
 		"vest": ["Embroidered waistcoat", ["top_vest"]], "coat": ["Fur-trimmed coat", ["top_coat"]],
 		"shirt": ["Billowing shirt and sash", ["top_shirt"]], "tunic": ["Belted tunic", ["top_tunic"]], "robe": ["Long wizard's robe", ["top_robe"]],
-		"kebaya": ["Kebaya", ["top_kebaya"]], "bib": ["Workshop dungarees", ["top_bib"]], "school": ["Open school robe", ["top_school"]], "tails": ["Swallow-tailed coat", ["top_tails"]],
+		"kebaya": ["Kebaya", ["top_kebaya"]], "bib": ["Workshop dungarees", ["top_bib"]], "school": ["Open school robe", ["top_school"]], "every": ["Everybody's Coat", ["top_every"]], "tails": ["Swallow-tailed coat", ["top_tails"]],
 	}],
 	"skirt": ["Skirt & trousers", {
 		"plain": ["Plain skirt", ["skirt_plain"]], "stars": ["Star-stitched skirt", ["skirt_stars"]], "tiers": ["Three tiers", ["skirt_tiers"]],
@@ -220,6 +220,9 @@ static func _stock() -> void:
 	code = code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """if (tall < _Shod) {      // a foot in a boot
 		discard;
 	}
+	if (rest.y > _Hid && rest.z < 0.05) {      // a skirt behind an open coat that comes down as far as this
+		discard;
+	}
 	vec4 raw = texture(_MainTex, mainUv);
 	float light = raw.r;
 	float second = raw.g;
@@ -236,12 +239,17 @@ static func _stock() -> void:
 		light = 0.95;
 		second = 0.0;
 	}
-	vec3 dye = mix(_Color.rgb, _Trim.rgb, second) * mix(vec3(1.0), vec3(0.60, 0.62, 0.70), soaked);
+	vec3 cloth_ = mix(_Color.rgb, _Trim.rgb, second);
+	if (_Mode == 6) {          // cloth of many colours, all its own; lined
+		light = 1.0;
+		cloth_ = FRONT_FACING ? raw.rgb : vec3(0.80, 0.72, 0.56);
+	}
+	vec3 dye = cloth_ * mix(vec3(1.0), vec3(0.60, 0.62, 0.70), soaked);
 	vec4 mainTex = vec4(vec3(light), raw.a);""")
 	code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	code = code.replace("shade *= _ShadeColor;", "shade *= vec4(_ShadeColor.rgb * dye, 1.0);")
 	code = code.replace("lit *= _Color;", "lit *= vec4(dye, _Color.a);")
-	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.55, 1.33);\nvarying float tall;\nuniform float _Shod = 0.0;\nuniform vec4 _ShadeColor")
+	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.55, 1.33);\nvarying float tall;\nuniform float _Shod = 0.0;\nuniform float _Hid = 9.0;\nuniform vec4 _ShadeColor")
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
 	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
 	code = FaceLook.tucked(code)
@@ -296,7 +304,7 @@ func _dyed(picture: Texture2D, first: Color, second: Color, mode := 0, hair := f
 	mat.set_shader_parameter("_ShadeColor", Color(0.70, 0.66, 0.86))
 	mat.set_shader_parameter("_EmissionColor", Color.BLACK)
 	mat.set_shader_parameter("_Mode", mode)
-	mat.set_shader_parameter("_Edged", 0.0 if hair or mode >= 3 else 1.0)
+	mat.set_shader_parameter("_Edged", 0.0 if hair or mode in [3, 4, 5] else 1.0)
 	FaceLook.cloth(mat, hair, FaceLook.PLAIN if hair else kind)
 	return mat
 
@@ -367,6 +375,10 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 				mat = _dyed(_fabric(picture), second, first, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, true))
 			_:
 				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, false))
+		if picture in ["patches", "names"]:
+			mat = _dyed(_fabric(picture), Color.WHITE, Color.WHITE, 6)
+			if picture == "patches":
+				mat.set_shader_parameter("_BumpMap", _fabric("patches_bump"))
 				mat.set_shader_parameter("_Band", 1.0 if String(mi.name).begins_with("skirt") or picture == "own_dress" else 0.0)
 		if picture == "lace":
 			if not mi.mesh.has_meta("lace%d" % s):
@@ -379,7 +391,7 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 
 ## Whether there's enough skirt on her for a hand hanging down to go into it.
 func wide_skirt() -> bool:
-	return not (look.get("skirt", [""])[0] in NO_BLOOMERS) or look.get("top", [""])[0] in FULL + ["coat", "school"]
+	return not (look.get("skirt", [""])[0] in NO_BLOOMERS) or look.get("top", [""])[0] in FULL + ["coat", "school", "every"]
 
 
 ## Puts a whole look on her, changing only what is different.
@@ -415,7 +427,7 @@ func wear(next: Dictionary) -> void:
 			"hair":
 				_body.set_surface_override_material(BODY_CAP, _dyed(_fabric("hair_side"), first.darkened(0.14), first.darkened(0.14), 2, true))
 			"top":
-				_paint(_bodice, first, first if item in WHOLE_CLOTH else COTTON if item in ["tails", "school"] else second)
+				_paint(_bodice, first, first if item in WHOLE_CLOTH else COTTON if item in ["tails", "school", "every"] else second)
 				if item in LONG_TOPS:   # the waistband under a long top is of the same cloth
 					for s in _bodice.mesh.get_surface_count():
 						if (_bodice.mesh as ArrayMesh).surface_get_name(s) == "trim:plain":
@@ -435,13 +447,15 @@ func wear(next: Dictionary) -> void:
 		node.visible = not full
 	_bloomers.visible = full or look.skirt[0] not in NO_BLOOMERS or look.skirt[0] == "rider"
 	# And a full skirt never shows through the coat over it.
-	var tucked := 0.06 if look.top[0] == "school" else 0.0 if look.top[0] not in LONG_TOPS else 0.08 if look.skirt[0] == "gown" else 0.05 if look.top[0] != "tails" and look.skirt[0] not in LEGGED else 0.0
+	var tucked := 0.06 if look.top[0] in ["school", "every"] else 0.0 if look.top[0] not in LONG_TOPS else 0.08 if look.skirt[0] == "gown" else 0.05 if look.top[0] != "tails" and look.skirt[0] not in LEGGED else 0.0
 	for mi: Node in _worn.skirt:
 		_paint(mi, Color(look.skirt[1]), Color(look.skirt[2]))
 		for s in mi.mesh.get_surface_count():
 			var cloth: Material = mi.get_surface_override_material(s)
 			if tucked > 0.0 and cloth is ShaderMaterial and cloth.shader == _cloth:
 				cloth.set_shader_parameter("_Under", tucked)
+				if look.top[0] in ["school", "every"] and look.skirt[0] not in NO_BLOOMERS:
+					cloth.set_shader_parameter("_Hid", 0.42 if look.top[0] == "every" else 0.20)
 	var gown: bool = full or (look.skirt[0] in LEGGED and look.skirt[0] not in NO_BLOOMERS) or look.skirt[0] == "kain"
 	var under := 0.16 + tucked if gown else 0.09 + tucked if look.skirt[0] in ["wide", "balloon"] else 0.0 if look.skirt[0] in NO_BLOOMERS else 0.17   # wide trousers hide tall boots too
 	long_hem = gown

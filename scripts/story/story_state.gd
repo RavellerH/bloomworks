@@ -22,6 +22,7 @@ var moments := {}                # what has happened for the first time -> the d
 var moments_loaded := true       # what a save already has behind it is kept without any fuss
 var little_name := ""            # what she calls the small dragon
 var little_day := -9            # the day she hatched
+var coat_day := -1               # the day the town began on her coat (CoatDay)
 
 
 func has_flag(id: String) -> bool:
@@ -50,7 +51,7 @@ func address(text: String) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"flags": flags.duplicate(true), "active_main_quest": active_main_quest, "witch_name": witch_name, "little_name": little_name, "little_day": little_day, "moments": moments.duplicate()}
+	return {"flags": flags.duplicate(true), "active_main_quest": active_main_quest, "witch_name": witch_name, "little_name": little_name, "little_day": little_day, "coat_day": coat_day, "moments": moments.duplicate()}
 
 
 func from_save(data: Dictionary) -> void:
@@ -66,5 +67,6 @@ func from_save(data: Dictionary) -> void:
 	moments_loaded = true
 	little_name = str(data.get("little_name", ""))
 	little_day = int(data.get("little_day", -9))
+	coat_day = int(data.get("coat_day", -1))
 	active_main_quest = str(data.get("active_main_quest", "MQ-01"))
 	changed.emit()

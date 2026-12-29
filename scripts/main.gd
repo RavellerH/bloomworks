@@ -401,6 +401,9 @@ func _ready() -> void:
 		if object == "long_song":
 			build.long_song.use()
 			return
+		if object == "coat":
+			build.coat.use()
+			return
 		if object.begins_with("fount:"):
 			build.fountain.use(object.trim_prefix("fount:"))
 			return
@@ -610,6 +613,12 @@ func _ready() -> void:
 	build.long_song.scene = _scene
 	build.long_song.pages = _page_panel
 	add_child(build.long_song)
+	build.coat = CoatDay.new()
+	build.coat.main = self
+	build.coat.player = player
+	build.coat.build = build
+	build.coat.scene = _scene
+	add_child(build.coat)
 	add_child(preload("res://scripts/world/mine_yard.gd").new())
 	_devotion = Devotion.new()
 	_devotion.main = self
