@@ -192,9 +192,6 @@ SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celan
 
 # What players may look forward to: [version, name, [what]]. No dates, no story.
 ROADMAP = [
-    ("0.13", ("Kehidupan di Luar Tembok", "Life Outside the Walls"), [
-        ("Orang bekerja di seluruh pulau: memetik bunga, memancing, memotong es", "People at work across the island: picking flowers, fishing, cutting ice"),
-        ("Lebih banyak tempat berkumpul di kota, dan lebih banyak yang terjadi di sana", "More places in town where people meet, and more going on there")]),
     ("0.14", ("Lebih Mudah Dibaca", "Easier to Read"), [
         ("Layar mesin dan pabrik yang lebih sederhana, lalu menu lainnya", "Simpler machine and factory screens, then the rest of the menus"),
         ("Game memperkenalkan setiap fitur saat kamu sampai di sana", "The game shows you every feature as you reach it"),
