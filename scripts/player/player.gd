@@ -1000,7 +1000,8 @@ func _dive(input: Vector2, delta: float) -> void:
 ## Whether the water carries her yet, and what it does as she goes in, through and out of it.
 func _mind_water(delta: float) -> void:
 	var y := global_position.y
-	if swimming and Island.height(global_position.x, global_position.z) > y + 2.4:   # under the ground, not the water
+	var deep := Island.height(global_position.x, global_position.z) - y
+	if swimming and deep > 2.4 or velocity.y < -14.0 and deep > 6.0:   # under the ground, not the water
 		global_position.y = Island.height(global_position.x, global_position.z) + 0.3
 		velocity = Vector3.ZERO
 		swimming = false

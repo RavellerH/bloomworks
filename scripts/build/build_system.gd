@@ -1258,7 +1258,7 @@ func _process(delta: float) -> void:
 		hint = Angling.now.hint()
 		return
 	if tool == PAINT:
-		var paintable := aimed_object.begins_with("piece|") or aimed_object.begins_with("decor|") or Factory.machines.has(aimed_cell)
+		var paintable := Structures.pieces.has(aimed_object.trim_prefix("piece|")) or aimed_object.begins_with("decor|") or Factory.machines.has(aimed_cell)
 		var face := ""
 		if aimed_object.begins_with("piece|") and Structures.is_wall(aimed_object.trim_prefix("piece|")):
 			face = " (%s face%s)" % ["back" if aimed_back else "front", ", wainscot" if paint_low else ""]

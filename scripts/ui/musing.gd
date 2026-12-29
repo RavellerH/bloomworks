@@ -119,14 +119,14 @@ func _in_lines(text: String) -> String:
 	return "\n".join(lines)
 
 
-## Up and to the right of her head; or over the middle, when one looks out of her eyes.
+## Up and to the right of her head; or beside the middle, when one looks out of her eyes.
 func _stand_by_her(how_soon: float) -> void:
 	var all := _row.get_viewport_rect().size
 	var to: Vector2
 	var tail: Vector2
 	if player.first_person:
-		to = Vector2((all.x - _row.size.x) * 0.5, all.y * 0.70 - _row.size.y)
-		tail = Vector2(all.x * 0.5, all.y * 0.70 + 74.0)
+		to = Vector2(all.x * 0.5 + 150.0, all.y * 0.46 - _row.size.y)      # clear of the dot, and of what's written under it
+		tail = Vector2(all.x * 0.5 + 96.0, all.y * 0.46 + 60.0)
 	else:
 		var head: Vector3 = player._skeleton.global_transform * player._skeleton.get_bone_global_pose(player._head_bone).origin
 		var eye: Camera3D = player.camera

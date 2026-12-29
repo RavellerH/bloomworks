@@ -58,7 +58,7 @@ static func storeys(t: Vector2i, about := -1) -> Array:
 
 ## Whether there is one over that piece's tile.
 static func any(key: String) -> bool:
-	return _tiles_by(key).any(func(t: Vector2i) -> bool: return not storeys(t).is_empty())
+	return Structures.pieces.has(key) and _tiles_by(key).any(func(t: Vector2i) -> bool: return not storeys(t).is_empty())
 
 
 ## The tiles about `start` that `goes` for, as far as the next open frame on storey `l`: that is where another
