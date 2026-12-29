@@ -1578,6 +1578,78 @@ func in_the_way(cell: Vector2i) -> Array:
 	return []
 
 
+## What goes into a recipe and what comes out of it in a minute, at a machine that is never kept waiting:
+## [{item: how many}, {item: how many}]. `m` is the machine, if it stands, for its charms.
+func in_a_minute(recipe_id: String, m := {}) -> Array:
+	var r: Dictionary = RECIPES[recipe_id]
+	var times := 60.0 / float(r["time"]) * quickness(m)
+	var takes := {}
+	var makes := {}
+	for id: String in r["in"]:
+		takes[id] = int(r["in"][id]) * times
+	for id: String in r["out"]:
+		makes[id] = int(r["out"][id]) * times * (2 if m.get("sprout", false) else 1)
+	return [takes, makes]
+
+
+func gathered_in_a_minute(type: String, m := {}) -> float:
+	return 60.0 / float(MACHINES[type].interval) * quickness(m) * (2 if m.get("sprout", false) else 1)
+
+
+## What keeps a machine from working just now: "hungry" when what it is fed with doesn't come, "wrong" when
+## something it can't use stands at its door, "full" when nothing takes what it made, or "".
+func waits(cell: Vector2i) -> String:
+	var m: Dictionary = machines[cell]
+	var def: Dictionary = MACHINES[m.type]
+	if def.has("gathers"):
+		return "full" if m.output != "" else ""
+	if def.get("role", "") != "processor" or m.recipe != "":
+		return ""
+	if m.output != "" or not m.side.is_empty():
+		return "full"
+	if not in_the_way(cell).is_empty():
+		return "wrong"
+	for turn: int in [2, 3, 1]:
+		var from := feeder(cell, (int(m.dir) + turn) % 4)
+		if machines.has(from) and MACHINES[machines[from].type].has("speed") and beside(from, machines[from].dir) == cell:
+			return "hungry"
+	return ""
+
+
+## The same, but only where the trouble begins: not for a machine that waits because the next one, or the one
+## before it, does.
+func trouble(cell: Vector2i) -> String:
+	var why := waits(cell)
+	if why == "full":
+		var next := _along(cell, true)
+		return "" if next != cell and waits(next) in ["full", "wrong"] else why
+	if why == "hungry":
+		var last := _along(cell, false)
+		return "" if last != cell and waits(last) in ["hungry", "wrong"] else why
+	return why
+
+
+## The machine at the other end of the plain ribbons out of a cell, or into it; the cell itself if there's none.
+func _along(cell: Vector2i, onward: bool) -> Vector2i:
+	var at := cell
+	for i in 200:
+		var next := at
+		if onward:
+			next = beside(at, machines[at].dir)
+		else:
+			for turn: int in [2, 3, 1]:
+				var from := feeder(at, (int(machines[at].dir) + turn) % 4)
+				if machines.has(from) and beside(from, machines[from].dir) == at:
+					next = from
+					break
+		if next == at or not machines.has(next):
+			return cell
+		if not (machines[next].type == "ribbon" or machines[next].type.begins_with("ribbon_mk") or machines[next].type == "ribbon_lift"):
+			return next
+		at = next
+	return cell
+
+
 ## Moves what is on a Soaring Ribbon along, one behind the other, and sets the first down at the far end.
 func _carry(m: Dictionary, by: float) -> void:
 	var ahead := INF

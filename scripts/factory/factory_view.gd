@@ -9,6 +9,10 @@ extends Node3D
 const IDLE_BREW := Color("8dffcf")
 const CARGO_MESH := preload("res://scripts/factory/cargo_mesh.gd")
 const BADGE_RANGE := 17.0
+const SIGN_RANGE := 110.0
+const SIGN_AFTER := 6.0       # seconds a machine has to have been stuck
+const SIGN_ROUND := 0.5       # seconds to look at them all once
+const SIGNS := {"hungry": preload("res://assets/ui/signs/hungry.png"), "full": preload("res://assets/ui/signs/full.png"), "wrong": preload("res://assets/ui/signs/wrong.png")}
 const MOVES_WITHIN := 90.0       # farther off the turning of a wheel can't be seen
 const THINGS_WITHIN := 140.0     # and a thing on a ribbon is less than a pixel or two
 const WORKING := Color("7cc58a")
@@ -36,6 +40,10 @@ static var _badge_mesh: QuadMesh
 
 var _machine_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _labels: Dictionary = {}         # Vector2i -> its status badge
+var _signs := {}                     # Vector2i -> the sign over it, while it is stuck
+var _stuck := {}                     # Vector2i -> [why, for how long]
+var _round: Array = []               # the machines still to be looked at this time round
+var _owed := 0.0
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
 var _bends: Dictionary = {}          # ribbon -> the side it is fed from, +1 right or -1 left, where it turns a corner
 static var _bent: Dictionary = {}    # [mesh, where it sat, side] -> the mesh taken round the corner
@@ -486,7 +494,7 @@ static func status_line(cell: Vector2i) -> String:
 		var id: String = Factory.source_at(cell)
 		var item_name: String = Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?"
 		if m.output != "":
-			return "%s ready, needs a ribbon out" % item_name
+			return "%s ready. %s" % [item_name, way_out(cell)]
 		return "Gathering %s  %d%%" % [item_name, int(float(m.timer) / float(def.interval) * 100.0)]
 	if def.get("role", "") == "processor":
 		if m.recipe != "" and Factory.RECIPES.has(m.recipe):
@@ -496,7 +504,7 @@ static func status_line(cell: Vector2i) -> String:
 				outs.append(Factory.ITEMS[id].name)
 			return "%s → %s  %d%%" % [inputs_text(r["in"]), " + ".join(outs), int(float(m.timer) / float(r["time"]) * 100.0)]
 		if m.output != "":
-			return "%s ready. E: take it, or lead a ribbon out" % Factory.ITEMS[m.output].name
+			return "%s ready. E: take it. %s" % [Factory.ITEMS[m.output].name, way_out(cell)]
 		if not m.side.is_empty():
 			return "%s waiting to leave on the left" % inputs_text(m.side)
 		if not m.in_items.is_empty():
@@ -511,6 +519,12 @@ static func status_line(cell: Vector2i) -> String:
 					way = "Put a chest at the end of that ribbon, facing this machine. A chest hands over only what is needed"
 				return "Needs %s. The ribbon %s is full of %s. %s" % [inputs_text(needs), "behind" if stuck[1] == "behind" else "on the " + stuck[1], what, way]
 			return "Has %s. Waiting for %s" % [inputs_text(m.in_items), inputs_text(needs)] if not needs.is_empty() else "Holding %s" % inputs_text(m.in_items)
+		var why := Factory.waits(cell)
+		if why == "wrong" and m.selected_recipe == "":
+			var at := Factory.in_the_way(cell)
+			return "The ribbon %s brings %s, and nothing here is made from that alone" % ["behind" if at[1] == "behind" else "on the " + at[1], Factory.ITEMS[at[0]].name]
+		if why == "hungry" and m.selected_recipe == "":
+			return "The ribbon into it is empty. E: make something from your bag"
 		return "Nothing in it yet. E: make something from your bag" if m.selected_recipe == "" else "Waiting for %s%s" % [inputs_text(Factory.still_needs(cell)), ". Each can come in on its own ribbon, at the purple arrows" if Factory.still_needs(cell).size() > 1 else ""]
 	if def.has("speed"):
 		return "Carrying %s" % Factory.ITEMS[m.item].name if m.item != "" else "Empty"
@@ -549,9 +563,11 @@ static func recipe_line(cell: Vector2i) -> String:
 	var def: Dictionary = Factory.MACHINES[m.type]
 	if def.has("gathers"):
 		var id: String = Factory.source_at(cell)
-		return "Makes: %s every %.1fs" % [Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?", float(def.interval)]
+		return "Gathers %s %s a minute" % [UiKit.much(Factory.gathered_in_a_minute(m.type, m)), Factory.ITEMS[id].name if id != "" and Factory.ITEMS.has(id) else "?"]
 	if def.get("role", "") == "processor":
 		var selected: String = m.selected_recipe
+		if Factory.RECIPES.has(m.recipe if m.recipe != "" else selected):
+			return "In a minute: %s" % minute_text(m.recipe if m.recipe != "" else selected, m)
 		return "E: make from your bag, or choose what ribbons make · by-products exit left · " + ("Automatic" if selected == "" else recipe_summary(selected))
 	if def.has("teleport"):
 		return "E: travel to another waystone"
@@ -562,12 +578,23 @@ static func recipe_line(cell: Vector2i) -> String:
 	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":
 		return "Merges items from behind, left and right" if m.type == "ribbon_merger" else "Routes items forward, left and right in turn"
 	if def.has("speed"):
-		return "Moves one item at a time the way it faces (speed %.1f)" % float(def.speed)
+		return "Carries up to %s things a minute" % UiKit.much(float(def.speed) * 60.0)
 	if def.get("category", "") == "storage":
 		if def.has("accepts_kind"):
 			return "E: open · Shift+E: take all · takes %ss only" % def.accepts_kind
 		return "E: open · Shift+E: take all"
 	return ""
+
+
+## What to do about something that can't leave.
+static func way_out(cell: Vector2i) -> String:
+	return "The way out is full: give it more room at the far end" if Factory.machines.has(Factory.beside(cell, Factory.machines[cell].dir)) else "Lead a ribbon out"
+
+
+static func minute_text(recipe_id: String, m := {}) -> String:
+	var sides := Factory.in_a_minute(recipe_id, m).map(func(side: Dictionary) -> String:
+		return " + ".join(side.keys().map(func(id: String) -> String: return "%s %s" % [UiKit.much(side[id]), Factory.ITEMS[id].name])))
+	return "%s → %s" % sides
 
 
 static func recipe_summary(recipe_id: String) -> String:
@@ -1000,6 +1027,51 @@ func _show_badges(t: float) -> void:
 		badge.set_instance_shader_parameter("tint", state[2].lerp(Color("ffe3a0"), 0.5 + 0.5 * sin(t * 4.0)) if state[2] == BLOCKED else state[2])
 
 
+## Looks at the machines a few at a time, and hangs a sign over those that have been stuck for a while. It keeps
+## its size from far off, so a workshop can be read from a broom.
+func _show_signs(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	_owed += delta * maxf(_labels.size(), 1.0) / SIGN_ROUND
+	while _owed >= 1.0:
+		_owed -= 1.0
+		if _round.is_empty():
+			_round = _labels.keys()
+			if _round.is_empty():
+				break
+		_look_at(_round.pop_back())
+	for cell: Vector2i in _signs:
+		var sign: Sprite3D = _signs[cell]
+		var far := cam.global_position.distance_to(sign.global_position)
+		sign.visible = far < SIGN_RANGE and Settings.values.stuck_signs
+		sign.scale = Vector3.ONE * clampf(far / 16.0, 0.42, 3.6)
+
+
+func _look_at(cell: Vector2i) -> void:
+	if not Factory.machines.has(cell) or not _labels.has(cell):
+		_stuck.erase(cell)
+		return
+	var why := Factory.trouble(cell)
+	var was: Array = _stuck.get(cell, ["", 0.0])
+	_stuck[cell] = [why, float(was[1]) + SIGN_ROUND if why == was[0] else 0.0]
+	if why == "" or _stuck[cell][1] < SIGN_AFTER:
+		if _signs.has(cell):
+			_signs[cell].queue_free()
+			_signs.erase(cell)
+		return
+	if not _signs.has(cell):
+		var sign := Sprite3D.new()
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.pixel_size = 0.0048
+		sign.render_priority = 5
+		sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign.position = _labels[cell].position + Vector3(0, 0.95, 0)
+		_machine_nodes[cell].add_child(sign)
+		_signs[cell] = sign
+	_signs[cell].texture = SIGNS[why]
+
+
 ## The band of a Soaring Ribbon, with the crystals that hold it up; the ray can find it all along.
 func _hang_arc(node: Node3D, cell: Vector2i, m: Dictionary) -> Curve3D:
 	var path := Factory.arc_points(cell, m.dir, m.h, Vector2i(m.to[0], m.to[1]), m.to_dir, m.to_h, m.arch)
@@ -1163,6 +1235,8 @@ func _on_removed(cell: Vector2i) -> void:
 	_charms.erase(cell)
 	_arcs.erase(cell)
 	_labels.erase(cell)
+	_signs.erase(cell)
+	_stuck.erase(cell)
 	_lively.erase(cell)
 	_belts.erase(cell)
 	_lanes.erase(cell)
@@ -1184,6 +1258,7 @@ func _process(delta: float) -> void:
 	if not is_inside_tree():
 		return
 	_show_badges(t)
+	_show_signs(delta)
 	for ring: Node3D in _charms.values():
 		ring.rotation.y = t * 0.9
 	var camera := get_viewport().get_camera_3d()

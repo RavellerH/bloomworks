@@ -15,6 +15,7 @@ const ALL := [
 	["row", "Hold LMB", "and draw a whole row at once", ""],
 	["turn", "R", "Turn it round", "rotate_build"],
 	["sides", "Ribbons", "can go in at the back and at the sides. Use one for each ingredient", ""],
+	["signs", "Signs", "over a machine say that it has stopped. Point at the machine, and it tells you why", ""],
 	["material", "T", "Build it out of something else", "cycle_material"],
 	["away", "Q", "Put it away, and have your hands free", ""],
 	["run", "Shift", "Run", "sprint"],
@@ -204,6 +205,8 @@ func _wants(what: String) -> bool:
 			return Factory.MACHINES.has(tool) or build.is_decor(tool)
 		"sides":
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) < 2
+		"signs":
+			return free and out and _sign_near(30.0)
 		"glide":
 			return player.gliding
 		"material":
@@ -262,6 +265,8 @@ func _did(what: String) -> bool:
 			return _tool == "" and Input.is_action_pressed("tool_none")
 		"sides":
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) >= 2
+		"signs":
+			return build.has_aim and _view()._signs.has(build.aimed_cell) and _sign_near(12.0)
 		"broom":
 			return player.flying
 		"glide":
@@ -271,6 +276,14 @@ func _did(what: String) -> bool:
 		"make":
 			return _made
 	return false
+
+
+func _view() -> FactoryView:
+	return main.get_node("FactoryView")
+
+
+func _sign_near(within: float) -> bool:
+	return Settings.values.stuck_signs and _view()._signs.values().any(func(s: Node3D) -> bool: return s.global_position.distance_to(player.global_position) < within)
 
 
 ## Whether what stands there is making something out of more than one thing.

@@ -122,6 +122,7 @@ func show_tab(index: int) -> void:
 			_row("How long a day lasts", _choice(["20 minutes", "30", "40"], Settings.values.day_span, func(i: int): Settings.put("day_span", i)))
 			_row("Quiet caves: nobody in Hollowhearth is cross", _toggle("quiet_caves"))
 			_row("A key now and then, when it would come in handy", _toggle("tips"))
+			_row("A sign over machines that are stuck", _toggle("stuck_signs"))
 			_page.add_child(HSeparator.new())
 			var grid := GridContainer.new()
 			grid.columns = 2

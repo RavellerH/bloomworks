@@ -78,6 +78,7 @@ func _ready() -> void:
 	_make_ore_patches()
 
 	var machines := FactoryView.new()
+	machines.name = "FactoryView"
 	add_child(machines)
 	add_child(Couriers.new())
 	add_child(BrookView.new())

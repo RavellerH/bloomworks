@@ -189,7 +189,7 @@ func _show_details(index: int) -> void:
 	if id == "":
 		_details.text = "Use any recipe that matches the ingredients delivered to this machine."
 	else:
-		_details.text = "%s  ·  %.1f s" % [FactoryView.recipe_summary(id), float(Factory.RECIPES[id].time)]
+		_details.text = "In a minute: %s" % FactoryView.minute_text(id, Factory.machines.get(_cell, {}))
 	_shown = []
 	_fill_hand()
 	reset_size()

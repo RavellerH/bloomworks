@@ -294,8 +294,14 @@ static func recipe_row(recipe: Dictionary, size := 42.0) -> HBoxContainer:
 	row.add_child(label("→", 20, GOLD_DEEP))
 	for id in recipe["out"]:
 		row.add_child(item_tile(id, str(int(recipe["out"][id])) if int(recipe["out"][id]) > 1 else "", size))
-	row.add_child(label("%ss" % String.num(recipe.time, 1).trim_suffix(".0"), 14, INK_SOFT))
+	var first: String = recipe["out"].keys()[0]
+	row.add_child(label("%s a minute" % much(int(recipe["out"][first]) * 60.0 / float(recipe.time)), 14, INK_SOFT))
 	return row
+
+
+## A number as short as it can be: 20, or 7.5.
+static func much(n: float) -> String:
+	return String.num(n, 1).trim_suffix(".0")
 
 
 ## A key drawn as a little cap, for prompts.

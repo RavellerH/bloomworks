@@ -561,7 +561,35 @@ func _init() -> void:
 		loaded.step(1.0 / 60.0)
 	_check(loaded.stored("moon_potion") > sim.stored("moon_potion"), "loaded factory keeps running")
 
-	for s in [sim, loaded, crafting, alt, alt2, lens, lens2, dew, merge, gather_test, wood, refund, buffer_sim, buffered_loaded, fast, g2, fluids]:
+	# What a machine makes in a minute, and what it says when it's stuck.
+	var line = load("res://scripts/factory/factory_sim.gd").new()
+	line.place("cauldron", Vector2i(3, 0), 1)
+	_check(line.waits(Vector2i(3, 0)) == "", "a cauldron nobody feeds isn't stuck")
+	line.place("ribbon", Vector2i(2, 0), 1)
+	_check(line.trouble(Vector2i(3, 0)) == "hungry", "one with an empty ribbon is hungry")
+	line.accept(Vector2i(2, 0), "wood", Vector2i(1, 0))
+	for i in 120:
+		line.step(1.0 / 60.0)
+	_check(line.trouble(Vector2i(3, 0)) == "wrong", "wood at its door is no use to it: %s" % line.trouble(Vector2i(3, 0)))
+	line.machines[Vector2i(2, 0)].item = ""
+	line.place("ribbon", Vector2i(4, 0), 1)
+	line.place("chest", Vector2i(5, 0), 1)
+	var made := 0
+	for i in 60 * 63:
+		line.accept(Vector2i(2, 0), "moonpetal", Vector2i(1, 0))
+		line.step(1.0 / 60.0)
+	made = line.held(Vector2i(5, 0))
+	var says: float = line.in_a_minute("moon_potion", line.machines[Vector2i(3, 0)])[1].moon_potion
+	_check(says == 20.0 and absf(made - says) <= 2.0, "it makes what it says, %s a minute: %d" % [says, made])
+	line.remove(Vector2i(5, 0))
+	line.place("cauldron", Vector2i(5, 0), 1)
+	line.select_recipe(Vector2i(5, 0), "sweet_elixir")
+	for i in 60 * 30:
+		line.accept(Vector2i(2, 0), "moonpetal", Vector2i(1, 0))
+		line.step(1.0 / 60.0)
+	_check(line.waits(Vector2i(3, 0)) == "full" and line.trouble(Vector2i(3, 0)) == "" and line.trouble(Vector2i(5, 0)) == "wrong", "only the one that holds up the rest says so")
+
+	for s in [line, sim, loaded, crafting, alt, alt2, lens, lens2, dew, merge, gather_test, wood, refund, buffer_sim, buffered_loaded, fast, g2, fluids]:
 		s.free()
 	if _failures.is_empty():
 		print("PASS")

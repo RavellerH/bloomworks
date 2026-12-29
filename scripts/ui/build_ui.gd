@@ -542,10 +542,10 @@ func _about(id: String) -> String:
 		return where + (". Small things can sit on top." if d.get("top", false) else ".")
 	var m: Dictionary = Factory.MACHINES[id]
 	if id in RibbonPath.BANDS:
-		return "Carries %s things a second. Hold and draw it from one machine to another: it finds its way, corners and all." % m.speed
+		return "Carries up to %s things a minute. Hold and draw it from one machine to another: it finds its way, corners and all." % UiKit.much(float(m.speed) * 60.0)
 	if m.has("gathers"):
 		var what: Array = m.gathers
-		return "Gathers %s every %s s. Place it on a patch." % ["whatever the patch grows" if what.is_empty() else ", ".join(what.map(func(i): return Factory.ITEMS[i].name)), m.interval]
+		return "Gathers %s: %s a minute. Place it on a patch." % ["whatever the patch grows" if what.is_empty() else ", ".join(what.map(func(i): return Factory.ITEMS[i].name)), UiKit.much(Factory.gathered_in_a_minute(id))]
 	if m.has("span"):
 		return "Soars up to %d m from one place to another, bending as it needs to and over whatever is between. Click where it starts, then where it ends. T sets the height." % int(ArcPath.LONGEST)
 	if m.has("well"):
