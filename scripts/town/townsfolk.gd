@@ -37,6 +37,7 @@ var _anim: AnimationPlayer
 var way := Callable()        # (from, to) -> where to go next, where a straight line would run into something
 var _target := -1
 var _sitting := -1
+var _doing := &""          # the clip that goes with it, seen or not
 var _wait := 0.0
 var _stuck := 0.0
 var _near: Array = []
@@ -224,11 +225,14 @@ func _process(delta: float) -> void:
 	var h := Town.hour()
 	var home := h >= 0.6 and h < 5.2 if night_owl and not child else h >= (19.5 if child else 21.5) or h < 6.5
 	home = home and not own_hours
+	var was := _far
 	_far = home or cam == null or cam.global_position.distance_to(global_position) > SHOW_RANGE
 	_away = cam.global_position.distance_to(global_position) if cam else 0.0
 	visible = not home
 	_model.visible = not _far
 	_anim.active = not _far
+	if was and _settled and _doing != &"" and not _far:   # they sat down while nobody could see it
+		_anim.play(_doing)
 	set_physics_process(not home)
 
 
@@ -333,6 +337,7 @@ func _face(direction: Vector3) -> void:
 
 
 func _play(clip: StringName) -> void:
+	_doing = clip
 	if not _far and _anim.current_animation != clip:
 		Gait.to(_anim, clip, 0.25, _away < 30.0)
 		_anim.speed_scale = 1.0

@@ -79,6 +79,19 @@ func _init() -> void:
 	town.minutes = (day - 1) * 1440.0 + 23.0 * 60.0
 	view._look_round()
 	_check(view.stages.is_empty(), "nor at night")
+	town.minutes = 15.5 * 60.0                               # who sat down while nobody was near is sitting when she comes
+	view.set_process(false)
+	main.player.global_position = Vector3(-60, 6, 60)
+	for k in 40:
+		await process_frame
+	view.raise("cards")
+	for k in 120:
+		await process_frame
+	main.player.global_position = view.ALL.cards.at + Vector3(0, 0.5, 5)
+	for k in 60:
+		await process_frame
+	for one: Node3D in view.stages.cards.folk:
+		_check(one._sitting >= 0 and "Sit" in one._anim.current_animation, "the card players are on their stools: %s" % one._anim.current_animation)
 	print("test_happenings: %s" % ("PASS" if _failures.is_empty() else "FAIL"))
 	for f in _failures:
 		print("  - ", f)
