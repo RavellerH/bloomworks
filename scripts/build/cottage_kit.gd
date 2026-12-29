@@ -25,7 +25,7 @@ const HOLES := {
 
 
 static func _put(out: Array, size: Vector3, dye: Color, at: Vector3, turn := Basis()) -> void:
-	out.append([Palette.box(size.snappedf(0.001), dye).mesh, Transform3D(turn, at)])
+	out.append([Palette.box_shape(size.snappedf(0.001), dye), Transform3D(turn, at)])
 
 
 static func _beam(out: Array, a: Vector3, b: Vector3, wide: float, deep: float, dye: Color) -> void:
@@ -548,7 +548,7 @@ static func chimney(root: Node3D, key: String, top: bool) -> void:
 		_put(stones, Vector3(0.98, 0.10, 0.98), STONES[1], Vector3(0, 1.0, 0))
 		_put(stones, Vector3(0.84, 0.08, 0.84), STONES[3], Vector3(0, 1.09, 0))
 		for s: float in [-1.0, 1.0]:
-			stones.append([Palette.cyl(0.10, 0.13, 0.34, CLAY[2]).mesh, Transform3D(Basis(), Vector3(s * 0.2, 1.28, 0))])
+			stones.append([Palette.cyl_shape(0.10, 0.13, 0.34, CLAY[2]), Transform3D(Basis(), Vector3(s * 0.2, 1.28, 0))])
 	_join(root, stones)
 	_solid(root, Vector3(0.84, 1, 0.84), Vector3(0, 0.5, 0), key)
 

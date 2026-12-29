@@ -163,7 +163,7 @@ static func make_banner() -> Node3D:
 	var banner := Node3D.new()
 	var parts := []
 	var iron := Color("4a4258")
-	parts.append([Palette.cyl(0.03, 0.03, 1.5, iron, Vector3.ZERO).mesh, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(0, 0.05, 0.08))])
+	parts.append([Palette.cyl_shape(0.03, 0.03, 1.5, iron, Vector3.ZERO), Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(0, 0.05, 0.08))])
 	for s: float in [-1.0, 1.0]:
 		parts.append([TownStone.turned([[0.0, 0.0], [0.045, 0.01], [0.06, 0.05], [0.04, 0.10], [0.0, 0.16]], Color("c9a24a"), 12), Transform3D(Basis(Vector3.BACK, -s * PI / 2.0), Vector3(s * 0.74, 0.05, 0.08))])
 		CottageKit._put(parts, Vector3(0.03, 0.03, 0.12), iron, Vector3(s * 0.55, 0.05, 0.03))

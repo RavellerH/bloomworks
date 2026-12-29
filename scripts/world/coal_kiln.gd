@@ -366,9 +366,9 @@ static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 15
 	for k in 8:
-		out.append([Palette.cyl(rng.randf_range(0.28, 0.38), 0.40, 0.12, TeaHouse.STONE.darkened(0.12 + 0.05 * (k % 4))).mesh, Transform3D(Basis(Vector3.UP, k * 1.3).scaled(Vector3(1.2, 1, 0.9)), _ground(house, STEP - k * 0.11 + 0.28 * (1.0 if k % 2 else -1.0), 5.2 + k * 0.52))])
+		out.append([Palette.cyl_shape(rng.randf_range(0.28, 0.38), 0.40, 0.12, TeaHouse.STONE.darkened(0.12 + 0.05 * (k % 4))), Transform3D(Basis(Vector3.UP, k * 1.3).scaled(Vector3(1.2, 1, 0.9)), _ground(house, STEP - k * 0.11 + 0.28 * (1.0 if k % 2 else -1.0), 5.2 + k * 0.52))])
 	var block := _ground(house, BLOCK.x, BLOCK.y)
-	out.append([Palette.cyl(0.30, 0.34, 0.52, FireHut.LOG.darkened(0.15)).mesh, Transform3D(Basis(), block + Vector3(0, 0.24, 0))])
+	out.append([Palette.cyl_shape(0.30, 0.34, 0.52, FireHut.LOG.darkened(0.15)), Transform3D(Basis(), block + Vector3(0, 0.24, 0))])
 	TeaHouse._beam(out, block + Vector3(0.02, 0.62, 0.0), block + Vector3(-0.55, 1.05, 0.12), 0.045, 0.045, TeaHouse.PINE)
 	TeaHouse._block(out, Vector3(0.10, 0.24, 0.05), IRON, Transform3D(Basis(Vector3.BACK, 0.65), block + Vector3(0.02, 0.58, 0.0)))
 	v._solid(house, Vector3(0.7, 0.6, 0.7), Transform3D(Basis(), block + Vector3(0, 0.25, 0)))
@@ -402,7 +402,7 @@ static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
 	for k in 3:
 		var a := TAU * k / 3.0 + 0.4
 		FireHut._log(out, bowl + Vector3(cos(a) * 0.34, -0.08, sin(a) * 0.34), bowl + Vector3(cos(a) * 0.22, 0.52, sin(a) * 0.22), 0.022, IRON)
-	out.append([Palette.cyl(0.36, 0.20, 0.17, IRON).mesh, Transform3D(Basis(), bowl + Vector3(0, 0.55, 0))])
+	out.append([Palette.cyl_shape(0.36, 0.20, 0.17, IRON), Transform3D(Basis(), bowl + Vector3(0, 0.55, 0))])
 	var coals := SphereMesh.new()
 	coals.radius = 0.32
 	coals.height = 0.22

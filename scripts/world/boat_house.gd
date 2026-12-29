@@ -55,7 +55,7 @@ static func ruin(sea: float) -> Array:
 		var x := -0.85 if k % 2 else 0.85
 		var tall := 3.4 + k * 0.35
 		var top: float = sea + [0.5, 0.2, 0.7, 0.35, 0.1, 0.55][k]
-		out.append([Palette.cyl(0.10, 0.12, tall, TeaHouse.OLD.darkened(0.1)).mesh, Transform3D(Basis(Vector3(1, 0, 0.4).normalized(), [0.05, -0.12, 0.02, 0.16, -0.08, 0.05][k]), Vector3(x, top - tall * 0.5, DECK + 1.6 + (k / 2) * 3.6))])
+		out.append([Palette.cyl_shape(0.10, 0.12, tall, TeaHouse.OLD.darkened(0.1)), Transform3D(Basis(Vector3(1, 0, 0.4).normalized(), [0.05, -0.12, 0.02, 0.16, -0.08, 0.05][k]), Vector3(x, top - tall * 0.5, DECK + 1.6 + (k / 2) * 3.6))])
 	return out
 
 
@@ -114,7 +114,7 @@ static func _jetty(sea: float) -> Array:
 		TeaHouse._beam(out, Vector3(x, top - 0.15, END + 0.1), Vector3(x, top - 0.15, END + 3.0), 0.12, 0.18, TeaHouse.OAK.darkened(0.1))
 	for spot: Array in _piles():
 		var tall: float = 1.7 + maxf(spot[0].y - DECK, 0.0) * 0.36 + spot[1]
-		out.append([Palette.cyl(0.095, 0.115, snappedf(tall, 0.1), TeaHouse.OAK.darkened(0.12)).mesh, Transform3D(Basis(), Vector3(spot[0].x, top + spot[1] - tall * 0.5, spot[0].y))])
+		out.append([Palette.cyl_shape(0.095, 0.115, snappedf(tall, 0.1), TeaHouse.OAK.darkened(0.12)), Transform3D(Basis(), Vector3(spot[0].x, top + spot[1] - tall * 0.5, spot[0].y))])
 	return out
 
 
@@ -270,7 +270,7 @@ static func boat() -> Mesh:
 		TeaHouse._put(out, Vector3(0.105, 0.025, 2.5), TeaHouse.PINE.darkened(0.12 + 0.05 * (k % 2)), Vector3((k - 2) * 0.12, -0.02, -0.25))
 	for s: float in [-1.0, 1.0]:
 		TeaHouse._put(out, Vector3(0.05, 0.12, 0.05), Color("4b4854"), _rib(-0.02, 1.0, s, 0.0) + Vector3(0, 0.05, 0))
-	_boat = GatheringView._joined(out).mesh
+	_boat = Palette.only_mesh(GatheringView._joined(out))
 	return _boat
 
 
@@ -399,7 +399,7 @@ static func tub() -> Array:
 	for k in 12:
 		var a := TAU * k / 12.0
 		TeaHouse._block(out, Vector3(0.175, 0.34, 0.03), TeaHouse.PINE.darkened([0.05, 0.12, 0.08][k % 3]), Transform3D(Basis(Vector3.UP, -a + PI / 2.0), Vector3(cos(a) * 0.32, 0.17, sin(a) * 0.32)))
-	out.append([Palette.cyl(0.31, 0.31, 0.02, Color("3f6f80")).mesh, Transform3D(Basis(), Vector3(0, 0.27, 0))])
+	out.append([Palette.cyl_shape(0.31, 0.31, 0.02, Color("3f6f80")), Transform3D(Basis(), Vector3(0, 0.27, 0))])
 	return out
 
 

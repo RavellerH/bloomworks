@@ -59,7 +59,7 @@ static func when(at: Vector3) -> float:
 static func _log(out: Array, a: Vector3, b: Vector3, r: float, dye: Color) -> void:
 	var way := (b - a).normalized()
 	var side := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
-	out.append([Palette.cyl(r, r, snappedf(a.distance_to(b), 0.02), dye).mesh, Transform3D(Basis(side, way, side.cross(way)), (a + b) * 0.5)])
+	out.append([Palette.cyl_shape(r, r, snappedf(a.distance_to(b), 0.02), dye), Transform3D(Basis(side, way, side.cross(way)), (a + b) * 0.5)])
 
 
 ## The ring of stones that the fire's in, and always was.
@@ -276,7 +276,7 @@ static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
 	for z: float in [-1.28, 1.28]:
 		TeaHouse._put(out, Vector3(0.09, 1.5, 0.09), TeaHouse.OAK, pile + Vector3(0, 0.6, z))
 	var block := _ground(house, -4.6, 5.2)                                    # to split it on
-	out.append([Palette.cyl(0.30, 0.34, 0.52, LOG.darkened(0.15)).mesh, Transform3D(Basis(), block + Vector3(0, 0.24, 0))])
+	out.append([Palette.cyl_shape(0.30, 0.34, 0.52, LOG.darkened(0.15)), Transform3D(Basis(), block + Vector3(0, 0.24, 0))])
 	TeaHouse._beam(out, block + Vector3(0.02, 0.62, 0.0), block + Vector3(-0.55, 1.05, 0.12), 0.045, 0.045, TeaHouse.PINE)
 	TeaHouse._block(out, Vector3(0.10, 0.24, 0.05), Color("4b4854"), Transform3D(Basis(Vector3.BACK, 0.65), block + Vector3(0.02, 0.58, 0.0)))
 	var sled := _ground(house, -5.1, 2.15) - Vector3(0, 0.07, 0)                                    # the sled, with the ice on it
@@ -303,7 +303,7 @@ static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
 	_fire(v, house)
 	for at: Array in [[Vector3(-3.3, 0, 9.4), 0.4], [Vector3(3.3, 0, 9.9), -0.4]]:     # two posts, and a string of lights to them
 		var foot := _ground(house, at[0].x, at[0].z)
-		house.add_child(v._joined([[Palette.cyl(0.06, 0.08, 2.9, TeaHouse.OAK).mesh, Transform3D(Basis(), foot + Vector3(0, 1.4, 0))]]))
+		house.add_child(v._joined([[Palette.cyl_shape(0.06, 0.08, 2.9, TeaHouse.OAK), Transform3D(Basis(), foot + Vector3(0, 1.4, 0))]]))
 		v._thing(house, _lights(Vector3(signf(foot.x) * 2.9, 2.35, FRONT + 0.95), foot + Vector3(0, 2.8, 0)), paint, Vector3.ZERO, 90.0)
 	v._touch(house, "hut.cocoa", Vector3(0.7, 0.6, 0.6), Vector3(1.6, 1.0, -1.85))
 	house.add_child(v._steam(Vector3(-2.2, 5.45, BACK - 0.62), 0.09, 26, 1.5))

@@ -67,7 +67,7 @@ static func base() -> Array:
 	for k in 9:
 		var at: Vector2 = [Vector2(-2.6, -2.3), Vector2(2.6, -2.3), Vector2(-2.6, 1.8), Vector2(2.6, 1.8), Vector2(0, -2.3), Vector2(4.45, -5.6), Vector2(3.15, -5.6), Vector2(-4.2, 5.2), Vector2(4.4, 5.2)][k]
 		var top: float = [-0.25, -0.35, -0.7, -0.25, -1.0, -0.2, -0.4, -0.9, -0.6][k]
-		out.append([Palette.cyl(0.115, 0.135, top + 3.3, TeaHouse.OLD.darkened(0.12)).mesh, Transform3D(Basis(Vector3(1, 0, 0.5).normalized(), [0.0, 0.03, -0.05, 0.0, 0.10, 0.02, -0.04, 0.12, -0.03][k]), Vector3(at.x, (top - 3.3) * 0.5, at.y))])
+		out.append([Palette.cyl_shape(0.115, 0.135, top + 3.3, TeaHouse.OLD.darkened(0.12)), Transform3D(Basis(Vector3(1, 0, 0.5).normalized(), [0.0, 0.03, -0.05, 0.0, 0.10, 0.02, -0.04, 0.12, -0.03][k]), Vector3(at.x, (top - 3.3) * 0.5, at.y))])
 	return out
 
 
@@ -91,13 +91,13 @@ static func _frame() -> Array:
 		for z: float in [BACK, WALL, FRONT - 0.2]:
 			if z < 0.0 and absf(x) > 3.0:
 				continue
-			out.append([Palette.cyl(0.10, 0.125, 3.1, POST.darkened(0.12)).mesh, Transform3D(Basis(), Vector3(x, -1.65, z))])
+			out.append([Palette.cyl_shape(0.10, 0.125, 3.1, POST.darkened(0.12)), Transform3D(Basis(), Vector3(x, -1.65, z))])
 	for x: float in [-2.6, 0.0]:
 		TeaHouse._beam(out, Vector3(x, -1.5, WALL + 0.1), Vector3(x + 2.6, -0.2, WALL + 0.1), 0.07, 0.11, POST)
 		TeaHouse._beam(out, Vector3(x, -0.2, FRONT - 0.1), Vector3(x + 2.6, -1.5, FRONT - 0.1), 0.07, 0.11, POST)
 	for z: float in [BANK + 0.5, -4.7, BACK + 0.2]:
 		for x: float in [LANE.x + 0.12, LANE.y - 0.12]:
-			out.append([Palette.cyl(0.085, 0.10, 3.0, POST.darkened(0.08)).mesh, Transform3D(Basis(), Vector3(x, -1.6, z))])
+			out.append([Palette.cyl_shape(0.085, 0.10, 3.0, POST.darkened(0.08)), Transform3D(Basis(), Vector3(x, -1.6, z))])
 		TeaHouse._put(out, Vector3(1.6, 0.13, 0.11), POST, Vector3(3.8, -0.13, z))
 	for x: float in [DECK.x + 0.25, 0.0, DECK.y - 0.2]:
 		TeaHouse._beam(out, Vector3(x, -0.14, WALL - 0.2), Vector3(x, -0.14, FRONT), 0.12, 0.15, POST)
@@ -123,7 +123,7 @@ static func _frame() -> Array:
 	TeaHouse._put(out, Vector3(0.18, 2.4, 0.15), POST, Vector3(0, 1.2, BACK))
 	for x: float in [-3.0, -1.0, 1.0, 3.0]:                                    # the porch, on forked posts
 		var tall := snappedf(_roof(3.35) - 0.24, 0.01)
-		out.append([Palette.cyl(0.065, 0.08, tall, POST.lightened(0.06)).mesh, Transform3D(Basis(), Vector3(x, tall * 0.5, 3.35))])
+		out.append([Palette.cyl_shape(0.065, 0.08, tall, POST.lightened(0.06)), Transform3D(Basis(), Vector3(x, tall * 0.5, 3.35))])
 		for s: float in [-1.0, 1.0]:
 			TeaHouse._beam(out, Vector3(x, tall - 0.42, 3.35), Vector3(x + s * 0.34, tall - 0.02, 3.35), 0.055, 0.055, POST.lightened(0.06))
 	TeaHouse._put(out, Vector3(6.6, 0.11, 0.11), POST, Vector3(0, _roof(3.35) - 0.2, 3.35))
@@ -283,8 +283,8 @@ static func _shell() -> Array:
 			var to := (b - a).normalized()
 			out.append([bundle(snappedf(a.distance_to(b) + 0.1, 0.01), 0.145, 70 + int(s)), Transform3D(Basis(to, Vector3.RIGHT.cross(to), to.cross(Vector3.RIGHT.cross(to))), (a + b) * 0.5)])
 	for row in 5:                                                             # the stove's pipe
-		out.append([Palette.cyl(0.10, 0.10, 0.44, Color("55525c").darkened(0.05 * (row % 2))).mesh, Transform3D(Basis(), Vector3(-1.95, 2.3 + row * 0.46, -1.65))])
-	out.append([Palette.cyl(0.03, 0.19, 0.13, Color("55525c")).mesh, Transform3D(Basis(), Vector3(-1.95, 4.58, -1.65))])
+		out.append([Palette.cyl_shape(0.10, 0.10, 0.44, Color("55525c").darkened(0.05 * (row % 2))), Transform3D(Basis(), Vector3(-1.95, 2.3 + row * 0.46, -1.65))])
+	out.append([Palette.cyl_shape(0.03, 0.19, 0.13, Color("55525c")), Transform3D(Basis(), Vector3(-1.95, 4.58, -1.65))])
 	return out
 
 
@@ -508,7 +508,7 @@ static func furnish(v: GatheringView, house: Node3D, sea: float) -> void:
 		TeaHouse._block(out, Vector3([1.9, 1.84, 1.95][k % 3], 0.055, 0.262), BOARD.darkened([0.0, 0.09, 0.04][k % 3]), Transform3D(Basis(Vector3.UP, [0.0, 0.015, -0.01][k % 3]), Vector3(LANDS, top - 0.03, over.z + 0.13 + k * 0.274)))
 	for x: float in [-0.85, 0.85]:
 		for z: float in [0.15, 2.0]:
-			out.append([Palette.cyl(0.08, 0.10, 2.4, POST).mesh, Transform3D(Basis(), Vector3(LANDS + x, top - 1.2 + (0.35 if z < 1.0 else 0.0), over.z + z))])
+			out.append([Palette.cyl_shape(0.08, 0.10, 2.4, POST), Transform3D(Basis(), Vector3(LANDS + x, top - 1.2 + (0.35 if z < 1.0 else 0.0), over.z + z))])
 	TeaHouse._put(out, Vector3(0.09, 2.2, 0.09), POST, Vector3(LANDS + 1.05, top + 1.0, over.z + 1.1))
 	TeaHouse._beam(out, Vector3(LANDS + 1.10, top + 2.05, over.z + 1.1), Vector3(LANDS + 0.55, top + 2.05, over.z + 1.1), 0.06, 0.07, POST)
 	house.add_child(ShopInteriors.lantern(Vector3(LANDS + 0.66, top + 2.0, over.z + 1.1), 0.7))

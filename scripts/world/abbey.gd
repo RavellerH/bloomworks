@@ -86,7 +86,7 @@ func _parts(parts: Array, at := Transform3D()) -> void:
 
 
 func _put(size: Vector3, dye: Color, at: Vector3, turn := Basis()) -> void:
-	_st.append_from(Palette.box(size, dye).mesh, 0, Transform3D(turn, at))
+	_st.append_from(Palette.box_shape(size, dye), 0, Transform3D(turn, at))
 
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, dye: Color, kind: int, uv: Vector2, size: Vector2) -> void:
@@ -282,7 +282,7 @@ func _terrace() -> void:
 		_drift(one[0], one[1], one[2], int(one[0].x * 10.0))
 	for k in 7:                                                              # the railing: the middle is for looking at the town
 		var x := -10.0 + k * 3.33
-		_parts([[Palette.cyl(0.075, 0.09, 1.16, TIMBER).mesh, Transform3D(Basis(), Vector3(x, 0.56, 7.6))]])
+		_parts([[Palette.cyl_shape(0.075, 0.09, 1.16, TIMBER), Transform3D(Basis(), Vector3(x, 0.56, 7.6))]])
 		_parts([[GlassHouse.spun([Vector2(0.11, 0), Vector2(0.115, 0.03), Vector2(0.075, 0.09), Vector2(0.001, 0.11)], SNOW, 0, 12), Transform3D(Basis(), Vector3(x, 1.13, 7.6))]])
 		if k < 6:
 			var logs := []
@@ -291,7 +291,7 @@ func _terrace() -> void:
 			_parts(logs)
 			_cap(Vector3(x + 0.12, 0.985, 7.6), Vector3(x + 3.21, 0.985, 7.6), 0.10, 0.06)
 		if k in [0, 4, 6]:
-			_parts([[Palette.cyl(0.035, 0.045, 0.95, Color("3a3440")).mesh, Transform3D(Basis(), Vector3(x, 1.5, 7.6))]])
+			_parts([[Palette.cyl_shape(0.035, 0.045, 0.95, Color("3a3440")), Transform3D(Basis(), Vector3(x, 1.5, 7.6))]])
 			var arm := []
 			FireHut._log(arm, Vector3(x, 1.95, 7.58), Vector3(x, 1.95, 8.0), 0.03, Color("3a3440"))
 			_parts(arm)

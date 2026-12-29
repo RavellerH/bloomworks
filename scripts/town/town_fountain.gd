@@ -129,7 +129,7 @@ func _disc(radius: float, height: float, y: float, color: Color, motif := "", si
 	elif motif == "" and color != GOLD or motif == "plaster":
 		var step := minf(0.025, height * 0.3)
 		var up := top if top >= 0.0 else radius
-		mi.mesh = TownStone.turned([[radius - step, 0.0], [radius, step], [up, height - step], [up - step, height], [0.0, height]], color, sides) if sides > 8 else Palette.cyl(up, radius, height, color, Vector3.ZERO, false, sides).mesh
+		mi.mesh = TownStone.turned([[radius - step, 0.0], [radius, step], [up, height - step], [up - step, height], [0.0, height]], color, sides) if sides > 8 else Palette.cyl_shape(up, radius, height, color, Vector3.ZERO, sides)
 		mi.material_override = Palette.craft()
 		if sides > 8:
 			mi.position.y = y

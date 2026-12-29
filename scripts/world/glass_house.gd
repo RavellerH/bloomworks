@@ -195,7 +195,7 @@ static func _shell() -> Array:
 	out.append([spun(hollow, PALE, 0, 30, true), Transform3D(Basis(), DOME)])
 	out.append([spun([Vector2(0.11, 0), Vector2(0.10, 0.10), Vector2(0.045, 0.16), Vector2(0.09, 0.25), Vector2(0.045, 0.34), Vector2(0.03, 0.42), Vector2(0.001, 0.60)], Color("d8a24a"), 2, 14), Transform3D(Basis(), DOME + Vector3(0, 1.20, 0))])
 	for eye: Array in _eyes():
-		out.append([Palette.cyl(eye[2] + 0.04, eye[2] + 0.055, 0.09, MUD).mesh, Transform3D(_facing(eye[1]), eye[0])])
+		out.append([Palette.cyl_shape(eye[2] + 0.04, eye[2] + 0.055, 0.09, MUD), Transform3D(_facing(eye[1]), eye[0])])
 	var flue := Vector3(OVEN.x, 0, OVEN.y - 0.15)                            # the chimney, thinner as it goes up
 	for row in 4:
 		out.append([spun([Vector2(0.27 - row * 0.022, 0), Vector2(0.26 - row * 0.022, 0.30), Vector2(0.245 - row * 0.022, 0.62)], MUD.darkened(0.03 * (row % 2)), 0, 18, false, 0.02), Transform3D(Basis(), flue + Vector3(0, 2.45 + row * 0.58, 0))])

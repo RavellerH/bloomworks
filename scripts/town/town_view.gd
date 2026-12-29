@@ -737,8 +737,8 @@ func _railing(from: Vector3, to: Vector3, height := 1.05) -> void:
 	var thin := []
 	for i in posts:
 		var z := -span / 2.0 + span * float(i) / float(posts - 1)
-		parts.append([Palette.cyl(0.035, 0.045, height, iron, Vector3.ZERO).mesh, Transform3D(Basis(), Vector3(0, height / 2.0, z))])
-		parts.append([Palette.cyl(0.065, 0.075, 0.10, iron, Vector3.ZERO).mesh, Transform3D(Basis(), Vector3(0, 0.05, z))])
+		parts.append([Palette.cyl_shape(0.035, 0.045, height, iron, Vector3.ZERO), Transform3D(Basis(), Vector3(0, height / 2.0, z))])
+		parts.append([Palette.cyl_shape(0.065, 0.075, 0.10, iron, Vector3.ZERO), Transform3D(Basis(), Vector3(0, 0.05, z))])
 		parts.append([TownStone.turned([[0.0, 0.0], [0.05, 0.02], [0.065, 0.06], [0.045, 0.11], [0.0, 0.15]], iron, 10), Transform3D(Basis(), Vector3(0, height - 0.01, z))])
 	for h in [0.14, 0.95]:
 		CottageKit._put(parts, Vector3(0.045, 0.04, span), iron, Vector3(0, h, 0))

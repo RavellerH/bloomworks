@@ -728,10 +728,14 @@ func _report() -> void:
 		for line: String in f[5]:
 			text += "    %s\n" % line
 	text += "\n## Things nobody holds any more\n\n"
+	var left := {}
 	for i in Node.get_orphan_node_ids():
 		var n: Node = instance_from_id(i)
 		if n and n.get_parent() == null:
-			text += "    %s %s %s\n" % [n.get_class(), n.name, n.get_script().resource_path if n.get_script() else ", ".join(n.get_children().map(func(c: Node) -> String: return String(c.name) + (" '%s'" % c.text if "text" in c else "")))]
+			var line := "%s %s %s" % [n.get_class(), n.name, n.get_script().resource_path if n.get_script() else ", ".join(n.get_children().map(func(c: Node) -> String: return String(c.name) + (" '%s'" % c.text if "text" in c else "")))]
+			left[line] = left.get(line, 0) + 1
+	for line: String in left:
+		text += "    %d x %s\n" % [left[line], line]
 	text += "\n## What she did\n\n"
 	for line in story:
 		text += "    %s\n" % line

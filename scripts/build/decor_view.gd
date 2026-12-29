@@ -306,7 +306,7 @@ func _on_changed(id: int) -> void:
 	if made:
 		var rim: MeshInstance3D = _nodes[id].find_child("Rim", true, false)
 		var paint: String = Decor.items[id].paint.get_slice(":", 0)
-		rim.mesh = made.rim(paint).mesh
+		rim.mesh = Palette.only_mesh(made.rim(paint))
 		return
 	var skins := _skins(Decor.items[id].type, Decor.items[id].paint.get_slice(":", 0))
 	for mi: MeshInstance3D in _nodes[id].find_children("*", "MeshInstance3D", true, false):

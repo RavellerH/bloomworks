@@ -927,9 +927,11 @@ func _lay_cups() -> void:
 	at = Town._with_surface(at)
 	var table := _group(at, atan2(d[1].x, d[1].z))
 	_model("tale_trestle", table, 1, true)
-	var cup: MeshInstance3D = (load("res://assets/sites/tale_cup.glb") as PackedScene).instantiate().get_child(0)
-	_cups_up = _many(cup.mesh, Palette.paint_of(cup.mesh), table)
-	_cups_down = _many(cup.mesh, Palette.paint_of(cup.mesh), table)
+	var model := (load("res://assets/sites/tale_cup.glb") as PackedScene).instantiate()
+	var cup: Mesh = (model.get_child(0) as MeshInstance3D).mesh
+	model.free()
+	_cups_up = _many(cup, Palette.paint_of(cup), table)
+	_cups_down = _many(cup, Palette.paint_of(cup), table)
 	var tea := CylinderMesh.new()
 	tea.top_radius = 0.036
 	tea.bottom_radius = 0.030

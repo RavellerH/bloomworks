@@ -167,8 +167,8 @@ static func _shell() -> Array:
 		TeaHouse._beam(out, Vector3(s * 3.08, RIDGE + 0.05, MID), Vector3(s * 3.08, _roof(WALL) + 0.03, WALL), 0.06, 0.20, LIME)
 		TeaHouse._beam(out, Vector3(s * 3.08, _roof(WALL) + 0.03, WALL), Vector3(s * 3.08, _roof(FRONT + 0.35) + 0.02, FRONT + 0.35), 0.06, 0.20, LIME)
 	for row in 5:                                                           # the stove's pipe
-		out.append([Palette.cyl(0.10, 0.10, 0.36, Color("55525c").darkened(0.05 * (row % 2))).mesh, Transform3D(Basis(), Vector3(-1.95, 3.2 + row * 0.34, -1.95))])
-	out.append([Palette.cyl(0.03, 0.19, 0.13, Color("55525c")).mesh, Transform3D(Basis(), Vector3(-1.95, 4.84, -1.95))])
+		out.append([Palette.cyl_shape(0.10, 0.10, 0.36, Color("55525c").darkened(0.05 * (row % 2))), Transform3D(Basis(), Vector3(-1.95, 3.2 + row * 0.34, -1.95))])
+	out.append([Palette.cyl_shape(0.03, 0.19, 0.13, Color("55525c")), Transform3D(Basis(), Vector3(-1.95, 4.84, -1.95))])
 	return out
 
 
@@ -276,7 +276,7 @@ static func gift() -> Array:
 	var out := []
 	for k in 2:                                                              # two open sacks
 		for row in 4:
-			out.append([Palette.cyl([0.17, 0.185, 0.18, 0.15][row], [0.155, 0.17, 0.185, 0.18][row], 0.10, Color("dccdb2").darkened(0.05 * (row % 2))).mesh, Transform3D(Basis(), Vector3(-0.20 + k * 0.40, 0.05 + row * 0.095, 0.02 - k * 0.07))])
+			out.append([Palette.cyl_shape([0.17, 0.185, 0.18, 0.15][row], [0.155, 0.17, 0.185, 0.18][row], 0.10, Color("dccdb2").darkened(0.05 * (row % 2))), Transform3D(Basis(), Vector3(-0.20 + k * 0.40, 0.05 + row * 0.095, 0.02 - k * 0.07))])
 		out.append([heap(0.145, 0.12, 3 + k), Transform3D(Basis(), Vector3(-0.20 + k * 0.40, 0.41, 0.02 - k * 0.07))])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -313,7 +313,7 @@ static func furnish(v: GatheringView, house: Node3D, sea: float) -> void:
 	for k in 2:
 		var at := _ground(house, -3.45, -0.6 + k * 0.75)
 		for row in 4:
-			out.append([Palette.cyl(0.21 + row * 0.012, 0.20 + row * 0.012, 0.09, DRIFT.lightened(0.1).darkened(0.08 * (row % 2))).mesh, Transform3D(Basis(), at + Vector3(0, 0.045 + row * 0.088, 0))])
+			out.append([Palette.cyl_shape(0.21 + row * 0.012, 0.20 + row * 0.012, 0.09, DRIFT.lightened(0.1).darkened(0.08 * (row % 2))), Transform3D(Basis(), at + Vector3(0, 0.045 + row * 0.088, 0))])
 	var seat := _ground(house, LOG.x, LOG.y)                                   # a log that the sea brought
 	FireHut._log(out, seat + Vector3(-0.95, 0.20, 0), seat + Vector3(0.95, 0.22, 0), 0.20, DRIFT.lightened(0.1))
 	TeaHouse._put(out, Vector3(1.75, 0.05, 0.36), DRIFT.lightened(0.16), seat + Vector3(0, 0.42, 0))
@@ -341,7 +341,7 @@ static func furnish(v: GatheringView, house: Node3D, sea: float) -> void:
 		v._solid(house, Vector3(2.8, 1.9, 0.14), Transform3D(Basis(), foot + Vector3(0, 0.95, 0)))
 	for s: float in [-1.0, 1.0]:                                              # two posts, and a string of lights to them
 		var foot := _ground(house, s * 7.0, 6.2)
-		house.add_child(v._joined([[Palette.cyl(0.055, 0.075, 2.9, DRIFT).mesh, Transform3D(Basis(), foot + Vector3(0, 1.4, 0))]]))
+		house.add_child(v._joined([[Palette.cyl_shape(0.055, 0.075, 2.9, DRIFT), Transform3D(Basis(), foot + Vector3(0, 1.4, 0))]]))
 		v._thing(house, FireHut._lights(Vector3(s * 2.95, _roof(FRONT) - 0.1, FRONT + 0.2), foot + Vector3(0, 2.8, 0)), paint, Vector3.ZERO, 90.0)
 	var mill := Mill.new()
 	mill.position = pipe
@@ -436,9 +436,9 @@ class Mill extends Node3D:
 			TeaHouse._block(out, Vector3(0.52, 0.05, 1.02), SaltHut.GREY, Transform3D(Basis(Vector3.BACK, -s * 0.72), Vector3(s * 0.19, 4.02, 0)))
 		TeaHouse._beam(out, Vector3(0, 3.62, -0.4), Vector3(0, 3.66, -1.25), 0.06, 0.06, SaltHut.DRIFT)
 		TeaHouse._put(out, Vector3(0.03, 0.55, 0.62), SaltHut.BLUE, Vector3(0, 3.68, -1.45))
-		out.append([Palette.cyl(0.17, 0.19, 0.95, SaltHut.DRIFT.darkened(0.12)).mesh, Transform3D(Basis(), Vector3(0, 0.42, 0))])
+		out.append([Palette.cyl_shape(0.17, 0.19, 0.95, SaltHut.DRIFT.darkened(0.12)), Transform3D(Basis(), Vector3(0, 0.42, 0))])
 		for y: float in [0.14, 0.72]:
-			out.append([Palette.cyl(0.20, 0.20, 0.05, Color("6b6570")).mesh, Transform3D(Basis(), Vector3(0, y, 0))])
+			out.append([Palette.cyl_shape(0.20, 0.20, 0.05, Color("6b6570")), Transform3D(Basis(), Vector3(0, y, 0))])
 		var to := Vector3(2.62, over + 0.46, -0.2)                             # the trough
 		var from := Vector3(0.1, 0.72, -0.2)
 		TeaHouse._beam(out, from, to, 0.24, 0.035, SaltHut.DRIFT.darkened(0.1))
@@ -467,7 +467,7 @@ class Mill extends Node3D:
 		_fall.material_override = wet
 		_fall.visibility_range_end = 60.0
 		add_child(_fall)
-		_rod = GatheringView._joined([[Palette.cyl(0.022, 0.022, 2.7, Color("6b6570")).mesh, Transform3D()]])
+		_rod = GatheringView._joined([[Palette.cyl_shape(0.022, 0.022, 2.7, Color("6b6570")), Transform3D()]])
 		add_child(_rod)
 		_sails = Node3D.new()
 		_sails.position = HUB

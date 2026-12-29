@@ -141,7 +141,7 @@ static func _greens(parts: Array, rng: RandomNumberGenerator) -> void:
 	var apple := func(at: Vector3, turn: Basis) -> void:
 		var dye: Color = [Color("b5483f"), Color("c25a43"), Color("a8b256"), Color("b03f45")][rng.randi() % 4]
 		_at(parts, _turned([[0.0, 0.012], [0.03, 0.0], [0.055, 0.03], [0.058, 0.062], [0.045, 0.095], [0.022, 0.104], [0.0, 0.088]], dye, 5, 12), at, turn)
-		_at(parts, Palette.cyl(0.003, 0.004, 0.035, OAK[1], Vector3.ZERO).mesh, at + turn * Vector3(0, 0.108, 0), turn)
+		_at(parts, Palette.cyl_shape(0.003, 0.004, 0.035, OAK[1], Vector3.ZERO), at + turn * Vector3(0, 0.108, 0), turn)
 	_heap(parts, rng, Vector3(-0.68, 0.96, -0.10), 0.56, 0.44, 0.058, apple)
 	var cabbage := func(at: Vector3, turn: Basis) -> void:
 		var dye: Color = [Color("7f9e5c"), Color("8caa68")][rng.randi() % 2]
@@ -160,7 +160,7 @@ static func _greens(parts: Array, rng: RandomNumberGenerator) -> void:
 		carrot.call(Vector3(0.68, 0.96, -0.12) + bed * Vector3(-0.20 + (k % 7) * 0.066, 0.05 + (k / 7) * 0.045, 0.0), Basis())
 	for k in 3:                                                   # pumpkins on the shelf behind
 		_at(parts, _round(0.105 + 0.015 * (k % 2), [Color("c9803f"), Color("b9b06a"), Color("bf6f3a")][k], 5, 0.72, 40, 9, 0.10), Vector3(-0.6 + k * 0.42, 1.58, 0.36))
-		_at(parts, Palette.cyl(0.010, 0.018, 0.06, Color("7a7a48"), Vector3.ZERO).mesh, Vector3(-0.6 + k * 0.42, 1.76, 0.36), Basis(Vector3.BACK, 0.25))
+		_at(parts, Palette.cyl_shape(0.010, 0.018, 0.06, Color("7a7a48"), Vector3.ZERO), Vector3(-0.6 + k * 0.42, 1.76, 0.36), Basis(Vector3.BACK, 0.25))
 	_hanging(parts, rng, Color("e6dcc6"), 0.030)
 
 
@@ -173,7 +173,7 @@ static func _bottles(parts: Array, rng: RandomNumberGenerator) -> void:
 		var one: Array = shapes[rng.randi() % 3]
 		var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * big)
 		_at(parts, _turned(one, glasses[rng.randi() % 5], 5, 14), at, turn)
-		_at(parts, Palette.cyl(0.013, 0.011, 0.035, PALE[0], Vector3.ZERO).mesh, at + Vector3(0, (float(one[-1][1]) + 0.012) * big, 0), turn)
+		_at(parts, Palette.cyl_shape(0.013, 0.011, 0.035, PALE[0], Vector3.ZERO), at + Vector3(0, (float(one[-1][1]) + 0.012) * big, 0), turn)
 		_at(parts, _turned([[0.0515 if one[1][0] > 0.04 else 0.0, 0.035], [0.0515 if one[1][0] > 0.04 else 0.0, 0.085]], CREAM, 4, 14), at, turn)
 	for step in 3:                                                # on three steps
 		CottageKit._put(parts, Vector3(1.24, 0.07, 0.15), OAK[step], Vector3(-0.36, 0.965 + step * 0.07, -0.20 + step * 0.15))
@@ -187,7 +187,7 @@ static func _bottles(parts: Array, rng: RandomNumberGenerator) -> void:
 	for k in 3:
 		CottageKit._put(parts, Vector3(0.02, 0.09, 0.02), IRON, brew + Vector3(sin(k * TAU / 3.0), 0, cos(k * TAU / 3.0)) * 0.10 + Vector3(0, 0.04, 0))
 	_at(parts, _turned([[0.0, 0.0], [0.05, 0.0], [0.042, 0.02], [0.065, 0.09], [0.054, 0.09], [0.034, 0.035], [0.0, 0.03]], TownStone.CREAMS[1], 3, 16), Vector3(0.92, 0.935, -0.22))
-	_at(parts, Palette.cyl(0.010, 0.016, 0.13, TownStone.CREAMS[0], Vector3.ZERO).mesh, Vector3(0.94, 1.02, -0.22), Basis(Vector3.BACK, -0.5))
+	_at(parts, Palette.cyl_shape(0.010, 0.016, 0.13, TownStone.CREAMS[0], Vector3.ZERO), Vector3(0.94, 1.02, -0.22), Basis(Vector3.BACK, -0.5))
 	_hanging(parts, rng, Color("8d9a68"), 0.022)
 
 
@@ -263,7 +263,7 @@ static func _yarn(root: Node3D, parts: Array, rng: RandomNumberGenerator) -> voi
 static func _hanging(parts: Array, rng: RandomNumberGenerator, dye: Color, r: float) -> void:
 	for k in 4:
 		var x := -0.72 + k * 0.33
-		_at(parts, Palette.cyl(0.004, 0.004, 0.14, Color("b9a27c"), Vector3.ZERO).mesh, Vector3(x, 2.37, -0.42))
+		_at(parts, Palette.cyl_shape(0.004, 0.004, 0.14, Color("b9a27c"), Vector3.ZERO), Vector3(x, 2.37, -0.42))
 		for j in 7:
 			var a := TAU * j / 5.0
 			_at(parts, _turned([[0.0, -0.06], [r * 0.7, -0.045], [r, -0.015], [r * 0.7, 0.015], [r * 0.2, 0.05], [0.0, 0.07]], dye.darkened(rng.randf() * 0.15), 6 if dye.g > dye.r else 5, 9), Vector3(x + sin(a) * r * 0.9, 2.25 - j * 0.027, -0.42 + cos(a) * r * 0.9), Basis(Vector3(cos(a), 0, -sin(a)), 0.35))

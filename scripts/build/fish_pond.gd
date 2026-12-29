@@ -33,12 +33,12 @@ static func rim(paint := "") -> MeshInstance3D:
 			var a := TAU * (k + row * 0.5) / many + rng.randf_range(-0.04, 0.04)
 			var size := Vector3(0.24 - row * 0.04, 0.23 + rng.randf_range(-0.02, 0.03), TAU * RIM / many * rng.randf_range(0.93, 1.0)).snappedf(0.01)
 			var at := Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, rng.randf_range(-0.07, 0.07)), Vector3(cos(a) * RIM, 0.10 + row * 0.19, sin(a) * RIM))
-			out.append([Palette.box(size, (STONES[rng.randi() % STONES.size()] if paint == "" else Color(paint)).darkened(rng.randi() % 3 * 0.05)).mesh, at])
-	out.append([Palette.cyl(1.12, 1.12, 0.04, Color("4f7a7c")).mesh, Transform3D(Basis(), Vector3(0, 0.05, 0))])
+			out.append([Palette.box_shape(size, (STONES[rng.randi() % STONES.size()] if paint == "" else Color(paint)).darkened(rng.randi() % 3 * 0.05)), at])
+	out.append([Palette.cyl_shape(1.12, 1.12, 0.04, Color("4f7a7c")), Transform3D(Basis(), Vector3(0, 0.05, 0))])
 	for k in 16:                 # pebbles on the bottom
 		var a := k * 2.4
 		var r := 0.035 + 0.012 * (k % 4)
-		out.append([Palette.cyl(r * 0.6, r, 0.03, Color("6f9290").darkened(0.06 * (k % 3))).mesh, Transform3D(Basis(Vector3.UP, a), Vector3(cos(a), 0, sin(a)) * (0.18 + 0.055 * k) + Vector3(0, 0.08, 0))])
+		out.append([Palette.cyl_shape(r * 0.6, r, 0.03, Color("6f9290").darkened(0.06 * (k % 3))), Transform3D(Basis(Vector3.UP, a), Vector3(cos(a), 0, sin(a)) * (0.18 + 0.055 * k) + Vector3(0, 0.08, 0))])
 	return GatheringView._joined(out)
 
 
@@ -79,10 +79,10 @@ static func build(id: int) -> Node3D:
 ## Fried, on a plate.
 static func fried() -> Node3D:
 	var root := Node3D.new()
-	var out := [[Palette.cyl(0.075, 0.05, 0.010, Color("f6efe2")).mesh, Transform3D(Basis(), Vector3(0, 0.005, 0))]]
-	out.append([Palette.box(Vector3(0.022, 0.006, 0.022), Color("f4d04e")).mesh, Transform3D(Basis(Vector3.UP, 0.6), Vector3(0.028, 0.016, 0.036))])
+	var out := [[Palette.cyl_shape(0.075, 0.05, 0.010, Color("f6efe2")), Transform3D(Basis(), Vector3(0, 0.005, 0))]]
+	out.append([Palette.box_shape(Vector3(0.022, 0.006, 0.022), Color("f4d04e")), Transform3D(Basis(Vector3.UP, 0.6), Vector3(0.028, 0.016, 0.036))])
 	for k in 3:
-		out.append([Palette.box(Vector3(0.022, 0.003, 0.010), Color("6f9a5c")).mesh, Transform3D(Basis(Vector3.UP, k * 1.3), Vector3(-0.034 + 0.010 * k, 0.015, 0.038 - 0.004 * k))])
+		out.append([Palette.box_shape(Vector3(0.022, 0.003, 0.010), Color("6f9a5c")), Transform3D(Basis(Vector3.UP, k * 1.3), Vector3(-0.034 + 0.010 * k, 0.015, 0.038 - 0.004 * k))])
 	root.add_child(GatheringView._joined(out))
 	var fish := FishKit.fish("lake_perch", 0.0)
 	fish.scale = Vector3.ONE * 0.105

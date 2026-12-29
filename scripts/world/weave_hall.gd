@@ -54,7 +54,7 @@ const LANTERNS := [Vector3(-2.2, 2.75, 0.3), Vector3(2.35, 2.75, 1.4)]
 static func ruin(_sea: float) -> Array:
 	var out := TeaHouse.stones(true, WIDE - 0.3, BACK + 0.25, FRONT - 0.25)
 	for post: Array in [[Vector3(-WIDE, -0.3, BACK), 1.9, 0.05], [Vector3(WIDE, -0.3, BACK), 1.2, -0.09], [Vector3(1.5, -0.3, FRONT - 0.2), 0.8, 0.12]]:
-		out.append([Palette.cyl(0.11, 0.12, post[1], TeaHouse.OLD).mesh, Transform3D(Basis(Vector3.BACK, post[2]), post[0] + Vector3(0, post[1] * 0.5, 0))])
+		out.append([Palette.cyl_shape(0.11, 0.12, post[1], TeaHouse.OLD), Transform3D(Basis(Vector3.BACK, post[2]), post[0] + Vector3(0, post[1] * 0.5, 0))])
 	for k in 4:
 		FireHut._log(out, Vector3(-2.4 + k * 0.7, -0.26, -1.4 + 0.3 * k), Vector3(0.4 + k * 0.6, -0.22, 0.2 + 0.5 * (k % 3)), 0.055, TeaHouse.OLD.lightened(0.05 * (k % 2)))
 	return out
@@ -112,7 +112,7 @@ static func _pole(out: Array, a: Vector3, b: Vector3, r: float, dye: Color) -> v
 ## Rope, wound round a joint.
 static func _bound(out: Array, at: Vector3, r: float) -> void:
 	for k in 3:
-		out.append([Palette.cyl(r, r, 0.035, DARK.lightened(0.05 * k)).mesh, Transform3D(Basis(), at + Vector3(0, (k - 1) * 0.038, 0))])
+		out.append([Palette.cyl_shape(r, r, 0.035, DARK.lightened(0.05 * k)), Transform3D(Basis(), at + Vector3(0, (k - 1) * 0.038, 0))])
 
 
 static func _frame() -> Array:
@@ -451,9 +451,9 @@ static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
 	v._solid(house, Vector3(1.0, 0.45, 0.6), Transform3D(Basis(), Vector3(3.35, 0.22, -1.95)))
 	v._touch(house, "weave.rice", Vector3(1.1, 0.6, 0.7), Vector3(3.35, 0.6, -1.95))
 	for k in 3:                                                               # mats to kneel on
-		out.append([Palette.cyl(0.34, 0.35, 0.02, [Color("a9667a"), Color("7fa38a"), Color("c99a5a")][k]).mesh, Transform3D(Basis(), [Vector3(-1.5, 0.018, 0.75), Vector3(0.55, 0.018, -0.9), Vector3(-1.1, 0.018, -1.4)][k])])
+		out.append([Palette.cyl_shape(0.34, 0.35, 0.02, [Color("a9667a"), Color("7fa38a"), Color("c99a5a")][k]), Transform3D(Basis(), [Vector3(-1.5, 0.018, 0.75), Vector3(0.55, 0.018, -0.9), Vector3(-1.1, 0.018, -1.4)][k])])
 		out.append([ReedHouse.basket(0.20, [0.10, 0.16, 0.06][k], CANE.lerp(FRESH, 0.3)), Transform3D(Basis(), [Vector3(-1.45, 0, 1.3), Vector3(0.0, 0, -0.55), Vector3(-1.75, 0, -1.15)][k])])
-	out.append([Palette.cyl(0.36, 0.42, 0.42, DARK.lightened(0.1)).mesh, Transform3D(Basis(), LOOM + Vector3(0, 0.21, 0))])
+	out.append([Palette.cyl_shape(0.36, 0.42, 0.42, DARK.lightened(0.1)), Transform3D(Basis(), LOOM + Vector3(0, 0.21, 0))])
 	for k in 5:
 		var a := TAU * k / 5.0
 		_pole(out, LOOM + Vector3(cos(a) * 0.28, 0.42, sin(a) * 0.28), LOOM + Vector3(cos(a) * 0.36, 0.72, sin(a) * 0.36), 0.013, CANE)
@@ -463,7 +463,7 @@ static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
 	rng.seed = 12
 	for k in 12:
 		var at := _ground(house, 0.32 * (1.0 if k % 2 else -1.0) + rng.randf_range(-0.08, 0.08), 4.5 + k * 0.62)
-		out.append([Palette.cyl(rng.randf_range(0.27, 0.36), 0.38, 0.12, TeaHouse.STONE.darkened(0.05 * (k % 4))).mesh, Transform3D(Basis(Vector3.UP, k * 1.3).scaled(Vector3(1.2, 1, 0.9)), at + Vector3(0, 0.0, 0))])
+		out.append([Palette.cyl_shape(rng.randf_range(0.27, 0.36), 0.38, 0.12, TeaHouse.STONE.darkened(0.05 * (k % 4))), Transform3D(Basis(Vector3.UP, k * 1.3).scaled(Vector3(1.2, 1, 0.9)), at + Vector3(0, 0.0, 0))])
 	# canes cut and stood against a rack
 	var rack := _ground(house, RACK.x, RACK.y)
 	for s: float in [-1.0, 1.0]:
@@ -476,7 +476,7 @@ static func furnish(v: GatheringView, house: Node3D, _sea: float) -> void:
 	v._solid(house, Vector3(2.5, 2.0, 0.9), Transform3D(Basis(), rack + Vector3(0, 1.0, 0)))
 	var horse := _ground(house, -2.55, 4.4)                                      # a split one, half done, on two blocks
 	for x: float in [-0.5, 0.5]:
-		out.append([Palette.cyl(0.13, 0.14, 0.34, TeaHouse.OAK).mesh, Transform3D(Basis(), horse + Vector3(x, 0.15, 0))])
+		out.append([Palette.cyl_shape(0.13, 0.14, 0.34, TeaHouse.OAK), Transform3D(Basis(), horse + Vector3(x, 0.15, 0))])
 	_pole(out, horse + Vector3(-0.8, 0.38, 0), horse + Vector3(0.75, 0.38, 0), 0.055, FRESH)
 	v._solid(house, Vector3(1.4, 0.45, 0.35), Transform3D(Basis(), horse + Vector3(0, 0.2, 0)))
 	# a bench with the view

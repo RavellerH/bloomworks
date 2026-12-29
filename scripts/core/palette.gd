@@ -236,13 +236,27 @@ static func kind_of(c: Color) -> int:
 static func box(size: Vector3, color: Color, offset: Vector3 = Vector3.ZERO, glow := false) -> MeshInstance3D:
 	if glow or size.x <= 0.0 or size.y <= 0.0 or size.z <= 0.0:
 		return plain_box(size, color, offset, glow)
+	var mi := MeshInstance3D.new()
+	mi.mesh = box_shape(size, color, offset)
+	mi.position = offset
+	return mi
+
+
+## The mesh alone, for what is going to be joined. (`box(...).mesh` leaves a node behind that nobody frees, and those
+## crash the game as it closes.)
+static func box_shape(size: Vector3, color: Color, offset := Vector3.ZERO) -> Mesh:
+	if size.x <= 0.0 or size.y <= 0.0 or size.z <= 0.0:
+		return only_mesh(plain_box(size, color, offset))
 	var key := [size, color, posmod(hash(offset), 3)]
 	if not _shapes.has(key):
 		_shapes[key] = _block(size, color, key[2] * 0.37)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _shapes[key]
-	mi.position = offset
-	return mi
+	return _shapes[key]
+
+
+static func only_mesh(mi: MeshInstance3D) -> Mesh:
+	var mesh := mi.mesh
+	mi.free()
+	return mesh
 
 
 static func cyl(top: float, bottom: float, height: float, color: Color, offset: Vector3 = Vector3.ZERO, glow := false, sides := 0) -> MeshInstance3D:
@@ -251,15 +265,21 @@ static func cyl(top: float, bottom: float, height: float, color: Color, offset: 
 		if sides > 0:
 			(it.mesh as CylinderMesh).radial_segments = sides
 		return it
+	var mi := MeshInstance3D.new()
+	mi.mesh = cyl_shape(top, bottom, height, color, offset, sides)
+	mi.position = offset
+	return mi
+
+
+static func cyl_shape(top: float, bottom: float, height: float, color: Color, offset := Vector3.ZERO, sides := 0) -> Mesh:
+	if height <= 0.0:
+		return only_mesh(plain_cyl(top, bottom, height, color, offset))
 	var wide := maxf(top, bottom)
 	var n := sides if sides > 0 else (8 if wide < 0.07 else (16 if wide < 0.35 else 28))
 	var key := [top, bottom, height, color, n, posmod(hash(offset), 3)]
 	if not _shapes.has(key):
 		_shapes[key] = _turned(top, bottom, height, color, n, sides > 0 and sides < 9, key[5] * 0.37)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _shapes[key]
-	mi.position = offset
-	return mi
+	return _shapes[key]
 
 
 static func _facet(st: SurfaceTool, points: Array, normals: Array, uvs: Array, color: Color) -> void:

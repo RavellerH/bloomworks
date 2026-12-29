@@ -41,7 +41,7 @@ static func _beam(out: Array, a: Vector3, b: Vector3, thick: float, deep: float,
 
 
 static func _block(out: Array, size: Vector3, dye: Color, at: Transform3D) -> void:
-	out.append([Palette.box(size, dye).mesh, at])
+	out.append([Palette.box_shape(size, dye), at])
 
 
 static func _put(out: Array, size: Vector3, dye: Color, at: Vector3) -> void:
@@ -393,7 +393,7 @@ static func petals() -> ArrayMesh:
 static func basket() -> Array:
 	var out := []
 	for k in 5:
-		out.append([Palette.cyl(0.21 + k * 0.014, 0.20 + k * 0.014, 0.062, Color("b98a55").darkened(0.10 * (k % 2))).mesh, Transform3D(Basis(), Vector3(0, 0.031 + k * 0.06, 0))])
+		out.append([Palette.cyl_shape(0.21 + k * 0.014, 0.20 + k * 0.014, 0.062, Color("b98a55").darkened(0.10 * (k % 2))), Transform3D(Basis(), Vector3(0, 0.031 + k * 0.06, 0))])
 	return out
 
 

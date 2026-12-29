@@ -29,6 +29,14 @@ func _init() -> void:
 				near = minf(near, factory.cell_to_world(cell).length())
 		_check(near < 60.0, "and there is %s by the workshop" % made[1])
 	_check(kit.sold_at("glass_jar") != "" and kit.how_to_get("honey_cake").find("for sale") > 0, "what's sold is said to be")
+	main.free()
+	await process_frame
+	var left := {}
+	for id in Node.get_orphan_node_ids():
+		var node := instance_from_id(id)
+		if node is VisualInstance3D:
+			left[node.get_class() + " " + node.name] = left.get(node.get_class() + " " + node.name, 0) + 1
+	_check(left.is_empty(), "nothing drawn is left over when the game is put away, or it crashes as it closes: %s" % left)
 	if _failures.is_empty():
 		print("PASS")
 		quit(0)
