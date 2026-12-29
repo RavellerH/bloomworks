@@ -8,6 +8,7 @@ const CRATER := Vector2(-255, -265)
 
 
 static var elder: ElderTree
+var _plume: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -24,6 +25,10 @@ func _ready() -> void:
 	add_child(gate)
 	add_child(Sanctum.new())
 	add_child(Frostpeak.new())
+
+
+func _process(_delta: float) -> void:
+	_plume.albedo_color = Color(1, 1, 1, 0.45).lerp(Color(0.40, 0.41, 0.55, 0.42), TownWonders.night())
 
 
 func _at(p: Vector2) -> Vector3:
@@ -84,6 +89,7 @@ func _smoke(p: Vector3) -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(1, 1, 1, 0.45)
 	puff.material = mat
+	_plume = mat
 	parts.draw_pass_1 = puff
 	parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parts.position = p

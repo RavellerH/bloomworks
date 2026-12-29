@@ -1448,7 +1448,7 @@ func _pearl_scene() -> void:
 		{"from": t + Vector3(9, 17.5, 9), "to": t + Vector3(7, 16.6, 10.5), "look": t + Vector3(0, 14.6, 0), "time": 5.5, "fov": 44.0,
 			"text": "Nobody had touched the bell.", "at": 0.8, "act": ring},
 		{"from": isle + Vector3(120, 60, -40), "to": isle + Vector3(105, 74, -75), "look": isle + Vector3(10, 0, -5), "time": 6.5, "fov": 52.0,
-			"text": "And over the water, after a moment, very small, Moonwell rang back.", "at": 2.0, "act": func(): Sound.play("hand_bell", -15.0, 0.84)},
+			"text": "A moment later, from far across the water, Moonwell's bell answered.", "at": 2.0, "act": func(): Sound.play("hand_bell", -15.0, 0.84)},
 	])
 	build.say("Pearlhaven is awake. The sea knows you now: you swim much faster  ·  two Golden Sprouts, three Moon Pearls and 300 coins")
 	build._message_timer = 26.0
@@ -1519,13 +1519,21 @@ func _play_scene(id: String) -> void:
 		var s: Array = Island.PEAK_SITES.dragon
 		var d := Vector3(s[0].x, s[2], s[0].y)
 		var c := d + Vector3(2.0, 1.2, 8.5)
+		var hill := _gate.global_position
+		var spark := _far_light(c + Vector3(0, 5.0, 3.0))
+		Town.minutes = maxf(Town.minutes, (Town.day() - 1) * 1440.0 + 20.6 * 60.0)
 		_props.grow(false, 0.0)
+		_scene.ended.connect(func():
+			Night.hush(false, get_tree())
+			spark.queue_free(), CONNECT_ONE_SHOT)
 		_scene.play([
-			{"from": d + Vector3(-34, 16, 30), "to": d + Vector3(-22, 10, 24), "look": d + Vector3(0, 2, 0), "time": 4.5, "fov": 48.0,
-				"text": "On the east ridge of Frostpeak, no one was looking."},
-			{"from": c + Vector3(-4.5, 1.2, 6.0), "to": c + Vector3(-3.2, 1.6, 4.6), "look": c + Vector3(0, 0.4, 0), "time": 4.5, "fov": 40.0,
-				"text": "Among bones older than the island, a new crystal opened its first face.", "at": 1.2, "act": _props.grow.bind(true, 2.4)},
-			{"from": c + Vector3(4, 5, 10), "to": c + Vector3(7, 11, 17), "look": d + Vector3(0, 2, 0), "time": 5.0, "fov": 50.0,
+			{"from": hill.lerp(Town.PLAZA, 0.16) + Vector3(0, 13, 4), "to": hill.lerp(Town.PLAZA, 0.24) + Vector3(0, 14, 4), "look": Town.PLAZA + Vector3(0, 8, 0), "time": 7.0, "fov": 52.0,
+				"text": "From the hill by the Moon Gate, you could see how dim the town had become.", "at": 0.0, "act": func(): Night.hush(true, get_tree(), true)},
+			{"from": Vector3(20, 62, 10), "to": Vector3(24, 64, -8), "look": d + Vector3(-14, 2, 0), "time": 7.0, "fov": 40.0,
+				"text": "That night, a small light came on, high up on Frostpeak. Nobody had lit it.", "at": 1.6, "act": func():
+					_props.grow(true, 2.4)
+					create_tween().tween_property(spark, "scale", Vector3.ONE, 2.4).set_trans(Tween.TRANS_SINE)},
+			{"from": Vector3(24, 64, -8), "to": Vector3(22, 70, 4), "look": d + Vector3(-14, 2, 0), "time": 5.0, "fov": 40.0,
 				"text": "Chapter One  ·  The Dimming Town"},
 		])
 	elif id == "chapter_2":
@@ -1770,7 +1778,7 @@ func _play_scene(id: String) -> void:
 								folk[pair[k]].pose(seats[pair[k]] + Vector3(0, 0.02, 0), seats[pair[1 - k]] - seats[pair[k]])}, [
 				"The festival did not end with dancing.", "People stayed by the fountain, talking quietly, and asking questions that should have been asked years ago."]),
 			{"from": Frostpeak.before_her(6.4, 3.2, 0.2), "to": Frostpeak.before_her(7.6, 4.0, 0.8), "look": Frostpeak.before_her(1.4, 0.0, 0.1), "time": 6.5, "fov": 46.0,
-				"text": "And up on the ridge, something very old felt a little less being taken."},
+				"text": "And up on the ridge, the dragon felt it. A little less was being taken from her."},
 			{"from": step + Vector3(0, 11, 17), "to": step + Vector3(0, 15, 20), "look": step + Vector3(0, 5, -10), "time": 5.5, "fov": 54.0,
 				"text": "Chapter Six  ·  What Isolde Said", "at": 0.0, "act": func():
 					Night.hush(false, get_tree())
@@ -1784,11 +1792,11 @@ func _play_scene(id: String) -> void:
 		_gate.turn(false, 0.0)
 		_scene.play([
 			{"from": _gate.yard(Vector3(-2.0, 2.6, 17.0)), "to": _gate.yard(Vector3(-1.4, 2.4, 14.5)), "look": m + Vector3(0, -0.5, 0), "time": 5.0, "fov": 62.0,
-				"text": "Three moons, one above another. Something very large let go of something very small."},
+				"text": "All three moons were at the top. Inside the Gate, something heavy came loose."},
 			{"from": g + Vector3(-9.0, 3.4, 16.0), "to": g + Vector3(-13.0, 6.0, 15.0), "look": m, "time": 9.0, "fov": 58.0,
-				"text": "And the Moon Gate, which had looked at the town for three hundred years, turned its back on it.", "at": 0.4, "act": _gate.turn.bind(true, 8.0)},
+				"text": "For three hundred years, the Moon Gate had taken the dragon's warmth and given it to the town. Now it began to turn.", "at": 0.4, "act": _gate.turn.bind(true, 8.0)},
 			{"from": g + Vector3(2.0, 3.0, 17.0), "to": g + Vector3(2.0, 4.4, 20.0), "look": m + Vector3(0, 6.0, -20), "time": 5.0, "fov": 60.0,
-				"text": "Now it faced the mountain, like everybody else."},
+				"text": "Now it faced the mountain. This time, the town could give something back."},
 		])
 	elif id == "chapter_7":
 		var g := _gate.global_position
@@ -1817,6 +1825,7 @@ func _play_scene(id: String) -> void:
 			at.y = Island.height(at.x, at.z) + 0.05
 			folk[came[i]].pose(at, g + Vector3(0, 0, -2) - at)
 		orin.pose(g + Vector3(3.4, 0.05, 5.0), Vector3(-0.5, 0, -1))
+		orin._bearing.stance = "easy"      # one hand for the lantern, and the other by his side
 		player.global_position = g + Vector3(-3.2, 0.1, 3.6)
 		player._model.rotation.y = 0.0
 		var lamp := GateProps.lantern()
@@ -1832,6 +1841,7 @@ func _play_scene(id: String) -> void:
 		get_tree().process_frame.connect(follow)
 		_scene.ended.connect(func():
 			get_tree().process_frame.disconnect(follow)
+			orin._bearing.stance = Manners.WHO.orin.stance
 			for node: Node in [lamp, hand, other]:
 				node.queue_free(), CONNECT_ONE_SHOT)
 		_gate.flow(false, 0.0)
@@ -1841,13 +1851,13 @@ func _play_scene(id: String) -> void:
 				"text": "Nobody had called them. They had come up the hill by themselves, and every one of them had brought something."},
 			{"from": stand + Vector3(-1.5, 1.6, -2.4), "to": stand + Vector3(-1.1, 1.5, -2.1), "look": stand + Vector3(0, 1.1, 0), "time": 6.0, "fov": 42.0,
 				"text": "Isolde took out the old lantern. Its handle was worn smooth, where her fingers had held it eleven years ago."},
-			{"from": stand + Vector3(1.6, 1.6, -2.9), "to": stand + Vector3(1.2, 1.55, -2.5), "look": stand + Vector3(0.32, 1.15, 0), "time": 6.5, "fov": 42.0,
+			{"from": stand + Vector3(1.6, 1.65, -3.5), "to": stand + Vector3(1.3, 1.6, -3.1), "look": stand + Vector3(0.36, 1.25, 0), "time": 6.5, "fov": 42.0,
 				"words": [[0.2, "Somebody took hold of the other side."], [3.4, "“I'm still cross.”"]], "at": 0.0, "act": func():
 					orin.smile_for(stand + Vector3(0.74, 0, 0), Vector3(-0.05, 0, -1), "carry_left")
 					orin._mood = "calm"
 					shared[0] = true
 					orin.speaking = true},
-			{"from": stand + Vector3(1.2, 1.55, -2.5), "to": stand + Vector3(0.9, 1.52, -2.2), "look": stand + Vector3(0.3, 1.17, 0), "time": 4.0, "fov": 40.0,
+			{"from": stand + Vector3(1.3, 1.6, -3.1), "to": stand + Vector3(1.05, 1.58, -2.9), "look": stand + Vector3(0.36, 1.25, 0), "time": 4.0, "fov": 40.0,
 				"text": "“I know, dear. Lift.”", "at": 0.0, "act": func():
 					orin.speaking = false
 					mayor.speaking = true},
@@ -1968,6 +1978,39 @@ func _play_scene(id: String) -> void:
 			{"from": Vector3(-12, 48, 90), "to": Vector3(-12, 54, 100), "look": Vector3(0, 18, -120), "look_to": Vector3(0, 24, -120), "time": 7.0, "fov": 56.0,
 				"text": "That was hers. There are a good many other stories in Moonwell, and most of them have been waiting for you to ask."},
 		])
+
+
+## A small light on the mountain, to be seen from a long way off.
+func _far_light(at: Vector3) -> MeshInstance3D:
+	var soft := GradientTexture2D.new()
+	soft.gradient = Gradient.new()
+	soft.gradient.set_color(0, Color(1, 1, 1, 1))
+	soft.gradient.add_point(0.18, Color(1, 1, 1, 0.75))
+	soft.gradient.add_point(0.35, Color(1, 1, 1, 0.18))
+	soft.gradient.set_color(soft.gradient.get_point_count() - 1, Color(1, 1, 1, 0))
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.albedo_texture = soft
+	mat.albedo_color = Color("ffe2b0")
+	mat.disable_fog = true
+	mat.no_depth_test = true
+	mat.render_priority = 20
+	var mi := MeshInstance3D.new()
+	mi.mesh = QuadMesh.new()
+	mi.mesh.size = Vector2(13, 13)
+	mi.mesh.material = mat
+	mi.scale = Vector3.ONE * 0.001
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_position = at
+	return mi
 
 
 ## A thing to go by for where somebody's hand really is, gestures and all.

@@ -79,6 +79,15 @@ func _clouds() -> void:
 	veil(not StoryState.has_flag("chapter_5"), 0.0)
 
 
+func _process(_delta: float) -> void:
+	if _veil.visible:
+		var height := sin((Town.hour() - 6.0) / 24.0 * TAU)
+		var day := smoothstep(-0.12, 0.25, height)
+		var low := pow(1.0 - absf(height), 5.0) * smoothstep(-0.2, 0.05, height)
+		_white.set_shader_parameter("light", Color("4c588c").lerp(Color("f0dfd4"), day).lerp(Color("f2c0a0"), low * 0.6))
+		_white.set_shader_parameter("shade", Color("2a3360").lerp(Color("c4aecb"), day).lerp(Color("a87898"), low * 0.6))
+
+
 func veil(on: bool, seconds: float) -> void:
 	if seconds > 0.0:
 		_veil.visible = true

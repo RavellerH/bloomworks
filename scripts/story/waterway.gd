@@ -318,7 +318,7 @@ func shots(fill: Callable) -> Array:
 		{"from": f + Vector3(3.7, 2.2, -0.9), "to": f + Vector3(3.1, 1.85, -0.5), "look": f + Vector3(1.55, 0.86, 0.05), "time": 4.4, "fov": 42.0, "text": "They floated.", "at": 3.2, "act": _cheer.bind(who.pippa)},
 		_face(who.pippa, -1.0, 3.2, "Pippa breathed out."),
 		{"from": f + Vector3(1.6, 1.9, 9.6), "to": f + Vector3(-0.6, 2.0, 9.2), "look": f + Vector3(-1.8, 1.4, 2.0), "time": 5.5, "fov": 46.0, "text": "Nobody said anything. They were all too happy to speak."},
-		{"from": f + Vector3(9, 5, 17), "to": f + Vector3(5, 12, 24), "look": f + Vector3(0, 3, -6), "look_to": f + Vector3(0, 12, -60), "time": 6.0, "fov": 50.0, "text": "And somewhere under the mountain, something breathed back."},
+		{"from": f + Vector3(9, 5, 17), "to": f + Vector3(5, 12, 24), "look": f + Vector3(0, 3, -6), "look_to": f + Vector3(0, 12, -60), "time": 6.0, "fov": 50.0, "text": "That evening, people stayed in the square long after supper. They hadn't done that for eleven years."},
 	]
 
 
