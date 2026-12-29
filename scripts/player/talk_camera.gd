@@ -22,6 +22,7 @@ const CALM := [[0.0, 3.1, 0.12, 44.0, "both"], [1.35, 1.10, 0.20, 42.0, "shoulde
 ## Where there isn't the room for those.
 const TIGHT := [[0.45, 0.62, 0.16, 48.0, "shoulder"], [1.15, 0.35, 0.10, 46.0, "face"], [0.95, 0.75, 0.30, 50.0, "face"], [0.3, 0.45, 0.62, 52.0, "shoulder"]]
 const NAMES := 1 << 12  # name tags and marks: not wanted in here
+const NO_ROOM := 99
 const STAY := 4         # lines before the calm one moves
 enum View {BACK, CALM, CLOSE}   # Settings: talk_view
 
@@ -262,6 +263,11 @@ func _put_back() -> void:
 
 ## Whether a place is good to look from: with air round it, and nothing between it and whoever is to be seen.
 func _open(angle: Array, side: float) -> bool:
+	return _hides(angle, side) == 0
+
+
+## How much of whoever is to be seen something stands before, from there; NO_ROOM when one can't be there at all.
+func _hides(angle: Array, side: float) -> int:
 	var spot := _at(angle, side)
 	var space := get_world_3d().direct_space_state
 	var room := PhysicsShapeQueryParameters3D.new()
@@ -270,19 +276,28 @@ func _open(angle: Array, side: float) -> bool:
 	room.collision_mask = 1 | Solid.BIG
 	room.exclude = [player.get_rid()]
 	if not space.intersect_shape(room, 1).is_empty():
-		return false
-	var seen := [_face(), _face() - Vector3(0, 0.45, 0)]
+		return NO_ROOM
+	var face := _face()
+	var seen := [face, face - Vector3(0, 0.45, 0)]
 	if angle[4] == "both":
 		seen.append(player.global_position + Vector3(0, 1.35, 0))
-	if _in_leaves(spot, seen):
-		return false
+	var out := 3 if _in_leaves(spot, seen) else 0
 	if angle[4] == "both":                                  # nor a post in the middle of the picture
 		seen.append((seen[0] + seen[2]) * 0.5)
+	var wide := (face - spot).cross(Vector3.UP).normalized()
+	for low: float in [0.0, 0.2, 0.45]:                     # the whole of them, not only the middle: an arm of a lantern is thin
+		for w: float in [-0.16, 0.0, 0.16]:
+			seen.append(face + wide * w - Vector3(0, low, 0))
+	if angle[4] == "both":                                  # nor anything right before the lens, at the edges
+		var way_there: Vector3 = (Vector3(seen[3]) - spot).slide(Vector3.UP).normalized()
+		for w: float in [-0.5, 0.5]:
+			seen.append(spot + (way_there + way_there.cross(Vector3.UP) * w) * 0.8)
 	for at: Vector3 in seen:
 		for way: Array in [[at, spot], [spot, at]]:
 			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(way[0], way[1], 1 | Solid.BIG | Solid.LAYER, [player.get_rid()])).is_empty():
-				return false
-	return true
+				out += 1
+				break
+	return out
 
 
 func _at(angle: Array, side: float) -> Vector3:
@@ -293,13 +308,19 @@ func _at(angle: Array, side: float) -> Vector3:
 	return spot
 
 
-## The angle asked for, on either side; or another; or, in a tight corner, close by.
+## The angle asked for, on either side; or another; or, in a tight corner, close by; or the one that hides the least.
 func _choose(angle: Array) -> Array:
+	var best := []
+	var least := NO_ROOM
 	for one: Array in [angle] + _angles().filter(func(a: Array) -> bool: return a != angle) + TIGHT:
 		for s: float in [_side, -_side]:
-			if _open(one, s):
+			var hides := _hides(one, s)
+			if hides == 0:
 				return [one, s]
-	return []
+			if hides < least:
+				least = hides
+				best = [one, s]
+	return best
 
 
 ## As far toward the place as nothing stands between.
