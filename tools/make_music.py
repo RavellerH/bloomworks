@@ -1,7 +1,8 @@
 # Makes the game's music in assets/music/*.ogg from nothing: a small band of made-up instruments playing
-# songs written down below, so all of it is our own. Every song is built on a circle, so it goes round
-# without a seam, and all of them grow out of one tune (MOTIF). The songs follow docs/PROMPT_MUSIK_SUNO.md;
-# a recording of the same name put in assets/music/ takes the place of any of them.
+# songs written down below, so all of these are our own. Every song is built on a circle, so it goes round
+# without a seam, and all of them grow out of one tune (MOTIF). A
+# recording of the same name put in assets/music/ takes the place of any of them: those in RECORDED were made
+# with Suno, and are only written over when they are asked for by name.
 # Run: python tools/make_music.py [name ...]     (needs numpy, scipy and soundfile)
 import sys
 from functools import lru_cache
@@ -14,6 +15,7 @@ from scipy.signal import butter, lfilter, sosfilt
 OUT = Path(__file__).resolve().parents[1] / "assets" / "music"
 SR = 44100
 TAU = 2 * np.pi
+RECORDED = {"theme", "meadow", "town_day", "town_night", "citadel"}
 hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)
 
 
@@ -602,7 +604,7 @@ S = {
 
 if __name__ == "__main__":
 	OUT.mkdir(parents=True, exist_ok=True)
-	for name in sys.argv[1:] or S:
+	for name in sys.argv[1:] or [n for n in S if n not in RECORDED]:
 		song = Song(S[name] | {"name": name})
 		x = song.made()
 		peak = np.max(np.abs(x))
