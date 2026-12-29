@@ -292,7 +292,7 @@ func _isle(at: Vector3, r: float, seed: int, id: String) -> void:
 		for j in spokes:
 			var a := TAU * j / spokes
 			var p := Vector2.from_angle(a) * _edge(r, seed, a) * t
-			var grass := Color("6fa84c").lerp(Color("93bd5a"), 0.5 + 0.5 * sin(p.x * 0.7 + seed) * cos(p.y * 0.6)).lerp(Color("5f9a48"), smoothstep(0.88, 1.0, t))
+			var grass := Color("6fa84c").lerp(Color("93bd5a"), 0.5 + 0.5 * sin(p.x * 0.7 + seed) * cos(p.y * 0.6)).lerp(Color("5f9a48"), smoothstep(0.88, 1.0, t)).darkened(0.2)
 			row.append([Vector3(p.x, 0.0, p.y), grass.lerp(Color("cfbbae").lerp(Color("bda7a2"), 0.5 + 0.5 * sin(p.x * 1.9) * sin(p.y * 2.3)), _paved(p, id))])
 		rows.append(row)
 	var depth := r * (1.9 if small else 1.55)

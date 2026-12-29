@@ -1048,6 +1048,7 @@ func save_game(note := "Saved") -> bool:
 		"shops": Shops.to_save(),
 		"stall": Stall.to_save(),
 		"township": Township.to_save(),
+		"milestones": Milestones.to_save(),
 		"warmth": Warmth.to_save(),
 		"finds": Finds.to_save(),
 		"fishing": Fishing.to_save(),
@@ -1332,6 +1333,7 @@ func load_game(slot := "") -> void:
 	Shops.from_save(data.get("shops", {}))
 	Stall.from_save(data.get("stall", {}))
 	Township.from_save(data.get("township", {}))
+	Milestones.from_save(data.get("milestones", {}))
 	Warmth.from_save(data.get("warmth", {}))
 	Finds.from_save(data.get("finds", {}))
 	Fishing.from_save(data.get("fishing", {}))

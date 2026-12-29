@@ -559,7 +559,7 @@ void fragment() {
 		}
 		float light = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
 		vec3 deep = mix(vec3(0.88), vec3(0.48, 0.50, 0.525), smoothstep(0.20, 0.38, light));   // light grass over half the picture is a glare: as in foliage.gdshader
-		ALBEDO = look * mix(vec3(1.0), mix(vec3(mix(0.80, 1.0, smoothstep(0.42, 0.60, light))), deep, green), noon);
+		ALBEDO = look * mix(vec3(1.0), mix(vec3(mix(0.76, 0.86, smoothstep(-0.02, 0.05, ALBEDO.b - ALBEDO.r))), deep, green), noon);
 	}
 	if (steep > 0.02) {   // a face of rock: big blocks of it, beds that run through, smaller breaks close to
 		float off = distance(ground_at, v_camera_pos);
@@ -597,7 +597,7 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, mix(stone, ALBEDO * mix(0.80, 1.05, open), pale), steep);
 		if (ground_at.z < -150.0) {   // on the north range snow lies on whatever is flat enough
 			float snow = smoothstep(0.56, 0.72, n.y + (mid.w - 0.6) * 0.25) * smoothstep(64.0, 92.0, ground_at.y + big.w * 14.0) * steep;
-			ALBEDO = mix(ALBEDO, vec3(0.80, 0.85, 0.94), snow);
+			ALBEDO = mix(ALBEDO, vec3(0.80, 0.85, 0.94) * mix(1.0, 0.86, noon), snow);
 			ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.62, 0.86, 0.45), steep * smoothstep(0.56, 0.74, n.y) * smoothstep(44.0, 22.0, ground_at.y) * 0.8);
 		}
 		NORMAL = mat3(VIEW_MATRIX) * n;
