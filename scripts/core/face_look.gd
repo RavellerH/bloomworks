@@ -33,6 +33,7 @@ uniform float _Lift = 0.0;        // how much higher their shoulders are than th
 uniform float _Edged = 0.0;       // the mesh knows how far it is to the cloth's edge (ClothEdge)
 uniform float _Band = 0.0;        // embroidered along it
 uniform float _Folded = 0.0;      // its folds are modelled, and the shade in them painted into its points
+uniform vec3 _Lace = vec3(0.0);  // lace: how often the flower comes along the strip, its width against its height, and whether the picture brings its own colour. A cord: minus its twists
 uniform vec3 _Gilt : source_color = vec3(0.88, 0.64, 0.27);
 varying float hem;
 varying float _thread;
@@ -145,6 +146,10 @@ const LIGHT := """void light() {
 		c += lit.rgb * vec3(0.19, 0.030, 0.012) * edge * _Blood * _Much * mix(1.0, 0.55, _Fine);
 		c += vec3(0.013, 0.012, 0.016) * _Edged * _Fine * up;     // even black cloth shows its folds
 		c = mix(c, _Gilt * mix(0.34, 1.0, up), _thread);
+		if (_Kind == 7) {     // metal shows what is about it: the ground dark, the sky light, and a bright line between
+			float at = dot(reflect(-VIEW, n), (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+			c *= mix(0.46, 1.22, smoothstep(-0.55, 0.60, at)) + 0.75 * exp(-pow((at - 0.10) / 0.15, 2.0)) * up;
+		}
 		vec3 l = LIGHT_COLOR / 3.14159;
 		l = mix(l, vec3(dot(l, vec3(0.30, 0.59, 0.11))), 0.55 * _Fine);     // an evening sun lies on people, and doesn't dye them
 		DIFFUSE_LIGHT += c * l / fragment_albedo_output;
@@ -285,7 +290,7 @@ const THREADS := """
 		_dent += clamp(vec2(-dFdx(crease), dFdy(crease)) * deep / wide, vec2(-0.5), vec2(0.5)) * smoothstep(0.012, 0.004, wide) / 0.16;
 		mainTex.rgb *= 1.0 + (crease - 0.5) * 0.09 * step(0.0001, deep);
 		mainTex.rgb *= mix(vec3(1.0), mix(vec3(0.42, 0.36, 0.46), vec3(1.04), smoothstep(0.30, 0.96, COLOR.r)), _Folded);
-		if (_Fine > 0.0 && _Edged > 0.5 && _Kind != 7) {
+		if (_Fine > 0.0 && _Edged > 0.5 && _Kind != 7 && _Lace.x == 0.0) {
 			// Folds that hang: long ones down a skirt and a leg, slanting ones across a body.
 			vec3 f = here.y < 0.98 ? here * vec3(30.0, 3.2, 30.0) : vec3(here.x * 17.0 + here.y * 9.0, here.y * 15.0 - abs(here.x) * 12.0, here.z * 17.0);
 			float fold = _cloud3(f + _cloud3(f * 0.5 + 3.0) * 0.9);
@@ -298,6 +303,12 @@ const THREADS := """
 			mainTex.rgb *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.0035 + soft, hem)) - 0.16 * exp(-pow((hem - 0.0105) / 0.0022, 2.0)) * seen;
 			float sewn = smoothstep(0.0011 + soft, 0.0011, abs(hem - 0.0085)) * smoothstep(0.30, 0.42, abs(fract(along * 105.0) - 0.5) + 0.12) * seen;
 			_thread = sewn * 0.55;
+			// It is as thick as the cloth: it rounds away at the very edge, and steps down where the turned part ends.
+			vec2 out_ = vec2(-dFdx(hem), dFdy(hem)) / soft * seen;
+			_dent += out_ * (4.5 * (1.0 - smoothstep(0.0004, 0.0042, hem)) - 1.8 * exp(-pow((hem - 0.0128) / 0.0016, 2.0)));
+			if (!FRONT_FACING) {
+				mainTex.rgb *= vec3(0.66, 0.63, 0.70);
+			}
 			if (_Band > 0.0 && here.y < 0.80) {      // two lines, and between them a row of small moons and seeds
 				vec2 b = vec2(fract(along / 0.046) - 0.5, (hem - 0.0300) / 0.0125);
 				vec2 p = vec2(b.x * 3.68, b.y);
@@ -337,6 +348,38 @@ const THREADS := """
 			_dent += clamp(vec2(-dFdx(grain), dFdy(grain)) * 0.0007 / wide, vec2(-0.6), vec2(0.6)) * near / 0.16;
 			mainTex.rgb *= 1.0 + (grain - 0.5) * 0.15 * near + (crease - 0.5) * 0.16;
 		}
+	}
+"""
+## Lace: a net with a flower in it again and again, a row of eyelets above and scallops below. And cord, twisted.
+const LACE := """
+	if (_Lace.z > 0.5) {
+		mainTex.rgb = texture(_MainTex, vec2(0.5)).rgb;
+	}
+	if (_Lace.x > 0.0) {
+		vec2 q = vec2(fract(mainUv.x * _Lace.x) - 0.5, mainUv.y);
+		vec2 p = vec2(q.x * _Lace.y, q.y);
+		float px = max(fwidth(mainUv.y), fwidth(mainUv.x) * _Lace.x * _Lace.y) + 0.004;
+		float low = 0.80 + 0.19 * sqrt(max(1.0 - 4.0 * q.x * q.x, 0.0)) - q.y;
+		vec2 c = p - vec2(0.0, 0.50);
+		float r = length(c);
+		float petal = 0.25 * (0.70 + 0.30 * cos(atan(c.y, c.x) * 6.0 + 3.1416)) - r;
+		float solid = max(max(smoothstep(-px, px, petal), smoothstep(px, -px, q.y - 0.17)), smoothstep(px, -px, low - 0.10));
+		vec2 g = abs(fract(vec2(p.x + p.y, p.x - p.y) * 5.6) - 0.5);
+		float hole = smoothstep(-px, px, (0.36 - max(g.x, g.y)) / 5.6) * (1.0 - solid);
+		float dot_ = min(length(vec2((abs(q.x) - 0.25) * _Lace.y, q.y - 0.085)) - 0.045, r - 0.045);
+		hole = max(hole, smoothstep(px, -px, dot_));
+		float near = smoothstep(0.11, 0.04, px);
+		if (low < 0.0 || hole * near > 0.5) {
+			discard;
+		}
+		mainTex.rgb *= mix(1.0, mix(0.80, 1.04, solid) - 0.20 * smoothstep(0.035, 0.0, abs(petal)) * near, 0.35 + 0.65 * near);
+		_dent += clamp(vec2(-dFdx(petal), dFdy(petal)) / px, vec2(-1.0), vec2(1.0)) * smoothstep(0.05, 0.0, abs(petal)) * 3.0 * near;
+	} else if (_Lace.x < 0.0) {
+		float t = mainUv.y * -_Lace.x + mainUv.x;
+		float near = smoothstep(0.55, 0.20, fwidth(t));
+		float ply = abs(sin(t * 3.1416));
+		mainTex.rgb *= mix(0.92, mix(0.58, 1.08, sqrt(ply)), near);
+		_dent += vec2(cos(t * 3.1416) * sign(sin(t * 3.1416))) * 1.6 * near;
 	}
 """
 ## Hair, a strand at a time: fine lines along it, no two as light, that come to a point at the ends (_Wisp).
@@ -747,14 +790,54 @@ static func person(body: Node3D, man: bool, sewn := false) -> void:
 						_made[key] = Shade.of(veil(mat.shader.code))
 					ends.shader = _made[key]
 					mat.next_pass = ends
-			elif "CLOTH" in name or name.begins_with("Wear"):
+			elif name.begins_with("Gear_") and not "glow" in name:
 				_recode(mat, THREADS)
+				mat.next_pass = null
+				var known := bool(mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0)
+				mat.set_shader_parameter("_ByUv", 0.0 if known else 1.0)
+				mat.set_shader_parameter("_Edged", 1.0 if known else 0.0)
+				mat.set_shader_parameter("_Lift", lift)
+				var tint := name.substr(5, 6)
+				cloth(mat, false, METAL if tint in ["e8b84a", "f2c75c", "c8d4f0", "dfe6ff"] else LEATHER if tint in ["4a2f22", "8a5a3c", "8a6a42", "9a6a42", "a8764a", "b9753c", "b98a80"] else COTTON)
+			elif "CLOTH" in name or name.begins_with("Wear"):
+				_recode(mat, (LACE if "_lace_" in name else "") + THREADS)
 				mat.next_pass = null
 				mat.set_shader_parameter("_ByUv", 0.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0 else 1.0)
 				mat.set_shader_parameter("_Edged", 1.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_CUSTOM0 and name.begins_with("Wear") else 0.0)
+				if "_lace_" in name:
+					mat.set_shader_parameter("_Lace", lace(mi.mesh, s) + Vector3(0, 0, 1))
 				cloth(mat, false, _made_of(name))
 				mat.set_shader_parameter("_Lift", lift)
 				mat.set_shader_parameter("_Folded", 1.0 if mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR and name.begins_with("Wear") else 0.0)
+
+
+## How this strip of lace is laid out (_Lace), from how far its picture is stretched along it and across it.
+static func lace(mesh: Mesh, s: int) -> Vector3:
+	var arrays := mesh.surface_get_arrays(s)
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var along: Array[float] = []
+	var across: Array[float] = []
+	for t in range(0, index.size() - 2, 3 * maxi(index.size() / 1200, 1)):
+		var a := at[index[t + 1]] - at[index[t]]
+		var b := at[index[t + 2]] - at[index[t]]
+		var c := uv[index[t + 1]] - uv[index[t]]
+		var d := uv[index[t + 2]] - uv[index[t]]
+		var turn := c.cross(d)
+		if absf(turn) > 0.0000001:
+			along.append(((a * d.y - b * c.y) / turn).length())
+			across.append(((b * c.x - a * d.x) / turn).length())
+	if along.is_empty():
+		return Vector3.ZERO
+	along.sort()
+	across.sort()
+	var u := along[along.size() / 2]
+	var v := across[across.size() / 2]
+	if v > 0.2:
+		return Vector3(-roundf(v / 0.0055), 0, 0)
+	var times := maxf(roundf(u / v), 1.0)
+	return Vector3(times, u / times / v, 0)
 
 
 static func _sewn(mesh: Mesh) -> bool:

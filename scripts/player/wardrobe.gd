@@ -241,7 +241,7 @@ static func _stock() -> void:
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
 	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
 	code = FaceLook.tucked(code)
-	_cloth = Shade.of("shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.THREADS + FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS))
+	_cloth = Shade.of("shader_type spatial;\nrender_mode cull_disabled;\n#define ALPHA_CUTOUT\n" + FaceLook.over(code, FaceLook.LACE + FaceLook.THREADS + FaceLook.STRANDS + "	if (_Mode == 5) {" + FaceLook.SKINNED + "	mainTex.rgb = _bent(mainTex.rgb);\n	}\n", FaceLook.BENDS))
 	_veil = Shade.of(FaceLook.veil(_cloth.code))
 
 
@@ -364,6 +364,10 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 			_:
 				mat = _dyed(_fabric(picture), first, second, 1 if picture.begins_with("own_") else 0, false, _made_of(mi.name, picture, false))
 				mat.set_shader_parameter("_Band", 1.0 if String(mi.name).begins_with("skirt") or picture == "own_dress" else 0.0)
+		if picture == "lace":
+			if not mi.mesh.has_meta("lace%d" % s):
+				mi.mesh.set_meta("lace%d" % s, FaceLook.lace(mi.mesh, s))
+			mat.set_shader_parameter("_Lace", mi.mesh.get_meta("lace%d" % s))
 		if mat is ShaderMaterial and (mi.mesh as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR:
 			mat.set_shader_parameter("_Folded", 1.0)
 		mi.set_surface_override_material(s, mat)
