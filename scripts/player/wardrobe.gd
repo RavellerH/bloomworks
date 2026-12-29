@@ -31,7 +31,7 @@ const SLOTS := {
 		"tied": ["Tied jacket", ["top_tied"]], "puff": ["Puff sleeves and corset", ["top_puff"]], "bell": ["Stargazer mantle", ["top_bell"]],
 		"vest": ["Embroidered waistcoat", ["top_vest"]], "coat": ["Fur-trimmed coat", ["top_coat"]],
 		"shirt": ["Billowing shirt and sash", ["top_shirt"]], "tunic": ["Belted tunic", ["top_tunic"]], "robe": ["Long wizard's robe", ["top_robe"]],
-		"kebaya": ["Kebaya", ["top_kebaya"]], "bib": ["Workshop dungarees", ["top_bib"]], "tails": ["Swallow-tailed coat", ["top_tails"]],
+		"kebaya": ["Kebaya", ["top_kebaya"]], "bib": ["Workshop dungarees", ["top_bib"]], "school": ["Open school robe", ["top_school"]], "tails": ["Swallow-tailed coat", ["top_tails"]],
 	}],
 	"skirt": ["Skirt & trousers", {
 		"plain": ["Plain skirt", ["skirt_plain"]], "stars": ["Star-stitched skirt", ["skirt_stars"]], "tiers": ["Three tiers", ["skirt_tiers"]],
@@ -110,6 +110,7 @@ const LOOKS := [
 	["Falling Star", {"hair": ["long", "fff0c8", "c9b6f2"], "hat": ["halo", "ffffff", "ffffff"], "top": ["puff", "2b2d5c", "ffe08f"], "skirt": ["fall", "2b2d5c", "fff0dc"], "back": ["fall", "c9b6f2", "ffe08f"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "ffd56b", "ffd56b"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["gloves", "ffffff", "ffffff"]}],
 	["One of the Ones Who Stayed", {"hair": ["long", "e8d3a0", "a8c47a"], "hat": ["circlet", "ffffff", "ffffff"], "top": ["bell", "f4eedc", "7c9a56"], "skirt": ["leaf", "6f9350", "dfe6b4"], "back": ["feather", "fffdf4", "7c9a56"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["flats", "e8bd62", "e8bd62"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"]}],
 	["The First to Fly", {"hair": ["side", "b8705a", "ffd1a8"], "hat": ["none", "ffffff", "ffffff"], "top": ["puff", "fff4e6", "c0607e"], "skirt": ["quince", "8f6fc4", "fff0dc"], "back": ["quince", "c0607e", "fffaf2"], "legs": ["tights", "ffffff", "ffffff"], "feet": ["ankle", "7a4a3c", "ffe9c8"], "neck": ["moon", "ffffff", "ffffff"], "hands": ["none", "ffffff", "ffffff"], "eyes": ["round", "e8bd62", "ffffff"]}],
+	["School Robe", {"hair": ["long", "6b4a3a", "6b4a3a"], "hat": ["witch", "1f2547", "d9c08a"], "top": ["school", "2a3260", "d9c08a"], "skirt": ["long", "f3ead6", "d9c08a"], "legs": ["tights", "2a2833", "2a2833"], "feet": ["boots", "2a2430", "8a7a9a"]}],
 ]
 
 ## VRoid's bone names and what they are called on the imported skeleton.
@@ -378,7 +379,7 @@ func _paint(mi: MeshInstance3D, first: Color, second: Color) -> void:
 
 ## Whether there's enough skirt on her for a hand hanging down to go into it.
 func wide_skirt() -> bool:
-	return not (look.get("skirt", [""])[0] in NO_BLOOMERS) or look.get("top", [""])[0] in FULL + ["coat"]
+	return not (look.get("skirt", [""])[0] in NO_BLOOMERS) or look.get("top", [""])[0] in FULL + ["coat", "school"]
 
 
 ## Puts a whole look on her, changing only what is different.
@@ -414,7 +415,7 @@ func wear(next: Dictionary) -> void:
 			"hair":
 				_body.set_surface_override_material(BODY_CAP, _dyed(_fabric("hair_side"), first.darkened(0.14), first.darkened(0.14), 2, true))
 			"top":
-				_paint(_bodice, first, first if item in WHOLE_CLOTH else COTTON if item == "tails" else second)
+				_paint(_bodice, first, first if item in WHOLE_CLOTH else COTTON if item in ["tails", "school"] else second)
 				if item in LONG_TOPS:   # the waistband under a long top is of the same cloth
 					for s in _bodice.mesh.get_surface_count():
 						if (_bodice.mesh as ArrayMesh).surface_get_name(s) == "trim:plain":
@@ -432,9 +433,9 @@ func wear(next: Dictionary) -> void:
 	var full: bool = look.top[0] in FULL
 	for node: Node3D in _worn.skirt:
 		node.visible = not full
-	_bloomers.visible = full or look.skirt[0] not in NO_BLOOMERS
+	_bloomers.visible = full or look.skirt[0] not in NO_BLOOMERS or look.skirt[0] == "rider"
 	# And a full skirt never shows through the coat over it.
-	var tucked := 0.0 if look.top[0] not in LONG_TOPS else 0.08 if look.skirt[0] == "gown" else 0.05 if look.top[0] != "tails" and look.skirt[0] not in LEGGED else 0.0
+	var tucked := 0.06 if look.top[0] == "school" else 0.0 if look.top[0] not in LONG_TOPS else 0.08 if look.skirt[0] == "gown" else 0.05 if look.top[0] != "tails" and look.skirt[0] not in LEGGED else 0.0
 	for mi: Node in _worn.skirt:
 		_paint(mi, Color(look.skirt[1]), Color(look.skirt[2]))
 		for s in mi.mesh.get_surface_count():
