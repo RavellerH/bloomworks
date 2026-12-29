@@ -216,7 +216,10 @@ static func _stock() -> void:
 		_library[String(mi.name)] = {"mesh": mi.mesh, "skin": mi.skin}
 	pieces.free()
 	var code := TOON.code
-	code = code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """vec4 raw = texture(_MainTex, mainUv);
+	code = code.replace("vec4 mainTex = texture(_MainTex, mainUv);", """if (tall < _Shod) {      // a foot in a boot
+		discard;
+	}
+	vec4 raw = texture(_MainTex, mainUv);
 	float light = raw.r;
 	float second = raw.g;
 	if (_Mode == 1) {          // a picture she came with: only its light and dark
@@ -237,7 +240,7 @@ static func _stock() -> void:
 	code = code.replace("shade = texture(_ShadeTexture, mainUv);", "shade = mainTex;")
 	code = code.replace("shade *= _ShadeColor;", "shade *= vec4(_ShadeColor.rgb * dye, 1.0);")
 	code = code.replace("lit *= _Color;", "lit *= vec4(dye, _Color.a);")
-	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.55, 1.33);\nvarying float tall;\nuniform vec4 _ShadeColor")
+	code = code.replace("uniform vec4 _ShadeColor", "instance uniform float soaked = 0.0;\nuniform vec4 _Trim : source_color = vec4(1.0);\nuniform int _Mode = 0;\nuniform vec2 _Tips = vec2(1.55, 1.33);\nvarying float tall;\nuniform float _Shod = 0.0;\nuniform vec4 _ShadeColor")
 	code = code.replace("void vertex() {", "void vertex() {\n	tall = CUSTOM0.x;")
 	# Legs under a long skirt: same place on screen, a little further away, so a bent knee never shows through.
 	code = FaceLook.tucked(code)
@@ -417,7 +420,7 @@ func wear(next: Dictionary) -> void:
 						if (_bodice.mesh as ArrayMesh).surface_get_name(s) == "trim:plain":
 							_bodice.set_surface_override_material(s, _hide if item in ["kebaya", "tails"] else _dyed(_fabric("plain"), first, first))
 			"feet":
-				_body.set_surface_override_material(BODY_SHOES, _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1, false, FaceLook.LEATHER))
+				_body.set_surface_override_material(BODY_SHOES, _hide if item != "flats" else _dyed(_own[BODY_SHOES].get_shader_parameter("_MainTex"), first, first, 1, false, FaceLook.LEATHER))
 			"legs":
 				var hose := _dyed(_fabric("plain"), first, second, 3 if item == "striped" else 4)
 				if item == "bare":
@@ -448,6 +451,9 @@ func wear(next: Dictionary) -> void:
 			var mat: Material = mi.get_surface_override_material(s)
 			if mat is ShaderMaterial and mat.shader == _cloth and (mi != _body or s in [BODY_LEGS, BODY_SHOES]):
 				mat.set_shader_parameter("_Under", under)
+	var hose := _body.get_surface_override_material(BODY_LEGS)
+	if hose is ShaderMaterial and hose.shader == _cloth:
+		hose.set_shader_parameter("_Shod", 0.0 if look.feet[0] == "flats" else 0.15)
 
 
 ## Gives her this face; bare legs go with it.
