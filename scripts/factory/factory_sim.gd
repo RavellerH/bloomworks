@@ -509,6 +509,11 @@ func source_at(cell: Vector2i) -> String:
 	return source_nodes.get(flat(cell), "")
 
 
+## Whether anything stands on a cell's square, at any height.
+func taken_at(cell: Vector2i) -> bool:
+	return _column.has(flat(cell))
+
+
 func _put_in(cell: Vector2i) -> void:
 	for square in squares_of(cell):
 		if not _column.has(square):

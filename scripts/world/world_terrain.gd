@@ -325,7 +325,7 @@ func _plant_forest() -> void:
 			continue
 		var s := rng.randf_range(0.8, 1.4)
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
-		if not Countryside.taken(Vector2(x, z), 1.5) and not WeaversLane.keeps(Vector2(x, z)):
+		if not Countryside.taken(Vector2(x, z), 1.5) and not WildPatches.keeps(Vector2(x, z), 1.0) and not WeaversLane.keeps(Vector2(x, z)):
 			trees.append(Transform3D(turn.scaled_local(Vector3.ONE * s), Vector3(x, y - 0.08, z)))
 	# A gentle tree line frames the starter meadow without filling its building cells.
 	for i in 43:
@@ -336,7 +336,7 @@ func _plant_forest() -> void:
 			continue
 		p.y = Island.height(p.x, p.z) - 0.08
 		var s := rng.randf_range(0.75, 1.16)
-		if not Countryside.taken(Vector2(p.x, p.z), 1.5) and not WeaversLane.keeps(Vector2(p.x, p.z)):
+		if not Countryside.taken(Vector2(p.x, p.z), 1.5) and not WildPatches.keeps(Vector2(p.x, p.z), 1.0) and not WeaversLane.keeps(Vector2(p.x, p.z)):
 			trees.append(Transform3D(Basis(Vector3.UP, a).scaled_local(Vector3.ONE * s), p))
 	FOREST.plant(self, trees)
 
@@ -358,7 +358,7 @@ func _plant_meadow_edges() -> void:
 			continue
 		var scale := rng.randf_range(0.64, 1.45)
 		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled_local(Vector3.ONE * scale)
-		if Countryside.taken(Vector2(x, z)):
+		if Countryside.taken(Vector2(x, z)) or WildPatches.keeps(Vector2(x, z)):
 			continue
 		groups[i % groups.size()].append(Transform3D(basis, Vector3(x, y - 0.04, z)))
 	var blades := ShaderMaterial.new()

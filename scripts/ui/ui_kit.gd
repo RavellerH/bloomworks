@@ -250,7 +250,10 @@ static func how_to_get(item: String) -> String:
 	if not Factory.ITEMS[item].has("biome") and not item in ["copperbloom", "moonsilver"]:
 		for id: String in Factory.MACHINES:
 			if item in Factory.MACHINES[id].get("gathers", []):
-				return "%s lies near the workshop. Pick it up by hand, or set a %s on it" % [name, Factory.MACHINES[id].name]
+				var how_ := "Pick it up by hand, or set a %s on it" % Factory.MACHINES[id].name
+				if item in WildPatches.MEADOW.values():
+					return "%s lies near the workshop, and in other lands. %s" % [name, how_]
+				return "%s lies about the island, a good walk apart. Hold U and choose it to see where. %s" % [name, how_]
 	var far: String = {"stormglass": "%s is picked in the glasshouse at Cloudmere", "copperbloom": "%s grows in Hollowhearth. Once the rails run, a Crystal Chipper takes it from the carts at the old mine", "moonsilver": "%s lies along the Lantern Roads in Hollowhearth. Once the rails run, a Crystal Chipper takes it from the carts at the old mine",
 		"echo_crystal": "%s sings by the still water in Hollowhearth. Knock where it sings", "hearthgem": "%s is given, at the bottom of Hollowhearth. It can't be taken"}.get(item, "")
 	if far != "":

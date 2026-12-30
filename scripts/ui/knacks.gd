@@ -37,13 +37,14 @@ const ALL := [
 	["copy", "X", "Copy a piece of your workshop, to put down again", "copy_tool"],
 	["map", "N", "The whole island, on one sheet", "toggle_world_map"],
 	["make", "Hold Alt", "You could make that by hand", ""],
+	["finder", "Hold U", "Lean toward what you need, and see where it grows", ""],
 	["wheel", "Hold Alt", "Small spells. One is a light to go by", "spell_wheel"],
 	["graces", "G", "Wave, or curtsy, or twirl", "graces"],
 	["wardrobe", "C", "Put on something else", "wardrobe"],
 	["photo", "K", "Keep this evening. Take a photograph", "photo"],
 ]
 ## What each line of the keys (Hud.HELP) has to do with.
-const KEYS := {"Shift": "run", "F": "broom", "Tab": "catalog", "R": "turn", "Q": "away", "LMB": "row", "RMB": "down", "P": "paint", "X": "copy", "Z  Y": "undo", "I": "bag", "J": "journal", "N": "map", "C": "wardrobe", "K": "photo", "G": "graces", "Alt": "wheel"}
+const KEYS := {"Shift": "run", "F": "broom", "Tab": "catalog", "R": "turn", "Q": "away", "LMB": "row", "RMB": "down", "P": "paint", "X": "copy", "Z  Y": "undo", "I": "bag", "J": "journal", "N": "map", "C": "wardrobe", "K": "photo", "G": "graces", "Alt": "wheel", "U": "finder"}
 
 var main: Node
 var player: CharacterBody3D
@@ -251,6 +252,8 @@ func _wants(what: String) -> bool:
 			return free and _far() > 150.0
 		"make":
 			return free and Quests.looking_for != "" and Factory.recipe_for(Quests.looking_for) != "" and HandMagic.why_not(Quests.looking_for) == ""
+		"finder":
+			return free and out and Quests.looking_for == "" and _short_of_something()
 		"wheel":
 			return free and out and (Town.hour() >= 19.5 or Town.hour() < 5.0)
 		"graces":
@@ -286,6 +289,11 @@ func _did(what: String) -> bool:
 		"make":
 			return _made
 	return false
+
+
+## Something that the story or a request asks for has to be fetched from a walk away.
+func _short_of_something() -> bool:
+	return hud._way_name != "" and Factory.ITEMS.values().any(func(i: Dictionary) -> bool: return i.name == hud._way_name) and _far() > 45.0
 
 
 func _view() -> FactoryView:

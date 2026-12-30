@@ -179,6 +179,8 @@ func _find_resources() -> void:
 		spots.append(w)
 		w.y = SkyIslands.ground(w.x, w.z)
 		_resources.append([id, _uv(w)])
+	for spot: Array in WildPatches.all.known():
+		_resources.append([spot[0], _uv(spot[1] + Vector3.UP * SkyIslands.ground(spot[1].x, spot[1].z))])
 
 
 func _draw_chart() -> void:

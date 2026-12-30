@@ -14,14 +14,12 @@ const CARAVAN_PANEL := preload("res://scripts/ui/caravan_panel.gd")
 const QUEST_UI := preload("res://scripts/ui/quest_ui.gd")
 const RECIPE_PICKER := preload("res://scripts/ui/recipe_picker.gd")
 const CHEST_PANEL := preload("res://scripts/ui/chest_panel.gd")
-const RESOURCE_PATCH := preload("res://scripts/world/resource_patch.gd")
 const OLD_SAVE_PATH := "user://bloomworks_save.json"  # single save from before slots; becomes slot 1
 const SAVE_DIR := "user://saves/"
 const SLOTS := ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6", "slot_7", "slot_8", "slot_9", "slot_10", "slot_11", "slot_12"]
 ## Bump when the save layout changes; older saves still load (missing sections fall back to defaults).
 const SAVE_VERSION := 1
 const AUTOSAVE_SECONDS := 300.0
-const ORE_SEED := 7  # fixed, so source nodes sit in the same cells every run and saves line up
 const LIGHTING_PRESETS := [5.5, 12.0, 18.5, 23.0]
 
 ## Dev runs (--demo, --shot, test scripts) never autosave over the player's save.
@@ -59,6 +57,7 @@ var _home: HomeLife
 var _devotion: Devotion
 var _welcome: Welcome
 var _scene: Cutscene
+var patches := WildPatches.new()
 
 
 func _ready() -> void:
@@ -75,7 +74,7 @@ func _ready() -> void:
 	add_child(splash)
 	_make_environment()
 	add_child(WorldTerrain.new())
-	_make_ore_patches()
+	add_child(patches)
 
 	var machines := FactoryView.new()
 	machines.name = "FactoryView"
@@ -749,6 +748,12 @@ func _ready() -> void:
 	wheel.graces = graces
 	wheel.journal = get_node("Journal")
 	add_child(wheel)
+	var finder := FinderWheel.new()
+	finder.name = "FinderWheel"
+	finder.player = player
+	finder.build = build
+	add_child(finder)
+	patches.player = player
 	closet.player = player
 	add_child(closet)
 	var while_away := WhileAway.new()
@@ -837,83 +842,6 @@ func _make_environment() -> void:
 	var day_night := DAY_NIGHT.new()
 	day_night.name = "DayNight"
 	add_child(day_night)
-
-
-func _make_ore_patches() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = ORE_SEED
-	var mesh_batches := {}
-	# Herb patch, crystal beds, fallen logs, stone rubble, plus the new biome resources
-	# (quartz, glowcap, spring water, clay, honey, cloudcotton, aether mote) near the meadow.
-	var patches := {
-		Vector2i(-6, -4): "moonpetal", Vector2i(6, -6): "sugar_crystal",
-		Vector2i(-8, 6): "wood", Vector2i(9, 5): "stone",
-		Vector2i(14, -4): "quartz", Vector2i(10, 10): "glowcap",
-		Vector2i(-13, -10): "spring_water", Vector2i(-16, 2): "clay",
-		Vector2i(2, 14): "honey", Vector2i(-3, 16): "cloudcotton",
-		Vector2i(14, 12): "aether_mote",
-	}
-	var wild := _biome_patches()
-	patches.merge(wild)
-	for center in patches:
-		for x in range(-1, 2):
-			for y in range(-1, 2):
-				if absi(x) + absi(y) == 2 and rng.randf() < 0.5:
-					continue
-				var cell: Vector2i = center + Vector2i(x, y)
-				var world := Factory.cell_to_world(cell)
-				if not wild.has(center) and Island.flat_distance(world.x, world.z) > 0.0:
-					continue
-				Factory.source_nodes[cell] = patches[center]
-				# Preserve the seed's draw order so old saves keep the same source cells.
-				var yaw := rng.randf() * TAU
-				var offsets: Array[Vector2] = []
-				for k in 3:
-					offsets.append(Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)))
-				var patch := RESOURCE_PATCH.make(patches[center], offsets, yaw)
-				patch.position = world + Vector3.UP * (SkyIslands.ground(world.x, world.z) if wild.has(center) else 0.0)
-				RESOURCE_PATCH.collect_meshes(patch, mesh_batches)
-				patch.free()
-	var resource_visuals := Node3D.new()
-	resource_visuals.name = "ResourcePatches"
-	RESOURCE_PATCH.add_batches(resource_visuals, mesh_batches)
-	add_child(resource_visuals)
-
-
-## One patch of each biome resource, on the gentlest ground found spiralling out from the biome's
-## centre (crater rims, river beds and the sea are skipped).
-func _biome_patches() -> Dictionary:
-	var out := {}
-	for id in Factory.ITEMS:
-		var biome: String = Factory.ITEMS[id].get("biome", "")
-		if biome == "":
-			continue
-		var centre: Vector2 = Biomes.LIST[biome].center
-		var spots := []
-		for i in 900:
-			var a := i * 2.39996
-			var p := centre + Vector2(cos(a), sin(a)) * (12.0 + i * 0.25)
-			var y := Island.height(p.x, p.y)
-			if p.distance_to(Island.PEAK_SITES.forge[0]) < 18.0 or p.distance_to(Island.PEAK_SITES.elder[0]) < 29.0 or p.distance_to(Island.PEAK_SITES.beacon[0]) < 21.0 or p.distance_to(Island.PEAK_SITES.bamboo[0]) < 15.4 or Countryside.taken(p, 5.0):
-				continue
-			if y < Island.SEA_LEVEL + 1.0 or Biomes.dominant(p.x, p.y) != biome or Biomes.river_distance(p.x, p.y) < 10.0:
-				continue
-			var bump := 0.0
-			for d in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
-				bump = maxf(bump, absf(Island.height(p.x + d.x, p.y + d.y) - y))
-			spots.append([bump + i * 0.0004, p])
-		spots.sort_custom(func(a: Array, b: Array): return a[0] < b[0])
-		var chosen: Array[Vector2] = []
-		for spot: Array in spots:
-			if chosen.size() == 3:
-				break
-			if chosen.all(func(q: Vector2): return q.distance_to(spot[1]) > 40.0):
-				chosen.append(spot[1])
-				out[Factory.world_to_cell(Vector3(spot[1].x, 0, spot[1].y))] = id
-	for sky in SkyIslands.LIST:
-		var c: Vector2 = SkyIslands.LIST[sky].center
-		out[Factory.world_to_cell(Vector3(c.x + 4.0, 0, c.y + 2.0))] = SkyIslands.LIST[sky].resource
-	return out
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1041,6 +969,7 @@ func save_game(note := "Saved") -> bool:
 		"factory": Factory.to_save(),
 		"structures": Structures.to_save(),
 		"decor": Decor.to_save(),
+		"wild": patches.to_save(),
 		"land": Shaping.to_save(),
 		"lines": Drawn.to_save(),
 		"town": Town.to_save(),
@@ -1137,6 +1066,7 @@ func start_new_game(slot := "") -> void:
 	current_slot = slot
 	if slot == "":
 		current_slot = SLOTS.filter(func(s): return slot_info(s).is_empty())[0]
+	patches.settle({"old": false})
 	playing = true
 
 
@@ -1322,11 +1252,14 @@ func load_game(slot := "") -> void:
 	Sound.hush()
 	Shaping.from_save(get_tree(), data.get("land", []))
 	Drawn.from_save(data.get("lines", []))
+	patches.settle(data.get("wild", {}))
 	Factory.from_save(data.factory)
 	Structures.from_save(data.get("structures", {"pieces": {}}))
 	if not data.has("plot"):
 		HomePlot.settle(data.get("decor", {}))
 	Decor.from_save(data.get("decor", {}))
+	if not data.has("wild"):
+		patches.give_way()
 	HouseShape.tuck_stairs()
 	Town.from_save(data.get("town", {}))
 	StoryState.from_save(data.get("story", {}))
