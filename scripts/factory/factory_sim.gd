@@ -233,17 +233,17 @@ const MACHINES := {
 	"kiln": {"name": "Kiln", "category": "processing", "role": "processor", "cost": {"stone": 10, "wood": 6}, "color": Color("e8a87c"), "collider": 1.5, "label_y": 1.75},
 	"spinning_wheel": {"name": "Spinning Wheel", "category": "processing", "role": "processor", "cost": {"wood": 10, "moonpetal": 6}, "color": Color("cfe8ff"), "collider": 1.5, "label_y": 1.75},
 	"carpenter_bench": {"name": "Carpenter's Bench", "category": "processing", "role": "processor", "cost": {"wood": 12, "stone": 4}, "color": Color("c98b5a"), "collider": 1.3, "label_y": 1.55},
-	"alchemy_table": {"name": "Alchemy Table", "category": "processing", "role": "processor", "cost": {"moonpetal": 8, "wood": 6, "stone": 4}, "color": Color("ffc8ef"), "collider": 1.45, "label_y": 1.75},
+	"alchemy_table": {"name": "Alchemy Table", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"moonpetal": 8, "wood": 6, "stone": 4}, "color": Color("ffc8ef"), "collider": 1.45, "label_y": 1.75},
 	"ember_hearth": {"name": "Ember Hearth", "category": "processing", "role": "processor", "cost": {"stone": 14, "wood": 8}, "color": Color("ff9c6b"), "collider": 1.5, "label_y": 1.8},
 	"loom": {"name": "Loom", "category": "processing", "role": "processor", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "color": Color("e6dfff"), "collider": 1.6, "label_y": 1.9},
 	"dye_vat": {"name": "Dye Vat", "category": "processing", "role": "processor", "cost": {"wood": 8, "stone": 8, "moonpetal": 4}, "color": Color("6f8dff"), "collider": 1.4, "label_y": 1.65},
-	"grand_alembic": {"name": "Grand Alembic", "category": "processing", "role": "processor", "cost": {"moon_glass": 3, "plank": 2, "clay_brick": 2}, "color": Color("8fd3ff"), "collider": 1.7, "label_y": 2.0},
+	"grand_alembic": {"name": "Grand Alembic", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"moon_glass": 3, "plank": 2, "clay_brick": 2}, "color": Color("8fd3ff"), "collider": 1.7, "label_y": 2.0},
 	"jarring_table": {"name": "Jarring Table", "category": "processing", "role": "processor", "cost": {"plank": 3, "clay_brick": 2}, "color": Color("d8f3ff"), "collider": 1.3, "label_y": 1.55},
 	"whisking_basin": {"name": "Whisking Basin", "category": "processing", "role": "processor", "cost": {"moon_glass": 3, "plank": 2, "moon_dew": 2}, "color": Color("bfe9ff"), "collider": 1.4, "label_y": 1.65},
 	"comet_carousel": {"name": "Comet Carousel", "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "glass_lens": 2, "plank": 3, "moon_dew": 2}, "color": Color("ffe08a"), "collider": 1.8, "label_y": 2.1},
-	"aether_sieve": {"name": "Aether Sieve", "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "cloud_cloth": 2, "starmetal_ingot": 1, "moon_dew": 2}, "color": Color("f0d5ff"), "collider": 1.6, "label_y": 1.9},
+	"aether_sieve": {"name": "Aether Sieve", "size": [4, 2], "front": 1, "spare": 2, "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "cloud_cloth": 2, "starmetal_ingot": 1, "moon_dew": 2}, "color": Color("f0d5ff"), "collider": 1.6, "label_y": 1.9},
 	"transmutation_mirror": {"name": "Transmutation Mirror", "category": "processing", "role": "processor", "cost": {"glass_lens": 2, "moon_glass": 4, "moon_dew": 3}, "color": Color("cfd6ff"), "collider": 1.7, "label_y": 2.0},
-	"enchanting_altar": {"name": "Enchanting Altar", "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0},
+	"enchanting_altar": {"name": "Enchanting Altar", "size": [4, 2], "front": 1, "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0},
 	# --- storage ---
 	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "slots": 24, "capacity": 2400, "collider": 1.25},
 	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "slots": 48, "capacity": 4800, "collider": 1.4},
@@ -319,6 +319,67 @@ func column(cell: Vector2i) -> Array:
 	return _column.get(flat(cell), [])
 
 
+# ---- Large machines: a door behind for each thing that goes in. One is named after the square at its front that
+# things leave by; "size" is [squares across, squares deep], "front" how many squares lie left of that one, and
+# "spare" the square across that leftovers leave by. Only those with "wide" are large: others of the kind were
+# built before there were any, and keep to their one square. ----
+
+static func ground_of(type: String, cell: Vector2i, dir: int, wide := true) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [flat(cell)]
+	var size: Array = MACHINES.get(type, {}).get("size", [1, 1])
+	if not wide or size == [1, 1]:
+		return out
+	out.clear()
+	for deep in int(size[1]):
+		for across in int(size[0]):
+			out.append(flat(cell) + DIRS[(dir + 1) % 4] * (across - int(MACHINES[type].get("front", 0))) - DIRS[dir] * deep)
+	return out
+
+
+## The squares a machine stands on.
+func squares_of(cell: Vector2i) -> Array[Vector2i]:
+	var m: Dictionary = machines[cell]
+	return ground_of(m.type, cell, m.dir, m.get("wide", false))
+
+
+func _covers(cell: Vector2i, square: Vector2i) -> bool:
+	return flat(cell) == square or (machines.has(cell) and machines[cell].get("wide", false) and square in squares_of(cell))
+
+
+## The squares behind a large machine that things are led in from, left to right.
+static func doors_of(type: String, cell: Vector2i, dir: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var size: Array = MACHINES[type].size
+	for across in int(size[0]):
+		out.append(flat(cell) + DIRS[(dir + 1) % 4] * (across - int(MACHINES[type].get("front", 0))) - DIRS[dir] * int(size[1]))
+	return out
+
+
+## Everything that hands on to a machine, the way behind first.
+func feeders(cell: Vector2i) -> Array[Vector2i]:
+	var m: Dictionary = machines[cell]
+	var out: Array[Vector2i] = []
+	if m.get("wide", false):
+		for square in doors_of(m.type, cell, m.dir):
+			for other: Vector2i in _column.get(square, []):
+				if beside(other, machines[other].dir) == cell and not other in out:
+					out.append(other)
+		return out
+	for turn: int in [2, 3, 1]:
+		var from := feeder(cell, (int(m.dir) + turn) % 4)
+		if machines.has(from) and beside(from, machines[from].dir) == cell:
+			out.append(from)
+	return out
+
+
+## Where leftovers go: out by the left side, or by a second way at the front of a large machine.
+func spare_way(cell: Vector2i) -> Vector2i:
+	var m: Dictionary = machines[cell]
+	if not m.get("wide", false):
+		return beside(cell, (int(m.dir) + 3) % 4)
+	return _nearest(flat(cell) + DIRS[(int(m.dir) + 1) % 4] * (int(MACHINES[m.type].get("spare", 1)) - int(MACHINES[m.type].get("front", 0))) + DIRS[m.dir], cell)
+
+
 ## The name for something at height `h` in a square: that of what stands there already, or a free one.
 func slot_for(cell: Vector2i, h: float) -> Vector2i:
 	var square := flat(cell)
@@ -355,6 +416,14 @@ func beside(cell: Vector2i, d: int) -> Vector2i:
 
 func _beside(cell: Vector2i, d: int) -> Vector2i:
 	var square := flat(cell) + DIRS[d]
+	if machines.has(cell) and machines[cell].get("wide", false):
+		var own := squares_of(cell)
+		while square in own:
+			square += DIRS[d]
+	return _nearest(square, cell)
+
+
+func _nearest(square: Vector2i, cell: Vector2i) -> Vector2i:
 	var there: Array = _column.get(square, [])
 	if there.size() < 2:
 		return there[0] if there.size() == 1 else square
@@ -387,20 +456,20 @@ func source_at(cell: Vector2i) -> String:
 
 
 func _put_in(cell: Vector2i) -> void:
-	var square := flat(cell)
-	if not _column.has(square):
-		_column[square] = []
-	if not cell in _column[square]:
-		_column[square].append(cell)
+	for square in squares_of(cell):
+		if not _column.has(square):
+			_column[square] = []
+		if not cell in _column[square]:
+			_column[square].append(cell)
 	_sides.clear()
 
 
 func _take_out(cell: Vector2i) -> void:
-	var square := flat(cell)
-	if _column.has(square):
-		_column[square].erase(cell)
-		if _column[square].is_empty():
-			_column.erase(square)
+	for square in squares_of(cell):
+		if _column.has(square):
+			_column[square].erase(cell)
+			if _column[square].is_empty():
+				_column.erase(square)
 	_sides.clear()
 
 
@@ -565,9 +634,17 @@ func reaches(from: Vector2i, to: Vector2i) -> bool:
 	return lift and dh <= LIFT_REACH
 
 
-func can_place(type: String, cell: Vector2i, on_ground := true) -> bool:
-	if machines.has(cell) or not MACHINES.has(type) or (at_home(cell) and MACHINES[type].category != "storage"):
+func can_place(type: String, cell: Vector2i, on_ground := true, h := 0.0, dir := 0, wide := false) -> bool:
+	if machines.has(cell) or not MACHINES.has(type):
 		return false
+	for square in ground_of(type, cell, dir, wide):
+		if at_home(square) and MACHINES[type].category != "storage":
+			return false
+		if wide and on_ground and source_at(square) != "":
+			return false
+		for other: Vector2i in _column.get(square, []):
+			if (wide or machines[other].get("wide", false)) and absf(height_of(other) - h) < HEADROOM:
+				return false
 	if not on_ground:
 		return not MACHINES[type].has("gathers")
 	if MACHINES[type].has("gathers"):
@@ -584,8 +661,9 @@ func at_home(cell: Vector2i) -> bool:
 	return Vector2(p.x, p.z).distance_to(Island.PEAK_SITES.home[0]) < float(Island.PEAK_SITES.home[1])
 
 
-func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) -> bool:
-	if not MACHINES.has(type) or not can_place(type, cell, on_ground):
+func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true, wide := false) -> bool:
+	wide = wide and MACHINES.get(type, {}).has("size")
+	if not MACHINES.has(type) or not can_place(type, cell, on_ground, h, posmod(dir, 4), wide):
 		return false
 	machines[cell] = {
 		"type": type, "dir": dir % 4, "h": h,
@@ -597,6 +675,8 @@ func place(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true) 
 		"route": 0,                    # splitter's next forward/left/right branch
 		"side": {},                    # by-products waiting to leave through the left side
 	}
+	if wide:
+		machines[cell]["wide"] = true
 	_put_in(cell)
 	if MACHINES[type].has("span"):
 		machines[cell].merge(_arc)
@@ -1222,9 +1302,10 @@ func remove(cell: Vector2i) -> bool:
 	if machines.get(cell, {}).has("rails"):
 		_untie(cell)
 	var helper: String = machines.get(cell, {}).get("helper", "")
-	if not machines.erase(cell):
+	if not machines.has(cell):
 		return false
 	_take_out(cell)
+	machines.erase(cell)
 	_ways.clear()
 	_brooks_stale = true
 	machine_removed.emit(cell)
@@ -1280,10 +1361,10 @@ func missing_for(type: String) -> Dictionary:
 
 
 ## Places a machine and takes its cost from the stash.
-func build(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true, free := false) -> bool:
-	if not MACHINES.has(type) or not (free or can_afford(type)) or not can_place(type, cell, on_ground):
+func build(type: String, cell: Vector2i, dir: int, h := 0.0, on_ground := true, free := false, wide := false) -> bool:
+	if not MACHINES.has(type) or not (free or can_afford(type)):
 		return false
-	if not place(type, cell, dir, h, on_ground):
+	if not place(type, cell, dir, h, on_ground, wide):
 		return false
 	charge(cell, free)
 	return true
@@ -1573,13 +1654,12 @@ func in_the_way(cell: Vector2i) -> Array:
 	var m: Dictionary = machines[cell]
 	if m.recipe != "" or m.output != "" or not m.side.is_empty():
 		return []
-	for turn: Array in [[2, "behind"], [3, "left"], [1, "right"]]:
-		var from := feeder(cell, (int(m.dir) + int(turn[0])) % 4)
-		var belt: Dictionary = machines.get(from, {})
-		if belt.is_empty() or not MACHINES[belt.type].has("speed") or MACHINES[belt.type].has("span") or belt.item == "" or float(belt.progress) < 1.0:
+	for from in feeders(cell):
+		var belt: Dictionary = machines[from]
+		if not MACHINES[belt.type].has("speed") or MACHINES[belt.type].has("span") or belt.item == "" or float(belt.progress) < 1.0:
 			continue
-		if beside(from, belt.dir) == cell and reaches(from, cell) and not _takes(m, belt.item):
-			return [belt.item, turn[1]]
+		if reaches(from, cell) and not _takes(m, belt.item):
+			return [belt.item, "behind" if m.get("wide", false) else {2: "behind", 3: "left", 1: "right"}.get(posmod(DIRS.find(flat(from) - flat(cell)) - int(m.dir), 4), "behind")]
 	return []
 
 
@@ -1614,11 +1694,7 @@ func waits(cell: Vector2i) -> String:
 		return "full"
 	if not in_the_way(cell).is_empty():
 		return "wrong"
-	for turn: int in [2, 3, 1]:
-		var from := feeder(cell, (int(m.dir) + turn) % 4)
-		if machines.has(from) and MACHINES[machines[from].type].has("speed") and beside(from, machines[from].dir) == cell:
-			return "hungry"
-	return ""
+	return "hungry" if feeders(cell).any(func(from: Vector2i) -> bool: return MACHINES[machines[from].type].has("speed")) else ""
 
 
 ## The same, but only where the trouble begins: not for a machine that waits because the next one, or the one
@@ -1642,11 +1718,8 @@ func _along(cell: Vector2i, onward: bool) -> Vector2i:
 		if onward:
 			next = beside(at, machines[at].dir)
 		else:
-			for turn: int in [2, 3, 1]:
-				var from := feeder(at, (int(machines[at].dir) + turn) % 4)
-				if machines.has(from) and beside(from, machines[from].dir) == at:
-					next = from
-					break
+			var before := feeders(at)
+			next = before[0] if not before.is_empty() else at
 		if next == at or not machines.has(next):
 			return cell
 		if not (machines[next].type == "ribbon" or machines[next].type.begins_with("ribbon_mk") or machines[next].type == "ribbon_lift"):
@@ -1692,7 +1765,7 @@ func _step_processor(cell: Vector2i, m: Dictionary, delta: float) -> void:
 func _flush_side(cell: Vector2i, m: Dictionary) -> void:
 	if m.side.is_empty():
 		return
-	var left := beside(cell, (int(m.dir) + 3) % 4)
+	var left := spare_way(cell)
 	for id in m.side.keys():
 		if not _carries_off(left, id, cell):
 			add_items(id, int(m.side[id]))
@@ -1711,10 +1784,12 @@ func _carries_off(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	var m: Dictionary = machines[cell]
 	var def: Dictionary = MACHINES[m.type]
 	if m.type == "ribbon_splitter" or def.has("sorts"):
-		return flat(from) == flat(cell) - DIRS[m.dir]
+		return _covers(from, flat(cell) - DIRS[m.dir])
 	if def.has("speed") or def.has("span"):
-		return flat(from) != flat(cell) + DIRS[m.dir]
+		return not _covers(from, flat(cell) + DIRS[m.dir])
 	if def.get("role", "") == "processor":
+		if m.get("wide", false) and not flat(from) in doors_of(m.type, cell, m.dir):
+			return false
 		return _candidate_recipes(m).any(func(rid: String) -> bool: return RECIPES[rid]["in"].has(item))
 	if def.has("capacity"):
 		return not def.has("accepts_kind") or ITEMS[item].kind == def.accepts_kind
@@ -1888,27 +1963,29 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 	var def: Dictionary = MACHINES[m.type]
 	if m.type == "ribbon_splitter" or def.has("sorts"):
 		# A splitter has one input behind it and never accepts items through an output arm.
-		if m.item == "" and flat(from) == flat(cell) - DIRS[m.dir]:
+		if m.item == "" and _covers(from, flat(cell) - DIRS[m.dir]):
 			m.item = item
 			m.progress = 0.0
 			return true
 	elif m.type == "ribbon_merger":
 		# Accepts from behind, left or right; never from the cell it feeds.
-		if m.item == "" and flat(from) != flat(cell) + DIRS[m.dir]:
+		if m.item == "" and not _covers(from, flat(cell) + DIRS[m.dir]):
 			m.item = item
 			m.progress = 0.0
 			return true
 	elif def.has("span"):
-		if flat(from) != flat(cell) + DIRS[m.dir] and (m.load.is_empty() or float(m.load[-1][1]) >= ARC_GAP):
+		if not _covers(from, flat(cell) + DIRS[m.dir]) and (m.load.is_empty() or float(m.load[-1][1]) >= ARC_GAP):
 			m.load.append([item, 0.0])
 			return true
 	elif def.has("speed"):
 		# Belts (Mk1-Mk6) don't accept items from the cell they feed into (no head-on belts).
-		if m.item == "" and flat(cell) + DIRS[m.dir] != flat(from):
+		if m.item == "" and not _covers(from, flat(cell) + DIRS[m.dir]):
 			m.item = item
 			m.progress = 0.0
 			return true
 	elif def.get("role", "") == "processor":
+		if m.get("wide", false) and not flat(from) in doors_of(m.type, cell, m.dir):
+			return false
 		if _takes(m, item):
 			m.in_items[item] = int(m.in_items.get(item, 0)) + 1
 			return true
