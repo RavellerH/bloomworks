@@ -198,13 +198,13 @@ const CATEGORIES := ["gathering", "logistics", "processing", "storage"]
 const MACHINES := {
 	# --- gathering ---
 	"gatherer": {"name": "Sprout Gatherer", "category": "gathering", "cost": {"moonpetal": 5}, "interval": 2.0, "gathers": [], "color": Color("b9e4a0"), "collider": 2.1, "label_y": 2.4},
-	"gatherer_mk2": {"name": "Bountiful Gatherer Mk2", "category": "gathering", "cost": {"moonpetal": 8, "wood": 10, "moon_glass": 1}, "interval": 1.35, "gathers": [], "color": Color("c6f0a8"), "collider": 2.1, "label_y": 2.4},
-	"gatherer_mk3": {"name": "Abundant Gatherer Mk3", "category": "gathering", "cost": {"moonpetal": 10, "plank": 4, "starmetal_ingot": 1}, "interval": 1.0, "gathers": [], "color": Color("d8ffb8"), "collider": 2.1, "label_y": 2.4},
-	"crystal_chipper": {"name": "Crystal Chipper", "category": "gathering", "cost": {"moonpetal": 4, "wood": 4, "stone": 4}, "interval": 1.5, "gathers": ["sugar_crystal", "quartz", "copperbloom", "moonsilver"], "color": Color("ffc7e8"), "collider": 1.7, "label_y": 2.1},
-	"dew_collector": {"name": "Dew Collector", "category": "gathering", "cost": {"moonpetal": 4, "wood": 6, "stone": 6}, "interval": 2.0, "gathers": ["spring_water"], "color": Color("8fd3ff"), "collider": 1.5, "label_y": 1.9},
-	"cloud_spinner": {"name": "Cloud Spinner", "category": "gathering", "cost": {"wood": 8, "moonpetal": 6, "stone": 4}, "interval": 2.0, "gathers": ["cloudcotton"], "color": Color("f4f0ff"), "collider": 1.7, "label_y": 2.1},
-	"beehive": {"name": "Beehive", "category": "gathering", "cost": {"wood": 10, "moonpetal": 6}, "interval": 2.0, "gathers": ["honey"], "color": Color("ffc24d"), "collider": 1.6, "label_y": 2.0},
-	"mushroom_ring": {"name": "Mushroom Ring", "category": "gathering", "cost": {"stone": 6, "moonpetal": 6, "wood": 4}, "interval": 2.0, "gathers": ["glowcap"], "color": Color("9dffd0"), "collider": 1.2, "label_y": 1.7},
+	"gatherer_mk2": {"name": "Bountiful Gatherer Mk2", "category": "gathering", "cost": {"moonpetal": 8, "wood": 10, "moon_glass": 1}, "interval": 1.35, "gathers": [], "color": Color("c6f0a8"), "collider": 2.2, "label_y": 2.55},
+	"gatherer_mk3": {"name": "Abundant Gatherer Mk3", "category": "gathering", "cost": {"moonpetal": 10, "plank": 4, "starmetal_ingot": 1}, "interval": 1.0, "gathers": [], "color": Color("d8ffb8"), "collider": 2.3, "label_y": 2.65},
+	"crystal_chipper": {"name": "Crystal Chipper", "category": "gathering", "cost": {"moonpetal": 4, "wood": 4, "stone": 4}, "interval": 1.5, "gathers": ["sugar_crystal", "quartz", "copperbloom", "moonsilver"], "color": Color("ffc7e8"), "collider": 2.2, "label_y": 2.55},
+	"dew_collector": {"name": "Dew Collector", "category": "gathering", "cost": {"moonpetal": 4, "wood": 6, "stone": 6}, "interval": 2.0, "gathers": ["spring_water"], "color": Color("8fd3ff"), "collider": 1.9, "label_y": 2.35},
+	"cloud_spinner": {"name": "Cloud Spinner", "category": "gathering", "cost": {"wood": 8, "moonpetal": 6, "stone": 4}, "interval": 2.0, "gathers": ["cloudcotton"], "color": Color("f4f0ff"), "collider": 2.1, "label_y": 2.45},
+	"beehive": {"name": "Beehive", "category": "gathering", "cost": {"wood": 10, "moonpetal": 6}, "interval": 2.0, "gathers": ["honey"], "color": Color("ffc24d"), "collider": 2.0, "label_y": 2.35},
+	"mushroom_ring": {"name": "Mushroom Ring", "category": "gathering", "cost": {"stone": 6, "moonpetal": 6, "wood": 4}, "interval": 2.0, "gathers": ["glowcap"], "color": Color("9dffd0"), "collider": 1.9, "label_y": 2.35},
 	# --- logistics ---
 	"ribbon": {"name": "Floating Ribbon", "category": "logistics", "cost": {"moonpetal": 1}, "speed": 1.5, "color": Color("fff0f6"), "collider": 0.5},
 	"ribbon_mk2": {"name": "Humming Ribbon Mk2", "category": "logistics", "cost": {"moonpetal": 2, "wood": 2}, "speed": 2.6, "color": Color("d9fff6"), "collider": 0.5},
@@ -231,9 +231,9 @@ const MACHINES := {
 	"giving_bowl": {"name": "Giving Bowl", "category": "logistics", "cost": {"stone": 8, "moon_glass": 1}, "gives": true, "color": Color("bfe9ff"), "collider": 1.0, "label_y": 1.5},
 	"storehouse_hatch": {"name": "Storehouse Hatch", "category": "none", "cost": {}, "fixed": true, "color": Color("6f86c9"), "collider": 0.9, "label_y": 1.5},   # stands before the Storehouse; nobody builds one
 	# --- processing ---
-	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.7},
+	"cauldron": {"name": "Bubbling Cauldron", "category": "processing", "role": "processor", "cost": {"moonpetal": 10, "sugar_crystal": 4}, "color": Color("5b4b8a"), "collider": 1.5, "label_y": 1.9},
 	"kiln": {"name": "Kiln", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"stone": 10, "wood": 6}, "color": Color("e8a87c"), "collider": 1.5, "label_y": 1.75, "tall": 2.6},
-	"spinning_wheel": {"name": "Spinning Wheel", "category": "processing", "role": "processor", "cost": {"wood": 10, "moonpetal": 6}, "color": Color("cfe8ff"), "collider": 1.5, "label_y": 1.75},
+	"spinning_wheel": {"name": "Spinning Wheel", "category": "processing", "role": "processor", "cost": {"wood": 10, "moonpetal": 6}, "color": Color("cfe8ff"), "collider": 2.1, "label_y": 2.5},
 	"carpenter_bench": {"name": "Carpenter's Bench", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"wood": 12, "stone": 4}, "color": Color("c98b5a"), "collider": 1.3, "label_y": 1.55, "tall": 2.4},
 	"alchemy_table": {"name": "Alchemy Table", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"moonpetal": 8, "wood": 6, "stone": 4}, "color": Color("ffc8ef"), "collider": 1.45, "label_y": 1.75, "tall": 2.4},
 	"ember_hearth": {"name": "Ember Hearth", "size": [3, 2], "front": 1, "category": "processing", "role": "processor", "cost": {"stone": 14, "wood": 8}, "color": Color("ff9c6b"), "collider": 1.5, "label_y": 1.8, "tall": 2.5},

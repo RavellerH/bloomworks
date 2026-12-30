@@ -101,7 +101,7 @@ static func build_machine_mesh(type: String) -> Node3D:
 				var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 				if src:
 					mi.set_surface_override_material(i, _machine_material(src))
-		if Factory.recipes_for(type).any(func(rid: String) -> bool: return Factory.RECIPES[rid]["in"].size() > 1):
+		if type != "cauldron" and Factory.recipes_for(type).any(func(rid: String) -> bool: return Factory.RECIPES[rid]["in"].size() > 1):
 			for side in ["right"] if FlowArrows.spares(type) else ["left", "right"]:
 				var horn := build_machine_mesh("way_beside_" + side)
 				horn.name = "WayBeside" + side
@@ -119,8 +119,6 @@ static func build_machine_mesh(type: String) -> Node3D:
 		return build_machine_mesh("ribbon_arc")
 	if type in ["ribbon_mk2", "ribbon_mk3", "ribbon_mk4", "ribbon_mk5", "ribbon_mk6"]:
 		return _variant_of("ribbon", type)
-	if type in ["gatherer_mk2", "gatherer_mk3"]:
-		return _variant_of("gatherer", type)
 	if type == "big_trunk":
 		return _variant_of("chest", type)
 	return _procedural_mesh(type)
@@ -185,7 +183,6 @@ static func _machine_material(source: StandardMaterial3D) -> StandardMaterial3D:
 
 static func _variant_of(base: String, type: String) -> Node3D:
 	var root: Node3D = load("res://assets/machines/%s.glb" % base).instantiate()
-	var tint: Color = Factory.MACHINES[type].color
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
@@ -193,18 +190,11 @@ static func _variant_of(base: String, type: String) -> Node3D:
 				var mat := _machine_material(src)
 				if base == "ribbon" and mi.name.begins_with("TierGem"):
 					mat = Palette.toon(Color(ManaStream.DYES[type][0]), 1.0, true)
-				elif base == "gatherer" and mi.name == "Cap":
-					mat = Palette.toon(tint.darkened(0.17))
 				mi.set_surface_override_material(i, mat)
 	if type == "big_trunk":
 		root.scale = Vector3(1.18, 1.22, 1.18)
 	elif base == "ribbon":
 		root.add_child(ManaStream.bed(type))
-	else:
-		for x in [-0.35, 0.35]:
-			var orb := _sphere(0.09, tint)
-			orb.position = Vector3(x, 0.72, -0.45)
-			root.add_child(orb)
 	return root
 
 
@@ -817,6 +807,8 @@ static func _made(type: String) -> Node3D:
 				one.name = "Joined"
 				onto.add_child(one)
 			one.mesh = mesh
+			for i in one.get_surface_override_material_count():      # the joined mesh has its own
+				one.set_surface_override_material(i, null)
 			one.material_override = null
 			if name == "Fine":
 				one.visibility_range_end = FINE_WITHIN
@@ -850,7 +842,7 @@ static func _moving_parts(node: Node3D, type: String) -> Dictionary:
 			child.set_meta("y0", child.position.y)
 			out.bob.append(child)
 	match type:
-		"gatherer":
+		"gatherer", "gatherer_mk2", "gatherer_mk3":
 			if node.has_node("Sprout"):
 				out.own.append(node.get_node("Sprout"))
 		"cauldron":
@@ -1298,7 +1290,7 @@ func _process(delta: float) -> void:
 		var m: Dictionary = Factory.machines[cell]
 		var busy: bool = m.recipe != "" or m.item != "" or m.timer > 0.0
 		match m.type:
-			"gatherer":
+			"gatherer", "gatherer_mk2", "gatherer_mk3":
 				if m.output == "":
 					for sprout: Node3D in moving.own:
 						sprout.rotate_y(delta * 2.0)

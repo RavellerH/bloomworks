@@ -21,10 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 COLORS = {
 	"pearl": "ece4ea", "mist": "b7b2dc", "lilac": "8f83cc", "plum": "4b4590", "night": "2f2f66", "rosegold": "d3936f", "brass": "d9b06a", "satin": "7c86d2", "ink": "272244", "rose": "d98aa6",
 	"skyglaze": "6fb2e2", "violetglaze": "8f6fd4", "aura": "c79bff", "auraroses": "ff9cc4", "aurasky": "7fe0ff", "spark": "ffe08a", "ember": "ff9a5c", "silk": "e6e4f6", "glass": "9fdcf0",
-	"terra": "c4705a", "copper": "c9764c", "mint": "86c9b4", "azure": "5a8ce0", "silver": "c9d4ec", "honey": "d9ad72", "bark": "8a5d4c", "rosedye": "e07aa8",
+	"terra": "c4705a", "copper": "c9764c", "mint": "86c9b4", "azure": "5a8ce0", "silver": "c9d4ec", "honey": "d9ad72", "bark": "8a5d4c", "rosedye": "e07aa8", "amber": "dc9a48", "leaf": "7fb872", "auramint": "8ff5cc",
 }
-GLOWS = {"aura": 0.6, "auraroses": 0.6, "aurasky": 0.6, "spark": 0.5, "ember": 0.8, "glass": 0.35}
-craft.KINDS.update({"terra": craft.GLAZE, "copper": craft.METAL, "mint": craft.GLAZE, "azure": craft.GLAZE, "silver": craft.METAL, "honey": craft.WOOD, "bark": craft.WOOD, "rosedye": craft.CLOTH, "pearl": craft.GLAZE, "blush": craft.GLAZE, "lilac": craft.GLAZE, "plum": craft.GLAZE, "rosegold": craft.METAL, "satin": craft.CLOTH, "silk": craft.CLOTH,
+GLOWS = {"aura": 0.6, "auraroses": 0.6, "aurasky": 0.6, "spark": 0.5, "ember": 0.8, "glass": 0.35, "auramint": 0.6}
+craft.KINDS.update({"amber": craft.GLAZE, "leaf": craft.GLAZE, "auramint": craft.GLOW, "terra": craft.GLAZE, "copper": craft.METAL, "mint": craft.GLAZE, "azure": craft.GLAZE, "silver": craft.METAL, "honey": craft.WOOD, "bark": craft.WOOD, "rosedye": craft.CLOTH, "pearl": craft.GLAZE, "blush": craft.GLAZE, "lilac": craft.GLAZE, "plum": craft.GLAZE, "rosegold": craft.METAL, "satin": craft.CLOTH, "silk": craft.CLOTH,
 	"ink": craft.STONE, "skyglaze": craft.GLAZE, "violetglaze": craft.GLAZE, "aura": craft.GLOW, "auraroses": craft.GLOW, "aurasky": craft.GLOW, "ember": craft.GLOW, "mist": craft.GLAZE, "night": craft.GLAZE, "brass": craft.METAL, "rose": craft.CLOTH, "glass": craft.GLOW})
 
 
@@ -517,7 +517,8 @@ def cauldron():
 		dot("Leg shoe", o * 0.58 + Vector((0, 0, top + 0.02)), 0.046, "rosegold", (1, 1, 0.7))
 	crystal((0, 0, top + 0.07), 0.11, 0.20, "aurasky")
 	for s in (-1, 1):
-		glass(curve((s * 0.80, -0.12, top - 0.05), (s * 0.99, -0.12, 0.55), (s * 0.96, -0.12, 1.10), (s * 0.60, -0.08, 0.99), 14), 0.036)
+		glass(curve((s * 0.54, -0.56, top - 0.05), (s * 0.70, -0.72, 0.55), (s * 0.68, -0.70, 1.12), (s * 0.44, -0.42, 0.99), 14), 0.036)
+		lily("Lily", "violetglaze", body=-0.62, side=s)
 		tube("Vine", curve((s * 0.61, 0, 0.95), (s * 0.80, 0, 1.18), (s * 0.48, 0, 1.52), (s * 0.115, 0, 1.49), 16), 0.026, "rosegold", 8, 0.016)
 		curl("Vine curl", (s * 0.575, 0, 1.30), (s, 0, 0), (0, 0, 1), 0.065, wire=0.014)
 	moon("Moon", (0, 0, 1.545), 0.16, "pearl", 0.075)
@@ -694,6 +695,11 @@ def crystal_chipper():
 	glass(curve((-0.52, -0.40, top + 0.02), (-0.86, -0.34, 0.9), (-0.52, -0.28, 1.5), (-0.27, -0.10, 2.08), 16), 0.034)
 	gauge((-0.42, 0.42, 1.07), 0.085, 0.75, needle=0.6)
 	bow((0.505, 0.505, 0.98), 0.14, -0.78)
+	bpy.context.view_layer.update()
+	for ob in list(bpy.context.scene.objects):      # no higher than a floor allows
+		ob.data.transform(ob.matrix_world)
+		ob.matrix_world = Matrix()
+		ob.data.transform(Matrix.Diagonal((1, 1, 0.86, 1)))
 	tongue(0.62)
 
 
@@ -1693,6 +1699,276 @@ def aether_sieve_large():
 
 # ---- Ribbons: beds of light (which the game lays in them, see mana_stream.gd) between rails ----
 
+# ---- The small ones, on one square ----
+
+def small(z, lit, glaze, rim=None):
+	"""A body for one square, with a spout in front, and a flower behind if something goes in."""
+	bed(2, 2, lit)
+	hull(2, 2, z, (0,), lit, glaze)
+	if rim:
+		lily("Lily", rim)
+	else:
+		plate((0, -0.665, (z + 0.12) / 2), (0.66, z - 0.40), math.pi, "night")
+		for k in range(3):
+			gauge((-0.21 + 0.21 * k, -0.675, (z + 0.12) / 2), 0.08, math.pi, lit, 0.25 + 0.25 * k)
+	soften(part("Out drum", lathe([(0, z - 0.1), (0.26, z - 0.1), (0.25, 0.86), (0.29, 0.89), (0.29, 0.94), (0.16, 1.00), (0, 1.02)], 22), paint("pearl"), loc=(0, 0.40, 0)), 0)
+	part("Drum ring", torus(0.285, 0.016, 22, 5), paint("rosegold"), loc=(0, 0.40, 0.915))
+	crystal((0, 0.40, 1.00), 0.045, 0.15, "spark")
+	tongue(0.62)
+
+
+def cap(at, r, high, color, lit, ribs=9):
+	"""The hat of a mushroom in glaze, ribbed with rose gold, with a hem of pearl and lights let into it."""
+	x, y, z = at
+	shape = smooth([(r, 0.0), (r * 0.97, high * 0.30), (r * 0.74, high * 0.72), (r * 0.36, high * 0.95), (0, high)], 3)
+	soften(part("Cap", lathe([(0, 0.02), (r * 0.94, -0.02)] + shape, 36 if r > 0.4 else 16), paint(color), loc=at), 0)
+	part("Cap rim", torus(r, 0.026, 36 if r > 0.4 else 18, 6 if r > 0.4 else 5), paint("rosegold"), loc=at)
+	hem = lace("Hem", r * 0.93, 0.0, 0.10 if r > 0.4 else 0.05, 18 if r > 0.4 else 9, "pearl", r * 0.97)
+	hem.location = at
+	part("Cap light", torus(r * 0.62, 0.022, 28 if r > 0.4 else 14, 5 if r > 0.4 else 4), paint(lit), loc=(x, y, z - 0.03))
+	for k in range(ribs):
+		a = math.tau * k / ribs
+		tube("Rib", [(x + math.cos(a) * (q + 0.004), y + math.sin(a) * (q + 0.004), z + h + 0.004) for q, h in shape[:-2]], 0.011, "rosegold", 4)
+		b = a + math.pi / ribs
+		i = 3 if k % 2 else 6
+		q, h = shape[i]
+		dot("Cap stud", (x + math.cos(b) * q, y + math.sin(b) * q, z + h), 0.060 * r / 0.8 if k % 2 else 0.045 * r / 0.8, lit if k % 2 else "pearl", (1, 1, 0.7))
+	return z + high
+
+
+def gathering(caps, lit, glaze, coils):
+	"""A mushroom of glass and glaze that draws what grows up through its stem. A better one has one hat more."""
+	z = 0.60
+	small(z, lit, glaze)
+	y = -0.10
+	soften(part("Stem foot", lathe([(0, z), (0.36, z), (0.34, z + 0.05), (0.24, z + 0.10), (0, z + 0.10)], 24), paint("pearl"), loc=(0, y, 0)), 0)
+	top = caps[-1][1]
+	part("Stem", cyl(0.15, 0.13, top - z - 0.06, 16), paint(lit), loc=(0, y, z + 0.08))
+	for k in range(3):
+		a = math.tau * k / 3 + 0.4
+		tube("Stem vine", [(math.cos(a + 2.4 * t / 12) * 0.185, y + math.sin(a + 2.4 * t / 12) * 0.185, z + 0.08 + (top - z - 0.08) * t / 12) for t in range(13)], 0.022, "rosegold", 6)
+	turning = [gear("Ring gear", (0, 0, z + 0.03), 0.50, 22, 0.05, "rosegold", 0.18, 0)]
+	for k in range(5):       # leaves that turn and gather
+		a = math.tau * k / 5
+		o = Vector((math.cos(a), math.sin(a), 0))
+		turning.append(petal("Leaf", o * 0.36 + Vector((0, 0, z + 0.06)), o, 0.34, 0.24, "leaf", -0.55, -0.25, 0.018))
+	spin(turning).location = (0, y, 0)
+	for r, h, high, color in caps:
+		end = cap((0, y, h), r, high, color, lit, 9 if r > 0.6 else 7)
+	halo("SpinLetters", (0, y, end + 0.10), 0.20 + 0.04 * len(caps), 9, lit)
+	green = [tube("Sprout stem", curve((0, 0, -0.03), (0.02, 0, 0.08), (-0.02, 0, 0.14), (0, 0, 0.21), 6), 0.020, "leaf", 7)]
+	for s in (-1, 1):
+		green.append(petal("Sprout leaf", (0, 0, 0.18), (s, 0, 0), 0.20, 0.13, "leaf", -0.95, -0.35, 0.014))
+	join(green, "Sprout").location = (0, y, end)
+	for x, q, high in coils:
+		chimney(x, q, z, high, 0.085, lit)
+	for s in (-1, 1):
+		glass(curve((s * 0.48, 0.30, z), (s * 0.50, 0.34, z + 0.26), (s * 0.36, 0.40, z + 0.32), (s * 0.24, 0.40, z + 0.24), 8), 0.030, lit)
+
+
+def gatherer():
+	gathering([(0.86, 1.16, 0.50, "mint")], "auramint", "leaf", [(0.46, -0.48, 1.0)])
+
+
+def gatherer_mk2():
+	gathering([(0.86, 1.08, 0.40, "skyglaze"), (0.58, 1.50, 0.34, "mint")], "aurasky", "skyglaze", [(-0.46, -0.48, 0.96), (0.46, -0.48, 0.96)])
+
+
+def gatherer_mk3():
+	gathering([(0.86, 1.04, 0.34, "violetglaze"), (0.64, 1.36, 0.30, "azure"), (0.42, 1.66, 0.28, "mint")], "aura", "violetglaze", [(-0.46, -0.48, 0.92), (0.46, -0.48, 0.92)])
+	for k in range(3):       # it reaches further: three arms with a light at the end
+		a = math.tau * k / 3 - math.pi / 2
+		o, m = Vector((math.cos(a), math.sin(a), 0)), Vector((0, -0.10, 0))
+		tube("Arm", curve(m + o * 0.62 + Vector((0, 0, 1.40)), m + o * 0.92 + Vector((0, 0, 1.50)), m + o * 0.88 + Vector((0, 0, 1.80)), m + o * 0.70 + Vector((0, 0, 1.86)), 9), 0.024, "rosegold", 7, 0.014)
+		dot("Arm light", m + o * 0.68 + Vector((0, 0, 1.86)), 0.055, "spark")
+
+
+def dew_collector():
+	"""A silver lily held up to the sky; the dew runs down a coil into the glass under it."""
+	z = 0.60
+	small(z, "aurasky", "skyglaze")
+	c = Vector((0, -0.10, 0))
+	soften(part("Still foot", lathe([(0, z), (0.34, z), (0.34, z + 0.06), (0.25, z + 0.11), (0, z + 0.11)], 24), paint("pearl"), loc=c), 0)
+	part("Still glass", lathe(smooth([(0.22, z + 0.10), (0.27, z + 0.26), (0.18, z + 0.46), (0.14, z + 0.62)], 3), 18), paint("aurasky"), loc=c)
+	tube("Coil", [(c.x + math.cos(t) * 0.30, c.y + math.sin(t) * 0.30, z + 0.10 + 0.50 * t / 25.2) for t in (0.6 * k for k in range(43))], 0.022, "rosegold", 5)
+	dish = smooth([(0.14, 1.18), (0.40, 1.22), (0.62, 1.34), (0.72, 1.50)], 4)
+	soften(part("Dish bowl", lathe([(0, 1.18)] + dish + [(0.68, 1.50), (0.58, 1.37), (0, 1.30)], 40), paint("silver"), loc=c), 0)
+	part("Dish rim", torus(0.70, 0.026, 40, 6), paint("rosegold"), loc=c + Vector((0, 0, 1.50)))
+	part("Dew", lathe([(0, 1.36), (0.62, 1.40), (0.62, 1.43), (0, 1.43)], 32), paint("aurasky"), loc=c)
+	for r in (0.24, 0.44):
+		part("Dew ring", torus(r, 0.010, 28, 4), paint("silk"), loc=c + Vector((0, 0, 1.432)))
+	for k in range(12):
+		a = math.tau * k / 12
+		o = Vector((math.cos(a), math.sin(a), 0))
+		petal("Petal", c + o * (0.50 if k % 2 else 0.60) + Vector((0, 0, 1.24 if k % 2 else 1.30)), o, 0.70 if k % 2 else 0.58, 0.46, "skyglaze" if k % 2 else "pearl", -0.66, 0.10, 0.018)
+	for k in range(4):
+		a = math.tau * (k + 0.5) / 4
+		o = Vector((math.cos(a), math.sin(a), 0))
+		tube("Leg", curve(c * (0.6) + o * 0.62 + Vector((0, 0, z)), c + o * 0.72 + Vector((0, 0, z + 0.30)), c + o * 0.34 + Vector((0, 0, 1.0)), c + o * 0.48 + Vector((0, 0, 1.24)), 10), 0.030, "pearl", 8, 0.022)
+	tube("Drop arm", curve(c + Vector((0, -0.66, 1.50)), c + Vector((0, -0.80, 1.95)), c + Vector((0, -0.30, 2.20)), c + Vector((0, 0, 2.02)), 14), 0.030, "rosegold", 8, 0.018)
+	drop = part("BobDrop", lathe(smooth([(0, 0), (0.10, 0.05), (0.115, 0.13), (0.05, 0.24), (0, 0.34)], 3), 16), paint("aurasky"), loc=c + Vector((0, 0, 1.62)))
+	halo("SpinDewHalo", c + Vector((0, 0, 1.74)), 0.32, 12, "aurasky")
+	for s in (-1, 1):
+		chimney(s * 0.47, -0.48, z, 1.10, 0.08, "aurasky")
+		glass(curve((s * 0.22, c.y + 0.10, z + 0.20), (s * 0.44, 0.10, z + 0.30), (s * 0.46, 0.38, z + 0.36), (s * 0.24, 0.40, z + 0.24), 8), 0.030, "aurasky")
+
+
+def cloud_spinner():
+	"""A cage of three arms with a cloud in it, wound round a spindle; spools of it stand at the corners."""
+	z = 0.60
+	small(z, "aura", "violetglaze")
+	c = Vector((0, -0.12, 0))
+	soften(part("Spindle foot", lathe([(0, z), (0.42, z), (0.42, z + 0.06), (0.20, z + 0.12), (0.10, z + 0.20), (0, z + 0.20)], 26), paint("pearl"), loc=c), 0)
+	part("Drum ring", torus(0.42, 0.016, 28, 5), paint("rosegold"), loc=c + Vector((0, 0, z + 0.055)))
+	random.seed(8)
+	puffs = [part("Shaft", cyl(0.035, 0.035, 1.02, 10), paint("rosegold"), loc=(0, 0, z + 0.18)), gear("Spindle gear", (0, 0, z + 0.14), 0.36, 18, 0.05, "brass", 0.22, 5)]
+	for k in range(15):
+		a, h = k * 2.4, (k % 5) / 4
+		q = 0.30 * math.sin(math.pi * (0.22 + 0.56 * h))
+		puffs.append(part("Puff", sphere(0.20 + 0.05 * random.random(), 12), paint("silk"), loc=(q * math.cos(a), q * math.sin(a), 1.16 + 0.42 * h)))
+	thread = [(math.cos(t) * q, math.sin(t) * q, 0.98 + 0.80 * k / 60) for k in range(61) for t, q in ((k * 0.42, 0.10 + 0.44 * math.sin(math.pi * k / 60) ** 0.7),)]
+	puffs.append(tube("Cloud thread", thread, 0.012, "aura", 5))
+	spin(puffs).name = "SpinCloudRotor"
+	bpy.data.objects["SpinCloudRotor"].location = c
+	for k in range(3):
+		a = math.tau * k / 3 - math.pi / 2
+		o = Vector((math.cos(a), math.sin(a), 0))
+		foot_ = o * 0.52 + Vector((0, 0, z)) + c * 0.3
+		arm = curve(foot_, c + o * 1.02 + Vector((0, 0, 1.05)), c + o * 0.80 + Vector((0, 0, 1.84)), c + o * 0.10 + Vector((0, 0, 1.92)), 16)
+		tube("Arm", arm, 0.042, "pearl", 9, 0.030)
+		part("Arm shoe", lathe([(0, 0), (0.085, 0), (0.085, 0.03), (0.05, 0.09), (0, 0.09)], 14), paint("rosegold"), loc=foot_)
+		curl("Cage curl", arm[11] + Vector((0, 0, 0.02)), o, (0, 0, 1), 0.07, wire=0.015)
+	part("Hoop", torus(0.70, 0.024, 40, 6), paint("rosegold"), loc=c + Vector((0, 0, 1.30)))
+	runes("Hoop letters", 0.70, 1.335, 18, "aura", 0.07, False, c)
+	soften(part("Crown", lathe([(0, 1.80), (0.15, 1.80), (0.20, 1.86), (0.20, 1.93), (0.10, 2.02), (0, 2.03)], 22), paint("violetglaze"), loc=c), 0)
+	part("Drum ring", torus(0.205, 0.015, 22, 5), paint("rosegold"), loc=c + Vector((0, 0, 1.895)))
+	moon("Moon", c + Vector((0, 0, 2.14)), 0.12, "pearl", 0.05)
+	for x, y, color in ((-0.46, 0.40, "silk"), (0.46, 0.40, "satin"), (0.47, -0.46, "silk")):
+		soften(part("Spool", lathe([(0, z), (0.12, z), (0.12, z + 0.03), (0.05, z + 0.05), (0.05, z + 0.29), (0.12, z + 0.31), (0.12, z + 0.34), (0, z + 0.34)], 16), paint("rosegold"), loc=(x, y, 0)), 0)
+		part("Spool thread", lathe(smooth([(0.05, z + 0.05), (0.105, z + 0.10), (0.105, z + 0.24), (0.05, z + 0.29)], 2), 14), paint(color), loc=(x, y, 0))
+	chimney(-0.47, -0.46, z, 1.10, 0.08, "aura")
+
+
+def beehive():
+	"""A skep of amber glaze with windows of six sides, full of light; its bees go round it."""
+	z = 0.60
+	small(z, "spark", "amber")
+	c = Vector((0, -0.10, 0))
+	shape = []
+	size = [0.50, 0.58, 0.60, 0.57, 0.48, 0.34, 0.18]
+	for k, r in enumerate(size):
+		h = z + 0.04 + 0.17 * k
+		shape += [(r - 0.05, h), (r, h + 0.045), (r, h + 0.125)]
+	shape += [(0.10, z + 0.04 + 0.17 * 7), (0, z + 0.05 + 0.17 * 7)]
+	soften(part("Skep", lathe([(0, z)] + shape, 40), paint("amber"), loc=c), 0)
+	for k, r in enumerate(size[1:], 1):
+		q = min(r, size[k - 1]) - 0.018
+		part("Skep hoop", torus(q, 0.020, 36, 5), paint("rosegold"), loc=c + Vector((0, 0, z + 0.04 + 0.17 * k)))
+	for h, r, turns, big in ((z + 0.50, 0.555, 6, 0.115), (z + 0.86, 0.415, 5, 0.085)):
+		for k in range(turns):
+			a = math.pi / 2 + math.tau * (k + (0.5 if big < 0.1 else 0)) / turns
+			way = Matrix.Translation(c + Vector((math.cos(a) * r, math.sin(a) * r, h))) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2 - (0.0 if big > 0.1 else 0.35), 4, "Y")
+			ob = part("Window", cyl(big * 1.28, big * 1.18, 0.075, 6), paint("rosegold"), smooth=False)
+			ob.matrix_world = way
+			ob = part("Window light", cyl(big, big, 0.012, 6), paint("spark"), smooth=False)
+			ob.matrix_world = way @ Matrix.Translation((0, 0, 0.072))
+	flower("Crown", 0, 0.05, 0.24, 6, "pearl", 0.12, 5).location = c + Vector((0, 0, z + 1.20))
+	crystal(c + Vector((0, 0, z + 1.24)), 0.075, 0.26, "spark")
+	ring = [part("Bee wire", torus(0.76, 0.008, 44, 4), paint("rosegold"))]
+	for k in range(5):
+		a = math.tau * k / 5
+		o = Vector((math.cos(a), math.sin(a), 0))
+		at = o * 0.76 + Vector((0, 0, 0.05 * math.sin(k * 2.2)))
+		for name, r, color, grow, along in (("Bee", 0.062, "spark", (0.8, 1.35, 0.8), 0.0), ("Bee band", 0.053, "ink", (1.0, 0.36, 1.0), -0.012), ("Bee head", 0.036, "ink", (1, 1, 1), 0.085)):
+			ob = dot(name, (0, 0, 0), r, color, grow)
+			ob.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0, along, 0)) @ Matrix.Diagonal((*grow, 1))
+			ring.append(ob)
+		for s in (-1, 1):
+			ob = dot("Bee wing", (0, 0, 0), 0.055, "silk")
+			ob.matrix_world = Matrix.Translation(at + Vector((0, 0, 0.055))) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(s * 0.5, 4, "Y") @ Matrix.Translation((s * 0.055, -0.01, 0)) @ Matrix.Diagonal((1.0, 0.55, 0.12, 1))
+			ring.append(ob)
+	spin(ring).name = "SpinBees"
+	bpy.data.objects["SpinBees"].location = c + Vector((0, 0, z + 0.74))
+	for s in (-1, 1):
+		glass(curve((s * 0.50, -0.02, z + 0.10), (s * 0.60, 0.20, z + 0.10), (s * 0.50, 0.42, z + 0.34), (s * 0.24, 0.42, z + 0.24), 9), 0.036, "spark")
+		soften(part("Crock", lathe(smooth([(0.08, z), (0.115, z + 0.07), (0.11, z + 0.16), (0.08, z + 0.20)], 2) + [(0.10, z + 0.22), (0.03, z + 0.26), (0, z + 0.26)], 14), paint("pearl" if s < 0 else "terra"), loc=(s * 0.50, 0.50, 0)), 0)
+
+
+def mushroom_ring():
+	"""Glowcaps in a ring round a lamp that waters them with light."""
+	z = 0.60
+	small(z, "auramint", "mint")
+	c = Vector((0, -0.08, 0))
+	part("Soil", lathe([(0, z), (0.52, z), (0.52, z + 0.05), (0, z + 0.07)], 32), paint("bark"), loc=c)
+	part("Table ring", torus(0.53, 0.026, 36, 5), paint("rosegold"), loc=c + Vector((0, 0, z + 0.045)))
+	for k, (a, q, high, r, color) in enumerate(((200, 0.40, 0.66, 0.30, "mint"), (262, 0.42, 0.88, 0.33, "violetglaze"), (325, 0.42, 0.62, 0.29, "skyglaze"), (22, 0.42, 0.42, 0.22, "violetglaze"), (155, 0.44, 0.34, 0.20, "azure"))):
+		a = math.radians(a)
+		o = Vector((math.cos(a), math.sin(a), 0))
+		foot_, head = c + o * q * 0.86 + Vector((0, 0, z + 0.04)), c + o * (q + 0.10) + Vector((0, 0, z + high))
+		tube("Stalk", curve(foot_, foot_ + Vector((0, 0, high * 0.4)), head - Vector((0, 0, high * 0.3)), head, 8), 0.055, "silk", 9, 0.040)
+		cap(tuple(head), r, r * 0.72, color, "auramint", 6)
+	for k in range(9):
+		a = k * 2.4
+		q = 0.16 + 0.036 * k
+		h = 0.07 + 0.02 * (k % 3)
+		at = c + Vector((math.cos(a) * q, math.sin(a) * q, z + 0.05))
+		part("Little stalk", cyl(0.014, 0.012, h, 6), paint("silk"), loc=at)
+		dot("Little cap", at + Vector((0, 0, h)), 0.042, "auramint", (1, 1, 0.6))
+	lamp = c + Vector((0, 0.02, 0))
+	tube("Lamp post", [lamp + Vector((0, 0, z)), lamp + Vector((0, 0, z + 0.5)), lamp + Vector((0, 0, 1.92))], 0.040, "rosegold", 9, 0.026)
+	halo("SpinLamp", lamp + Vector((0, 0, 1.66)), 0.40, 14, "auramint")
+	soften(part("Lamp", lathe([(0, 1.92), (0.05, 1.93), (0.20, 1.84), (0.24, 1.78), (0.22, 1.77), (0, 1.84)], 22), paint("pearl"), loc=lamp), 0)
+	part("Lamp light", torus(0.15, 0.030, 20, 6), paint("spark"), loc=lamp + Vector((0, 0, 1.785)))
+	crystal(lamp + Vector((0, 0, 1.92)), 0.055, 0.20, "auramint")
+	for s in (-1, 1):
+		tube("Drip pipe", curve(lamp + Vector((s * 0.03, 0, 1.44)), lamp + Vector((s * 0.30, 0, 1.58)), lamp + Vector((s * 0.40, 0.16, 1.30)), lamp + Vector((s * 0.34, 0.18, 1.12)), 9), 0.018, "rosegold", 6)
+		dot("Drip", lamp + Vector((s * 0.34, 0.18, 1.08)), 0.042, "aurasky", (0.8, 0.8, 1.3))
+	chimney(-0.48, 0.44, z, 1.02, 0.075, "auramint")
+	chimney(0.48, 0.44, z, 1.02, 0.075, "auramint")
+
+
+def spinning_wheel():
+	"""A great wheel with a crystal for its hub; the cloud on the distaff goes over it on to a spool that turns."""
+	z = 0.60
+	small(z, "aurasky", "azure", "skyglaze")
+	c = Vector((0, -0.14, 1.42))
+	flat = Matrix.Translation(c) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+	made = [part("Wheel rim", lathe([(0.56, -0.045), (0.66, -0.045), (0.68, 0), (0.66, 0.045), (0.56, 0.045), (0.54, 0), (0.56, -0.045)], 48), paint("pearl")), gear("Wheel teeth", (0, 0, -0.075), 0.60, 32, 0.03, "rosegold", 0.10, 0),
+		part("Wheel ring", torus(0.55, 0.018, 44, 5), paint("rosegold")), part("Wheel ring", torus(0.24, 0.020, 28, 5), paint("rosegold")), runes("Wheel letters", 0.61, 0.048, 22, "aurasky", 0.065),
+		part("Hub", lathe([(0, -0.08), (0.10, -0.08), (0.13, -0.03), (0.13, 0.03), (0.10, 0.08), (0, 0.10)], 20), paint("azure"))]
+	for k in range(8):
+		a = math.tau * k / 8
+		spoke = part("Spoke", lathe(smooth([(0.018, 0.10), (0.036, 0.22), (0.018, 0.30), (0.030, 0.44), (0.016, 0.56)], 2), 8), paint("rosegold" if k % 2 else "pearl"))
+		spoke.matrix_world = Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y")
+		made.append(spoke)
+	for ob in made:
+		bpy.context.view_layer.update()
+		ob.matrix_world = flat @ ob.matrix_world
+	dot("Hub light", c + Vector((0, 0.10, 0)), 0.075, "aurasky", (1, 0.7, 1))
+	for y in (-0.16, 0.16):
+		for s in (-1, 1):
+			tube("Fork", curve(c + Vector((s * 0.02, y, 0)), c + Vector((s * 0.10, y, -0.30)), c + Vector((s * 0.46, y * 1.3, -0.40)), c + Vector((s * 0.42, y * 1.5, z - c.z)), 12), 0.034, "pearl", 8, 0.040)
+		dot("Fork pin", c + Vector((0, y * 1.1, 0)), 0.055, "rosegold", (1, 0.6, 1))
+	spool = [part("Spool base", lathe([(0, 0), (0.15, 0), (0.15, 0.035), (0.05, 0.06), (0.05, 0.40), (0.13, 0.43), (0.13, 0.46), (0, 0.46)], 20), paint("rosegold")), part("Spool thread", lathe(smooth([(0.05, 0.06), (0.125, 0.12), (0.135, 0.26), (0.11, 0.36), (0.05, 0.40)], 3), 20), paint("silk")), gear("Spool gear", (0, 0, 0.005), 0.20, 12, 0.03, "brass", 0.30, 4)]
+	for k in range(5):
+		spool.append(part("Spool wrap", torus(0.128 - 0.006 * abs(k - 2), 0.010, 18, 4), paint("aurasky"), loc=(0, 0, 0.13 + 0.055 * k)))
+	spin(spool).location = (0.45, 0.42, z + 0.02)
+	at = Vector((-0.47, 0.42, 0))
+	soften(part("Distaff foot", lathe([(0, z), (0.13, z), (0.13, z + 0.04), (0.04, z + 0.09), (0, z + 0.09)], 16), paint("rosegold"), loc=at), 0)
+	tube("Distaff", [at + Vector((0, 0, z)), at + Vector((0, 0, 1.0)), at + Vector((0, 0, 1.52))], 0.026, "pearl", 8)
+	random.seed(3)
+	for k in range(8):
+		a, h = k * 2.4, k / 7
+		q = 0.085 * math.sin(math.pi * (0.2 + 0.6 * h))
+		part("Puff", sphere(0.105 + 0.02 * random.random(), 10), paint("silk"), loc=at + Vector((q * math.cos(a), q * math.sin(a), 1.10 + 0.28 * h)))
+	part("Distaff ribbon", torus(0.155, 0.020, 20, 5), paint("satin"), loc=at + Vector((0, 0, 1.23)))
+	crystal(at + Vector((0, 0, 1.52)), 0.045, 0.15, "aurasky")
+	tube("Yarn", curve(at + Vector((0.08, 0, 1.36)), (-0.42, 0.10, 1.95), (-0.25, -0.06, 2.14), (0, -0.14, 2.11), 10) + curve((0, -0.14, 2.11), (0.40, -0.10, 2.10), (0.56, 0.20, 1.60), (0.45, 0.42, z + 0.44), 12)[1:], 0.011, "aurasky", 5)
+	moon("Moon", c + Vector((0, 0, 0.80)), 0.105, "rosegold", 0.045)
+	chimney(0.49, -0.48, z, 1.08, 0.08, "aurasky")
+	chimney(-0.49, -0.48, z, 1.08, 0.08, "aura")
+
+
 def rail(a, b, x=0.52, seg=10):
 	"""Two rails with a wire on them along a straight way from a to b, and the trough between."""
 	a, b = Vector((*a, 0)), Vector((*b, 0))
@@ -1794,12 +2070,14 @@ def ribbon_lift():
 	spin([halo("Lift letters", (0, 0, z), 0.46, 14, c) for z, c in ((0.55, "aurasky"), (1.50, "aura"), (2.45, "aurasky"))])
 
 
-MACHINES = {f.__name__: f for f in (cauldron, kiln, loom, crystal_chipper, chest, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
+MACHINES = {f.__name__: f for f in (cauldron, crystal_chipper, gatherer, gatherer_mk2, gatherer_mk3, dew_collector, cloud_spinner, beehive, mushroom_ring, spinning_wheel, chest, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
 # The middle of the square a large one lets things out of: that's the square it's named after.
 # What is only seen from near: the game draws it in one piece, gives it no shadow and leaves it out from afar.
 FINE = {"Bed bead", "Bow", "Bow knot", "Bow tail", "Cap ring", "Coil", "Coil bead", "Coil ring", "Crystal claw", "Drum ring", "Flask", "Gauge", "Globe band", "Hull wire", "Lily collar", "Lily stem", "Lily throat",
 	"Altar letters", "Altar ring", "Moon stud", "Moon tip", "Panel", "Pilaster", "Pipe collar", "Pipe ring", "Port", "Port light", "Pylon letters", "Pylon ring", "Rivet", "Slide chevron", "Slide collar", "Slide rim",
-	"Slide stem", "Step letters", "Step ring", "Still coil", "Stopper", "Table letters", "Table ring", "Pot letters", "Pot hoop", "Rack knob", "Rack bar", "Log end", "Spool end", "Bolt end", "Strap", "Arm curl", "Frame curl", "Door curl", "Fire bar", "Mirror ripple", "Mirror wire", "Mirror pin", "Grate light", "Tower rib", "Hammer rod", "Mould light", "Jar lid", "Sieve wire", "Orb pipe", "Garland", "Chart", "Whisk wire", "Crown lace", "Tank foot", "Tank pipe", "Dish", "Thread", "Woven moon", "Harp curl", "Crest curl", "Dye swirl", "Trace", "Trace end", "Vent"}
+	"Slide stem", "Step letters", "Step ring", "Still coil", "Stopper", "Table letters", "Table ring", "Pot letters", "Pot hoop", "Rack knob", "Rack bar", "Log end", "Spool end", "Bolt end", "Strap", "Arm curl", "Frame curl", "Door curl", "Fire bar", "Mirror ripple", "Mirror wire", "Mirror pin", "Grate light", "Tower rib", "Hammer rod", "Mould light", "Jar lid", "Sieve wire", "Orb pipe", "Garland", "Chart", "Whisk wire", "Crown lace", "Tank foot", "Tank pipe", "Dish", "Thread", "Woven moon", "Harp curl", "Crest curl", "Dye swirl", "Trace", "Trace end", "Vent",
+	"Cap stud", "Rib", "Stem vine", "Dew ring", "Hoop letters", "Window", "Little stalk", "Drip pipe", "Drip", "Distaff ribbon", "Yarn", "Fork pin", "Circuit", "Circuit end", "Foot stud", "Letter wire", "Mast hoop", "Vine curl", "Leg shoe"}
+SMALL = {"cauldron", "crystal_chipper", "gatherer", "gatherer_mk2", "gatherer_mk3", "dew_collector", "cloud_spinner", "beehive", "mushroom_ring", "spinning_wheel"}
 MACHINES.update({"alchemy_table_large": alchemy_table, "enchanting_altar_large": enchanting_altar, **{f.__name__: f for f in (kiln_large, loom_large, dye_vat_large, carpenter_bench_large, grand_alembic_large, transmutation_mirror_large, ember_hearth_large, jarring_table_large, whisking_basin_large, comet_carousel_large, aether_sieve_large)}})
 FRONT = {name: (0 if name.split("_")[0] in ("ember", "jarring", "whisking", "comet") else -1, 1) for name in MACHINES if name.endswith("_large")}
 
@@ -1819,7 +2097,7 @@ def export(name, out):
 			bpy.ops.object.select_all(action="DESELECT")
 			ob.select_set(True)
 			bpy.ops.object.modifier_apply(modifier=mod.name)
-	if name in FRONT:
+	if name in FRONT or name in SMALL:
 		fine = [ob for ob in objects if ob.name.split(".")[0] in FINE]
 		join(fine, "Fine")
 		objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]

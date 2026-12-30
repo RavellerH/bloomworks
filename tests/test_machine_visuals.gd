@@ -76,6 +76,10 @@ func _run() -> void:
 			if part is Node3D and part.name.begins_with("Spin"):
 				rotors[part] = part.rotation.y
 
+	for part: Node3D in rotors:
+		if part is MeshInstance3D:
+			for k in part.get_surface_override_material_count():
+				_check(part.get_surface_override_material(k) == null, part.name + " keeps the colours of its own mesh")
 	game.build.set_tool("")
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -88,7 +92,7 @@ func _run() -> void:
 		if not hit.is_empty() and hit.collider.has_meta("cell"):
 			var expected_layer := 2 if MACHINES[i] == "ribbon_merger" else 1
 			_check(hit.collider.collision_layer == expected_layer, MACHINES[i] + " uses the correct collision layer")
-	_check(rotors.size() == 25, "Imported rotors are exposed to FactoryView")
+	_check(rotors.size() == 30, "Imported rotors are exposed to FactoryView")
 	await get_tree().create_timer(0.15).timeout
 	for rotor: Node3D in rotors:
 		_check(not is_equal_approx(rotor.rotation.y, rotors[rotor]), String(rotor.name) + " rotates after placement")
