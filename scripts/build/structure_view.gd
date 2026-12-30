@@ -94,13 +94,22 @@ static func surface(paint: String, key: String, fallback: Color, mode := 0) -> M
 	return Palette.toon(paint_color(paint, key))
 
 
+## What a roof that isn't laid tile by tile is covered with.
+static func _roofing(paint: String, key: String, material: String, mode: int) -> Material:
+	var own: Color = COLORS[material].roof
+	own.s *= 0.78
+	return surface(paint if paint != "" else "%s:0.0:%s:%s" % [own.to_html(false), "shingle" if material != "stone" else "rooftile", own.darkened(0.22).to_html(false)], key, own, mode)
+
+
 ## `p` is the piece's save data; walls read four paints from it: each face (front = local +Z,
 ## back = −Z) and, when set, a separate wainscot below the chair rail on that face.
 static func build_piece(type: String, material: String, key := "", p := {}) -> Node3D:
 	var root := Node3D.new()
 	var c: Dictionary = COLORS[material]
 	var paint: String = p.get("paint", "")
-	var floor_mat := surface(paint, key, c.floor)
+	var cottage := material == "cottage"
+	var fine: Dictionary = FineKit.LOOK.get(material, {}) if key != "town" and not cottage else {}      # the town's houses have roofs and feet of their own
+	var floor_mat := surface(paint if paint != "" or fine.is_empty() else fine.floor, key, c.floor)
 	var block_color: Color = paint_color(paint, key) if paint != "" else c.block
 	if key != "":
 		var shade := (float(hash(key) % 9) / 8.0 - 0.5) * 2.0 * BLOCK_JITTER
@@ -108,7 +117,6 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 	var block_mat: Material = _block_material(material, block_color)
 	if paint.split(":").size() > 2:
 		block_mat = surface(paint, key, c.block)
-	var cottage := material == "cottage"
 	if cottage and paint == "":
 		floor_mat = surface(BOARDS, key, c.floor)
 	if type.begins_with("wall"):
@@ -123,7 +131,8 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			var plain: bool = paint == "" and p.get("paint_b", "") == "" and faces.a_low == null and faces.b_low == null
 			CottageKit.wall(root, type, faces, plain, 1.0 if int(p.get("dir", 0)) < 2 else -1.0, key)
 			return root
-		_build_wall(root, type, faces, c.trim, key)
+		var bare := {"a": paint == "" and faces.a_low == null, "b": p.get("paint_b", "") == "" and faces.b_low == null}
+		FineKit.wall(root, material, type, faces, bare, -1.0 if in_a else 1.0 if in_b or int(p.get("dir", 0)) < 2 else -1.0, key)
 		return root
 	match type:
 		"block":
@@ -163,11 +172,14 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			if cottage:
 				CottageKit.plinth(root, thick, _open_sides(key), Basis(Vector3.UP, (int(p.get("dir", 0)) - 1) * PI / 2.0), key)
 				return root
-			_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
+			if key == "town":
+				_box(root, Vector3(T + 0.06, 0.12, T + 0.06), Vector3(0, -0.06, 0), c.trim, "")
+				return root
+			FineKit.plinth(root, material, thick, _open_sides(key), Basis(Vector3.UP, (int(p.get("dir", 0)) - 1) * PI / 2.0), key)
 		"floor":
 			_box(root, Vector3(T, 0.208, T), Vector3(0, -0.096, 0), c.floor, key, 1.0, floor_mat)   # a hair above the tops of the walls under it, or the two flicker
 		"roof_auto", "roof_hip":
-			_build_roof(root, type, key, surface(paint, key, c.roof, 2), surface(p.get("paint_b", ""), key + "b", c.wall), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO), cottage and type == "roof_auto", paint)
+			_build_roof(root, type, key, _roofing(paint, key, material, 2), surface(p.get("paint_b", ""), key + "b", c.wall) if key == "town" or material != "brick" or p.get("paint_b", "") != "" else FineKit.bricks(), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO), type == "roof_auto" and key != "town", paint, fine)
 		"roof_flat":
 			_box(root, Vector3(T, 0.24, T), Vector3(0, 0.12, 0), c.roof, key, 1.0, surface(paint, key, c.floor))
 			var parapet := surface(p.get("paint_b", ""), key + "b", c.wall)
@@ -191,7 +203,7 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			cone.height = 4.6
 			cone.radial_segments = 8
 			cone.rings = 1
-			_shape(root, cone, Vector3(0, 2.3, 0), c.roof, key, 1.0, surface(paint, key, c.roof))
+			_shape(root, cone, Vector3(0, 2.3, 0), c.roof, key, 1.0, _roofing(paint, key, material, 0))
 			var tip := CylinderMesh.new()
 			tip.rings = 0
 			tip.top_radius = 0.0
@@ -213,39 +225,24 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 				smoke.position.y += 0.4
 				root.add_child(smoke)
 		"chimney":
-			var brick := Motifs.material("brick", Color("b5654f"), Color("f4e6dc"))
-			_box(root, Vector3(0.8, B, 0.8), Vector3(0, B / 2, 0), Color("b5654f"), key, 1.0, brick)
-			_box(root, Vector3(0.95, 0.12, 0.95), Vector3(0, B - 0.06, 0), c.trim, "")
-			if key != "":
-				var above := "block|%s|%d|%s" % [key.get_slice("|", 1), key.get_slice("|", 2).to_int() + 1, key.get_slice("|", 3)]
-				if Structures.pieces.get(above, {}).get("type", "") != "chimney":
-					root.add_child(_smoke())
+			var above := "block|%s|%d|%s" % [key.get_slice("|", 1), key.get_slice("|", 2).to_int() + 1, key.get_slice("|", 3)]
+			var last: bool = key == "" or Structures.pieces.get(above, {}).get("type", "") != "chimney"
+			FineKit.chimney(root, material, key, last)
+			if last and key != "":
+				var smoke := _smoke()
+				smoke.position.y += 0.3
+				root.add_child(smoke)
 		"opening":
 			CottageKit.opening(root, key)
 		"railing":
-			var rail := surface(paint, key, c.trim)
-			for x in [-T / 2 + 0.06, T / 2 - 0.06]:
-				_box(root, Vector3(0.12, 1.1, 0.12), Vector3(x, 0.55, 0), c.trim, "", 1.0, rail)
-				_box(root, Vector3(0.16, 0.06, 0.16), Vector3(x, 1.13, 0), c.trim, "", 1.0, rail)
-			_box(root, Vector3(T, 0.07, 0.12), Vector3(0, 1.0, 0), c.trim, "", 1.0, rail)
-			_box(root, Vector3(T, 0.05, 0.09), Vector3(0, 0.1, 0), c.trim, "", 1.0, rail)
-			for i in 18:
-				_box(root, Vector3(0.045, 0.85, 0.045), Vector3(-T / 2 + 0.25 + i * (T - 0.5) / 17.0, 0.55, 0), c.trim, "", 1.0, rail)
-			if key != "":
-				var guard := BoxShape3D.new()
-				guard.size = Vector3(T, 1.1, 0.14)
-				_add_collider(root, guard, Vector3(0, 0.55, 0), key)
+			FineKit.railing(root, material, paint, key)
 		"pillar":
-			var post := surface(paint, key, c.trim)
-			_box(root, Vector3(0.42, 0.2, 0.42), Vector3(0, 0.1, 0), c.trim, "", 1.0, post)
-			_shape(root, _column(0.13, S - 0.4), Vector3(0, S / 2, 0), c.trim, key, 1.0, post)
-			_box(root, Vector3(0.44, 0.16, 0.44), Vector3(0, S - 0.08, 0), c.trim, "", 1.0, post)
-			_box(root, Vector3(0.34, 0.08, 0.34), Vector3(0, S - 0.2, 0), c.trim, "", 1.0, post)
+			FineKit.pillar(root, material, paint, key)
 		"roof":
 			var prism := PrismMesh.new()
 			prism.size = Vector3(T, ROOF_RISE, T)
 			prism.left_to_right = 1.0
-			_shape(root, prism, Vector3(0, ROOF_RISE / 2, 0), c.roof, key, 1.0, surface(paint, key, c.roof, 1))
+			_shape(root, prism, Vector3(0, ROOF_RISE / 2, 0), c.roof, key, 1.0, _roofing(paint, key, material, 1))
 		"stairs" when p.get("side", 0) != 0:
 			CottageKit.flight(root, p.side, key)
 		"landing":
@@ -254,13 +251,7 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 		"stairs" when cottage:
 			CottageKit.stairs(root, key)
 		"stairs":
-			var steps := 10
-			for i in steps:
-				var h := (i + 1) * S / steps
-				_box(root, Vector3(T / steps, h, 1.6), Vector3(-T / 2 + (i + 0.5) * T / steps, h / 2, 0), c.floor, "", 1.0, floor_mat)
-			if key != "":
-				# One smooth ramp collider so walking up doesn't snag on every step.
-				_add_collider(root, CottageKit.slope(-0.8, 0.8), Vector3.ZERO, key)
+			FineKit.stairs(root, material, paint, key)
 		"ramp":
 			var ramp_mesh := PrismMesh.new()
 			ramp_mesh.size = Vector3(T, S, T)
@@ -272,110 +263,6 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			for side in [-T / 2 + 0.08, T / 2 - 0.08]:
 				_box(root, Vector3(0.12, 0.5, T), Vector3(side, S * 0.35, 0), c.trim, "")
 	return root
-
-
-## Every wall type is a 4 m panel with one opening, given as the hole's (bottom, top) at each
-## slice across it. Rectangles need one slice; arches and circles use thin slices.
-static func _build_wall(root: Node3D, type: String, faces: Dictionary, trim: Color, key: String) -> void:
-	var w := 0.0
-	var slices := 1
-	var hole := func(_x: float) -> Vector2: return Vector2(-1, -1)
-	match type:
-		"wall_window", "wall_window_box":
-			w = 0.7
-			hole = func(_x: float) -> Vector2: return Vector2(1.0, 2.3)
-		"wall_window_wide":
-			w = 1.3
-			hole = func(_x: float) -> Vector2: return Vector2(1.0, 2.3)
-		"wall_window_arch":
-			w = 0.6
-			slices = 16
-			hole = func(x: float) -> Vector2: return Vector2(1.0, 1.9 + sqrt(maxf(w * w - x * x, 0.0)))
-		"wall_window_round":
-			w = 0.55
-			slices = 16
-			hole = func(x: float) -> Vector2:
-				var dy := sqrt(maxf(w * w - x * x, 0.0))
-				return Vector2(1.75 - dy, 1.75 + dy)
-		"wall_door", "wall_door_glass":
-			w = 0.6
-			hole = func(_x: float) -> Vector2: return Vector2(0.0, 2.3)
-		"wall_door_double":
-			w = 1.0
-			hole = func(_x: float) -> Vector2: return Vector2(0.0, 2.4)
-		"wall_door_arch":
-			w = 0.6
-			slices = 16
-			hole = func(x: float) -> Vector2: return Vector2(0.0, 2.0 + sqrt(maxf(w * w - x * x, 0.0)))
-	if w == 0.0:
-		_wall_box(root, -T / 2, T / 2, 0.0, S, faces, trim, key)
-		return
-	_wall_box(root, -T / 2, -w, 0.0, S, faces, trim, key)
-	_wall_box(root, w, T / 2, 0.0, S, faces, trim, key)
-	for i in slices:
-		var x0 := -w + 2.0 * w * i / slices
-		var x1 := -w + 2.0 * w * (i + 1) / slices
-		var span: Vector2 = hole.call((x0 + x1) / 2.0)
-		if span.x > 0.001:
-			_wall_box(root, x0, x1, 0.0, span.x, faces, trim, key)
-		_wall_box(root, x0, x1, span.y, S, faces, trim, key)
-	var depth := WALL + 0.1
-	var glass := Palette.toon(GLASS, 0.45)
-	match type:
-		"wall_window", "wall_window_box", "wall_window_wide":
-			_frame(root, w, 1.0, 2.3, depth, trim)
-			_box(root, Vector3(2 * w + 0.3, 0.1, WALL + 0.24), Vector3(0, 0.98, 0), trim, "")
-			_box(root, Vector3(2 * w, 1.3, 0.04), Vector3(0, 1.65, 0), GLASS, key, 0.45)
-			_box(root, Vector3(0.07, 1.3, depth - 0.04), Vector3(0, 1.65, 0), trim, "")
-			_box(root, Vector3(2 * w, 0.06, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
-			if type == "wall_window_wide":
-				for x in [-w / 2, w / 2]:
-					_box(root, Vector3(0.05, 1.3, depth - 0.06), Vector3(x, 1.65, 0), trim, "")
-			if type == "wall_window_box":
-				_flower_box(root, w, trim)
-		"wall_window_arch":
-			_frame(root, w, 1.0, 1.9, depth, trim, false)
-			_arc(root, Vector2(0, 1.9), w + 0.05, 0.0, PI, 10, depth, trim)
-			_box(root, Vector3(2 * w, 0.1, WALL + 0.24), Vector3(0, 0.98, 0), trim, "")
-			_box(root, Vector3(2 * w, 0.9, 0.04), Vector3(0, 1.45, 0), GLASS, key, 0.45)
-			_disc(root, Vector2(0, 1.9), w, glass)
-			_box(root, Vector3(0.06, 1.5, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
-			_box(root, Vector3(2 * w, 0.06, depth - 0.04), Vector3(0, 1.9, 0), trim, "")
-		"wall_window_round":
-			_arc(root, Vector2(0, 1.75), w + 0.05, 0.0, TAU, 18, depth, trim)
-			_disc(root, Vector2(0, 1.75), w, glass)
-			_box(root, Vector3(0.06, 2 * w, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
-			_box(root, Vector3(2 * w, 0.06, depth - 0.04), Vector3(0, 1.75, 0), trim, "")
-			if key != "":
-				var shape := BoxShape3D.new()
-				shape.size = Vector3(2 * w, 2 * w, 0.05)
-				_add_collider(root, shape, Vector3(0, 1.75, 0), key)
-		"wall_door", "wall_door_glass":
-			_frame(root, w, 0.0, 2.3, depth, trim, true, false)
-			var hinge := _hinge(root, "Hinge", -w)
-			if type == "wall_door":
-				_box(hinge, Vector3(2 * w, 2.3, 0.08), Vector3(w, 1.15, 0), trim, key)
-				for y in [0.6, 1.7]:
-					_box(hinge, Vector3(2 * w - 0.3, 0.6, 0.11), Vector3(w, y, 0), trim.darkened(0.12), "")
-			else:
-				_frame(hinge, w - 0.02, 0.0, 2.28, 0.09, trim, true, true, w)
-				_box(hinge, Vector3(2 * w - 0.2, 2.1, 0.03), Vector3(w, 1.15, 0), GLASS, key, 0.45)
-				_box(hinge, Vector3(2 * w - 0.2, 0.08, 0.08), Vector3(w, 1.0, 0), trim, "")
-		"wall_door_double":
-			_frame(root, w, 0.0, 2.4, depth, trim, true, false)
-			for side in [-1.0, 1.0]:
-				var leaf := _hinge(root, "Hinge" if side < 0 else "Hinge2", side * w)
-				_box(leaf, Vector3(w - 0.01, 2.4, 0.08), Vector3(-side * w / 2, 1.2, 0), trim, key)
-				_box(leaf, Vector3(w - 0.25, 1.2, 0.03), Vector3(-side * w / 2, 1.55, 0.03), GLASS, "", 0.45)
-				_box(leaf, Vector3(0.05, 0.22, 0.14), Vector3(-side * (w - 0.12), 1.1, 0), Color("c9a85c"), "")
-		"wall_door_arch":
-			_frame(root, w, 0.0, 2.0, depth, trim, false, false)
-			_arc(root, Vector2(0, 2.0), w + 0.05, 0.0, PI, 10, depth, trim)
-			var hinge := _hinge(root, "Hinge", -w)
-			_box(hinge, Vector3(2 * w, 2.0, 0.08), Vector3(w, 1.0, 0), trim, key)
-			_disc(hinge, Vector2(w, 2.0), w, Palette.toon(trim), 0.08)
-			for x in [0.3, 0.6, 0.9]:
-				_box(hinge, Vector3(0.03, 2.4, 0.1), Vector3(x, 1.2, 0), trim.darkened(0.15), "")
 
 
 ## One stretch of wall from x0..x1, y0..y1, split into its two faces. A face with a wainscot paint
@@ -439,23 +326,13 @@ static func _smoke() -> GPUParticles3D:
 	return smoke
 
 
-static func _column(radius: float, height: float) -> CylinderMesh:
-	var cm := CylinderMesh.new()
-	cm.rings = 0
-	cm.top_radius = radius
-	cm.bottom_radius = radius * 1.1
-	cm.height = height
-	cm.radial_segments = 12
-	return cm
-
-
 ## Smart roofs: tiles of one roof type on one level join their 4-neighbours. The group splits into
 ## rectangles, biggest first (an L becomes a main roof plus a wing); each rectangle is a gable or,
 ## for "roof_hip", a hipped roof with its ridge along the longer side. Each tile draws its own part
 ## of that surface, sampled on a 0.5 m grid so creases fall on cell diagonals, plus eaves and the
 ## triangle of gable wall where a gable ends.
 ## `tiles` (with `start`) stands in for the saved pieces: the town's buildings use it.
-static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tiles := {}, start := Vector2i.ZERO, cottage := false, paint := "") -> void:
+static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tiles := {}, start := Vector2i.ZERO, cottage := false, paint := "", look := {}) -> void:
 	var tile := start
 	var group := tiles.duplicate()
 	if tiles.is_empty() and key != "":
@@ -483,19 +360,19 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 		var n := tile + d
 		if own.toward == d and own.over.rect.has_point(n) or parts.any(func(p: Dictionary) -> bool: return is_same(p.over, own) and p.rect.has_point(n) and p.reach != p.rect):
 			shut.append(d)
-		elif key != "":
+		elif key.begins_with("tile|"):
 			var s := key.split("|")
 			var edge := "edge|%d|%s|%d|%d" % [tile.x + maxi(d.x, 0), s[2], tile.y + maxi(d.y, 0), absi(d.x)]
 			if String(Structures.pieces.get(edge, {}).get("type", "")).begins_with("wall"):
 				shut.append(d)
 	var under := func(x: float, z: float) -> bool:
 		return over.any(func(p: Dictionary) -> bool: return _roof_height(p, x, z) > _roof_height(own, x, z) + 0.12)
-	_roof_part(root, type, key, mat, gable_mat, trim, tile, own.rect, own.x, cottage, paint, shut, under if not over.is_empty() else Callable())
-	if key != "":
+	_roof_part(root, type, key, mat, gable_mat, trim, tile, own.rect, own.x, cottage, paint, shut, under if not over.is_empty() else Callable(), Callable(), look)
+	if key != "" and look.is_empty():
 		_stand(root, key, own.rect, group)
 	for p: Dictionary in over:
 		var main := func(x: float, z: float) -> float: return _roof_height(own, x, z)
-		_roof_part(root, type, key, mat, gable_mat, trim, tile, p.reach, p.x, cottage, paint, [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)], Callable(), main)
+		_roof_part(root, type, key, mat, gable_mat, trim, tile, p.reach, p.x, cottage, paint, [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)], Callable(), main, look)
 
 
 ## Posts under the edge of a roof where there is no wall.
@@ -560,7 +437,7 @@ static func _wings(group: Dictionary, storey: int) -> Array:
 
 ## One tile of a roof whose ridge runs down the middle of `rect`. `shut` are sides without an eave or a gable,
 ## `hole` says where another part is over it, and `main` how high the roof is that this one runs into.
-static func _roof_part(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tile: Vector2i, rect: Rect2i, along_x: bool, cottage: bool, paint: String, shut := [], hole := Callable(), main := Callable()) -> void:
+static func _roof_part(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tile: Vector2i, rect: Rect2i, along_x: bool, cottage: bool, paint: String, shut := [], hole := Callable(), main := Callable(), look := {}) -> void:
 	var hip := type == "roof_hip"
 	var across := Vector2i(0, 1) if along_x else Vector2i(1, 0)
 	var along := Vector2i(1, 0) if along_x else Vector2i(0, 1)
@@ -648,7 +525,7 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 			var x := r if along_x else a
 			var z := a if along_x else r
 			return hole.is_valid() and hole.call(x, z) or main.is_valid() and main.call(x, z) > ROOF_PITCH * (half - absf(a - ridge)) + 0.06
-		CottageKit.roof(root, at, [r0, r1], [a0, a1], [end0, end1], [side_eave.call(-across), side_eave.call(across)], ridge, a_lo, a_hi, ROOF_PITCH, paint, key, hidden, main.is_valid())
+		CottageKit.roof(root, at, [r0, r1], [a0, a1], [end0, end1], [side_eave.call(-across), side_eave.call(across)], ridge, a_lo, a_hi, ROOF_PITCH, paint, key, hidden, main.is_valid(), look)
 	if hip:
 		return
 	# Gable ends: the triangle of wall under the roof where the ridge line stops.
@@ -772,72 +649,12 @@ static func _quad(st: SurfaceTool, v: Array, uv: Array, out: Vector3) -> void:
 		st.add_vertex(v[i])
 
 
-## Trim round a rectangular opening: jambs, head and (for windows) the bottom rail.
-static func _frame(parent: Node3D, w: float, y0: float, y1: float, depth: float, trim: Color, head := true, bottom := true, cx := 0.0) -> void:
-	for x in [cx - w - 0.05, cx + w + 0.05]:
-		_box(parent, Vector3(0.1, y1 - y0 + 0.1, depth), Vector3(x, (y0 + y1) / 2, 0), trim, "")
-	if head:
-		_box(parent, Vector3(2 * w + 0.2, 0.12, depth), Vector3(cx, y1 + 0.04, 0), trim, "")
-	if bottom and y0 > 0.0:
-		_box(parent, Vector3(2 * w + 0.2, 0.08, depth), Vector3(cx, y0 - 0.02, 0), trim, "")
-
-
-## Trim following a circle (arches, round windows), built from short straight pieces.
-static func _arc(parent: Node3D, center: Vector2, radius: float, from: float, to: float, pieces: int, depth: float, trim: Color) -> void:
-	var step := (to - from) / pieces
-	for i in pieces:
-		var a := from + step * (i + 0.5)
-		var bm := BoxMesh.new()
-		bm.size = Vector3(radius * absf(step) * 1.15, 0.1, depth)
-		bm.material = Palette.toon(trim)
-		var mi := MeshInstance3D.new()
-		mi.mesh = bm
-		mi.position = Vector3(center.x + cos(a) * radius, center.y + sin(a) * radius, 0)
-		mi.rotation.z = a + PI / 2
-		parent.add_child(mi)
-
-
-static func _disc(parent: Node3D, center: Vector2, radius: float, mat: Material, thickness := 0.04) -> void:
-	var cm := CylinderMesh.new()
-	cm.rings = 0
-	cm.top_radius = radius
-	cm.bottom_radius = radius
-	cm.height = thickness
-	cm.radial_segments = 24
-	cm.material = mat
-	var mi := MeshInstance3D.new()
-	mi.mesh = cm
-	mi.position = Vector3(center.x, center.y, 0)
-	mi.rotation.x = PI / 2
-	parent.add_child(mi)
-
-
 static func _hinge(root: Node3D, name: String, x: float) -> Node3D:
 	var hinge := Node3D.new()
 	hinge.name = name
 	hinge.position = Vector3(x, 0, 0)
 	root.add_child(hinge)
 	return hinge
-
-
-static func _flower_box(root: Node3D, w: float, trim: Color) -> void:
-	var z := WALL / 2 + 0.16
-	_box(root, Vector3(2 * w + 0.1, 0.24, 0.3), Vector3(0, 0.84, z), trim.darkened(0.1), "")
-	_box(root, Vector3(2 * w, 0.05, 0.24), Vector3(0, 0.97, z), Color("6b4a3a"), "")
-	var blooms := [Color("f4b6cf"), Color("b8a3e3"), Color("ffd56b"), Color("fff4e0"), Color("d9708f")]
-	for i in 7:
-		var x := -w + 0.12 + (2 * w - 0.24) * i / 6.0
-		_box(root, Vector3(0.14, 0.12, 0.14), Vector3(x, 1.04, z + 0.04 * (i % 2)), Color("8fb98a"), "")
-		var bloom := SphereMesh.new()
-		bloom.radial_segments = 8
-		bloom.rings = 4
-		bloom.radius = 0.075
-		bloom.height = 0.13
-		bloom.material = Palette.toon(blooms[i % blooms.size()])
-		var mi := MeshInstance3D.new()
-		mi.mesh = bloom
-		mi.position = Vector3(x, 1.13 + 0.03 * (i % 3), z + 0.04 * (i % 2))
-		root.add_child(mi)
 
 
 static func _box(parent: Node3D, size: Vector3, center: Vector3, color: Color, key: String, alpha := 1.0, mat: Material = null) -> void:

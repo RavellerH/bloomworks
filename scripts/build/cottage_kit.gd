@@ -553,20 +553,21 @@ static func chimney(root: Node3D, key: String, top: bool) -> void:
 	_solid(root, Vector3(0.84, 1, 0.84), Vector3(0, 0.5, 0), key)
 
 
-static func _tie(out: Array, a: Vector3, b: Vector3, wide: float, high: float) -> void:
+static func _tie(out: Array, a: Vector3, b: Vector3, wide: float, high: float, dye := OAK[1]) -> void:
 	var way := (b - a).normalized()
-	_put(out, Vector3(wide, high, a.distance_to(b)), OAK[1], (a + b) / 2, Basis(Vector3.UP.cross(way), Vector3.UP, way))
+	_put(out, Vector3(wide, high, a.distance_to(b)), dye, (a + b) / 2, Basis(Vector3.UP.cross(way), Vector3.UP, way))
 
 
 ## The tiles of one square of a roof, and the oak that shows at its edges. `at` turns (along the ridge,
 ## across it, up) into where that is.
-static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, eaves: Array, ridge: float, lo: float, hi: float, pitch: float, paint: String, key: String, hidden := Callable(), bare := false) -> void:
+static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, eaves: Array, ridge: float, lo: float, hi: float, pitch: float, paint: String, key: String, hidden := Callable(), bare := false, look := {}) -> void:
 	var rng := _luck(key)
 	var slant := sqrt(1.0 + pitch * pitch)
 	const ROW := 0.25
 	const WIDE := 1.0 / 3.0
 	const EAVE := 0.46
-	var dyes := CLAY
+	var dyes: Array = look.get("roof", CLAY)
+	var wood: Array = look.get("post", OAK)
 	if paint != "":
 		var own := StructureView.paint_color(paint, "")
 		dyes = [own, own.darkened(0.06), own.lightened(0.05), own.darkened(0.11), own.lightened(0.02), own.darkened(0.03)]
@@ -629,12 +630,12 @@ static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, ea
 					var one: Vector3 = at.call(x, p0, y.call(p0))
 					var two: Vector3 = at.call(x, p1, y.call(p1))
 					var way := (two - one).normalized()
-					_put(oak, Vector3(0.07, 0.25, one.distance_to(two) + 0.02), OAK[0], (one + two) / 2, Basis(along, way.cross(along).normalized(), way))
+					_put(oak, Vector3(0.07, 0.25, one.distance_to(two) + 0.02), wood[0], (one + two) / 2, Basis(along, way.cross(along).normalized(), way))
 			var s := ceilf(a[0])                                      # studs in it
 			while s <= a[1] + 0.01:
 				var tall: float = pitch * ((hi - lo) / 2 - absf(s - ridge)) - 0.12
 				if tall > 0.25 and (s < a[1] - 0.01 or eaves[1]):
-					_put(oak, Vector3(0.262, tall, 0.14) if absf(along.x) > 0.5 else Vector3(0.14, tall, 0.262), OAK[int(s) & 1], at.call(r[e], s, tall / 2))
+					_put(oak, Vector3(0.262, tall, 0.14) if absf(along.x) > 0.5 else Vector3(0.14, tall, 0.262), wood[int(s) & 1], at.call(r[e], s, tall / 2))
 				s += 1.0
 			if a[0] < ridge + 0.01 or a[1] > ridge - 0.01:
 				var y := pitch * (hi - lo) / 2 * 0.52
@@ -643,23 +644,23 @@ static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, ea
 				var p1 := minf(a[1], ridge + reach)
 				if p1 - p0 > 0.1:
 					var size := Vector3(0.272, 0.15, p1 - p0) if absf(along.x) > 0.5 else Vector3(p1 - p0, 0.15, 0.272)
-					_put(oak, size, OAK[1], at.call(r[e], (p0 + p1) / 2, y))
+					_put(oak, size, wood[1], at.call(r[e], (p0 + p1) / 2, y))
 	for e in 2:
 		if eaves[e]:                                                 # the ends of the rafters
 			var edge: float = (lo - 0.30) if e == 0 else (hi + 0.30)
 			var x: float = r[0] + 0.25
 			while x < r[1]:
 				var turn := Basis(along, Vector3.UP, along.cross(Vector3.UP))
-				_put(oak, Vector3(0.09, 0.12, 0.42), OAK[2], at.call(x, edge + (0.09 if e == 0 else -0.09), -0.21 * pitch / 0.7 - 0.16), turn)
+				_put(oak, Vector3(0.09, 0.12, 0.42), wood[2], at.call(x, edge + (0.09 if e == 0 else -0.09), -0.21 * pitch / 0.7 - 0.16), turn)
 				x += 0.5
 	for e in 2:                                                       # a beam across from wall to wall
 		if ends[e]:
-			_tie(oak, at.call(r[e], a[0], 0.02), at.call(r[e], a[1], 0.02), 0.24, 0.29)
+			_tie(oak, at.call(r[e], a[0], 0.02), at.call(r[e], a[1], 0.02), 0.24, 0.29, wood[1])
 	if not ends[0]:
-		_tie(oak, at.call(r[0], a[0], -0.14), at.call(r[0], a[1], -0.14), 0.20, 0.22)
+		_tie(oak, at.call(r[0], a[0], -0.14), at.call(r[0], a[1], -0.14), 0.20, 0.22, wood[1])
 		if a[0] < ridge and ridge < a[1] or is_equal_approx(ridge, a[1]):
 			var tall := pitch * (hi - lo) / 2 - 0.1
-			_put(oak, Vector3(0.18, tall, 0.18), OAK[1], at.call(r[0], ridge, tall / 2 - 0.05))
+			_put(oak, Vector3(0.18, tall, 0.18), wood[1], at.call(r[0], ridge, tall / 2 - 0.05))
 	_join(root, oak)
 	if a[0] <= ridge and ridge < a[1] or (eaves[1] and is_equal_approx(ridge, a[1])):
 		var caps := []
