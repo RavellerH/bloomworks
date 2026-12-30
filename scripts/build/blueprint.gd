@@ -167,7 +167,7 @@ func ghost() -> Node3D:
 		var high := maxf(float(Factory.MACHINES[m[1].type].get("collider", 1.2)), 0.4)
 		root.add_child(_box(Vector3(C * 0.86, high, C * 0.86), Transform3D(Basis(), Factory.cell_to_world(m[0]) + Vector3(0, float(m[1].h) + high / 2.0, 0) - origin)))
 		if m[1].has("to"):
-			var band := FactoryView.arc_band(Factory.arc_points(m[0], m[1].dir, m[1].h, Vector2i(m[1].to[0], m[1].to[1]), m[1].to_dir, m[1].to_h, m[1].arch))
+			var band := ManaStream.high(Factory.arc_points(m[0], m[1].dir, m[1].h, Vector2i(m[1].to[0], m[1].to[1]), m[1].to_dir, m[1].to_h, m[1].arch))
 			band.position = -origin
 			root.add_child(band)
 	for d: Array in decor:

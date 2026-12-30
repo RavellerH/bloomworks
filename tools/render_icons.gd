@@ -117,7 +117,7 @@ func _cargo(cargo: Script, id: String, color: Color) -> Node3D:
 ## A Soaring Ribbon going up over nothing in particular.
 func _soaring(factory_view: Script) -> Node3D:
 	var all := Node3D.new()
-	all.add_child(factory_view.arc_band(load("res://scripts/factory/arc_path.gd").points(Vector3(-2.6, 0, 1.2), Vector2i(1, 0), Vector3(2.8, 0, -1.4), Vector2i(1, 0), 2.2)))
+	all.add_child(load("res://scripts/factory/mana_stream.gd").high(load("res://scripts/factory/arc_path.gd").points(Vector3(-2.6, 0, 1.2), Vector2i(1, 0), Vector3(2.8, 0, -1.4), Vector2i(1, 0), 2.2)))
 	for at: Vector3 in [Vector3(-2.6, 0, 1.2), Vector3(2.8, 0, -1.4)]:
 		var post: Node3D = factory_view.build_machine_mesh("ribbon_arc")
 		post.position = at

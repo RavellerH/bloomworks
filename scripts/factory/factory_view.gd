@@ -91,23 +91,23 @@ static func build_machine_mesh(type: String) -> Node3D:
 			for i in mi.mesh.get_surface_count():
 				var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 				if src:
-					mi.set_surface_override_material(i, _machine_material(type, mi.name, src))
+					mi.set_surface_override_material(i, _machine_material(src))
 		if Factory.recipes_for(type).any(func(rid: String) -> bool: return Factory.RECIPES[rid]["in"].size() > 1):
 			for side in ["right"] if FlowArrows.spares(type) else ["left", "right"]:
 				var horn := build_machine_mesh("way_beside_" + side)
 				horn.name = "WayBeside" + side
 				root.add_child(horn)
+		if type == "ribbon_lift":
+			root.add_child(ManaStream.rise(3.0))
+		elif type.begins_with("ribbon"):
+			root.add_child(ManaStream.bed(type))
 		return root
 	if Factory.MACHINES.get(type, {}).has("brook"):
 		return BrookView.sample(type)
 	if ResourceLoader.exists("res://assets/sites/%s.glb" % type):   # stops, docks and rail posts
 		return _sited(type)
-	if type in ["ribbon_arc", "ribbon_arc_end"]:
-		var post := _variant_of("ribbon", "ribbon_arc")
-		for s: float in [-0.62, 0.62]:
-			post.add_child(_cyl(0.05, 0.08, 0.95, Color("8a5a3c"), Vector3(s, 0.47, 0)))
-			post.add_child(_sphere(0.10, Color("c9a8ff"), Vector3(s, 1.02, 0), true))
-		return post
+	if type == "ribbon_arc_end":
+		return build_machine_mesh("ribbon_arc")
 	if type in ["ribbon_mk2", "ribbon_mk3", "ribbon_mk4", "ribbon_mk5", "ribbon_mk6"]:
 		return _variant_of("ribbon", type)
 	if type in ["gatherer_mk2", "gatherer_mk3"]:
@@ -125,14 +125,7 @@ static func _sited(piece: String) -> Node3D:
 	return stand
 
 
-static func _machine_material(type: String, mesh_name: String, source: StandardMaterial3D) -> StandardMaterial3D:
-	if type == "ribbon":
-		if mesh_name == "Ribbon":
-			return Palette.toon(Color("b6a4d4"))
-		if mesh_name.begins_with("Trim"):
-			return Palette.toon(Color("bf759c"))
-		if mesh_name.begins_with("Chevron"):
-			return Palette.toon(Color("f2d2e2"))
+static func _machine_material(source: StandardMaterial3D) -> StandardMaterial3D:
 	return Palette.toon(source.albedo_color, 1.0, source.emission_enabled)
 
 
@@ -143,14 +136,16 @@ static func _variant_of(base: String, type: String) -> Node3D:
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if src:
-				var mat := _machine_material(base, mi.name, src)
-				if base == "ribbon" and mi.name == "Ribbon":
-					mat = Palette.toon(Color("8d77a8").lerp(tint, 0.64))
+				var mat := _machine_material(src)
+				if base == "ribbon" and mi.name.begins_with("TierGem"):
+					mat = Palette.toon(Color(ManaStream.DYES[type][0]), 1.0, true)
 				elif base == "gatherer" and mi.name == "Cap":
 					mat = Palette.toon(tint.darkened(0.17))
 				mi.set_surface_override_material(i, mat)
 	if type == "big_trunk":
 		root.scale = Vector3(1.18, 1.22, 1.18)
+	elif base == "ribbon":
+		root.add_child(ManaStream.bed(type))
 	else:
 		for x in [-0.35, 0.35]:
 			var orb := _sphere(0.09, tint)
@@ -356,15 +351,6 @@ static func _procedural_mesh(type: String) -> Node3D:
 			for x in [-0.5, 0.5]:
 				root.add_child(_cyl(0.06, 0.08, 0.35, cream, Vector3(x, 0.95, -0.25)))
 				root.add_child(_sphere(0.08, Color("ffe08a"), Vector3(x, 1.17, -0.25), true))
-		"ribbon_sorter":
-			root.add_child(_box(Vector3(1.35, 0.08, 1.35), Color("fff0f6"), Vector3(0, 0.12, 0)))
-			root.add_child(_cyl(0.42, 0.48, 0.14, c, Vector3(0, 0.21, 0)))
-			for a in [Vector3(0.5, 0, 0), Vector3(0, 0, 0.5), Vector3(0, 0, -0.5)]:
-				root.add_child(_box(Vector3(0.34, 0.05, 0.34), c.lightened(0.3), a + Vector3(0, 0.26, 0)))
-			var eye := _sphere(0.16, Color("e6d5ff"), Vector3(0, 0.5, 0), true)
-			eye.scale = Vector3(0.8, 1.3, 0.8)
-			root.add_child(_spin(_bob(eye)))
-			root.add_child(_spin(_torus(0.28, 0.035, Color("fff5cf"), Vector3(0, 0.5, 0), true)))
 		"waystone":
 			root.add_child(_sited("way_stone"))
 			for part: String in ["way_gem", "way_hoop"]:
@@ -399,28 +385,6 @@ static func _procedural_mesh(type: String) -> Node3D:
 			var rest := _broom()
 			rest.position = Vector3(-0.3, 2.32, 0)
 			root.add_child(rest)
-		"ribbon_lift":
-			root.add_child(_box(Vector3(1.4, 0.1, 1.4), stone, Vector3(0, 0.05, 0)))
-			root.add_child(_box(Vector3(1.3, 0.08, 1.3), stone, Vector3(0, 3.0, 0)))
-			for x in [-0.55, 0.55]:
-				for z in [-0.55, 0.55]:
-					root.add_child(_box(Vector3(0.12, 3.0, 0.12), wood, Vector3(x, 1.5, z)))
-			for i in 20:
-				var a := i * 0.62
-				var step := _box(Vector3(0.42, 0.04, 0.2), Color("fff0f6"), Vector3(cos(a) * 0.3, 0.2 + i * 0.14, sin(a) * 0.3))
-				step.rotation.y = -a
-				root.add_child(step)
-			for y in [0.6, 1.6, 2.6]:
-				root.add_child(_spin(_torus(0.5, 0.035, c, Vector3(0, y, 0), true)))
-			root.add_child(_bob(_sphere(0.12, Color("ffe08a"), Vector3(0, 3.25, 0), true)))
-		"ribbon_merger":
-			root.add_child(_box(Vector3(1.35, 0.08, 1.35), Color("fff0f6"), Vector3(0, 0.12, 0)))
-			root.add_child(_cyl(0.42, 0.48, 0.12, c, Vector3(0, 0.2, 0)))
-			for a in [Vector3(0, 0, 0.48), Vector3(-0.48, 0, 0), Vector3(0.48, 0, 0)]:
-				root.add_child(_box(Vector3(0.34, 0.05, 0.34), c, a + Vector3(0, 0.26, 0)))
-			root.add_child(_box(Vector3(0.36, 0.05, 0.36), c, Vector3(0, 0.26, -0.5)))
-			var rune := _torus(0.2, 0.04, Color("fff5cf"), Vector3(0, 0.34, 0), true)
-			root.add_child(_spin(rune))
 		"crystal_chipper":
 			root.add_child(_box(Vector3(1.35, 0.24, 1.35), stone, Vector3(0, 0.12, 0)))
 			for i in 3:
@@ -870,6 +834,10 @@ static func _tint(node: Node3D, color: Color) -> void:
 			var meta := "unpainted_%d" % i
 			if not mi.has_meta(meta):
 				mi.set_meta(meta, mi.get_active_material(i))
+			var light := mi.get_meta(meta) as ShaderMaterial
+			if light and light.get_shader_parameter("one") != null:
+				mi.set_surface_override_material(i, light if color.a == 0.0 else ManaStream.dyed(light, color))
+				continue
 			var own: BaseMaterial3D = mi.get_meta(meta) as BaseMaterial3D
 			if own == null:
 				continue
@@ -1080,7 +1048,7 @@ func _look_at(cell: Vector2i) -> void:
 ## The band of a Soaring Ribbon, with the crystals that hold it up; the ray can find it all along.
 func _hang_arc(node: Node3D, cell: Vector2i, m: Dictionary) -> Curve3D:
 	var path := Factory.arc_points(cell, m.dir, m.h, Vector2i(m.to[0], m.to[1]), m.to_dir, m.to_h, m.arch)
-	var band := arc_band(path)
+	var band := ManaStream.high(path)
 	band.name = "Band"
 	band.top_level = true
 	node.add_child(band)
@@ -1101,42 +1069,6 @@ func _hang_arc(node: Node3D, cell: Vector2i, m: Dictionary) -> Curve3D:
 	for p in path:
 		curve.add_point(p)
 	return curve
-
-
-## A ribbon along `path`: the band, its two trims, and a glowing crystal under it every few metres.
-static func arc_band(path: PackedVector3Array) -> Node3D:
-	var root := Node3D.new()
-	for part: Array in [[-0.40, 0.40, 0.035, Color("b6a4d4").lerp(Color("d9c6ff"), 0.5)], [-0.47, -0.38, 0.075, Color("bf759c")], [0.38, 0.47, 0.075, Color("bf759c")]]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in path.size():
-			var ahead := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
-			var side := ahead.cross(Vector3.UP).normalized()
-			var up := side.cross(ahead)
-			for corner: Array in [[part[0], part[2]], [part[1], part[2]], [part[1], -0.035], [part[0], -0.035]]:
-				st.set_normal((up if corner[1] > 0.0 else -up))
-				st.add_vertex(path[i] + side * corner[0] + up * corner[1])
-		for i in path.size() - 1:
-			for k in 4:
-				var a := i * 4 + k
-				var b := i * 4 + (k + 1) % 4
-				for v: int in [a, a + 4, b, b, a + 4, b + 4]:
-					st.add_index(v)
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = Palette.toon(part[3]).duplicate()
-		mi.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
-		root.add_child(mi)
-	var gone := 0.0
-	for i in range(1, path.size() - 1):
-		gone += path[i].distance_to(path[i - 1])
-		if gone > 3.4:
-			gone = 0.0
-			for s: float in [-1.0, 1.0]:
-				var gem := _cyl(0.0, 0.10, 0.17, Color("7ccebf"), path[i] + Vector3(0, -0.28 + s * 0.085, 0), true)
-				gem.rotation.x = 0.0 if s > 0.0 else PI
-				root.add_child(gem)
-	return root
 
 
 ## Starshards going round a machine, and a Golden Sprout over it.

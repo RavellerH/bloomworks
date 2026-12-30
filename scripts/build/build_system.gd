@@ -632,7 +632,7 @@ func _show_band() -> void:
 	if now != _band_of:
 		_drop_band()
 		_band_of = now
-		_band = FactoryView.arc_band(Factory.arc_points(_arc_from.cell, _arc_from.dir, _arc_from.h, end.cell, end.dir, end.h, ARCHES[_arch]))
+		_band = ManaStream.high(Factory.arc_points(_arc_from.cell, _arc_from.dir, _arc_from.h, end.cell, end.dir, end.h, ARCHES[_arch]))
 		add_child(_band)
 	for mi: MeshInstance3D in _band.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = _ghost_ok if _placement_problem() == "" else _ghost_bad
