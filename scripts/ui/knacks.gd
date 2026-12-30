@@ -16,6 +16,7 @@ const ALL := [
 	["turn", "R", "Turn it round", "rotate_build"],
 	["sides", "Ribbons", "can go in at the back and at the sides. Use one for each ingredient", ""],
 	["store", "The Town Storehouse", "is outside the gate, beside the road. Bring it what the town needs, by hand or by ribbon", ""],
+	["pile", "Chests", "can stand on one another. Point at one with another in your hand", ""],
 	["signs", "Signs", "over a machine say that it has stopped. Point at the machine, and it tells you why", ""],
 	["material", "T", "Build it out of something else", "cycle_material"],
 	["away", "Q", "Put it away, and have your hands free", ""],
@@ -206,6 +207,8 @@ func _wants(what: String) -> bool:
 			return Factory.MACHINES.has(tool) or build.is_decor(tool)
 		"sides":
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) < 2
+		"pile":
+			return Factory.MACHINES.get(tool, {}).has("stack") and Factory.machines.values().any(func(m: Dictionary) -> bool: return Factory.MACHINES[m.type].has("stack"))
 		"signs":
 			return free and out and _sign_near(30.0)
 		"store":
@@ -268,6 +271,8 @@ func _did(what: String) -> bool:
 			return _tool == "" and Input.is_action_pressed("tool_none")
 		"sides":
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) >= 2
+		"pile":
+			return build.has_aim and Factory.machines.has(build.aimed_cell) and Factory.pile(build.aimed_cell).size() > 1
 		"signs":
 			return build.has_aim and _view()._signs.has(build.aimed_cell) and _sign_near(12.0)
 		"store":

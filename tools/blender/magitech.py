@@ -703,36 +703,271 @@ def crystal_chipper():
 	tongue(0.62)
 
 
+def coffer(w, d, h, color, back="mist"):
+	"""What every store is built in: a frame with four posts for the next one to stand on."""
+	for z in (0.0, h - 0.09):
+		craft.slab("Coffer frame", (0, 0, z + 0.045), (w * 2 + 0.06, d * 2 + 0.06, 0.09), paint("pearl"), 0.018)
+	if color:
+		craft.slab("Coffer", (0, 0, h / 2), (w * 2 - 0.08, d * 2 - 0.08, h - 0.16), paint(color), 0.02)
+	for x in (-1, 1):
+		for y in (-1, 1):
+			tube("Post", [(x * w, y * d, 0.02), (x * w, y * d, h * 0.5), (x * w, y * d, h - 0.02)], 0.056, "pearl", 10)
+			for z in (0.12, h - 0.12):
+				part("Post ring", torus(0.060, 0.016, 14, 5), paint("rosegold"), loc=(x * w, y * d, z))
+			part("Post cup", lathe([(0, h - 0.02), (0.085, h - 0.02), (0.085, h + 0.03), (0.055, h + 0.03), (0.045, h), (0, h)], 14), paint("rosegold"), loc=(x * w, y * d, 0))
+
+
+def lock(x, y, z, r, lit, big=True):
+	"""A round door with a crystal in it, and letters about it."""
+	part("Lock plate", lathe([(0, 0), (r, 0), (r, 0.03), (r * 0.8, 0.05), (0, 0.05)], 28), paint("night"), loc=(x, y - 0.03, z), rot=(-90, 0, 0))
+	part("Lock ring", torus(r * 0.98, 0.022, 30, 6), paint("rosegold"), loc=(x, y + 0.005, z), rot=(90, 0, 0))
+	around = runes("Lock letters", r * 0.70, 0.0, 12 if big else 9, lit, r * 0.22)
+	around.matrix_world = Matrix.Translation((x, y + 0.026, z)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+	crystal((x, y + 0.02, z - r * 0.38), r * 0.30, r * 0.76, "aura" if lit == "aurasky" else "aurasky")
+
+
 def chest():
 	"""A coffer whose lid is flat, with four posts for the next one to stand on: they hold one another."""
 	w, d, h = 0.74, 0.60, 1.14
-	for z, grow in ((0.0, 1.0), (h - 0.09, 1.0)):
-		craft.slab("Coffer frame", (0, 0, z + 0.045), (w * 2 + 0.06, d * 2 + 0.06, 0.09), paint("pearl"), 0.018)
-	craft.slab("Coffer", (0, 0, h / 2), (w * 2 - 0.08, d * 2 - 0.08, h - 0.16), paint("lilac"), 0.02)
-	for x in (-1, 1):
-		for y in (-1, 1):
-			tube("Post", [(x * w, y * d, 0.02), (x * w, y * d, h * 0.5), (x * w, y * d, h - 0.02)], 0.056, "pearl", 12)
-			for z in (0.10, h - 0.10):
-				part("Post ring", torus(0.060, 0.016, 18, 6), paint("rosegold"), loc=(x * w, y * d, z))
-			part("Post cup", lathe([(0, h - 0.02), (0.085, h - 0.02), (0.085, h + 0.03), (0.055, h + 0.03), (0.045, h), (0, h)], 18), paint("rosegold"), loc=(x * w, y * d, 0))
+	coffer(w, d, h, "lilac")
 	for s, y in ((1, d), (-1, -d)):
-		yaw = 0 if s > 0 else math.pi
-		plate((0, s * (d - 0.035), h / 2), (w * 1.62, h - 0.30), yaw, "mist")
+		plate((0, s * (d - 0.035), h / 2), (w * 1.62, h - 0.30), 0 if s > 0 else math.pi, "mist")
 		for x in (-0.50, 0.50):
 			moon("Panel moon", (x, s * (d - 0.018), h / 2 + 0.02), 0.12, "rosegold", 0.03, 90 if x < 0 else -90)
 	for x in (-1, 1):
 		plate((x * (w - 0.035), 0, h / 2), (d * 1.55, h - 0.30), -x * math.pi / 2, "mist")
-		glass([(x * (w + 0.015), -0.26, 0.16), (x * (w + 0.015), -0.26, 0.45), (x * (w + 0.015), -0.26, 0.70), (x * (w + 0.015), -0.26, h - 0.16)], 0.034)
-		glass([(x * (w + 0.015), 0.26, 0.16), (x * (w + 0.015), 0.26, 0.45), (x * (w + 0.015), 0.26, 0.70), (x * (w + 0.015), 0.26, h - 0.16)], 0.034)
-	# the lock: a round door with a crystal, and letters about it
-	part("Lock plate", lathe([(0, 0), (0.25, 0), (0.25, 0.03), (0.20, 0.05), (0, 0.05)], 32), paint("night"), loc=(0, d - 0.03, h / 2), rot=(-90, 0, 0))
-	part("Lock ring", torus(0.245, 0.024, 36, 8), paint("rosegold"), loc=(0, d + 0.005, h / 2), rot=(90, 0, 0))
-	around = runes("Lock letters", 0.175, 0.0, 12, "aurasky", 0.055)
-	around.matrix_world = Matrix.Translation((0, d + 0.026, h / 2)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
-	gem_ = crystal((0, 0, 0), 0.075, 0.19, "aura")
-	gem_.matrix_world = Matrix.Translation((0, d + 0.02, h / 2 - 0.095))
-	for k in range(3):      # what's full of it shows on the lid
-		part("Lid ring", torus(0.18 + 0.12 * k, 0.010, 32, 6), paint("aurasky" if k == 1 else "rosegold"), loc=(0, 0, h + 0.002))
+		for y in (-0.26, 0.26):
+			glass([(x * (w + 0.015), y, q) for q in (0.16, 0.45, 0.70, h - 0.16)], 0.034)
+	lock(0, d, h / 2, 0.25, "aurasky")
+	for k in range(3):
+		part("Lid ring", torus(0.18 + 0.12 * k, 0.010, 28, 4), paint("aurasky" if k == 1 else "rosegold"), loc=(0, 0, h + 0.002))
+
+
+def big_trunk():
+	"""Broader than the chest, with two doors and a pillar of dials between them, and ribs all round."""
+	w, d, h = 0.86, 0.72, 1.35
+	coffer(w, d, h, "azure")
+	for z in (0.30, h - 0.30):
+		craft.slab("Band", (0, 0, z), (w * 2 - 0.03, d * 2 - 0.03, 0.07), paint("rosegold"), 0.008)
+	for s in (-1, 1):
+		lock(s * 0.44, d - 0.01, h / 2, 0.25, "aurasky" if s < 0 else "spark")
+		plate((s * 0.44, -(d - 0.035), h / 2), (0.70, h - 0.74), math.pi, "mist")
+		for y in (-0.36, 0.0, 0.36):
+			tube("Side rib", curve((s * (w - 0.03), y, 0.12), (s * (w + 0.05), y, 0.35), (s * (w + 0.05), y, h - 0.35), (s * (w - 0.03), y, h - 0.12), 8), 0.034, "pearl", 8)
+		for y in (-0.18, 0.18):
+			glass([(s * (w - 0.005), y, q) for q in (0.16, 0.50, 0.85, h - 0.16)], 0.036, "aurasky" if y < 0 else "spark")
+	craft.slab("Pillar", (0, d - 0.02, h / 2), (0.20, 0.08, h - 0.20), paint("pearl"), 0.012)
+	for k in range(3):
+		gauge((0, d + 0.02, h / 2 - 0.30 + 0.30 * k), 0.075, 0, needle=0.25 + 0.25 * k)
+	for x in (-0.44, 0.44):
+		for r in (0.16, 0.28):
+			part("Lid ring", torus(r, 0.010, 28, 4), paint("aurasky" if r < 0.2 else "rosegold"), loc=(x, 0, h + 0.002))
+
+
+def rain_barrel():
+	"""A barrel of sky-blue staves in a frame, with a window up its front and a tap."""
+	w, d, h = 0.68, 0.60, 1.14
+	coffer(w, d, h, None)
+	belly = smooth([(0.46, 0.09), (0.57, 0.34), (0.60, 0.57), (0.57, 0.80), (0.46, h - 0.09)], 4)
+	soften(part("Barrel", lathe([(0, 0.09)] + belly + [(0, h - 0.09)], 32), paint("skyglaze")), 0)
+	for z in (0.22, 0.42, 0.72, h - 0.22):
+		part("Barrel hoop", torus(at_height(belly, z) + 0.006, 0.024, 32, 5), paint("rosegold"), loc=(0, 0, z))
+	for k in range(16):
+		a = math.tau * (k + 0.5) / 16
+		if abs(math.remainder(a - math.pi / 2, math.tau)) < 0.3:
+			continue
+		tube("Stave", [((r + 0.002) * math.cos(a), (r + 0.002) * math.sin(a), z) for r, z in belly[::2]], 0.008, "plum", 4)
+	front = [(0, at_height(belly, z) + 0.018, z) for z in (0.24, 0.40, 0.57, 0.74, 0.90)]
+	tube("Window frame", front, 0.075, "pearl", 10)
+	tube("Window", [(x, y + 0.026, z) for x, y, z in front[0:]], 0.056, "aurasky", 10)
+	for z in (0.44, 0.57, 0.70):
+		craft.slab("Window mark", (0.0, at_height(belly, z) + 0.102, z), (0.07, 0.010, 0.012), paint("pearl"), 0)
+	tube("Tap", curve((0.27, 0.48, 0.34), (0.29, 0.66, 0.36), (0.30, 0.74, 0.34), (0.30, 0.74, 0.24), 8), 0.032, "rosegold", 8)
+	part("Tap wheel", torus(0.055, 0.014, 14, 5), paint("brass"), loc=(0.29, 0.62, 0.42))
+	dot("Drip", (0.30, 0.74, 0.19), 0.034, "aurasky", (0.8, 0.8, 1.4))
+	gauge((-0.31, 0.505, 0.60), 0.085, 0.55, "aurasky", 0.7)
+	for r in (0.16, 0.30):
+		part("Lid ring", torus(r, 0.010, 28, 4), paint("aurasky" if r < 0.2 else "rosegold"), loc=(0, 0, h + 0.002))
+
+
+def cistern():
+	"""A great drum of glass between two caps, full to the brim, with a coil and pipes about it."""
+	w, d, h = 0.86, 0.72, 1.35
+	coffer(w, d, h, None)
+	for z0, z1 in ((0.09, 0.30), (h - 0.30, h - 0.09)):
+		soften(part("Drum cap", lathe([(0, z0), (0.66, z0), (0.70, z0 + 0.03), (0.70, z1 - 0.03), (0.66, z1), (0, z1)], 36), paint("violetglaze"), scale=(1.10, 1, 1)), 0)
+		for z in (z0 + 0.03, z1 - 0.03):
+			part("Drum ring", torus(0.70, 0.020, 36, 5), paint("rosegold"), loc=(0, 0, z), scale=(1.10, 1, 1))
+	part("Drum glass", cyl(0.62, 0.62, h - 0.60, 32), paint("aurasky"), loc=(0, 0, 0.30), scale=(1.10, 1, 1))
+	for k in range(10):
+		a = math.tau * (k + 0.5) / 10
+		tube("Stay", [(0.70 * 1.05 * math.cos(a), 0.665 * math.sin(a), 0.28), (0.70 * 1.05 * math.cos(a), 0.665 * math.sin(a), h - 0.28)], 0.022, "pearl", 7)
+	for z in (0.56, h - 0.56):
+		part("Drum hoop", torus(0.665, 0.018, 36, 5), paint("rosegold"), loc=(0, 0, z), scale=(1.08, 1, 1))
+	random.seed(6)
+	for k in range(12):      # what rises in it
+		a = math.pi / 2 + random.uniform(-1.2, 1.2)
+		dot("Bubble in it", (0.675 * math.cos(a), 0.618 * math.sin(a), random.uniform(0.38, h - 0.38)), random.uniform(0.018, 0.038), "silk")
+	soften(craft.slab("Valve box", (0, 0.70, 0.27), (0.42, 0.14, 0.30), paint("pearl"), 0.02), 0)
+	for s in (-1, 1):
+		gauge((s * 0.105, 0.77, 0.30), 0.08, 0, needle=0.4 if s < 0 else 0.8)
+		glass(curve((s * 0.18, 0.70, 0.40), (s * 0.30, 0.80, 0.55), (s * 0.44, 0.76, 0.75), (s * 0.40, 0.64, h - 0.24), 10), 0.034, "aurasky")
+	for r in (0.18, 0.32):
+		part("Lid ring", torus(r, 0.010, 28, 4), paint("aurasky" if r < 0.2 else "rosegold"), loc=(0, 0, h + 0.002))
+
+
+def parcel(x, y, z, size, color, band="rosegold", turn=0.0):
+	"""Something wrapped up to be sent off."""
+	w, d, h = size
+	box = craft.slab("Parcel", (0, 0, 0), size, paint(color), 0.012)
+	box.matrix_world = Matrix.Translation((x, y, z + h / 2)) @ Matrix.Rotation(turn, 4, "Z")
+	for a, b in ((0.05, d + 0.012), (w + 0.012, 0.05)):
+		strap = craft.slab("Strap", (0, 0, 0), (a, b, h + 0.012), paint(band), 0)
+		strap.matrix_world = box.matrix_world.copy()
+	dot("Strap", (x, y, z + h + 0.012), 0.035, band, (1.3, 1, 0.7))
+
+
+def broom_post():
+	"""A mast with a sickle moon on top for the broom to lie in, its name on two boards, and parcels waiting."""
+	z = 0.60
+	small(z, "aurasky", "skyglaze", "spark")
+	soften(part("Mast foot", lathe([(0, z), (0.24, z), (0.24, z + 0.05), (0.13, z + 0.10), (0.09, z + 0.22), (0, z + 0.22)], 22), paint("pearl")), 0)
+	part("Drum ring", torus(0.24, 0.016, 22, 5), paint("rosegold"), loc=(0, 0, z + 0.03))
+	part("Mast", cyl(0.055, 0.050, 1.42, 14), paint("aurasky"), loc=(0, 0, z + 0.12))
+	for k in range(3):
+		a = math.tau * k / 3
+		tube("Stem vine", [(math.cos(a + 9 * t / 40) * 0.080, math.sin(a + 9 * t / 40) * 0.080, z + 0.16 + 1.34 * t / 40) for t in range(41)], 0.016, "rosegold", 5)
+	for s in (-1, 1):        # the boards: the game writes on them
+		craft.slab("Board frame", (0, s * 0.128, 1.55), (1.34, 0.045, 0.48), paint("rosegold"), 0.014)
+		craft.slab("Board", (0, s * 0.142, 1.55), (1.25, 0.045, 0.39), paint("silk"), 0.010)
+		tube("Board arm", curve((s * 0.05, 0, 1.24), (s * 0.30, 0, 1.18), (s * 0.60, 0, 1.18), (s * 0.60, 0, 1.36), 10), 0.024, "pearl", 8)
+		curl("Frame curl", (s * 0.67, 0, 1.55), (s, 0, 0), (0, 0, 1), 0.10, wire=0.018)
+		glass(curve((s * 0.42, 0, 1.79), (s * 0.40, 0, 1.95), (s * 0.20, 0, 1.86), (s * 0.08, 0, 2.02), 9), 0.026, "aurasky")
+	craft.slab("Board heart", (0, 0, 1.55), (1.26, 0.22, 0.40), paint("violetglaze"), 0.01)
+	soften(part("Crown", lathe([(0, 1.96), (0.10, 1.96), (0.15, 2.01), (0.12, 2.06), (0, 2.08)], 20), paint("pearl")), 0)
+	moon("Moon", (0, 0, 2.42), 0.37, "pearl", 0.11, 0, math.pi / 2, 0.70)
+	broom = curve((0, -0.78, 2.35), (0, -0.30, 2.31), (0, 0.30, 2.33), (0, 0.86, 2.40), 12)
+	spun = Matrix.Rotation(math.pi / 2, 4, "Z")
+	made = [tube("Broom", broom, 0.028, "bark", 8)]
+	made.append(part("Broom straw", lathe(smooth([(0.03, 0), (0.085, 0.10), (0.125, 0.26), (0.10, 0.44), (0, 0.46)], 2), 14), paint("honey"), loc=(0, -0.66, 2.345), rot=(90, 0, 0)))
+	for q in (0.04, 0.10):
+		made.append(part("Broom band", torus(0.062 + q * 0.3, 0.016, 14, 5), paint("violetglaze"), loc=(0, -0.66 - q, 2.345), rot=(90, 0, 0)))
+	bpy.context.view_layer.update()
+	for ob in made:
+		ob.matrix_world = spun @ ob.matrix_world
+	halo("SpinPostHalo", (0, 0, 1.12), 0.26, 10, "spark")
+	parcel(-0.44, -0.30, z, (0.34, 0.30, 0.26), "violetglaze", turn=0.2)
+	parcel(-0.42, -0.30, z + 0.27, (0.24, 0.22, 0.18), "honey", "aurasky", -0.25)
+	parcel(0.45, -0.28, z, (0.32, 0.32, 0.20), "honey", "rosegold", -0.15)
+	parcel(0.45, 0.14, z, (0.22, 0.26, 0.16), "azure", "rosegold", 0.1)
+	chimney(-0.47, 0.14, z, 0.92, 0.075, "spark")
+
+
+def giving_bowl():
+	"""A lily as broad as a table, full of light, on a stem of glass: what is laid in it goes to the well at the Gate."""
+	foot(0.88, 12, "aurasky")
+	soften(part("Stem foot", lathe([(0, 0.17), (0.44, 0.17), (0.44, 0.23), (0.28, 0.30), (0.20, 0.42), (0, 0.42)], 28), paint("pearl")), 0)
+	part("Stem", cyl(0.17, 0.17, 0.24, 18), paint("aurasky"), loc=(0, 0, 0.36))
+	spin([gear("Ring gear", (0, 0, 0.30), 0.50, 22, 0.05, "rosegold", 0.18, 0)])
+	bowl = smooth([(0.20, 0.52), (0.42, 0.56), (0.66, 0.70), (0.80, 0.88)], 4)
+	soften(part("Bowl", lathe([(0, 0.52)] + bowl + [(0.76, 0.89), (0.62, 0.74), (0, 0.70)], 44), paint("skyglaze")), 0)
+	part("Bowl rim", torus(0.785, 0.030, 44, 7), paint("rosegold"), loc=(0, 0, 0.89))
+	part("Water", lathe([(0, 0.83), (0.735, 0.83), (0.735, 0.852), (0, 0.852)], 40), paint("aurasky"))
+	for r in (0.20, 0.40, 0.58):
+		part("Dew ring", torus(r, 0.010, 32, 4), paint("silk"), loc=(0, 0, 0.854))
+	runes("Pot letters", 0.655, 0.862, 18, "spark", 0.075)
+	for k in range(12):
+		a = math.tau * k / 12
+		o = Vector((math.cos(a), math.sin(a), 0))
+		petal("Petal", o * (0.40 if k % 2 else 0.50) + Vector((0, 0, 0.46 if k % 2 else 0.54)), o, 0.64 if k % 2 else 0.48, 0.42, "pearl" if k % 2 else "violetglaze", -0.80, 0.12, 0.018)
+	for k in range(4):
+		a = math.tau * (k + 0.5) / 4
+		o = Vector((math.cos(a), math.sin(a), 0))
+		glass(curve(o * 0.70 + Vector((0, 0, 0.17)), o * 0.74 + Vector((0, 0, 0.34)), o * 0.40 + Vector((0, 0, 0.34)), o * 0.34 + Vector((0, 0, 0.54)), 9), 0.036, "aurasky" if k % 2 else "aura")
+		moon("Moon", o * 0.785 + Vector((0, 0, 1.00)), 0.075, "rosegold", 0.03, 0, a - math.pi / 2)
+	drop = crystal((0, 0, 1.08), 0.10, 0.30, "aura")
+	drop.name = "BobGift"
+	halo("SpinGiftHalo", (0, 0, 1.20), 0.27, 12, "aurasky")
+
+
+def waystone():
+	"""Two horns that hold a ring of letters, and in it the crystal that knows the way to all the others."""
+	foot(0.94, 12, "aurasky")
+	soften(part("Step", lathe([(0, 0.17), (0.66, 0.17), (0.66, 0.25), (0.58, 0.30), (0, 0.30)], 36), paint("violetglaze"), scale=(1, 0.80, 1)), 0)
+	part("Step ring", torus(0.655, 0.020, 36, 5), paint("rosegold"), loc=(0, 0, 0.24), scale=(1, 0.80, 1))
+	runes("Step letters", 0.44, 0.306, 14, "aurasky", 0.075)
+	mid = Vector((0, 0, 1.78))
+	for s in (-1, 1):
+		horn = curve((s * 0.50, 0, 0.26), (s * 1.12, 0, 0.90), (s * 1.10, 0, 2.30), (s * 0.30, 0, 2.86), 22)
+		tube("Horn", horn, 0.13, "pearl", 14, 0.035)
+		for i in (3, 7, 11, 15):
+			r = 0.13 + (0.035 - 0.13) * i / 21
+			way = (horn[i + 1] - horn[i - 1]).normalized()
+			ring = part("Horn ring", torus(r + 0.008, 0.017, 18, 5), paint("rosegold"))
+			ring.matrix_world = Matrix.Translation(horn[i]) @ Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4()
+		inner = [p + (mid - p).normalized() * (0.105 - 0.07 * i / 21) for i, p in enumerate(horn)]
+		tube("Horn light", inner[2:-2], 0.034, "aurasky", 7, 0.016)
+		dot("Horn tip", horn[-1], 0.055, "spark")
+		tube("Horn vine", [horn[i] + Vector((math.cos(i * 0.9) * 0.05 * s, math.sin(i * 0.9), 0)) * (0.150 - 0.095 * i / 21) for i in range(1, 18)], 0.014, "rosegold", 5)
+		for y in (-1, 1):
+			crystal((s * 0.60, y * 0.42, 0.17), 0.10, 0.46, "aura" if y > 0 else "aurasky", (y * -9, s * 9, 0))
+			crystal((s * 0.44, y * 0.54, 0.17), 0.065, 0.28, "aurasky" if y > 0 else "aura", (y * -14, s * 4, 0))
+	soften(part("Pillar foot", lathe([(0, 0.30), (0.26, 0.30), (0.26, 0.36), (0.12, 0.46), (0.09, 0.74), (0.18, 0.86), (0.20, 0.92), (0, 0.92)], 24), paint("pearl")), 0)
+	part("Drum ring", torus(0.20, 0.016, 22, 5), paint("rosegold"), loc=(0, 0, 0.91))
+	spin([gear("Ring gear", (0, 0, 0.58), 0.38, 20, 0.05, "rosegold", 0.18, 5)])
+	gem_ = part("BobWay", lathe([(0, -0.46), (0.13, -0.24), (0.24, 0.04), (0.17, 0.24), (0.07, 0.38), (0, 0.44)], 7), paint("aurasky"), loc=mid, smooth=False)
+	hoop = [part("Hoop", torus(0.60, 0.026, 44, 7), paint("rosegold"), rot=(90, 0, 0))]
+	letters_ = runes("Hoop letters ", 0.60, 0.0, 18, "aura", 0.11, True)
+	letters_.matrix_world = Matrix.Rotation(math.pi / 2, 4, "X")
+	hoop.append(letters_)
+	for k in range(4):
+		a = math.tau * k / 4 + math.pi / 4
+		hoop.append(dot("Hoop pearl", (0.60 * math.cos(a), 0, 0.60 * math.sin(a)), 0.05, "pearl"))
+	spin(hoop).location = mid
+	halo("SpinWayHalo", mid, 0.40, 14, "aurasky")
+
+
+def wishing_well():
+	"""A round well of pearl with water that glows, under a flower that hangs head down from two stems."""
+	foot(0.94, 14, "aurasky")
+	soften(part("Wall", lathe([(0.52, 0.17), (0.72, 0.17), (0.74, 0.22), (0.70, 0.30), (0.70, 0.66), (0.76, 0.72), (0.76, 0.80), (0.70, 0.83), (0.54, 0.83), (0.52, 0.78), (0.52, 0.17)], 40), paint("pearl")), 0)
+	for z, r in ((0.31, 0.71), (0.655, 0.71), (0.81, 0.755)):
+		part("Pot hoop", torus(r, 0.018, 40, 5), paint("rosegold"), loc=(0, 0, z))
+	for k in range(10):
+		a = math.tau * k / 10
+		panel = craft.slab("Wall panel", (0, 0, 0), (0.30, 0.03, 0.27), paint("skyglaze" if k % 2 else "violetglaze"), 0.012)
+		panel.matrix_world = Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0, 0.695, 0.482))
+		moon("Panel moon", (Matrix.Rotation(a, 4, "Z") @ Vector((0, 0.718, 0.48)))[:], 0.075, "spark" if k % 2 else "rosegold", 0.02, 90, a)
+	part("Water", lathe([(0, 0.64), (0.53, 0.64), (0.53, 0.66), (0, 0.66)], 34), paint("aurasky"))
+	for r in (0.16, 0.32):
+		part("Dew ring", torus(r, 0.010, 28, 4), paint("silk"), loc=(0, 0, 0.662))
+	random.seed(3)
+	for k in range(9):       # wishes that others paid for
+		a, r = random.uniform(0, math.tau), random.uniform(0.08, 0.46)
+		part("Coin", cyl(0.032, 0.032, 0.010, 10), paint("brass"), loc=(r * math.cos(a), r * math.sin(a), 0.662))
+	for s in (-1, 1):
+		stem = curve((s * 0.80, 0, 0.17), (s * 0.98, 0, 1.10), (s * 0.80, 0, 1.92), (s * 0.24, 0, 2.20), 18)
+		tube("Stem arch", stem, 0.055, "pearl", 11, 0.034)
+		tube("Stem vine", [p + Vector((math.cos(i * 1.1), math.sin(i * 1.1), 0)) * 0.066 for i, p in enumerate(stem[:15])], 0.013, "rosegold", 5)
+		for i, (long, color) in ((5, (0.26, "leaf")), (9, (0.22, "mint"))):
+			petal("Leaf", stem[i], (s, 0.4, 0), long, 0.15, color, -0.7, -0.3, 0.014)
+		curl("Arm curl", stem[12] + Vector((s * 0.03, 0, 0.04)), (s, 0, 0), (0, 0, 1), 0.09, wire=0.016)
+	soften(part("Crown", lathe(smooth([(0, 2.44), (0.07, 2.40), (0.16, 2.28), (0.22, 2.16), (0.20, 2.10)], 3)[::-1] + [(0, 2.44)], 24), paint("violetglaze")), 0)
+	part("Drum ring", torus(0.215, 0.018, 24, 5), paint("rosegold"), loc=(0, 0, 2.13))
+	moon("Moon", (0, 0, 2.56), 0.12, "rosegold", 0.05)
+	for k in range(12):
+		a = math.tau * k / 12
+		o = Vector((math.cos(a), math.sin(a), 0))
+		one = petal("Petal", (0, 0, 0), o, 0.74 if k % 2 else 0.62, 0.44, "skyglaze" if k % 2 else "pearl", -0.90, 0.10, 0.018)
+		one.matrix_world = Matrix.Translation((0, 0, 2.16)) @ Matrix.Diagonal((1, 1, -1, 1)) @ Matrix.Translation(o * 0.12)
+		one.data.transform(one.matrix_world)
+		one.data.flip_normals()
+		one.matrix_world = Matrix()
+		dot("Moon tip", o * (0.76 if k % 2 else 0.66) + Vector((0, 0, 1.655 if k % 2 else 1.74)), 0.026, "spark")
+	part("Bell heart", cyl(0.012, 0.012, 0.42, 6), paint("rosegold"), loc=(0, 0, 1.68))
+	drop = crystal((0, 0, 1.28), 0.12, 0.38, "aura")
+	drop.name = "BobWish"
+	halo("SpinWishHalo", (0, 0, 1.44), 0.30, 12, "aurasky")
 
 
 # ---- The large ones: a door at the back for each thing that goes in ----
@@ -2070,14 +2305,14 @@ def ribbon_lift():
 	spin([halo("Lift letters", (0, 0, z), 0.46, 14, c) for z, c in ((0.55, "aurasky"), (1.50, "aura"), (2.45, "aurasky"))])
 
 
-MACHINES = {f.__name__: f for f in (cauldron, crystal_chipper, gatherer, gatherer_mk2, gatherer_mk3, dew_collector, cloud_spinner, beehive, mushroom_ring, spinning_wheel, chest, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
+MACHINES = {f.__name__: f for f in (cauldron, crystal_chipper, gatherer, gatherer_mk2, gatherer_mk3, dew_collector, cloud_spinner, beehive, mushroom_ring, spinning_wheel, chest, big_trunk, rain_barrel, cistern, broom_post, giving_bowl, waystone, wishing_well, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
 # The middle of the square a large one lets things out of: that's the square it's named after.
 # What is only seen from near: the game draws it in one piece, gives it no shadow and leaves it out from afar.
 FINE = {"Bed bead", "Bow", "Bow knot", "Bow tail", "Cap ring", "Coil", "Coil bead", "Coil ring", "Crystal claw", "Drum ring", "Flask", "Gauge", "Globe band", "Hull wire", "Lily collar", "Lily stem", "Lily throat",
 	"Altar letters", "Altar ring", "Moon stud", "Moon tip", "Panel", "Pilaster", "Pipe collar", "Pipe ring", "Port", "Port light", "Pylon letters", "Pylon ring", "Rivet", "Slide chevron", "Slide collar", "Slide rim",
 	"Slide stem", "Step letters", "Step ring", "Still coil", "Stopper", "Table letters", "Table ring", "Pot letters", "Pot hoop", "Rack knob", "Rack bar", "Log end", "Spool end", "Bolt end", "Strap", "Arm curl", "Frame curl", "Door curl", "Fire bar", "Mirror ripple", "Mirror wire", "Mirror pin", "Grate light", "Tower rib", "Hammer rod", "Mould light", "Jar lid", "Sieve wire", "Orb pipe", "Garland", "Chart", "Whisk wire", "Crown lace", "Tank foot", "Tank pipe", "Dish", "Thread", "Woven moon", "Harp curl", "Crest curl", "Dye swirl", "Trace", "Trace end", "Vent",
-	"Cap stud", "Rib", "Stem vine", "Dew ring", "Hoop letters", "Window", "Little stalk", "Drip pipe", "Drip", "Distaff ribbon", "Yarn", "Fork pin", "Circuit", "Circuit end", "Foot stud", "Letter wire", "Mast hoop", "Vine curl", "Leg shoe"}
-SMALL = {"cauldron", "crystal_chipper", "gatherer", "gatherer_mk2", "gatherer_mk3", "dew_collector", "cloud_spinner", "beehive", "mushroom_ring", "spinning_wheel"}
+	"Cap stud", "Rib", "Stem vine", "Dew ring", "Hoop letters", "Window", "Little stalk", "Drip pipe", "Drip", "Distaff ribbon", "Yarn", "Fork pin", "Circuit", "Circuit end", "Foot stud", "Letter wire", "Mast hoop", "Vine curl", "Leg shoe", "Panel moon", "Post ring", "Lid ring", "Lock letters", "Stave", "Window mark", "Tap wheel", "Bubble in it", "Horn ring", "Horn vine", "Coin", "Broom band"}
+SMALL = {"cauldron", "crystal_chipper", "gatherer", "gatherer_mk2", "gatherer_mk3", "dew_collector", "cloud_spinner", "beehive", "mushroom_ring", "spinning_wheel", "chest", "big_trunk", "rain_barrel", "cistern", "broom_post", "giving_bowl", "waystone", "wishing_well"}
 MACHINES.update({"alchemy_table_large": alchemy_table, "enchanting_altar_large": enchanting_altar, **{f.__name__: f for f in (kiln_large, loom_large, dye_vat_large, carpenter_bench_large, grand_alembic_large, transmutation_mirror_large, ember_hearth_large, jarring_table_large, whisking_basin_large, comet_carousel_large, aether_sieve_large)}})
 FRONT = {name: (0 if name.split("_")[0] in ("ember", "jarring", "whisking", "comet") else -1, 1) for name in MACHINES if name.endswith("_large")}
 

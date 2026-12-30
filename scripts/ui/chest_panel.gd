@@ -143,7 +143,7 @@ func _make_orders() -> Control:
 	var rows := HBoxContainer.new()
 	rows.add_theme_constant_override("separation", 22)
 	column.add_child(rows)
-	rows.add_child(_choice("Sends out the front", _out, func(i: int): Factory.set_out_filter(_cell, _out_ids[i])))
+	rows.add_child(_choice("Sends out the front", _out, func(i: int): Factory.set_out_filter(Factory.pile(_cell)[0], _out_ids[i])))
 	_fly_row = _choice("Broom flies to", _dest, func(i: int): Factory.set_link(_cell, _dest_cells[i]))
 	rows.add_child(_fly_row)
 	_carry_row = _choice("Carrying", _carry, func(i: int): Factory.set_carries(_cell, Factory.FILTER_ANY if i == 0 else _out_ids[i + 1]))
@@ -215,7 +215,7 @@ func open_for(cell: Vector2i) -> void:
 		_out_ids.append(id)
 		_out.add_icon_item(UiKit.item_icon(id), Factory.ITEMS[id].name)
 		_carry.add_icon_item(UiKit.item_icon(id), Factory.ITEMS[id].name)
-	_out.select(maxi(_out_ids.find(m.out_filter), 0))
+	_out.select(maxi(_out_ids.find(Factory.machines[Factory.pile(cell)[0]].out_filter), 0))
 	_fly_row.visible = m.has("link")
 	_carry_row.visible = _fly_row.visible
 	_go_row.visible = false

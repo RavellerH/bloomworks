@@ -566,7 +566,7 @@ func _about(id: String) -> String:
 	if m.has("speed"):
 		return "Carries things along, one after another."
 	if m.has("capacity"):
-		return "%d slots, a stack of %d in each: up to %d things. Takes ribbons from any side and sends out the front." % [int(m.slots), Factory.STACK, int(m.capacity)]
+		return "%d slots, a stack of %d in each: up to %d things. Takes ribbons from any side and sends out the front.%s" % [int(m.slots), Factory.STACK, int(m.capacity), " Up to %d can stand on one another: when the lowest is full, the next one fills." % Factory.STACKED if m.has("stack") else ""]
 	return "Turns what a ribbon brings it into something new." if not Factory.recipes_for(id).is_empty() else ""
 
 

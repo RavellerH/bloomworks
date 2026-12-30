@@ -40,6 +40,7 @@ var tool := ""
 var dir := 0
 var material := "timber"
 var aimed_cell := Vector2i.ZERO
+var _upon := {}                # with a store in her hand and another one aimed at: Factory.stack_on, and "roof" if there's no room
 var aimed_slot := ""     # slot the current house piece would fill
 var secrets: SecretSites
 var cable: CableCar
@@ -462,6 +463,8 @@ static func is_flat(p: Vector3) -> bool:
 ## height, else the ground, on stones of its own where that slopes (see FactoryView). {"h", "ground"},
 ## or {} when there's nothing to stand on.
 func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
+	if not _upon.is_empty() and cell == _upon.get("cell"):
+		return {"h": _upon.h, "ground": false}
 	var y := aim_point.y if is_nan(near) else near
 	var c := Factory.cell_to_world(cell)
 	var tx := floori(c.x / Structures.TILE)
@@ -495,7 +498,7 @@ func large() -> bool:
 ## middle is where she looks.
 func spot() -> Vector2i:
 	if not large():
-		return aimed_cell
+		return _upon.get("cell", aimed_cell)
 	var at := aim_point - FactoryView.middle(tool, true).rotated(Vector3.UP, FactoryView.dir_to_yaw(dir))
 	var square := Factory.world_to_cell(at)
 	return Factory.slot_for(square, _stand(square, tool, dir, true).get("h", aim_point.y))
@@ -761,8 +764,21 @@ func _paste() -> void:
 			m[1].rails = m[1].rails.map(func(r: Array) -> Array:
 				var far: Vector2i = called.get(Vector2i(r[0], r[1]), Vector2i(r[0], r[1]))
 				return [far.x, far.y])
+	plan.machines.sort_custom(func(a: Array, b: Array) -> bool: return a[1].h < b[1].h)
+	var tops := {}     # square -> [the store that was put down there last, how high its top was in the copy]
 	for m: Array in plan.machines:
 		if m[1].type == "ribbon_arc_end":
+			continue
+		var square: Vector2i = Factory.flat(m[0])
+		var was_h: float = m[1].h
+		if tops.has(square) and absf(tops[square][1] - was_h) < 0.1:
+			var on := Factory.stack_on(m[1].type, tops[square][0])
+			m[1].h = on.get("h", 0.0)
+			if on.has("cell") and Edits.put_machine(on.cell, m[1]):
+				changed.append(["machine", on.cell, {}, {}])
+				tops[square] = [on.cell, was_h + float(Factory.MACHINES[m[1].type].stack)]
+			else:
+				left += 1
 			continue
 		var here := _stand(m[0], m[1].type, m[1].dir, m[1].get("wide", false), m[1].h)
 		m[0] = called[m[0]]
@@ -775,6 +791,8 @@ func _paste() -> void:
 			m[1].to_h = there.get("h", m[1].to_h)
 		if not Factory.machines.has(m[0]) and Edits.put_machine(m[0], m[1]):
 			links.append(m)
+			if Factory.MACHINES[m[1].type].has("stack"):
+				tops[square] = [m[0], was_h + float(Factory.MACHINES[m[1].type].stack)]
 			for cell: Vector2i in Factory.cells_of(m[0]):
 				changed.append(["machine", cell, {}, {}])
 		else:
@@ -1008,6 +1026,9 @@ func _dismantle_aimed() -> void:
 	elif Factory.MACHINES.get(Factory.machines.get(aimed_cell, {}).get("type", ""), {}).has("fixed"):
 		say("That belongs to the town")
 		return
+	elif Factory.machines.has(aimed_cell) and Factory.pile(aimed_cell)[-1] != aimed_cell:
+		say("Take the one on top of it first")
+		return
 	else:
 		done = edits.change(Factory.cells_of(aimed_cell).map(func(c: Vector2i): return ["machine", c]), func(): Factory.dismantle(aimed_cell))
 	if done:
@@ -1235,6 +1256,9 @@ func _movable(cell: Vector2i) -> bool:
 
 
 func _pick_up(cell: Vector2i) -> void:
+	if Factory.pile(cell)[-1] != cell:
+		say("Take the one on top of it first")
+		return
 	var state := Edits.state_of("machine", cell)
 	if not edits.change([["machine", cell]], func(): Factory.dismantle(cell)):
 		return
@@ -1246,8 +1270,19 @@ func _pick_up(cell: Vector2i) -> void:
 	_cast("gather")
 
 
+## Whether a floor is in the way of something `high` that would stand at height `h`.
+func _roof_over(cell: Vector2i, h: float, high: float) -> bool:
+	var c := Factory.cell_to_world(cell)
+	for level in range(floori(h / Structures.STOREY), ceili((h + high) / Structures.STOREY) + 1):
+		var type: String = Structures.pieces.get("tile|%d|%d|%d" % [floori(c.x / Structures.TILE), level, floori(c.z / Structures.TILE)], {}).get("type", "")
+		if type != "" and level * Structures.STOREY > h + 0.1 and level * Structures.STOREY - 0.2 < h + high:
+			return true
+	return false
+
+
 func _physics_process(_delta: float) -> void:
 	has_aim = false
+	_upon = {}
 	aimed_object = ""
 	if camera == null:
 		return
@@ -1313,6 +1348,12 @@ func _physics_process(_delta: float) -> void:
 		var c: Vector2i = hit.collider.get_meta("cell")
 		aimed_cell = c
 		aimed_object = "cell|%d|%d" % [c.x, c.y]
+		if Factory.MACHINES.get(tool, {}).has("stack"):
+			_upon = Factory.stack_on(tool, c)
+			if _upon.has("cell") and _roof_over(c, _upon.h, float(Factory.MACHINES[tool].stack)):
+				_upon = {"roof": true}
+		elif tool.begins_with("ribbon"):
+			aimed_cell = Factory.pile(c)[0]
 	if Factory.MACHINES.has(tool) and not hit.collider.has_meta("cell"):   # by what it would stand on
 		var under := _support(aimed_cell)
 		if not under.is_empty() and not large():
@@ -1457,6 +1498,10 @@ func _placement_problem() -> String:
 	if not free:
 		if is_piece(tool) or Factory.machines.has(cell) or (large() and Factory.MACHINES.has(tool) and not Factory.ground_of(tool, cell, dir).any(Factory.at_home)):
 			var there: String = Structures.pieces[aimed_slot].type if is_piece(tool) and Structures.pieces.has(aimed_slot) else ""
+			if _upon.has("full"):
+				return "That's as high as a pile goes. Start another one beside it"
+			if _upon.has("roof"):
+				return "There's no room up there. Put it beside this one"
 			return "%s   ·   RMB  Take it away" % name_of(there) if there != "" else "Something is already here"
 		if Factory.at_home(cell) or large():
 			return "This is your home plot. Machines go outside the fence"
@@ -1466,6 +1511,9 @@ func _placement_problem() -> String:
 		return "Resource patches are for gatherers"
 	if not flat:
 		return "Too steep, or too wet. A foundation will stand here"
+	if _upon.has("cell"):
+		hint = "LMB  Put it on top   ·   It takes what no longer fits below   ·   R  Rotate"
+		return " " if Factory.missing(cost_of(tool)).is_empty() else ""
 	if is_piece(tool) and _swaps(aimed_slot):
 		hint = "LMB  Change it to %s   ·   RMB  Take it away" % name_of(tool)
 		return " "

@@ -126,6 +126,8 @@ static func spares(type: String) -> bool:
 static func ways(type: String, cell: Vector2i, dir: int, wide: bool) -> Array:
 	var square := Factory.flat(cell)
 	var all := []
+	if Factory.machines.has(cell) and Factory.pile(cell)[0] != cell:      # the lowest of a pile does it for the others
+		return all
 	for d: int in outs(type, dir):
 		all.append([square, d, "out"])
 	if wide:

@@ -119,8 +119,6 @@ static func build_machine_mesh(type: String) -> Node3D:
 		return build_machine_mesh("ribbon_arc")
 	if type in ["ribbon_mk2", "ribbon_mk3", "ribbon_mk4", "ribbon_mk5", "ribbon_mk6"]:
 		return _variant_of("ribbon", type)
-	if type == "big_trunk":
-		return _variant_of("chest", type)
 	return _procedural_mesh(type)
 
 
@@ -191,9 +189,7 @@ static func _variant_of(base: String, type: String) -> Node3D:
 				if base == "ribbon" and mi.name.begins_with("TierGem"):
 					mat = Palette.toon(Color(ManaStream.DYES[type][0]), 1.0, true)
 				mi.set_surface_override_material(i, mat)
-	if type == "big_trunk":
-		root.scale = Vector3(1.18, 1.22, 1.18)
-	elif base == "ribbon":
+	if base == "ribbon":
 		root.add_child(ManaStream.bed(type))
 	return root
 
@@ -549,8 +545,13 @@ static func status_line(cell: Vector2i) -> String:
 	if def.has("gives"):
 		return ("%d things given back" if Warmth.at_gate(cell) else "%d things given back · too far from the Moon Gate, or from the old channel in front of the town") % int(m.get("given", 0))
 	if def.has("capacity"):
-		var out := "everything" if m.out_filter == Factory.FILTER_ANY else filter_name(m.out_filter).to_lower()
-		return "%d things, %d of %d slots · sends out %s" % [Factory.held(cell), Factory.slots_used(cell), int(def.slots), out]
+		var those := Factory.pile(cell)
+		var filter: String = Factory.machines[those[0]].out_filter
+		var out := "everything" if filter == Factory.FILTER_ANY else filter_name(filter).to_lower()
+		var here := "%d things, %d of %d slots" % [Factory.held(cell), Factory.slots_used(cell), int(def.slots)]
+		if those.size() > 1:
+			here += " · %d things in the whole pile" % those.reduce(func(n: int, one: Vector2i) -> int: return n + Factory.held(one), 0)
+		return "%s · sends out %s" % [here, out]
 	return ""
 
 
@@ -595,9 +596,11 @@ static func recipe_line(cell: Vector2i) -> String:
 	if def.has("speed"):
 		return "Carries up to %s things a minute" % UiKit.much(float(def.speed) * 60.0)
 	if def.get("category", "") == "storage":
+		var those := Factory.pile(cell)
+		var more := " · %d in this pile, filled from the bottom up" % those.size() if those.size() > 1 else " · Another can stand on top"
 		if def.has("accepts_kind"):
-			return "E: open · Shift+E: take all · takes %ss only" % def.accepts_kind
-		return "E: open · Shift+E: take all"
+			return "E: open · Shift+E: take all · takes %ss only%s" % [def.accepts_kind, more]
+		return "E: open · Shift+E: take all%s" % more
 	return ""
 
 
@@ -1040,11 +1043,22 @@ static func badge_of(cell: Vector2i) -> Array:
 			return [Factory.RECIPES[m.selected_recipe]["out"].keys()[0], 0.0, RESTING]
 		return []
 	if def.has("capacity"):
+		var those := Factory.pile(cell)
+		if those[-1] != cell:      # what is on top shows it for all of them
+			return []
+		var held := {}
+		var used := 0
+		var slots := 0
+		for one in those:
+			used += Factory.slots_used(one)
+			slots += int(Factory.MACHINES[Factory.machines[one].type].slots)
+			for id: String in Factory.machines[one].contents:
+				held[id] = int(held.get(id, 0)) + int(Factory.machines[one].contents[id])
 		var most := ""
-		for id: String in m.contents:
-			if int(m.contents[id]) > 0 and (most == "" or int(m.contents[id]) > int(m.contents[most])):
+		for id: String in held:
+			if held[id] > 0 and (most == "" or held[id] > held[most]):
 				most = id
-		return [most, float(Factory.slots_used(cell)) / float(def.slots), RESTING] if most != "" else []
+		return [most, float(used) / float(slots), RESTING] if most != "" else []
 	return []
 
 

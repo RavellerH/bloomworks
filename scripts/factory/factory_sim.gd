@@ -247,10 +247,10 @@ const MACHINES := {
 	"transmutation_mirror": {"name": "Transmutation Mirror", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"glass_lens": 2, "moon_glass": 4, "moon_dew": 3}, "color": Color("cfd6ff"), "collider": 1.7, "label_y": 2.0, "tall": 2.6},
 	"enchanting_altar": {"name": "Enchanting Altar", "size": [4, 2], "front": 1, "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0, "tall": 2.5},
 	# --- storage ---
-	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "slots": 24, "capacity": 2400, "collider": 1.25},
-	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "slots": 48, "capacity": 4800, "collider": 1.4},
-	"rain_barrel": {"name": "Rain Barrel", "category": "storage", "cost": {"wood": 8, "stone": 4, "moonpetal": 4}, "accepts_kind": "liquid", "color": Color("8fd3ff"), "slots": 8, "capacity": 800, "collider": 1.25, "label_y": 1.6},
-	"cistern": {"name": "Cistern", "category": "storage", "cost": {"stone": 12, "clay_brick": 4, "moon_glass": 1}, "accepts_kind": "liquid", "color": Color("bfe9ff"), "slots": 24, "capacity": 2400, "collider": 1.55, "label_y": 1.95},
+	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "slots": 24, "capacity": 2400, "collider": 1.17, "stack": 1.17},
+	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "slots": 48, "capacity": 4800, "collider": 1.38, "stack": 1.38},
+	"rain_barrel": {"name": "Rain Barrel", "category": "storage", "cost": {"wood": 8, "stone": 4, "moonpetal": 4}, "accepts_kind": "liquid", "color": Color("8fd3ff"), "slots": 8, "capacity": 800, "collider": 1.17, "stack": 1.17, "label_y": 1.55},
+	"cistern": {"name": "Cistern", "category": "storage", "cost": {"stone": 12, "clay_brick": 4, "moon_glass": 1}, "accepts_kind": "liquid", "color": Color("bfe9ff"), "slots": 24, "capacity": 2400, "collider": 1.38, "stack": 1.38, "label_y": 1.75},
 }
 
 ## A new game starts with enough for a gatherer, a few ribbons and a first little room.
@@ -382,6 +382,54 @@ func spare_way(cell: Vector2i) -> Vector2i:
 	return _nearest(flat(cell) + DIRS[(int(m.dir) + 1) % 4] * (int(MACHINES[m.type].get("spare", 1)) - int(MACHINES[m.type].get("front", 0))) + DIRS[m.dir], cell)
 
 
+# ---- Stores on stores: up to STACKED of them on one square, each right on top of the last ("stack" is how much
+# higher). A pile is filled from the bottom up by whatever leads to any of it, and sends out by the front of the lowest. ----
+
+const STACKED := 4
+
+
+## The stores in one pile with this one, the lowest first.
+func pile(cell: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [cell]
+	var here: Array = _column.get(flat(cell), [])
+	if here.size() < 2 or not MACHINES[machines[cell].type].has("stack"):
+		return out
+	var found := true
+	while found:
+		found = false
+		for other: Vector2i in here:
+			if other in out or not MACHINES[machines[other].type].has("stack"):
+				continue
+			if absf(height_of(other) - _top(out[-1])) < 0.1:
+				out.append(other)
+				found = true
+			elif absf(_top(other) - height_of(out[0])) < 0.1:
+				out.push_front(other)
+				found = true
+	return out
+
+
+func _top(cell: Vector2i) -> float:
+	return height_of(cell) + float(MACHINES[machines[cell].type].stack)
+
+
+## Where a store would stand on the pile that `cell` is of: {"cell", "h"}, {"full": true} when it's as high as it goes,
+## or {} when it can't stand on that.
+func stack_on(type: String, cell: Vector2i) -> Dictionary:
+	if not machines.has(cell) or not MACHINES.get(type, {}).has("stack") or not MACHINES[machines[cell].type].has("stack"):
+		return {}
+	if MACHINES[type].get("accepts_kind", "") != MACHINES[machines[cell].type].get("accepts_kind", ""):
+		return {}
+	var those := pile(cell)
+	var h := _top(those[-1])
+	if those.size() >= STACKED or column(cell).any(func(other: Vector2i) -> bool: return height_of(other) > h - 0.1 and height_of(other) < h + float(MACHINES[type].stack) - 0.05):
+		return {"full": true}
+	var square := flat(cell)
+	while machines.has(square):
+		square.y += PILE
+	return {"cell": square, "h": h}
+
+
 ## The name for something at height `h` in a square: that of what stands there already, or a free one.
 func slot_for(cell: Vector2i, h: float) -> Vector2i:
 	var square := flat(cell)
@@ -434,6 +482,8 @@ func _nearest(square: Vector2i, cell: Vector2i) -> Vector2i:
 	var best: Vector2i = there[0]
 	var least := INF
 	for other: Vector2i in there:
+		if lifts and pile(other)[0] != other:
+			continue
 		var up := height_of(other) - h
 		var far := absf(up)
 		if lifts and far > STEP and far <= LIFT_REACH:
@@ -1323,17 +1373,22 @@ func _store(cell: Vector2i, id: String, n: int) -> void:
 
 
 func _unload(cell: Vector2i, m: Dictionary, delta: float) -> void:
-	if m.out_filter == FILTER_NONE or m.contents.is_empty():
+	if m.out_filter == FILTER_NONE:
+		return
+	var those := pile(cell)
+	if those[0] != cell or those.all(func(c: Vector2i) -> bool: return machines[c].contents.is_empty()):
 		return
 	m.timer = float(m.timer) + delta
 	if m.timer < UNLOAD_TIME:
 		return
 	m.timer = 0.0
-	var ids: Array = m.contents.keys() if m.out_filter == FILTER_ANY else ([m.out_filter] if m.contents.has(m.out_filter) else [])
-	for id in ids:
-		if _push(cell, id):
-			_store(cell, id, -1)
-			return
+	those.reverse()      # the highest is emptied first
+	for from in those:
+		var had: Dictionary = machines[from].contents
+		for id in had.keys() if m.out_filter == FILTER_ANY else ([m.out_filter] if had.has(m.out_filter) else []):
+			if _push(cell, id):
+				_store(from, id, -1)
+				return
 
 
 func remove(cell: Vector2i) -> bool:
@@ -2028,10 +2083,11 @@ func accept(cell: Vector2i, item: String, from: Vector2i) -> bool:
 			m.in_items[item] = int(m.in_items.get(item, 0)) + 1
 			return true
 	elif def.has("capacity"):
-		if room_for(cell, item) < 1:
-			return false
-		_store(cell, item, 1)
-		return true
+		for one in pile(cell):
+			if room_for(one, item) >= 1:
+				_store(one, item, 1)
+				return true
+		return false
 	elif def.has("gives") and gives_back(item):
 		_pour(cell, item, 1)
 		return true
