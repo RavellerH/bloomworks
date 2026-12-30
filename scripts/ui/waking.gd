@@ -10,6 +10,7 @@ const MODELS := "res://assets"
 const KEPT := "user://waking.json"
 const PICTURE := Vector2(1600, 900)
 const BAR := Rect2(560, 700, 480, 10)              # drawn empty in boot.png as well (tools/make_logo.py)
+const AT_ONCE := 12                                # files being read at a time: all of them at once and one start in ten froze for good
 const LAST := 1800.0                               # the first picture of the world, in ms
 ## Before there is anything to go by, in ms.
 const USUAL := {"world_terrain.gd": 1700.0, "player.gd": 600.0, "town_view.gd": 7000.0, "foliage.gd": 1200.0, "landmarks.gd": 1700.0, "nest_props.gd": 500.0}
@@ -26,6 +27,7 @@ const WORDS := {
 
 var _steps := {}            # what the world is built of, in order -> ms, as it went last time
 var _load := 2500.0
+var _waiting: Array = []
 var _asked: Array[String] = []
 var _held: Array[Resource] = []
 var _now := ""              # the step being built
@@ -59,10 +61,17 @@ func _ready() -> void:
 	var before: Variant = JSON.parse_string(FileAccess.get_file_as_string(KEPT)) if FileAccess.file_exists(KEPT) else null
 	_steps = before.steps if before is Dictionary else USUAL
 	_load = before.load if before is Dictionary else _load
-	for path: String in [MAIN] + _people() + _models(MODELS):
+	_waiting = [MAIN] + _people() + _models(MODELS)
+	_ask(AT_ONCE)
+	_paint()
+
+
+func _ask(more: int) -> void:
+	while more > 0 and not _waiting.is_empty():
+		var path: String = _waiting.pop_front()
 		if ResourceLoader.load_threaded_request(path) == OK:
 			_asked.append(path)
-	_paint()
+			more -= 1
 
 
 func _exit_tree() -> void:
@@ -75,14 +84,19 @@ func _process(_delta: float) -> void:
 		_paint()
 		return
 	var done := 0.0
+	var busy := 0
 	var part := []
 	for path in _asked:
 		match ResourceLoader.load_threaded_get_status(path, part):
-			ResourceLoader.THREAD_LOAD_IN_PROGRESS: done += part[0]
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				done += part[0]
+				busy += 1
 			_: done += 1.0
-	_reach(done / _asked.size() * _load)
+	var all := busy == 0 and _waiting.is_empty()
+	_ask(AT_ONCE - busy)
+	_reach(done / (_asked.size() + _waiting.size()) * _load)
 	_paint()
-	if done >= _asked.size():
+	if all:
 		_building = true
 		_build()
 
