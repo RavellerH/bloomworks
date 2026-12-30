@@ -37,7 +37,7 @@ func _ready() -> void:
 ## Called as soon as a tool is in her hand, so that it's done by the time she uses it.
 static func ready_for(type: String, paint := "") -> void:
 	var key := [type, paint]
-	if not on or _asked.has(key) or not Factory.MACHINES.has(type) or Factory.MACHINES[type].has("brook") or type.begins_with("ribbon"):
+	if not on or _asked.has(key) or not Factory.MACHINES.has(type.trim_suffix("_large")) or Factory.MACHINES[type.trim_suffix("_large")].has("brook") or type.begins_with("ribbon"):
 		return
 	_asked[key] = true
 	var whole := FactoryView.build_machine_mesh(type)
@@ -203,7 +203,7 @@ func _raise(kind: String, key: Variant, order: int) -> void:
 			var m: Dictionary = Factory.machines[key]
 			if Factory.MACHINES[m.type].has("brook"):
 				return
-			parts = _of_machine(m.type, m.get("paint", ""))
+			parts = _of_machine(FactoryView.look(m.type, m.get("wide", false)), m.get("paint", ""))
 		"piece":
 			parts = _of_piece(node)
 			pieces.raising[key] = true
@@ -224,9 +224,10 @@ func _scatter(kind: String, key: Variant, was: Dictionary, order: int) -> void:
 			if Factory.MACHINES[was.type].has("brook") or was.type == "ribbon_arc_end":
 				return
 			at = Transform3D(Basis(Vector3.UP, FactoryView.dir_to_yaw(was.dir)), Factory.cell_to_world(key) + Vector3(0, was.h, 0))
-			parts = _of_machine(was.type, was.get("paint", ""))
+			var look := FactoryView.look(was.type, was.get("wide", false))
+			parts = _of_machine(look, was.get("paint", ""))
 			if parts.is_empty():
-				var made := FactoryView._made(was.type)
+				var made := FactoryView._made(look)
 				parts = [_whole(made)]
 				made.free()
 		"piece":

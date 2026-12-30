@@ -1581,7 +1581,7 @@ func _play_scene(id: String) -> void:
 		way = front if way.dot(front) >= 0.0 else -front      # the side with the writing on it that she is nearest to
 		var by := way.cross(Vector3.UP)
 		var here := w + way * 2.1 - by * 0.25
-		if not Factory.machines.has(Factory.world_to_cell(here)):
+		if Factory.column(Factory.world_to_cell(here)).is_empty():
 			player.global_position = here + Vector3(0, 0.15, 0)
 			player._model.rotation.y = atan2(way.x, way.z)
 		tree.bloom(false, 0.0)

@@ -61,7 +61,7 @@ static func why_not(p: Vector2) -> String:
 	var no := Shaping.why_not(p)
 	if no == "This is good level ground already":
 		no = ""
-	if no == "" and Factory.machines.has(Factory.world_to_cell(Vector3(p.x, 0, p.y))):
+	if no == "" and not Factory.column(Factory.world_to_cell(Vector3(p.x, 0, p.y))).is_empty():
 		return "A machine is in the way"
 	return no
 

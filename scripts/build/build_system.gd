@@ -299,7 +299,7 @@ func set_tool(t: String) -> void:
 	if _frame:
 		_frame.visible = false
 	_remake_ghost()
-	Raising.ready_for(t)
+	Raising.ready_for(FactoryView.look(t, large()))
 	tool_changed.emit(t)
 
 
@@ -314,7 +314,7 @@ func _remake_ghost() -> void:
 	elif is_decor(tool):
 		_ghost = DecorView.build_item(tool)
 	else:
-		_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(tool)
+		_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(FactoryView.look(tool, large()))
 		if tool == "ribbon_lift":
 			FactoryView.turn_lift(_ghost, _down)
 	add_child(_ghost)
@@ -486,21 +486,68 @@ func _support(cell: Vector2i, near := NAN, type := "") -> Dictionary:
 	return {}
 
 
+## Whether what is in her hand will stand on several squares.
+func large() -> bool:
+	return _moving.get("wide", false) if not _moving.is_empty() else FactoryView.grows(tool)
+
+
+## The cell the machine in her hand would be named after: the aimed one, or that at the front of a large one whose
+## middle is where she looks.
+func spot() -> Vector2i:
+	if not large():
+		return aimed_cell
+	var at := aim_point - FactoryView.middle(tool, true).rotated(Vector3.UP, FactoryView.dir_to_yaw(dir))
+	var square := Factory.world_to_cell(at)
+	return Factory.slot_for(square, _stand(square, tool, dir, true).get("h", aim_point.y))
+
+
+## What a machine would stand on with all of its squares: the highest of them, if stones will make up for the rest.
+func _stand(cell: Vector2i, type: String, way: int, wide: bool, near := NAN) -> Dictionary:
+	if not wide:
+		return _support(cell, near, type)
+	var best := {}
+	var least := INF
+	var decks := 0
+	var squares := Factory.ground_of(type, cell, way)
+	for square in squares:
+		var under := _support(square, near, type)
+		if under.is_empty():
+			return {}
+		least = minf(least, under.h)
+		decks += 0 if under.ground else 1
+		if best.is_empty() or under.h > best.h:
+			best = under
+	return best if best.h - least < (0.3 if decks > 0 else STEEP) else {}
+
+
+func _in_her_way(cell: Vector2i, h: float) -> bool:
+	if player == null or absf(player.global_position.y - h) > 2.4:
+		return false
+	return Factory.ground_of(tool, cell, dir).any(func(square: Vector2i) -> bool:
+		var off := (player.global_position - Factory.cell_to_world(square)).abs()
+		return off.x < Factory.CELL * 0.5 + 0.25 and off.z < Factory.CELL * 0.5 + 0.25)
+
+
 func _try_build_machine() -> void:
-	var support := _support(aimed_cell)
+	var cell := spot()
+	var wide := large()
+	var support := _stand(cell, tool, dir, wide)
 	if support.is_empty():
 		say("It's too steep here, or too wet. Put a foundation down first")
 		return
-	if not Factory.can_place(tool, aimed_cell, support.ground):
+	if not Factory.can_place(tool, cell, support.ground, support.h, dir, wide):
+		return
+	if wide and _in_her_way(cell, support.h):
+		say("You're standing where it would go. Step back a little")
 		return
 	if _say_missing(cost_of(tool)):
 		return
-	if edits.change([["machine", aimed_cell]], func():
-			if Factory.build(tool, aimed_cell, dir, support.h, support.ground, _moving.get("free", false)):
+	if edits.change([["machine", cell]], func():
+			if Factory.build(tool, cell, dir, support.h, support.ground, _moving.get("free", false), wide):
 				if tool == "ribbon_lift":
-					Factory.set_down(aimed_cell, _down)
+					Factory.set_down(cell, _down)
 				if not _moving.is_empty():
-					Edits.choose(aimed_cell, _moving)):
+					Edits.choose(cell, _moving)):
 		_cast("place")
 		if not _moving.is_empty():
 			set_tool("")
@@ -690,7 +737,7 @@ func _paste() -> void:
 			left += 1
 	var called := {}   # what each machine is called where it now stands
 	for m: Array in plan.machines:
-		called[m[0]] = Factory.slot_for(m[0], _support(m[0], m[1].h, m[1].type).get("h", m[1].h))
+		called[m[0]] = Factory.slot_for(m[0], _stand(m[0], m[1].type, m[1].dir, m[1].get("wide", false), m[1].h).get("h", m[1].h))
 	for m: Array in plan.machines:
 		for key: String in ["to", "link"]:
 			if m[1].get(key, []).size() == 2:
@@ -703,7 +750,7 @@ func _paste() -> void:
 	for m: Array in plan.machines:
 		if m[1].type == "ribbon_arc_end":
 			continue
-		var here := _support(m[0], m[1].h, m[1].type)
+		var here := _stand(m[0], m[1].type, m[1].dir, m[1].get("wide", false), m[1].h)
 		m[0] = called[m[0]]
 		if here.is_empty() or absf(here.h - m[1].h) > 1.0:
 			left += 1
@@ -1180,6 +1227,7 @@ func _pick_up(cell: Vector2i) -> void:
 	set_tool(state.type)
 	dir = state.dir
 	_moving = state
+	_remake_ghost()   # one from before keeps its size
 	say("Moving the %s: put it down anywhere" % name_of(state.type))
 	_cast("gather")
 
@@ -1253,7 +1301,7 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "cell|%d|%d" % [c.x, c.y]
 	if Factory.MACHINES.has(tool) and not hit.collider.has_meta("cell"):   # by what it would stand on
 		var under := _support(aimed_cell)
-		if not under.is_empty():
+		if not under.is_empty() and not large():
 			aimed_cell = Factory.slot_for(aimed_cell, under.h)
 	if is_decor(tool):
 		_decor = _decor_spot(hit)
@@ -1345,7 +1393,7 @@ func _process(delta: float) -> void:
 	elif tool in RibbonPath.BANDS and Factory.machines.has(aimed_cell) and not Factory.machines[aimed_cell].type in RibbonPath.BANDS:
 		hint = "LMB  Hold, and draw a ribbon out of the %s" % name_of(Factory.machines[aimed_cell].type)
 		problem = " "
-	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else "   ·   Hats: gold out, lilac in, pink leftovers" if FlowArrows.spares(tool) else "   ·   Hats: gold out, lilac in" if not FlowArrows.ins(tool, dir).is_empty() else "   ·   The gold hat points out" if not FlowArrows.outs(tool, dir).is_empty() else ""] if problem == "" else problem
+	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else "   ·   Every ribbon in goes behind, the way out is in front" if large() else "   ·   Hats: gold out, lilac in, pink leftovers" if FlowArrows.spares(tool) else "   ·   Hats: gold out, lilac in" if not FlowArrows.ins(tool, dir).is_empty() else "   ·   The gold hat points out" if not FlowArrows.outs(tool, dir).is_empty() else ""] if problem == "" else problem
 	if tool == "ribbon_lift" and problem == "":
 		hint = "LMB  Place it: takes things %s   ·   T  %s instead   ·   R  Rotate" % (["down", "Up"] if _down else ["up", "Down"])
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
@@ -1375,21 +1423,28 @@ func _placement_problem() -> String:
 		return _decor.problem
 	var flat: bool
 	var free: bool
+	var cell := aimed_cell
 	if is_piece(tool):
 		_ghost.transform = Structures.piece_transform(aimed_slot, dir)
 		free = Structures.can_place(tool, aimed_slot) or _swaps(aimed_slot)
 		flat = not needs_flat(tool) or is_flat(_ghost.transform.origin)
 	else:
-		var support := _support(aimed_cell)
-		_ghost.position = Factory.cell_to_world(aimed_cell) + Vector3(0, support.get("h", 0.0) + 0.02, 0)
+		var wide := large()
+		cell = spot()
+		var support := _stand(cell, tool, dir, wide)
+		_ghost.position = Factory.cell_to_world(cell) + Vector3(0, support.get("h", aim_point.y if wide else 0.0) + 0.02, 0)
 		_ghost.rotation.y = FactoryView.dir_to_yaw(dir)
-		free = Factory.can_place(tool, aimed_cell, support.get("ground", true))
+		free = Factory.can_place(tool, cell, support.get("ground", true), support.get("h", aim_point.y), dir, wide)
+		if wide and free and not support.is_empty() and _in_her_way(cell, support.h):
+			return "You're standing where it would go. Step back a little"
+		if wide and not free and Factory.ground_of(tool, cell, dir).any(func(s: Vector2i) -> bool: return Factory.source_at(s) != ""):
+			return "A resource patch is in the way"
 		flat = not support.is_empty()
 	if not free:
-		if is_piece(tool) or Factory.machines.has(aimed_cell):
+		if is_piece(tool) or Factory.machines.has(cell) or (large() and Factory.MACHINES.has(tool) and not Factory.ground_of(tool, cell, dir).any(Factory.at_home)):
 			var there: String = Structures.pieces[aimed_slot].type if is_piece(tool) and Structures.pieces.has(aimed_slot) else ""
 			return "%s   ·   RMB  Take it away" % name_of(there) if there != "" else "Something is already here"
-		if Factory.at_home(aimed_cell):
+		if Factory.at_home(cell) or large():
 			return "This is your home plot. Machines go outside the fence"
 		if Factory.MACHINES[tool].has("gathers"):
 			var wants: Array = Factory.MACHINES[tool].gathers

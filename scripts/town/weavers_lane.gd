@@ -93,7 +93,7 @@ static func paved(s: float, off := 0.0) -> Vector3:
 ## Whether something of hers goes over the lane there: the paving leaves room for it.
 static func crossed(s: float) -> bool:
 	for off: float in [-2.0, -1.0, 0.0, 1.0, 2.0]:
-		if Factory.machines.has(Factory.world_to_cell(paved(s, off))):
+		if not Factory.column(Factory.world_to_cell(paved(s, off))).is_empty():
 			return true
 	return false
 

@@ -9,7 +9,7 @@ extends Node3D
 const NEAR := 7            # cells round the cursor
 const OUT := Color("ffb52e")
 const IN := Color("a78bff")
-const SPARE := Color("ff6fbd")  # leftovers, out of the left side
+const SPARE := Color("ff6fbd")  # leftovers, out of the left side, or beside the way out of a large machine
 const EDGE := Color("4a2e78")
 const HIGH := 1.15
 const STAYS := 2.5        # seconds the ones round about are there before they fade
@@ -122,6 +122,33 @@ static func spares(type: String) -> bool:
 	return Factory.MACHINES.get(type, {}).get("role", "") == "processor" and Factory.recipes_for(type).any(func(rid: String) -> bool: return Factory.RECIPES[rid].has("byproduct") or Factory.RECIPES[rid].out.size() > 1)
 
 
+## Every way in and out of a machine: [the square of it that has the way, the side, "out", "in" or "spare"].
+static func ways(type: String, cell: Vector2i, dir: int, wide: bool) -> Array:
+	var square := Factory.flat(cell)
+	var all := []
+	for d: int in outs(type, dir):
+		all.append([square, d, "out"])
+	if wide:
+		for door in Factory.doors_of(type, cell, dir):
+			all.append([door + Factory.DIRS[dir], (dir + 2) % 4, "in"])
+	else:
+		for d: int in ins(type, dir):
+			all.append([square, d, "in"])
+	if spares(type):
+		var def: Dictionary = Factory.MACHINES[type]
+		all.append([square + Factory.DIRS[(dir + 1) % 4] * (int(def.get("spare", 1)) - int(def.get("front", 0))), dir, "spare"] if wide else [square, (dir + 3) % 4, "spare"])
+	return all
+
+
+## The ways something can still be led in by.
+static func open_ways(cell: Vector2i) -> Array:
+	var m: Dictionary = Factory.machines[cell]
+	if not m.get("wide", false):
+		return open_sides(cell).map(func(d: int) -> Array: return [Factory.flat(cell), d, "in"])
+	var fed := Factory.feeders(cell).map(func(from: Vector2i) -> Vector2i: return Factory.flat(from))
+	return ways(m.type, cell, m.dir, true).filter(func(w: Array) -> bool: return w[2] == "in" and not w[0] + Factory.DIRS[w[1]] in fed)
+
+
 ## The sides something can still be led in at.
 static func open_sides(cell: Vector2i) -> Array:
 	var m: Dictionary = Factory.machines[cell]
@@ -146,11 +173,12 @@ func _doors(cell: Vector2i, into: Array, signs: Array) -> void:
 	var lacks := Factory.still_needs(cell).keys()
 	if lacks.is_empty():
 		return
-	var at := Factory.cell_to_world(cell) + Vector3(0, Factory.height_of(cell), 0)
-	var sides := open_sides(cell)
-	for i in sides.size():
-		_point(at, sides[i], false, into)
-		signs.append([at + Vector3(Factory.DIRS[sides[i]].x, 0, Factory.DIRS[sides[i]].y) * Factory.CELL * 0.72 + Vector3(0, HIGH + 0.75, 0), lacks[i % lacks.size()]])
+	var open := open_ways(cell)
+	for i in open.size():
+		var at := Factory.cell_to_world(open[i][0]) + Vector3(0, Factory.height_of(cell), 0)
+		var side := Factory.DIRS[open[i][1]]
+		_point(at, open[i][1], false, into)
+		signs.append([at + Vector3(side.x, 0, side.y) * Factory.CELL * 0.72 + Vector3(0, HIGH + 0.75, 0), lacks[i % lacks.size()]])
 
 
 func _put_signs(signs: Array) -> void:
@@ -178,7 +206,7 @@ func _process(delta: float) -> void:
 	_shown += delta
 	_fading.set_shader_parameter("faint", 0.8 * (1.0 - smoothstep(STAYS, STAYS + FADES, _shown)))
 	_wait -= delta
-	var now := [build.tool, build.aimed_cell, build.dir, build.has_aim, build.menu_open, build._lay.size(), Factory.machines.size()]
+	var now := [build.tool, build.spot() if build.large() else build.aimed_cell, build.dir, build.has_aim, build.menu_open, build._lay.size(), Factory.machines.size()]
 	if now == _seen and _wait > 0.0:
 		return
 	_seen = now
@@ -200,12 +228,12 @@ func _process(delta: float) -> void:
 				for r: Array in build._lay:
 					_point(Factory.cell_to_world(r[0]) + Vector3(0, r[2], 0), int(r[1]), true, here)
 			elif build._ghost and not Factory.machines.has(at):
-				for d: int in outs(build.tool, build.dir):
-					_point(build._ghost.position, d, true, here)
-				for d: int in ins(build.tool, build.dir):
-					_point(build._ghost.position, d, false, here)
-				if spares(build.tool):
-					_point(build._ghost.position, (build.dir + 3) % 4, true, here, 1.2, SPARE)
+				for w: Array in ways(build.tool, Factory.world_to_cell(build._ghost.position), build.dir, build.large()):
+					var from := Factory.cell_to_world(w[0]) + Vector3(0, build._ghost.position.y, 0)
+					if w[2] == "spare":
+						_point(from, w[1], true, here, 1.2, SPARE)
+					else:
+						_point(from, w[1], w[2] == "out", here)
 			if Factory.MACHINES[build.tool].has("speed") or Factory.MACHINES[build.tool].has("span"):
 				for x in range(at.x - WAITS, at.x + WAITS + 1):
 					for y in range(at.y - WAITS, at.y + WAITS + 1):
@@ -226,10 +254,12 @@ func _mark(cell: Vector2i, into: Array) -> void:
 	var m: Dictionary = Factory.machines[cell]
 	if m.get("out_filter", "") == Factory.FILTER_NONE:   # a chest that keeps what it has
 		return
-	for d: int in outs(m.type, int(m.dir)):
-		_point(Factory.cell_to_world(cell) + Vector3(0, Factory.height_of(cell), 0), d, true, into, 0.72 if m.type in RibbonPath.BANDS else 1.3)
-	if spares(m.type):
-		_point(Factory.cell_to_world(cell) + Vector3(0, Factory.height_of(cell), 0), (int(m.dir) + 3) % 4, true, into, 1.1, SPARE)
+	for w: Array in ways(m.type, cell, m.dir, m.get("wide", false)):
+		var from := Factory.cell_to_world(w[0]) + Vector3(0, Factory.height_of(cell), 0)
+		if w[2] == "out":
+			_point(from, w[1], true, into, 0.72 if m.type in RibbonPath.BANDS else 1.3)
+		elif w[2] == "spare":
+			_point(from, w[1], true, into, 1.1, SPARE)
 
 
 func _point(at: Vector3, d: int, out: bool, into: Array, big := 1.65, colour := OUT) -> void:

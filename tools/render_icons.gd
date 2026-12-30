@@ -43,7 +43,7 @@ func _init() -> void:
 	var cargo: Script = load("res://scripts/factory/cargo_mesh.gd")
 	var jobs: Array = []
 	for id in factory.MACHINES:
-		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else (factory_view._made(id) if not factory.MACHINES[id].has("brook") else factory_view.build_machine_mesh(id))])
+		jobs.append([id, func() -> Node3D: return _soaring(factory_view) if id.begins_with("ribbon_arc") else (_near(factory_view._made(factory_view.look(id, true))) if not factory.MACHINES[id].has("brook") else factory_view.build_machine_mesh(id))])
 	jobs.append(["copy", _glass])
 	jobs.append(["land", _hill])
 	jobs.append(["line", _fence])
@@ -115,6 +115,12 @@ func _cargo(cargo: Script, id: String, color: Color) -> Node3D:
 
 
 ## A Soaring Ribbon going up over nothing in particular.
+static func _near(node: Node3D) -> Node3D:
+	if node.has_node("Fine"):
+		node.get_node("Fine").visibility_range_end = 0.0
+	return node
+
+
 func _soaring(factory_view: Script) -> Node3D:
 	var all := Node3D.new()
 	all.add_child(load("res://scripts/factory/mana_stream.gd").high(load("res://scripts/factory/arc_path.gd").points(Vector3(-2.6, 0, 1.2), Vector2i(1, 0), Vector3(2.8, 0, -1.4), Vector2i(1, 0), 2.2)))

@@ -9,7 +9,7 @@ signal worked(changed: Array, first: int)     # by hand: from e[first] to the ot
 
 const REMEMBERS := 100
 ## What of a machine is a choice, rather than what it happens to be holding.
-const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "title", "link", "to", "to_dir", "to_h", "arch", "from", "rails", "shut", "shards", "sprout", "free", "down"]
+const CHOICES := ["type", "dir", "h", "paint", "selected_recipe", "filters", "out_filter", "carries", "title", "link", "to", "to_dir", "to_h", "arch", "from", "rails", "shut", "shards", "sprout", "free", "down", "wide"]
 
 var _done: Array = []
 var _undone: Array = []
@@ -155,7 +155,7 @@ static func put_machine(cell: Vector2i, s: Dictionary) -> bool:
 			if not Factory.place_arc({"cell": cell, "dir": s.dir, "h": s.h, "ground": on_ground(cell, s.h)}, {"cell": end, "dir": s.to_dir, "h": s.to_h, "ground": on_ground(end, s.to_h)}, s.arch):
 				return false
 			Factory.charge(cell, free)
-		elif not Factory.build(s.type, cell, s.dir, s.h, on_ground(cell, s.h), free):
+		elif not Factory.build(s.type, cell, s.dir, s.h, on_ground(cell, s.h), free, s.get("wide", false)):
 			return false
 	choose(cell, s)
 	return true

@@ -38,20 +38,30 @@ func _run() -> void:
 	game.build.cast.disconnect(game.player.cast)
 	var cells: Array[Vector2i] = []
 	var rotors: Dictionary = {}
+	var grown := 0
 	for i in MACHINES.size():
 		var id: String = MACHINES[i]
 		var cell := Vector2i((i % 6) * 2 - 5, floori(i / 6.0) * 2 + 1)
+		var large := FactoryView.grows(id)
+		if large:
+			while grown < 400:          # the next place with room for it
+				cell = Vector2i(-30 + 6 * (grown % 10), 12 + 6 * (grown / 10))
+				grown += 1
+				var under: Dictionary = game.build._stand(cell, id, i % 4, true, 0.0)
+				if not under.is_empty() and absf(under.h) < 0.01 and Factory.can_place(id, cell, under.ground, under.h, i % 4, true):
+					break
 		cells.append(cell)
 		var definition: Dictionary = Factory.MACHINES[id]
 		if definition.has("gathers"):
 			Factory.source_nodes[cell] = definition.gathers[0]
-		var path := "res://assets/machines/%s.glb" % id
+		var path := "res://assets/machines/%s.glb" % FactoryView.look(id, large)
 		_check(ResourceLoader.exists(path), "Imported asset exists for " + id)
 		# Call the same placement method invoked when the player clicks with a tool out.
 		game.build.aimed_cell = cell
 		game.build.aim_point = Factory.cell_to_world(cell)
 		game.build.dir = i % 4
 		game.build.set_tool(id)
+		game.build.aim_point += FactoryView.middle(id, large).rotated(Vector3.UP, FactoryView.dir_to_yaw(i % 4))
 		game.build._try_build_machine()
 		_check(Factory.machines.has(cell), "Build tool placed " + id)
 		if not view._machine_nodes.has(cell):
@@ -78,7 +88,7 @@ func _run() -> void:
 		if not hit.is_empty() and hit.collider.has_meta("cell"):
 			var expected_layer := 2 if MACHINES[i] == "ribbon_merger" else 1
 			_check(hit.collider.collision_layer == expected_layer, MACHINES[i] + " uses the correct collision layer")
-	_check(rotors.size() == 6, "Imported rotors are exposed to FactoryView")
+	_check(rotors.size() == 8, "Imported rotors are exposed to FactoryView")
 	await get_tree().create_timer(0.15).timeout
 	for rotor: Node3D in rotors:
 		_check(not is_equal_approx(rotor.rotation.y, rotors[rotor]), String(rotor.name) + " rotates after placement")

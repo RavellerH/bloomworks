@@ -242,7 +242,7 @@ func _dress() -> void:
 	var lit := seen(0) and Town.day() >= MIDDLE + 3
 	var dark := Town.hour() >= 17.5 or Town.hour() < 7.0
 	for k in _lamps.size():
-		_lamps[k].visible = lit and not Factory.machines.has(Factory.world_to_cell(LAMPS[k]))
+		_lamps[k].visible = lit and Factory.column(Factory.world_to_cell(LAMPS[k])).is_empty()
 		_glow[k].visible = dark
 		_glow[k].light_energy = 1.1
 

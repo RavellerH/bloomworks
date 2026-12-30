@@ -234,7 +234,7 @@ const MACHINES := {
 	"kiln": {"name": "Kiln", "category": "processing", "role": "processor", "cost": {"stone": 10, "wood": 6}, "color": Color("e8a87c"), "collider": 1.5, "label_y": 1.75},
 	"spinning_wheel": {"name": "Spinning Wheel", "category": "processing", "role": "processor", "cost": {"wood": 10, "moonpetal": 6}, "color": Color("cfe8ff"), "collider": 1.5, "label_y": 1.75},
 	"carpenter_bench": {"name": "Carpenter's Bench", "category": "processing", "role": "processor", "cost": {"wood": 12, "stone": 4}, "color": Color("c98b5a"), "collider": 1.3, "label_y": 1.55},
-	"alchemy_table": {"name": "Alchemy Table", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"moonpetal": 8, "wood": 6, "stone": 4}, "color": Color("ffc8ef"), "collider": 1.45, "label_y": 1.75},
+	"alchemy_table": {"name": "Alchemy Table", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"moonpetal": 8, "wood": 6, "stone": 4}, "color": Color("ffc8ef"), "collider": 1.45, "label_y": 1.75, "tall": 2.4},
 	"ember_hearth": {"name": "Ember Hearth", "category": "processing", "role": "processor", "cost": {"stone": 14, "wood": 8}, "color": Color("ff9c6b"), "collider": 1.5, "label_y": 1.8},
 	"loom": {"name": "Loom", "category": "processing", "role": "processor", "cost": {"wood": 12, "moonpetal": 8, "stone": 6}, "color": Color("e6dfff"), "collider": 1.6, "label_y": 1.9},
 	"dye_vat": {"name": "Dye Vat", "category": "processing", "role": "processor", "cost": {"wood": 8, "stone": 8, "moonpetal": 4}, "color": Color("6f8dff"), "collider": 1.4, "label_y": 1.65},
@@ -244,7 +244,7 @@ const MACHINES := {
 	"comet_carousel": {"name": "Comet Carousel", "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "glass_lens": 2, "plank": 3, "moon_dew": 2}, "color": Color("ffe08a"), "collider": 1.8, "label_y": 2.1},
 	"aether_sieve": {"name": "Aether Sieve", "size": [4, 2], "front": 1, "spare": 2, "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "cloud_cloth": 2, "starmetal_ingot": 1, "moon_dew": 2}, "color": Color("f0d5ff"), "collider": 1.6, "label_y": 1.9},
 	"transmutation_mirror": {"name": "Transmutation Mirror", "category": "processing", "role": "processor", "cost": {"glass_lens": 2, "moon_glass": 4, "moon_dew": 3}, "color": Color("cfd6ff"), "collider": 1.7, "label_y": 2.0},
-	"enchanting_altar": {"name": "Enchanting Altar", "size": [4, 2], "front": 1, "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0},
+	"enchanting_altar": {"name": "Enchanting Altar", "size": [4, 2], "front": 1, "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0, "tall": 2.5},
 	# --- storage ---
 	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "slots": 24, "capacity": 2400, "collider": 1.25},
 	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "slots": 48, "capacity": 4800, "collider": 1.4},
@@ -672,7 +672,7 @@ func can_place(type: String, cell: Vector2i, on_ground := true, h := 0.0, dir :=
 		if wide and on_ground and source_at(square) != "":
 			return false
 		for other: Vector2i in _column.get(square, []):
-			if (wide or machines[other].get("wide", false)) and absf(height_of(other) - h) < HEADROOM:
+			if (wide or machines.get(other, {}).get("wide", false)) and absf(height_of(other) - h) < HEADROOM:
 				return false
 	if not on_ground:
 		return not MACHINES[type].has("gathers")

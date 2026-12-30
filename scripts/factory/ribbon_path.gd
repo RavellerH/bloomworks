@@ -18,6 +18,8 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 	if Factory.machines.has(from):
 		var m: Dictionary = Factory.machines[from]
 		starts = [[Factory.flat(from) + Factory.DIRS[m.dir], int(m.dir)]]
+		if m.get("wide", false) and FlowArrows.spares(m.type) and not Factory.column(starts[0][0]).is_empty():
+			starts = [[Factory.flat(Factory.spare_way(from)), int(m.dir)]]   # what was made has its ribbon: this one is for leftovers
 		h = m.h
 		if from == to:
 			return []
@@ -26,6 +28,10 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 	if absi(goal.x - home.x) + absi(goal.y - home.y) > LONGEST:
 		return []
 	var into := Factory.machines.has(to)
+	var doors: Array[Vector2i] = []
+	if into and Factory.machines[to].get("wide", false):
+		doors = Factory.doors_of(Factory.machines[to].type, to, Factory.machines[to].dir)
+		goal = doors[doors.size() / 2]
 	var rise_out := h if Factory.machines.has(from) else INF       # what it comes out of, and what it goes into, have heights of their own
 	var rise_in: float = Factory.machines[to].h if into else INF
 	var open := {}               # [cell, dir] -> [cost so far, the one before]
@@ -48,13 +54,16 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 		var now: Array = queue.pop_back()   # the nearest is kept last
 		var cell: Vector2i = now[1]
 		var key := [cell, now[2]]
-		if (not into and Factory.flat(cell) == goal and (is_nan(to_h) or absf(now[3] - to_h) < 1.0)) or (into and _next_to(Factory.flat(cell), goal) and Factory.machines[to].dir != Factory.DIRS.find(Factory.flat(cell) - goal) and absf(now[3] - rise_in) <= Factory.LIFT_REACH):
+		if (not into and Factory.flat(cell) == goal and (is_nan(to_h) or absf(now[3] - to_h) < 1.0)) or (not doors.is_empty() and Factory.flat(cell) in doors and absf(now[3] - rise_in) <= Factory.LIFT_REACH) or (into and doors.is_empty() and _next_to(Factory.flat(cell), goal) and Factory.machines[to].dir != Factory.DIRS.find(Factory.flat(cell) - goal) and absf(now[3] - rise_in) <= Factory.LIFT_REACH):
 			return _told(key, open, place, to if into else Vector2i.MAX, dir, rise_out, rise_in)
 		for d in 4:
 			if now[2] >= 0 and d == (int(now[2]) + 2) % 4:
 				continue
 			var next: Vector2i = Factory.flat(cell) + Factory.DIRS[d]
 			var off := (next - goal).abs()
+			for door in doors:
+				if (next - door).abs().x + (next - door).abs().y < off.x + off.y:
+					off = (next - door).abs()
 			if absi(next.x - home.x) + absi(next.y - home.y) > LONGEST:
 				continue
 			var cost: float = open[key][0] + 1.0 + (TURN if now[2] >= 0 and d != now[2] else 0.0)
@@ -90,7 +99,7 @@ static func _told(last: Array, open: Dictionary, place: Dictionary, into: Vector
 		if i + 1 < keys.size():
 			way = keys[i + 1][1]
 		elif into != Vector2i.MAX:
-			way = Factory.DIRS.find(Factory.flat(into) - Factory.flat(keys[i][0]))
+			way = int(Factory.machines[into].dir) if Factory.machines[into].get("wide", false) else Factory.DIRS.find(Factory.flat(into) - Factory.flat(keys[i][0]))
 		elif keys[i][1] >= 0:
 			way = keys[i][1]
 		var here: float = place[keys[i]][0]

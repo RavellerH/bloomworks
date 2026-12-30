@@ -109,14 +109,15 @@ func work(delta: float, t: float, eye: Vector3) -> void:
 		var far := 1.0 - smoothstep(WITHIN * 0.6, WITHIN, node.position.distance_to(eye))
 		var along: float = clampf(float(m.timer) / one.long, 0.0, 1.0) if one.state == "work" else 1.0 if one.state == "stuck" else 0.0
 		var tint := Arcane.ROSE if one.state == "stuck" else Arcane.GOLD
-		var wide: float = REACH * (1.0 + 0.10 * one.flash)
-		_dials.set_instance_transform(n, Transform3D(Basis().scaled(Vector3(wide, 1, wide)), node.position + Vector3(0, 0.06, 0)))
+		var middle := node.transform * (one.middle as Vector3)
+		var wide: float = REACH * one.round * (1.0 + 0.10 * one.flash)
+		_dials.set_instance_transform(n, Transform3D(Basis().scaled(Vector3(wide, 1, wide)), middle + Vector3(0, 0.06, 0)))
 		_dials.set_instance_color(n, tint)
 		_dials.set_instance_custom_data(n, Color(along, one.seen * far, one.flash, 0.0))
 		n += 1
 		if one.state == "work" and far > 0.4:
 			var up := smoothstep(0.0, 1.0, along)
-			_dials.set_instance_transform(n, Transform3D(Basis().scaled(Vector3(1.18, 1, 1.18)), node.position + Vector3(0, 0.15 + one.tall * up, 0)))
+			_dials.set_instance_transform(n, Transform3D(Basis().scaled(Vector3(1.18 * one.round, 1, 1.18 * one.round)), middle + Vector3(0, 0.15 + one.tall * up, 0)))
 			_dials.set_instance_color(n, tint)
 			_dials.set_instance_custom_data(n, Color(1.0, one.seen * far * 0.75 * smoothstep(0.0, 0.1, along) * (1.0 - smoothstep(0.92, 1.0, along)), 0.0, 1.0))
 			n += 1
@@ -145,7 +146,9 @@ func _look_round(eye: Vector3) -> void:
 		var cell: Vector2i = f[1]
 		var m: Dictionary = Factory.machines[cell]
 		var def: Dictionary = Factory.MACHINES[m.type]
-		var one: Dictionary = was.get(cell, {"seen": 0.0, "flash": 0.0, "timer": m.timer, "held": _held(m), "had": m.in_items.duplicate(), "body": view._machine_nodes[cell].get_node_or_null("Joined"), "tall": float(def.get("label_y", 1.6)) - 0.35, "making": "", "batch": m.recipe})
+		var large: bool = m.get("wide", false)
+		var stretch := FactoryView.spread(m.type, large)
+		var one: Dictionary = was.get(cell, {"seen": 0.0, "flash": 0.0, "timer": m.timer, "held": _held(m), "had": m.in_items.duplicate(), "body": view._machine_nodes[cell].get_node_or_null("Joined"), "tall": FactoryView.badge_height(m.type, large) - 0.35 if def.has("label_y") else 1.25, "middle": FactoryView.middle(m.type, large), "round": (stretch.x + stretch.y) / Factory.CELL * 0.5, "making": "", "batch": m.recipe})
 		was.erase(cell)
 		var state := FactoryView.badge_of(cell)
 		one.close = f[0] < 24.0 * 24.0
@@ -167,7 +170,8 @@ static func _held(m: Dictionary) -> int:
 ## What has happened to it since the last frame: something went in, or a batch was finished.
 func _notice(cell: Vector2i, one: Dictionary, m: Dictionary) -> void:
 	var def: Dictionary = Factory.MACHINES[m.type]
-	var at := view._machine_nodes[cell].position as Vector3
+	var front := view._machine_nodes[cell].position as Vector3
+	var at := view._machine_nodes[cell].transform * (one.middle as Vector3) as Vector3
 	if def.has("gathers"):
 		one.long = float(def.interval)
 	elif Factory.RECIPES.has(m.recipe):
@@ -179,7 +183,7 @@ func _notice(cell: Vector2i, one: Dictionary, m: Dictionary) -> void:
 	if float(m.timer) < float(one.timer) - 0.05 and float(one.timer) > one.long * 0.6:
 		one.flash = 1.0
 		if one.close and one.making != "":
-			_send(one.making, at + Vector3(0, one.tall * 0.7, 0), at + Vector3(Factory.DIRS[m.dir].x, 0.28, Factory.DIRS[m.dir].y) * Factory.CELL, SHOWN, true)
+			_send(one.making, at + Vector3(0, one.tall * 0.7, 0), front + Vector3(Factory.DIRS[m.dir].x, 0.28, Factory.DIRS[m.dir].y) * Factory.CELL, SHOWN, true)
 	one.timer = m.timer
 	one.making = m.output if m.output != "" else Factory.RECIPES[m.recipe].out.keys()[0] if Factory.RECIPES.has(m.recipe) else Factory.source_at(cell) if def.has("gathers") and one.making == "" else one.making
 	if def.has("gathers"):
@@ -189,17 +193,18 @@ func _notice(cell: Vector2i, one: Dictionary, m: Dictionary) -> void:
 		return
 	if one.close:
 		var side := Vector3.INF
-		for d in 4:
-			var belt: Dictionary = Factory.machines.get(Factory.beside(cell, d), {})
-			if not belt.is_empty() and Factory.MACHINES[belt.type].has("speed") and posmod(int(belt.dir) + 2, 4) == d:
-				side = Vector3(Factory.DIRS[d].x, 0, Factory.DIRS[d].y) * Factory.CELL * 0.5
-				break
+		for from in Factory.feeders(cell):
+			var belt: Dictionary = Factory.machines[from]
+			if Factory.MACHINES[belt.type].has("speed"):
+				side = Factory.cell_to_world(from) + Vector3(Factory.DIRS[belt.dir].x, 0, Factory.DIRS[belt.dir].y) * Factory.CELL * 0.5 + Vector3(0, front.y, 0)
+				if belt.item in m.in_items or belt.item == "":
+					break
 		if side != Vector3.INF:
 			# what the batch took as it began went in as well
 			var took: Dictionary = Factory.RECIPES[m.recipe]["in"] if began else {}
 			for id: String in m.in_items.merged(took):
 				if int(m.in_items.get(id, 0)) + int(took.get(id, 0)) > int(one.had.get(id, 0)):
-					_send(id, at + side + Vector3(0, 0.52, 0), at + Vector3(0, one.tall * 0.62, 0), HOP, false)
+					_send(id, side + Vector3(0, 0.52, 0), at + Vector3(0, one.tall * 0.62, 0), HOP, false)
 	one.held = held
 	one.had = m.in_items.duplicate()
 

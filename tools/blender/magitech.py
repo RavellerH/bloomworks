@@ -180,16 +180,16 @@ def gear(name, at, r, teeth, high=0.05, color="rosegold", wide=0.30, spokes=5, t
 
 def gauge(at, r, yaw=0.0, lit="spark", needle=0.6):
 	"""A little dial with a hand, seen from +Y when yaw is 0."""
-	made = [part("Gauge", lathe([(0, 0), (r, 0), (r, 0.03), (r * 0.86, 0.045), (r * 0.80, 0.030), (0, 0.030)], 24), paint("rosegold")),
-		part("Gauge face", cyl(r * 0.8, r * 0.8, 0.006, 24), paint("pearl"), loc=(0, 0, 0.030))]
-	for k in range(7):
-		a = math.radians(-30 + 40 * k)
+	made = [part("Gauge", lathe([(0, 0), (r, 0), (r, 0.03), (r * 0.86, 0.045), (r * 0.80, 0.030), (0, 0.030)], 14), paint("rosegold")),
+		part("Gauge face", cyl(r * 0.8, r * 0.8, 0.006, 14), paint("pearl"), loc=(0, 0, 0.030))]
+	for k in range(5):
+		a = math.radians(-30 + 60 * k)
 		made.append(craft.slab("Gauge mark", (0, 0, 0), (r * 0.16, r * 0.07, 0.006), paint("plum"), 0))
 		made[-1].matrix_world = Matrix.Translation((r * 0.62 * math.cos(a), r * 0.62 * math.sin(a), 0.038)) @ Matrix.Rotation(a, 4, "Z")
 	a = math.radians(-30 + 240 * needle)
 	made.append(craft.slab("Gauge hand", (0, 0, 0), (r * 0.62, r * 0.10, 0.008), paint("auraroses"), 0))
 	made[-1].matrix_world = Matrix.Translation((r * 0.24 * math.cos(a), r * 0.24 * math.sin(a), 0.046)) @ Matrix.Rotation(a, 4, "Z")
-	made.append(dot("Gauge pin", (0, 0, 0.048), r * 0.13, "brass"))
+	made.append(part("Gauge pin", cyl(r * 0.13, r * 0.08, 0.02, 6), paint("brass"), loc=(0, 0, 0.050)))
 	ob = join(made, "Gauge")
 	ob.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(-math.pi / 2, 4, "X")
 	return ob
@@ -198,14 +198,14 @@ def gauge(at, r, yaw=0.0, lit="spark", needle=0.6):
 def glass(points, r, lit="glass", collars=(0.0, 1.0)):
 	"""A glass pipe with light running in it, held in rings of rose gold."""
 	points = [Vector(p) for p in points]
-	tube("Light pipe", points, r, lit, 10)
+	tube("Light pipe", points, r, lit, 8)
 	n = len(points) - 1
 	for t in collars:
 		i = min(int(t * n), n - 1)
 		way = (points[i + 1] - points[i]).normalized()
 		at = points[i] if t < 1 else points[n]
-		tube("Pipe collar", [at - way * r * 0.7, at + way * r * 0.7], r * 1.45, "rosegold", 12)
-		tube("Pipe collar", [at - way * r * 0.95, at + way * r * 0.95], r * 1.22, "brass", 12)
+		tube("Pipe collar", [at - way * r * 0.7, at + way * r * 0.7], r * 1.45, "rosegold", 9)
+		tube("Pipe collar", [at - way * r * 0.95, at + way * r * 0.95], r * 1.22, "brass", 9)
 	for t in (0.28, 0.72):      # a wire wound about it
 		i = int(t * n)
 		way = (points[min(i + 1, n)] - points[i]).normalized()
@@ -219,7 +219,7 @@ def plate(at, size, yaw=0.0, color="mist"):
 	ob.matrix_world = turn
 	for x in (-1, 1):
 		for z in (-1, 1):
-			dot("Rivet", tuple(turn @ Vector((x * (size[0] / 2 - 0.022), 0.012, z * (size[1] / 2 - 0.022)))), 0.011, "rosegold", (1, 1, 1))
+			craft.slab("Rivet", tuple(turn @ Vector((x * (size[0] / 2 - 0.022), 0.012, z * (size[1] / 2 - 0.022)))), (0.018, 0.012, 0.018), paint("rosegold"), 0, (0, 0, yaw))
 
 
 def tube(name, points, r, color, seg=8, thin=None):
@@ -418,7 +418,7 @@ def crystal(at, r, h, color="aura", tilt=(0, 0, 0)):
 def lily(name, rim, mouth=1.0, body=-0.55, side=0):
 	"""A flower on its side, open to the ribbon that feeds the machine."""
 	n = 6
-	count = n * 6
+	count = n * 4
 	def loop(y, r, deep, inside=0.0):
 		out = []
 		for k in range(count):
@@ -432,12 +432,12 @@ def lily(name, rim, mouth=1.0, body=-0.55, side=0):
 	made = [rings(name, [loop(*s) for s in shape] + [loop(y, r, d, 0.016) for y, r, d in reversed(shape)], "pearl", 0, (False, False))]
 	last = shape[-1]
 	edge = loop(last[0], last[1], last[2], 0.008)
-	made.append(tube(name + " rim", edge + edge[:2], 0.019, rim, 8))
+	made.append(tube(name + " rim", edge + edge[:2], 0.019, rim, 5))
 	made.append(rings(name + " throat", [loop(body - 0.05, 0.150 * mouth, 0.0, 0.0), loop(body - 0.045, 0.148 * mouth, 0, 0.0)], "ink"))
 	for z in (body - 0.03,):
-		made.append(part(name + " collar", torus(0.165 * mouth, 0.026, 28, 8), paint("rosegold"), loc=(0, z, 0.57), rot=(90, 0, 0), scale=(1.22, 0.93, 1)))
+		made.append(part(name + " collar", torus(0.165 * mouth, 0.026, 20, 5), paint("rosegold"), loc=(0, z, 0.57), rot=(90, 0, 0), scale=(1.22, 0.93, 1)))
 	for s in (-1, 1):
-		made.append(tube(name + " stem", curve((s * 0.10, body - 0.18, 0.40), (s * 0.24, body - 0.30, 0.34), (s * 0.12, body - 0.34, 0.12), (s * 0.26, body - 0.30, 0.02)), 0.022, "rosegold", 8))
+		made.append(tube(name + " stem", curve((s * 0.10, body - 0.18, 0.40), (s * 0.24, body - 0.30, 0.34), (s * 0.12, body - 0.34, 0.12), (s * 0.26, body - 0.30, 0.02), 9), 0.022, "rosegold", 6))
 	if side:
 		bpy.context.view_layer.update()
 		for one in made:
@@ -738,7 +738,7 @@ def bed(w, d, lit="aurasky"):
 		out = []
 		for (p, n), (q, m) in zip(points, points[1:] + points[:1]):
 			long = (q - p).length
-			many = max(1, round(long / 0.09))
+			many = max(1, round(long / 0.13))
 			out += [(p.lerp(q, j / many), n.lerp(m, j / many).normalized()) for j in range(many)]
 		inward = lambda k: grow + deep * (1 - abs(math.sin(k * math.pi / 6)) ** 0.7)
 		return [(p.x - n.x * inward(k), p.y - n.y * inward(k), z) for k, (p, n) in enumerate(out)]
@@ -746,7 +746,7 @@ def bed(w, d, lit="aurasky"):
 	rings("Bed step", [loop(0.13, 0.09, 0.0), loop(0.13, 0.145, 0.0), loop(0.15, 0.155, 0.0)], "mist")
 	rings("Bed top", [loop(0.21, 0.14, 0.0), loop(0.21, 0.168, 0.0)], "night")
 	edge = loop(0.20, 0.160, 0.0)
-	tube("Bed bead", edge + edge[:2], 0.016, "rosegold", 6)
+	tube("Bed bead", edge + edge[:2], 0.016, "rosegold", 4)
 	return 0.168
 
 
@@ -764,7 +764,7 @@ def hull(w, d, z=0.64, out=(), lit="aurasky", glaze="lilac"):
 	rings("Hull top", [loop(-0.07, z - 0.03), loop(-0.07, z + 0.008)], "night", 0)
 	for grow, h in ((0.055, 0.245), (0.05, z - 0.135), (-0.06, z + 0.006)):
 		edge = loop(grow, h)
-		tube("Hull wire", edge + edge[:2], 0.015, "rosegold", 5)
+		tube("Hull wire", edge + edge[:2], 0.015, "rosegold", 4)
 	def side(length, at, yaw, doors):
 		"""Fills one side, a bay for every 0.62 m or so; at(u) is a place along it."""
 		n = max(2, round((length - 0.5) / 0.62))
@@ -773,7 +773,7 @@ def hull(w, d, z=0.64, out=(), lit="aurasky", glaze="lilac"):
 			u = -length / 2 + 0.25 + bay * k
 			if any(abs(u - q) < 0.40 for q in doors):
 				continue
-			ob = craft.slab("Pilaster", (0, 0, 0), (0.085, 0.07, z - 0.40), paint("mist"), 0.01)
+			ob = craft.slab("Pilaster", (0, 0, 0), (0.085, 0.07, z - 0.40), paint("mist"), 0)
 			ob.matrix_world = Matrix.Translation((*at(u), (z + 0.12) / 2)) @ Matrix.Rotation(yaw, 4, "Z")
 		for k in range(n):
 			u = -length / 2 + 0.25 + bay * (k + 0.5)
@@ -805,12 +805,12 @@ def hull(w, d, z=0.64, out=(), lit="aurasky", glaze="lilac"):
 
 def chimney(x, y, z, high, r=0.17, lit="aura"):
 	"""A coil that stores light: rings about a pillar of glass, between two caps."""
-	soften(part("Coil foot", lathe([(0, z), (r * 1.5, z), (r * 1.5, z + 0.05), (r * 1.1, z + 0.10), (0, z + 0.10)], 20), paint("pearl"), loc=(x, y, 0)), 0)
-	part("Coil glass", cyl(r * 0.72, r * 0.72, high - z - 0.2, 14), paint(lit), loc=(x, y, z + 0.08))
-	n = max(3, round((high - z - 0.2) / 0.13))
+	soften(part("Coil foot", lathe([(0, z), (r * 1.5, z), (r * 1.5, z + 0.05), (r * 1.1, z + 0.10), (0, z + 0.10)], 14), paint("pearl"), loc=(x, y, 0)), 0)
+	part("Coil glass", cyl(r * 0.72, r * 0.72, high - z - 0.2, 10), paint(lit), loc=(x, y, z + 0.08))
+	n = max(3, round((high - z - 0.2) / 0.16))
 	for k in range(n):
-		part("Coil ring", torus(r, 0.026, 18, 6), paint("rosegold" if k % 2 else "mist"), loc=(x, y, z + 0.16 + (high - z - 0.30) * k / (n - 1)))
-	soften(part("Coil cap", lathe([(0, high - 0.13), (r * 1.3, high - 0.13), (r * 1.3, high - 0.07), (r * 0.7, high), (0, high + 0.01)], 20), paint("lilac"), loc=(x, y, 0)), 0)
+		part("Coil ring", torus(r, 0.026, 12, 4), paint("rosegold" if k % 2 else "mist"), loc=(x, y, z + 0.16 + (high - z - 0.30) * k / (n - 1)))
+	soften(part("Coil cap", lathe([(0, high - 0.13), (r * 1.3, high - 0.13), (r * 1.3, high - 0.07), (r * 0.7, high), (0, high + 0.01)], 14), paint("lilac"), loc=(x, y, 0)), 0)
 	dot("Coil bead", (x, y, high + 0.03), 0.045, "rosegold")
 
 
@@ -825,14 +825,14 @@ def trace(points, lit="aurasky", w=0.030, z=0.171):
 
 def column(x, y, high, lit, r=0.30, z=0.165):
 	"""A still of glass between a foot and a cap, with a coil of rose gold about it."""
-	soften(part("Still foot", lathe([(0, z), (r * 1.45, z), (r * 1.45, z + 0.06), (r * 1.18, z + 0.13), (r * 1.12, z + 0.30), (r * 1.22, z + 0.34), (r * 1.22, z + 0.40), (0, z + 0.40)], 32), paint("pearl"), loc=(x, y, 0)), 0.005, 1)
+	soften(part("Still foot", lathe([(0, z), (r * 1.45, z), (r * 1.45, z + 0.06), (r * 1.18, z + 0.13), (r * 1.12, z + 0.30), (r * 1.22, z + 0.34), (r * 1.22, z + 0.40), (0, z + 0.40)], 22), paint("pearl"), loc=(x, y, 0)), 0)
 	a, b = z + 0.40, high - 0.42
-	part("Still glass", lathe(smooth([(r * 0.92, a), (r * 1.02, a + (b - a) * 0.3), (r * 0.80, a + (b - a) * 0.75), (r * 0.72, b)], 4), 28), paint(lit), loc=(x, y, 0))
-	part("Still coil", torus(r * 1.16, 0.022, 32, 6), paint("rosegold"), loc=(x, y, a - 0.02))
+	part("Still glass", lathe(smooth([(r * 0.92, a), (r * 1.02, a + (b - a) * 0.3), (r * 0.80, a + (b - a) * 0.75), (r * 0.72, b)], 3), 20), paint(lit), loc=(x, y, 0))
+	part("Still coil", torus(r * 1.16, 0.022, 22, 5), paint("rosegold"), loc=(x, y, a - 0.02))
 	turns = 3
-	tube("Coil", [(x + math.cos(t) * q, y + math.sin(t) * q, zz) for t, q, zz in ((math.tau * turns * k / 60, r * (1.08 - 0.26 * k / 60), a + (b - a) * (0.06 + 0.88 * k / 60)) for k in range(61))], 0.018, "rosegold", 6)
-	soften(part("Still cap", lathe([(0, b), (r * 1.05, b), (r * 1.10, b + 0.05), (r * 0.98, b + 0.12), (r * 0.60, b + 0.24), (r * 0.22, b + 0.30), (0, b + 0.31)], 32), paint("lilac"), loc=(x, y, 0)), 0.004, 1)
-	part("Cap ring", torus(r * 1.09, 0.020, 32, 6), paint("rosegold"), loc=(x, y, b + 0.05))
+	tube("Coil", [(x + math.cos(t) * q, y + math.sin(t) * q, zz) for t, q, zz in ((math.tau * turns * k / 42, r * (1.08 - 0.26 * k / 42), a + (b - a) * (0.06 + 0.88 * k / 42)) for k in range(43))], 0.018, "rosegold", 4)
+	soften(part("Still cap", lathe([(0, b), (r * 1.05, b), (r * 1.10, b + 0.05), (r * 0.98, b + 0.12), (r * 0.60, b + 0.24), (r * 0.22, b + 0.30), (0, b + 0.31)], 22), paint("lilac"), loc=(x, y, 0)), 0)
+	part("Cap ring", torus(r * 1.09, 0.020, 22, 5), paint("rosegold"), loc=(x, y, b + 0.05))
 	crystal((x, y, b + 0.28), 0.055, 0.17, lit)
 
 
@@ -858,7 +858,7 @@ def alchemy_table():
 	soften(part("Table top", lathe([(0, z + 0.24), (0.88, z + 0.24), (0.96, z + 0.27), (0.96, z + 0.33), (0.90, z + 0.35), (0, z + 0.35)], 44), paint("lilac"), loc=(*c, 0)), 0)
 	part("Table inlay", lathe([(0, z + 0.351), (0.82, z + 0.351), (0.82, z + 0.357), (0, z + 0.357)], 40), paint("night"), loc=(*c, 0))
 	for r, h in ((0.82, 0.358), (0.56, 0.358), (0.962, 0.30)):
-		part("Table ring", torus(r, 0.017, 40, 5), paint("rosegold"), loc=(*c, z + h))
+		part("Table ring", torus(r, 0.017, 36, 4), paint("rosegold"), loc=(*c, z + h))
 	runes("Table letters", 0.69, z + 0.360, 20, "aurasky", 0.11, False, c)
 	for k in range(3):
 		a = math.tau * k / 3 + math.pi / 2
@@ -888,7 +888,7 @@ def alchemy_table():
 	for k in range(3):
 		gauge((0.68 + 0.30 * k, 1.56, z + 0.14), 0.085, 0, needle=0.35 + 0.2 * k)
 	for x, y, h, lit in ((0.58, 1.26, 0.34, "auraroses"), (0.86, 1.14, 0.48, "aurasky"), (1.12, 1.30, 0.32, "spark"), (1.38, 1.16, 0.42, "aura")):
-		part("Flask", lathe(smooth([(0, 0), (0.11, 0.0), (0.13, 0.08), (0.06, h * 0.6), (0.035, h * 0.72), (0.04, h * 0.95)], 3), 16), paint(lit), loc=(x, y, z + 0.325))
+		part("Flask", lathe(smooth([(0, 0), (0.11, 0.0), (0.13, 0.08), (0.06, h * 0.6), (0.035, h * 0.72), (0.04, h * 0.95)], 2), 10), paint(lit), loc=(x, y, z + 0.325))
 		dot("Stopper", (x, y, z + 0.325 + h * 0.98), 0.048, "rosegold")
 	chimney(1.38, 0.30, z, 1.44, 0.17, "auraroses")
 	bow((-1.0, 1.60, 0.98), 0.17)
@@ -914,7 +914,7 @@ def enchanting_altar():
 		for j in range(4):
 			a = math.tau * (j + 0.5) / 4
 			o = Vector((math.cos(a), math.sin(a), 0))
-			tube("Crystal claw", curve(Vector((x, y, high - 0.20)) + o * 0.25, Vector((x, y, high)) + o * 0.33, Vector((x, y, high + 0.10)) + o * 0.25, Vector((x, y, high + 0.18)) + o * 0.15, 6), 0.020, "rosegold", 5, 0.010)
+			tube("Crystal claw", curve(Vector((x, y, high - 0.20)) + o * 0.25, Vector((x, y, high)) + o * 0.33, Vector((x, y, high + 0.10)) + o * 0.25, Vector((x, y, high + 0.18)) + o * 0.15, 5), 0.020, "rosegold", 4, 0.010)
 		s = -1 if x < 0 else 1
 		if abs(x) > 2:
 			glass(curve((x, y + 0.25, z + 0.55), (x, y + 0.95, z + 0.95), (s * 2.0, 0.35, z + 0.75), (c.x + s * 0.92, c.y - 0.05, z + 0.22), 14), 0.065, lit)
@@ -1078,6 +1078,10 @@ def ribbon_lift():
 
 MACHINES = {f.__name__: f for f in (cauldron, kiln, loom, crystal_chipper, chest, alchemy_table, enchanting_altar, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
 # The middle of the square a large one lets things out of: that's the square it's named after.
+# What is only seen from near: the game draws it in one piece, gives it no shadow and leaves it out from afar.
+FINE = {"Bed bead", "Bow", "Bow knot", "Bow tail", "Cap ring", "Coil", "Coil bead", "Coil ring", "Crystal claw", "Drum ring", "Flask", "Gauge", "Globe band", "Hull wire", "Lily collar", "Lily stem", "Lily throat",
+	"Altar letters", "Altar ring", "Moon stud", "Moon tip", "Panel", "Pilaster", "Pipe collar", "Pipe ring", "Port", "Port light", "Pylon letters", "Pylon ring", "Rivet", "Slide chevron", "Slide collar", "Slide rim",
+	"Slide stem", "Step letters", "Step ring", "Still coil", "Stopper", "Table letters", "Table ring", "Trace", "Trace end", "Vent"}
 FRONT = {"alchemy_table": (-1, 1), "enchanting_altar": (-1, 1)}
 
 
@@ -1096,11 +1100,20 @@ def export(name, out):
 			bpy.ops.object.select_all(action="DESELECT")
 			ob.select_set(True)
 			bpy.ops.object.modifier_apply(modifier=mod.name)
+	if name in FRONT:
+		fine = [ob for ob in objects if ob.name.split(".")[0] in FINE]
+		join(fine, "Fine")
+		objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
 	craft.finish(objects)
-	craft.write(out / f"{name}.glb")
+	craft.write(out / f"{name}{'_large' if name in FRONT else ''}.glb")
 	low = [min((ob.matrix_world @ Vector(c))[i] for ob in objects for c in ob.bound_box) for i in range(3)]
 	high = [max((ob.matrix_world @ Vector(c))[i] for ob in objects for c in ob.bound_box) for i in range(3)]
 	print("MADE", name, sum(len(p.vertices) - 2 for o in objects for p in o.data.polygons), "triangles", [round(v, 2) for v in low + high])
+	by = {}
+	for o in objects:
+		kind = o.name.split(".")[0]
+		by[kind] = by.get(kind, 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
+	print("HEAVY", *("%s %d," % (k, by[k]) for k in sorted(by, key=by.get, reverse=True)[:24]))
 
 
 if __name__ == "__main__":

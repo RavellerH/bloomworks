@@ -31,7 +31,7 @@ static func copied(a: Vector2i, b: Vector2i) -> Blueprint:
 		var w := Factory.cell_to_world(cell)
 		if not area.has_point(Vector2(w.x, w.z)):
 			continue
-		if Factory.cells_of(cell).any(func(c: Vector2i): return not area.has_point(Vector2((c.x + 0.5) * C, (Factory.flat(c).y + 0.5) * C))):
+		if (Factory.cells_of(cell) + Factory.squares_of(cell)).any(func(c: Vector2i): return not area.has_point(Vector2((c.x + 0.5) * C, (Factory.flat(c).y + 0.5) * C))):
 			continue
 		if Factory.MACHINES[Factory.machines[cell].type].has("fixed"):
 			continue
@@ -164,8 +164,11 @@ func ghost() -> Node3D:
 				lift = 0.5
 		root.add_child(_box(box * 0.98, Transform3D(at.basis, at.origin + Vector3(0, lift, 0) - origin)))
 	for m: Array in machines:
-		var high := maxf(float(Factory.MACHINES[m[1].type].get("collider", 1.2)), 0.4)
-		root.add_child(_box(Vector3(C * 0.86, high, C * 0.86), Transform3D(Basis(), Factory.cell_to_world(m[0]) + Vector3(0, float(m[1].h) + high / 2.0, 0) - origin)))
+		var wide: bool = m[1].get("wide", false)
+		var high := maxf(FactoryView.tall(m[1].type, wide), 0.4)
+		var stretch := FactoryView.spread(m[1].type, wide) - Vector2.ONE * C * 0.14
+		var way := Basis(Vector3.UP, FactoryView.dir_to_yaw(m[1].dir))
+		root.add_child(_box(Vector3(stretch.x, high, stretch.y), Transform3D(way, Factory.cell_to_world(m[0]) + way * FactoryView.middle(m[1].type, wide) + Vector3(0, float(m[1].h) + high / 2.0, 0) - origin)))
 		if m[1].has("to"):
 			var band := ManaStream.high(Factory.arc_points(m[0], m[1].dir, m[1].h, Vector2i(m[1].to[0], m[1].to[1]), m[1].to_dir, m[1].to_h, m[1].arch))
 			band.position = -origin

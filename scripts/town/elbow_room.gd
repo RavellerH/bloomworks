@@ -85,8 +85,7 @@ static func _filled(p: Vector3, me: CollisionObject3D) -> bool:
 	body.exclude = [me.get_rid(), Town.witch.get_rid()] if Town.witch != null else [me.get_rid()]
 	if not me.get_world_3d().direct_space_state.intersect_shape(body, 1).is_empty():
 		return true
-	var cell := Factory.world_to_cell(p)
-	return Factory.machines.has(cell) and absf(Factory.height_of(cell) - p.y) < 1.5
+	return Factory.column(Factory.world_to_cell(p)).any(func(cell: Vector2i) -> bool: return absf(Factory.height_of(cell) - p.y) < 1.5)
 
 
 ## Where they can stand for a scene: the place itself, or the nearest one that nothing has been built on.

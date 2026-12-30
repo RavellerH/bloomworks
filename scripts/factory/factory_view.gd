@@ -47,6 +47,8 @@ var _owed := 0.0
 var _item_mm: Dictionary = {}        # item id -> MultiMeshInstance3D
 var _bends: Dictionary = {}          # ribbon -> the side it is fed from, +1 right or -1 left, where it turns a corner
 static var _bent: Dictionary = {}    # [mesh, where it sat, side] -> the mesh taken round the corner
+const FINE_WITHIN := 26.0             # small work on large machines isn't drawn from farther off
+var _squares := {}                   # cell -> the squares of what stands there, or stood there just now
 static var _joined: Dictionary = {}  # [type, group, side, paint] -> the parts of a machine that keep still, as one mesh
 static var _stripped: Dictionary = {} # type -> a machine with those parts joined already, to make others from
 var _lively: Dictionary = {}         # cell -> {"spin", "bob", "own"}: the parts of it that move
@@ -116,6 +118,43 @@ static func build_machine_mesh(type: String) -> Node3D:
 	if type == "big_trunk":
 		return _variant_of("chest", type)
 	return _procedural_mesh(type)
+
+
+# ---- Large machines: a model of their own, and ground of several squares about their front one ----
+
+## Whether a machine is built large now. (Those from before keep to one square.)
+static func grows(type: String) -> bool:
+	return Factory.MACHINES.get(type, {}).has("size") and ResourceLoader.exists("res://assets/machines/%s_large.glb" % type)
+
+
+## What it's called among the models.
+static func look(type: String, wide: bool) -> String:
+	return type + "_large" if wide and grows(type) else type
+
+
+## How far it stretches, across and deep, in metres.
+static func spread(type: String, wide: bool) -> Vector2:
+	var size: Array = Factory.MACHINES[type].size if wide else [1, 1]
+	return Vector2(size[0], size[1]) * Factory.CELL
+
+
+## The middle of its ground, from the square it is named after; it faces north.
+static func middle(type: String, wide: bool) -> Vector3:
+	if not wide:
+		return Vector3.ZERO
+	var far := spread(type, true) / Factory.CELL - Vector2.ONE
+	return Vector3(far.x / 2.0 - int(Factory.MACHINES[type].get("front", 0)), 0, far.y / 2.0) * Factory.CELL
+
+
+## How high it is, and where its badge hangs.
+static func tall(type: String, wide: bool) -> float:
+	var def: Dictionary = Factory.MACHINES[type]
+	return float(def.tall) if wide and def.has("tall") else float(def.get("collider", 1.2))
+
+
+static func badge_height(type: String, wide: bool) -> float:
+	var def: Dictionary = Factory.MACHINES[type]
+	return tall(type, true) + 0.2 if wide and def.has("tall") else float(def.get("label_y", float(def.get("collider", 1.2)) + 0.3))
 
 
 static func turn_lift(node: Node3D, down: bool) -> void:
@@ -546,7 +585,7 @@ static func recipe_line(cell: Vector2i) -> String:
 		var selected: String = m.selected_recipe
 		if Factory.RECIPES.has(m.recipe if m.recipe != "" else selected):
 			return "In a minute: %s" % minute_text(m.recipe if m.recipe != "" else selected, m)
-		return "E: make from your bag, or choose what ribbons make · by-products exit left · " + ("Automatic" if selected == "" else recipe_summary(selected))
+		return "E: make from your bag, or choose what ribbons make · by-products %s · " % ("come out in front, beside it" if m.get("wide", false) else "exit left") + ("Automatic" if selected == "" else recipe_summary(selected))
 	if def.has("teleport"):
 		return "E: travel to another waystone"
 	if def.has("gives"):
@@ -592,24 +631,27 @@ static func dir_to_yaw(dir: int) -> float:
 func _on_added(cell: Vector2i) -> void:
 	var m: Dictionary = Factory.machines[cell]
 	var def: Dictionary = Factory.MACHINES.get(m.type, {})
-	var node := _made(m.type) if not def.has("brook") else Node3D.new()   # pipes are drawn by BrookView
+	var wide: bool = m.get("wide", false)
+	var middle := middle(m.type, wide)
+	var node := _made(look(m.type, wide)) if not def.has("brook") else Node3D.new()   # pipes are drawn by BrookView
 	node.position = Factory.cell_to_world(cell) + Vector3.UP * float(m.h)
 	node.rotation.y = dir_to_yaw(m.dir)
-	var height: float = float(def.get("collider", 1.2))
+	var height := tall(m.type, wide)
 	var body := StaticBody3D.new()
 	body.set_meta("cell", cell)
 	if m.type.begins_with("ribbon") or def.has("brook"):
 		body.collision_layer = 2
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(Factory.CELL * 0.85, height, Factory.CELL * 0.85)
+	var stretch := spread(m.type, wide)
+	box.size = Vector3(stretch.x - Factory.CELL * 0.15, height, stretch.y - Factory.CELL * 0.15)
 	shape.shape = box
-	shape.position.y = height * 0.5
+	shape.position = middle + Vector3(0, height * 0.5, 0)
 	body.add_child(shape)
 	node.add_child(body)
 	if def.has("label_y") or def.get("role", "") == "processor":
 		var badge := _make_badge()
-		badge.position.y = float(def.get("label_y", height + 0.3)) + 0.2
+		badge.position = middle + Vector3(0, badge_height(m.type, wide) + 0.2, 0)
 		node.add_child(badge)
 		_labels[cell] = badge
 	if m.has("to"):
@@ -619,6 +661,7 @@ func _on_added(cell: Vector2i) -> void:
 		_name_board(node, cell, m, def)
 	add_child(node)
 	_machine_nodes[cell] = node
+	_squares[cell] = Factory.squares_of(cell)
 	_lively[cell] = _moving_parts(node, m.type)
 	if def.has("speed"):
 		_belts[cell] = m
@@ -667,7 +710,7 @@ static func _group_of(mi: Node, root: Node) -> Variant:
 	var at := mi
 	while at != root:
 		var called := String(at.name)
-		if called.begins_with("Spin") or called.begins_with("Bob") or called in ["Sprout", "Bubbles"]:
+		if called.begins_with("Spin") or called.begins_with("Bob") or called in ["Sprout", "Bubbles", "Fine"]:
 			return called
 		if called.begins_with("TableCrystal") or called == "Brew":
 			return null
@@ -769,6 +812,9 @@ static func _made(type: String) -> Node3D:
 				onto.add_child(one)
 			one.mesh = mesh
 			one.material_override = null
+			if name == "Fine":
+				one.visibility_range_end = FINE_WITHIN
+				one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			one.set_meta("joined", name)
 		_stripped[type] = [node, from]
 	var made: Node3D = _stripped[type][0].duplicate(0)
@@ -783,7 +829,7 @@ func _wear(cell: Vector2i) -> void:
 	var m: Dictionary = Factory.machines[cell]
 	for mi: MeshInstance3D in _machine_nodes[cell].find_children("*", "MeshInstance3D", true, false):
 		if mi.has_meta("joined"):
-			mi.mesh = _joined_mesh(m.type, mi.get_meta("joined"), int(_bends.get(cell, 0)), m.get("paint", ""))
+			mi.mesh = _joined_mesh(look(m.type, m.get("wide", false)), mi.get_meta("joined"), int(_bends.get(cell, 0)), m.get("paint", ""))
 		elif mi.name == "Stones" and m.type != "ribbon_lift":
 			bend(mi, int(_bends.get(cell, 0)))
 	_lively[cell].erase("held")   # so a cauldron's brew takes its own colour again
@@ -812,14 +858,22 @@ static func _moving_parts(node: Node3D, type: String) -> Dictionary:
 
 ## Where the ground falls away under a machine it stands on a few courses of stone.
 func _stones(node: Node3D, cell: Vector2i, m: Dictionary) -> void:
-	var c := Factory.cell_to_world(cell)
-	var ground := Island.lie(c)
+	var ground := Island.lie(Factory.cell_to_world(cell))
+	var wide_one: bool = m.get("wide", false)
+	if wide_one:
+		for square in Factory.squares_of(cell):
+			var lie := Island.lie(Factory.cell_to_world(square))
+			ground = Vector2(maxf(ground.x, lie.x), minf(ground.y, lie.y))
 	if Factory.MACHINES[m.type].has("anywhere") or absf(ground.x - float(m.h)) > 0.05 or ground.x - ground.y < 0.12:
 		return
 	var thin: bool = m.type.begins_with("ribbon")
 	var deep := ground.x - ground.y + 0.25
 	var wide := 0.7 if thin else Factory.CELL * 0.96
-	var base := Palette.plain_box(Vector3(wide, deep, wide if not thin else Factory.CELL * 0.98), Color("b9b0c4"), Vector3(0, -deep / 2.0 + 0.01, 0))
+	var size := Vector3(wide, deep, wide if not thin else Factory.CELL * 0.98)
+	if wide_one:
+		var stretch := spread(m.type, true) - Vector2.ONE * 0.08
+		size = Vector3(stretch.x, deep, stretch.y)
+	var base := Palette.plain_box(size, Color("b9b0c4"), middle(m.type, wide_one) + Vector3(0, -deep / 2.0 + 0.01, 0))
 	base.material_override = Motifs.material("brick", Color("b9b0c4"), Color("ece4f0"))
 	base.name = "Stones"
 	node.add_child(base)
@@ -1094,29 +1148,38 @@ func _show_charms(cell: Vector2i) -> void:
 	if not _machine_nodes.has(cell) or (shards == 0 and not m.get("sprout", false)):
 		return
 	var ring := Node3D.new()
-	ring.position.y = float(Factory.MACHINES[m.type].get("collider", 1.2)) * 0.62
+	var wide: bool = m.get("wide", false)
+	var high := tall(m.type, wide)
+	var stretch := spread(m.type, wide)
+	var out := (stretch.x + stretch.y) * 0.2625
+	ring.position = middle(m.type, wide) + Vector3(0, high * 0.62, 0)
 	for i in shards:
 		var a := i * TAU / shards
 		for up: float in [1.0, -1.0]:
-			var gem := _cyl(0.0, 0.10, 0.22, Color("9fc4ff"), Vector3(cos(a) * 1.05, up * 0.11, sin(a) * 1.05), true)
+			var gem := _cyl(0.0, 0.10, 0.22, Color("9fc4ff"), Vector3(cos(a) * out, up * 0.11, sin(a) * out), true)
 			gem.rotation.x = 0.0 if up > 0.0 else PI
 			ring.add_child(gem)
 	if m.get("sprout", false):
 		for side: float in [-1.0, 1.0]:
-			var leaf := _sphere(0.15, Color("ffd34d"), Vector3(side * 0.13, float(Factory.MACHINES[m.type].get("collider", 1.2)) * 0.38 + 0.34, 0), true)
+			var leaf := _sphere(0.15, Color("ffd34d"), Vector3(side * 0.13, high * 0.38 + 0.34, 0), true)
 			leaf.scale = Vector3(1.2, 0.35, 0.7)
 			leaf.rotation.z = side * 0.5
 			ring.add_child(leaf)
-		ring.add_child(_cyl(0.02, 0.025, 0.24, Color("d9a51f"), Vector3(0, float(Factory.MACHINES[m.type].get("collider", 1.2)) * 0.38 + 0.18, 0), true))
+		ring.add_child(_cyl(0.02, 0.025, 0.24, Color("d9a51f"), Vector3(0, high * 0.38 + 0.18, 0), true))
 	_machine_nodes[cell].add_child(ring)
 	_charms[cell] = ring
 
 
 ## Ribbons beside a change may now turn a corner, or go straight on again.
 func _mind_corners(cell: Vector2i) -> void:
-	var about := Factory.column(cell).duplicate()
-	for d in Factory.DIRS:
-		about.append_array(Factory.column(Factory.flat(cell) + d))
+	var about := []
+	for square: Vector2i in _squares.get(cell, [Factory.flat(cell)]):
+		for d: Vector2i in [Vector2i.ZERO] + Factory.DIRS:
+			for c: Vector2i in Factory.column(square + d):
+				if not c in about:
+					about.append(c)
+	if not Factory.machines.has(cell):
+		_squares.erase(cell)
 	for c: Vector2i in about:
 		_lanes.erase(c)
 		if Factory.machines.has(c) and Factory.machines[c].type in RibbonPath.BANDS and _machine_nodes.has(c):

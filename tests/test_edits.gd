@@ -107,6 +107,35 @@ func _init() -> void:
 	main.build.edits.undo()
 	_check(f.machines.has(Vector2i(20, 3)) and edits.state_of("machine", Vector2i(20, 3)) == stood, "what stood there still does, as it was")
 
+	# Large machines: copied whole, turned, taken away and brought back; and a ribbon finds the doors behind them.
+	f.machines.clear()
+	f._column.clear()
+	f._sides.clear()
+	var big := Vector2i(20, 20)
+	_check(f.build("alchemy_table", big, 0, 0.0, true, false, true), "a large table is built")
+	_check(edits.state_of("machine", big).get("wide", false), "its size is remembered")
+	var whole: RefCounted = blueprint.copied(blueprint.tile_of(f.cell_to_world(big)) - Vector2i(3, 3), blueprint.tile_of(f.cell_to_world(big)) + Vector2i(3, 3))
+	_check(whole.machines.size() == 1, "it is copied")
+	for k in 4:
+		var put: Array = whole.laid(whole.anchor + Vector2i(12, 0), k, 0).machines[0]
+		_check(edits.put_machine(put[0], put[1]) and f.squares_of(put[0]).size() == 4 and f.machines[put[0]].dir == k, "a copy turned %d times is as large" % k)
+		f.dismantle(put[0])
+	edits.change([["machine", big]], func(): f.dismantle(big))
+	_check(f.column(big + Vector2i(1, 1)).is_empty(), "it's gone")
+	edits.undo()
+	_check(f.column(big + Vector2i(1, 1)) == [big], "and back, on all its ground")
+	var path: Script = load("res://scripts/factory/ribbon_path.gd")
+	var under := func(_cell: Vector2i, _near: float) -> Dictionary: return {"h": 0.0, "ground": true}
+	for k in 2:
+		var row: Array = path.between(big + Vector2i(-3 + 7 * k, 5), big, 0.0, 0, under)
+		_check(not row.is_empty() and row[-1][0] in f.doors_of("alchemy_table", big, 0) and row[-1][1] == 0, "ribbon %d is led into a door behind" % k)
+		_check(row.size() == 7, "by the nearest one, not %d ribbons long" % row.size())
+		for r: Array in row:
+			f.build("ribbon", r[0], r[1], r[2], r[3])
+	_check(f.feeders(big).size() == 2, "and both feed it")
+	var out: Array = path.between(big, big + Vector2i(0, -5), 0.0, 0, under)
+	_check(not out.is_empty() and out[0][0] == big + Vector2i(0, -1), "what it makes leaves in front")
+
 	if _failures.is_empty():
 		print("PASS test_edits")
 	else:
