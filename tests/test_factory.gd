@@ -46,6 +46,24 @@ func _init() -> void:
 	for i in 120:
 		tall.step(1.0 / 60.0)
 	_check(int(tall.stored("wood")) == 1, "lift carries an item up to a chest on a foundation")
+	# one that's told to goes down, or up, and no other way
+	for down in [true, false]:
+		var shaft = _new_sim()
+		shaft.place("ribbon", Vector2i(0, 0), 1, 3.0 if down else 0.0, false)
+		shaft.place("ribbon_lift", Vector2i(1, 0), 1)
+		shaft.place("chest", Vector2i(2, 0), 1, 0.0)
+		shaft.place("chest", shaft.slot_for(Vector2i(2, 0), 3.0), 1, 3.0, false)
+		shaft.set_down(Vector2i(1, 0), down)
+		for i in 200:
+			shaft.accept(Vector2i(0, 0), "wood", Vector2i(-1, 0))
+			shaft.step(1.0 / 60.0)
+		var foot: Dictionary = shaft.machines[Vector2i(2, 0)].contents
+		var above: Dictionary = shaft.machines[shaft.slot_for(Vector2i(2, 0), 3.0)].contents
+		_check((foot if down else above).get("wood", 0) > 0 and (above if down else foot).is_empty(), "a lift takes things %s" % ("down" if down else "up"))
+		_check(shaft.lift_span(Vector2i(1, 0)) == ([3.0, 0.0] if down else [0.0, 3.0]), "and knows from where to where")
+		shaft.set_down(Vector2i(1, 0), not down)
+		_check(shaft.reaches(Vector2i(0, 0), Vector2i(1, 0)) != down, "turned round, it takes nothing from above")
+		shaft.free()
 	_check(not tall.place("gatherer", Vector2i(5, 5), 0, 3.0, false), "gatherers stay on the ground")
 
 	# --- smart splitter: wood goes left, moonpetal forward, the rest overflows right ---

@@ -750,6 +750,70 @@ def bed(w, d, lit="aurasky"):
 	return 0.168
 
 
+def hull(w, d, z=0.64, out=(), lit="aurasky", glaze="lilac"):
+	"""The body of a machine of several squares: it fills its ground, with pilasters, panels, vents and windows all round.
+	`out` is where across the front there's a way out."""
+	hw, hd = w / 2 - 0.34, d / 2 - 0.34
+	def loop(grow, h):
+		r, points = 0.34, []
+		for cx, cy, a0 in ((hw - r, hd - r, 0), (r - hw, hd - r, 90), (r - hw, r - hd, 180), (hw - r, r - hd, 270)):
+			points += [(cx + (r + grow) * math.cos(math.radians(a0 + 22.5 * k)), cy + (r + grow) * math.sin(math.radians(a0 + 22.5 * k)), h) for k in range(5)]
+		return points
+	rings("Hull", [loop(0.05, 0.15), loop(0.05, 0.24), loop(0.0, 0.27), loop(0.0, z - 0.14)], "pearl", 0)
+	rings("Hull band", [loop(0.0, z - 0.15), loop(0.045, z - 0.13), loop(0.045, z - 0.035), loop(0.0, z)], glaze, 0)
+	rings("Hull top", [loop(-0.07, z - 0.03), loop(-0.07, z + 0.008)], "night", 0)
+	for grow, h in ((0.055, 0.245), (0.05, z - 0.135), (-0.06, z + 0.006)):
+		edge = loop(grow, h)
+		tube("Hull wire", edge + edge[:2], 0.015, "rosegold", 5)
+	def side(length, at, yaw, doors):
+		"""Fills one side, a bay for every 0.62 m or so; at(u) is a place along it."""
+		n = max(2, round((length - 0.5) / 0.62))
+		bay = (length - 0.5) / n
+		for k in range(n + 1):
+			u = -length / 2 + 0.25 + bay * k
+			if any(abs(u - q) < 0.40 for q in doors):
+				continue
+			ob = craft.slab("Pilaster", (0, 0, 0), (0.085, 0.07, z - 0.40), paint("mist"), 0.01)
+			ob.matrix_world = Matrix.Translation((*at(u), (z + 0.12) / 2)) @ Matrix.Rotation(yaw, 4, "Z")
+		for k in range(n):
+			u = -length / 2 + 0.25 + bay * (k + 0.5)
+			if any(abs(u - q) < 0.52 for q in doors):
+				continue
+			x, y = at(u)
+			nx, ny = -math.sin(yaw), math.cos(yaw)
+			mid = (z + 0.12) / 2
+			turn = Matrix.Translation((x, y, mid)) @ Matrix.Rotation(yaw, 4, "Z")
+			kind = k % 3
+			if kind == 0:
+				plate((x, y, mid), (bay - 0.16, z - 0.44), yaw, "night")
+				for j in range(3):
+					ob = craft.slab("Vent", (0, 0, 0), (bay - 0.26, 0.035, 0.020), paint(lit if j == 1 else "rosegold"), 0)
+					ob.matrix_world = turn @ Matrix.Translation((0, 0.015, 0.06 * (j - 1)))
+			elif kind == 1:
+				ob = part("Port", lathe([(0, 0), (0.115, 0), (0.115, 0.03), (0.085, 0.035), (0, 0.02)], 18), paint("rosegold"))
+				ob.matrix_world = turn @ Matrix.Rotation(-math.pi / 2, 4, "X")
+				ob = part("Port light", cyl(0.082, 0.07, 0.02, 16), paint(lit))
+				ob.matrix_world = turn @ Matrix.Translation((0, 0.02, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+			else:
+				gauge((x + nx * 0.005, y + ny * 0.005, mid), 0.105, yaw, needle=0.3 + 0.13 * (k % 5))
+	side(2 * hw, lambda u: (u, hd), 0, out)
+	side(2 * hw, lambda u: (u, -hd), math.pi, [q for q in (i * 2 - w / 2 + 1 for i in range(int(w / 2)))])
+	side(2 * hd, lambda u: (hw, u), -math.pi / 2, ())
+	side(2 * hd, lambda u: (-hw, u), math.pi / 2, ())
+	return z
+
+
+def chimney(x, y, z, high, r=0.17, lit="aura"):
+	"""A coil that stores light: rings about a pillar of glass, between two caps."""
+	soften(part("Coil foot", lathe([(0, z), (r * 1.5, z), (r * 1.5, z + 0.05), (r * 1.1, z + 0.10), (0, z + 0.10)], 20), paint("pearl"), loc=(x, y, 0)), 0)
+	part("Coil glass", cyl(r * 0.72, r * 0.72, high - z - 0.2, 14), paint(lit), loc=(x, y, z + 0.08))
+	n = max(3, round((high - z - 0.2) / 0.13))
+	for k in range(n):
+		part("Coil ring", torus(r, 0.026, 18, 6), paint("rosegold" if k % 2 else "mist"), loc=(x, y, z + 0.16 + (high - z - 0.30) * k / (n - 1)))
+	soften(part("Coil cap", lathe([(0, high - 0.13), (r * 1.3, high - 0.13), (r * 1.3, high - 0.07), (r * 0.7, high), (0, high + 0.01)], 20), paint("lilac"), loc=(x, y, 0)), 0)
+	dot("Coil bead", (x, y, high + 0.03), 0.045, "rosegold")
+
+
 def trace(points, lit="aurasky", w=0.030, z=0.171):
 	"""A line of light let into the bed, with a bead at its far end."""
 	points = [Vector((x, y, 0)) for x, y in points]
@@ -759,9 +823,8 @@ def trace(points, lit="aurasky", w=0.030, z=0.171):
 	dot("Trace end", (points[-1].x, points[-1].y, z), w * 1.5, "spark", (1, 1, 0.5))
 
 
-def column(x, y, high, lit, r=0.30):
+def column(x, y, high, lit, r=0.30, z=0.165):
 	"""A still of glass between a foot and a cap, with a coil of rose gold about it."""
-	z = 0.165
 	soften(part("Still foot", lathe([(0, z), (r * 1.45, z), (r * 1.45, z + 0.06), (r * 1.18, z + 0.13), (r * 1.12, z + 0.30), (r * 1.22, z + 0.34), (r * 1.22, z + 0.40), (0, z + 0.40)], 32), paint("pearl"), loc=(x, y, 0)), 0.005, 1)
 	a, b = z + 0.40, high - 0.42
 	part("Still glass", lathe(smooth([(r * 0.92, a), (r * 1.02, a + (b - a) * 0.3), (r * 0.80, a + (b - a) * 0.75), (r * 0.72, b)], 4), 28), paint(lit), loc=(x, y, 0))
@@ -783,130 +846,131 @@ def works(x, y, z, r, teeth):
 def alchemy_table():
 	"""Two squares by two. Two stills take in a thing each, a round table with a wheel under it brings them together in a globe."""
 	bed(4, 4)
+	z = hull(4, 4, 0.66, (-1,))
+	c = (0.12, 0.06)
 	for s, lit in ((-1, "aurasky"), (1, "aura")):
 		moved(lambda: lily("Lily", "skyglaze" if s < 0 else "violetglaze"), s, -1)
-		column(s * 1.0, -0.86, 2.35, lit)
-		trace([(s * 1.0, -0.36), (s * 1.0, 0.02), (s * 0.72, 0.28)], lit)
-		glass(curve((s * 1.0, -0.86, 2.02), (s * 1.0, -0.40, 2.62), (s * 0.55, 0.10, 2.55), (s * 0.16, 0.10, 1.98), 18), 0.048, lit)
-		trace([(s * 1.62, -1.3), (s * 1.62, 0.2), (s * 1.45, 0.4), (s * 1.45, 0.9)], lit, 0.018)
-	c = (0, 0.12)
-	soften(part("Table stem", lathe(smooth([(0.62, 0.165), (0.50, 0.24), (0.30, 0.42), (0.28, 0.60), (0.52, 0.76)], 4) + [(0, 0.76)], 36), paint("pearl"), loc=(*c, 0)), 0)
-	works(*c, 0.47, 0.86, 32)
-	top = part("Table top", lathe([(0, 0.76), (0.86, 0.76), (0.96, 0.80), (0.96, 0.86), (0.90, 0.885), (0, 0.885)], 48), paint("lilac"), loc=(*c, 0))
-	soften(top, 0.004, 1)
-	part("Table inlay", lathe([(0, 0.886), (0.80, 0.886), (0.80, 0.892), (0, 0.892)], 44), paint("night"), loc=(*c, 0))
-	for r in (0.80, 0.56):
-		part("Table ring", torus(r, 0.014, 44, 6), paint("rosegold"), loc=(*c, 0.894))
-	part("Table edge", torus(0.962, 0.022, 48, 6), paint("rosegold"), loc=(*c, 0.83))
-	runes("Table letters", 0.68, 0.897, 20, "aurasky", 0.10, False, c)
+		column(s * 1.06, -0.98, 2.45, lit, 0.33, z - 0.02)
+		glass(curve((s * 1.06, -0.98, 2.12), (s * 1.06, -0.50, 2.72), (c[0] + s * 0.50, c[1], 2.62), (c[0] + s * 0.14, c[1], 2.10), 14), 0.055, lit)
+		trace([(s * 1.06, -0.50), (s * 1.06, -0.30), (s * 0.90, -0.12)], lit, 0.035, z + 0.012)
+	soften(part("Table stem", lathe([(0.98, z), (0.98, z + 0.05), (0.62, z + 0.10), (0.55, z + 0.24), (0, z + 0.24)], 36), paint("pearl"), loc=(*c, 0)), 0)
+	works(*c, z + 0.115, 0.95, 32)
+	soften(part("Table top", lathe([(0, z + 0.24), (0.88, z + 0.24), (0.96, z + 0.27), (0.96, z + 0.33), (0.90, z + 0.35), (0, z + 0.35)], 44), paint("lilac"), loc=(*c, 0)), 0)
+	part("Table inlay", lathe([(0, z + 0.351), (0.82, z + 0.351), (0.82, z + 0.357), (0, z + 0.357)], 40), paint("night"), loc=(*c, 0))
+	for r, h in ((0.82, 0.358), (0.56, 0.358), (0.962, 0.30)):
+		part("Table ring", torus(r, 0.017, 40, 5), paint("rosegold"), loc=(*c, z + h))
+	runes("Table letters", 0.69, z + 0.360, 20, "aurasky", 0.11, False, c)
 	for k in range(3):
 		a = math.tau * k / 3 + math.pi / 2
-		o = Vector((math.cos(a), math.sin(a), 0))
-		m = Vector((*c, 0))
-		tube("Cradle", curve(m + o * 0.46 + Vector((0, 0, 0.89)), m + o * 0.62 + Vector((0, 0, 1.15)), m + o * 0.52 + Vector((0, 0, 1.30)), m + o * 0.38 + Vector((0, 0, 1.36)), 10), 0.030, "rosegold", 8, 0.018)
-	dot("Globe", (*c, 1.46), 0.42, "glass")
+		o, m = Vector((math.cos(a), math.sin(a), 0)), Vector((*c, 0))
+		tube("Cradle", curve(m + o * 0.50 + Vector((0, 0, z + 0.35)), m + o * 0.70 + Vector((0, 0, z + 0.60)), m + o * 0.58 + Vector((0, 0, z + 0.80)), m + o * 0.40 + Vector((0, 0, z + 0.88)), 10), 0.034, "rosegold", 7, 0.018)
+	dot("Globe", (*c, 1.62), 0.45, "glass")
 	bpy.data.objects["Globe"].data.shade_smooth()
-	part("Globe band", torus(0.425, 0.024, 40, 6), paint("rosegold"), loc=(*c, 1.46))
-	soften(part("Globe cap", lathe([(0, 0), (0.20, 0), (0.20, 0.05), (0.12, 0.10), (0.12, 0.17), (0, 0.17)], 24), paint("pearl"), loc=(*c, 1.83)), 0.004, 1)
-	moon("Moon", (*c, 2.16), 0.17, "pearl", 0.075)
-	halo("SpinLetters", (*c, 1.46), 0.62, 18, "aurasky")
+	part("Globe band", torus(0.455, 0.026, 36, 6), paint("rosegold"), loc=(*c, 1.62))
+	soften(part("Globe cap", lathe([(0, 0), (0.22, 0), (0.22, 0.05), (0.13, 0.10), (0.13, 0.17), (0, 0.17)], 22), paint("pearl"), loc=(*c, 2.01)), 0)
+	moon("Moon", (*c, 2.36), 0.19, "pearl", 0.08)
+	halo("SpinLetters", (*c, 1.62), 0.66, 18, "aurasky")
 	for k in range(4):
 		a = math.tau * k / 4 + math.pi / 4
-		crystal((c[0] + 0.68 * math.cos(a), c[1] + 0.68 * math.sin(a), 0.96), 0.055, 0.20, "aura" if k % 2 else "auraroses").name = "TableCrystal"
-	# the way out, in front of the left square
-	soften(part("Out drum", lathe([(0, 0.165), (0.46, 0.165), (0.46, 0.23), (0.40, 0.28), (0.40, 0.86), (0.46, 0.92), (0.46, 0.98), (0.30, 1.10), (0, 1.14)], 36), paint("pearl"), loc=(-1, 1.12, 0)), 0.005, 1)
-	for z in (0.28, 0.95):
-		part("Drum ring", torus(0.445, 0.020, 36, 6), paint("rosegold"), loc=(-1, 1.12, z))
-	crystal((-1, 1.12, 1.13), 0.07, 0.24, "spark")
-	moved(lambda: tongue(0.50), -1, 1)
-	glass(curve((-0.62, 0.52, 0.84), (-0.90, 0.72, 0.80), (-0.98, 0.70, 1.30), (-1.0, 1.0, 1.06), 14), 0.040, "spark")
-	# a desk of dials and bottles, in front of the right one
-	soften(craft.slab("Desk", (1.0, 1.22, 0.45), (1.05, 0.52, 0.56), paint("mist"), 0.03), 0)
-	craft.slab("Desk top", (1.0, 1.22, 0.755), (1.16, 0.62, 0.055), paint("pearl"), 0.015)
-	plate((1.0, 1.485, 0.45), (0.86, 0.40), 0, "night")
-	gauge((0.76, 1.49, 0.47), 0.13, 0, needle=0.7)
-	gauge((1.24, 1.49, 0.47), 0.13, 0, needle=0.4)
-	dot("Desk light", (1.0, 1.50, 0.47), 0.045, "aurasky")
-	for x, y, h, lit in ((0.66, 1.16, 0.30, "auraroses"), (0.90, 1.08, 0.40, "aurasky"), (1.40, 1.10, 0.34, "aura")):
-		part("Flask", lathe(smooth([(0, 0), (0.10, 0.0), (0.12, 0.08), (0.06, h * 0.6), (0.035, h * 0.72), (0.04, h * 0.95)], 3), 20), paint(lit), loc=(x, y, 0.785))
-		dot("Stopper", (x, y, 0.785 + h * 0.98), 0.045, "rosegold")
-	bow((-1.0, 1.60, 0.36), 0.15)
+		crystal((c[0] + 0.69 * math.cos(a), c[1] + 0.69 * math.sin(a), z + 0.42), 0.06, 0.22, "aura" if k % 2 else "auraroses").name = "TableCrystal"
+	# the way out rises from the body in front of the left square
+	soften(part("Out drum", lathe([(0, z - 0.1), (0.44, z - 0.1), (0.42, 0.98), (0.47, 1.02), (0.47, 1.08), (0.30, 1.20), (0, 1.24)], 28), paint("pearl"), loc=(-1.0, 1.16, 0)), 0)
+	for h in (z + 0.02, 1.05):
+		part("Drum ring", torus(0.455, 0.020, 28, 5), paint("rosegold"), loc=(-1.0, 1.16, h))
+	crystal((-1.0, 1.16, 1.22), 0.08, 0.27, "spark")
+	moved(lambda: tongue(0.62), -1, 1)
+	glass(curve((c[0] - 0.62, c[1] + 0.35, z + 0.32), (-0.80, 0.66, 1.05), (-0.95, 0.72, 1.50), (-1.0, 1.06, 1.18), 12), 0.050, "spark")
+	chimney(-1.38, 0.24, z, 1.62, 0.17, "aurasky")
+	# a desk of flasks at the right, and a coil beside it
+	soften(craft.slab("Desk", (0.98, 1.24, z + 0.14), (1.10, 0.62, 0.28), paint("mist"), 0.03), 0)
+	craft.slab("Desk top", (0.98, 1.24, z + 0.30), (1.20, 0.70, 0.05), paint("pearl"), 0.012)
+	plate((0.98, 1.555, z + 0.14), (0.96, 0.20), 0, "night")
+	for k in range(3):
+		gauge((0.68 + 0.30 * k, 1.56, z + 0.14), 0.085, 0, needle=0.35 + 0.2 * k)
+	for x, y, h, lit in ((0.58, 1.26, 0.34, "auraroses"), (0.86, 1.14, 0.48, "aurasky"), (1.12, 1.30, 0.32, "spark"), (1.38, 1.16, 0.42, "aura")):
+		part("Flask", lathe(smooth([(0, 0), (0.11, 0.0), (0.13, 0.08), (0.06, h * 0.6), (0.035, h * 0.72), (0.04, h * 0.95)], 3), 16), paint(lit), loc=(x, y, z + 0.325))
+		dot("Stopper", (x, y, z + 0.325 + h * 0.98), 0.048, "rosegold")
+	chimney(1.38, 0.30, z, 1.44, 0.17, "auraroses")
+	bow((-1.0, 1.60, 0.98), 0.17)
 
 
 def enchanting_altar():
-	"""Four squares by three. Four pylons take in a thing each and send it as light to a great crystal under a moon."""
-	bed(8, 6, "aura")
-	c = Vector((0, 0.10, 0))
+	"""Four squares by two. Four pylons take in a thing each and send it as light to a great crystal under a moon."""
+	bed(8, 4, "aura")
+	z = hull(8, 4, 0.66, (-1,), "aura", "violetglaze")
+	c = Vector((0.15, 0.30, 0))
 	lights = ("aurasky", "aura", "auraroses", "spark")
 	for k, x in enumerate((-3, -1, 1, 3)):
 		lit = lights[k]
-		moved(lambda: lily("Lily", "violetglaze" if k % 2 else "skyglaze", 1.0, -0.40), x, -2)
-		y, high = -2.02, 2.15 if k in (1, 2) else 1.95
-		soften(craft.slab("Pylon foot", (x, y, 0.24), (0.92, 0.80, 0.16), paint("pearl"), 0.03), 0)
-		for z0, z1, r0, r1, color in ((0.30, 0.95, 0.40, 0.34, "pearl"), (0.95, high - 0.35, 0.31, 0.22, "night"), (high - 0.35, high - 0.20, 0.30, 0.30, "pearl")):
+		moved(lambda: lily("Lily", "violetglaze" if k % 2 else "skyglaze"), x, -1)
+		y, high = -1.12, 2.10 if k in (1, 2) else 2.30
+		soften(craft.slab("Pylon foot", (x, y, z + 0.05), (0.86, 0.78, 0.12), paint("pearl"), 0.03), 0)
+		for z0, z1, r0, r1, color in ((z + 0.1, z + 0.36, 0.40, 0.33, "pearl"), (z + 0.36, high - 0.35, 0.31, 0.23, "night"), (high - 0.35, high - 0.20, 0.31, 0.31, "pearl")):
 			part("Pylon", lathe([(0, z0), (r0, z0), (r1, z1), (0, z1)], 8), paint(color), loc=(x, y, 0), rot=(0, 0, 22.5), smooth=False)
-		for z, r in ((0.95, 0.35), (high - 0.35, 0.29), (high - 0.20, 0.29)):
-			part("Pylon ring", torus(r, 0.022, 8, 6), paint("rosegold"), loc=(x, y, z), rot=(0, 0, 22.5))
-		runes("Pylon letters", 0.265, 1.22, 8, lit, 0.16, True, (x, y))
-		runes("Pylon letters", 0.250, 1.50, 8, lit, 0.13, True, (x, y))
-		crystal((x, y, high - 0.17), 0.15, 0.55, lit)
+		for h, r in ((z + 0.36, 0.345), (high - 0.35, 0.30), (high - 0.20, 0.30)):
+			part("Pylon ring", torus(r, 0.022, 8, 5), paint("rosegold"), loc=(x, y, h), rot=(0, 0, 22.5))
+		runes("Pylon letters", 0.268, (z + high) / 2, 8, lit, 0.20, True, (x, y))
+		crystal((x, y, high - 0.17), 0.16, 0.52, lit)
 		for j in range(4):
 			a = math.tau * (j + 0.5) / 4
 			o = Vector((math.cos(a), math.sin(a), 0))
-			tube("Crystal claw", curve(Vector((x, y, high - 0.20)) + o * 0.24, Vector((x, y, high)) + o * 0.32, Vector((x, y, high + 0.12)) + o * 0.24, Vector((x, y, high + 0.20)) + o * 0.14, 8), 0.020, "rosegold", 6, 0.010)
+			tube("Crystal claw", curve(Vector((x, y, high - 0.20)) + o * 0.25, Vector((x, y, high)) + o * 0.33, Vector((x, y, high + 0.10)) + o * 0.25, Vector((x, y, high + 0.18)) + o * 0.15, 6), 0.020, "rosegold", 5, 0.010)
 		s = -1 if x < 0 else 1
-		near = c + Vector((s * (1.30 if abs(x) > 2 else 0.62), -0.55 if abs(x) > 2 else -1.05, 0.40))
-		glass(curve((x, y + 0.28, 0.72), (x, y + 0.75, 0.95), (near.x + (x - near.x) * 0.4, near.y - 0.2, 0.95), near, 16), 0.052, lit)
-		trace([(x + s * 0.55, -1.55), (x + s * 0.55, -0.9 + 0.25 * abs(x)), (s * 1.75, 0.35 + 0.15 * abs(x)), (s * 1.62, 0.35 + 0.15 * abs(x))], lit)
+		if abs(x) > 2:
+			glass(curve((x, y + 0.25, z + 0.55), (x, y + 0.95, z + 0.95), (s * 2.0, 0.35, z + 0.75), (c.x + s * 0.92, c.y - 0.05, z + 0.22), 14), 0.065, lit)
+		else:
+			glass(curve((x, y + 0.25, z + 0.40), (x, y + 0.55, z + 0.60), (s * 0.85, -0.45, z + 0.50), (c.x + s * 0.55, c.y - 0.62, z + 0.22), 10), 0.060, lit)
 	# the altar
-	z = 0.165
-	for r, h, color in ((1.62, 0.13, "mist"), (1.30, 0.13, "pearl"), (0.98, 0.13, "mist")):
-		soften(part("Step", lathe([(0, 0), (r, 0), (r, h - 0.03), (r - 0.03, h), (0, h)], 48), paint(color), loc=(c.x, c.y, z)), 0)
-		part("Step ring", torus(r - 0.01, 0.018, 48, 6), paint("rosegold"), loc=(c.x, c.y, z + h - 0.01))
-		z += h
-	runes("Step letters", 1.45, 0.297, 32, "aurasky", 0.12, False, c)
-	runes("Step letters", 1.13, 0.427, 24, "aura", 0.12, False, c)
-	works(c.x, c.y, z + 0.02, 0.80, 28)
-	soften(part("Altar", lathe(smooth([(0.50, z), (0.36, z + 0.12), (0.33, z + 0.26), (0.58, z + 0.44)], 4) + [(0.66, z + 0.45), (0.66, z + 0.52), (0.58, z + 0.55), (0, z + 0.55)], 40), paint("lilac"), loc=(c.x, c.y, 0)), 0)
-	part("Altar ring", torus(0.665, 0.022, 44, 6), paint("rosegold"), loc=(c.x, c.y, z + 0.485))
-	runes("Altar letters", 0.42, z + 0.556, 14, "spark", 0.10, False, c)
-	crystal((c.x, c.y, z + 0.66), 0.27, 1.02, "aura").name = "BobCrystal"
+	h = z
+	for r, up, color in ((1.12, 0.10, "pearl"), (0.94, 0.10, "mist")):
+		soften(part("Step", lathe([(0, 0), (r, 0), (r, up - 0.02), (r - 0.02, up), (0, up)], 40), paint(color), loc=(c.x, c.y, h)), 0)
+		part("Step ring", torus(r - 0.01, 0.018, 40, 5), paint("rosegold"), loc=(c.x, c.y, h + up - 0.01))
+		h += up
+	runes("Step letters", 1.03, z + 0.102, 26, "aurasky", 0.10, False, c)
+	works(c.x, c.y, h + 0.015, 0.78, 28)
+	soften(part("Altar", lathe(smooth([(0.46, h), (0.35, h + 0.10), (0.33, h + 0.20), (0.56, h + 0.32)], 3) + [(0.64, h + 0.33), (0.64, h + 0.40), (0.56, h + 0.42), (0, h + 0.42)], 36), paint("lilac"), loc=(c.x, c.y, 0)), 0)
+	part("Altar ring", torus(0.645, 0.022, 40, 5), paint("rosegold"), loc=(c.x, c.y, h + 0.365))
+	runes("Altar letters", 0.46, h + 0.426, 14, "spark", 0.10, False, c)
+	crystal((c.x, c.y, h + 0.50), 0.28, 0.98, "aura").name = "BobCrystal"
 	for k in range(6):
 		a = math.tau * k / 6
-		ob = crystal((c.x + 0.44 * math.cos(a), c.y + 0.44 * math.sin(a), z + 0.54), 0.055, 0.20, ("aurasky", "auraroses")[k % 2], (0, 14, 0))
+		ob = crystal((c.x + 0.42 * math.cos(a), c.y + 0.42 * math.sin(a), h + 0.41), 0.06, 0.22, ("aurasky", "auraroses")[k % 2])
 		ob.rotation_euler = (0, math.radians(16), a)
-	halo("SpinLetters", (c.x, c.y, z + 1.20), 0.62, 18, "aurasky")
-	halo("SpinOuter", (c.x, c.y, z + 0.98), 0.88, 24, "aura")
-	# the moon behind it, on two stems
-	big = Vector((c.x, c.y - 0.95, 1.80))
-	moon("Great moon", big, 1.02, "pearl", 0.15, 0, 0, 0.72)
+	halo("SpinLetters", (c.x, c.y, h + 1.06), 0.62, 18, "aurasky")
+	halo("SpinOuter", (c.x, c.y, h + 0.84), 0.84, 24, "aura")
+	# the moon stands up behind the crystal, between the middle pylons, so that it's seen from the front
+	big = Vector((c.x, c.y - 0.62, 1.98))
+	moon("Great moon", big, 0.88, "pearl", 0.15, 0, 0, 0.66)
 	for s in (-1, 1):
-		tube("Moon stem", curve((s * 1.18, big.y, 0.30), (s * 1.42, big.y, 0.9), (s * 1.10, big.y, 1.05), (s * 0.72, big.y, 1.10), 14), 0.055, "rosegold", 10, 0.040)
-		curl("Moon curl", (s * 1.20, big.y, 0.82), (s, 0, 0), (0, 0, 1), 0.15, wire=0.028)
-		dot("Moon tip", (big.x + s * 0.72, big.y, big.z + 0.84), 0.055, "spark")
-	for k in range(9):
-		a = math.radians(200 + 140 * k / 8)
-		dot("Moon stud", (big.x + 0.86 * math.cos(a), big.y + 0.075, big.z + 0.86 * math.sin(a)), 0.034, "aurasky" if k % 2 else "rosegold", (1, 0.6, 1))
-	# lamps at the front corners, the dials, and the way out
-	for x in (-3.2, 3.2):
-		soften(part("Lamp foot", lathe([(0, 0.165), (0.30, 0.165), (0.30, 0.22), (0.16, 0.32), (0.09, 0.55), (0.08, 1.05), (0.20, 1.16), (0.20, 1.21), (0, 1.21)], 28), paint("pearl"), loc=(x, 1.9, 0)), 0.004, 1)
-		part("Lamp ring", torus(0.20, 0.016, 28, 6), paint("rosegold"), loc=(x, 1.9, 1.20))
-		crystal((x, 1.9, 1.20), 0.13, 0.42, "spark")
-		trace([(x, 1.55), (x, 0.6), (x * 0.85, 0.2)], "spark", 0.022)
-	soften(craft.slab("Desk", (1.55, 2.05, 0.46), (1.7, 0.56, 0.58), paint("mist"), 0.03), 0)
-	craft.slab("Desk top", (1.55, 2.05, 0.775), (1.84, 0.68, 0.055), paint("pearl"), 0.015)
-	plate((1.55, 2.335, 0.46), (1.45, 0.42), 0, "night")
-	for k in range(4):
-		gauge((1.02 + 0.353 * k, 2.34, 0.48), 0.125, 0, needle=0.35 + 0.15 * k)
-		crystal((1.02 + 0.353 * k, 2.05, 0.80), 0.055, 0.22, lights[k])
-	soften(part("Out drum", lathe([(0, 0.165), (0.52, 0.165), (0.52, 0.23), (0.45, 0.28), (0.45, 0.90), (0.52, 0.96), (0.52, 1.02), (0.34, 1.16), (0, 1.20)], 36), paint("pearl"), loc=(-1, 2.10, 0)), 0.005, 1)
-	for z1 in (0.28, 0.99):
-		part("Drum ring", torus(0.50, 0.022, 36, 6), paint("rosegold"), loc=(-1, 2.10, z1))
-	letters_at = runes("Drum letters", 0.462, 0.0, 12, "aurasky", 0.13, True)
-	letters_at.location = (-1, 2.10, 0.82)
-	crystal((-1, 2.10, 1.19), 0.09, 0.30, "spark")
-	moved(lambda: tongue(0.54), -1, 2)
-	glass(curve((-0.72, 0.62, 0.92), (-0.95, 0.95, 1.0), (-1.0, 1.35, 1.45), (-1.0, 1.95, 1.14), 16), 0.055, "spark")
+		tube("Moon stem", curve((c.x + s * 0.98, big.y, z), (c.x + s * 1.22, big.y, 1.05), (c.x + s * 1.02, big.y, 1.30), (c.x + s * 0.70, big.y, 1.42), 12), 0.055, "rosegold", 8, 0.040)
+		dot("Moon tip", (big.x + s * 0.62, big.y, big.z + 0.66), 0.055, "spark")
+	for k in range(7):
+		a = math.radians(205 + 130 * k / 6)
+		dot("Moon stud", (big.x + 0.74 * math.cos(a), big.y + 0.075, big.z + 0.74 * math.sin(a)), 0.034, "aurasky" if k % 2 else "rosegold", (1, 0.6, 1))
+	# coils, and the desks at both ends
+	for s in (-1, 1):
+		chimney(s * 2.05, -1.05, z, 1.72, 0.19, "aura")
+		for q, high, lit in ((2.55, 1.30, "aurasky"), (3.02, 1.52, "aura"), (3.42, 1.22, "auraroses")):
+			chimney(s * q, 0.12 if q != 3.02 else -0.02, z, high, 0.16, lit)
+		soften(craft.slab("Desk", (s * 2.72, 1.12, z + 0.15), (1.55, 0.72, 0.30), paint("mist"), 0.03), 0)
+		craft.slab("Desk top", (s * 2.72, 1.12, z + 0.325), (1.66, 0.82, 0.05), paint("pearl"), 0.012)
+		plate((s * 2.72, 1.485, z + 0.15), (1.40, 0.22), 0, "night")
+		for k in range(4):
+			gauge((s * 2.72 - 0.52 + 0.347 * k, 1.49, z + 0.15), 0.092, 0, needle=0.25 + 0.17 * k)
+		soften(part("Desk orb foot", lathe([(0, 0), (0.17, 0), (0.17, 0.04), (0.08, 0.09), (0.10, 0.15), (0, 0.15)], 18), paint("rosegold"), loc=(s * 2.72, 1.10, z + 0.35)), 0)
+		dot("Desk orb", (s * 2.72, 1.10, z + 0.65), 0.19, "glass")
+		for q, up, lit in ((2.20, 0.34, "spark"), (3.24, 0.40, "aurasky")):
+			crystal((s * q, 1.10, z + 0.35), 0.085, up, lit)
+	# the way out, and a pair of lamps at the other side of the front
+	soften(part("Out drum", lathe([(0, z - 0.1), (0.46, z - 0.1), (0.44, 1.00), (0.50, 1.04), (0.50, 1.10), (0.32, 1.22), (0, 1.26)], 30), paint("pearl"), loc=(-1.0, 1.22, 0)), 0)
+	for h1 in (z + 0.02, 1.07):
+		part("Drum ring", torus(0.475, 0.020, 30, 5), paint("rosegold"), loc=(-1.0, 1.22, h1))
+	crystal((-1.0, 1.22, 1.24), 0.09, 0.30, "spark")
+	moved(lambda: tongue(0.66), -1, 1)
+	glass(curve((c.x - 0.72, c.y + 0.50, z + 0.16), (-0.95, 0.85, z + 0.30), (-1.0, 0.72, 1.55), (-1.0, 1.10, 1.22), 12), 0.060, "spark")
+	for x in (0.55, 1.45):
+		soften(part("Lamp foot", lathe([(0, z), (0.20, z), (0.20, z + 0.04), (0.08, z + 0.14), (0.06, z + 0.40), (0.15, z + 0.48), (0, z + 0.50)], 18), paint("pearl"), loc=(x, 1.42, 0)), 0)
+		crystal((x, 1.42, z + 0.49), 0.10, 0.34, "spark")
 
 
 # ---- Ribbons: beds of light (which the game lays in them, see mana_stream.gd) between rails ----
@@ -1014,7 +1078,7 @@ def ribbon_lift():
 
 MACHINES = {f.__name__: f for f in (cauldron, kiln, loom, crystal_chipper, chest, alchemy_table, enchanting_altar, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
 # The middle of the square a large one lets things out of: that's the square it's named after.
-FRONT = {"alchemy_table": (-1, 1), "enchanting_altar": (-1, 2)}
+FRONT = {"alchemy_table": (-1, 1), "enchanting_altar": (-1, 1)}
 
 
 def export(name, out):

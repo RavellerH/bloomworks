@@ -65,6 +65,7 @@ func _ready() -> void:
 	Factory.machine_removed.connect(_on_removed)
 	Factory.charmed.connect(_show_charms)
 	Factory.rails_changed.connect(func(): _face_rails.call_deferred())
+	Factory.lift_turned.connect(_mind_corners)
 	Factory.titled.connect(func(cell: Vector2i):
 		get_tree().set_group("stop_%d_%d" % [cell.x, cell.y], "text", Factory.machines[cell].title))
 	Factory.machine_painted.connect(func(cell: Vector2i):
@@ -98,7 +99,7 @@ static func build_machine_mesh(type: String) -> Node3D:
 				horn.name = "WayBeside" + side
 				root.add_child(horn)
 		if type == "ribbon_lift":
-			root.add_child(ManaStream.rise(3.0))
+			turn_lift(root, false)
 		elif type.begins_with("ribbon"):
 			root.add_child(ManaStream.bed(type))
 		return root
@@ -115,6 +116,14 @@ static func build_machine_mesh(type: String) -> Node3D:
 	if type == "big_trunk":
 		return _variant_of("chest", type)
 	return _procedural_mesh(type)
+
+
+static func turn_lift(node: Node3D, down: bool) -> void:
+	for old: String in ["Rise", "Way"]:
+		if node.has_node(old):
+			node.get_node(old).free()
+	for light in ManaStream.lift(3.0, down):
+		node.add_child(light)
 
 
 static func _sited(piece: String) -> Node3D:
@@ -546,6 +555,8 @@ static func recipe_line(cell: Vector2i) -> String:
 		return "E: set filters · Fwd %s · Left %s · Right %s" % [filter_name(m.filters[0]), filter_name(m.filters[1]), filter_name(m.filters[2])]
 	if m.type == "ribbon_splitter" or m.type == "ribbon_merger":
 		return "Merges items from behind, left and right" if m.type == "ribbon_merger" else "Routes items forward, left and right in turn"
+	if def.has("lift"):
+		return "Takes things %s · T: turn it %s" % (["down", "up"] if Factory.lift_span(cell)[1] < Factory.lift_span(cell)[0] else ["up", "down"])
 	if def.has("speed"):
 		return "Carries up to %s things a minute" % UiKit.much(float(def.speed) * 60.0)
 	if def.get("category", "") == "storage":
@@ -723,7 +734,9 @@ static func _joined_mesh(type: String, group: String, side: int, paint: String) 
 	var key := [type, group, side, paint]
 	if not _joined.has(key):
 		var whole := build_machine_mesh(type)
-		if side != 0:
+		if type == "ribbon_lift":
+			turn_lift(whole, side < 0)
+		elif side != 0:
 			bend(whole, side)
 		if paint != "":
 			_tint(whole, Color(paint.get_slice(":", 0)))
@@ -771,7 +784,7 @@ func _wear(cell: Vector2i) -> void:
 	for mi: MeshInstance3D in _machine_nodes[cell].find_children("*", "MeshInstance3D", true, false):
 		if mi.has_meta("joined"):
 			mi.mesh = _joined_mesh(m.type, mi.get_meta("joined"), int(_bends.get(cell, 0)), m.get("paint", ""))
-		elif mi.name == "Stones":
+		elif mi.name == "Stones" and m.type != "ribbon_lift":
 			bend(mi, int(_bends.get(cell, 0)))
 	_lively[cell].erase("held")   # so a cauldron's brew takes its own colour again
 
@@ -1111,6 +1124,15 @@ func _mind_corners(cell: Vector2i) -> void:
 			if side != int(_bends.get(c, 0)):
 				_bends[c] = side
 				_wear(c)
+		elif Factory.machines.has(c) and Factory.MACHINES[Factory.machines[c].type].has("lift") and _machine_nodes.has(c):
+			var span := Factory.lift_span(c)
+			var side := -1 if span[1] < span[0] else 0
+			if side != int(_bends.get(c, 0)):
+				_bends[c] = side
+				_wear(c)
+			for part: Node3D in _machine_nodes[c].find_children("Joined", "", false, false) + _machine_nodes[c].find_children("Spin*", "", false, false):
+				part.position.y = minf(span[0], span[1]) - Factory.height_of(c)
+				part.scale.y = absf(span[1] - span[0]) / 3.0
 
 
 ## Which side a ribbon is fed from when that is the only thing feeding it: +1 right, -1 left, 0 for none.
@@ -1246,8 +1268,10 @@ func _process(delta: float) -> void:
 		if lane[0].distance_squared_to(eye) > THINGS_WITHIN * THINGS_WITHIN:
 			continue
 		var along: float = m.progress
-		var up := Vector3(0, 0.505 + 0.025 * sin(t * 4.0 + lane[0].x + lane[0].z) + lerpf(lane[3], lane[4], along), 0)
+		var up := Vector3(0, 0.505 + 0.025 * sin(t * 4.0 + lane[0].x + lane[0].z) + lerpf(lane[3], lane[4], smoothstep(0.22, 0.78, along)), 0)
 		var there: Transform3D
+		if lane[3] != lane[4]:      # in, straight up or down the middle, and out
+			along = along / 0.44 if along < 0.22 else 0.5 if along < 0.78 else 0.5 + (along - 0.78) / 0.44
 		if lane[5] == 0:
 			there = Transform3D(lane[2], lane[0] + lane[1] * (along - 0.5) + up)
 		else:
@@ -1283,9 +1307,7 @@ func _lane(cell: Vector2i, m: Dictionary) -> Array:
 	var from := h
 	var to := h
 	if Factory.MACHINES[m.type].has("lift"):
-		var back := Factory.feeder(cell, (int(m.dir) + 2) % 4)
-		var on := Factory.beside(cell, m.dir)
-		from = Factory.height_of(back) if Factory.machines.has(back) else h
-		to = Factory.height_of(on) if Factory.machines.has(on) else h
+		from = Factory.lift_span(cell)[0]
+		to = Factory.lift_span(cell)[1]
 	var yaw := dir_to_yaw(m.dir)
 	return [Factory.cell_to_world(cell), Vector3(Factory.DIRS[m.dir].x, 0, Factory.DIRS[m.dir].y) * Factory.CELL, Basis(Vector3.UP, yaw), from, to, int(_bends.get(cell, 0)), yaw]

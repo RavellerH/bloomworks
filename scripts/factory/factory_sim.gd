@@ -21,6 +21,7 @@ signal helper_left(id: String)     # its machine was taken down
 signal thrown(item: String)        # something dropped down a Wishing Well
 signal given(cell: Vector2i, count: int)   # things poured away into a Giving Bowl
 signal poured(cell: Vector2i, item: String, count: int)
+signal lift_turned(cell: Vector2i)
 signal housed(item: String)        # something the town asked for went in at the Storehouse
 
 const CELL := 2.0
@@ -436,6 +437,8 @@ func _nearest(square: Vector2i, cell: Vector2i) -> Vector2i:
 		var far := absf(up)
 		if lifts and far > STEP and far <= LIFT_REACH:
 			far = -2.0 if up > 0.0 else -1.0
+			if machines[cell].has("down") and bool(machines[cell].down) == (up > 0.0):
+				far = LIFT_REACH + absf(up)
 		if far < least:
 			least = far
 			best = other
@@ -631,7 +634,33 @@ func reaches(from: Vector2i, to: Vector2i) -> bool:
 	if dh <= STEP:
 		return true
 	var lift: bool = MACHINES[machines[from].type].has("lift") or MACHINES[machines[to].type].has("lift")
-	return lift and dh <= LIFT_REACH
+	if not lift or dh > LIFT_REACH:
+		return false
+	for one in [from, to]:      # one that has been told which way to go goes no other
+		if MACHINES[machines[one].type].has("lift") and machines[one].has("down") and machines[one].down != (height_of(to) < height_of(from)):
+			return false
+	return true
+
+
+## The heights a lift takes things from and to.
+func lift_span(cell: Vector2i) -> Array:
+	var m: Dictionary = machines[cell]
+	var h := height_of(cell)
+	var back := feeder(cell, (int(m.dir) + 2) % 4)
+	var on := beside(cell, m.dir)
+	var from := height_of(back) if machines.has(back) and beside(back, machines[back].dir) == cell and reaches(back, cell) else h
+	var to := height_of(on) if machines.has(on) and reaches(cell, on) else h
+	if absf(to - from) <= STEP:
+		return [h + 3.0, h] if m.get("down", false) else [h, h + 3.0]
+	return [from, to]
+
+
+## Has a lift take things down, or up.
+func set_down(cell: Vector2i, down: bool) -> void:
+	if machines.has(cell) and MACHINES[machines[cell].type].has("lift"):
+		machines[cell]["down"] = down
+		_sides.clear()
+		lift_turned.emit(cell)
 
 
 func can_place(type: String, cell: Vector2i, on_ground := true, h := 0.0, dir := 0, wide := false) -> bool:

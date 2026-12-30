@@ -11,7 +11,7 @@ const STEP := 0.72           # how much higher or lower the next may stand
 const CLIMB := 4.0           # how much a lift counts for, in cells: it goes round a rise if that isn't far
 
 
-## [[cell, dir, height, on the ground, whether it's a lift], ...] or [] when there is no way. `support` says what is under a
+## [[cell, dir, height, on the ground, whether it's a lift, whether that goes down], ...] or [] when there is no way. `support` says what is under a
 ## cell near a height, as BuildSystem._support does. `dir` is for a ribbon by itself.
 static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: Callable, to_h := NAN) -> Array:
 	var starts: Array = [[from, -1]]
@@ -94,6 +94,9 @@ static func _told(last: Array, open: Dictionary, place: Dictionary, into: Vector
 		elif keys[i][1] >= 0:
 			way = keys[i][1]
 		var here: float = place[keys[i]][0]
-		var lift: bool = (i + 1 < keys.size() and absf(place[keys[i + 1]][0] - here) > STEP) or (i == 0 and rise_out != INF and absf(here - rise_out) > STEP) or (i + 1 == keys.size() and rise_in != INF and absf(here - rise_in) > STEP)
-		out.append([keys[i][0], way, place[keys[i]][0], place[keys[i]][1], lift])
+		# a lift stands at the foot of what it climbs or comes down, but for where there's a machine
+		var before: float = place[keys[i - 1]][0] if i > 0 else rise_out if rise_out != INF else here
+		var after: float = place[keys[i + 1]][0] if i + 1 < keys.size() else rise_in if rise_in != INF else here
+		var lift: bool = before - here > STEP or after - here > STEP or (i == 0 and here - before > STEP) or (i + 1 == keys.size() and here - after > STEP)
+		out.append([keys[i][0], way, here, place[keys[i]][1], lift, before > after])
 	return out

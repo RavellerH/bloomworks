@@ -77,6 +77,18 @@ void fragment() {                                 // all of it comes round again
 	SPECULAR = 0.4;
 	EMISSION = (dye * light + vec3(1.0, 0.95, 0.85) * arrow * 0.7) * mix(0.42, 0.30, noon);
 }"
+## Arrows that go up a lift, or down it.
+const WAY := "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec3 dye : source_color = vec3(1.0, 0.88, 0.54);
+global uniform float noon;
+void fragment() {
+	float v = fract((UV.y - TIME * 0.7) * 1.25 + abs(UV.x - 0.5) * 0.55);
+	float soft = fwidth(UV.y) * 1.25 + 0.01;
+	float arrow = smoothstep(0.0, soft, v) * (1.0 - smoothstep(0.17, 0.17 + soft, v)) * (1.0 - smoothstep(0.46, 0.5, abs(UV.x - 0.5)));
+	ALBEDO = dye * mix(0.75, 1.0, noon);
+	ALPHA = arrow * 0.95 * smoothstep(0.0, 0.25, UV.y) * (1.0 - smoothstep(2.4, 2.65, UV.y));
+}"
 ## How each ribbon shines, the quicker the richer.
 const DYES := {
 	"ribbon": ["5cdbdb", "b87afa"], "ribbon_mk2": ["5fe8a8", "5ab4f0"], "ribbon_mk3": ["ffd873", "f59a6c"], "ribbon_mk4": ["7df0dc", "5c86f2"],
@@ -155,11 +167,38 @@ static func bed(type: String) -> MeshInstance3D:
 	return mi
 
 
-## What goes up in a lift: sheets that wind about one another.
-static func rise(high: float) -> MeshInstance3D:
+## The light in a lift, going up or down in it: sheets that wind about one another, and arrows on four sides.
+static func lift(high: float, down: bool) -> Array[MeshInstance3D]:
+	return [_rise(high, down), _arrows(high, down)]
+
+
+static func _arrows(high: float, down: bool) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI / 2.0)
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
+			st.set_normal(turn * Vector3.BACK)
+			st.set_uv(Vector2(c.x, (1.0 - c.y if down else c.y) * (high - 0.35)))
+			st.add_vertex(turn * Vector3((c.x - 0.5) * 0.52, 0.2 + c.y * (high - 0.35), 0.40))
+	if not _paint.has(["way", down]):
+		var mat := ShaderMaterial.new()
+		mat.shader = Shader.new()
+		mat.shader.code = WAY
+		mat.set_shader_parameter("dye", Color("8fdcff") if down else Color("ffe08a"))
+		_paint[["way", down]] = mat
+	var mi := MeshInstance3D.new()
+	mi.name = "Way"
+	mi.mesh = st.commit()
+	mi.material_override = _paint[["way", down]]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func _rise(high: float, down: bool) -> MeshInstance3D:
 	var way := []
 	for i in roundi((high - 0.2) / 0.2) + 1:
-		way.append(Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.18 + i * 0.2, 0)))
+		way.append(Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, high - 0.02 - i * 0.2 if down else 0.18 + i * 0.2, 0)))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5:

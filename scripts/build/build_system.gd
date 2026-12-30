@@ -106,6 +106,7 @@ var _lay_ghosts: Array[Node3D] = []
 var _moving := {}                # what was chosen on a machine that is being moved
 var _arc_from := {}              # the first end of the Soaring Ribbon being placed
 var _arch := 1
+var _down := false            # which way the lift in hand goes
 var _band: Node3D
 var _band_of := []
 var _decor := {}
@@ -314,6 +315,8 @@ func _remake_ghost() -> void:
 		_ghost = DecorView.build_item(tool)
 	else:
 		_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(tool)
+		if tool == "ribbon_lift":
+			FactoryView.turn_lift(_ghost, _down)
 	add_child(_ghost)
 
 
@@ -361,6 +364,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("cycle_material") and tool == "ribbon_arc":
 		_arch = (_arch + 1) % ARCHES.size()
 		say("The ribbon goes %s" % ["straight across", "over a fence", "over a machine", "over a house"][_arch])
+	elif event.is_action_pressed("cycle_material") and tool == "ribbon_lift":
+		_down = not _down
+		FactoryView.turn_lift(_ghost, _down)
+		say("The lift takes things %s" % ("down" if _down else "up"))
+	elif event.is_action_pressed("cycle_material") and tool == "" and has_aim and aimed_object.begins_with("cell|") and Factory.machines.has(aimed_cell) and Factory.MACHINES[Factory.machines[aimed_cell].type].has("lift"):
+		var span := Factory.lift_span(aimed_cell)
+		if edits.change([["machine", aimed_cell]], func(): Factory.set_down(aimed_cell, span[1] > span[0])):
+			_cast("trace")
+		say("The lift takes things %s now" % ("down" if span[1] > span[0] else "up"))
 	elif event.is_action_released("place") and _copy_from != Vector2i.MAX:
 		_take_copy()
 	elif event.is_action_pressed("rotate_build") and is_decor(tool):
@@ -484,8 +496,11 @@ func _try_build_machine() -> void:
 	if _say_missing(cost_of(tool)):
 		return
 	if edits.change([["machine", aimed_cell]], func():
-			if Factory.build(tool, aimed_cell, dir, support.h, support.ground, _moving.get("free", false)) and not _moving.is_empty():
-				Edits.choose(aimed_cell, _moving)):
+			if Factory.build(tool, aimed_cell, dir, support.h, support.ground, _moving.get("free", false)):
+				if tool == "ribbon_lift":
+					Factory.set_down(aimed_cell, _down)
+				if not _moving.is_empty():
+					Edits.choose(aimed_cell, _moving)):
 		_cast("place")
 		if not _moving.is_empty():
 			set_tool("")
@@ -512,7 +527,8 @@ func _lay_ribbons() -> void:
 		return
 	if edits.change(row.map(func(r: Array): return ["machine", r[0]]), func():
 			for r: Array in row:
-				Factory.build("ribbon_lift" if r[4] else tool, r[0], r[1], r[2], r[3])):
+				if Factory.build("ribbon_lift" if r[4] else tool, r[0], r[1], r[2], r[3]) and r[4]:
+					Factory.set_down(r[0], r[5])):
 		_cast("place")
 		var lifts := row.filter(func(r: Array) -> bool: return r[4]).size()
 		say("%d ribbons%s" % [row.size() - lifts, ", and %d lift%s where it's steep" % [lifts, "s" if lifts > 1 else ""] if lifts > 0 else ""])
@@ -1330,7 +1346,11 @@ func _process(delta: float) -> void:
 		hint = "LMB  Hold, and draw a ribbon out of the %s" % name_of(Factory.machines[aimed_cell].type)
 		problem = " "
 	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else "   ·   Hats: gold out, lilac in, pink leftovers" if FlowArrows.spares(tool) else "   ·   Hats: gold out, lilac in" if not FlowArrows.ins(tool, dir).is_empty() else "   ·   The gold hat points out" if not FlowArrows.outs(tool, dir).is_empty() else ""] if problem == "" else problem
+	if tool == "ribbon_lift" and problem == "":
+		hint = "LMB  Place it: takes things %s   ·   T  %s instead   ·   R  Rotate" % (["down", "Up"] if _down else ["up", "Down"])
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == "Way":
+			continue
 		(mi as MeshInstance3D).material_override = _ghost_ok if problem in ["", " "] else _ghost_bad
 
 
