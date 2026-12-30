@@ -3,6 +3,8 @@ extends CanvasLayer
 ## The list on the Storehouse wall: what Moonwell could be again, the five steps of it, and what the next one wants.
 ## Milestones does the sums.
 
+signal seen_again(id: String, level: int)
+
 const SIZE := Vector2(820, 760)
 const PAPER := Color("fbf1da")
 
@@ -168,6 +170,14 @@ func _step(step: Dictionary, i: int, far: int) -> Control:
 	text.add_child(UiKit.heading("%d.  %s" % [i + 1, step.name], 19, UiKit.INK if done or coming else Color("a8977e")))
 	if done or coming:
 		text.add_child(UiKit.label(step.gets, 15, UiKit.INK_SOFT))
+	if done:
+		var again := Button.new()
+		again.text = "See it again"
+		again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		again.pressed.connect(func():
+			close()
+			seen_again.emit(_picked, i + 1))
+		row.add_child(again)
 	var mark := Control.new()
 	mark.custom_minimum_size = Vector2(28, 28)
 	mark.draw.connect(func(): UiKit.star(mark, Vector2(14, 14), 11.0, UiKit.GOLD if done else Color("e3d4b4")))

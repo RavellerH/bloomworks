@@ -55,7 +55,7 @@ MACHINES = {
     "raft_dock": ("Dermaga rakit teratai. Kendarai rakitnya sekali di atas air, lalu ia berjalan sendiri.", "A dock for the lily raft. Steer it once across the water and it goes on by itself."),
     "moonrail_station": ("Stasiun kereta bulan. Hubungkan dua stasiun dengan tiang, lalu tekan T di stasiun untuk ikut naik.", "Join two stations with posts for a moon-lit train. Press T at a station to ride along."),
     "moonrail_post": ("Tiang penyangga rel. Jarak antar tiang paling jauh 36 meter.", "Holds up the rail. Posts stand up to 36 metres apart."),
-    "ribbon_lift": ("Membawa barang naik atau turun satu lantai.", "Carries things up or down one storey."),
+    "ribbon_lift": ("Membawa barang naik atau turun satu lantai. Tekan T untuk membalik arahnya.", "Carries things up or down one storey. Press T to turn it round."),
     "ribbon_merger": ("Menyatukan beberapa pita menjadi satu.", "Brings several ribbons together into one."),
     "brook_pipe": ("Pipa kaca untuk cairan. Mengalir sendiri ke mesin di sebelahnya.", "Glass pipe for liquids. It flows by itself into whatever stands beside it."),
     "brook_burrow": ("Pipa yang lewat bawah tanah, sampai 10 petak.", "Takes a pipe underground for up to 10 cells."),
@@ -192,11 +192,9 @@ SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celan
 
 # What players may look forward to: [version, name, [what]]. No dates, no story.
 ROADMAP = [
-    ("0.14", ("Lebih Mudah Dibaca", "Easier to Read"), [
-        ("Layar mesin dan pabrik yang lebih sederhana, lalu menu lainnya", "Simpler machine and factory screens, then the rest of the menus"),
-        ("Game memperkenalkan setiap fitur saat kamu sampai di sana", "The game shows you every feature as you reach it"),
-        ("Wajah yang lebih hidup", "Livelier faces")]),
     ("0.15", ("Kota yang Bekerja", "A Town at Work"), [
+        ("Lebih banyak bagian kota yang bisa dihidupkan lagi lewat Gudang Kota", "More of the town to bring back to life through the Storehouse"),
+        ("Menu yang lebih sederhana dan wajah yang lebih hidup", "Simpler menus and livelier faces"),
         ("Ikuti perjalanan kain, dari domba sampai baju festival", "Follow cloth all the way from the sheep to the festival clothes"),
         ("Jalan-jalan baru di Kota Bawah", "More streets in the Lower Town"),
         ("Teman mampir ke rumahmu dan memakai perabotmu", "Friends drop by your house and use your furniture")]),

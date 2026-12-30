@@ -62,6 +62,7 @@ var star: FirstStar
 var under: Undercloud
 var settlers: Settlers
 var lane: LaneView
+var plaza: PlazaLife
 var gathering: GatheringView
 var landings: Landings
 var happenings: Happenings
@@ -1602,6 +1603,8 @@ func _aim_hint() -> String:
 			return CountDay.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|dish:"):
 			return kitchen.hint(aimed_object.get_slice(":", 1))
+		if aimed_object.begins_with("story|pz:"):
+			return plaza.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|lane:"):
 			return WeaversLane.hint(aimed_object.get_slice(":", 1))
 		if aimed_object.begins_with("story|happen:"):

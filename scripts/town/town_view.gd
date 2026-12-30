@@ -25,6 +25,7 @@ var _fountain: TownFountain
 var _sakura_meshes: Array[ArrayMesh] = []
 var _sakura_paint: ShaderMaterial
 var _poles: Array[Vector3] = []
+var plaza_strings: Node3D        # over the square, until there are lanterns for it (PlazaLife)
 var _late := {}                   # those who came later: id -> them
 ## Paints per building material: wall, wainscot, floor, roof.
 const STYLE := {
@@ -57,7 +58,7 @@ func _ready() -> void:
 	_build_railings()
 	_build_street_furniture()
 	_build_request_board()
-	_build_plaza_strings()
+	_build_street_strings()
 	_build_market_clutter()
 	for id in Town.BUILDINGS:
 		_dress_building(id)
@@ -71,6 +72,7 @@ func _ready() -> void:
 	add_child(TownStreet.new())
 	_build_crowd()
 	_merge_static()
+	_build_plaza_strings()
 	for wall: Node3D in _walls.values():
 		wall.free()
 	_walls.clear()
@@ -854,7 +856,7 @@ func _prop(type: String, p: Vector3, yaw: float, solid := true, home := "") -> N
 
 
 ## Bunting and fairy lights strung between posts, sagging in the middle.
-func _string(a: Vector3, b: Vector3, sag: float, lights: bool) -> void:
+func _string(a: Vector3, b: Vector3, sag: float, lights: bool, onto: Node3D = self) -> void:
 	var n := int(a.distance_to(b) / (0.9 if lights else 0.55))
 	var colors := [Color("ff9cc6"), Color("fff4c2"), Color("8dd8ff"), Color("c9b6ff"), Color("9fd88a")]
 	var st := SurfaceTool.new()
@@ -870,9 +872,9 @@ func _string(a: Vector3, b: Vector3, sag: float, lights: bool) -> void:
 		var cord := Palette.cyl(0.012, 0.012, p0.distance_to(p1), Color("5a3d5c"), (p0 + p1) / 2.0)
 		cord.look_at_from_position((p0 + p1) / 2.0, p1, Vector3.UP if absf((p1 - p0).normalized().y) < 0.99 else Vector3.RIGHT)
 		cord.rotate_object_local(Vector3.RIGHT, PI / 2)
-		add_child(cord)
+		onto.add_child(cord)
 		if lights:
-			add_child(_sphere(0.07, colors[i % colors.size()].lightened(0.3), p0 - Vector3(0, 0.08, 0), true))
+			onto.add_child(_sphere(0.07, colors[i % colors.size()].lightened(0.3), p0 - Vector3(0, 0.08, 0), true))
 		else:
 			st.set_color(colors[i % colors.size()])
 			var mid := (p0 + p1) / 2.0 - Vector3(0, 0.38, 0)
@@ -888,7 +890,7 @@ func _string(a: Vector3, b: Vector3, sag: float, lights: bool) -> void:
 		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		flags.material_override = mat
-		add_child(flags)
+		onto.add_child(flags)
 
 
 func _merge_static() -> void:
@@ -1067,9 +1069,15 @@ func _build_plaza_strings() -> void:
 	var c: Array[Vector3] = []
 	for p in _poles:
 		c.append(p + Vector3(0, 3.05, 0))
+	plaza_strings = Node3D.new()
+	add_child(plaza_strings)
 	for i in 4:
-		_string(c[i], c[(i + 1) % 4], 0.45, i % 2 == 1)        # its flags hang clear of her hat
-	# Lights over Main Street, from eave to eave.
+		_string(c[i], c[(i + 1) % 4], 0.45, i % 2 == 1, plaza_strings)        # its flags hang clear of her hat
+	Solid.wrap(plaza_strings)
+
+
+## Lights over Main Street, from eave to eave.
+func _build_street_strings() -> void:
 	_string(Vector3(-12, 8.6, -121), Vector3(-8, 8.6, -128), 0.6, true)
 	_string(Vector3(12, 7.4, -121), Vector3(8, 8.6, -128), 0.6, false)
 	_string(Vector3(-12, 8.6, -119), Vector3(12, 7.4, -119), 1.0, true)

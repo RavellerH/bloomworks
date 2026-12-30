@@ -439,6 +439,9 @@ func _ready() -> void:
 		if object.begins_with("dish:"):
 			build.kitchen.use(object.get_slice(":", 1))
 			return
+		if object.begins_with("pz:"):
+			build.plaza.use(object.get_slice(":", 1))
+			return
 		if object.begins_with("lane:"):
 			build.lane.use(object.get_slice(":", 1))
 			return
@@ -571,6 +574,9 @@ func _ready() -> void:
 	build.lane = LaneView.new()
 	build.lane.main = self
 	add_child(build.lane)
+	build.plaza = PlazaLife.new()
+	build.plaza.main = self
+	add_child(build.plaza)
 	build.gathering = GatheringView.new()
 	build.gathering.main = self
 	add_child(build.gathering)
@@ -680,7 +686,8 @@ func _ready() -> void:
 	list.player = player
 	add_child(list)
 	build.story_requested.connect(func(object: String): if object == "store:list": list.open())
-	Milestones.finished.connect(func(id: String, n: int): build.say(Milestones.ALL[id].levels[n - 1].gets))
+	list.seen_again.connect(func(id: String, n: int): if id == PlazaLife.ID: build.plaza.again(n))
+	Milestones.finished.connect(func(id: String, n: int): build.say("%s: that's all of it. Now to put it up" % Milestones.ALL[id].levels[n - 1].name))
 	Township.shared.connect(func(coins: int, gifts: Dictionary):
 		build.say("The town's share: %d coins%s" % [coins, "".join(gifts.keys().map(func(i: String) -> String: return ", %d %s" % [gifts[i], Factory.ITEMS[i].name]))]))
 	Township.grown.connect(_show_growth)

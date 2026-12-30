@@ -362,6 +362,10 @@ func here(id: String) -> bool:
 
 ## Where an NPC should be right now: [place, activity].
 func scheduled(id: String) -> Array:
+	if PlazaLife.cast.has(id):
+		return PlazaLife.cast[id]
+	if PlazaLife.called.has(id):
+		return ["pz:dance%d" % PlazaLife.called[id], "dance"]
 	var now := _by_day(id)
 	return [now[0], "sleep"] if Night.abed(id, now) else now
 
@@ -407,6 +411,9 @@ func _timetable(id: String) -> Array:
 		for one: Array in UP[id]:
 			if h >= one[0] and h < one[1]:
 				return [one[2], one[3]]
+	var out := PlazaLife.spot(id)
+	if not out.is_empty():
+		return out
 	var current: Array = NPCS[id].schedule[0]
 	for entry in NPCS[id].schedule:
 		if h >= entry[0]:
@@ -458,6 +465,8 @@ func place_name(p: String) -> String:
 			return "at the long table in the square"
 		"eve":
 			return "in the square, getting it ready for tomorrow"
+		"pz":
+			return PlazaLife.place_name(arg)
 		"isle":
 			return "somewhere quiet, a long way up"
 	if arg.begins_with("camp_"):
@@ -606,6 +615,8 @@ func place(p: String) -> Array:
 			return CountDay.stand(arg)
 		"eve":
 			return Together.eve_stand(arg.to_int())
+		"pz":
+			return PlazaLife.stand(arg)
 		"fest":   # the ring round the fountain on a festival night
 			var a := arg.to_int() * TAU / Festival.LINERS + 0.2
 			var ring := Vector3(cos(a), 0, sin(a)) * 6.3
@@ -631,7 +642,7 @@ static func indoors(p: String) -> bool:
 
 ## Whether the rain can't get at somebody standing there.
 static func covered(p: String) -> bool:
-	return indoors(p) or p.begins_with("stall:") or p.begins_with("seat:")
+	return indoors(p) or p.begins_with("stall:") or p.begins_with("seat:") or p.begins_with("pz:tea")
 
 
 func _tier_of_place(p: String) -> int:
