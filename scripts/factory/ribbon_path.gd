@@ -20,6 +20,8 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 		starts = [[Factory.flat(from) + Factory.DIRS[m.dir], int(m.dir)]]
 		if m.get("wide", false) and FlowArrows.spares(m.type) and not Factory.column(starts[0][0]).is_empty():
 			starts = [[Factory.flat(Factory.spare_way(from)), int(m.dir)]]   # what was made has its ribbon: this one is for leftovers
+		if Factory.MACHINES[m.type].has("gathers"):      # it will turn to whichever side the ribbon leaves by
+			starts = [1, 2, 3, 0].map(func(k: int) -> Array: return [Factory.flat(from) + Factory.DIRS[(int(m.dir) + k) % 4], (int(m.dir) + k) % 4])
 		h = m.h
 		if from == to:
 			return []
@@ -42,7 +44,7 @@ static func between(from: Vector2i, to: Vector2i, h: float, dir: int, support: C
 		if not under.is_empty():
 			start[0] = Factory.slot_for(start[0], under.h)
 		if under.is_empty() or not Factory.can_place(BANDS[0], start[0], under.ground) or (rise_out != INF and absf(under.h - rise_out) > Factory.LIFT_REACH):
-			return []
+			continue
 		var key := [start[0], start[1]]
 		open[key] = [0.0, []]
 		first[key] = [under.h, under.ground]

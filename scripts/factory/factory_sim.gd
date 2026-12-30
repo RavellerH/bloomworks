@@ -22,6 +22,7 @@ signal thrown(item: String)        # something dropped down a Wishing Well
 signal given(cell: Vector2i, count: int)   # things poured away into a Giving Bowl
 signal poured(cell: Vector2i, item: String, count: int)
 signal lift_turned(cell: Vector2i)
+signal faced(cell: Vector2i)         # a machine turned round where it stands
 signal housed(item: String)        # something the town asked for went in at the Storehouse
 
 const CELL := 2.0
@@ -653,6 +654,14 @@ func lift_span(cell: Vector2i) -> Array:
 	if absf(to - from) <= STEP:
 		return [h + 3.0, h] if m.get("down", false) else [h, h + 3.0]
 	return [from, to]
+
+
+## Turns a machine of one square round where it stands.
+func face(cell: Vector2i, dir: int) -> void:
+	if machines.has(cell) and int(machines[cell].dir) != dir and not machines[cell].get("wide", false):
+		machines[cell].dir = dir
+		_sides.clear()
+		faced.emit(cell)
 
 
 ## Has a lift take things down, or up.

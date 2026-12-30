@@ -107,6 +107,25 @@ func _init() -> void:
 	main.build.edits.undo()
 	_check(f.machines.has(Vector2i(20, 3)) and edits.state_of("machine", Vector2i(20, 3)) == stood, "what stood there still does, as it was")
 
+	# A gatherer turns to the side a ribbon is drawn out of it, and back again.
+	var grower := Vector2i(-20, 20)
+	f.source_nodes[grower] = "moonpetal"
+	var lies: Vector3 = f.cell_to_world(grower)
+	f.build("gatherer", grower, 0, load("res://scripts/world/island.gd").height(lies.x, lies.z))
+	var ways: Script = load("res://scripts/factory/ribbon_path.gd")
+	var level := func(_cell: Vector2i, _near: float) -> Dictionary: return {"h": 0.0, "ground": true}
+	for k in 4:
+		var row: Array = ways.between(grower, grower + f.DIRS[k] * 4, 0.0, 0, level)
+		_check(row.size() == 4 and row[0].slice(0, 2) == [grower + f.DIRS[k], k], "a ribbon leaves a gatherer to side %d" % k)
+	main.build._lay_from = grower
+	main.build._lay_of = []
+	var side: Array = ways.between(grower, grower + Vector2i(3, 0), 0.0, 0, level)
+	_check(main.build._turned_to(grower, side[0]) == [[grower, 1]], "it has to turn for that")
+	edits.change([["machine", grower]], func(): f.face(grower, 1))
+	_check(f.machines[grower].dir == 1 and f.beside(grower, 1) == grower + Vector2i(1, 0), "it has turned")
+	edits.undo()
+	_check(f.machines[grower].dir == 0, "and turned back")
+
 	# Large machines: copied whole, turned, taken away and brought back; and a ribbon finds the doors behind them.
 	f.machines.clear()
 	f._column.clear()

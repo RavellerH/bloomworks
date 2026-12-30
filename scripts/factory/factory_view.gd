@@ -68,6 +68,12 @@ func _ready() -> void:
 	Factory.charmed.connect(_show_charms)
 	Factory.rails_changed.connect(func(): _face_rails.call_deferred())
 	Factory.lift_turned.connect(_mind_corners)
+	Factory.faced.connect(func(cell: Vector2i):
+		var node: Node3D = _machine_nodes.get(cell)
+		if node:
+			var to := node.rotation.y + angle_difference(node.rotation.y, dir_to_yaw(Factory.machines[cell].dir))
+			node.create_tween().tween_property(node, "rotation:y", to, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_mind_corners(cell))
 	Factory.titled.connect(func(cell: Vector2i):
 		get_tree().set_group("stop_%d_%d" % [cell.x, cell.y], "text", Factory.machines[cell].title))
 	Factory.machine_painted.connect(func(cell: Vector2i):

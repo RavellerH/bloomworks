@@ -561,7 +561,7 @@ func _lay_ribbons() -> void:
 	_plan_lay()
 	var row := _lay.duplicate()
 	_drop_lay()
-	if row.size() <= 1 and from == aimed_cell:
+	if row.size() <= 1 and from == aimed_cell and (row.is_empty() or _turned_to(from, row[0]).is_empty()):
 		_try_build_machine()
 		return
 	if row.is_empty():
@@ -572,13 +572,27 @@ func _lay_ribbons() -> void:
 		cost[id] = int(cost_of(tool)[id]) * row.size()
 	if _say_missing(cost):
 		return
-	if edits.change(row.map(func(r: Array): return ["machine", r[0]]), func():
+	var turns := _turned_to(from, row[0])
+	if edits.change(row.map(func(r: Array): return ["machine", r[0]]) + turns.map(func(t: Array): return ["machine", t[0]]), func():
+			for t: Array in turns:
+				Factory.face(t[0], t[1])
 			for r: Array in row:
 				if Factory.build("ribbon_lift" if r[4] else tool, r[0], r[1], r[2], r[3]) and r[4]:
 					Factory.set_down(r[0], r[5])):
 		_cast("place")
 		var lifts := row.filter(func(r: Array) -> bool: return r[4]).size()
 		say("%d ribbons%s" % [row.size() - lifts, ", and %d lift%s where it's steep" % [lifts, "s" if lifts > 1 else ""] if lifts > 0 else ""])
+
+
+## The gatherer that a row starts at, when it has to turn for it: [[cell, dir]], or [].
+func _turned_to(from: Vector2i, start: Array) -> Array:
+	var cell := from if Factory.machines.has(from) else Factory.feeder(start[0], (int(start[1]) + 2) % 4)
+	if not Factory.machines.has(cell) or not Factory.MACHINES[Factory.machines[cell].type].has("gathers"):
+		return []
+	var way := Factory.DIRS.find(Factory.flat(start[0]) - Factory.flat(cell))
+	if way < 0 or way == int(Factory.machines[cell].dir) or (cell != from and Factory.machines.has(Factory.beside(cell, Factory.machines[cell].dir))):
+		return []
+	return [[cell, way]]
 
 
 func _plan_lay() -> void:
@@ -1391,7 +1405,7 @@ func _process(delta: float) -> void:
 		hint = "LMB  Hold and draw a row, corners and all   ·   R  Turn"
 		problem = " "
 	elif tool in RibbonPath.BANDS and Factory.machines.has(aimed_cell) and not Factory.machines[aimed_cell].type in RibbonPath.BANDS:
-		hint = "LMB  Hold, and draw a ribbon out of the %s" % name_of(Factory.machines[aimed_cell].type)
+		hint = "LMB  Hold, and draw a ribbon out of the %s%s" % [name_of(Factory.machines[aimed_cell].type), ", any way you like" if Factory.MACHINES[Factory.machines[aimed_cell].type].has("gathers") else ""]
 		problem = " "
 	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else "   ·   Every ribbon in goes behind, the way out is in front" if large() else "   ·   Hats: gold out, lilac in, pink leftovers" if FlowArrows.spares(tool) else "   ·   Hats: gold out, lilac in" if not FlowArrows.ins(tool, dir).is_empty() else "   ·   The gold hat points out" if not FlowArrows.outs(tool, dir).is_empty() else ""] if problem == "" else problem
 	if tool == "ribbon_lift" and problem == "":
