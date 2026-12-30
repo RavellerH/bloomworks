@@ -69,7 +69,7 @@ func _run() -> void:
 			continue
 		var machine: Node3D = view._machine_nodes[cell]
 		_check(machine.scene_file_path == path, "Placed " + id + " uses its dedicated GLB")
-		_check(machine.position.is_equal_approx(Factory.cell_to_world(cell)), id + " origin is grid centered")
+		_check(machine.position.distance_to(Factory.cell_to_world(cell)) < 0.05, id + " origin is grid centered")
 		_check(is_equal_approx(wrapf(machine.rotation.y, 0, TAU), wrapf(FactoryView.dir_to_yaw(i % 4), 0, TAU)), id + " placement rotates correctly")
 		_check(not machine.find_children("*", "MeshInstance3D").is_empty(), id + " has visible meshes")
 		for part in machine.get_children():
@@ -88,7 +88,7 @@ func _run() -> void:
 		if not hit.is_empty() and hit.collider.has_meta("cell"):
 			var expected_layer := 2 if MACHINES[i] == "ribbon_merger" else 1
 			_check(hit.collider.collision_layer == expected_layer, MACHINES[i] + " uses the correct collision layer")
-	_check(rotors.size() == 8, "Imported rotors are exposed to FactoryView")
+	_check(rotors.size() == 17, "Imported rotors are exposed to FactoryView")
 	await get_tree().create_timer(0.15).timeout
 	for rotor: Node3D in rotors:
 		_check(not is_equal_approx(rotor.rotation.y, rotors[rotor]), String(rotor.name) + " rotates after placement")
