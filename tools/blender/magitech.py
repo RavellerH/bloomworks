@@ -1461,7 +1461,7 @@ def jarring_table_large():
 		jar(0.74 * math.cos(a), 0.74 * math.sin(a), 0.12, ("spark", "aurasky", "auraroses", "aura")[k % 4], 1.15)
 		table += list(set(bpy.context.scene.objects) - before)
 	spin(table).location = (*c, z + 0.32)
-	part("Pillar", cyl(0.13, 0.10, 1.40, 14), paint("pearl"), loc=(*c, z + 0.44))
+	part("Pillar", cyl(0.13, 0.10, 0.90, 14), paint("pearl"), loc=(*c, z + 0.44))
 	soften(part("Filler", lathe(smooth([(0, 1.62), (0.30, 1.64), (0.46, 1.76), (0.44, 1.98), (0.26, 2.14), (0, 2.20)], 3), 26), paint("skyglaze"), loc=(*c, 0)), 0)
 	part("Table ring", torus(0.47, 0.024, 26, 5), paint("rosegold"), loc=(*c, 1.80))
 	moon("Moon", (*c, 2.34), 0.15, "rosegold", 0.06)
@@ -1596,7 +1596,7 @@ def comet_carousel_large():
 	soften(part("Glass foot", lathe([(0, z), (0.46, z), (0.46, z + 0.07), (0.26, z + 0.13), (0.14, z + 0.50), (0.16, z + 0.62), (0, z + 0.64)], 24), paint("pearl"), loc=s), 0)
 	part("Drum ring", torus(0.46, 0.022, 24, 5), paint("rosegold"), loc=s + Vector((0, 0, z + 0.06)))
 	works(s.x, s.y, z + 0.14, 0.40, 20)
-	a, b = s + Vector((0.42, 0.34, z + 0.66)), s + Vector((-0.44, -0.36, z + 1.36))
+	a, b = s + Vector((0.46, 0.36, z + 0.44)), s + Vector((-0.44, -0.36, z + 1.10))
 	for q0, q1, rr, color in ((0.0, 0.30, 0.11, "azure"), (0.28, 0.66, 0.145, "night"), (0.64, 1.0, 0.19, "azure")):
 		tube("Spyglass", [a.lerp(b, q0), a.lerp(b, q1)], rr, color, 14)
 		tube("Pipe collar", [a.lerp(b, q1 - 0.03), a.lerp(b, q1)], rr + 0.018, "rosegold", 14)
