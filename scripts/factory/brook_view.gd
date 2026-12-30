@@ -6,7 +6,10 @@ extends Node3D
 const RUN := 0.46          # how high over its cell's floor a pipe runs
 const GLASS := 0.21
 const CORE := 0.15
-const BRASS := Color("d9a94e")
+const BRASS := Color("d3936f")      # rose gold, pearl and glaze, like the machines
+const PEARL := Color("ece4ea")
+const GLAZE := Color("8f83cc")
+const SPARK := Color("ffe08a")
 const LIQUID := """shader_type spatial;
 render_mode cull_back;
 instance uniform vec4 tint : source_color = vec4(0.6, 0.85, 1.0, 1.0);
@@ -132,6 +135,8 @@ static func _draw(type: String, dir: int, arms: Array, shut: bool) -> Array:
 		_tube(glass, mid + out * 0.1, edge, GLASS)
 		_tube(core, mid, edge, CORE)
 		_ring(solid, mid + out * 0.96, out, GLASS + 0.045)
+		_ring(solid, mid + out * 0.86, out, GLASS + 0.030, PEARL)
+		_ring(solid, mid + out * 0.42, out, GLASS + 0.015, GLAZE)
 		if arms[d] < -0.02:   # the higher end drops down to the lower
 			var drop := edge - out * 0.06
 			_ball(glass, drop, GLASS * 1.05)
@@ -141,13 +146,16 @@ static func _draw(type: String, dir: int, arms: Array, shut: bool) -> Array:
 			_ring(solid, drop + Vector3(0, arms[d] * 0.5, 0), Vector3.UP, GLASS + 0.035)
 	for side: float in [-1.0, 1.0] if type != "brook_burrow" else []:   # two little feet
 		var foot: Vector3 = Vector3(0.13 * side, 0, 0) if arms[1] == null and arms[3] == null else Vector3(0, 0, 0.13 * side)
-		_tube(solid, foot * 1.6, foot + Vector3(0, RUN - GLASS * 0.8, 0), 0.035, Color("8a5a3c"))
+		_tube(solid, foot * 1.6, foot + Vector3(0, RUN - GLASS * 0.8, 0), 0.042, PEARL)
+		_tube(solid, foot * 1.6 + Vector3(0, 0.0, 0), foot * 1.6 + Vector3(0, 0.04, 0), 0.095, BRASS)
 	if type == "brook_burrow":
 		var out := Vector3(Factory.DIRS[dir].x, 0, Factory.DIRS[dir].y)
-		for i in 9:   # a ring of stones round the hole
-			var a := i * TAU / 9.0
-			_ball(solid, out * 0.42 + Vector3(cos(a) * 0.44, 0.10, sin(a) * 0.44), 0.17 + 0.02 * (i % 3), Color("b9b4c9") if i % 2 else Color("a49db8"))
-		_tube(solid, out * 0.42 + Vector3(0, 0.02, 0), out * 0.42 + Vector3(0, 0.05, 0), 0.36, Color("4a3a34"))
+		for i in 10:   # a flower round the hole
+			var a := i * TAU / 10.0
+			var way := Vector3(cos(a), 0, sin(a))
+			_petal(solid, out * 0.42 + way * 0.41 + Vector3(0, 0.09, 0), way, PEARL if i % 2 else GLAZE)
+		_ring(solid, out * 0.42 + Vector3(0, 0.10, 0), Vector3.UP, 0.34)
+		_tube(solid, out * 0.42 + Vector3(0, 0.02, 0), out * 0.42 + Vector3(0, 0.05, 0), 0.33, Color("2f2f66"))
 		_tube(glass, mid, mid + out * 0.42, GLASS)
 		_tube(core, mid, mid + out * 0.42, CORE)
 		_ball(glass, mid + out * 0.42, GLASS * 1.1)
@@ -155,15 +163,17 @@ static func _draw(type: String, dir: int, arms: Array, shut: bool) -> Array:
 		_tube(core, mid + out * 0.42, out * 0.42, CORE)
 		_ring(solid, out * 0.42 + Vector3(0, 0.16, 0), Vector3.UP, GLASS + 0.05)
 	elif type == "brook_gate":
-		_tube(solid, mid, mid + Vector3(0, 0.42, 0), 0.05, BRASS)
+		_tube(solid, mid + Vector3(0, GLASS - 0.02, 0), mid + Vector3(0, GLASS + 0.10, 0), 0.12, PEARL)
+		_ring(solid, mid + Vector3(0, GLASS + 0.10, 0), Vector3.UP, 0.12)
+		_tube(solid, mid, mid + Vector3(0, 0.42, 0), 0.05, PEARL)
 		var top := mid + Vector3(0, 0.44, 0)
 		var lean := Vector3.UP if not shut else Vector3(0.75, 0.65, 0).normalized()
-		_ring(solid, top, lean, 0.24, Color("d8475a") if shut else Color("6fc3a0"))
+		_ring(solid, top, lean, 0.24, Color("e0607a") if shut else Color("7fd9b8"))
 		for i in 4:
 			var a := i * TAU / 4.0
 			var side := Basis(Quaternion(Vector3.UP, lean)) * Vector3(cos(a), 0, sin(a))
 			_tube(solid, top, top + side * 0.23, 0.022, BRASS)
-		_ball(solid, top, 0.06, BRASS)
+		_ball(solid, top, 0.075, SPARK if not shut else GLAZE)
 		_ring(solid, mid + Vector3(0, 0.0, 0), Vector3.UP, GLASS + 0.06)
 	if not any and type == "brook_pipe":
 		_ring(solid, mid, Vector3.UP, GLASS + 0.05)
@@ -220,6 +230,16 @@ static func _ball(into: Array, at: Vector3, r: float, color := BRASS) -> void:
 	mesh.radial_segments = 14
 	mesh.rings = 7
 	_add(into, mesh, Transform3D(Basis(), at), color)
+
+
+static func _petal(into: Array, at: Vector3, way: Vector3, color: Color) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 10
+	mesh.rings = 5
+	var up := (Vector3.UP - way * 0.35).normalized()
+	_add(into, mesh, Transform3D(Basis(up.cross(way).normalized() * 0.27, up * 0.11, way * 0.36), at), color)
 
 
 static func _ring(into: Array, at: Vector3, way: Vector3, r: float, color := BRASS) -> void:

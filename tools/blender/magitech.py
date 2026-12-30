@@ -890,43 +890,6 @@ def giving_bowl():
 	halo("SpinGiftHalo", (0, 0, 1.20), 0.27, 12, "aurasky")
 
 
-def waystone():
-	"""Two horns that hold a ring of letters, and in it the crystal that knows the way to all the others."""
-	foot(0.94, 12, "aurasky")
-	soften(part("Step", lathe([(0, 0.17), (0.66, 0.17), (0.66, 0.25), (0.58, 0.30), (0, 0.30)], 36), paint("violetglaze"), scale=(1, 0.80, 1)), 0)
-	part("Step ring", torus(0.655, 0.020, 36, 5), paint("rosegold"), loc=(0, 0, 0.24), scale=(1, 0.80, 1))
-	runes("Step letters", 0.44, 0.306, 14, "aurasky", 0.075)
-	mid = Vector((0, 0, 1.78))
-	for s in (-1, 1):
-		horn = curve((s * 0.50, 0, 0.26), (s * 1.12, 0, 0.90), (s * 1.10, 0, 2.30), (s * 0.30, 0, 2.86), 22)
-		tube("Horn", horn, 0.13, "pearl", 14, 0.035)
-		for i in (3, 7, 11, 15):
-			r = 0.13 + (0.035 - 0.13) * i / 21
-			way = (horn[i + 1] - horn[i - 1]).normalized()
-			ring = part("Horn ring", torus(r + 0.008, 0.017, 18, 5), paint("rosegold"))
-			ring.matrix_world = Matrix.Translation(horn[i]) @ Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4()
-		inner = [p + (mid - p).normalized() * (0.105 - 0.07 * i / 21) for i, p in enumerate(horn)]
-		tube("Horn light", inner[2:-2], 0.034, "aurasky", 7, 0.016)
-		dot("Horn tip", horn[-1], 0.055, "spark")
-		tube("Horn vine", [horn[i] + Vector((math.cos(i * 0.9) * 0.05 * s, math.sin(i * 0.9), 0)) * (0.150 - 0.095 * i / 21) for i in range(1, 18)], 0.014, "rosegold", 5)
-		for y in (-1, 1):
-			crystal((s * 0.60, y * 0.42, 0.17), 0.10, 0.46, "aura" if y > 0 else "aurasky", (y * -9, s * 9, 0))
-			crystal((s * 0.44, y * 0.54, 0.17), 0.065, 0.28, "aurasky" if y > 0 else "aura", (y * -14, s * 4, 0))
-	soften(part("Pillar foot", lathe([(0, 0.30), (0.26, 0.30), (0.26, 0.36), (0.12, 0.46), (0.09, 0.74), (0.18, 0.86), (0.20, 0.92), (0, 0.92)], 24), paint("pearl")), 0)
-	part("Drum ring", torus(0.20, 0.016, 22, 5), paint("rosegold"), loc=(0, 0, 0.91))
-	spin([gear("Ring gear", (0, 0, 0.58), 0.38, 20, 0.05, "rosegold", 0.18, 5)])
-	gem_ = part("BobWay", lathe([(0, -0.46), (0.13, -0.24), (0.24, 0.04), (0.17, 0.24), (0.07, 0.38), (0, 0.44)], 7), paint("aurasky"), loc=mid, smooth=False)
-	hoop = [part("Hoop", torus(0.60, 0.026, 44, 7), paint("rosegold"), rot=(90, 0, 0))]
-	letters_ = runes("Hoop letters ", 0.60, 0.0, 18, "aura", 0.11, True)
-	letters_.matrix_world = Matrix.Rotation(math.pi / 2, 4, "X")
-	hoop.append(letters_)
-	for k in range(4):
-		a = math.tau * k / 4 + math.pi / 4
-		hoop.append(dot("Hoop pearl", (0.60 * math.cos(a), 0, 0.60 * math.sin(a)), 0.05, "pearl"))
-	spin(hoop).location = mid
-	halo("SpinWayHalo", mid, 0.40, 14, "aurasky")
-
-
 def wishing_well():
 	"""A round well of pearl with water that glows, under a flower that hangs head down from two stems."""
 	foot(0.94, 14, "aurasky")
@@ -968,6 +931,163 @@ def wishing_well():
 	drop = crystal((0, 0, 1.28), 0.12, 0.38, "aura")
 	drop.name = "BobWish"
 	halo("SpinWishHalo", (0, 0, 1.44), 0.30, 12, "aurasky")
+
+
+def lamp(at, r, lit="spark", hang=0.0):
+	"""A drop of light in a cap of rose gold, on a thread if it hangs."""
+	x, y, z = at
+	part("Lamp", lathe(smooth([(0, -r * 1.3), (r * 0.75, -r * 0.8), (r, 0), (r * 0.6, r * 0.8), (0, r)], 2), 12), paint(lit), loc=at)
+	part("Lamp cap", lathe([(0, r * 0.62), (r * 0.80, r * 0.55), (r * 0.62, r * 0.95), (r * 0.18, r * 1.35), (0, r * 1.35)], 12), paint("rosegold"), loc=at)
+	if hang:
+		part("Lamp thread", cyl(0.010, 0.010, hang, 6), paint("rosegold"), loc=(x, y, z + r * 1.3))
+
+
+def post(x, y, z0, z1, r=0.075, color="pearl", vine=True):
+	"""A turned post in rings of rose gold, a line of light wound up it."""
+	soften(part("Pole", lathe([(0, z0), (r * 1.7, z0), (r * 1.7, z0 + 0.07), (r * 1.15, z0 + 0.13), (r, z0 + 0.24), (r * 0.85, z1 - 0.12), (r * 1.3, z1 - 0.04), (r * 1.3, z1), (0, z1)], 14), paint(color), loc=(x, y, 0)), 0)
+	for z, wide in ((z0 + 0.045, 1.72), (z1 - 0.02, 1.33)):
+		part("Post ring", torus(r * wide, 0.014, 16, 5), paint("rosegold"), loc=(x, y, z))
+	if vine:
+		n = max(10, int((z1 - z0) * 14))
+		tube("Pole light", [(x + math.cos(7.0 * t / n * (z1 - z0) / 1.6) * r * 1.10, y + math.sin(7.0 * t / n * (z1 - z0) / 1.6) * r * 1.10, z0 + 0.22 + (z1 - z0 - 0.42) * t / n) for t in range(n + 1)], 0.013, "aurasky", 5)
+
+
+def carriage_stop():
+	"""A bench under an awning of petals, with the pumpkin of the carriage on its sign."""
+	foot(0.98, 14, "spark")
+	for s in (-1, 1):
+		post(s * 0.64, -0.38, 0.17, 2.20)
+		tube("Awning arm", curve((s * 0.64, -0.38, 1.70), (s * 0.66, 0.05, 1.86), (s * 0.60, 0.36, 2.02), (s * 0.60, 0.44, 2.14), 10), 0.034, "pearl", 9, 0.022)
+		curl("Arm curl", (s * 0.64, -0.10, 1.70), (0, 1, 0), (0, 0, 1), 0.10, wire=0.016)
+	for k in range(7):       # the awning: long petals side by side
+		x = -0.72 + 0.24 * k
+		color = "pearl" if k % 2 else "amber"
+		loops = []
+		for t in range(9):
+			q = t / 8
+			y, z = -0.62 + 1.30 * q, 2.44 - 0.08 * q - 0.26 * q * q
+			w = 0.125 if q < 0.85 else 0.125 * math.sqrt(max(1 - ((q - 0.85) / 0.17) ** 2, 0.02))
+			loops.append([(x - w, y, z), (x, y, z + 0.035), (x + w, y, z), (x, y, z - 0.02)])
+		rings("Awning", loops, color, 0)
+		dot("Awning light", (x, 0.71, 2.07), 0.026, "spark")
+	tube("Awning beam", [(-0.86, -0.38, 2.36), (0, -0.38, 2.40), (0.86, -0.38, 2.36)], 0.036, "rosegold", 8)
+	for s in (-1, 1):
+		curl("Arm curl", (s * 0.88, -0.38, 2.36), (s, 0, 0), (0, 0, 1), 0.08, wire=0.018)
+	craft.slab("Bench", (0, -0.34, 0.545), (1.12, 0.38, 0.07), paint("honey"), 0.02)      # as high as the old one
+	craft.slab("Cushion", (0, -0.33, 0.585), (1.04, 0.34, 0.05), paint("satin"), 0.02)
+	for k in range(5):
+		soften(part("Bench back", lathe([(0, 0), (0.105, 0), (0.105, 0.26), (0.06, 0.36), (0, 0.38)], 14), paint("pearl" if k % 2 else "violetglaze"), loc=(-0.44 + 0.22 * k, -0.53, 0.60), scale=(1, 0.30, 1)), 0)
+	tube("Bench rail", [(-0.56, -0.53, 0.66), (0.56, -0.53, 0.66)], 0.024, "rosegold", 7)
+	for s in (-1, 1):
+		tube("Bench leg", curve((s * 0.48, -0.20, 0.52), (s * 0.56, -0.10, 0.42), (s * 0.40, -0.16, 0.28), (s * 0.50, -0.12, 0.17), 8), 0.028, "rosegold", 7)
+		tube("Bench leg", curve((s * 0.48, -0.48, 0.52), (s * 0.56, -0.56, 0.42), (s * 0.40, -0.50, 0.28), (s * 0.50, -0.54, 0.17), 8), 0.028, "rosegold", 7)
+	post(-0.74, 0.50, 0.17, 1.72, 0.045)
+	part("Sign", cyl(0.23, 0.23, 0.05, 28), paint("night"), loc=(-0.74, 0.50, 1.93), rot=(90, 0, 0))
+	part("Sign ring", torus(0.235, 0.022, 30, 6), paint("rosegold"), loc=(-0.74, 0.50, 1.93), rot=(90, 0, 0))
+	for y in (0.455, 0.545):
+		for k in (-1, 0, 1):
+			dot("Sign pumpkin", (-0.74 + 0.062 * k, y, 1.915), 0.085, "amber", (0.62, 0.35, 0.95))
+		dot("Sign stalk", (-0.74, y, 2.02), 0.026, "leaf", (0.6, 0.6, 1.8))
+	for k in range(8):       # a pumpkin with a light in it
+		a = math.tau * k / 8
+		dot("Pumpkin", (0.56 + 0.10 * math.cos(a), 0.38 + 0.10 * math.sin(a), 0.33), 0.15, "amber", (0.82, 0.82, 1.0))
+	dot("Pumpkin heart", (0.56, 0.38, 0.45), 0.09, "spark", (1, 1, 0.6))
+	tube("Pumpkin stalk", curve((0.56, 0.38, 0.46), (0.56, 0.38, 0.56), (0.60, 0.38, 0.60), (0.65, 0.36, 0.58), 6), 0.024, "leaf", 6)
+	lamp((0, -0.10, 1.92), 0.095, "spark", 0.32)
+
+
+def raft_dock():
+	"""A landing of boards on posts that stand in the water, lines of light between them, and a lily for a sign."""
+	for x in (-1, 1):
+		for y in (-1, 1):
+			part("Pile", cyl(0.10, 0.09, 2.05, 12), paint("bark"), loc=(x * 0.80, y * 0.85, -1.60))
+			soften(part("Pole", lathe([(0, 0.40), (0.125, 0.40), (0.125, 0.47), (0.085, 0.54), (0.075, 0.90), (0.115, 0.97), (0.115, 1.02), (0, 1.04)], 14), paint("pearl"), loc=(x * 0.80, y * 0.85, 0)), 0)
+			part("Post ring", torus(0.12, 0.016, 16, 5), paint("rosegold"), loc=(x * 0.80, y * 0.85, 0.435))
+			lamp((x * 0.80, y * 0.85, 1.13), 0.075, "aurasky" if x * y > 0 else "spark")
+		sag = curve((x * 0.80, -0.78, 0.90), (x * 0.80, -0.3, 0.76), (x * 0.80, 0.3, 0.76), (x * 0.80, 0.78, 0.90), 12)
+		tube("Dock line", sag, 0.022, "rosegold", 6)
+		glass([p - Vector((0, 0, 0.13)) for p in sag], 0.026, "aurasky")
+		craft.slab("Dock side", (x * 0.935, 0, 0.33), (0.06, 1.94, 0.15), paint("skyglaze"), 0.01)
+	for k in range(7):
+		craft.slab("Board", (0, -0.84 + k * 0.28, 0.36), (1.84, 0.262, 0.08), paint("honey" if k % 2 else "bark"), 0.012)
+	for y in (-0.70, 0.70):
+		tube("Board line", [(-0.62, y, 0.404), (0.62, y, 0.404)], 0.014, "aurasky", 5)
+	runes("Dock letters", 0.30, 0.407, 10, "spark", 0.07)
+	part("Dock ring", torus(0.38, 0.014, 30, 4), paint("rosegold"), loc=(0, 0, 0.402))
+	tube("Sign stem", curve((0.62, -0.62, 0.40), (0.68, -0.62, 1.40), (0.74, -0.62, 2.30), (0.16, -0.62, 2.28), 18), 0.042, "pearl", 9, 0.026)
+	tube("Sign vine", curve((0.62, -0.62, 0.44), (0.74, -0.58, 1.20), (0.62, -0.66, 1.50), (0.70, -0.60, 1.95), 12), 0.013, "rosegold", 5)
+	part("Lamp thread", cyl(0.010, 0.010, 0.20, 6), paint("rosegold"), loc=(0.16, -0.62, 2.08))
+	leaf_ = [(math.cos(a) * 0.32, math.sin(a) * 0.32) for a in (math.radians(110 + k * 320 / 24) for k in range(25))] + [(0, 0.04)]
+	made = rings("Lily leaf", [[(0.16 + q * x, -0.62 + y, 1.86 + q * z) for x, z in leaf_] for y, q in ((-0.03, 0.96), (-0.03, 1.0), (0.03, 1.0), (0.03, 0.96))], "leaf", 0)
+	for s in (-1, 1):
+		for k in range(7):
+			a = math.tau * k / 7
+			dot("Lily petal", (0.16 + 0.075 * math.cos(a), -0.62 + s * 0.045, 1.86 + 0.075 * math.sin(a)), 0.07, "pearl" if k % 2 else "violetglaze", (0.8, 0.5, 0.8))
+		dot("Lily heart", (0.16, -0.62 + s * 0.09, 1.86), 0.045, "spark")
+	parcel(-0.44, -0.10, 0.40, (0.52, 0.46, 0.38), "honey", "rosegold", 0.1)
+	parcel(-0.40, -0.12, 0.79, (0.28, 0.26, 0.20), "azure", "aurasky", -0.3)
+	parcel(-0.52, 0.42, 0.40, (0.30, 0.30, 0.22), "violetglaze", "rosegold", 0.3)
+
+
+def moonrail_post():
+	"""What the rails lie on: they go over it along Y, 2.62 up."""
+	foot(0.66, 10, "aurasky")
+	shape = smooth([(0.21, 0.17), (0.14, 0.60), (0.115, 1.40), (0.20, 2.10)], 4)
+	soften(part("Pole", lathe([(0, 0.17)] + shape + [(0, 2.12)], 20), paint("plum")), 0)
+	for z in (0.40, 1.05, 1.70, 2.06):
+		part("Post ring", torus(at_height(shape, z) + 0.010, 0.020, 22, 5), paint("rosegold"), loc=(0, 0, z))
+	for k in range(2):
+		tube("Pole light", [((at_height(shape, z) + 0.012) * math.cos(3.2 * z + k * math.pi), (at_height(shape, z) + 0.012) * math.sin(3.2 * z + k * math.pi), z) for z in (0.44 + 1.58 * t / 30 for t in range(31))], 0.017, "aurasky", 5)
+	for s in (-1, 1):
+		tube("Arm", curve((s * 0.10, 0, 1.72), (s * 0.60, 0, 1.76), (s * 0.70, 0, 2.20), (s * 0.52, 0, 2.47), 14), 0.056, "pearl", 10, 0.044)
+		curl("Arm curl", (s * 0.40, 0, 1.70), (s, 0, 0), (0, 0, -1), 0.09, wire=0.016)
+		lamp((s * 0.70, 0, 1.76), 0.085, "aurasky", 0.18)
+	craft.slab("Sleeper", (0, 0, 2.50), (1.30, 0.34, 0.12), paint("honey"), 0.02)
+	for s in (-1, 1):
+		craft.slab("Sleeper end", (s * 0.62, 0, 2.50), (0.09, 0.36, 0.14), paint("rosegold"), 0.01)
+	moon("Moon", (0, 0.185, 2.30), 0.13, "spark", 0.03)
+	moon("Moon", (0, -0.185, 2.30), 0.13, "spark", 0.03)
+
+
+def moonrail_station():
+	"""A pavilion with a platform on each side of the rails, which go through it along Y, 2.62 up."""
+	foot(1.10, 16, "aurasky")
+	for x in (-1, 1):
+		for y in (-1, 1):
+			post(x * 0.98, y * 0.78, 0.10, 5.10, 0.080, "plum")
+			tube("Arch", curve((x * 0.98, y * 0.78, 4.10), (x * 0.96, y * 0.78, 4.60), (x * 0.70, y * 0.78, 4.92), (0, y * 0.78, 4.98), 14), 0.040, "pearl", 8, 0.026)
+			lamp((x * 0.98, y * 1.02, 4.02), 0.105, "aurasky", 0.10)
+			tube("Lamp arm", curve((x * 0.98, y * 0.78, 4.30), (x * 0.98, y * 0.90, 4.40), (x * 0.98, y * 1.02, 4.40), (x * 0.98, y * 1.02, 4.24), 7), 0.020, "rosegold", 6)
+		craft.slab("Platform", (x * 1.02, 0, 2.62), (0.52, 2.30, 0.10), paint("honey"), 0.015)
+		craft.slab("Platform edge", (x * 1.02, 0, 2.52), (0.54, 2.32, 0.10), paint("violetglaze"), 0.012)
+		craft.slab("Platform light", (x * 0.752, 0, 2.52), (0.012, 2.10, 0.030), paint("aurasky"), 0)
+		craft.slab("Platform trim", (x * 1.02, 0, 2.565), (0.56, 2.34, 0.022), paint("rosegold"), 0)
+		tube("Handrail", [(x * 1.24, -1.12, 3.35), (x * 1.24, 0, 3.35), (x * 1.24, 1.12, 3.35)], 0.032, "rosegold", 8)
+		for k in range(7):
+			y = -1.10 + 2.20 * k / 6
+			soften(part("Baluster", lathe([(0.022, 2.67), (0.040, 2.80), (0.045, 2.92), (0.020, 3.08), (0.020, 3.35)], 8), paint("pearl"), loc=(x * 1.24, y, 0)), 0)
+		for y in (-0.55, 0.55):
+			moon("Panel moon", (x * 1.24, y, 3.12), 0.11, "spark", 0.03, 0, math.pi / 2)
+	n = 8
+	roof = [(1.62, 5.04), (1.58, 5.12), (1.12, 5.46), (0.60, 5.76), (0.22, 6.02), (0, 6.06)]
+	part("Roof", lathe([(0, 5.04)] + roof, n), paint("violetglaze"), smooth=False)
+	part("Roof rim", torus(1.60, 0.040, n, 6), paint("rosegold"), loc=(0, 0, 5.08))
+	hem = lace("Roof lace", 1.52, 5.06, 0.16, 24, "pearl")
+	for k in range(n):
+		a = math.tau * k / n
+		tube("Roof rib", [(r * math.cos(a), r * math.sin(a), z + 0.012) for r, z in roof[1:-1]], 0.026, "rosegold", 6)
+		b = a + math.pi / n
+		dot("Roof light", (1.05 * math.cos(b), 1.05 * math.sin(b), 5.475), 0.055, "aurasky" if k % 2 else "spark", (1, 1, 0.7))
+	part("Roof mast", cyl(0.035, 0.022, 0.30, 10), paint("rosegold"), loc=(0, 0, 6.02))
+	moon("Moon", (0, 0, 6.56), 0.29, "spark", 0.08)
+	halo("SpinRoofHalo", (0, 0, 6.24), 0.24, 10, "aurasky")
+	for x in (-1.0, -0.60):  # the ladder up
+		tube("Ladder", [(x, -0.72, 0.15), (x, -0.72, 1.4), (x, -0.72, 2.60)], 0.036, "pearl", 8)
+	for k in range(8):
+		tube("Rung", [(-1.0, -0.72, 0.42 + k * 0.28), (-0.60, -0.72, 0.42 + k * 0.28)], 0.022, "rosegold", 6)
+	parcel(0.45, -0.30, 0.17, (0.60, 0.54, 0.44), "honey", "rosegold", 0.05)
+	parcel(-0.15, 0.42, 0.17, (0.46, 0.42, 0.32), "azure", "rosegold", 0.3)
+	parcel(0.42, -0.30, 0.62, (0.30, 0.30, 0.22), "violetglaze", "aurasky", -0.3)
 
 
 # ---- The large ones: a door at the back for each thing that goes in ----
@@ -2305,14 +2425,14 @@ def ribbon_lift():
 	spin([halo("Lift letters", (0, 0, z), 0.46, 14, c) for z, c in ((0.55, "aurasky"), (1.50, "aura"), (2.45, "aurasky"))])
 
 
-MACHINES = {f.__name__: f for f in (cauldron, crystal_chipper, gatherer, gatherer_mk2, gatherer_mk3, dew_collector, cloud_spinner, beehive, mushroom_ring, spinning_wheel, chest, big_trunk, rain_barrel, cistern, broom_post, giving_bowl, waystone, wishing_well, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
+MACHINES = {f.__name__: f for f in (cauldron, crystal_chipper, gatherer, gatherer_mk2, gatherer_mk3, dew_collector, cloud_spinner, beehive, mushroom_ring, spinning_wheel, chest, big_trunk, rain_barrel, cistern, broom_post, giving_bowl, wishing_well, carriage_stop, raft_dock, moonrail_post, moonrail_station, ribbon, ribbon_arc, ribbon_splitter, ribbon_merger, ribbon_sorter, ribbon_lift)}
 # The middle of the square a large one lets things out of: that's the square it's named after.
 # What is only seen from near: the game draws it in one piece, gives it no shadow and leaves it out from afar.
 FINE = {"Bed bead", "Bow", "Bow knot", "Bow tail", "Cap ring", "Coil", "Coil bead", "Coil ring", "Crystal claw", "Drum ring", "Flask", "Gauge", "Globe band", "Hull wire", "Lily collar", "Lily stem", "Lily throat",
 	"Altar letters", "Altar ring", "Moon stud", "Moon tip", "Panel", "Pilaster", "Pipe collar", "Pipe ring", "Port", "Port light", "Pylon letters", "Pylon ring", "Rivet", "Slide chevron", "Slide collar", "Slide rim",
 	"Slide stem", "Step letters", "Step ring", "Still coil", "Stopper", "Table letters", "Table ring", "Pot letters", "Pot hoop", "Rack knob", "Rack bar", "Log end", "Spool end", "Bolt end", "Strap", "Arm curl", "Frame curl", "Door curl", "Fire bar", "Mirror ripple", "Mirror wire", "Mirror pin", "Grate light", "Tower rib", "Hammer rod", "Mould light", "Jar lid", "Sieve wire", "Orb pipe", "Garland", "Chart", "Whisk wire", "Crown lace", "Tank foot", "Tank pipe", "Dish", "Thread", "Woven moon", "Harp curl", "Crest curl", "Dye swirl", "Trace", "Trace end", "Vent",
-	"Cap stud", "Rib", "Stem vine", "Dew ring", "Hoop letters", "Window", "Little stalk", "Drip pipe", "Drip", "Distaff ribbon", "Yarn", "Fork pin", "Circuit", "Circuit end", "Foot stud", "Letter wire", "Mast hoop", "Vine curl", "Leg shoe", "Panel moon", "Post ring", "Lid ring", "Lock letters", "Stave", "Window mark", "Tap wheel", "Bubble in it", "Horn ring", "Horn vine", "Coin", "Broom band"}
-SMALL = {"cauldron", "crystal_chipper", "gatherer", "gatherer_mk2", "gatherer_mk3", "dew_collector", "cloud_spinner", "beehive", "mushroom_ring", "spinning_wheel", "chest", "big_trunk", "rain_barrel", "cistern", "broom_post", "giving_bowl", "waystone", "wishing_well"}
+	"Cap stud", "Rib", "Stem vine", "Dew ring", "Hoop letters", "Window", "Little stalk", "Drip pipe", "Drip", "Distaff ribbon", "Yarn", "Fork pin", "Circuit", "Circuit end", "Foot stud", "Letter wire", "Mast hoop", "Vine curl", "Leg shoe", "Panel moon", "Post ring", "Lid ring", "Lock letters", "Stave", "Window mark", "Tap wheel", "Bubble in it", "Horn ring", "Horn vine", "Coin", "Broom band", "Lamp thread", "Pole light", "Awning light", "Bench rail", "Board line", "Dock letters", "Dock ring", "Sign vine", "Platform light", "Panel moon", "Roof light", "Sign stalk"}
+SMALL = {"cauldron", "crystal_chipper", "gatherer", "gatherer_mk2", "gatherer_mk3", "dew_collector", "cloud_spinner", "beehive", "mushroom_ring", "spinning_wheel", "chest", "big_trunk", "rain_barrel", "cistern", "broom_post", "giving_bowl", "wishing_well", "carriage_stop", "raft_dock", "moonrail_post", "moonrail_station"}
 MACHINES.update({"alchemy_table_large": alchemy_table, "enchanting_altar_large": enchanting_altar, **{f.__name__: f for f in (kiln_large, loom_large, dye_vat_large, carpenter_bench_large, grand_alembic_large, transmutation_mirror_large, ember_hearth_large, jarring_table_large, whisking_basin_large, comet_carousel_large, aether_sieve_large)}})
 FRONT = {name: (0 if name.split("_")[0] in ("ember", "jarring", "whisking", "comet") else -1, 1) for name in MACHINES if name.endswith("_large")}
 
