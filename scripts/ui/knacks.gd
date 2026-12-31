@@ -30,7 +30,7 @@ const ALL := [
 	["pull", "Tab", "Click a house with the House charm, and you can pull it larger, move it or take it away", ""],
 	["draw", "Tab", "Paths and Fences: draw on the ground, and one comes up along the line", ""],
 	["garden", "Tab", "The Garden Brush draws flower beds, ponds, bare earth and ivy", ""],
-	["field", "Tab", "The Field charm lays out a field: wheat, cabbages, moonroots, pumpkins, or a pen for hens", ""],
+	["field", "Tab", "The Field charm lays out a field: wheat, cabbages, moonroots, pumpkins, or a pen for hens, cows or goats", ""],
 	["tower", "Tab", "The Round Tower charm: hold and pull outward, and you can climb up inside it", ""],
 	["down", "RMB", "Take it down again. You get everything back", ""],
 	["undo", "Z", "Undo it, as if you never had", "undo"],

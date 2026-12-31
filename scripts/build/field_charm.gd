@@ -32,7 +32,7 @@ func crop() -> String:
 
 
 func _where() -> String:
-	return "Hens live here" if Fields.CROPS[crop()].has("pen") else "%s grows here" % Factory.ITEMS[crop()].name
+	return "%s live here" % Fields.title(crop()) if Fields.CROPS[crop()].has("pen") else "%s grows here" % Factory.ITEMS[crop()].name
 
 
 func let_go() -> void:
@@ -124,7 +124,7 @@ func sow(id: int) -> void:
 		return
 	var size := Fields.rect(Fields.all[id]).size
 	if mini(size.x, size.y) < Fields.least(crop()):
-		build.say("It's too small. Hens want three squares each way, with a house to sleep in")
+		build.say("It's too small. %s want %s squares each way, with a roof to sleep under" % [Fields.title(crop()), {3: "three", 4: "four", 5: "five"}[Fields.least(crop())]])
 		return
 	for k in Fields.all[id].picked.size():
 		Fields.pick(id, k)
@@ -158,10 +158,10 @@ func hint() -> String:
 	if _from == Vector2i.MAX and here >= 0:
 		var f: Dictionary = Fields.all[here]
 		var on := Fields.points_of(f).filter(func(cell: Vector2i) -> bool: return Factory.machines.has(cell)).size()
-		return "%s   ·   T  Something else   ·   RMB  Take the field away%s" % [("LMB  Keep hens here instead" if pen else "LMB  Grow %s here instead" % name) if f.crop != crop() else name, "" if on == 0 else ", and what gathers from it goes into your bag"]
+		return "%s   ·   T  Something else   ·   RMB  Take the field away%s" % [("LMB  Keep %s here instead" % name.to_lower() if pen else "LMB  Grow %s here instead" % name) if f.crop != crop() else name, "" if on == 0 else ", and what gathers from it goes into your bag"]
 	var no := _why_not()
 	if _from == Vector2i.MAX:
-		return no if no != "" else "LMB  Hold and drag: %s   ·   T  Something else   ·   R  Which side the baskets are" % ("a pen with hens" if pen else "a field of %s" % name)
+		return no if no != "" else "LMB  Hold and drag: %s   ·   T  Something else   ·   R  Which side the baskets are" % ("a pen with %s" % name.to_lower() if pen else "a field of %s" % name)
 	var r := _rect()
 	return no if no != "" else "Let go: %d by %d, %d basket%s   ·   R  Which side   ·   RMB  Never mind" % [r.size.x, r.size.y, Fields.points(r, _side(r)).size(), "" if Fields.points(r, _side(r)).size() == 1 else "s"]
 

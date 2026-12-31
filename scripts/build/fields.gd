@@ -1,6 +1,6 @@
 class_name Fields
 extends RefCounted
-## Fields she lays out herself: a rectangle of squares with one thing growing in it, or hens (see PenView). Along one side it has places
+## Fields she lays out herself: a rectangle of squares with one thing growing in it, or somebody living there (see PenView). Along one side it has places
 ## where it gives what it has. Each is a source like any wild patch, so a gatherer can stand on it; without one, a
 ## basket fills there and waits. Pure data: how it looks is in FieldView.
 
@@ -10,11 +10,12 @@ const CROPS := {
 	"cabbage": {"gap": 0.72, "row": 1.0, "size": 1.0, "soil": true},
 	"moonroot": {"gap": 0.62, "row": 1.0, "size": 1.0, "soil": true},
 	"pumpkin": {"gap": 1.25, "row": 1.0, "size": 1.0, "soil": true},
-	"egg": {"pen": "hen", "name": "Hens"},
+	"egg": {"pen": "hen", "name": "Hens", "least": 3},
+	"milk": {"pen": "cow", "name": "Cows", "least": 5},
+	"goat_milk": {"pen": "goat", "name": "Goats", "least": 4},
 }
 const SIDES := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]     # N, E, S, W, as everywhere
 const LEAST := 2
-const PEN := 3                 # and for a pen, with a house in it
 const MOST := 8                # squares along a side
 const SQUARES := 12            # as many for each place that gives
 const FULL := 12               # what a basket holds
@@ -45,7 +46,7 @@ static func between(a: Vector2i, b: Vector2i, least := LEAST) -> Rect2i:
 
 
 static func least(crop: String) -> int:
-	return PEN if CROPS[crop].has("pen") else LEAST
+	return CROPS[crop].get("least", LEAST)
 
 
 ## What it's called: what grows there, or who lives there.

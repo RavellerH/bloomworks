@@ -51,6 +51,8 @@ const ITEMS := {
 	"moonroot": {"name": "Moonroot", "color": Color("b9a4dc"), "kind": "solid", "grown": true},
 	"pumpkin": {"name": "Pumpkin", "color": Color("e0883e"), "kind": "solid", "grown": true},
 	"egg": {"name": "Egg", "color": Color("f1e2c8"), "kind": "solid", "grown": true},
+	"milk": {"name": "Milk", "color": Color("f6f0e4"), "kind": "solid", "grown": true},
+	"goat_milk": {"name": "Goat Milk", "color": Color("c98a5e"), "kind": "solid", "grown": true},
 	# biome resources: each grows in one biome, so factories need couriers between them
 	"frost_crystal": {"name": "Frost Crystal", "color": Color("c8ecff"), "kind": "solid", "biome": "frost"},
 	"ember_coal": {"name": "Ember Coal", "color": Color("ff7a4a"), "kind": "solid", "biome": "ember"},

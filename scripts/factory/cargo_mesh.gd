@@ -38,6 +38,19 @@ func _shape(id: String, color: Color) -> void:
 				_cylinder(out + Vector3(0, 0.16, 0), 0.010, 0.010, 0.32, color.darkened(0.12), 5, Vector3(out.z, 0, -out.x) * 1.6)
 				_rock(out * 1.7 + Vector3(0, 0.35 - 0.008 * i, 0), Vector3(0.05, 0.13, 0.05), color.lightened(0.05 * (i % 3)), a)
 			_ring(Vector3(0, 0.15, 0), 0.085, 0.016, Color("b5627a"))
+		"milk":
+			_cylinder(Vector3(0, 0.10, 0), 0.082, 0.086, 0.20, color, 12)
+			_cylinder(Vector3(0, 0.235, 0), 0.086, 0.046, 0.07, color.darkened(0.04), 12)
+			_cylinder(Vector3(0, 0.285, 0), 0.046, 0.046, 0.04, Color("cfe0e2"), 12)
+			_cylinder(Vector3(0, 0.312, 0), 0.056, 0.052, 0.022, Color("6f8fc4"), 12)
+			_ring(Vector3(0, 0.272, 0), 0.048, 0.007, Color("d9b98a"))
+		"goat_milk":
+			_cylinder(Vector3(0, 0.035, 0), 0.066, 0.096, 0.07, color.darkened(0.12), 12)
+			_cylinder(Vector3(0, 0.115, 0), 0.096, 0.090, 0.09, color, 12)
+			_cylinder(Vector3(0, 0.195, 0), 0.090, 0.056, 0.07, color, 12)
+			_cylinder(Vector3(0, 0.250, 0), 0.056, 0.068, 0.045, color.lightened(0.12), 12)
+			_cylinder(Vector3(0, 0.274, 0), 0.060, 0.060, 0.006, Color("f8f3e8"), 12)
+			_ring(Vector3(0.098, 0.165, 0), 0.044, 0.012, color.darkened(0.12), Vector3(PI / 2.0, 0, 0))
 		"egg":
 			for i in 3:
 				var a := i * TAU / 3.0 + 0.4

@@ -122,6 +122,30 @@ func _init() -> void:
 	_check(pen._hens.all(func(h: Dictionary) -> bool: return not h.in), "and out in the morning")
 	fields.put(id, {})
 	charm.way = 0
+	for who: String in ["milk", "goat_milk"]:
+		charm.way = fields.CROPS.keys().find(who)
+		var big := Rect2i()
+		for x in range(-40, 60, 2):
+			for z in range(-20, 60, 2):
+				if big.size == Vector2i.ZERO and fields.trouble(Rect2i(x, z, 6, 6), 1) == "":
+					big = Rect2i(x, z, 6, 6)
+		id = charm.lay(big, 1)
+		var herd: Node = fields.view._nodes[id].get_node("Crop").get_child(0)
+		_check(herd._hens.size() >= 3 and herd._bodies.size() == herd._hens.size(), "a herd: %s" % who)
+		var start: Array = herd._hens.map(func(h: Dictionary) -> Vector2: return h.at)
+		var most := 0.0
+		for i in 4000:
+			for k in herd._hens.size():
+				herd._graze(k, 0.05, i > 3000, Vector2(500, 500), false)
+				var h: Dictionary = herd._hens[k]
+				most = maxf(most, h.at.distance_to(start[k]))
+				_check(herd._area.grow(0.01).has_point(h.at), "%s stay inside" % who)
+				var q: Vector2 = herd._coop.affine_inverse() * h.at
+				_check(not (absf(q.x) < 2.0 and q.y < 1.4), "%s don't walk into the shed" % who)
+		_check(most > 1.0, "%s get about: %.1f" % [who, most])
+		herd._draw()
+		fields.put(id, {})
+	charm.way = 0
 	id = charm.lay(Rect2i(r.position, Vector2i(2, 4)), 1)
 	charm.way = fields.CROPS.keys().find("egg")
 	charm.sow(id)
