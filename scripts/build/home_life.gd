@@ -12,8 +12,8 @@ const MOMENTS := {
 	"cake_stand": {"hint": "Have a slice", "serve": ["cake", "tart", "bun"], "lines": ["A small slice. Then the slice next to it, so that it isn't lonely", "Cake, on a day that is nobody's birthday. The best sort", "You leave the piece with the cherry for somebody. ...You go back for the piece with the cherry"]},
 	"fireplace": {"hint": "Warm your hands", "does": "clap", "sound": ["hearth", -10.0], "glow": "ffb066", "lines": ["The warmth goes in at the fingers, and gets as far as the shoulders", "There's a dragon in the embers, if you look at it sideways", "It pops, and settles, and goes on"]},
 	"ever_hearth": {"hint": "Warm your hands", "does": "clap", "sound": ["hearth", -10.0], "glow": "ffb066", "lines": ["It has never once gone out. It seems to be rather proud of that", "Warm right through, like bread", "You tell it about your day. It's a good listener, for a fire"]},
-	"wood_stove": {"hint": "Make something warm", "serve": ["soup", "cocoa", "tea"], "sound": ["pour", -10.0], "lines": ["A small pan, a slow stir, and nowhere to be", "It's only for one. You use the good spoon anyway", "The window steams up. You draw a star on it"]},
-	"bread_oven": {"hint": "See what's in the oven", "serve": ["bun", "tart"], "sound": ["hearth", -12.0], "lines": ["Golden on top. You'd be a fool to wait until it cools", "The whole house smells of it by now", "One came out crooked. That's the one that is yours"]},
+	"wood_stove": {"hint": "Cook something", "serve": ["soup", "cocoa", "tea"], "sound": ["pour", -10.0], "lines": ["A small pan, a slow stir, and nowhere to be", "It's only for one. You use the good spoon anyway", "The window steams up. You draw a star on it"]},
+	"bread_oven": {"hint": "Cook something", "serve": ["bun", "tart"], "sound": ["hearth", -12.0], "lines": ["Golden on top. You'd be a fool to wait until it cools", "The whole house smells of it by now", "One came out crooked. That's the one that is yours"]},
 	"cauldron_deco": {"hint": "Give it a stir", "does": "conjure", "sound": ["bubble", -8.0], "glow": "8dffb0", "lines": ["It goes green, and then a happier green", "Seven times to the right. Once to the left, for luck", "It isn't for anything. It just likes being stirred"]},
 	"gold_cauldron": {"hint": "Give it a stir", "does": "conjure", "sound": ["bubble", -8.0], "glow": "ffd76a", "lines": ["It hums a little, deep down, the way it did on the first day", "Your face in the gold: rounder, and very pleased", "For a moment, everything in the room has a golden edge"]},
 	"mirror": {"hint": "Look in the mirror", "does": "hair", "sound": ["cloth", -14.0], "lines": ["There you are", "You try the face you make when you're listening. It's a kind one", "A bit of leaf in your hair. You decide to leave it. It suits you"]},
@@ -61,8 +61,11 @@ static func line(type: String) -> String:
 	return lines[i % lines.size()].replace("{time}", Town.clock_text().right(5))
 
 
-func use(id: int) -> void:
+func use(id: int, small := false) -> void:
 	var it: Dictionary = Decor.items[id]
+	if it.type in HomeKitchen.STOVES and not small:
+		main.build.home_kitchen.open(id)
+		return
 	if it.type == "mailbox":
 		main._tea.open_letters()
 		return

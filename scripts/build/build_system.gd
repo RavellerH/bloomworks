@@ -69,6 +69,7 @@ var landings: Landings
 var happenings: Happenings
 var travellers: Travellers
 var kitchen: Kitchen
+var home_kitchen: HomeKitchen
 var count: CountDay
 var together: Together
 var skyworks: Skyworks

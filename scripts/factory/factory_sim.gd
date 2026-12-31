@@ -121,6 +121,11 @@ const ITEMS := {
 	"moonberry_bun": {"name": "Moonberry Bun", "color": Color("d99a5b"), "kind": "treat"},
 	"honey_cake": {"name": "Honey Cake", "color": Color("f0b64f"), "kind": "treat"},
 	"star_biscuit": {"name": "Star Biscuit", "color": Color("e8c48a"), "kind": "treat"},
+	"roast_pumpkin": {"name": "Roast Pumpkin", "color": Color("d9782f"), "kind": "treat"},
+	"moonroot_soup": {"name": "Moonroot Soup", "color": Color("a994d6"), "kind": "treat"},
+	"cheese_omelette": {"name": "Cheese Omelette", "color": Color("f2c14c"), "kind": "treat"},
+	"honey_toast": {"name": "Honey Toast", "color": Color("d9973f"), "kind": "treat"},
+	"cabbage_rolls": {"name": "Cabbage Rolls", "color": Color("9cc177"), "kind": "treat"},
 	"petal_tea": {"name": "Petal Tea", "color": Color("d9a0c0"), "kind": "treat"},
 	# found about the island (Finds), and put to machines
 	"starshard": {"name": "Starshard", "color": Color("9fc4ff"), "kind": "keepsake"},

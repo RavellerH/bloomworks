@@ -372,6 +372,42 @@ func _shape(id: String, color: Color) -> void:
 				_rock(Vector3(side * 0.09, 0.295, 0), Vector3(0.20, 0.05, 0.11), color, 0.0)
 				_rock(Vector3(side * 0.15, 0.325, 0), Vector3(0.10, 0.045, 0.08), color.lightened(0.35), 0.0)
 			_rock(Vector3(0, 0.315, 0), Vector3(0.06, 0.09, 0.06), color.lightened(0.5))
+		"roast_pumpkin":
+			_dish()
+			for i in 5:
+				var a := i * TAU / 5.0
+				_cylinder(Vector3(cos(a) * 0.075, 0.062, sin(a) * 0.075), 0.056, 0.050, 0.05, color.darkened(0.05 * (i % 2)), 20, Vector3(sin(a) * 0.35, 0, -cos(a) * 0.35))
+			_box(Vector3(0, 0.098, 0), Vector3(0.055, 0.026, 0.055), Color("f8e08a"), 0.5)
+		"moonroot_soup":
+			_cylinder(Vector3(0, 0.010, 0), 0.080, 0.074, 0.020, Color("cfc8e6"), 32)
+			_cylinder(Vector3(0, 0.045, 0), 0.074, 0.140, 0.05, Color("e6e1f2"), 36)
+			_cylinder(Vector3(0, 0.085, 0), 0.140, 0.166, 0.03, Color("eeeaf6"), 36)
+			for i in 3:
+				_ring(Vector3(0, 0.104 + i * 0.009, 0), 0.164, 0.009, Color("f7f4fb") if i < 2 else Color("8f7fc4"), Vector3.ZERO, 36)
+			_cylinder(Vector3(0, 0.101, 0), 0.158, 0.158, 0.006, color, 36)
+			_ring(Vector3(0, 0.103, 0), 0.072, 0.005, Color("efe8ff"), Vector3.ZERO, 36)
+			for i in 3:
+				_rock(Vector3(cos(i * 2.1) * 0.04, 0.108, sin(i * 2.1) * 0.04), Vector3(0.045, 0.014, 0.022), LEAF, i * 1.3)
+		"cheese_omelette":
+			_dish()
+			_cylinder(Vector3(0, 0.058, 0), 0.128, 0.118, 0.038, color, 36, Vector3.ZERO, Vector3(1.0, 1.0, 0.72))
+			_cylinder(Vector3(0, 0.084, 0.012), 0.116, 0.092, 0.024, color.lightened(0.18), 36, Vector3.ZERO, Vector3(1.0, 1.0, 0.62))
+			for i in 4:
+				_box(Vector3(-0.06 + i * 0.04, 0.100, 0.014), Vector3(0.012, 0.010, 0.070), Color("e8923a"), 0.4)
+			_rock(Vector3(0.11, 0.050, 0.075), Vector3(0.06, 0.04, 0.05), LEAF)
+		"honey_toast":
+			_dish()
+			for i in 2:
+				_box(Vector3(-0.022 + i * 0.045, 0.052 + i * 0.034, -0.012 + i * 0.03), Vector3(0.185, 0.034, 0.155), Color("a8642c"), 0.25 + i * 0.35)
+				_box(Vector3(-0.022 + i * 0.045, 0.055 + i * 0.034, -0.012 + i * 0.03), Vector3(0.160, 0.034, 0.130), Color("f0cd8c"), 0.25 + i * 0.35)
+			_cylinder(Vector3(0.023, 0.108, 0.018), 0.060, 0.050, 0.010, Color("ffb52e"), 28)
+		"cabbage_rolls":
+			_dish()
+			for i in 3:
+				var z := -0.062 + i * 0.062
+				_cylinder(Vector3(0, 0.060, z), 0.031, 0.031, 0.19, color.darkened(0.07 * (i % 2)), 20, Vector3(0, 0, PI / 2.0))
+				_cylinder(Vector3(0, 0.060, z), 0.018, 0.018, 0.196, Color("f6e2a0"), 20, Vector3(0, 0, PI / 2.0))
+				_box(Vector3(0.0, 0.092, z), Vector3(0.05, 0.008, 0.036), Color("f3c95a"), 0.3 * i)
 		"moonberry_bun":
 			_rock(Vector3(0, 0.085, 0), Vector3(0.36, 0.17, 0.36), color)
 			_rock(Vector3(0, 0.125, 0), Vector3(0.29, 0.13, 0.29), Color("f6e6ff"))
@@ -457,6 +493,13 @@ func _rock(p: Vector3, size: Vector3, color: Color, yaw := 0.0) -> void:
 
 
 ## Lying on its side, blunt at one end, and smooth.
+## The plate under a dish.
+func _dish() -> void:
+	_cylinder(Vector3(0, 0.010, 0), 0.105, 0.165, 0.020, Color("e9e4f2"), 36)
+	_cylinder(Vector3(0, 0.026, 0), 0.165, 0.180, 0.012, Color("f7f4fb"), 36)
+	_ring(Vector3(0, 0.032, 0), 0.172, 0.006, Color("7f8fcf"), Vector3.ZERO, 36)
+
+
 func _egg(p: Vector3, yaw: float, color: Color) -> void:
 	var turn := Basis(Vector3.UP, yaw)
 	var at := func(i: int, j: int) -> Array:
@@ -490,11 +533,11 @@ func _cylinder(p: Vector3, bottom: float, top: float, h: float, color: Color, si
 	_append(mesh, p, scale, rotation, color)
 
 
-func _ring(p: Vector3, r: float, tube: float, color: Color, rotation := Vector3.ZERO) -> void:
+func _ring(p: Vector3, r: float, tube: float, color: Color, rotation := Vector3.ZERO, sides := 12) -> void:
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = r - tube
 	mesh.outer_radius = r + tube
-	mesh.rings = 12
+	mesh.rings = sides
 	mesh.ring_segments = 5
 	_append(mesh, p, Vector3.ONE, rotation, color)
 

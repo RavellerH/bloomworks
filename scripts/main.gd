@@ -628,6 +628,9 @@ func _ready() -> void:
 	build.kitchen.beside.main = self
 	build.kitchen.beside.talks = talks
 	add_child(build.kitchen.beside)
+	build.home_kitchen = HomeKitchen.new()
+	build.home_kitchen.main = self
+	add_child(build.home_kitchen)
 	build.skyworks = Skyworks.new()
 	build.skyworks.main = self
 	add_child(build.skyworks)

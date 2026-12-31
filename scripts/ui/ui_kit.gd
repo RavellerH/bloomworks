@@ -245,6 +245,8 @@ static func how_to_get(item: String) -> String:
 		"moon_pearl": "%s lies at the bottom of the lake and the sea", "lost_goods": "%s went down with Marlow's boat, off the coast, where the drowned houses are"}.get(item, "")
 	if told != "":
 		return told % name
+	if HomeKitchen.MEALS.has(item):
+		return "Cook %s at home, at a Wood Stove or a Bread Oven: %s%s" % [name, HomeKitchen.wants(item), ". It's also for sale: " + sold_at(item) if sold_at(item) != "" else ""]
 	if Factory.ITEMS[item].kind == "treat":
 		return "%s is for sale: %s" % [name, sold_at(item)]
 	if item in ["egg", "milk", "goat_milk"]:

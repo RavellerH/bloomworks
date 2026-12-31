@@ -93,7 +93,7 @@ const WORTH := {
 	"moon_dye": 6, "wind_charm": 16, "moon_pearl": 18, "tideglass": 2, "rose_dye": 5, "gold_dye": 5, "tide_dye": 5, "petal_residue": 1, "stormglass": 6, "storm_lamp": 24, "copperbloom": 2, "moonsilver": 4, "echo_crystal": 8, "copper_leaf": 7, "moonsilver_bar": 18, "singing_lens": 30, "starmetal_ingot": 26, "aether_dust": 48,
 	"lavender": 1, "sunflower": 1, "rose": 2, "snowdrop": 2, "sea_thrift": 1, "forget_me_not": 1, "poppy": 1,
 	"wheat": 1, "cabbage": 1, "moonroot": 1, "pumpkin": 1, "egg": 1, "milk": 1, "goat_milk": 1, "flour": 2, "butter": 5, "cheese": 6, "bread": 7,
-	"petal_tea": 4, "moonberry_bun": 4, "honey_cake": 7, "star_biscuit": 2,
+	"petal_tea": 4, "moonberry_bun": 4, "honey_cake": 13, "roast_pumpkin": 9, "moonroot_soup": 6, "cheese_omelette": 11, "honey_toast": 12, "cabbage_rolls": 11, "star_biscuit": 2,
 }
 const SERVICES := {
 	"cocoa": ["Hot cocoa", "Drink it here. Light feet for six hours"],

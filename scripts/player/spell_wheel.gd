@@ -451,13 +451,17 @@ func serve(what: String) -> void:
 	node.scale = Vector3.ONE * 0.01
 	player.grace("sip")
 	player._light._burst(player.global_position - player._model.global_basis.z * 0.35 + Vector3(0, 1.0, 0), Color(COLOURS.snack), 16, 0.2, 0.7, Vector3(0, 0.4, 0), 0.06)
-	Sound.play("cup" if what in ["cocoa", "tea", "soup"] else "spell", -10.0)
+	Sound.play("cup" if what in ["cocoa", "tea", "soup", "moonroot_soup"] else "spell", -10.0)
 	_things.append([node, 5.2, _carry])
 
 
 static func _model(what: String) -> Node3D:
 	if what == "fish":
 		return FishPond.fried()
+	if Factory.ITEMS.has(what):
+		var dish := HomeKitchen.model(what)
+		dish.get_child(0).scale = Vector3.ONE * 0.62
+		return dish
 	return ShopInteriors.furnish((load("res://assets/sites/snack_%s.glb" % what) as PackedScene).instantiate(), Transform3D(), 1, true)
 
 
