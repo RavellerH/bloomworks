@@ -534,6 +534,7 @@ func _ready() -> void:
 	build.fountain.said.connect(func(text: String): build.say(text))
 	build.keeping = KeepingRoom.new()
 	build.keeping.player = player
+	build.keeping.main = self
 	add_child(build.keeping)
 	build.keeping.said.connect(func(text: String): build.say(text))
 	build.keeping.page.connect(func(content: Array): page_panel.open(content))
@@ -1423,7 +1424,7 @@ func _pearl_scene() -> void:
 const KEPT := {"fountain": "The day the fountain woke", "supper": "Four places", "chapter_6": "What Isolde said", "chapter_7": "The night we poured it back", "chapter_8": "Everybody, all together"}
 
 
-const SCORES := {"supper": "cine_tender", "chapter_1": "cine_awe", "chapter_2": "cine_awe", "chapter_4": "cine_awe", "chapter_5": "cine_awe", "chapter_6": "cine_tender"}
+const SCORES := {"supper": "cine_tender", "keep": "cine_tender", "chapter_1": "cine_awe", "chapter_2": "cine_awe", "chapter_4": "cine_awe", "chapter_5": "cine_awe", "chapter_6": "cine_tender"}
 
 
 func _person(id: String) -> Node3D:
@@ -1476,6 +1477,9 @@ func _play_scene(id: String) -> void:
 	if id == "fountain":
 		_scene.keep_at = 4
 		_scene.play(build.fountain.shots(_town_view.set_fountain))
+	elif id == "keep":
+		_scene.keep_at = 1
+		_scene.play(build.keeping.shots())
 	elif id == "supper":
 		_scene.keep_at = 9
 		_scene.play(build.supper.shots())

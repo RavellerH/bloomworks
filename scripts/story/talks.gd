@@ -81,6 +81,11 @@ func begin(npc: Node3D) -> void:
 		camera.begin(npc)
 		_tell(npc, owed.map(func(one: Array) -> String: return one[1]), func(): _after = build.keeping.heard(owed))
 		return
+	if build.keeping.word_of(npc) != "":
+		npc.turn_to(player.global_position)
+		camera.begin(npc)
+		_tell(npc, [build.keeping.word_of(npc)], func(): StoryState.set_flag("keep_word:" + id))
+		return
 	if SchoolFolk.WHO.has(id):
 		camera.begin(npc)
 		_school(npc)

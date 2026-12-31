@@ -79,6 +79,8 @@ static func build_item(type: String, id := -1) -> Node3D:
 		root.add_child(Aquarium.build(id))
 	elif type == "moira_bench":
 		root.add_child(Workbench.build())
+	elif Keepsakes.SETS.has(type):
+		root.add_child(Keepsakes.build(type))
 	else:
 		match type:
 			"table":

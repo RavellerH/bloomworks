@@ -1,6 +1,6 @@
 # What things are kept in in the castle's library (scripts/town/keeping_room.gd). keep_case: one bay of the case for
 # the oldest things, three shelves under an arch; six stand side by side. keep_fish, keep_flowers: boards on the wall.
-# keep_stones: a low case for under a window. Made with the machines' kit, wood and brass.
+# keep_stones: a low case for under a window. keep_little_*: what she may have of each at home. Made with the machines' kit, wood and brass.
 # The front is -Y, metres, floor at 0, the wall at y = 0.22.
 # Run: blender -b --python tools/blender/keep_sites.py -- <out folder> [folder for the .blend]
 import math
@@ -157,6 +157,24 @@ def keep_stones():
 	slab("Cornice", (0, -0.008, 1.385), (wide + 0.10, 0.45, 0.036), paint("honey"), 0.012)
 
 
+def keep_little_fish():
+	board(2, 2, 0.34, 0.25, -0.25, "waterglaze")
+
+
+def keep_little_flowers():
+	board(3, 1, 0.26, 0.42, -0.21, "page")
+
+
+def keep_little_stones():
+	"""Three stands on a board, each a little higher than the one before."""
+	slab("Foot", (0, 0, 0.018), (0.78, 0.25, 0.036), paint("bark"), 0.008)
+	tube("Foot bead", [(-0.375, -0.122, 0.030), (0.375, -0.122, 0.030)], 0.007, "brass", 8)
+	for k, high in enumerate((0.030, 0.060, 0.030)):
+		x = -0.25 + 0.25 * k
+		slab("Step", (x, 0.0, 0.034 + high / 2), (0.215, 0.20, high), paint("honey"), 0.008)
+		soften(part("Stand", lathe([(0, 0), (0.090, 0), (0.094, 0.007), (0.080, 0.018), (0, 0.020)], 24), paint("satin"), loc=(x, 0, 0.034 + high)), 0)
+
+
 mt.COLORS.update({"waterglaze": "2f5f86", "page": "e9dcc0"})
 craft.KINDS.update({"waterglaze": craft.GLAZE, "page": craft.CLOTH})
 FINE = {"Case star", "Label line", "Drawer rose", "Bubble"}
@@ -166,7 +184,7 @@ if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:]
 	out = Path(args[0])
 	out.mkdir(parents=True, exist_ok=True)
-	for build in (keep_case, keep_fish, keep_flowers, keep_stones):
+	for build in (keep_case, keep_fish, keep_flowers, keep_stones, keep_little_fish, keep_little_flowers, keep_little_stones):
 		name = build.__name__
 		mt.reset()
 		random.seed(name)
@@ -181,7 +199,9 @@ if __name__ == "__main__":
 				bpy.ops.object.select_all(action="DESELECT")
 				ob.select_set(True)
 				bpy.ops.object.modifier_apply(modifier=mod.name)
-		join([ob for ob in objects if ob.name.split(".")[0] in FINE], "Fine")
+		fine = [ob for ob in objects if ob.name.split(".")[0] in FINE]
+		if fine:
+			join(fine, "Fine")
 		objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
 		craft.finish(objects)
 		craft.write(out / (name + ".glb"))

@@ -93,6 +93,11 @@ const ITEMS := {
 	"ever_hearth": {"name": "Everwarm Hearth", "mount": "floor", "size": Vector3(1.6, 1.28, 0.72), "use": "moment", "top": true, "light": [Vector3(0, 0.5, 0.45), Color("ffa05a"), 8.0, 1.9], "flicker": true},
 	"copper_lamp": {"name": "Curled Copper Lamp", "mount": "wall", "size": Vector3(0.2, 0.5, 0.34), "light": [Vector3(0, -0.08, 0.24), Color("ffc88a"), 6.0, 1.1]},
 	"music_box": {"name": "Singing Music Box", "mount": "floor", "size": Vector3(0.36, 0.4, 0.3), "use": "moment", "small": true, "light": [Vector3(0, 0.25, 0), Color("a6f2ec"), 1.8, 0.35]},
+	# given when a part of the KeepingRoom is full (Keepsakes)
+	"fish_frame": {"name": "Little Fish Board", "mount": "wall", "size": Vector3(0.9, 0.76, 0.17)},
+	"flower_frame": {"name": "Pressed Flowers", "mount": "wall", "size": Vector3(1.0, 0.68, 0.17)},
+	"stone_rack": {"name": "Three Lands on a Stand", "mount": "floor", "size": Vector3(0.78, 0.32, 0.25), "small": true},
+	"toy_duck": {"name": "Wooden Duck", "mount": "floor", "size": Vector3(0.28, 0.22, 0.18), "small": true},
 	"guild_lamp": {"name": "Guild Lamp", "mount": "floor", "size": Vector3(0.5, 1.9, 0.5), "light": [Vector3(0, 1.6, 0), Color("c9b6ff"), 6.0, 1.2]},
 }
 

@@ -113,11 +113,34 @@ func _init() -> void:
 	_check(last.is_valid() and room.owed().is_empty(), "and then she writes")
 	last.call()
 	_check(pages[-1] == room.WRITTEN and not room.to_write(), "their page in the town book")
+	_check(root.get_node("Shops").has("decor:toy_duck") and not root.get_node("Shops").has("decor:fish_frame"), "and there's a duck for her own house")
 	room.use("rower")
 	_check(pages[-1] == [old.WHO.rower.name, old.WHO.rower.note], "a whole bay says whose it was")
 	main.player.global_position = room.global_position + Vector3(-60, 0, 60)
 	await create_timer(1.0).timeout
 	_check(room._thessaly == null, "she goes back to her day")
+
+	_check(room.ready_for("tobin") and not room.ready_for("orin"), "somebody comes for what is there, and nobody for what isn't")
+	story.set_flag("keep_word:bramble")
+	main.player.global_position = room.to_global(room.HERS) + Vector3(-13, 0, 0)
+	await create_timer(1.0).timeout
+	_check(room._here.has("tobin") and room._here.size() == 1, "one at a time")
+	if room._here.has("tobin"):
+		var word: String = room.word_of(room._here.tobin)
+		main.get_node("Talks").begin(room._here.tobin)
+		_check(word != "" and main.get_node("Talks").dialogue._text.text == word and room.word_of(room._here.tobin) == "", "and has a word to say, once")
+		main.get_node("Talks").camera.finish()
+	for what: String in room.FULL:
+		_check(room.due() == "", "nothing is full yet")
+		for id: String in room._of(what):
+			story.set_flag("kept:" + id)
+		_check(room.due() == what, "now the %s are" % what)
+		main.player.controls_locked = false
+		room.use(what)
+		_check(main._scene.playing(), "so there's a scene of it")
+		main._scene._skip()
+		await create_timer(1.6).timeout
+		_check(not main._scene.playing() and root.get_node("Shops").has("decor:" + room.FULL[what][0]), "that can be left, and something to take home")
 
 	var way := PhysicsShapeQueryParameters3D.new()
 	way.shape = CapsuleShape3D.new()
