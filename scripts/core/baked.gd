@@ -80,9 +80,27 @@ static func _still_good(small: String, who: String) -> bool:
 		return FileAccess.get_modified_time(from) < baked)
 
 
+## Somebody whose model came in without its shapes, as when the computer has no memory left, is read once more:
+## nobody walks about unseen.
+static func _whole(who: String) -> Node3D:
+	for again in 2:
+		var model: PackedScene = body(who) if again == 0 else ResourceLoader.load(place_of(who), "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
+		var it: Node3D = model.instantiate() if model != null else null
+		if it != null and _seen(it) or it != null and again == 1:
+			return it
+		if it != null:
+			it.free()
+	return load("res://assets/characters/npcs/%s.vrm" % who).instantiate()
+
+
+static func _seen(it: Node3D) -> bool:
+	var all := it.find_children("*", "MeshInstance3D", true, false)
+	return not all.is_empty() and all.all(func(m: MeshInstance3D) -> bool: return m.mesh != null and m.mesh.get_surface_count() > 0)
+
+
 ## One of them, standing here, in the light everybody is in (see FaceLook), with nothing about them but `with`.
 static func person(who: String, with := "") -> Node3D:
-	var it: Node3D = body(who).instantiate()
+	var it: Node3D = _whole(who)
 	for spare in it.find_children("Spare*", "MeshInstance3D", true, false):
 		if spare.name != "Spare" + with:
 			spare.free()
