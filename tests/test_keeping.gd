@@ -29,7 +29,23 @@ func _init() -> void:
 	room.use("baker")
 	_check(pages.size() == 1 and "Blooming Fields" in pages[0][1] and "Sunspire Desert" in pages[0][1], "and an empty cushion says which land to look in")
 
+	var letters: Node = root.get_node("Letters")
+	root.get_node("Town").minutes = 1440.0 + 10 * 60
+	story.set_flag("chapter_1")
+	story.set_flag("school_letter")
+	letters.waiting = -1
 	finds.taken["old_thing:scoop"] = true
+	await process_frame
+	await process_frame
+	_check(letters.waiting == letters.SHELVES, "Thessaly writes when the first thing has been found")
+	var letter: Array = letters.open()
+	_check("drawer" in letter[1] and letter.size() == 3 and letters.waiting < 0, "and it can be read")
+	await process_frame
+	await process_frame
+	_check(letters.waiting != letters.SHELVES, "once")
+	main.player.global_position = room.to_global(room.HERS) + Vector3(-13, 0, 0)
+	await create_timer(1.0).timeout
+	_check(room._thessaly != null and room._thessaly.global_position.distance_to(room.to_global(room.HERS)) < 2.1, "she's there when there is something to put away")
 	finds.taken["old_thing:duck"] = true
 	var bag: Dictionary = factory.totals.duplicate()
 	_check("Put" in room.hint("writer"), "with something to put there, any of the bays will do")
@@ -38,6 +54,11 @@ func _init() -> void:
 	_check(factory.totals == bag, "and nothing leaves the bag")
 	await create_timer(1.6).timeout
 	_check(room._flying == 0, "they've come to rest")
+	_check(room.owed().size() == 1 and room.owed()[0][1] == room.FIRST, "she has a word to say about the first")
+	main.get_node("Talks").begin(room._thessaly)
+	_check(main.get_node("Talks").dialogue._text.text == room.FIRST and room.owed().is_empty(), "and says it, once")
+	main.get_node("Talks").camera.finish()
+	await create_timer(0.3).timeout
 	for id: String in ["scoop", "duck"]:
 		var box := AABB()
 		for mi: MeshInstance3D in room._things[id].find_children("*", "MeshInstance3D", true, false):
@@ -62,7 +83,16 @@ func _init() -> void:
 	await create_timer(5.5).timeout
 	_check(room._things.size() == 18 and room._flying == 0, "all eighteen find room")
 	room.use("rower")
+	_check(room.owed().size() == 6 and not room.to_write(), "she has something to say about each of the six")
+	var last: Callable = room.heard(room.owed())
+	_check(last.is_valid() and room.owed().is_empty(), "and then she writes")
+	last.call()
+	_check(pages[-1] == room.WRITTEN and not room.to_write(), "their page in the town book")
+	room.use("rower")
 	_check(pages[-1] == [old.WHO.rower.name, old.WHO.rower.note], "a whole bay says whose it was")
+	main.player.global_position = room.global_position + Vector3(-60, 0, 60)
+	await create_timer(1.0).timeout
+	_check(room._thessaly == null, "she goes back to her day")
 
 	var way := PhysicsShapeQueryParameters3D.new()
 	way.shape = CapsuleShape3D.new()

@@ -537,6 +537,9 @@ func _ready() -> void:
 	add_child(build.keeping)
 	build.keeping.said.connect(func(text: String): build.say(text))
 	build.keeping.page.connect(func(content: Array): page_panel.open(content))
+	build.keeping.moved.connect(func(npc: Node3D):
+		if npc.global_position.distance_to(player.global_position) < 7.0 and not player.controls_locked:
+			talks.begin(npc))
 	build.supper = Supper.new()
 	build.supper.main = self
 	build.supper.player = player

@@ -17,6 +17,7 @@ const FROM_ZAHRA := [
 ]
 
 const SCHOOL := 100          # not one of Zahra's: from Cloudmere, once the first chapter is over
+const SHELVES := 101         # nor this: from Thessaly, once something old has been found (KeepingRoom)
 
 var waiting := -1            # the one in the box, unread
 var read := 0                # how many have been read
@@ -26,6 +27,9 @@ var _day := 0                # the day the last one came
 func _process(_delta: float) -> void:
 	if waiting < 0 and StoryState.has_flag("chapter_1") and not StoryState.has_flag("school_letter") and Town.hour() >= HOUR:
 		waiting = SCHOOL
+		changed.emit()
+	if waiting < 0 and not StoryState.has_flag("keep_letter") and Town.hour() >= HOUR and OldThings.ALL.keys().any(OldThings.got) and not OldThings.ALL.keys().any(KeepingRoom.kept):
+		waiting = SHELVES
 		changed.emit()
 	if waiting < 0 and read < FROM_ZAHRA.size() and Town.hour() >= HOUR and _gone_since() == 1 and _day != Town.day() and Hearts.stage("zahra") != "married":
 		_day = Town.day()
@@ -49,6 +53,11 @@ func open() -> Array:
 		StoryState.set_flag("school_letter")
 		changed.emit()
 		return Chapter.PAGES.school_letter.map(StoryState.address) + [{}]
+	if waiting == SHELVES:
+		waiting = -1
+		StoryState.set_flag("keep_letter")
+		changed.emit()
+		return KeepingRoom.LETTER + [{}]
 	var letter: Array = FROM_ZAHRA[waiting]
 	for item in letter[2]:
 		Factory.add_items(item, letter[2][item])

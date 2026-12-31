@@ -75,6 +75,12 @@ func begin(npc: Node3D) -> void:
 		camera.begin(npc)
 		_tell(npc, LongSong.lines(id), func(): _after = build.long_song.learned(id))
 		return
+	if build.keeping.hosts(npc) and not KeepingRoom.owed().is_empty():
+		var owed := KeepingRoom.owed()
+		npc.turn_to(player.global_position)
+		camera.begin(npc)
+		_tell(npc, owed.map(func(one: Array) -> String: return one[1]), func(): _after = build.keeping.heard(owed))
+		return
 	if SchoolFolk.WHO.has(id):
 		camera.begin(npc)
 		_school(npc)
