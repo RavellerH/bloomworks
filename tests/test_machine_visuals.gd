@@ -6,7 +6,7 @@ const GAME := preload("res://scenes/main.tscn")
 const MACHINES := [
 	"crystal_chipper", "dew_collector", "cloud_spinner", "beehive", "mushroom_ring", "ribbon_merger",
 	"kiln", "spinning_wheel", "carpenter_bench", "ember_hearth", "loom", "dye_vat",
-	"grand_alembic", "jarring_table", "whisking_basin", "comet_carousel", "aether_sieve", "transmutation_mirror",
+	"moon_mill", "moon_churn", "hearth_oven", "grand_alembic", "jarring_table", "whisking_basin", "comet_carousel", "aether_sieve", "transmutation_mirror",
 	"enchanting_altar", "big_trunk", "rain_barrel", "cistern",
 ]
 
@@ -92,7 +92,7 @@ func _run() -> void:
 		if not hit.is_empty() and hit.collider.has_meta("cell"):
 			var expected_layer := 2 if MACHINES[i] == "ribbon_merger" else 1
 			_check(hit.collider.collision_layer == expected_layer, MACHINES[i] + " uses the correct collision layer")
-	_check(rotors.size() == 30, "Imported rotors are exposed to FactoryView")
+	_check(rotors.size() == 34, "Imported rotors are exposed to FactoryView")
 	await get_tree().create_timer(0.15).timeout
 	for rotor: Node3D in rotors:
 		_check(not is_equal_approx(rotor.rotation.y, rotors[rotor]), String(rotor.name) + " rotates after placement")

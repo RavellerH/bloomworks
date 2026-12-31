@@ -53,6 +53,10 @@ const ITEMS := {
 	"egg": {"name": "Egg", "color": Color("f1e2c8"), "kind": "solid", "grown": true},
 	"milk": {"name": "Milk", "color": Color("f6f0e4"), "kind": "solid", "grown": true},
 	"goat_milk": {"name": "Goat Milk", "color": Color("c98a5e"), "kind": "solid", "grown": true},
+	"flour": {"name": "Flour", "color": Color("f3ead6"), "kind": "solid"},
+	"butter": {"name": "Butter", "color": Color("f6d873"), "kind": "solid"},
+	"cheese": {"name": "Cheese", "color": Color("eeb548"), "kind": "solid"},
+	"bread": {"name": "Bread", "color": Color("cf8f4e"), "kind": "solid"},
 	# biome resources: each grows in one biome, so factories need couriers between them
 	"frost_crystal": {"name": "Frost Crystal", "color": Color("c8ecff"), "kind": "solid", "biome": "frost"},
 	"ember_coal": {"name": "Ember Coal", "color": Color("ff7a4a"), "kind": "solid", "biome": "ember"},
@@ -195,6 +199,13 @@ const RECIPES := {
 	# --- Enchanting Altar: 4 -> 1 finishers ---
 	"astral_elixir": {"machine": "enchanting_altar", "in": {"starlight_tonic": 1, "faerie_cordial": 1, "moon_dew": 1}, "out": {"astral_elixir": 1}, "time": 8.0, "tier": 5, "tags": ["potion"]},
 	"moon_gate_key": {"machine": "enchanting_altar", "in": {"wind_charm": 1, "moon_silk": 1, "glass_lens": 1, "moon_dew": 2}, "out": {"moon_gate_key": 1}, "time": 8.0, "tier": 5, "tags": ["key"]},
+	# --- from her own fields; those tagged keepsake are only made when chosen by hand ---
+	"flour": {"machine": "moon_mill", "in": {"wheat": 2}, "out": {"flour": 2}, "time": 3.0, "tier": 1, "tags": ["food"]},
+	"butter": {"machine": "moon_churn", "in": {"milk": 2}, "out": {"butter": 1}, "time": 4.0, "tier": 1, "tags": ["food"]},
+	"cheese": {"machine": "moon_churn", "in": {"goat_milk": 2}, "out": {"cheese": 1}, "time": 6.0, "tier": 1, "tags": ["food"]},
+	"cow_cheese": {"machine": "moon_churn", "in": {"milk": 3}, "out": {"cheese": 1}, "time": 6.0, "tier": 1, "tags": ["food", "alternate", "keepsake"]},
+	"bread": {"machine": "hearth_oven", "in": {"flour": 2, "egg": 1}, "out": {"bread": 1}, "time": 5.0, "tier": 1, "tags": ["food"]},
+	"plain_bread": {"machine": "hearth_oven", "in": {"flour": 3}, "out": {"bread": 1}, "time": 5.0, "tier": 1, "tags": ["food", "alternate", "keepsake"]},
 	# --- Keepsakes: only made when chosen by hand, so an automatic line never turns into one ---
 	"moon_ribbon": {"machine": "loom", "in": {"moon_silk": 1, "moon_dye": 1}, "out": {"moon_ribbon": 1}, "time": 10.0, "tier": 4, "tags": ["keepsake"]},
 	"promise_lantern": {"machine": "enchanting_altar", "in": {"glowing_lantern": 1, "moon_silk": 1, "astral_elixir": 1}, "out": {"promise_lantern": 1}, "time": 12.0, "tier": 6, "tags": ["keepsake"]},
@@ -254,6 +265,9 @@ const MACHINES := {
 	"aether_sieve": {"name": "Aether Sieve", "size": [4, 2], "front": 1, "spare": 2, "category": "processing", "role": "processor", "cost": {"moon_glass": 4, "cloud_cloth": 2, "starmetal_ingot": 1, "moon_dew": 2}, "color": Color("f0d5ff"), "collider": 1.6, "label_y": 1.9, "tall": 2.5},
 	"transmutation_mirror": {"name": "Transmutation Mirror", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"glass_lens": 2, "moon_glass": 4, "moon_dew": 3}, "color": Color("cfd6ff"), "collider": 1.7, "label_y": 2.0, "tall": 2.6},
 	"enchanting_altar": {"name": "Enchanting Altar", "size": [4, 2], "front": 1, "category": "processing", "role": "processor", "cost": {"starlight_tonic": 2, "moon_glass": 3, "plank": 4, "moon_dew": 1}, "color": Color("d6b3ff"), "collider": 1.7, "label_y": 2.0, "tall": 2.5},
+	"moon_mill": {"name": "Moon Mill", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"stone": 12, "wood": 8}, "color": Color("d8a955"), "collider": 1.5, "label_y": 1.8, "tall": 2.5},
+	"moon_churn": {"name": "Butter Churn", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"wood": 14, "stone": 4}, "color": Color("4f86d8"), "collider": 1.5, "label_y": 1.8, "tall": 2.5},
+	"hearth_oven": {"name": "Baker's Oven", "size": [2, 2], "category": "processing", "role": "processor", "cost": {"stone": 14, "clay": 8}, "color": Color("b5573f"), "collider": 1.5, "label_y": 1.8, "tall": 2.6},
 	# --- storage ---
 	"chest": {"name": "Witch's Chest", "category": "storage", "cost": {"moonpetal": 8}, "color": Color("c98b5a"), "slots": 24, "capacity": 2400, "collider": 1.17, "stack": 1.17},
 	"big_trunk": {"name": "Big Trunk", "category": "storage", "cost": {"wood": 12, "moonpetal": 8}, "color": Color("b07a50"), "slots": 48, "capacity": 4800, "collider": 1.38, "stack": 1.38},

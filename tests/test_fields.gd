@@ -175,6 +175,24 @@ func _init() -> void:
 	_check(fields.all[id].crop == "wheat", "no room for a coop in two squares")
 	fields.put(id, {})
 
+	var kitchen := {"moon_mill": [{"wheat": 6}, "flour", 6], "moon_churn": [{"milk": 4, "goat_milk": 4}, "butter", 2], "hearth_oven": [{"flour": 4, "egg": 2}, "bread", 2]}
+	for type: String in kitchen:
+		var works: Node = load("res://scripts/factory/factory_sim.gd").new()
+		works.place(type, Vector2i.ZERO, 0, 0.0, true, true)
+		works.place("chest", Vector2i(0, -1), 0)
+		_check(works.squares_of(Vector2i.ZERO).size() == 4 and load("res://scripts/factory/factory_view.gd").grows(type), "%s stands on four squares" % type)
+		var left: Dictionary = kitchen[type][0].duplicate()
+		for i in 1600:
+			for item: String in left:
+				if left[item] > 0 and works.accept(Vector2i.ZERO, item, Vector2i(i % 2, 2)):
+					left[item] -= 1
+			works.step(0.05)
+		var came: int = works.machines[Vector2i(0, -1)].contents.get(kitchen[type][1], 0)
+		_check(came == kitchen[type][2], "%s: %d %s, not %d" % [type, kitchen[type][2], kitchen[type][1], came])
+		if type == "moon_churn":
+			_check(works.machines[Vector2i(0, -1)].contents.get("cheese", 0) == 2, "and cheese of goat milk")
+		works.free()
+
 	F.creative = false
 	F.totals.wood = 3
 	F.totals.moonpetal = 50

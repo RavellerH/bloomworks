@@ -51,6 +51,31 @@ func _shape(id: String, color: Color) -> void:
 			_cylinder(Vector3(0, 0.250, 0), 0.056, 0.068, 0.045, color.lightened(0.12), 12)
 			_cylinder(Vector3(0, 0.274, 0), 0.060, 0.060, 0.006, Color("f8f3e8"), 12)
 			_ring(Vector3(0.098, 0.165, 0), 0.044, 0.012, color.darkened(0.12), Vector3(PI / 2.0, 0, 0))
+		"flour":
+			_cylinder(Vector3(0, 0.03, 0), 0.105, 0.135, 0.06, Color("d9c49a"), 12)
+			_cylinder(Vector3(0, 0.12, 0), 0.135, 0.125, 0.12, Color("e2cfa8"), 12)
+			_cylinder(Vector3(0, 0.215, 0), 0.125, 0.092, 0.07, Color("d9c49a"), 12)
+			_ring(Vector3(0, 0.252, 0), 0.092, 0.018, Color("5f7fc4"))
+			_cylinder(Vector3(0, 0.272, 0), 0.080, 0.016, 0.045, color.lightened(0.3), 12)
+		"butter":
+			_box(Vector3(0, 0.014, 0), Vector3(0.34, 0.028, 0.23), Color("f3efe6"))
+			_box(Vector3(0, 0.034, 0), Vector3(0.30, 0.012, 0.19), Color("7f9fd6"))
+			_box(Vector3(-0.025, 0.095, 0), Vector3(0.20, 0.11, 0.12), color)
+			_box(Vector3(0.105, 0.080, 0), Vector3(0.022, 0.10, 0.115), color.lightened(0.25), 0.12)
+		"cheese":
+			_cylinder(Vector3(0, 0.075, 0), 0.155, 0.155, 0.13, color, 16)
+			_ring(Vector3(0, 0.03, 0), 0.150, 0.014, color.darkened(0.22))
+			_ring(Vector3(0, 0.12, 0), 0.150, 0.014, color.darkened(0.22))
+			_cylinder(Vector3(0, 0.143, 0), 0.10, 0.10, 0.006, color.lightened(0.35), 16)
+			_cylinder(Vector3(0.02, 0.18, 0.01), 0.10, 0.10, 0.065, color.lightened(0.4), 3, Vector3(0, 0.4, 0), Vector3(0.75, 1, 1.25))
+		"bread":
+			_cylinder(Vector3(0, 0.025, 0), 0.150, 0.180, 0.05, color.darkened(0.18), 16)
+			_cylinder(Vector3(0, 0.075, 0), 0.180, 0.172, 0.05, color.darkened(0.06), 16)
+			_cylinder(Vector3(0, 0.120, 0), 0.172, 0.135, 0.04, color, 16)
+			_cylinder(Vector3(0, 0.155, 0), 0.135, 0.075, 0.03, color.lightened(0.08), 16)
+			_cylinder(Vector3(0, 0.175, 0), 0.075, 0.010, 0.01, color.lightened(0.12), 16)
+			for yaw in [0.4, 0.4 + PI / 2.0]:
+				_box(Vector3(0, 0.166, 0), Vector3(0.19, 0.022, 0.022), Color("f3dcae"), yaw)
 		"egg":
 			for i in 3:
 				var a := i * TAU / 3.0 + 0.4

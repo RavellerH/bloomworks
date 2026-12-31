@@ -76,7 +76,7 @@ func _init() -> void:
 			for rid: String in Sim.RECIPES:
 				if Sim.RECIPES[rid].machine == id:
 					most = maxi(most, Sim.RECIPES[rid]["in"].size())
-			_check(int(Sim.MACHINES[id].size[0]) == most, "%s has a door for each thing that goes in" % id)
+			_check(int(Sim.MACHINES[id].size[0]) == maxi(most, 2), "%s has a door for each thing that goes in" % id)
 	if _failures.is_empty():
 		print("PASS")
 		quit(0)

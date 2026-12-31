@@ -12,7 +12,7 @@ const TERRAIN := {Biomes.Tex.ROCK: "stone", Biomes.Tex.PATH: "stone", Biomes.Tex
 ## What each machine sounds like at work, and how loud.
 const MACHINES := {"cauldron": ["bubble", 0.0], "whisking_basin": ["bubble", -3.0], "dye_vat": ["bubble", -3.0], "kiln": ["fire", 0.0], "ember_hearth": ["fire", 2.0],
 	"spinning_wheel": ["loom", -3.0], "loom": ["loom", 0.0], "carpenter_bench": ["saw", -1.0], "crystal_chipper": ["chip", 2.0], "alchemy_table": ["drip", 0.0], "grand_alembic": ["drip", 2.0],
-	"jarring_table": ["drip", -3.0], "enchanting_altar": ["hum", -9.0], "comet_carousel": ["hum", -7.0], "aether_sieve": ["hum", -9.0], "transmutation_mirror": ["hum", -11.0],
+	"jarring_table": ["drip", -3.0], "moon_mill": ["loom", -5.0], "moon_churn": ["bubble", -6.0], "hearth_oven": ["fire", -1.0], "enchanting_altar": ["hum", -9.0], "comet_carousel": ["hum", -7.0], "aether_sieve": ["hum", -9.0], "transmutation_mirror": ["hum", -11.0],
 	"dew_collector": ["drip", -5.0], "cloud_spinner": ["loom", -7.0], "gatherer": ["rustle", 0.0], "gatherer_mk2": ["rustle", 0.0], "gatherer_mk3": ["rustle", 0.0], "wishing_well": ["trickle", -9.0]}
 const TRAVEL := {"carriage": "carriage", "raft": "paddle", "rail": "train"}
 ## What is in the air, and how loud at its fullest.
