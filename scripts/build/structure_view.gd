@@ -513,7 +513,7 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 			_quad(st, [at.call(p[0][0], p[0][1], y0), at.call(p[1][0], p[1][1], y1), at.call(p[1][0], p[1][1], y1 - ROOF_THICK), at.call(p[0][0], p[0][1], y0 - ROOF_THICK)],
 				[Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.1), Vector2(0, 0.1)], (axis_r if edge[1] else axis_a) * edge[2])
 	st.index()
-	var mesh := st.commit()
+	var mesh := Near.commit(st)
 	if mesh.get_surface_count() == 0:
 		return
 	var mi := MeshInstance3D.new()
@@ -521,7 +521,7 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 	mi.material_override = surface("8a6448:0.0:planks:5a3d2c", key, trim) if cottage else mat
 	root.add_child(mi)
 	if key != "":
-		_add_collider(root, mesh.create_trimesh_shape(), Vector3.ZERO, key)
+		_add_collider(root, Near.of(mesh).create_trimesh_shape(), Vector3.ZERO, key)
 	if cottage:
 		var hidden := func(r: float, a: float) -> bool:
 			var x := r if along_x else a
@@ -548,7 +548,7 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 			_box(root, Vector3(0.18, 0.18, 0.18), at.call(r, ridge, top_y + 0.02), trim, "")
 		var gmi := MeshInstance3D.new()
 		gable.index()   # like the walls: they are joined to those of the same colour, and unindexed ones would be lost there
-		gmi.mesh = gable.commit()
+		gmi.mesh = Near.commit(gable)
 		gmi.material_override = gable_mat
 		if cottage and key != "":                       # painted like the wall under it
 			var s := key.split("|")
@@ -559,7 +559,7 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 				gmi.material_override = surface(its, key + "b", COLORS.cottage.wall)
 		root.add_child(gmi)
 		if key != "":
-			_add_collider(root, gmi.mesh.create_trimesh_shape(), Vector3.ZERO, key)
+			_add_collider(root, Near.of(gmi.mesh).create_trimesh_shape(), Vector3.ZERO, key)
 
 
 const STILTS := 2.7            # a cottage's foot is stone down to here, and past it oak
@@ -659,10 +659,25 @@ static func _hinge(root: Node3D, name: String, x: float) -> Node3D:
 	return hinge
 
 
+static var _boxes := {}      # size -> [mesh, shape]
+
+
 static func _box(parent: Node3D, size: Vector3, center: Vector3, color: Color, key: String, alpha := 1.0, mat: Material = null) -> void:
-	var bm := BoxMesh.new()
-	bm.size = size
-	_shape(parent, bm, center, color, key, alpha, mat)
+	if not _boxes.has(size):         # one block of a size does for all of them: an arch alone is made of sixty
+		var bm := BoxMesh.new()
+		bm.size = size
+		bm.set_meta("near", Near.of(bm))
+		_boxes[size] = [bm, null]
+	var one: Array = _boxes[size]
+	var mi := MeshInstance3D.new()
+	mi.mesh = one[0]
+	mi.material_override = mat if mat else Palette.toon(color, alpha)
+	mi.position = center
+	parent.add_child(mi)
+	if key != "":
+		if one[1] == null:
+			one[1] = Near.of(one[0]).create_convex_shape()
+		_add_collider(parent, one[1], center, key)
 
 
 ## Toon material with a per-face pattern (brick courses, planks, cobbles) so every block reads
@@ -733,7 +748,7 @@ static func _shape(parent: Node3D, mesh: PrimitiveMesh, center: Vector3, color: 
 	mi.position = center
 	parent.add_child(mi)
 	if key != "":
-		_add_collider(parent, mesh.create_convex_shape(), center, key)
+		_add_collider(parent, Near.of(mesh).create_convex_shape(), center, key)
 
 
 static func _add_collider(parent: Node3D, shape: Shape3D, center: Vector3, key: String) -> void:
@@ -990,7 +1005,7 @@ func _merge_cell(cell: Vector3i) -> void:
 				var group := [mi.get_active_material(s), mi.cast_shadow]
 				if not groups.has(group):
 					groups[group] = SurfaceTool.new()
-				groups[group].append_from(mi.mesh, s, xform)
+				groups[group].append_from(Near.of(mi.mesh), s, xform)
 	var meshes := {}  # shadow -> ArrayMesh
 	for group in groups:
 		if not meshes.has(group[1]):

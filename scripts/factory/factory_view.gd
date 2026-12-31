@@ -743,7 +743,7 @@ static func _join(parts: Array, onto: Node3D, lit := false) -> ArrayMesh:
 			var mat := mi.get_active_material(i)
 			if not others.has(mat):
 				others[mat] = SurfaceTool.new()
-			others[mat].append_from(mi.mesh, i, at)
+			others[mat].append_from(Near.ready(mi.mesh), i, at)
 	for mat: Material in others.keys():
 		var glows: bool = mat is StandardMaterial3D and mat.emission_enabled and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 		var dull: bool = lit and mat is StandardMaterial3D and not mat.emission_enabled and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and mat.albedo_texture == null

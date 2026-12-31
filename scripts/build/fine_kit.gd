@@ -64,7 +64,7 @@ static func _put(out: Array, size: Vector3, dye: Color, at: Vector3, turn := Bas
 					uv.append(Vector2(p[v], p[u]) if u == along else Vector2(p[u], p[v]))
 				Palette._facet(st, points, [n, n, n, n], uv, tone)
 		st.index()
-		_cut[key] = st.commit()
+		_cut[key] = Near.commit(st)
 	out.append([_cut[key], Transform3D(turn, at)])
 
 
@@ -319,7 +319,7 @@ static func _pane(points: PackedVector2Array, outside: float) -> MeshInstance3D:
 			st.add_vertex(Vector3(points[i].x, points[i].y, 0))
 	st.index()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = Near.commit(st)
 	mi.material_override = CottageKit._glass()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi

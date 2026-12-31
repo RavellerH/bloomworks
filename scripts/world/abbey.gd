@@ -82,11 +82,11 @@ func _body(size: Vector3, at: Vector3, turn := Basis()) -> StaticBody3D:
 
 func _parts(parts: Array, at := Transform3D()) -> void:
 	for part: Array in parts:
-		_st.append_from(part[0], 0, at * part[1])
+		_st.append_from(Near.ready(part[0]), 0, at * part[1])
 
 
 func _put(size: Vector3, dye: Color, at: Vector3, turn := Basis()) -> void:
-	_st.append_from(Palette.box_shape(size, dye), 0, Transform3D(turn, at))
+	_st.append_from(Near.ready(Palette.box_shape(size, dye)), 0, Transform3D(turn, at))
 
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, dye: Color, kind: int, uv: Vector2, size: Vector2) -> void:

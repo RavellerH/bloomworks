@@ -115,7 +115,7 @@ static func gather(root: Node3D, skip: Array = [], wide := 40.0) -> void:
 	for key: Array in groups:
 		var st := SurfaceTool.new()
 		for one: Array in groups[key]:
-			st.append_from(one[0], one[1], one[2])
+			st.append_from(Near.ready(one[0]), one[1], one[2])
 		var all := MeshInstance3D.new()
 		all.mesh = with_plain_edges(st.commit())
 		all.material_override = key[1]
@@ -356,8 +356,7 @@ static func _block(size: Vector3, color: Color, shift: float) -> ArrayMesh:
 				var three := [corner.call(0, s), corner.call(1, s), corner.call(2, s)]
 				_facet(st, three, [Vector3(x, 0, 0), Vector3(0, y, 0), Vector3(0, 0, z)], three.map(func(p: Vector3) -> Vector2: return lie.call(0, p)), worn)
 	st.index()
-	st.set_material(craft())
-	return st.commit()
+	return Near.commit(st, craft())
 
 
 static func _turned(top: float, bottom: float, height: float, color: Color, n: int, flat: bool, shift: float) -> ArrayMesh:
@@ -395,8 +394,7 @@ static func _turned(top: float, bottom: float, height: float, color: Color, n: i
 			var three := [Vector3(0, rows[cap].y, 0), at.call(rows[cap], a), at.call(rows[cap], b)]
 			_facet(st, three, [up, up, up], three.map(func(p: Vector3) -> Vector2: return Vector2(p.x + shift, p.z)), whole)
 	st.index()
-	st.set_material(craft())
-	return st.commit()
+	return Near.commit(st, craft())
 
 
 static func plain_box(size: Vector3, color: Color, offset: Vector3 = Vector3.ZERO, glow := false) -> MeshInstance3D:

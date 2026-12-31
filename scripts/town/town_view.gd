@@ -955,7 +955,7 @@ func _merge_static() -> void:
 		var slot := [key[0], g[1]]
 		var st := SurfaceTool.new()
 		for part in g[2]:
-			st.append_from(part[0], part[1], part[2])
+			st.append_from(Near.ready(part[0]), part[1], part[2])
 		if Palette.is_plain(g[0]):
 			if not plain.has(slot):
 				plain[slot] = []

@@ -42,9 +42,9 @@ static func _join(root: Node3D, parts: Array) -> MeshInstance3D:
 		mid += part[1].origin / parts.size()
 	var st := SurfaceTool.new()
 	for part: Array in parts:
-		st.append_from(part[0], 0, Transform3D(part[1].basis, part[1].origin - mid))
+		st.append_from(Near.of(part[0]), 0, Transform3D(part[1].basis, part[1].origin - mid))
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = Near.commit(st)
 	mi.material_override = Palette.craft()
 	mi.position = mid
 	root.add_child(mi)
@@ -273,7 +273,7 @@ static func _blooms(root: Node3D, w: float, y: float, z: float, outside: float, 
 				Palette._facet(st, [c, c + o * 0.6 + q, c + o + up * 0.008, c + o * 0.6 - q], [up, up, up, up], [Vector2.ZERO, Vector2(0.02, 0.02), Vector2(0, 0.04), Vector2(-0.02, 0.02)], Palette._tone(dye, 4))
 	st.index()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = Near.commit(st)
 	mi.material_override = Palette.craft()
 	root.add_child(mi)
 
@@ -611,7 +611,7 @@ static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, ea
 		if any > 0:
 			st.index()
 			var mi := MeshInstance3D.new()
-			mi.mesh = st.commit()
+			mi.mesh = Near.commit(st)
 			mi.material_override = Palette.craft()
 			root.add_child(mi)
 	if bare:
