@@ -76,6 +76,7 @@ var dragon: DragonRide
 var long_song: LongSong
 var coat: CoatDay
 var aimed_seat: Array = []   # [foot, yaw, hips] of a shop chair
+var aimed_pen: PenView
 var aimed_object := ""   # what the ray hit: "piece|<key>", "cell|x|y", "npc|<id>", or ""
 var aimed_npc: Node3D
 var aim_point := Vector3.ZERO  # where the crosshair ray ends, hit or not
@@ -1131,6 +1132,10 @@ func _interact() -> void:
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			seat_requested.emit(aimed_seat)
 		return
+	if aimed_object.begins_with("pet|"):
+		if player and aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			aimed_pen.use(aimed_object.trim_prefix("pet|").to_int())
+		return
 	if aimed_object == "cat|":
 		if player == null or aim_point.distance_to(player.global_position) <= GATHER_REACH:
 			cat.use()
@@ -1362,6 +1367,9 @@ func _physics_process(_delta: float) -> void:
 		aimed_object = "festival|" + hit.collider.get_meta("festival")
 	elif hit.collider.has_meta("caravan"):
 		aimed_object = "caravan|"
+	elif hit.collider.has_meta("pet"):
+		aimed_object = "pet|%d" % hit.collider.get_meta("pet")
+		aimed_pen = hit.collider.get_parent()
 	elif hit.collider.has_meta("cat"):
 		aimed_object = "cat|"
 	elif hit.collider.has_meta("gloomling"):
@@ -1695,6 +1703,8 @@ func _aim_hint() -> String:
 		return cable.hint(aimed_object.trim_prefix("cable|"))
 	if aimed_object == "seat|":
 		return "E  Sit"
+	if aimed_object.begins_with("pet|"):
+		return aimed_pen.hint(aimed_object.trim_prefix("pet|").to_int())
 	if aimed_object == "cat|":
 		return cat.hint()
 	if aimed_object.begins_with("gloomling|"):

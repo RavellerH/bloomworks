@@ -144,6 +144,17 @@ func _init() -> void:
 				_check(not (absf(q.x) < 2.0 and q.y < 1.4), "%s don't walk into the shed" % who)
 		_check(most > 1.0, "%s get about: %.1f" % [who, most])
 		herd._draw()
+		main.player.global_position = herd._place_beside(0)
+		herd._draw()
+		_check(herd.hint(0) == "E  Stroke %s" % herd.name_of(0), "close enough: %s" % herd.hint(0))
+		herd.use(0)
+		_check(main.player.controls_locked and herd._stroked == 0, "a hand on %s" % herd.name_of(0))
+		for i in 130:
+			herd._under_her_hand(0.05) if herd._stroked >= 0 else null
+		_check(not main.player.controls_locked and main.player._spell.work.is_empty(), "and off again")
+		main.player.global_position = herd._place_beside(1) + Vector3(5, 0, 0)
+		_check(herd.hint(1).begins_with("E  Call"), "called from further off")
+		herd.use(1)
 		fields.put(id, {})
 	charm.way = 0
 	id = charm.lay(Rect2i(r.position, Vector2i(2, 4)), 1)

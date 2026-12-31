@@ -33,9 +33,11 @@ signal released
 
 var wand_out := false            # her fingers close round it
 var close_up := false            # seen through her own eyes: hands held higher
-var work: Array = []             # at a table: [where her right hand goes, which way it points, whether it holds something]
+var work: Array = []             # at a table: [where her right hand goes, which way it points, whether it holds something, which way her palm faces (if it matters)]
+var stoop := 0.0                 # how far she bends down to it
 var work_left: Array = []        # and the other hand: [where it goes, which way its fingers point]
 var _at_work := 0.0
+var _stooped := 0.0
 var _left_at_work := 0.0
 var _what := ""
 var _t := 0.0
@@ -92,11 +94,17 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _weight > 0.001 and _what != "":
 		_gesture(skel, smoothstep(0.0, 1.0, _weight), delta)
 	_at_work = move_toward(_at_work, 1.0 if not work.is_empty() else 0.0, delta * 4.0)
+	_stooped = lerpf(_stooped, stoop, 1.0 - exp(-5.0 * delta))
+	if _stooped > 0.005:
+		for bone: String in ["Spine", "Chest", "UpperChest"]:
+			_spin(skel, _bones[bone], Vector3.RIGHT, _stooped / 3.0)
 	if not work.is_empty():
 		var back := skel.global_transform.affine_inverse()
 		var shoulder := skel.get_bone_global_pose(_bones.RightUpperArm).origin
 		var arm := shoulder.distance_to(skel.get_bone_global_pose(_bones.RightLowerArm).origin) + skel.get_bone_global_pose(_bones.RightLowerArm).origin.distance_to(skel.get_bone_global_pose(_bones.RightHand).origin)
 		_reach(skel, "Right", (back * (work[0] as Vector3) - shoulder) / (arm * 0.97), (back.basis * (work[1] as Vector3)).normalized(), smoothstep(0.0, 1.0, _at_work), not work[2])
+		if work.size() > 3:
+			_turn_palm(skel, (back.basis * (work[1] as Vector3)).normalized(), (back.basis * (work[3] as Vector3)).normalized(), smoothstep(0.0, 1.0, _at_work))
 	_left_at_work = move_toward(_left_at_work, 1.0 if not work_left.is_empty() else 0.0, delta * 4.0)
 	if not work_left.is_empty():
 		var back := skel.global_transform.affine_inverse()
@@ -176,6 +184,19 @@ func _lay_hand(skel: Skeleton3D, side: String, hand: int, point: Vector3, w: flo
 	var axis := held * (wand_axis(skel, side) if not open else finger_axis(skel, side))
 	var turn := Quaternion(axis, point) if axis.dot(point) > -0.99 else Quaternion.IDENTITY
 	_turn_by(skel, hand, Quaternion.IDENTITY.slerp(turn, w * 0.9))
+
+
+## Rolls her right hand about the line of its fingers until the palm faces `to`; the forearm takes half of it.
+func _turn_palm(skel: Skeleton3D, point: Vector3, to: Vector3, w: float) -> void:
+	var hand: int = _bones.RightHand
+	var down := skel.get_bone_global_rest(hand).basis.orthonormalized().inverse() * Vector3.DOWN
+	var palm := skel.get_bone_global_pose(hand).basis.orthonormalized() * down
+	var roll := (palm - point * palm.dot(point)).normalized().signed_angle_to((to - point * to.dot(point)).normalized(), point) * w
+	var low: int = _bones.RightLowerArm
+	var arm := (skel.get_bone_global_pose(hand).origin - skel.get_bone_global_pose(low).origin).normalized()
+	var held := skel.get_bone_global_pose(hand).basis.get_rotation_quaternion()
+	_turn_by(skel, low, Quaternion(arm, roll * 0.5))
+	_turn_by(skel, hand, Quaternion(point, roll) * held * skel.get_bone_global_pose(hand).basis.get_rotation_quaternion().inverse())
 
 
 ## Which way a wand lies in her fist, and which way her fingers go, in the hand's own space.

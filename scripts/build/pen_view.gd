@@ -14,12 +14,23 @@ const KINDS := {
 	"goat": {"most": 6, "few": 2, "each": 6.0, "house": "shed", "back": 1.8, "edge": 0.8, "apart": 1.25, "off": 0.3, "speed": 0.7, "turn": 2.0, "neck": Vector3(0, 0.66, 0.33), "drop": 0.06, "other": "tan", "sink": 0.04,
 		"hips": [Vector3(0.10, 0.47, 0.27), Vector3(0.10, 0.49, -0.29)], "steps": 8.0, "swing": 0.40, "body": Vector3(0.36, 0.5, 0.92), "middle": 0.55, "curious": 0.55},
 }
+const NAMES := {
+	"cow": ["Cowslip", "Primrose", "Barley", "Damson", "Mallow", "Hollyhock", "Clover"],
+	"goat": ["Thistle", "Nettle", "Teasel", "Burdock", "Parsley", "Catkin", "Bilberry"],
+}
+const VOICES := {"hen": "cluck", "cow": "moo", "goat": "bleat"}
+## Stroking, all from where the head turns: where her wrist begins and ends, on the side she's on; how far to the side
+## she stands; how far she bends down to it.
+const STROKED := {"cow": [Vector3(0.175, 0.17, 0.26), Vector3(0.18, 0.12, 0.07), 0.49, 0.18], "goat": [Vector3(0.085, 0.225, 0.05), Vector3(0.10, 0.13, -0.09), 0.45, 0.74]}
+const STROKE := 1.35
+const STROKES := 3
 const HIP := Vector3(0.052, 0.165, 0)        # a hen's
 const SEEN := 48.0
 const CHICKS := 3
 const INDOORS := [20.0, 6.0]
 
 var player: Node3D
+var id := 0
 var field := {}
 var kind := ""
 
@@ -30,6 +41,14 @@ var _coop := Transform2D()     # from the coop to the world
 var _door := Vector2.ZERO
 var _k := {}
 var _bodies: Array[StaticBody3D] = []
+var _heads: Array[Transform3D] = []
+var _stroked := -1             # who is being stroked, for how long now, and from which side
+var _stroke := 0.0
+var _side := 1.0
+var _passing: StaticBody3D     # she may stand this close to it, until she has gone
+var _corn := 0.0               # how long they'll be at the trough
+var _meal := Vector2.ZERO
+var _speaks := 12.0
 var _posts: Array = []         # [middle, how far to stay off]
 
 
@@ -66,8 +85,13 @@ func settle(from: Vector3) -> void:
 		shape.position = box[1]
 		body.add_child(shape)
 	coop.add_child(body)
+	_meal = meal
 	if kind != "hen":
 		trough.free()
+	else:
+		var solid := _solid_body(Vector3(1.1, 0.5, 0.5), 0.25)
+		solid.transform = trough.transform
+		solid.set_meta("pet", -1)
 	_posts = [[meal, 0.62]] if kind == "hen" else []
 	for cell in Fields.points_of(field):
 		var w := Factory.cell_to_world(cell)
@@ -82,14 +106,10 @@ func settle(from: Vector3) -> void:
 	if kind != "hen":
 		parts = [[kind + "_body", n - pale], [kind + "_head", n - pale], [_k.other + "_body", pale], [_k.other + "_head", pale], [kind + "_front", n * 2], [kind + "_hind", n * 2]]
 		for k in n:                                    # she can't walk through a cow
-			var solid := StaticBody3D.new()
-			var shape := CollisionShape3D.new()
-			shape.shape = BoxShape3D.new()
-			shape.shape.size = _k.body
-			shape.position.y = _k.middle
-			solid.add_child(shape)
-			add_child(solid)
+			var solid := _solid_body(_k.body, _k.middle)
+			solid.set_meta("pet", k)
 			_bodies.append(solid)
+			_heads.append(Transform3D())
 	for part: Array in parts:
 		var one := PlazaLife.model(part[0], "pen")
 		var node := MultiMeshInstance3D.new()
@@ -116,6 +136,122 @@ func _level() -> float:
 			var p := _coop * Vector2(x, z)
 			high = maxf(high, Island.height(p.x, p.y))
 	return high - 0.02
+
+
+func _solid_body(size: Vector3, middle: float) -> StaticBody3D:
+	var solid := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	shape.position.y = middle
+	solid.add_child(shape)
+	add_child(solid)
+	return solid
+
+
+func name_of(k: int) -> String:
+	return NAMES[kind][(id * 3 + k) % NAMES[kind].size()]
+
+
+func hint(k: int) -> String:
+	if k < 0:
+		return "E  Put out some corn"
+	return "" if _stroked >= 0 else "E  Stroke %s" % name_of(k) if _by_her(k) else "E  Call %s over" % name_of(k)
+
+
+## Whether she's near enough to lay a hand on it.
+func _by_her(k: int) -> bool:
+	return _place_beside(k).distance_to(player.global_position) < 1.3
+
+
+## Where she stands to stroke it: at its neck, on the side she's on.
+func _place_beside(k: int) -> Vector3:
+	var h: Dictionary = _hens[k]
+	var ahead := Vector2(sin(h.way), cos(h.way))
+	var across := Vector2(ahead.y, -ahead.x)
+	var her := Vector2(player.global_position.x, player.global_position.z)
+	var side := _side if _stroked == k else (1.0 if across.dot(her - h.at) > 0.0 else -1.0)
+	var hand: Array = STROKED[kind]
+	var p: Vector2 = h.at + ahead * (float(_k.neck.z) + (hand[0].z + hand[1].z) / 2.0 + side * 0.10) * float(h.size) + across * side * float(hand[2])   # 0.10: her right shoulder is that far from her middle
+	return Vector3(p.x, Island.height(p.x, p.y), p.y)
+
+
+func use(k: int) -> void:
+	if k < 0:
+		_corn = 16.0
+		player.cast(Vector3(_meal.x, Island.height(_meal.x, _meal.y) + 0.2, _meal.y), "offer")
+		return
+	if _stroked >= 0 or player.resting != "" or player.flying or player.swimming:
+		return
+	var h: Dictionary = _hens[k]
+	var her := Vector2(player.global_position.x, player.global_position.z)
+	if not _by_her(k):
+		_speak(k)
+		h.does = "walk"
+		h.goal = _kept_off(her + her.direction_to(h.at) * (float(_k.neck.z) + 0.6))
+		h.wait = 14.0
+		return
+	var ahead := Vector2(sin(h.way), cos(h.way))
+	_side = 1.0 if Vector2(ahead.y, -ahead.x).dot(her - h.at) > 0.0 else -1.0
+	_stroked = k
+	_stroke = 0.0
+	_part()
+	_passing = _bodies[k]
+	player.add_collision_exception_with(_passing)
+	player.controls_locked = true
+	player.velocity = Vector3.ZERO
+	player.wardrobe.face.mood = "soft"
+	player.create_tween().tween_property(player, "global_position", _place_beside(k), 0.5).set_trans(Tween.TRANS_SINE)
+
+
+func _exit_tree() -> void:
+	_let_go()
+
+
+func _part() -> void:
+	if _passing:
+		player.remove_collision_exception_with(_passing)
+	_passing = null
+
+
+func _let_go() -> void:
+	if _stroked < 0:
+		return
+	_stroked = -1
+	player._spell.work = []
+	player._spell.stoop = 0.0
+	player.controls_locked = false
+	player.wardrobe.face.mood = ""
+
+
+## Her hand goes along its neck, is lifted, and begins again.
+func _under_her_hand(delta: float) -> void:
+	var h: Dictionary = _hens[_stroked]
+	_stroke += delta
+	h.does = "stand"
+	h.wait = 2.0
+	var head := _heads[_stroked]
+	var hand: Array = STROKED[kind]
+	var here := Vector2(sin(h.way), cos(h.way)).orthogonal() * -_side
+	player.face(player.global_position + Vector3(here.x, 0, here.y), delta)
+	player._spell.stoop = float(hand[3])
+	if _stroke > 0.45:
+		var t := fmod(_stroke - 0.45, STROKE) / STROKE
+		var along := smoothstep(0.0, 0.72, t) if t < 0.72 else 1.0 - smoothstep(0.72, 1.0, t)
+		var up := 0.0 if t < 0.72 else sin((t - 0.72) / 0.28 * PI) * 0.06
+		var across := head.basis.x.normalized() * _side
+		var on: Vector3 = (hand[0] as Vector3).lerp(hand[1], along) * Vector3(_side, 1, 1)
+		var slope := 0.75 if kind == "cow" else 0.35
+		player._spell.work = [head * on + across * up + Vector3(0, up, 0), (-across + Vector3(0, slope, 0)).normalized(), false, (-across * slope - Vector3(0, 1, 0)).normalized()]
+	if _stroke > 0.45 + STROKE * STROKES:
+		WitchCat.hearts(self, head * Vector3(0, 0.25, 0.3))
+		_speak(_stroked)
+		_let_go()
+
+
+func _speak(k: int) -> void:
+	var at: Vector2 = _hens[k].at
+	Sound.at(VOICES[kind], Vector3(at.x, Island.height(at.x, at.y) + 0.6, at.y), -10.0, 0.08)
 
 
 func _free() -> Vector2:
@@ -151,6 +287,16 @@ func _process(delta: float) -> void:
 	var night: bool = Town.hour() >= INDOORS[0] or Town.hour() < INDOORS[1]
 	var her := Vector2(player.global_position.x, player.global_position.z) if player else Vector2.INF
 	var visits := _area.grow(1.6).has_point(her)
+	_corn = maxf(_corn - delta, 0.0)
+	_speaks -= delta
+	if _speaks <= 0.0:
+		_speaks = randf_range(14.0, 40.0)
+		if not night and _area.get_center().distance_to(her) < 22.0:
+			_speak(randi() % _hens.size())
+	if _stroked >= 0:
+		_under_her_hand(delta)
+	elif _passing and Vector2(_passing.global_position.x, _passing.global_position.z).distance_to(her) > 1.6:
+		_part()
 	for k in _hens.size():
 		if kind == "hen":
 			_live(_hens[k], delta, night, her, visits)
@@ -184,6 +330,14 @@ func _live(h: Dictionary, delta: float, night: bool, her: Vector2, visits: bool)
 			h.in = true
 			h.wait = randf_range(1.0, 9.0)
 			return
+	elif _corn > 0.0:                                  # corn! They come running
+		var place: Vector2 = _meal + Vector2.from_angle(TAU * _hens.find(h) / _hens.size()) * (0.92 if h.chick else 0.74)
+		h.goal = _kept_off(place)
+		h.wait = 0.5
+		if h.at.distance_to(h.goal) > 0.3:
+			h.does = "walk"
+		elif h.does == "walk":
+			h.does = "peck"
 	elif h.wait <= 0.0:
 		var what := randf()
 		h.wait = randf_range(1.5, 4.5)
@@ -207,7 +361,7 @@ func _live(h: Dictionary, delta: float, night: bool, her: Vector2, visits: bool)
 		h.does = "peck" if randf() < 0.6 else "stand"
 		h.wait = randf_range(1.2, 3.5)
 	var walks: bool = h.does == "walk"
-	h.pace = move_toward(h.pace, float(_k.speed) * (1.5 if h.chick and far > 0.8 else 1.0) if walks else 0.0, delta * 1.6)
+	h.pace = move_toward(h.pace, float(_k.speed) * (2.4 if _corn > 0.0 and far > 0.5 else 1.5 if h.chick and far > 0.8 else 1.0) if walks else 0.0, delta * 1.6)
 	if walks:
 		var to: Vector2 = h.goal - h.at
 		h.way = lerp_angle(h.way, atan2(to.x, to.y), minf(delta * float(_k.turn), 1.0))
@@ -248,7 +402,9 @@ func _graze(k: int, delta: float, night: bool, her: Vector2, visits: bool) -> vo
 		h.does = "peck" if randf() < 0.7 and not night else "stand"
 		h.wait = randf_range(5.0, 12.0)
 	var fast := 0.0
-	if h.does == "walk" and h.peck < 0.15:
+	if _stroked == k:
+		pass
+	elif h.does == "walk" and h.peck < 0.15:
 		var off := angle_difference(h.way, atan2(to.x, to.y))
 		var ahead: Vector2 = h.at + Vector2(sin(h.way), cos(h.way)) * 0.3
 		var shut: bool = her.distance_to(ahead) < float(_k.neck.z) * 2.0 + 0.45 and her.distance_to(ahead) < her.distance_to(h.at)
@@ -266,7 +422,9 @@ func _graze(k: int, delta: float, night: bool, her: Vector2, visits: bool) -> vo
 	h.step += h.pace * delta * float(_k.steps)
 	h.peck = move_toward(h.peck, 1.0 if h.does == "peck" else 0.0, delta * 0.8)
 	var look := 0.0
-	if visits and h.peck < 0.3:                        # she has their attention
+	if _stroked == k:
+		look = 0.0
+	elif visits and h.peck < 0.3:                        # she has their attention
 		look = clampf(angle_difference(h.way, atan2(her.x - h.at.x, her.y - h.at.y)), -0.7, 0.7)
 	h.turned = lerpf(h.turned, look, minf(delta * 2.0, 1.0))
 
@@ -288,7 +446,9 @@ func _draw_herd() -> void:
 		var low: float = smoothstep(0.0, 1.0, h.peck)
 		var nod: float = low * (1.30 + 0.06 * sin(now * 2.2 + k * 2.0)) + sin(h.step * 2.0) * 0.045 * going + sin(now * 0.6 + k) * 0.03
 		var sway: float = h.turned * (1.0 - low) + low * sin(now * 0.5 + k * 1.7) * 0.22
-		_many[hue + "_head"].set_instance_transform(k / 2, body * Transform3D(Basis(Vector3.UP, sway) * Basis(Vector3.RIGHT, nod), _k.neck - Vector3(0, low * float(_k.drop), 0)))
+		var head := body * Transform3D(Basis(Vector3.UP, sway) * Basis(Vector3.RIGHT, nod), _k.neck - Vector3(0, low * float(_k.drop), 0))
+		_many[hue + "_head"].set_instance_transform(k / 2, head)
+		_heads[k] = Transform3D(head.basis, head.origin + (global_position if is_inside_tree() else Vector3.ZERO))
 		for i in 4:                                    # hind, fore, the other hind, the other fore
 			var phase: float = h.step + PI / 2.0 * i
 			var fore := i % 2

@@ -61,6 +61,7 @@ func changed(id: int, was: Dictionary) -> void:
 	if def.has("pen"):
 		var pen := PenView.new()
 		pen.field = f
+		pen.id = id
 		pen.player = player
 		crop.add_child(pen)
 		pen.settle(node.position)

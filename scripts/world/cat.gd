@@ -223,6 +223,10 @@ func use() -> void:
 
 
 func _hearts() -> void:
+	hearts(self, at())
+
+
+static func hearts(on: Node3D, where: Vector3) -> void:
 	for i in 3:
 		var heart := Label3D.new()
 		heart.text = "♥"
@@ -232,8 +236,8 @@ func _hearts() -> void:
 		heart.outline_modulate = Color("fff4f0")
 		heart.outline_size = 10
 		heart.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		add_child(heart)
-		heart.global_position = at() + Vector3(randf_range(-0.18, 0.18), 0.55 + i * 0.05, randf_range(-0.18, 0.18))
+		on.add_child(heart)
+		heart.global_position = where + Vector3(randf_range(-0.18, 0.18), 0.55 + i * 0.05, randf_range(-0.18, 0.18))
 		var tw := heart.create_tween().set_parallel()
 		tw.tween_property(heart, "position:y", heart.position.y + 0.5, 1.3).set_delay(i * 0.18)
 		tw.tween_property(heart, "modulate:a", 0.0, 1.3).set_delay(i * 0.18)
