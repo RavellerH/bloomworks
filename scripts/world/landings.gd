@@ -151,6 +151,7 @@ func _put_up(id: String) -> Node3D:
 	spare.rotation = Vector3(-0.05, 0, -0.03)
 	spare.visibility_range_end = 60.0
 	angling.add_child(spare)
+	angling.spare = spare
 	_dress(id, root, rng, from)
 	_steps(id, root, rng, from, wood)
 

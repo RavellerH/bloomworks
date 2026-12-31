@@ -9,6 +9,8 @@ const SHOWN := 3.2           # seconds a passing word hangs in the air
 
 ## What has happened, newest news first: what they say about it.
 const NEWS := {
+	"fields:none": {
+		"pim": "You've got all that grass outside your house, and nothing in it! You could grow wheat. Or keep hens! I'd buy the eggs. I'd buy ALL the eggs. The Field charm does the digging. You just draw a square, and pick what goes in it."},
 	"tea:ruin": {
 		"juniper": "Have you been east, to the Blooming Fields? There's an old floor out there, just the stones. It was a tea house once. Somebody could build it again, you know.",
 		"bramble": "My mother used to walk out to the tea house in the Blooming Fields. There's only the floor left now. It was a good walk, with something warm at the end of it.",
@@ -337,6 +339,8 @@ var _timer := 0.0
 ## Everything that has happened so far, as keys of NEWS.
 static func _happened(what: String) -> bool:
 	match what:
+		"fields:none":
+			return StoryState.has_flag("chapter_1") and Fields.all.is_empty()
 		"arches_lit":
 			return range(Deep.ARCHES.size()).all(func(i: int) -> bool: return StoryState.has_flag("arch_%d" % i))
 		"tea:ruin":

@@ -50,7 +50,37 @@ void fragment() {
 }"""
 const THREAD := """shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-void fragment() { ALBEDO = vec3(0.86, 0.97, 1.0) * 1.25; ALPHA = 0.85; }"""
+instance uniform float full = 0.0;
+void fragment() {
+	float gold = step(UV.x, full);
+	ALBEDO = mix(vec3(0.86, 0.97, 1.0) * 1.25, vec3(1.0, 0.62, 0.16), gold); ALPHA = 0.85;
+}"""
+const SPOT := """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+instance uniform float shown = 0.0;
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float a = smoothstep(0.05, 0.0, abs(r - 0.72)) * (0.35 + 0.65 * smoothstep(-0.2, 0.2, sin(atan(p.y, p.x) * 12.0 + TIME * 0.9)));
+	a += smoothstep(0.03, 0.0, abs(r - 0.92)) * 0.6 + 0.35 * exp(-r * r * 7.0);
+	ALBEDO = vec3(1.0, 0.74, 0.32);
+	ALPHA = clamp(a, 0.0, 1.0) * 0.85 * shown;
+}"""
+const ARROWS := """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+instance uniform float shown = 0.0;
+instance uniform float right = 0.0;
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float a = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float x = p.x * 1.25 - (float(i) - 1.0) * 0.55 + abs(p.y) * 0.55;
+		a += smoothstep(0.12, 0.03, abs(x)) * (0.45 + 0.55 * pow(0.5 + 0.5 * sin(TIME * 4.0 - float(i) * 1.3), 2.0));
+	}
+	ALBEDO = mix(vec3(0.75, 0.95, 1.0), vec3(1.0, 0.66, 0.20), right);
+	ALPHA = clamp(a, 0.0, 1.0) * smoothstep(0.85, 0.6, abs(p.y)) * 0.9 * shown;
+}"""
+const BESIDE := Vector2(-0.95, 0.30)          # how far the camera goes to her left, and up, to see past her hat
 
 static var now: Angling         # the one she's sitting at
 var main: Node
@@ -65,11 +95,16 @@ var _t := 0.0
 var _long := 1.0
 var _turn := 0.0
 var _side := 0.0
+var _since := 0.0              # since it turned
 var _idle := 0.0
 var _rod: MeshInstance3D
 var _ball: Node3D
 var _line: MeshInstance3D
 var _rings: MeshInstance3D
+var spare: Node3D              # the rod on the stand, which is the one she takes
+var _spot: MeshInstance3D      # where the ball would land
+var _arrows: MeshInstance3D    # which way the fish is swimming
+var _beside := 0.0
 var _shoal: Node3D             # what the fish is in, while it's hers to look at
 var _seen: MeshInstance3D
 var _drop: MeshInstance3D
@@ -116,7 +151,21 @@ func _ready() -> void:
 	_rings.material_override = _made_of(RINGS)
 	_rings.visible = false
 	add_child(_rings)
+	_spot = _mark(SPOT, Vector2(1.7, 1.7))
+	_arrows = _mark(ARROWS, Vector2(1.5, 0.75))
 	set_process(false)
+
+
+func _mark(code: String, size: Vector2) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = PlaneMesh.new()
+	mi.mesh.size = size
+	mi.top_level = true
+	mi.material_override = _made_of(code)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	add_child(mi)
+	return mi
 
 
 static func _made_of(code: String) -> ShaderMaterial:
@@ -158,9 +207,9 @@ func hint() -> String:
 	match doing:
 		"ready":
 			return "LMB  Cast   ·   R  Let them come by themselves: %s   ·   E  Get up" % ("on" if Fishing.by_itself else "off")
-		"wait", "touch":
+		"wait":
 			return "Wait for the ball to go under   ·   RMB  Draw it in   ·   E  Get up"
-		"bite":
+		"touch", "bite":
 			return "" if Fishing.by_itself else "Something's curious. Hold LMB and bring it closer"
 		"lead":
 			if Fishing.by_itself:
@@ -187,7 +236,10 @@ func use() -> void:
 	_t = 0.0
 	_way = REST
 	lean = 0.0
+	main.get_node("SpellWheel")._put_away_thought()
 	_rod = rod()
+	if spare:
+		spare.visible = false
 	_rod.transform = player._wand.transform
 	_rod.scale = Vector3.ONE
 	player._hand.add_child(_rod)
@@ -211,10 +263,17 @@ func end() -> void:
 	player._spell.work = []
 	player._spell.work_left = []
 	_rod.queue_free()
+	if spare:
+		spare.visible = true
 	_rod = null
 	_let_go()
 	_ball.visible = false
 	_rings.visible = false
+	_spot.visible = false
+	_arrows.visible = false
+	_beside = 0.0
+	player.camera.h_offset = 0.0
+	player.camera.v_offset = 0.0
 	(_line.mesh as ImmediateMesh).clear_surfaces()
 	set_process(false)
 	if player.resting != "":
@@ -239,11 +298,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and held and doing in ["bite", "lead"]:
 		lean = clampf(lean - event.relative.x * 0.006, -1.0, 1.0)
 	elif event.is_action_pressed("place"):
-		held = true
-		if doing == "ready" and _t > 0.7:
-			cast(_aimed())
-		elif doing == "bite":
-			_begin_lead()
+		_press()
 	elif event.is_action_released("place"):
 		held = false
 	elif event.is_action_pressed("remove"):
@@ -258,24 +313,37 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _press() -> void:
+	held = true
+	if doing == "ready" and _t > 0.7:
+		cast(_aimed())
+	elif doing in ["touch", "bite"]:
+		_begin_lead()
+
+
 ## Where she's looking, on the water.
 func _aimed() -> Vector3:
 	var cam: Camera3D = main.player.camera
 	var way := -cam.global_basis.z
-	var from := cam.global_position
+	var from := cam.get_camera_transform().origin
 	return from + way * ((Island.SEA_LEVEL - from.y) / way.y) if way.y < -0.03 else from + way * 30.0
 
 
-## Throws the ball out toward `at`, as far as the line goes and never behind her.
-func cast(at: Vector3) -> void:
+## Where the ball comes down when it's thrown toward `at`: as far as the line goes, and never behind her.
+func _lands(at: Vector3) -> Vector3:
 	var p := to_local(at)
 	var a := clampf(atan2(p.x, p.z), -1.05, 1.05)
 	var far := clampf(Vector2(p.x, p.z).length(), NEAREST, FURTHEST)
-	_to = to_global(Vector3(sin(a) * far, 0, cos(a) * far))
-	while far > NEAREST and Island.height(_to.x, _to.z) > Island.SEA_LEVEL - 0.8:       # not onto the other bank
+	var to := to_global(Vector3(sin(a) * far, 0, cos(a) * far))
+	while far > NEAREST and Island.height(to.x, to.z) > Island.SEA_LEVEL - 0.8:       # not onto the other bank
 		far -= 0.5
-		_to = to_global(Vector3(sin(a) * far, 0, cos(a) * far))
-	_to.y = Island.SEA_LEVEL
+		to = to_global(Vector3(sin(a) * far, 0, cos(a) * far))
+	to.y = Island.SEA_LEVEL
+	return to
+
+
+func cast(at: Vector3) -> void:
+	_to = _lands(at)
 	lean = 0.0
 	_go("cast")
 	Sound.play("whoosh", -16.0)
@@ -297,6 +365,7 @@ func _begin_lead() -> void:
 	near = 0.0
 	_idle = 0.0
 	_turn = 0.0
+	_since = 0.0
 	_side = 0.0
 	_bit = _to
 	Sound.at("splash", _to, -20.0)
@@ -429,12 +498,41 @@ func _process(delta: float) -> void:
 		player._spell.work = [to_global(HAND), way, true]
 		player._spell.work_left = [to_global(HAND + Vector3(0.05, -0.02, 0.0)) - way * 0.17, global_basis * Vector3(-0.65, 0.1, 0.75).normalized()]
 	_draw_line()
+	_show_marks(delta)
+
+
+## The light on the water, and the camera beside her shoulder while there's a fish to see.
+func _show_marks(delta: float) -> void:
+	var player: CharacterBody3D = main.player
+	var aiming: bool = doing == "ready" and _t > 0.7 and not Fishing.by_itself and not player.controls_locked
+	_spot.visible = aiming
+	if aiming:
+		_spot.global_position = _lands(_aimed()) + Vector3(0, 0.05, 0)
+		_spot.set_instance_shader_parameter("shown", smoothstep(0.7, 1.2, _t))
+	var leading := doing == "lead" and not Fishing.by_itself
+	_arrows.visible = leading
+	if leading:
+		var at := _shoal.global_position + global_basis.x * dart * 1.35
+		_arrows.global_position = Vector3(at.x, Island.SEA_LEVEL + 0.05, at.z)
+		_arrows.global_rotation = Vector3(0, global_rotation.y + (0.0 if dart > 0.0 else PI), 0)
+		_arrows.set_instance_shader_parameter("shown", smoothstep(0.0, 0.35, _since))
+		_arrows.set_instance_shader_parameter("right", smoothstep(0.0, 0.3, lean * dart) if held else 0.0)
+	_beside = lerpf(_beside, float(not player.first_person), 1.0 - exp(-2.2 * delta))
+	player.camera.h_offset = BESIDE.x * _beside
+	player.camera.v_offset = BESIDE.y * _beside
+	if doing == "lead" and held and not player.first_person:      # the fish stays in sight, above the words and beside her
+		var way: Vector3 = _shoal.global_position - player.camera.get_camera_transform().origin
+		var k := 1.0 - exp(-1.8 * delta)
+		player._yaw.rotation.y = lerp_angle(player._yaw.rotation.y, atan2(-way.x, -way.z) - 0.10, k)
+		player._pitch.rotation.x = lerpf(player._pitch.rotation.x, maxf(atan2(way.y, Vector2(way.x, way.z).length()) - 0.10, -0.8), k)
 
 
 ## It swims this way and that, and comes along sooner when the rod leans the same way. It never gets away for good.
 func _lead(delta: float) -> Vector3:
 	_turn -= delta
+	_since += delta
 	if _turn <= 0.0:
+		_since = 0.0
 		_turn = randf_range(2.2, 3.6)
 		dart = -dart
 	if Fishing.by_itself:
@@ -443,7 +541,7 @@ func _lead(delta: float) -> Vector3:
 	_side = lerpf(_side, dart, 1.0 - exp(-1.5 * delta))
 	if held:
 		_idle = 0.0
-		near += delta / 6.5 * lerpf(0.35, 1.0, 1.0 - clampf(absf(lean - dart * 0.6) / 1.2, 0.0, 1.0))
+		near += delta / 6.5 * lerpf(0.35, 1.0, clampf(0.5 + lean * dart * 1.7, 0.0, 1.0))
 	else:
 		_idle += delta
 		near = maxf(near - delta * 0.05, 0.0)
@@ -631,6 +729,8 @@ func _draw_line() -> void:
 	var a := _tip()
 	var b := _ball.global_position + Vector3(0, 0.075, 0)
 	var slack := 0.02 if doing in ["lead", "bite", "cast"] else clampf(a.distance_to(b) * 0.10, 0.0, 0.9)
+	var full := near if doing in ["lead", "lift"] else 0.0
+	_line.set_instance_shader_parameter("full", full)
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var many := 22
 	for i in many + 1:
@@ -639,7 +739,9 @@ func _draw_line() -> void:
 		if p.y < Island.SEA_LEVEL + 0.01 and doing != "lead":
 			p.y = maxf(p.y, minf(b.y, Island.SEA_LEVEL + 0.01))
 		var see := cam.global_position - p
-		var side := (b - a).cross(see).normalized() * (0.0014 + see.length() * 0.00055)
+		var side := (b - a).cross(see).normalized() * (0.0014 + see.length() * 0.00055 + (0.006 if 1.0 - k <= full else 0.0))
+		mesh.surface_set_uv(Vector2(1.0 - k, 0.0))
 		mesh.surface_add_vertex(p + side)
+		mesh.surface_set_uv(Vector2(1.0 - k, 1.0))
 		mesh.surface_add_vertex(p - side)
 	mesh.surface_end()

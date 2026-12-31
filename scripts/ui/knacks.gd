@@ -241,7 +241,7 @@ func _wants(what: String) -> bool:
 		"garden":
 			return free and out and knows("draw") and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"field":
-			return free and out and knows("catalog") and Factory.machines.values().any(func(m: Dictionary) -> bool: return Factory.MACHINES[m.type].has("gathers")) and Fields.all.is_empty() and Vector2(player.global_position.x, player.global_position.z).length() < 70.0
+			return free and out and knows("catalog") and (Remarks.heard.has("pim|fields:none") or Factory.machines.values().any(func(m: Dictionary) -> bool: return Factory.MACHINES[m.type].has("gathers"))) and Fields.all.is_empty() and Vector2(player.global_position.x, player.global_position.z).length() < 70.0
 		"cook":
 			return free and Decor.items.values().any(func(it: Dictionary) -> bool: return it.type in HomeKitchen.STOVES and it.pos.distance_to(player.global_position) < 9.0) and HomeKitchen.MEALS.keys().any(func(id: String) -> bool: return HomeKitchen.can(id))
 		"tower":

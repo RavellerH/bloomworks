@@ -72,6 +72,8 @@ func _initialize() -> void:
 	player.global_position = a.to_global(Vector3(-0.8, 0.1, 0.5))
 	await physics_frame
 	a.use()
+	_run(a, 1.0)
+	_check(a._spot.visible and a._spot.global_position.distance_to(a._lands(a._aimed())) < 0.1, "a ring on the water shows where the ball would land")
 	_check(a.busy() and player.resting == "sit", "she sits down with it")
 	a.cast(a.to_global(Vector3(-30, 0, -8)))
 	_check(a.to_local(a._to).z > 0.0 and a.to_local(a._to).length() < _angling.FURTHEST + 2.0, "the line never goes behind her, or out of reach")
@@ -81,9 +83,19 @@ func _initialize() -> void:
 	_check(a.doing == "bite" and fi.KINDS.has(a.fish), "a fish is curious")
 	_run(a, _angling.PATIENCE + 0.5, "wait")
 	_check(a.doing == "wait" and fi.met.is_empty(), "too late: it only swims on")
-	_run(a, 14.0, "bite")
-	a._begin_lead()
-	a.held = true
+	_run(a, 14.0, "touch")
+	a._press()
+	_check(a.doing == "lead", "a click while the ball only trembles is as good")
+	var gains := []
+	for lean: float in [0.4, 1.0, -1.0]:
+		a.near = 0.2
+		a._turn = 9.0
+		a.lean = lean * a.dart
+		a._process(1.0 / 30.0)
+		gains.append(a.near)
+	_check(is_equal_approx(gains[0], gains[1]) and gains[1] > gains[2] and gains[2] > 0.2, "any lean to its side is right, and the wrong side is only slower")
+	_check(a._arrows.visible and (a._arrows.global_basis.x.dot(a.global_basis.x) > 0.0) == (a.dart > 0.0), "arrows show which way it swims")
+	a.near = 0.0
 	a.lean = 0.0
 	_run(a, 30.0, "look")
 	_check(a.doing == "look" and fi.met.size() == 1 and player.controls_locked, "she has a look at it, without any skill at all")
@@ -97,6 +109,7 @@ func _initialize() -> void:
 	_check(fi.kept.size() == 1, "let go")
 	_run(a, 2.0, "ready")
 	a.end()
+	_check(player.camera.h_offset == 0.0 and not a._spot.visible, "the camera is back behind her")
 	_check(not a.busy() and player.resting == "" and player._spell.work.is_empty(), "she gets up, and her hands are free")
 	a.use()
 	player.resting = ""

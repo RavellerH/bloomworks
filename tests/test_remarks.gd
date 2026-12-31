@@ -33,6 +33,9 @@ func _init() -> void:
 	story.set_flag("reef_found")
 	_check(said.next("marlow", p) == said.NEWS.reef_found.marlow, "Marlow has heard about Pearlhaven")
 	_check(said.next("marlow", p) == "", "and says so once")
+	_check(said.next("pim", p) == "", "Pim keeps the fields for after Chapter One")
+	story.set_flag("chapter_1")
+	_check(said.next("pim", p) == said.NEWS["fields:none"].pim and said.next("pim", p) == "", "then she speaks of them, once")
 	p.soaked = 1.0
 	_check(said.next("pim", p) == said.LOOKS.wet.pim and said.next("pim", p) == "", "Pim sees she is wet, once today")
 	town.minutes += 1440.0

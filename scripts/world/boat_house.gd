@@ -481,6 +481,7 @@ static func furnish(v: GatheringView, house: Node3D, sea: float) -> void:
 		spare.rotation = Vector3(-0.05, 0.0, 0.05 - 0.10 * k)
 		spare.visibility_range_end = 60.0
 		angling.add_child(spare)
+		angling.spare = spare
 	var school := FishSchool.new()
 	school.position = Vector3(-3.4, sea - 0.34, END + 4.0)
 	school.round_ = 2.2
