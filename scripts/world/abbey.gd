@@ -62,6 +62,8 @@ void fragment() {
 	_st.append_from(_own.commit(), 0, Transform3D())
 	var mi := MeshInstance3D.new()
 	mi.mesh = _st.commit()
+	_st.clear()
+	_own.clear()
 	mi.material_override = Palette.craft()
 	add_child(mi)
 	_body(Vector3(22, deep, 16), Vector3(0, -deep * 0.5, 0))

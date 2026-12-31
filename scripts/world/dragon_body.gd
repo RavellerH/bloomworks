@@ -55,6 +55,7 @@ func _ready() -> void:
 	_st.index()
 	_body = MeshInstance3D.new()
 	_body.mesh = Palette.with_lods(_st.commit())
+	_st = null
 	_skin = pearl(true)
 	add_child(_body)
 	_details = Node3D.new()

@@ -38,6 +38,7 @@ func _ready() -> void:
 	_st.index()
 	var body := MeshInstance3D.new()
 	var mesh := _st.commit()
+	_st = null
 	body.mesh = Palette.with_lods(mesh)
 	_mat.shader = load("res://scripts/world/dragon_stone.gdshader")
 	_mat.set_shader_parameter("right_eye", head * Vector3(0.98, 0.80, 1.05))

@@ -46,5 +46,26 @@ func _import_scene(path: String, flags: int, options: Dictionary) -> Object:
 		if !ResourceLoader.exists(path + ".res"):
 			state.take_over_path(path + ".res")
 			ResourceSaver.save(state, path + ".res")
+	_compress(generated_scene)
 	gltf.unregister_gltf_document_extension(vrm_extension)
 	return generated_scene
+
+
+## Bloomworks: the pictures in the graphics card's own compressed format, a quarter of the memory.
+static func _compress(scene: Node) -> void:
+	var done := {}
+	for part: Node in scene.find_children("*", "", true, false):
+		if not (part is MeshInstance3D or part is ImporterMeshInstance3D) or part.mesh == null:
+			continue
+		for s in part.mesh.get_surface_count():
+			var mat: Material = part.mesh.get_surface_material(s) if part is ImporterMeshInstance3D else part.get_active_material(s)
+			while mat is ShaderMaterial:
+				for uniform in mat.shader.get_shader_uniform_list():
+					var picture = mat.get_shader_parameter(uniform.name)
+					if picture is ImageTexture and not done.has(picture) and picture.get_width() >= 64 and picture.get_width() % 4 == 0 and picture.get_height() % 4 == 0:
+						done[picture] = true
+						var img: Image = picture.get_image()
+						if not img.is_compressed():
+							img.compress(Image.COMPRESS_BPTC)
+							picture.set_image(img)
+				mat = mat.next_pass

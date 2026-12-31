@@ -38,8 +38,9 @@ func _shrink(who: String, folder: String) -> void:
 					if picture is ImageTexture and not done.has(picture) and picture.get_width() >= 64 and picture.get_width() % 4 == 0 and picture.get_height() % 4 == 0:
 						done[picture] = true
 						var img: Image = picture.get_image()
-						img.compress(Image.COMPRESS_BPTC)
-						picture.set_image(img)
+						if not img.is_compressed():
+							img.compress(Image.COMPRESS_BPTC)
+							picture.set_image(img)
 				mat = mat.next_pass
 		if part.mesh.get_blend_shape_count() > 0:
 			part.mesh = load("res://scripts/core/face_look.gd").fitted(part.mesh, who in load("res://scripts/town/gait.gd").MEN)
