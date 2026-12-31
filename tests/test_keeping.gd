@@ -64,7 +64,7 @@ func _init() -> void:
 		for mi: MeshInstance3D in room._things[id].find_children("*", "MeshInstance3D", true, false):
 			var own: AABB = room._things[id].transform * mi.transform * mi.get_aabb()
 			box = own if box.size == Vector3.ZERO else box.merge(own)
-		var spot: Vector3 = room.shelf(id)
+		var spot: Vector3 = room.shelf(id).origin
 		_check(absf(box.position.y - spot.y) < 0.01 and box.size.x < 0.46 and box.size.y < 0.35 and box.size.z < 0.26, "the %s stands on its cushion and fits its shelf" % id)
 	room.use("baker")
 	_check("A flour scoop" in pages[-1][1] and "empty cushion" in pages[-1][1], "she can look at what is there, and what isn't")
@@ -77,11 +77,36 @@ func _init() -> void:
 	await process_frame
 	_check(room._things.size() == 2, "and this one has what was put there")
 
+	var fishing: Node = root.get_node("Fishing")
+	var memories: Node = root.get_node("Memories")
+	fishing.met["lake_perch"] = 1
+	memories.pressed.append("rose")
+	factory.totals["sunstone"] = 1
+	_check(room.brought().size() == 3, "a fish, a flower and a stone have places as well")
+	bag = factory.totals.duplicate()
+	room.use("fish")
+	await create_timer(1.8).timeout
+	_check(room.kept("fish:lake_perch") and room.kept("flower:rose") and room.kept("stone:sunstone") and factory.totals == bag, "and go there, and she keeps hers")
+	room.use("fish")
+	_check("Lake Perch" in pages[-1][1] and "Starfall Lake" in pages[-1][1], "the fish are named, and where there are more")
+	room.use("flowers")
+	_check("Dearness" in pages[-1][1] and not "Rest" in pages[-1][1], "the flowers say what they say")
+	room.use("stones")
+	_check("Sunspire Desert" in pages[-1][1], "the stones where they're from")
+	var before: Dictionary = JSON.parse_string(JSON.stringify(story.to_save()))
+	for id: String in room.all():
+		story.set_flag("kept:" + id)
+	_check(room._things.size() == room.all().size() and room._things.values().all(func(n: Node3D) -> bool: return n.get_child_count() > 0), "there is something to show for every one of them")
+	story.from_save(before)
+	await process_frame
+	for id: String in room.all():
+		_check(room.shelf(id).origin.length() < 9.0, "%s has a place" % id)
+
 	for id: String in old.ALL:
 		finds.taken["old_thing:" + id] = true
 	room.use("child")
 	await create_timer(5.5).timeout
-	_check(room._things.size() == 18 and room._flying == 0, "all eighteen find room")
+	_check(room._things.size() == 21 and room._flying == 0, "all eighteen find room")
 	room.use("rower")
 	_check(room.owed().size() == 6 and not room.to_write(), "she has something to say about each of the six")
 	var last: Callable = room.heard(room.owed())

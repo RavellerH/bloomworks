@@ -1,5 +1,6 @@
-# The case in the castle's library where the oldest things are kept (scripts/town/keeping_room.gd): one bay of it,
-# three shelves under an arch. Six stand side by side. Made with the machines' kit, wood and brass.
+# What things are kept in in the castle's library (scripts/town/keeping_room.gd). keep_case: one bay of the case for
+# the oldest things, three shelves under an arch; six stand side by side. keep_fish, keep_flowers: boards on the wall.
+# keep_stones: a low case for under a window. Made with the machines' kit, wood and brass.
 # The front is -Y, metres, floor at 0, the wall at y = 0.22.
 # Run: blender -b --python tools/blender/keep_sites.py -- <out folder> [folder for the .blend]
 import math
@@ -84,28 +85,104 @@ def keep_case():
 		dot("Crest bead", (s * 0.45, -0.215, TOP + 0.128), 0.017, "brass")
 
 
-FINE = {"Case star", "Label line", "Drawer rose"}
+def crest(top, wide, y, big=1.0):
+	"""The moon and the two sprays that stand on all of them."""
+	moon("Case moon", (0, y, top + 0.080 * big), 0.075 * big, "brass", 0.022, -40)
+	for s in (-1, 1):
+		tube("Crest", curve((s * 0.09, y, top + 0.012), (s * wide * 0.20, y, top + 0.13 * big), (s * wide * 0.32, y, top - 0.01), (s * wide * 0.45, y, top + 0.014), 16), 0.012, "rosegold", 8, 0.006)
+		dot("Crest bead", (s * wide * 0.45, y, top + 0.016), 0.015, "brass")
+
+
+def board(cols, rows, w, h, foot, back):
+	"""A shallow case that hangs on the wall, with a place for each thing in it."""
+	wide, high = cols * w, rows * h
+	mid = foot + high / 2
+	slab("Back", (0, 0.055, mid), (wide + 0.10, 0.020, high + 0.10), paint(back), 0.0)
+	for side in (-1, 1):
+		slab("Frame", (side * (wide / 2 + 0.045), 0, mid), (0.09, 0.15, high + 0.18), paint("bark"), 0.012)
+		tube("Frame bead", [(side * (wide / 2 + 0.006), -0.072, foot), (side * (wide / 2 + 0.006), -0.072, foot + high)], 0.008, "brass", 8)
+		z = foot - 0.045 if side < 0 else foot + high + 0.045
+		slab("Frame", (0, 0, z), (wide, 0.142, 0.09), paint("bark"), 0.012)
+	slab("Cornice", (0, -0.012, foot + high + 0.110), (wide + 0.24, 0.19, 0.045), paint("honey"), 0.012)
+	slab("Sill", (0, -0.012, foot - 0.105), (wide + 0.22, 0.18, 0.035), paint("honey"), 0.012)
+	for c in range(1, cols):
+		slab("Bar", (-wide / 2 + c * w, -0.008, mid), (0.022, 0.110, high), paint("honey"), 0.005)
+	for r in range(1, rows):
+		slab("Bar", (0, -0.008, foot + r * h), (wide, 0.110, 0.022), paint("honey"), 0.005)
+	for c in range(cols):
+		for r in range(rows):
+			x, z = -wide / 2 + (c + 0.5) * w, foot + r * h + 0.034
+			slab("Label", (x, -0.040, z), (min(0.17, w * 0.6), 0.008, 0.032), paint("brass"), 0.004)
+			slab("Label line", (x, -0.0452, z), (min(0.11, w * 0.4), 0.003, 0.005), paint("ink"), 0.0)
+	crest(foot + high + 0.135, wide, -0.01)
+
+
+def keep_fish():
+	board(4, 4, 0.50, 0.34, 0.66, "waterglaze")
+	random.seed(4)
+	for c in range(4):      # a few bubbles in each
+		for r in range(4):
+			for k in range(3):
+				dot("Bubble", (-1.0 + c * 0.5 + random.choice((0.05, 0.09, 0.41, 0.45)), 0.040, 0.66 + r * 0.34 + random.uniform(0.09, 0.30)), random.uniform(0.006, 0.012), "pearl", (1, 0.4, 1))
+
+
+def keep_flowers():
+	board(5, 2, 0.32, 0.56, 0.84, "page")
+
+
+def keep_stones():
+	"""A low case for under a window: two shelves of five, each with a small round stand."""
+	wide = 2.50
+	slab("Foot", (0, 0, 0.05), (wide, 0.40, 0.10), paint("bark"), 0.010)
+	slab("Back", (0, 0.185, 0.72), (wide, 0.022, 1.24), paint("night"), 0.0)
+	for z in (0.30, 0.84):
+		slab("Shelf", (0, 0.0, z - 0.018), (wide - 0.06, 0.38, 0.034), paint("honey"), 0.006)
+		tube("Shelf lip", [(-wide / 2 + 0.03, -0.186, z - 0.016), (wide / 2 - 0.03, -0.186, z - 0.016)], 0.010, "brass", 8)
+	slab("Chest", (0, 0.0, 0.19), (wide - 0.02, 0.38, 0.19), paint("honey"), 0.008)
+	for k in range(6):
+		x = -wide / 2 + 0.03 + k * (wide - 0.06) / 5
+		slab("Side", (x, 0.0, 0.80), (0.036, 0.385, 1.06), paint("honey" if 0 < k < 5 else "bark"), 0.006)
+		dot("Side knob", (x, -0.200, 1.32), 0.020, "brass")
+	for k in range(5):
+		x = -wide / 2 + 0.03 + (k + 0.5) * (wide - 0.06) / 5
+		slab("Drawer", (x, -0.190, 0.19), (0.40, 0.018, 0.13), paint("bark"), 0.006)
+		dot("Drawer knob", (x, -0.208, 0.19), 0.016, "brass")
+		for z in (0.30, 0.84):
+			soften(part("Stand", lathe([(0, 0), (0.135, 0), (0.140, 0.010), (0.120, 0.030), (0, 0.034)], 28), paint("satin"), loc=(x, 0.0, z)), 0)
+			slab("Label", (x, -0.172, z + 0.018), (0.17, 0.008, 0.036), paint("brass"), 0.004, (math.radians(-24), 0, 0))
+			slab("Label line", (x, -0.1772, z + 0.020), (0.11, 0.003, 0.005), paint("ink"), 0.0, (math.radians(-24), 0, 0))
+	for z in (0.80, 1.31):
+		slab("Case light", (0, -0.12, z), (wide - 0.4, 0.014, 0.008), paint("spark"), 0.003)
+	slab("Lid", (0, 0, 1.345), (wide + 0.04, 0.42, 0.040), paint("bark"), 0.010)
+	slab("Cornice", (0, -0.008, 1.385), (wide + 0.10, 0.45, 0.036), paint("honey"), 0.012)
+
+
+mt.COLORS.update({"waterglaze": "2f5f86", "page": "e9dcc0"})
+craft.KINDS.update({"waterglaze": craft.GLAZE, "page": craft.CLOTH})
+FINE = {"Case star", "Label line", "Drawer rose", "Bubble"}
 
 
 if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:]
 	out = Path(args[0])
 	out.mkdir(parents=True, exist_ok=True)
-	mt.reset()
-	random.seed("keep_case")
-	keep_case()
-	bpy.context.view_layer.update()
-	if len(args) > 1:
-		bpy.ops.wm.save_as_mainfile(filepath=str(Path(args[1]) / "keep_case.blend"))
-	objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
-	for ob in objects:
-		bpy.context.view_layer.objects.active = ob
-		for mod in list(ob.modifiers):
-			bpy.ops.object.select_all(action="DESELECT")
-			ob.select_set(True)
-			bpy.ops.object.modifier_apply(modifier=mod.name)
-	join([ob for ob in objects if ob.name.split(".")[0] in FINE], "Fine")
-	objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
-	craft.finish(objects)
-	craft.write(out / "keep_case.glb")
-	print("MADE keep_case", sum(len(p.vertices) - 2 for o in objects for p in o.data.polygons), "triangles")
+	for build in (keep_case, keep_fish, keep_flowers, keep_stones):
+		name = build.__name__
+		mt.reset()
+		random.seed(name)
+		build()
+		bpy.context.view_layer.update()
+		if len(args) > 1:
+			bpy.ops.wm.save_as_mainfile(filepath=str(Path(args[1]) / (name + ".blend")))
+		objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
+		for ob in objects:
+			bpy.context.view_layer.objects.active = ob
+			for mod in list(ob.modifiers):
+				bpy.ops.object.select_all(action="DESELECT")
+				ob.select_set(True)
+				bpy.ops.object.modifier_apply(modifier=mod.name)
+		join([ob for ob in objects if ob.name.split(".")[0] in FINE], "Fine")
+		objects = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
+		craft.finish(objects)
+		craft.write(out / (name + ".glb"))
+		print("MADE", name, sum(len(p.vertices) - 2 for o in objects for p in o.data.polygons), "triangles")
