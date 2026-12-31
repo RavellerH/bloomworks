@@ -9,6 +9,8 @@ signal charmed(id: int)       # a little spell went over it: nothing to keep
 
 const GRID := 0.25
 const STACK_GRID := 0.125
+const SIZES := Vector2(0.8, 1.3)       # how small and how large a thing can be made
+const SAT_ON := Vector2(0.9, 1.1)      # what somebody sits on or cooks at: wider or narrower, never higher
 ## mount: what it attaches to. size: its box (floor items stand on their base, wall items stick
 ## out along +Z, ceiling items hang down). top: small things may sit on it. small: may sit on a top.
 ## floorlike: anything may stand on it without being tied to it (rugs).
@@ -101,16 +103,18 @@ const ITEMS := {
 	"guild_lamp": {"name": "Guild Lamp", "mount": "floor", "size": Vector3(0.5, 1.9, 0.5), "light": [Vector3(0, 1.6, 0), Color("c9b6ff"), 6.0, 1.2]},
 }
 
-var items := {}  # id -> {type, pos: Vector3, yaw: float (radians), paint: String, parent: int, born: Town.minutes}
+var items := {}  # id -> {type, pos: Vector3, yaw: float (radians), paint: String, parent: int, born: Town.minutes, size: float if not 1}
 var _next_id := 1
 
 
-func place(type: String, pos: Vector3, yaw: float, parent := -1, paint := "") -> int:
+func place(type: String, pos: Vector3, yaw: float, parent := -1, paint := "", size := 1.0) -> int:
 	if not ITEMS.has(type):
 		return -1
 	var id := _next_id
 	_next_id += 1
 	items[id] = {"type": type, "pos": pos, "yaw": yaw, "paint": paint, "parent": parent, "born": Town.minutes}
+	if not is_equal_approx(size, 1.0):
+		items[id].size = size
 	item_added.emit(id)
 	return id
 
@@ -131,6 +135,27 @@ func restore(id: int, item: Dictionary) -> void:
 	items[id] = item.duplicate()
 	_next_id = maxi(_next_id, id + 1)
 	item_added.emit(id)
+
+
+## How small and how large one can be made. What a scene is played at stays as it is.
+static func sizes(type: String) -> Vector2:
+	var use: String = ITEMS[type].get("use", "")
+	if use in ["vanity", "bath", "tea"]:
+		return Vector2.ONE
+	return SAT_ON if use in ["sit", "sleep"] or type in ["wood_stove", "bread_oven"] else SIZES
+
+
+static func stretch(type: String, size: float) -> Vector3:
+	return Vector3(size, 1.0 if sizes(type) == SAT_ON else size, size)
+
+
+## The box that a placed one fills, and where hips go on it.
+static func box(it: Dictionary) -> Vector3:
+	return ITEMS[it.type].size * stretch(it.type, it.get("size", 1.0))
+
+
+static func seat(it: Dictionary) -> Vector3:
+	return ITEMS[it.type].seat * stretch(it.type, it.get("size", 1.0))
 
 
 ## How far something planted has come up, from a sprout (0) to in flower (1).
@@ -162,6 +187,8 @@ func to_save() -> Dictionary:
 		for extra: String in ["out", "wet"]:   # a lamp that was put out, the day a plant was watered
 			if it.has(extra):
 				out[str(id)][extra] = it[extra]
+		if it.has("size"):
+			out[str(id)].size = it.size
 	return {"items": out, "next": _next_id}
 
 
@@ -178,5 +205,7 @@ func from_save(data: Dictionary) -> void:
 			items[id].out = true
 		if it.has("wet"):
 			items[id].wet = int(it.wet)
+		if it.has("size"):
+			items[id].size = float(it.size)
 		_next_id = maxi(_next_id, id + 1)
 		item_added.emit(id)

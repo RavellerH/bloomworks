@@ -74,7 +74,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("spell_wheel") and not event.is_echo() and not player.controls_locked and not build.menu_open and player.resting == "" and not player.diving:
+	if event.is_action_pressed("spell_wheel") and not event.is_echo() and not player.controls_locked and not build.menu_open and not build.is_decor(build.tool) and player.resting == "" and not player.diving:
 		_lean = Vector2.ZERO
 		_pick = -1
 		_open = 0.0

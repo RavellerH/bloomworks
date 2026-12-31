@@ -97,6 +97,11 @@ var _ghost_ok: Material
 var _ghost_bad: Material
 ## Furniture placement: where the ghost sits, its turn, and a fine grid drawn round the cursor.
 var decor_yaw := 0.0
+var decor_size := 1.0
+var slant := false              # walls go across a tile, from corner to corner
+var _cuts := {}                # [slot, tool, material] -> [the house as it is, and with that corner cut off]
+var again := false              # it was asked for from one that stands there
+var loose := false              # off the grid, while Alt is held
 var edits := Edits.new()
 var raising := Raising.new()
 var blueprint: Blueprint
@@ -126,6 +131,8 @@ var _tower := TowerCharm.new()
 
 
 func _ready() -> void:
+	for news: Signal in [Structures.piece_added, Structures.piece_removed, Structures.piece_changed, Decor.item_added, Decor.item_removed]:
+		news.connect(func(_which: Variant) -> void: _cuts.clear())
 	_ghost_ok = Palette.toon(Color("7dffb2"), 0.45)
 	_ghost_bad = Palette.toon(Color("ff6b6b"), 0.45)
 	hotbar.assign(DEFAULT_HOTBAR)
@@ -293,8 +300,13 @@ func set_tool(t: String) -> void:
 		say("%s opens with the end of %s" % [name_of(t), Unlocks.waits_for(t)])
 		t = ""
 	tool = t
+	decor_size = 1.0
+	again = false
+	_carry_paint = ""
+	slant = slant and t.begins_with("wall")
 	if player:
 		player.set("armed", t != "")
+		player.set("sizing", is_decor(t))
 	_drag_from = ""
 	_drop_drag()
 	aimed_slot = ""
@@ -327,7 +339,7 @@ func _remake_ghost() -> void:
 	elif is_decor(tool):
 		_ghost = DecorView.build_item(tool)
 	else:
-		_ghost = StructureView.build_piece(tool, material) if is_piece(tool) else FactoryView.build_machine_mesh(FactoryView.look(tool, large()))
+		_ghost = StructureView.build_piece(tool, material, "", {"slant": slant and tool.begins_with("wall")}) if is_piece(tool) else FactoryView.build_machine_mesh(FactoryView.look(tool, large()))
 		if tool == "ribbon_lift":
 			FactoryView.turn_lift(_ghost, _down)
 	add_child(_ghost)
@@ -394,7 +406,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_released("place") and _copy_from != Vector2i.MAX:
 		_take_copy()
 	elif event.is_action_pressed("rotate_build") and is_decor(tool):
-		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 90.0), TAU)
+		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 45.0), TAU)
+	elif event is InputEventMouseButton and event.pressed and event.ctrl_pressed and is_decor(tool) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_size(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	elif event.is_action_pressed("cycle_material") and tool == "" and aimed_object.begins_with("decor|"):
+		_another()
+	elif event.is_action_pressed("cycle_material") and is_decor(tool):
+		pass
 	elif event.is_action_pressed("rotate_build") and tool == "" and (aimed_object.begins_with("deep|bed") or aimed_object.begins_with("deep|salt")):
 		deep.swap(aimed_object)
 	elif event.is_action_pressed("rotate_build") and tool == "" and aimed_object.begins_with("mere|letter") and mere.story.hand != "":
@@ -403,6 +421,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		hollow.swap()
 	elif event.is_action_pressed("rotate_build") and tool == "" and has_aim and aimed_object.begins_with("cell|") and _turnable(aimed_cell):
 		_turn_round(aimed_cell)
+	elif event.is_action_pressed("rotate_build") and tool.begins_with("wall"):
+		dir = 2 if dir < 2 else 0          # the other way round, then slanted, and that the other way round
+		if dir == 0:
+			slant = not slant
+			aimed_slot = ""
+			_remake_ghost()
 	elif event.is_action_pressed("rotate_build"):
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):
@@ -441,7 +465,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if is_piece(tool):
 				_drag_from = aimed_slot
 				_drag_of = []
-				if aimed_slot.begins_with("edge"):
+				if _is_wall_slot(aimed_slot):
+					_walls.slanted = slant
 					_walls.begin(aimed_slot, Vector2(aim_point.x, aim_point.z))
 					_wall_height = aim_point.y
 			elif tool == "ribbon_arc":
@@ -823,7 +848,7 @@ func _paste() -> void:
 			e[3] = Edits.state_of("machine", e[1])
 	var ids := {}
 	for d: Array in plan.decor:
-		ids[d[0]] = Decor.place(d[1].type, d[1].pos, d[1].yaw, ids.get(d[1].parent, -1), d[1].paint)
+		ids[d[0]] = Decor.place(d[1].type, d[1].pos, d[1].yaw, ids.get(d[1].parent, -1), d[1].paint, d[1].get("size", 1.0))
 		changed.append(["decor", ids[d[0]], {}, Edits.state_of("decor", ids[d[0]])])
 	if edits.note(changed):
 		_cast("place")
@@ -856,9 +881,24 @@ func _drop_drag() -> void:
 var _wall_height := 0.0
 
 
+static func _is_wall_slot(key: String) -> bool:
+	return key.begins_with("edge|") or key.begins_with("diag|")
+
+
+## The house that has the corner she would cut off with a slanted wall here, as it would be then; or null.
+func _cut(key: String) -> HouseShape:
+	if not key.begins_with("diag|"):
+		return null
+	var one := [key, tool, material]
+	if not _cuts.has(one):
+		var house := HouseShape.of(key) if Structures.can_place(tool, key) else null
+		_cuts[one] = [house, house.cut(key, {"type": tool, "material": material, "dir": 0, "open": false}) if house else null]
+	return _cuts[one][1]
+
+
 ## What letting go now would build. Walls go after the crosshair, on the level they were begun on, whatever stands in between.
 func _drag_keys() -> Array[String]:
-	if not _drag_from.begins_with("edge"):
+	if not _is_wall_slot(_drag_from):
 		return Structures.keys_between(_drag_from, aimed_slot if has_aim and aimed_slot != "" else _drag_from)
 	var middle := get_viewport().get_visible_rect().size / 2.0
 	var from := camera.project_ray_origin(middle)
@@ -876,22 +916,32 @@ func _show_drag() -> String:
 	if now != _drag_of:
 		_drag_of = now
 		keys = keys.filter(func(k: String) -> bool: return Structures.can_place(tool, k) and not (keys.size() > 1 and _over_stairs(k)))
-		while _drag_ghosts.size() < keys.size():
-			var ghost := StructureView.build_piece(tool, material)
+		for i in keys.size():
+			var across: bool = keys[i].begins_with("diag|")
+			if i < _drag_ghosts.size() and _drag_ghosts[i].get_meta("across") == across:
+				continue
+			var ghost := StructureView.build_piece(tool, material, "", {"slant": across})
+			ghost.set_meta("across", across)
 			for mi: MeshInstance3D in ghost.find_children("*", "MeshInstance3D", true, false):
 				mi.material_override = _ghost_ok
 			add_child(ghost)
-			_drag_ghosts.append(ghost)
+			if i < _drag_ghosts.size():
+				_drag_ghosts[i].queue_free()
+				_drag_ghosts[i] = ghost
+			else:
+				_drag_ghosts.append(ghost)
 		for i in _drag_ghosts.size():
 			_drag_ghosts[i].visible = i < keys.size()
 			if i < keys.size():
 				_drag_ghosts[i].transform = Structures.piece_transform(keys[i], dir)
 	var n := _drag_ghosts.filter(func(g: Node3D) -> bool: return g.visible).size()
-	if _drag_from.begins_with("edge") and keys.size() == 1 and n == 0 and _swaps(keys[0]):
+	if _is_wall_slot(_drag_from) and keys.size() == 1 and n == 0 and _swaps(keys[0]):
 		return "Let go to change it to %s" % name_of(tool)
 	if n == 0:
 		return "All of this is built already"
-	if not _drag_from.begins_with("edge"):
+	if keys.size() == 1 and _cut(keys[0]):
+		return _cut(keys[0]).trouble if _cut(keys[0]).trouble != "" else "Let go to cut this corner off the house   ·   Q  Never mind"
+	if not _is_wall_slot(_drag_from):
 		return "Let go to build %s" % ("%d" % n if n > 1 else "it")
 	if _walls.closed():
 		return "A whole room. Let go to build %d walls   ·   Q  Never mind" % n
@@ -915,6 +965,16 @@ func _build_pieces(keys: Array[String]) -> void:
 	var placed := []
 	if keys.size() == 1 and _swaps(keys[0]):
 		edits.change([["piece", keys[0]]], func(): Structures.become(keys[0], tool))
+		_cast("place")
+		return
+	if keys.size() == 1 and _cut(keys[0]):
+		if _cut(keys[0]).trouble != "":
+			say(_cut(keys[0]).trouble)
+			return
+		var both: Array = _cuts[[keys[0], tool, material]]
+		var changed: Array = both[0].to(both[1])
+		HouseShape.put(changed)
+		edits.note(changed)
 		_cast("place")
 		return
 	for key in keys:
@@ -949,12 +1009,44 @@ func _say_missing(cost: Dictionary) -> bool:
 	return true
 
 
+## A little larger or smaller, a twentieth at a time.
+func _size(way: int) -> void:
+	var most: Vector2 = Decor.sizes(tool)
+	if most == Vector2.ONE:
+		say("This one only comes in one size")
+		return
+	decor_size = clampf(snappedf(decor_size + way * 0.05, 0.05), most.x, most.y)
+	if is_equal_approx(decor_size, 1.0):
+		decor_size = 1.0
+
+
+## One more like the one she's looking at: as large, as it stands, and the same colour.
+func _another() -> void:
+	var it: Dictionary = Decor.items.get(aimed_object.trim_prefix("decor|").to_int(), {})
+	if it.is_empty():
+		return
+	if not Shops.has("decor:" + it.type):
+		var by: String = Shops.seller("decor:" + it.type)
+		say("There is only one of these" if by == "" else "The pattern for this is sold at %s" % Shops.LIST[by].name)
+		return
+	set_tool(it.type)
+	if tool != "":
+		_like(it)
+		again = true
+		_cast("trace")
+
+
+func _like(it: Dictionary) -> void:
+	decor_yaw = it.yaw
+	decor_size = it.get("size", 1.0)
+	_carry_paint = it.paint
+
+
 func _place_decor() -> void:
 	if _decor.is_empty() or _decor.problem != "":
 		return
-	var id := Decor.place(tool, _decor.pos, _decor.yaw, _decor.parent, _carry_paint)
+	var id := Decor.place(tool, _decor.pos, _decor.yaw, _decor.parent, _carry_paint, decor_size)
 	edits.note([["decor", id, {}, Edits.state_of("decor", id)]])
-	_carry_paint = ""
 	_cast("place")
 
 
@@ -977,22 +1069,23 @@ func _decor_spot(hit: Dictionary) -> Dictionary:
 					spot.problem = "Only small things fit on top"
 				else:
 					spot.parent = on_id
-			var g := Decor.STACK_GRID if spot.parent >= 0 else Decor.GRID
+			var g := 0.0 if loose else Decor.STACK_GRID if spot.parent >= 0 else Decor.GRID
 			spot.pos = Vector3(snappedf(p.x, g), p.y, snappedf(p.z, g))
 		"wall":
 			var out := Vector3(n.x, 0, n.z).normalized()
 			if absf(n.y) > 0.3 or not hit.collider.has_meta("piece_key"):
 				spot.problem = "Hang this on a wall"
 			spot.yaw = atan2(out.x, out.z)
-			if absf(out.x) > absf(out.z):
-				spot.pos = Vector3(p.x, snappedf(p.y, Decor.GRID), snappedf(p.z, Decor.GRID))
-			else:
-				spot.pos = Vector3(snappedf(p.x, Decor.GRID), snappedf(p.y, Decor.GRID), p.z)
+			if loose:
+				spot.pos = p
+			else:                              # along the wall, whichever way that goes
+				var along := Vector3(out.z, 0, -out.x)
+				spot.pos = out * p.dot(out) + along * snappedf(p.dot(along), Decor.GRID) + Vector3(0, snappedf(p.y, Decor.GRID), 0)
 			spot.pos += out * 0.005
 		"ceiling":
 			if n.y > -0.7:
 				spot.problem = "Hang this from a ceiling"
-			spot.pos = Vector3(snappedf(p.x, Decor.GRID), p.y, snappedf(p.z, Decor.GRID))
+			spot.pos = p if loose else Vector3(snappedf(p.x, Decor.GRID), p.y, snappedf(p.z, Decor.GRID))
 	return spot
 
 
@@ -1212,8 +1305,7 @@ func _interact() -> void:
 		var it: Dictionary = Decor.items[id]
 		edits.change([["decor", id]], func(): Decor.remove(id))
 		set_tool(it.type)
-		decor_yaw = it.yaw
-		_carry_paint = it.paint
+		_like(it)
 		say("Moving %s: place it anywhere" % name_of(it.type))
 		_cast("gather")
 		return
@@ -1424,8 +1516,12 @@ func _physics_process(_delta: float) -> void:
 		_decor = _decor_spot(hit)
 	if is_piece(tool):
 		# Nudge off the surface toward the camera: the empty space next to what we're looking at.
-		aimed_slot = Structures.target(tool, hit.position + hit.normal * 0.1)
-		if tool.begins_with("wall_") and _drag_from == "" and hit.normal.y < 0.5 and Structures.is_wall(aimed_object.trim_prefix("piece|")):
+		aimed_slot = Structures.target(tool, hit.position + hit.normal * 0.1, slant and tool.begins_with("wall"))
+		if aimed_slot.begins_with("diag|") and _drag_from == "":      # at a corner of a house it goes across it
+			var other := aimed_slot.left(-1) + ("1" if aimed_slot.ends_with("0") else "0")
+			if _cut(other):
+				aimed_slot = other
+		if tool.begins_with("wall_") and _drag_from == "" and hit.normal.y < 0.5 and Structures.is_wall(aimed_object.trim_prefix("piece|")) and (not slant or aimed_object.begins_with("piece|diag|")):
 			aimed_slot = aimed_object.trim_prefix("piece|")   # a window or a door goes into the wall one looks at
 
 
@@ -1449,7 +1545,8 @@ func _process(delta: float) -> void:
 		if aimed_object.begins_with("piece|") and Structures.is_wall(aimed_object.trim_prefix("piece|")):
 			face = " (%s face%s)" % ["back" if aimed_back else "front", ", wainscot" if paint_low else ""]
 		hint = "LMB  Paint %s%s   ·   RMB  Clear   ·   T  Colours" % [paint_name(), face] + ("   ·   Shift  The whole house" if aimed_object.begins_with("piece|") and HouseShape.any(aimed_object.trim_prefix("piece|")) else "") if paintable else "Aim at a building or machine to paint it   ·   T  Colours"
-	_grid.visible = is_decor(tool) and has_aim and not _decor.is_empty()
+	loose = is_decor(tool) and Input.is_key_pressed(KEY_ALT)
+	_grid.visible = is_decor(tool) and has_aim and not _decor.is_empty() and not loose
 	if _grid.visible:
 		var n: Vector3 = _decor.normal
 		_grid.basis = Basis(Vector3.UP, _decor.yaw) * Basis(Vector3.RIGHT, PI / 2) if Decor.ITEMS[tool].mount == "wall" else Basis.IDENTITY
@@ -1472,7 +1569,7 @@ func _process(delta: float) -> void:
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim and (not is_piece(tool) or (aimed_slot != "" and _drag_from == "" and Structures.pieces.get(aimed_slot, {}).get("type", "") != tool))
-	if _drag_from != "" and (_drag_from.begins_with("edge") or (has_aim and aimed_slot != "")):
+	if _drag_from != "" and (_is_wall_slot(_drag_from) or (has_aim and aimed_slot != "")):
 		hint = _show_drag()
 		return
 	if is_piece(tool) and aimed_slot == "":
@@ -1512,7 +1609,7 @@ func _process(delta: float) -> void:
 	elif tool in RibbonPath.BANDS and Factory.machines.has(aimed_cell) and not Factory.machines[aimed_cell].type in RibbonPath.BANDS:
 		hint = "LMB  Hold, and draw a ribbon out of the %s%s" % [name_of(Factory.machines[aimed_cell].type), ", any way you like" if Factory.MACHINES[Factory.machines[aimed_cell].type].has("gathers") else ""]
 		problem = " "
-	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)" if is_decor(tool) else "   ·   Every ribbon in goes behind, the way out is in front" if large() else "   ·   Hats: gold out, lilac in, pink leftovers" if FlowArrows.spares(tool) else "   ·   Hats: gold out, lilac in" if not FlowArrows.ins(tool, dir).is_empty() else "   ·   The gold hat points out" if not FlowArrows.outs(tool, dir).is_empty() else ""] if problem == "" else problem
+	hint = hint if problem == " " else "LMB  Place %s   ·   R  Rotate%s" % [name_of(tool), "  (Shift 15°)   ·   Alt  Off the grid%s" % ("" if Decor.sizes(tool) == Vector2.ONE else "   ·   Ctrl + wheel  Size, %d%% now" % roundi(decor_size * 100.0)) if is_decor(tool) else "   ·   Every ribbon in goes behind, the way out is in front" if large() else "   ·   Hats: gold out, lilac in, pink leftovers" if FlowArrows.spares(tool) else "   ·   Hats: gold out, lilac in" if not FlowArrows.ins(tool, dir).is_empty() else "   ·   The gold hat points out" if not FlowArrows.outs(tool, dir).is_empty() else ""] if problem == "" else problem
 	if tool == "ribbon_lift" and problem == "":
 		hint = "LMB  Place it: takes things %s   ·   T  %s instead   ·   R  Rotate" % (["down", "Up"] if _down else ["up", "Down"])
 	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
@@ -1538,7 +1635,7 @@ func _placement_problem() -> String:
 		if _decor.is_empty():
 			return ""
 		_ghost.position = _decor.pos
-		_ghost.rotation.y = _decor.yaw
+		_ghost.basis = Basis(Vector3.UP, _decor.yaw).scaled_local(Decor.stretch(tool, decor_size))
 		return _decor.problem
 	var flat: bool
 	var free: bool
@@ -1581,10 +1678,16 @@ func _placement_problem() -> String:
 		hint = "LMB  Put it on top   ·   It takes what no longer fits below   ·   R  Rotate"
 		return " " if Factory.missing(cost_of(tool)).is_empty() else ""
 	if is_piece(tool) and _swaps(aimed_slot):
-		hint = "LMB  Change it to %s   ·   RMB  Take it away" % name_of(tool)
+		hint = "LMB  Change it to %s   ·   RMB  Take it away%s" % [name_of(tool), "" if slant else "   ·   R  Twice to slant it"]
 		return " "
-	if is_piece(tool) and aimed_slot.begins_with("edge"):
-		hint = "LMB  Place %s   ·   Hold and draw for a whole row, round corners too" % name_of(tool)
+	if is_piece(tool) and _is_wall_slot(aimed_slot):
+		var turn := "" if not tool.begins_with("wall") else "   ·   R  %s" % ("Turn it round" if dir < 2 else "Straight again" if slant else "Slant it, corner to corner")
+		if _cut(aimed_slot):
+			if _cut(aimed_slot).trouble != "":
+				return _cut(aimed_slot).trouble
+			hint = "LMB  Cut this corner off the house" + turn
+			return " "
+		hint = "LMB  Place %s%s   ·   Hold and draw for a whole row, round corners too" % [name_of(tool), turn]
 		return " "
 	if is_piece(tool) and _over_stairs(aimed_slot):
 		hint = "LMB  Place %s   ·   It will close off the stairs below" % name_of(tool)
@@ -1739,8 +1842,8 @@ func _aim_hint() -> String:
 		var it: Dictionary = Decor.items.get(aimed_object.trim_prefix("decor|").to_int(), {})
 		var use: String = Decor.ITEMS.get(it.get("type", ""), {}).get("use", "")
 		if use != "":
-			return "E  %s   ·   Shift+E  Pick up to move   ·   RMB  Remove" % {"sit": "Sit", "sleep": "Lie down for a while" if Town.hour() >= 7.0 and Town.hour() < 19.0 else "Sleep until morning", "dress": "Open the wardrobe", "vanity": "Sit down at the mirror", "bath": "Run a bath", "tea": "Ask somebody to tea", "moment": HomeLife.hint(it.type)}[use]
-		return "%s   ·   E  Pick up to move   ·   RMB  Remove" % name_of(it.get("type", "chair"))
+			return "E  %s   ·   Shift+E  Pick up to move   ·   T  One more like it   ·   RMB  Remove" % {"sit": "Sit", "sleep": "Lie down for a while" if Town.hour() >= 7.0 and Town.hour() < 19.0 else "Sleep until morning", "dress": "Open the wardrobe", "vanity": "Sit down at the mirror", "bath": "Run a bath", "tea": "Ask somebody to tea", "moment": HomeLife.hint(it.type)}[use]
+		return "%s   ·   E  Pick up to move   ·   T  One more like it   ·   RMB  Remove" % name_of(it.get("type", "chair"))
 	if aimed_object.begins_with("piece|"):
 		var key := aimed_object.trim_prefix("piece|")
 		if key == "town":

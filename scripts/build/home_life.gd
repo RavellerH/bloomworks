@@ -72,7 +72,7 @@ func use(id: int, small := false) -> void:
 	var player: CharacterBody3D = main.player
 	var wheel: SpellWheel = main.get_node("SpellWheel")
 	var about: Dictionary = MOMENTS[it.type]
-	var middle: Vector3 = it.pos + Vector3(0, Decor.ITEMS[it.type].size.y * 0.7, 0)
+	var middle: Vector3 = it.pos + Vector3(0, Decor.box(it).y * 0.7, 0)
 	var way := (middle - player.global_position).slide(Vector3.UP)
 	if player.resting == "" and way.length() > 0.1:
 		var to := atan2(-way.x, -way.z)

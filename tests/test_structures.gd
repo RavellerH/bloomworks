@@ -24,6 +24,29 @@ func _init() -> void:
 	_check(s.target("wall", Vector3(4.2, 0.1, 2.0)) == "edge|1|0|0|1", "wall near a tile's west side")
 	_check(s.target("wall", Vector3(7.9, 3.5, 2.0)) == "edge|2|1|0|1", "east side on the second storey")
 
+	_check(s.target("wall", Vector3(5.0, 0.1, 0.8), true) == "diag|1|0|0|0" and s.target("wall", Vector3(7.0, 0.1, 0.8), true) == "diag|1|0|0|1", "slanted: across the way it is pointed at")
+	_check(s.can_place("wall_door", "diag|1|0|0|0") and not s.can_place("railing", "diag|1|0|0|0"), "any wall goes slantwise, and nothing else")
+	s.place("wall_door", "timber", "diag|1|0|0|0", 0)
+	_check(not s.can_place("wall", "diag|1|0|0|1") and not s.can_place("stairs", "fill|1|0|0"), "one to a tile, and no stairs through it")
+	for at: Array in [["diag|1|0|0|0", Vector3(4, 0, 0), Vector3(8, 0, 4)], ["diag|1|0|0|1", Vector3(8, 0, 0), Vector3(4, 0, 4)]]:
+		var there: Transform3D = s.piece_transform(at[0], 0)
+		var ends := [there * Vector3(-sqrt(8.0), 0, 0), there * Vector3(sqrt(8.0), 0, 0)]
+		_check(ends.any(func(p: Vector3) -> bool: return p.is_equal_approx(at[1])) and ends.any(func(p: Vector3) -> bool: return p.is_equal_approx(at[2])), "from corner to corner")
+	var leaf: Node3D = load("res://scripts/build/structure_view.gd").build_piece("wall_door", "timber", "diag|1|0|0|0", {})
+	_check(leaf.get_node_or_null("Hinge") != null, "its door has a hinge")
+	_check(leaf.find_children("*", "StaticBody3D", true, false).all(func(b: Node) -> bool: return b.get_meta("piece_key") == "diag|1|0|0|0"), "all of it is one wall")
+	leaf.free()
+	s.remove("diag|1|0|0|0")
+	var way: RefCounted = load("res://scripts/build/wall_path.gd").new()
+	way.slanted = true
+	way.begin("edge|0|0|0|0", Vector2(0.2, 0.0))
+	way.follow(Vector2(4, 0))
+	way.follow(Vector2(12, 8))
+	_check(way.keys() == ["edge|0|0|0|0", "diag|1|0|0|0", "diag|2|0|1|0"], "drawn straight on, then across: %s" % [way.keys()])
+	way.begin("diag|1|0|0|1", Vector2(7.8, 0.2))
+	way.follow(Vector2(4, 4))
+	_check(way.keys() == ["diag|1|0|0|1"], "begun slantwise: %s" % [way.keys()])
+
 	# Placement rules.
 	_check(s.can_place("foundation", "tile|0|1|0"), "foundations stack above ground level")
 	_check(s.target("foundation_thick", Vector3(5.0, 2.2, 1.0)) == "tile|1|1|0", "foundation on a hill tops out on the storey above the ground")

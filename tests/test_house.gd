@@ -40,6 +40,7 @@ func _shapes(s: Node, decor: Node, plan: Script, charm: Node) -> void:
 	var out: Array = h.painted_with(south, false)
 	_check(out.size() == 14 and out.filter(func(a: Array) -> bool: return a[1]).size() == 7, "all its outside at once, whichever way a wall faces (%d)" % out.size())
 	_check(h.painted_with("tile|%d|%d|%d" % [r.position.x, h.top, r.position.y], false).size() == 12, "or all of its roof")
+	_corners(s, plan, r)
 	var red: String = plan.edges(r, h.low, 1)[1][0]
 	s.pieces[red]["paint"] = "ff0000"
 	h = shape.of(key)
@@ -144,6 +145,60 @@ func _shapes(s: Node, decor: Node, plan: Script, charm: Node) -> void:
 	charm.build.edits.undo()
 	_check(_same(s.pieces, before), "and put back as it was")
 	charm.let_go()
+
+
+## A corner cut off with a slanted wall: what goes, what comes, and that it goes along with the house.
+func _corners(s: Node, plan: Script, r: Rect2i) -> void:
+	var shape: Script = load("res://scripts/build/house_shape.gd")
+	var h: RefCounted = shape.of("tile|%d|0|%d" % [r.position.x, r.position.y])
+	var before: Dictionary = s.pieces.duplicate(true)
+	var door: String = h.doors()[0][0]
+	var cuts := 0
+	for c: Array in [[r.end.x - 1, r.position.y, 0], [r.position.x, r.end.y - 1, 0], [r.position.x, r.position.y, 1], [r.end.x - 1, r.end.y - 1, 1]]:
+		var key := "diag|%d|%d|%d|%d" % [c[0], h.low, c[1], c[2]]
+		_check(h.cut("diag|%d|%d|%d|%d" % [c[0], h.low, c[1], 1 - c[2]], {"type": "wall", "material": "cottage", "dir": 0, "open": false}) == null, "only across the corner, not toward it")
+		var one: RefCounted = h.cut(key, {"type": "wall_window_box", "material": "cottage", "dir": 0, "open": false})
+		_check(one != null, "a corner to cut")
+		if one == null:
+			continue
+		if door in one._behind(key):
+			_check(one.trouble != "", "not where the door is")
+			continue
+		_check(one.trouble == "", "cut: " + one.trouble)
+		cuts += 1
+		_check(one._behind(key).slice(0, 2).all(func(e: String) -> bool: return not one.pieces.has(e)), "the two walls behind it are gone")
+		var front: Vector3 = s.piece_transform(key, 0).basis.z * (1.0 if one.pieces[key].dir < 2 else -1.0)
+		var out_ := Vector3(one.corner_of(key).x, 0, one.corner_of(key).y)
+		_check(front.dot(out_) > 0.0, "its flowers are outside")
+		var changed: Array = h.to(one)
+		shape.put(changed)
+		_check(s.pieces.has(key) and s.pieces.size() == before.size() - 1, "one for two")
+		var again: RefCounted = shape.of("tile|%d|0|%d" % [r.position.x, r.position.y])
+		_check(_same(again.pieces, one.pieces), "it knows the house again, cut as it is")
+		_check(again.painted_with(key, again.pieces[key].dir >= 2).size() == 2 * (r.size.x + r.size.y) - 1, "painted along with the rest of the outside")
+		for side in 4:
+			var wide: RefCounted = again.pulled(side, 1)
+			_check(wide.trouble == "" and wide._slants().size() == 1, "pulled at %d it still has its corner: %s" % [side, wide.trouble])
+			var there: String = wide._slants()[0]
+			_check(wide._behind(there).slice(0, 2).all(func(e: String) -> bool: return not wide.pieces.has(e)), "and nothing behind it")
+			for q in 4:
+				for e: Array in plan.edges(wide.rect, wide.low, q):
+					_check(wide.pieces.has(e[0]) or e[0] in wide._behind(there), "closed everywhere else (%s)" % e[0])
+			shape.put(again.to(wide))
+			var back: RefCounted = shape.of("tile|%d|0|%d" % [wide.rect.position.x, wide.rect.position.y]).pulled(side, -1)
+			_check(back._slants() == [key] and back._behind(key).slice(0, 2).all(func(e: String) -> bool: return not back.pieces.has(e)), "and pulled back")
+			shape.put(wide.to(again))
+			_check(_same(s.pieces, again.pieces.merged(s.pieces)) and s.pieces.size() == before.size() - 1, "as it was")
+		var high: RefCounted = again.raised(1)
+		_check(high.trouble != "" or high.pieces.get(again._behind(key)[2], {}).get("type", "") == "pillar", "a post under the storey above")
+		var turned: RefCounted = again.moved(r.position + Vector2i(20, 0), 1)
+		_check(turned._slants().size() == 1 and turned.pieces[turned._slants()[0]].type == "wall_window_box", "turned round with the house")
+		var way: int = turned.pieces[turned._slants()[0]].dir
+		_check((turned._faces(turned._slants()[0]) > 0) == (way < 2), "and its flowers still outside")
+		var home: Array = changed.map(func(e: Array) -> Array: return [e[0], e[1], e[3], e[2]])
+		shape.put(home)
+		_check(_same(s.pieces, before), "all of it back")
+	_check(cuts >= 2, "corners were cut")
 
 
 func _init() -> void:

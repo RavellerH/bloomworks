@@ -258,7 +258,7 @@ func _sit_her(p: Array) -> void:
 		var it: Dictionary = Decor.items[p[2]]
 		var turn := Basis(Vector3.UP, it.yaw)
 		var foot: Vector3 = p[0] - turn * Vector3(0, 0, 0.12)
-		var seat: Vector3 = Decor.ITEMS[it.type].seat
+		var seat: Vector3 = Decor.seat(it)
 		player.rest("sit", foot, it.yaw + PI, foot + turn * Vector3(0, seat.y, seat.z))
 	else:
 		player.global_position = p[0] + Vector3(0, 0.02, 0)

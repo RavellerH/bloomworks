@@ -26,6 +26,67 @@ var trouble := ""
 var gone := false                  # moved or turned: what isn't part of it stays behind
 
 
+# ---- corners that are cut off ----
+
+## Which corner of the house a slanted wall cuts off: (1, -1) for the north-east one, or zero.
+func corner_of(key: String) -> Vector2i:
+	var p := _part(key)
+	if p[0] == "diag":
+		for c: Vector2i in [Vector2i(1, -1), Vector2i(-1, 1)] if p[4] == 0 else [Vector2i(-1, -1), Vector2i(1, 1)]:
+			if Vector2i(p[1], p[3]) == Vector2i(rect.end.x - 1 if c.x > 0 else rect.position.x, rect.end.y - 1 if c.y > 0 else rect.position.y):
+				return c
+	return Vector2i.ZERO
+
+
+## The two walls that aren't needed behind it, and the place of the post that carries what is above.
+func _behind(key: String) -> Array:
+	var p := _part(key)
+	var c := corner_of(key)
+	var t := Vector2i(p[1], p[3])
+	return [_edge(t, 1 if c.x > 0 else 3, p[2]), _edge(t, 2 if c.y > 0 else 0, p[2]), "block|%d|%d|%d" % [t.x * 4 + (3 if c.x > 0 else 0), p[2] * 3, t.y * 4 + (3 if c.y > 0 else 0)]]
+
+
+func _slants() -> Array:
+	return pieces.keys().filter(func(key: String) -> bool: return corner_of(key) != Vector2i.ZERO)
+
+
+## With a slanted wall across one of its corners, or null where there is no corner to cut.
+func cut(key: String, state: Dictionary) -> HouseShape:
+	var p := _part(key)
+	if corner_of(key) == Vector2i.ZERO or p[2] < low or p[2] >= top:
+		return null
+	var gone_: Array = _behind(key).slice(0, 2)
+	if gone_.any(func(e: String) -> bool: return _shared(e)) or not gone_.all(func(e: String) -> bool: return String(pieces.get(e, {}).get("type", "")).begins_with("wall")):
+		return null
+	var out := _like(rect, low, top)
+	out.pieces = pieces.duplicate(true)
+	out.things = things.duplicate(true)
+	if gone_.any(func(e: String) -> bool: return String(pieces[e].type).begins_with("wall_door")):
+		out.trouble = "There's a door in that corner"
+	elif pieces.has("fill|%d|%d|%d" % [p[1], p[2], p[3]]):
+		out.trouble = "The stairs are in the way"
+	for it: Dictionary in things.values():
+		if Decor.ITEMS[it.type].mount == "wall" and it.pos.y > p[2] * S and it.pos.y < (p[2] + 1) * S:
+			for e: String in gone_:
+				var by: Vector3 = Structures.piece_transform(e, 0).affine_inverse() * it.pos
+				if absf(by.x) < T / 2 and absf(by.z) < 0.3:
+					out.trouble = "Something hangs on the wall there. Take it down first"
+	for e: String in gone_:
+		out.pieces.erase(e)
+	out.pieces[key] = state.duplicate()
+	out.pieces[key].dir = 0 if out._faces(key) > 0 else 2
+	return out._finish(self)
+
+
+## 1 when the front of an outer wall looks out of the house, -1 when its back does, 0 for any other piece.
+func _faces(key: String) -> int:
+	var side := side_of(key)
+	if side >= 0:
+		return 1 if side in [1, 2] else -1
+	var c := corner_of(key)
+	return 0 if c == Vector2i.ZERO else signi(c.x * (-1 if _part(key)[4] == 0 else 1) + c.y)
+
+
 # ---- finding one ----
 
 static func _part(key: String) -> Array:
@@ -102,6 +163,8 @@ func _gather() -> void:
 				if inside:
 					_take("tile|%d|%d|%d" % [x, l, z])
 					_take("fill|%d|%d|%d" % [x, l, z])
+					_take("diag|%d|%d|%d|0" % [x, l, z])
+					_take("diag|%d|%d|%d|1" % [x, l, z])
 				if x < rect.end.x:
 					_take("edge|%d|%d|%d|0" % [x, l, z])
 				if z < rect.end.y:
@@ -204,12 +267,27 @@ func _finish(was: HouseShape, anew := false) -> HouseShape:
 		if was.pieces[key].type == "chimney":
 			brick = was.pieces[key]
 			break
+	var cuts := {}
+	for key: String in _slants():
+		var p := _part(key)
+		var behind := _behind(key)
+		cuts[behind[0]] = true
+		cuts[behind[1]] = true
+		var over: Dictionary = pieces.get("tile|%d|%d|%d" % [p[1], p[2] + 1, p[3]], {})
+		var carried: bool = p[2] == low and over.get("type", "") == "roof_auto" and over.material == "cottage"      # that sort has posts of its own
+		if not carried and not pieces.has(behind[2]):
+			pieces[behind[2]] = {"type": "pillar", "material": _stuff(), "dir": 0, "open": false}
+		elif carried and pieces.get(behind[2], {}).get("type", "") == "pillar":
+			pieces.erase(behind[2])
 	for l in range(low, top):                                                 # a wall all round, but open to the house beside it
 		for side in 4:
 			for e: Array in HousePlan.edges(rect, l, side):
 				var key: String = e[0]
 				var type: String = pieces.get(key, {}).get("type", "")
-				if _shared(key):
+				if cuts.has(key) and not _shared(key):
+					if l > low and not pieces.has(key):
+						pieces[key] = {"type": "railing", "material": "timber", "dir": 0, "open": false}
+				elif _shared(key):
 					if not (was.pieces.has(key) and was._shared(key)):
 						pieces[key] = {"type": "opening", "material": _stuff(), "dir": e[1], "open": false}
 				elif type in ["", "opening"]:
@@ -254,15 +332,15 @@ func check(now: HouseShape, first: HouseShape) -> String:
 ## within, its roof, or a floor. [[key, back], ...]
 func painted_with(key: String, back: bool) -> Array:
 	var out := []
-	var side := side_of(key)
+	var faces := _faces(key)
 	var type: String = pieces.get(key, {}).get("type", "")
 	var storey: int = _part(key)[2]
-	if type.begins_with("wall") and side >= 0:
-		var outside := back == (side in [0, 3])
+	if type.begins_with("wall") and faces != 0:
+		var outside := back == (faces < 0)
 		for other: String in pieces:
-			var at := side_of(other)
-			if at >= 0 and String(pieces[other].type).begins_with("wall") and (outside or _part(other)[2] == storey):
-				out.append([other, outside == (at in [0, 3])])
+			var at := _faces(other)
+			if at != 0 and String(pieces[other].type).begins_with("wall") and (outside or _part(other)[2] == storey):
+				out.append([other, outside == (at < 0)])
 	elif type in ROOFS or key.begins_with("tile"):
 		for other: String in pieces:
 			if other.begins_with("tile") and _part(other)[2] == storey:
@@ -287,9 +365,15 @@ func pulled(side: int, k: int) -> HouseShape:
 	var wall: int = rect.end[axis] if plus else rect.position[axis]
 	var shift := k if plus else -k
 	var last := wall - 1 if plus else wall                                   # the row of tiles along it
+	var along := {}                                                           # a cut corner goes with its wall
+	for slant: String in _slants():
+		if corner_of(slant)[axis] == (1 if plus else -1):
+			for key: String in [slant] + _behind(slant):
+				var p := _part(key)
+				along[key] = _key(p, axis, (p[1] if axis == 0 else p[3]) + shift * (4 if p[0] == "block" else 1))
 	for key: String in pieces:
 		var state: Dictionary = pieces[key]
-		if key in steps or state.type == "chimney":
+		if key in steps or state.type == "chimney" or along.has(key):
 			continue
 		var p := _part(key)
 		var u: int = p[1] if axis == 0 else p[3]
@@ -318,6 +402,14 @@ func pulled(side: int, k: int) -> HouseShape:
 				if copy.type == "landing":
 					copy = _floor(p[2])
 				out.pieces[_key(p, axis, u + (q + 1) * (1 if plus else -1))] = copy
+	for key: String in along:
+		out.pieces.erase(along[key])
+	for key: String in along:
+		if pieces.has(key):
+			out.pieces[along[key]] = pieces[key].duplicate()
+	for key: String in out._slants():
+		if out.pieces.has(key.replace("diag", "fill").trim_suffix(key.right(2))):
+			out.trouble = "The stairs are in the way"
 	for key: String in out.pieces:                                            # stairs inside need room at both ends
 		if key.begins_with("fill") and out.pieces[key].type == "stairs":
 			var p := _part(key)
@@ -356,7 +448,7 @@ func pulled(side: int, k: int) -> HouseShape:
 static func _key(p: Array, axis: int, u: int) -> String:
 	var x: int = u if axis == 0 else p[1]
 	var z: int = p[3] if axis == 0 else u
-	return "%s|%d|%d|%d%s" % [p[0], x, p[2], z, "|%d" % p[4] if p[0] == "edge" else ""]
+	return "%s|%d|%d|%d%s" % [p[0], x, p[2], z, "|%d" % p[4] if p[0] in ["edge", "diag"] else ""]
 
 
 ## What stood on the earth still does.
@@ -548,6 +640,8 @@ func _stair() -> Array:
 
 ## No furniture on that tile of the topmost storey, nor a lamp over it.
 func _clear(t: Vector2i) -> bool:
+	if pieces.has("diag|%d|%d|%d|0" % [t.x, top - 1, t.y]) or pieces.has("diag|%d|%d|%d|1" % [t.x, top - 1, t.y]):
+		return false
 	for it: Dictionary in things.values():
 		if it.pos.y > (top - 1) * S - 0.1 and it.pos.y < top * S + 0.1 and Rect2(Vector2(t) * T, Vector2(T, T)).grow(-0.25).has_point(Vector2(it.pos.x, it.pos.z)):
 			return false

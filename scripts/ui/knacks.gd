@@ -14,11 +14,15 @@ const FIRST_DAY := ["row", "turn", "away", "run", "broom", "bag", "journal", "ca
 const ALL := [
 	["row", "Hold LMB", "and draw a whole row at once", ""],
 	["turn", "R", "Turn it round", "rotate_build"],
+	["loose", "Hold Alt", "Put it exactly where you point, off the grid", ""],
+	["size", "Ctrl + wheel", "Make it a little larger or smaller", ""],
+	["more", "T", "One more like this: the same colour, the same size", ""],
 	["sides", "Ribbons", "can go in at the back and at the sides. Use one for each ingredient", ""],
 	["store", "The Town Storehouse", "is outside the gate, beside the road. Bring it what the town needs, by hand or by ribbon", ""],
 	["pile", "Chests", "can stand on one another. Point at one with another in your hand", ""],
 	["signs", "Signs", "over a machine say that it has stopped. Point at the machine, and it tells you why", ""],
 	["material", "T", "Build it out of something else", "cycle_material"],
+	["slant", "R", "Twice, and the wall goes slantwise. At a corner of a house it cuts the corner off", ""],
 	["away", "Q", "Put it away, and have your hands free", ""],
 	["run", "Shift", "Run", "sprint"],
 	["broom", "F", "It's a long way. Your broom is quicker", ""],
@@ -208,6 +212,14 @@ func _wants(what: String) -> bool:
 			return tool in RibbonPath.BANDS or piece
 		"turn":
 			return Factory.MACHINES.has(tool) or build.is_decor(tool)
+		"slant":
+			return tool.begins_with("wall") and knows("house")
+		"loose":
+			return build.is_decor(tool) and knows("turn") and Decor.items.size() >= 8
+		"size":
+			return build.is_decor(tool) and knows("loose") and Decor.sizes(tool) != Vector2.ONE
+		"more":
+			return free and knows("turn") and build.aimed_object.begins_with("decor|") and Decor.items.size() >= 10
 		"sides":
 			return build.has_aim and _several(build.aimed_cell) and FlowArrows.ribbons_into(build.aimed_cell) < 2
 		"pile":
@@ -274,6 +286,14 @@ func _wants(what: String) -> bool:
 ## What can be seen to have been done, rather than pressed.
 func _did(what: String) -> bool:
 	match what:
+		"slant":
+			return build.slant
+		"loose":
+			return build.loose
+		"size":
+			return build.is_decor(build.tool) and build.decor_size != 1.0
+		"more":
+			return build.again
 		"row":
 			return build._lay.size() > 1 or build._drag_ghosts.size() > 1
 		"away":

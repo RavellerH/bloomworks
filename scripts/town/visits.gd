@@ -180,12 +180,12 @@ static func spots(piece: int, grid: AStarGrid2D) -> Array:
 		var out := []
 		for side: float in ([-0.42, 0.42] if def.size.x > 1.55 else [0.0]):
 			var at: Vector3 = it.pos + turn * Vector3(side, 0, 0.12)
-			out.append([at, turn * Vector3(0, 0, 1), it.pos + turn * (def.seat + Vector3(side, 0, 0))])
+			out.append([at, turn * Vector3(0, 0, 1), it.pos + turn * (Decor.seat(it) + Vector3(side, 0, 0))])
 		return out
 	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, PI]:
 		var way := turn * Vector3(sin(a), 0, cos(a))
 		for far: float in [0.55, 0.85, 1.2]:
-			var at: Vector3 = it.pos + way * (minf(def.size.x, def.size.z) * 0.5 + far)
+			var at: Vector3 = it.pos + way * (minf(Decor.box(it).x, Decor.box(it).z) * 0.5 + far)
 			at.y = _floor()
 			var c := _cell(grid, at)
 			if grid.is_in_boundsv(c) and not grid.is_point_solid(c):
@@ -215,15 +215,15 @@ static func floor_plan() -> AStarGrid2D:
 	for it: Dictionary in Decor.items.values():
 		var def: Dictionary = Decor.ITEMS[it.type]
 		if def.mount == "floor" and not def.get("floorlike", false) and it.parent < 0 and absf(it.pos.y - y) < 1.2 and Vector2(it.pos.x - middle.x, it.pos.z - middle.z).length() < CELLS * STEP:
-			_fill(grid, Transform3D(Basis(Vector3.UP, it.yaw), it.pos), Vector2(def.size.x, def.size.z) * 0.5 + Vector2.ONE * ELBOWS)
+			_fill(grid, Transform3D(Basis(Vector3.UP, it.yaw), it.pos), Vector2(Decor.box(it).x, Decor.box(it).z) * 0.5 + Vector2.ONE * ELBOWS)
 	for key: String in Structures.pieces:
 		var p: Dictionary = Structures.pieces[key]
-		if not key.begins_with("edge|"):
+		if not key.begins_with("edge|") and not key.begins_with("diag|"):
 			continue
 		var at: Transform3D = Structures.piece_transform(key, p.dir)
 		if absf(at.origin.y - y) > 1.2 or Vector2(at.origin.x - middle.x, at.origin.z - middle.z).length() > CELLS * STEP:
 			continue
-		var half: float = Structures.TILE * 0.5
+		var half: float = Structures.TILE * (0.5 if key.begins_with("edge|") else sqrt(0.5))
 		if String(p.type).begins_with("wall_door"):
 			var gap := 1.0 if p.type == "wall_door_double" else 0.6
 			var post := (half - gap) * 0.5

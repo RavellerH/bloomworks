@@ -32,6 +32,38 @@ func _init() -> void:
 	_check(is_equal_approx(d.items[bread].pos.y, 0.78), "load keeps positions")
 	_check(d.place("candle", Vector3.ZERO, 0.0) > lamp, "new ids continue after loaded ones")
 
+	var small: int = d.place("chair", Vector3(4, 0, 4), PI / 4.0, -1, "b8a3e3", 0.9)
+	_check(is_equal_approx(d.box(d.items[small]).y, d.ITEMS.chair.size.y) and d.box(d.items[small]).x < d.ITEMS.chair.size.x, "a smaller chair is as high as before")
+	_check(d.seat(d.items[small]).y == d.ITEMS.chair.seat.y, "and so is its seat")
+	var big: int = d.place("plant", Vector3(5, 0, 4), 0.0, -1, "", 1.3)
+	_check(is_equal_approx(d.box(d.items[big]).y, d.ITEMS.plant.size.y * 1.3), "a larger plant is larger every way")
+	saved = JSON.parse_string(JSON.stringify(d.to_save()))
+	d.from_save(saved)
+	_check(is_equal_approx(d.items[big].size, 1.3) and is_equal_approx(d.items[small].yaw, PI / 4.0) and not d.items[table].has("size"), "sizes are kept, and only where there is one")
+	var node: Node3D = load("res://scripts/build/decor_view.gd").build_item("plant", big, 1.3)
+	var solid: CollisionShape3D = node.find_children("*", "CollisionShape3D", true, false)[0]
+	_check(is_equal_approx(solid.shape.size.y, d.ITEMS.plant.size.y * 1.3) and solid.get_parent().scale == Vector3.ONE, "what is aimed at is as large, and not stretched")
+	node.free()
+	_check(d.sizes("vanity") == Vector2.ONE, "the dressing table stays as it is")
+
+	var b: Node = load("res://scripts/build/build_system.gd").new()
+	b.aimed_object = "decor|%d" % small
+	b.tool = "plant"
+	for k in 20:
+		b._size(1)
+	_check(is_equal_approx(b.decor_size, 1.3), "no larger than that")
+	b._another()
+	_check(b.tool == "chair" and is_equal_approx(b.decor_size, 0.9) and b._carry_paint == "b8a3e3" and is_equal_approx(b.decor_yaw, PI / 4.0), "one more like it")
+	b._decor = {"pos": Vector3(6.13, 0, 4.07), "yaw": b.decor_yaw, "parent": -1, "problem": ""}
+	b._place_decor()
+	b._place_decor()
+	var last: Dictionary = d.items.values()[-1]
+	_check(last.type == "chair" and last.paint == "b8a3e3" and is_equal_approx(last.size, 0.9), "and the one after that as well")
+	b.edits.undo()
+	b.edits.undo()
+	_check(d.items.values()[-1].type != "chair" or d.items.size() == 6, "both undone")
+	b.free()
+
 	if _failures.is_empty():
 		print("PASS test_decor")
 	else:

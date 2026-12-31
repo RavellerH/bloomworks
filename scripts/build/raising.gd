@@ -234,12 +234,12 @@ func _scatter(kind: String, key: Variant, was: Dictionary, order: int) -> void:
 			if was.type in StructureView.ROOF_TYPES:
 				return
 			at = Structures.piece_transform(key, was.dir)
-			var piece := StructureView.build_piece(was.type, was.material, "", was)
+			var piece := StructureView.build_piece(was.type, was.material, "", was.merged({"slant": String(key).begins_with("diag|")}))
 			parts = _of_piece(piece)
 			piece.free()
 		"decor":
 			at = Transform3D(Basis(Vector3.UP, was.yaw), was.pos)
-			var thing := DecorView.build_item(was.type)
+			var thing := DecorView.build_item(was.type, -1, was.get("size", 1.0))
 			parts = [_whole(thing)]
 			thing.free()
 	if parts.size() > MOST - _flying:

@@ -180,6 +180,52 @@ static func wall(root: Node3D, material: String, type: String, faces: Dictionary
 			CottageKit._flowers(root, w, hole[1], outside, rng)
 
 
+## The narrow piece at the end of a slanted wall: the same skin, foot and cornice, and a post at its far end (`far`, 1 or -1).
+static func narrow(root: Node3D, material: String, faces: Dictionary, bare: Dictionary, outside: float, far: float, above: bool, key: String) -> void:
+	var look: Dictionary = LOOK[material]
+	var rng := CottageKit._luck(key + str(far))
+	var post: Array = look.post
+	var cottage := material == "cottage"
+	var half := StructureView.SLANT / 2.0
+	var out_face := "a" if outside > 0.0 else "b"
+	faces = faces.duplicate()
+	if not cottage and bare["b" if out_face == "a" else "a"]:
+		faces["b" if out_face == "a" else "a"] = Palette.toon(look.inside)
+	if material == "brick" and bare[out_face]:
+		faces[out_face] = bricks()
+	var own := []
+	if cottage and bare.a and bare.b:
+		CottageKit._put(own, Vector3(half * 2.0, S, StructureView.WALL), CottageKit.LIME, Vector3(0, S / 2.0, 0))
+		CottageKit._join(root, own)
+		own = []
+	else:
+		StructureView._wall_box(root, -half, half, 0.0, S, faces, post[0], "")
+	var a := -half + (0.15 if far > 0.0 else 0.10)
+	var b := half - (0.10 if far > 0.0 else 0.15)
+	if bare[out_face] and material in ["timber", "stone"]:
+		var rows := 11 if material == "timber" else 8
+		for k in rows:
+			var high := 2.44 / rows
+			_row(own, look.skin, a, b, 0.34 + k * high, high + (0.02 if material == "timber" else 0.0), 0.026 if material == "timber" else 0.05 + 0.012 * (k % 2), outside * (0.113 if material == "timber" else 0.112), -outside * 0.075 if material == "timber" else 0.0, 0.45, 0.85, rng)
+	var mid := Vector3((a + b) / 2.0, 0, 0)
+	if above and material in ["timber", "cottage"]:
+		_put(own, Vector3(b - a, 0.26, 0.29), post[1], mid + Vector3(0, 0.14, 0))
+	elif cottage:
+		for row in 2:
+			CottageKit._course(own, Vector3(a, row * 0.18, 0), Vector3(b, row * 0.18, 0), 0.18, 0.33 - row * 0.03, rng)
+	else:
+		_row(own, look.foot, a, b, 0.0, 0.27, 0.32, 0.0, 0.0, 0.5, 1.0, rng)
+		_put(own, Vector3(b - a, 0.07, 0.36), look.foot[2], mid + Vector3(0, 0.30, 0))
+	if cottage:
+		_put(own, Vector3(b - a, 0.22, 0.27), post[1], mid + Vector3(0, S - 0.115, 0))
+		_put(own, Vector3(b - a, 0.13, 0.28), post[2], mid + Vector3(0, 0.42, 0))
+	else:
+		_put(own, Vector3(b - a, 0.17, 0.29), post[1], mid + Vector3(0, 2.865, 0))
+		_put(own, Vector3(b - a, 0.05, 0.37), post[2], mid + Vector3(0, 2.955, 0))
+	_put(own, Vector3(0.2, S, 0.2), post[0], Vector3(far * half, S / 2.0, 0))
+	CottageKit._join(root, own)
+
+
 static func _body(root: Node3D, hole: Array, faces: Dictionary, trim: Color, key: String) -> void:
 	if hole.is_empty():
 		StructureView._wall_box(root, -T / 2, T / 2, 0.0, S, faces, trim, key)

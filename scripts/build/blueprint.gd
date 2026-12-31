@@ -83,6 +83,14 @@ func _cell(c: Vector2i, to: Vector2i, k: int) -> Vector2i:
 	return Vector2i(floori(p.x / C), floori(p.y / C) + c.y - square.y)
 
 
+static func _swap_faces(state: Dictionary) -> void:
+	for pair: Array in [["paint", "paint_b"], ["paint_low", "paint_b_low"]]:
+		var was: String = state.get(pair[0], "")
+		state[pair[0]] = state.get(pair[1], "")
+		state[pair[1]] = was
+	state.dir = posmod(int(state.dir) + 2, 4)
+
+
 ## Where each thing goes for a copy turned `k` times and set down with its anchor on tile `to`, `up`
 ## storeys higher: {"pieces": [key, state], "machines": [cell, state], "decor": [old id, state]}.
 func laid(to: Vector2i, k: int, up: int) -> Dictionary:
@@ -104,12 +112,16 @@ func laid(to: Vector2i, k: int, up: int) -> Dictionary:
 				var now := (axis + k) % 2
 				var front := _turned(Vector2(0, 1) if axis == 0 else Vector2(1, 0), k)
 				if front.dot(Vector2(0, 1) if now == 0 else Vector2(1, 0)) < 0.0:   # its two faces have changed places
-					for pair: Array in [["paint", "paint_b"], ["paint_low", "paint_b_low"]]:
-						var was: String = state.get(pair[0], "")
-						state[pair[0]] = state.get(pair[1], "")
-						state[pair[1]] = was
+					_swap_faces(state)
 				var at := Vector2i(floori(q.x / T), roundi(q.y / T)) if now == 0 else Vector2i(roundi(q.x / T), floori(q.y / T))
 				out.pieces.append(["edge|%d|%d|%d|%d" % [at.x, y + up, at.y, now], state])
+			"diag":
+				var axis := s[4].to_int()
+				var q := _moved(Vector2(x + 0.5, z + 0.5) * T, to, k)
+				var now := (axis + k) % 2
+				if _turned(Vector2(-1, 1) if axis == 0 else Vector2(1, 1), k).dot(Vector2(-1, 1) if now == 0 else Vector2(1, 1)) < 0.0:
+					_swap_faces(state)
+				out.pieces.append(["diag|%d|%d|%d|%d" % [floori(q.x / T), y + up, floori(q.y / T), now], state])
 			_:
 				var q := _moved(Vector2(x + 0.5, z + 0.5) * T, to, k)
 				state.dir = posmod(int(state.dir) + k, 4)
@@ -159,6 +171,9 @@ func ghost() -> Node3D:
 			"edge":
 				box = Vector3(T, S, 0.24)
 				lift = S / 2.0
+			"diag":
+				box = Vector3(T * sqrt(2.0), S, 0.24)
+				lift = S / 2.0
 			"block":
 				box = Vector3.ONE
 				lift = 0.5
@@ -174,7 +189,7 @@ func ghost() -> Node3D:
 			band.position = -origin
 			root.add_child(band)
 	for d: Array in decor:
-		var full: Vector3 = Decor.ITEMS[d[1].type].size
+		var full: Vector3 = Decor.box(d[1])
 		root.add_child(_box(full, Transform3D(Basis(Vector3.UP, d[1].yaw), d[1].pos + Vector3(0, full.y / 2.0 if Decor.ITEMS[d[1].type].mount == "floor" else 0.0, 0) - origin)))
 	return root
 

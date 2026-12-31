@@ -926,7 +926,7 @@ func _use_decor(id: int) -> void:
 		_rituals.begin(id)
 		return
 	var turn := Basis(Vector3.UP, it.yaw)
-	player.rest(def.use, it.pos, it.yaw + PI, it.pos + turn * def.seat)
+	player.rest(def.use, it.pos, it.yaw + PI, it.pos + turn * Decor.seat(it))
 	if def.use == "sit" and can_wait():
 		build.say("T  Let the time go by")
 	if def.use != "sleep":

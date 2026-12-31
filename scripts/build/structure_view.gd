@@ -8,6 +8,7 @@ const T := STRUCTURES.TILE
 const S := STRUCTURES.STOREY
 const B := STRUCTURES.BLOCK
 const WALL := 0.2
+const SLANT := 0.8284          # what a slanted wall is longer than others, at each end
 const ROOF_RISE := 2.0
 ## Height of the chair rail that splits a wall face into wainscot and upper wall.
 const WAINSCOT := 1.0
@@ -120,6 +121,8 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 	if cottage and paint == "":
 		floor_mat = surface(BOARDS, key, c.floor)
 	if type.begins_with("wall"):
+		if p.get("slant", false) or key.begins_with("diag|"):
+			return _slanted(type, material, key, p)
 		var in_a := 3 if p.get("indoors", "") == "a" else 0   # no moss or dirt on wallpaper
 		var in_b := 3 if p.get("indoors", "") == "b" else 0
 		var faces := {
@@ -262,6 +265,33 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 			# Side rails for readability.
 			for side in [-T / 2 + 0.08, T / 2 - 0.08]:
 				_box(root, Vector3(0.12, 0.5, T), Vector3(side, S * 0.35, 0), c.trim, "")
+	return root
+
+
+## A wall from corner to corner of a tile: one as long as any other, and a narrow piece at each end.
+static func _slanted(type: String, material: String, key: String, p: Dictionary) -> Node3D:
+	var plain := p.duplicate()
+	plain.erase("slant")
+	var root := build_piece(type, material, key.replace("diag|", "slant|"), plain)
+	for body: StaticBody3D in root.find_children("*", "StaticBody3D", true, false):
+		body.set_meta("piece_key", key)
+	var c: Dictionary = COLORS[material]
+	var faces := {
+		"a": surface(p.get("paint", ""), key, c.wall), "b": surface(p.get("paint_b", ""), key + "b", c.wall),
+		"a_low": surface(p.paint_low, key + "l", c.wall) if p.get("paint_low", "") != "" else null,
+		"b_low": surface(p.paint_b_low, key + "bl", c.wall) if p.get("paint_b_low", "") != "" else null,
+	}
+	var bare := {"a": p.get("paint", "") == "" and faces.a_low == null, "b": p.get("paint_b", "") == "" and faces.b_low == null}
+	var above := CottageKit._stands_on_another(key)
+	for far: float in [-1.0, 1.0]:
+		var part := Node3D.new()
+		part.position.x = far * (T + SLANT) / 2.0
+		root.add_child(part)
+		FineKit.narrow(part, material, faces, bare, 1.0 if int(p.get("dir", 0)) < 2 else -1.0, far, above, key)
+		if key != "":
+			var shape := BoxShape3D.new()
+			shape.size = Vector3(SLANT, S, WALL)
+			_add_collider(root, shape, part.position + Vector3(0, S / 2.0, 0), key)
 	return root
 
 
@@ -784,7 +814,7 @@ func _build_some(delta: float) -> void:
 		var next := ""
 		var best := 9
 		for key: String in _queue:
-			var rank := 0 if key.begins_with("edge") else 2 if _roofs.has(key) or String(Structures.pieces.get(key, {}).get("type", "")) in ROOF_TYPES else 1
+			var rank := 0 if key.begins_with("edge") or key.begins_with("diag") else 2 if _roofs.has(key) or String(Structures.pieces.get(key, {}).get("type", "")) in ROOF_TYPES else 1
 			if rank < best:
 				best = rank
 				next = key

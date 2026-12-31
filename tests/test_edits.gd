@@ -43,6 +43,16 @@ func _init() -> void:
 	_check(wall.paint == "9ccfee" and wall.paint_b == "f4b6cf", "its two colours keep facing the same rooms")
 	_check(st.pieces["edge|0|0|0|0"].paint == "f4b6cf", "turning a copy leaves the first alone")
 
+	st.restore("diag|0|0|0|0", {"type": "wall_window_box", "dir": 2, "paint": "f4b6cf", "paint_b": "9ccfee"})
+	var slanted: RefCounted = blueprint.copied(Vector2i(0, 0), Vector2i(1, 1))
+	for k in 5:
+		var one: Array = slanted.laid(slanted.anchor, k, 0).pieces.filter(func(p: Array) -> bool: return p[0].begins_with("diag"))[0]
+		var out: Vector3 = st.piece_transform(one[0], 0).basis.z * (1.0 if one[1].dir < 2 else -1.0)
+		var was: Vector3 = Basis(Vector3.UP, -k * PI / 2.0) * -st.piece_transform("diag|0|0|0|0", 0).basis.z
+		_check(out.is_equal_approx(was), "a slanted wall turned %d times still looks out" % k)
+		_check((one[1].paint == "9ccfee") == (one[1].dir < 2), "with the same colour outside")
+	st.remove("diag|0|0|0|0")
+
 	var before: Dictionary = f.machines.duplicate()
 	edits.change([["machine", Vector2i(8, 8)]], func(): f.build("chest", Vector2i(8, 8), 2))
 	edits.change([["machine", Vector2i(8, 8)]], func(): f.paint(Vector2i(8, 8), "b8a3e3"))

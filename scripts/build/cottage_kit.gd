@@ -149,7 +149,7 @@ static func _stands_on_another(key: String) -> bool:
 	if key == "":
 		return false
 	var s := key.split("|")
-	var type: String = Structures.pieces.get("edge|%s|%d|%s|%s" % [s[1], s[2].to_int() - 1, s[3], s[4]], {}).get("type", "")
+	var type: String = Structures.pieces.get("%s|%s|%d|%s|%s" % [s[0].replace("slant", "diag"), s[1], s[2].to_int() - 1, s[3], s[4]], {}).get("type", "")
 	return type.begins_with("wall") or type == "opening"
 
 

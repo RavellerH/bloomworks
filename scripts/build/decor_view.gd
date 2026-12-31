@@ -68,9 +68,9 @@ static func model(type: String) -> Node3D:
 
 
 ## `id` < 0 builds a ghost: no collider.
-static func build_item(type: String, id := -1) -> Node3D:
+static func build_item(type: String, id := -1, scaled := 1.0) -> Node3D:
 	var root := Node3D.new()
-	var size: Vector3 = Decor.ITEMS[type].size
+	var size: Vector3 = Decor.ITEMS[type].size * Decor.stretch(type, scaled)
 	if ResourceLoader.exists(MODELS % type):
 		root.add_child(model(type))
 	elif type == "fish_pond":
@@ -208,6 +208,11 @@ static func build_item(type: String, id := -1) -> Node3D:
 		light.set_meta("flicker", Decor.ITEMS[type].get("flicker", false))
 		light.add_to_group("decor_light")
 		root.add_child(light)
+	if scaled != 1.0:
+		var looks := root      # the collider stays outside: a stretched one is unreliable
+		looks.scale = Decor.stretch(type, scaled)
+		root = Node3D.new()
+		root.add_child(looks)
 	if id >= 0:
 		var body := StaticBody3D.new()
 		body.set_meta("decor_id", id)
@@ -276,7 +281,7 @@ func _process(delta: float) -> void:
 
 func _on_added(id: int) -> void:
 	var it: Dictionary = Decor.items[id]
-	var node := build_item(it.type, id)
+	var node := build_item(it.type, id, it.get("size", 1.0))
 	node.position = it.pos
 	node.rotation.y = it.yaw
 	add_child(node)

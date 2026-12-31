@@ -6,6 +6,8 @@ extends Node
 ##   "fill|x|l|z"    something standing inside a tile's storey (stairs)
 ##   "edge|x|l|z|a"  a wall on a tile edge: a = 0 runs along X on the tile's north side,
 ##                   a = 1 runs along Z on its west side. Neighbouring tiles share edges.
+##   "diag|x|l|z|a"  a wall across a tile, corner to corner: a = 0 from its north-west to its south-east,
+##                   a = 1 from its north-east to its south-west
 ##   "block|x|y|z"   a BLOCK-sized cube cell, for building brick by brick. 4 blocks span a tile
 ##                   and 3 stack to a storey, so blocks line up with foundations and floors.
 ## Direction 0..3 = N, E, S, W like the factory; roofs and stairs rise toward their direction.
@@ -76,7 +78,7 @@ func cost(type: String, material: String) -> Dictionary:
 
 ## Which slot a piece of `type` would fill when aimed at point `p`
 ## (`p` is the ray hit nudged a little off the surface, toward the camera).
-func target(type: String, p: Vector3) -> String:
+func target(type: String, p: Vector3, slanted := false) -> String:
 	var tx := floori(p.x / TILE)
 	var tz := floori(p.z / TILE)
 	match PIECES[type].slot:
@@ -98,13 +100,20 @@ func target(type: String, p: Vector3) -> String:
 			var level := maxi(floori(p.y / STOREY), 0)
 			var fx := p.x / TILE - tx
 			var fz := p.z / TILE - tz
+			if slanted:
+				return "diag|%d|%d|%d|%d" % [tx, level, tz, 0 if absf(fx - fz) < absf(fx + fz - 1.0) else 1]
 			var nearest := [[fz, tx, tz, 0], [1.0 - fz, tx, tz + 1, 0], [fx, tx, tz, 1], [1.0 - fx, tx + 1, tz, 1]]
 			nearest.sort_custom(func(a, b): return a[0] < b[0])
 			return "edge|%d|%d|%d|%d" % [nearest[0][1], level, nearest[0][2], nearest[0][3]]
 
 
 func can_place(type: String, key: String) -> bool:
+	if key.begins_with("diag|"):
+		var at := key.split("|")
+		return type.begins_with("wall") and not pieces.has(key) and not pieces.has("diag|%s|%s|%s|%d" % [at[1], at[2], at[3], 1 - at[4].to_int()]) and not pieces.has("fill|%s|%s|%s" % [at[1], at[2], at[3]])
 	if pieces.has(key) or PIECES[type].slot != key.get_slice("|", 0):
+		return false
+	if key.begins_with("fill|") and (pieces.has(key.replace("fill", "diag") + "|0") or pieces.has(key.replace("fill", "diag") + "|1")):
 		return false
 	var level := key.get_slice("|", 2).to_int()
 	if is_foundation(type):
@@ -238,6 +247,8 @@ func piece_transform(key: String, dir: int) -> Transform3D:
 		if s[4] == "0":
 			return Transform3D(Basis(), Vector3((x + 0.5) * TILE, y, z * TILE))
 		return Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x * TILE, y, (z + 0.5) * TILE))
+	if s[0] == "diag":
+		return Transform3D(Basis(Vector3.UP, -PI / 4.0 if s[4] == "0" else PI / 4.0), Vector3((x + 0.5) * TILE, y, (z + 0.5) * TILE))
 	return Transform3D(Basis(Vector3.UP, (1 - dir) * PI / 2.0), Vector3((x + 0.5) * TILE, y, (z + 0.5) * TILE))
 
 

@@ -141,7 +141,7 @@ func begin(id: String) -> void:
 	if stove.is_empty() or not can(id):
 		return
 	var turn := Basis(Vector3.UP, stove.yaw)
-	transform = Transform3D(turn, stove.pos + turn * Vector3(0, 0, Decor.ITEMS[stove.type].size.z / 2.0 + BEFORE))
+	transform = Transform3D(turn, stove.pos + turn * Vector3(0, 0, Decor.box(stove).z / 2.0 + BEFORE))
 	if _wall(Vector3(0, 0.95, -0.70), Vector3(0, 0.95, 0.40)) < 1.0:
 		main.build.say("There's no room to cook here. The stove wants three steps of floor in front of it")
 		return
@@ -185,7 +185,7 @@ func _clear() -> void:
 		if id == _at or int(it.get("parent", -1)) == _at or Decor.ITEMS[it.type].has("floorlike") or not view._nodes.has(id):
 			continue
 		var at := to_local(it.pos)
-		var wide: float = maxf(Decor.ITEMS[it.type].size.x, Decor.ITEMS[it.type].size.z) / 2.0
+		var wide: float = maxf(Decor.box(it).x, Decor.box(it).z) / 2.0
 		if absf(at.x) < 0.80 + wide and at.z > -1.05 - wide * 0.5 and at.z < 1.0 + wide and at.y > -0.5 and at.y < 1.7 and view._nodes[id].visible:
 			view._nodes[id].visible = false
 			_rest.append(view._nodes[id])

@@ -6,6 +6,8 @@ extends RefCounted
 const NEAR := 1.45                # metres from a corner that counts as being there
 const LONGEST := 96
 
+var slanted := false              # it goes across the tiles where that is shorter
+
 var corners: Array[Vector2i] = []
 var level := 0
 var _edge := ""                   # the one piece it began as
@@ -31,8 +33,11 @@ func follow(p: Vector2) -> void:
 		var s := _edge.split("|")
 		var a := Vector2i(s[1].to_int(), s[3].to_int())
 		var along := Vector2i(1, 0) if s[4] == "0" else Vector2i(0, 1)
+		if s[0] == "diag":
+			along = Vector2i(1, 1) if s[4] == "0" else Vector2i(-1, 1)
+			a.x += int(s[4] == "1")
 		var move := p - _from
-		if absf(move.dot(along)) >= absf(move.dot(Vector2(along.y, along.x))):   # on along the first piece, all of it
+		if absf(move.dot(along)) >= absf(move.dot(Vector2(along.y, -along.x))):   # on along the first piece, all of it
 			corners.append(a if move.dot(along) > 0.0 else a + along)
 		else:
 			corners.append(a if _from.distance_to(Vector2(a) * Structures.TILE) < _from.distance_to(Vector2(a + along) * Structures.TILE) else a + along)
@@ -40,6 +45,9 @@ func follow(p: Vector2) -> void:
 	if to == last or (p.distance_to(Vector2(to) * Structures.TILE) > NEAR and absi(to.x - last.x) + absi(to.y - last.y) < 2):
 		return
 	var straight := corners[-1] - corners[-2] if corners.size() > 1 else Vector2i((p - _from).sign()) * (Vector2i(1, 0) if absf(p.x - _from.x) > absf(p.y - _from.y) else Vector2i(0, 1))
+	while slanted and corners[-1].x != to.x and corners[-1].y != to.y:
+		if not _step(corners[-1] + (to - corners[-1]).sign()):
+			return
 	for turn in 2:                    # on the way it was going first, then round the bend
 		var x_first := (straight.x != 0) == (turn == 0)
 		while (corners[-1].x != to.x) if x_first else (corners[-1].y != to.y):
@@ -70,5 +78,8 @@ func keys() -> Array[String]:
 	for i in corners.size() - 1:
 		var a := corners[i]
 		var b := corners[i + 1]
+		if a.x != b.x and a.y != b.y:
+			out.append("diag|%d|%d|%d|%d" % [mini(a.x, b.x), level, mini(a.y, b.y), 0 if (b.x > a.x) == (b.y > a.y) else 1])
+			continue
 		out.append("edge|%d|%d|%d|%d" % [mini(a.x, b.x), level, mini(a.y, b.y), 0 if a.y == b.y else 1])
 	return out

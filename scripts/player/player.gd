@@ -105,6 +105,7 @@ var _reach := TP_DISTANCE     # how far back it is just now, on its way to where
 var _was_at := Vector3.ZERO    # where she was a step ago, and where she is
 var _now_at := Vector3.ZERO
 var _drawn := Node3D.new()     # what holds the look of her, between the two
+var sizing := false             # furniture is in hand, and Ctrl and the wheel are for that
 var armed := false              # a building tool is out, so the wand is too
 var _cast_left := 0.0
 var _cast_how := ""
@@ -706,7 +707,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pitch.rotation.x = clampf(_pitch.rotation.x + (turn.y if Settings.values.invert_y else -turn.y), -1.4, 1.2)
 	elif event is InputEventMouseButton and event.pressed and not first_person and not event.shift_pressed \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
-			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not (event.ctrl_pressed and sizing):
 		_zoom = clampf(_zoom + (ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -ZOOM_STEP), ZOOM_MIN, 26.0 if aloft > 0.0 else ZOOM_MAX)
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and _zoom < NEAR:   # level with her, or the hat is all there is to see
 			_level = -0.05
