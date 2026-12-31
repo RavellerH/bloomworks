@@ -6,8 +6,9 @@ signal closed
 
 const TABS := [["Picture", "decor_painting"], ["Light", "item_glowing_lantern"], ["Sound", "item_wind_charm"], ["Controls", "broom_post"]]
 const NOTES := {
-	"Smooth": "Clean edges and the best speed for most computers.",
+	"Smooth": "The calmest picture while you move. Uses about 3 GB more memory: for computers with 16 GB or more.",
 	"Sharp": "Every pixel drawn at full size. Needs a strong graphics card.",
+	"Clear": "Clean edges, and faster than Sharp. For most graphics cards.",
 	"Light": "A softer picture with nearer shadows, for older cards.",
 	"Feather": "The lightest of all, for laptops without a graphics card of their own.",
 }
@@ -22,7 +23,7 @@ var _tab := 0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(820, 560)
+	custom_minimum_size = Vector2(880, 560)
 	add_theme_stylebox_override("panel", UiKit.panel(22.0, 20))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
@@ -77,7 +78,7 @@ func show_tab(index: int) -> void:
 	_page.add_theme_constant_override("separation", 4 if TABS[index][0] == "Light" else 14)
 	match TABS[index][0]:
 		"Picture":
-			var note := UiKit.label(NOTES[Graphics.MODES[Graphics.mode]], 14, UiKit.INK_SOFT)
+			var note := UiKit.label(NOTES[Graphics.MODES[Graphics.mode]] + ("\nChosen to suit your computer. Change it whenever you like." if Graphics.fitted else ""), 14, UiKit.INK_SOFT)
 			_row("Quality", _choice(Graphics.MODES, Graphics.mode, func(i: int):
 				Graphics.set_mode(i)
 				note.text = NOTES[Graphics.MODES[i]]))

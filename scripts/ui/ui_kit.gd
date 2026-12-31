@@ -273,6 +273,7 @@ static func item_tile(id: String, count: String, size := 48.0, short := false) -
 	tile.custom_minimum_size = Vector2(size, size)
 	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tile.tooltip_text = how_to_get(id)
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if look_up.is_valid() else Control.CURSOR_ARROW
 	tile.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and look_up.is_valid():
 			look_up.call(id))

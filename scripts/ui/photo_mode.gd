@@ -98,6 +98,7 @@ func _ready() -> void:
 	add_child(_tone)
 	var grab := Control.new()
 	grab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	grab.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	grab.gui_input.connect(_on_drag)
 	add_child(grab)
 	_panel = PanelContainer.new()

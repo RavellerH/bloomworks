@@ -385,6 +385,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		mere.story.reread(aimed_object.trim_prefix("mere|"))
 	elif event.is_action_pressed("rotate_build") and tool == "" and (aimed_object.begins_with("hollow|lift") or aimed_object == "hollow|door"):
 		hollow.swap()
+	elif event.is_action_pressed("rotate_build") and tool == "" and has_aim and aimed_object.begins_with("cell|") and _turnable(aimed_cell):
+		_turn_round(aimed_cell)
 	elif event.is_action_pressed("rotate_build"):
 		dir = (dir + 1) % 4
 	elif event.is_action_pressed("paint_tool"):
@@ -1256,6 +1258,33 @@ func _movable(cell: Vector2i) -> bool:
 	return not Factory.MACHINES[m.type].has("fixed") and Unlocks.waits_for(m.type) == "" and not m.has("to") and not m.has("from") and (not Factory.MACHINES[m.type].has("capacity") or m.get("contents", {}).values().all(func(n) -> bool: return int(n) <= 0))
 
 
+## Whether a machine can be turned where it stands: not a post that its rails turn, or one end of a long ribbon.
+func _turnable(cell: Vector2i) -> bool:
+	var m: Dictionary = Factory.machines.get(cell, {})
+	return not m.is_empty() and not Factory.MACHINES[m.type].has("fixed") and not Factory.MACHINES[m.type].has("rails") and not m.has("to") and not m.has("from")
+
+
+## Turns a machine a quarter round on its own ground, or right round when it is wider than it is deep.
+func _turn_round(cell: Vector2i) -> void:
+	var m: Dictionary = Factory.machines[cell]
+	if not m.get("wide", false):
+		if edits.change([["machine", cell]], func(): Factory.face(cell, (int(m.dir) + 1) % 4)):
+			_cast("trace")
+		return
+	var state := Edits.state_of("machine", cell)
+	var ground := Factory.squares_of(cell)
+	var size: Array = Factory.MACHINES[m.type].size
+	state.dir = (int(m.dir) + (1 if size[0] == size[1] else 2)) % 4
+	for square in ground:
+		var to := cell + square - Factory.flat(cell)
+		if Factory.ground_of(m.type, to, state.dir).all(func(s: Vector2i) -> bool: return s in ground):
+			if edits.change([["machine", cell], ["machine", to]], func():
+					Factory.dismantle(cell)
+					Edits.put_machine(to, state)):
+				_cast("trace")
+			return
+
+
 func _pick_up(cell: Vector2i) -> void:
 	if Factory.pile(cell)[-1] != cell:
 		say("Take the one on top of it first")
@@ -1703,7 +1732,7 @@ func _aim_hint() -> String:
 			use = "E  Choose recipe   ·   "
 		elif _charms_about(aimed_cell):
 			use = "E  Shards and helpers   ·   "
-		return use + ("Shift+E  Move   ·   " if _movable(aimed_cell) else "") + "RMB  Dismantle"
+		return use + ("R  Turn   ·   " if _turnable(aimed_cell) else "") + ("Shift+E  Move   ·   " if _movable(aimed_cell) else "") + "RMB  Dismantle"
 	if Factory.source_at(aimed_cell) != "":
 		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH
 		var item: String = Factory.ITEMS[Factory.source_at(aimed_cell)].name

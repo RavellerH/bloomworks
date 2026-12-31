@@ -35,6 +35,9 @@ var _body: Node3D
 var _hat: Node3D
 var _anim: AnimationPlayer
 var way := Callable()        # (from, to) -> where to go next, where a straight line would run into something
+var _corners: Array[Vector3] = []   # on the way there, round the walls
+var _corners_to := -1
+var _lost := 0             # how many times running they have got nowhere
 var _target := -1
 var _sitting := -1
 var _doing := &""          # the clip that goes with it, seen or not
@@ -273,6 +276,8 @@ func _physics_process(delta: float) -> void:
 	to.y = 0.0
 	if to.length() < (1.0 if spot[2] == "sit" and _stuck > 0.1 else 0.3):   # the edge of the bench is as near as they get
 		_stuck = 0.0
+		_lost = 0
+		_corners_to = -1
 		if spot[2] == "sit" and absf(global_position.y - spot[0].y) < 1.0:   # feet on the floor, not up on the seat
 			global_position.y = spot[0].y
 			_settled = true
@@ -286,6 +291,13 @@ func _physics_process(delta: float) -> void:
 	if way.is_valid():
 		to = way.call(global_position, spot[0]) - global_position
 		to.y = 0.0
+	else:
+		if _corners_to != _target:
+			_corners_to = _target
+			_corners = Footpaths.round_things(global_position, [spot[0]] as Array[Vector3])
+		while _corners.size() > 1 and (_corners[0] - global_position).slide(Vector3.UP).length() < (0.35 if _near.is_empty() else 0.8):
+			_corners.pop_front()
+		to = (_corners[0] - global_position).slide(Vector3.UP)
 	_near_look -= delta
 	if _near_look <= 0.0:
 		_near_look = ElbowRoom.LOOK
@@ -307,7 +319,11 @@ func _physics_process(delta: float) -> void:
 	_stuck = _stuck + delta if before.distance_to(global_position) < _pace * delta * 0.3 else 0.0
 	if _stuck > 2.0:
 		_stuck = 0.0
+		_lost += 1
+		if _lost > 1 and not way.is_valid():   # wedged in: one step back to where there's room
+			global_position = Footpaths.clear_of(global_position)
 		_target = _pick()
+		_corners_to = -1
 
 
 func _pick() -> int:

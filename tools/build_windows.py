@@ -38,7 +38,8 @@ L  petunjuk cerita
 SPEK (perkiraan)
 Minimum     Windows 10 64-bit, CPU 4 core, RAM 8 GB, GTX 1050 Ti / RX 570 (4 GB)
 Disarankan  CPU 6 core, RAM 16 GB, GTX 1660 Super / RTX 2060 / RX 5600 XT
-Kalau berat, tekan F10 sampai muncul "Light" atau "Feather".
+Kualitas gambar dipilih sendiri menurut komputermu saat pertama dibuka. Kalau masih berat,
+tekan F10 sampai muncul "Light" atau "Feather". "Smooth" memakai RAM 3 GB lebih banyak.
 Resolusi: layar penuh, ukuran jendela dan ukuran tulisan ada di Settings > Picture.
 Sudah dicoba dari 1280x720 sampai 3840x2160, termasuk 16:10 dan ultrawide 21:9.
 

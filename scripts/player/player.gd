@@ -27,7 +27,8 @@ const ALONG := 0.98
 const GRAVITY := 14.0
 const MOUSE_SENS := 0.0025
 const TP_DISTANCE := 7.0
-const ZOOM_MIN := 1.5
+const ZOOM_MIN := 1.1
+const NEAR := 4.6             # nearer than this the picture comes down from over her head to her face
 const ZOOM_MAX := 14.0
 const ZOOM_STEP := 0.6
 const FP_LOCAL := Vector3(0.0, 0.08, -0.15)
@@ -97,6 +98,7 @@ var _hand: Node3D
 var _zoom := TP_DISTANCE
 var _eye := Vector3.INF        # what the camera follows: where she's drawn, and a little behind her on steps
 var _height := FOOT_CAMERA_HEIGHT
+var _level := INF             # where the picture tips to by itself as it comes near, until the mouse is moved
 var _lid := INF                # as high as it can go, under whatever is over her head
 var _close := false          # the camera is so near that she's in its way
 var _reach := TP_DISTANCE     # how far back it is just now, on its way to where the arm says
@@ -653,6 +655,11 @@ func _update_rider(delta: float) -> void:
 		camera_height = Island.SEA_LEVEL - global_position.y + (0.34 if first_person else 0.95)
 		if not first_person:
 			_pitch.rotation.x = minf(_pitch.rotation.x, lerpf(_pitch.rotation.x, asin(clampf(0.6 / _zoom, 0.0, 1.0)), 1.0 - exp(-10.0 * delta)))
+	if not first_person and not diving and not swimming:
+		var face := (_skeleton.global_transform * _skeleton.get_bone_global_pose(_head_bone).origin).y + 0.06 - global_position.y
+		camera_height = lerpf(camera_height, face, smoothstep(NEAR, 1.7, _zoom))
+	if _level != INF:
+		_pitch.rotation.x = lerpf(_pitch.rotation.x, _level, 1.0 - exp(-6.0 * delta))
 	_height = lerpf(_height, camera_height, 1.0 - exp(-9.0 * delta))
 
 
@@ -695,11 +702,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var turn: Vector2 = event.relative * MOUSE_SENS * Settings.values.mouse_speed
 		_yaw.rotate_y(-turn.x)
+		_level = INF
 		_pitch.rotation.x = clampf(_pitch.rotation.x + (turn.y if Settings.values.invert_y else -turn.y), -1.4, 1.2)
 	elif event is InputEventMouseButton and event.pressed and not first_person and not event.shift_pressed \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_zoom = clampf(_zoom + (ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -ZOOM_STEP), ZOOM_MIN, 26.0 if aloft > 0.0 else ZOOM_MAX)
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and _zoom < NEAR:   # level with her, or the hat is all there is to see
+			_level = -0.05
 	elif event.is_action_pressed("toggle_view"):
 		set_first_person(not first_person)
 	elif event.is_action_pressed("toggle_broom") and not _held is Mount:

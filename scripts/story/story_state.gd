@@ -47,6 +47,7 @@ func address(text: String) -> String:
 	text = text.replace("{little}", little_name if little_name != "" else "the little one").replace("{Little}", little_name if little_name != "" else "The little one")
 	if witch_name != "":
 		text = text.replace("little witch", witch_name)
+	text = text.replace("{, name,}", ", %s," % witch_name if witch_name != "" else "")
 	return text.replace("{, name}", ", " + witch_name if witch_name != "" else "").replace("{ name}", " " + witch_name if witch_name != "" else "")
 
 

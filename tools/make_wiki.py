@@ -262,7 +262,7 @@ class Tongue:
 <h3>{t("Gamenya langsung menutup?", "It closes at once?")}</h3>
 <p>{t("Perbarui driver kartu grafis dulu. Kalau masih terjadi, coba buka <b>Bloomworks (DirectX 12).bat</b>, lalu <b>Bloomworks (ringan).bat</b>. Keduanya ada di folder yang sama.", "Update your graphics driver first. If it still happens, open <b>Bloomworks (DirectX 12).bat</b>, then <b>Bloomworks (ringan).bat</b>, both in the same folder.")}</p>
 <h3>{t("Terasa berat?", "Running slowly?")}</h3>
-<p>{t("Tekan <kbd>F10</kbd> sampai tertulis <b>Light</b> atau <b>Feather</b>. Feather dibuat untuk laptop tanpa kartu grafis khusus.", "Press <kbd>F10</kbd> until it says <b>Light</b> or <b>Feather</b>. Feather is made for laptops without a graphics card of their own.")}</p>
+<p>{t("Saat pertama dibuka, game memilih kualitas gambar yang cocok untuk komputermu. Kalau masih berat, tekan <kbd>F10</kbd> sampai tertulis <b>Light</b> atau <b>Feather</b>. Feather dibuat untuk laptop tanpa kartu grafis khusus.", "The first time it opens, the game picks the picture quality that suits your computer. If it is still slow, press <kbd>F10</kbd> until it says <b>Light</b> or <b>Feather</b>. Feather is made for laptops without a graphics card of their own.")}</p>
 <h2 id="first">{t("Ramuan pertama", "Your first potion")}</h2>
 <ol><li>{t("Petik beberapa", "Pick a few")} {self.item("moonpetal")}{t("di dekat bengkel dengan <kbd>E</kbd>.", "near the workshop with <kbd>E</kbd>.")}</li>
 <li>{t("Pasang", "Set a")} {self.machine("gatherer")}{t("tepat di atas petak bunganya. Ia akan memetik sendiri.", "right on the flowers. It does the picking from now on.")}</li>

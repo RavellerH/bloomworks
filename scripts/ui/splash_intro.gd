@@ -132,6 +132,7 @@ func stage(live: bool) -> void:
 	main.add_child(_camera)
 	_camera.make_current()
 	_process(0.0)
+	Graphics.fit()
 
 
 ## The name comes up out of the haze, then the ribbons one after another.

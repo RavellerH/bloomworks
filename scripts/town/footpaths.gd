@@ -99,6 +99,15 @@ static func free_near(grid: AStarGrid2D, c: Vector2i, rings: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## The nearest place to stand with nothing in the way.
+static func clear_of(p: Vector3) -> Vector3:
+	var c := _free(p) if _grid else Vector2i(-1, -1)
+	if c.x < 0:
+		return p
+	var at := FROM + Vector2(c) * STEP
+	return Vector3(at.x, p.y, at.y)
+
+
 ## The same way, but round whatever is in between. What it can't work out it leaves as it was.
 static func round_things(from: Vector3, route: Array[Vector3]) -> Array[Vector3]:
 	if _grid == null:

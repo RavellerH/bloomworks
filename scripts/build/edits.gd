@@ -99,7 +99,9 @@ static func _apply(step: Array, side: int) -> int:
 			continue
 		match e[0]:
 			"machine":
-				if not _only_paint(now, e[side]):
+				if not now.get("wide", false) and _only("dir", now, e[side]):   # turned where it stood, with all that's in it
+					Factory.face(e[1], e[side].dir)
+				elif not _only("paint", now, e[side]):
 					Factory.dismantle(e[1])
 			"piece":
 				Structures.remove(e[1])
@@ -131,13 +133,13 @@ static func _apply(step: Array, side: int) -> int:
 	return failed
 
 
-static func _only_paint(a: Dictionary, b: Dictionary) -> bool:
+static func _only(what: String, a: Dictionary, b: Dictionary) -> bool:
 	if b.is_empty():
 		return false
 	var x := a.duplicate()
 	var y := b.duplicate()
-	x.erase("paint")
-	y.erase("paint")
+	x.erase(what)
+	y.erase(what)
 	return x == y
 
 

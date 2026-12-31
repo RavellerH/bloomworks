@@ -126,6 +126,15 @@ func _init() -> void:
 	edits.undo()
 	_check(f.machines[grower].dir == 0, "and turned back")
 
+	# R turns what already stands, with all that's in it, and Z turns it back.
+	var chest := Vector2i(-20, 24)
+	f.build("chest", chest, 0, 0.0)
+	f.put(chest, "moonpetal", 5)
+	main.build._turn_round(chest)
+	_check(f.machines[chest].dir == 1 and f.held(chest) == 5, "a chest turns, and keeps what is in it")
+	main.build.edits.undo()
+	_check(f.machines[chest].dir == 0 and f.held(chest) == 5, "undone the same way")
+
 	# Large machines: copied whole, turned, taken away and brought back; and a ribbon finds the doors behind them.
 	f.machines.clear()
 	f._column.clear()
@@ -143,6 +152,20 @@ func _init() -> void:
 	_check(f.column(big + Vector2i(1, 1)).is_empty(), "it's gone")
 	edits.undo()
 	_check(f.column(big + Vector2i(1, 1)) == [big], "and back, on all its ground")
+	var stands: Array = f.squares_of(big)
+	stands.sort()
+	var at := big
+	for k in 4:
+		main.build._turn_round(at)
+		_check(f.machines.size() == 1, "one table still, after %d turns" % (k + 1))
+		at = f.machines.keys()[0]
+		var now: Array = f.squares_of(at)
+		now.sort()
+		_check(f.machines[at].dir == (k + 1) % 4 and now == stands, "a large table turns on its own ground")
+	_check(at == big, "and comes right round")
+	main.build.edits.undo()
+	main.build.edits.redo()
+	_check(f.machines.keys() == [big] and f.machines[big].dir == 0, "undone and done again")
 	var path: Script = load("res://scripts/factory/ribbon_path.gd")
 	var under := func(_cell: Vector2i, _near: float) -> Dictionary: return {"h": 0.0, "ground": true}
 	for k in 2:

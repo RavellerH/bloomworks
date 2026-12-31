@@ -133,7 +133,7 @@ func _stand_by_her(how_soon: float) -> void:
 		tail = eye.unproject_position(head + Vector3(0, 0.20, 0) + eye.global_basis.x * 0.20)
 		to = tail + Vector2(74.0, -46.0 - _row.size.y)
 		to.x = clampf(to.x, 250.0, all.x - _row.size.x - 190.0)     # clear of what's in the corners
-		to.y = clampf(to.y, 40.0, all.y * 0.55)
+		to.y = clampf(to.y, 40.0, maxf(all.y * 0.62 - _row.size.y, 40.0))     # and of the keys below
 	_row.position = _row.position.lerp(to, how_soon)
 	_tail = _tail.lerp(tail, how_soon)
 	_row.queue_redraw()

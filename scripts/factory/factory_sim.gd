@@ -716,6 +716,7 @@ func face(cell: Vector2i, dir: int) -> void:
 	if machines.has(cell) and int(machines[cell].dir) != dir and not machines[cell].get("wide", false):
 		machines[cell].dir = dir
 		_sides.clear()
+		_brooks_stale = true
 		faced.emit(cell)
 
 

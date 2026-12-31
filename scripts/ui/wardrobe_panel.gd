@@ -55,6 +55,7 @@ func _ready() -> void:
 	add_child(_camera)
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	_root.gui_input.connect(_on_drag)
 	add_child(_root)
 	var card := PanelContainer.new()

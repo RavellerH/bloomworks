@@ -49,6 +49,7 @@ func _ready() -> void:
 	card.add_child(row)
 	_chart = Control.new()
 	_chart.clip_contents = true
+	_chart.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	_chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chart.draw.connect(_draw_chart)
 	_chart.gui_input.connect(_on_chart_input)
