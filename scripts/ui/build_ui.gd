@@ -388,7 +388,7 @@ func _fill_menu() -> void:
 			Factory.MACHINES.keys().filter(func(id): return Factory.MACHINES[id].category == category)])
 	groups.append(["structures", "Build  ·  %s" % Structures.MATERIALS[build.material].name, Structures.PIECES.keys().filter(func(id): return not Structures.PIECES[id].has("hidden"))])
 	groups.append(["furniture", "Decor", Decor.ITEMS.keys()])
-	groups.append(["tools", "Houses, paint, copies and the land", [build.HOUSE, build.TOWER, build.LINE, build.GARDEN, build.PAINT, build.COPY, build.LAND]])
+	groups.append(["tools", "Houses, paint, copies and the land", [build.HOUSE, build.TOWER, build.LINE, build.GARDEN, build.FIELD, build.PAINT, build.COPY, build.LAND]])
 	for group: Array in groups:
 		if not searching and _tab != "all" and _tab != group[0]:
 			continue
@@ -526,6 +526,8 @@ func _about(id: String) -> String:
 		return "Hold where its middle should be and pull outward: a round tower stands there, with its door toward you and a stair inside. R changes how many floors it has, T its stone. It works on a tower that stands, too."
 	if id == build.GARDEN:
 		return "Hold and draw: a bed of flowers grows along the line. T changes to a pond, which fills whatever you draw round, to bare earth, or to ivy: draw that along a wall, as high as it should grow. RMB rubs out, and a pond takes its hollow with it."
+	if id == build.FIELD:
+		return "Hold and drag on the ground: a field with a fence round it, and baskets along one side that fill by themselves. T chooses what grows there, R which side the baskets are. E empties a basket. Put a gatherer on the round stone and lead a ribbon from it, and it goes wherever you like. RMB takes the field away."
 	if id == build.LAND:
 		return "Levels, raises, lowers or softens a patch of wild ground, and the grass goes along with it. T changes what it does, R how much it takes in, and RMB puts the ground back."
 	if build.is_piece(id):

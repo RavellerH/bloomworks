@@ -2,7 +2,7 @@ class_name Edits
 extends RefCounted
 ## What has been built, taken down and painted, so it can be undone and done again. A change is a list
 ## of [kind, key, before, after]; kind is "machine" (its cell), "piece" (its slot key), "decor" (its
-## id), "line" (a drawn one, its id) or "ground", and before and after are what stood there, {} for nothing. Costs go back to the bag and come
+## id), "line" (a drawn one, its id), "field" (its id) or "ground", and before and after are what stood there, {} for nothing. Costs go back to the bag and come
 ## out of it again as they would by hand.
 
 signal worked(changed: Array, first: int)     # by hand: from e[first] to the other (2 before, 3 after)
@@ -28,6 +28,8 @@ static func state_of(kind: String, key: Variant) -> Dictionary:
 			return Structures.pieces.get(key, {}).duplicate()
 		"line":
 			return Drawn.lines.get(key, {}).duplicate(true)
+		"field":
+			return Fields.all.get(key, {}).duplicate(true)
 	return Decor.items.get(key, {}).duplicate()
 
 
@@ -87,12 +89,17 @@ static func _words(what: String, step: Array, failed: int) -> String:
 
 ## Puts everything in a step to its state at index `side` (2 before, 3 after). Returns how many wouldn't go.
 static func _apply(step: Array, side: int) -> int:
+	var failed := 0
 	for e: Array in step:
 		if e[0] == "ground":
 			Shaping.put(Engine.get_main_loop(), e[side])
 			continue
 		if e[0] == "line":
 			Drawn.put(e[1], e[side])
+			continue
+		if e[0] == "field":
+			if not Fields.swap(e[1], e[side]):
+				failed += 1
 			continue
 		var now := state_of(e[0], e[1])
 		if now.is_empty() or now == e[side]:
@@ -108,7 +115,6 @@ static func _apply(step: Array, side: int) -> int:
 			"decor":
 				Decor.items.erase(e[1])
 				Decor.item_removed.emit(e[1])
-	var failed := 0
 	var links := []
 	var standing := {}
 	for e: Array in step:

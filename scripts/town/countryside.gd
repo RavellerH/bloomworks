@@ -123,6 +123,8 @@ func _fields() -> void:
 					var y0 := Island.height(x - 0.5, z)
 					var y1 := Island.height(x + 0.5, z)
 					spots.soil.append(Transform3D(Basis(Vector3.BACK, atan2(y1 - y0, 1.0)), Vector3(x, (y0 + y1) / 2.0, z)))
+	FieldView.wheat(self, spots.wheat, 210.0)
+	spots.erase("wheat")
 	for crop: String in spots:
 		var model: Node3D = (load(MODELS % crop) as PackedScene).instantiate()
 		for mi: MeshInstance3D in model.get_children():
@@ -138,8 +140,8 @@ func _fields() -> void:
 			if mi.name == "Glow":
 				node.material_override = Palette.vertex_paint().duplicate()
 				node.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if crop in ["wheat", "soil"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			node.visibility_range_end = 210.0 if crop in ["wheat", "soil"] else 120.0
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if crop == "soil" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			node.visibility_range_end = 210.0 if crop == "soil" else 120.0
 			add_child(node)
 		model.free()
 	for p: Array in [[Vector2(79.6, -103.5), 0.3], [Vector2(79.6, -91.0), -0.8]]:

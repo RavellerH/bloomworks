@@ -31,6 +31,29 @@ static func for_item(id: String, color: Color) -> ArrayMesh:
 
 func _shape(id: String, color: Color) -> void:
 	match id:
+		"wheat":
+			for i in 7:
+				var a := i * 2.4
+				var out := Vector3(cos(a), 0, sin(a)) * (0.02 + 0.012 * i)
+				_cylinder(out + Vector3(0, 0.16, 0), 0.010, 0.010, 0.32, color.darkened(0.12), 5, Vector3(out.z, 0, -out.x) * 1.6)
+				_rock(out * 1.7 + Vector3(0, 0.35 - 0.008 * i, 0), Vector3(0.05, 0.13, 0.05), color.lightened(0.05 * (i % 3)), a)
+			_ring(Vector3(0, 0.15, 0), 0.085, 0.016, Color("b5627a"))
+		"cabbage":
+			_rock(Vector3(0, 0.15, 0), Vector3(0.27, 0.25, 0.27), color.lightened(0.22), 0.3)
+			for i in 6:
+				var a := i * TAU / 6.0
+				_rock(Vector3(cos(a) * 0.105, 0.105 + 0.02 * (i % 2), sin(a) * 0.105), Vector3(0.17, 0.20, 0.17), color.darkened(0.07 * (i % 3)), a)
+		"moonroot":
+			for i in 3:
+				var a := i * TAU / 3.0
+				_cylinder(Vector3(cos(a) * 0.085, 0.13, sin(a) * 0.085), 0.018, 0.062, 0.22, color.darkened(0.06 * i), 8)
+				_rock(Vector3(cos(a) * 0.085, 0.25, sin(a) * 0.085), Vector3(0.13, 0.06, 0.13), color.lightened(0.2), a)
+				_cylinder(Vector3(cos(a) * 0.085, 0.31, sin(a) * 0.085), 0.013, 0.009, 0.11, LEAF, 5, Vector3(sin(a) * 0.25, 0, -cos(a) * 0.25))
+		"pumpkin":
+			for i in 7:
+				var a := i * TAU / 7.0
+				_rock(Vector3(cos(a) * 0.072, 0.125, sin(a) * 0.072), Vector3(0.18, 0.23, 0.18), color.darkened(0.07 * (i % 2)), a)
+			_cylinder(Vector3(0.01, 0.27, 0), 0.026, 0.018, 0.09, LEAF.darkened(0.2), 6, Vector3(0, 0, -0.25))
 		"clay":
 			_rock(Vector3(-0.065, 0.092, 0.015), Vector3(0.31, 0.19, 0.31), Color("b46d48"), 0.35)
 			_rock(Vector3(0.111, 0.078, -0.025), Vector3(0.23, 0.17, 0.24), Color("ca8556"), -0.48)

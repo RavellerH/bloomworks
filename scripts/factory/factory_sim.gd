@@ -45,6 +45,11 @@ const ITEMS := {
 	"honey": {"name": "Honey", "color": Color("ffc24d"), "kind": "liquid"},
 	"cloudcotton": {"name": "Cloudcotton", "color": Color("f4f0ff"), "kind": "solid"},
 	"aether_mote": {"name": "Aether Mote", "color": Color("d6b3ff"), "kind": "solid"},
+	# what she grows herself (see Fields)
+	"wheat": {"name": "Wheat", "color": Color("e2bd62"), "kind": "solid", "grown": true},
+	"cabbage": {"name": "Cabbage", "color": Color("8fbf74"), "kind": "solid", "grown": true},
+	"moonroot": {"name": "Moonroot", "color": Color("b9a4dc"), "kind": "solid", "grown": true},
+	"pumpkin": {"name": "Pumpkin", "color": Color("e0883e"), "kind": "solid", "grown": true},
 	# biome resources: each grows in one biome, so factories need couriers between them
 	"frost_crystal": {"name": "Frost Crystal", "color": Color("c8ecff"), "kind": "solid", "biome": "frost"},
 	"ember_coal": {"name": "Ember Coal", "color": Color("ff7a4a"), "kind": "solid", "biome": "ember"},
@@ -278,6 +283,7 @@ const SAVE_VERSION := 3
 
 var machines: Dictionary = {}   # Vector2i -> Dictionary
 var asked := {}                    # item -> how many more of it the Town Storehouse takes (Milestones)
+var sown: Dictionary = {}          # Vector2i -> true: squares of her own fields, where nothing else goes
 var source_nodes: Dictionary = {}  # Vector2i -> item id (herb patches, crystal beds, springs...)
 var totals: Dictionary = {}     # item id -> count in the witch's bag (hand-gathered, taken from chests)
 ## Creative (the default): building is free and dismantling refunds nothing.
@@ -741,6 +747,8 @@ func can_place(type: String, cell: Vector2i, on_ground := true, h := 0.0, dir :=
 				return false
 	if not on_ground:
 		return not MACHINES[type].has("gathers")
+	if ground_of(type, cell, dir, wide).any(func(square: Vector2i) -> bool: return sown.has(square)):
+		return false
 	if MACHINES[type].has("gathers"):
 		if source_at(cell) == "":
 			return false

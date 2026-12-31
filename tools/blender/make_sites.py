@@ -406,14 +406,43 @@ def stone_bridge():
 
 
 def wheat():
-	"""A tuft for a field of thousands: as few sides as will do."""
-	for k in range(7):
-		a = k * 2.4
-		d = 0.16 * math.sqrt(k)
-		x, y = math.cos(a) * d, math.sin(a) * d
-		q = (x + math.cos(a) * 0.08, y + math.sin(a) * 0.08, 0.66 + 0.08 * math.sin(k * 2))
-		mi.keep(mi.lathe([(0.012, 0), (0.008, 0.62)], 3), "d9b050", (x, y, 0), (0, 0, 0))
-		mi.keep(mi.lathe([(0, 0), (0.040, 0.09), (0, 0.26)], 4), "f3d488", (q[0], q[1], q[2] - 0.08), (math.degrees(math.sin(a)) * -0.2, math.degrees(math.cos(a)) * 0.2, 0))
+	"""A tuft of four ears for a field of hundreds: grains in two rows, a beard, and a leaf or two."""
+	turned = lambda way: tuple(math.degrees(v) for v in way.to_track_quat("Z", "Y").to_euler())
+	for k in range(5):
+		a = k * 2.4 + 0.3
+		out = Vector((math.cos(a), math.sin(a), 0))
+		foot = out * 0.15 * math.sqrt(k)
+		high = 0.60 + 0.07 * math.sin(k * 2.3)
+		stem = (out * 0.13 + Vector((0, 0, 1))).normalized()
+		mi.keep(mi.lathe([(0.010, 0), (0.006, high)], 3), "c9a24a", tuple(foot), turned(stem))
+		ear = (out * 0.42 + Vector((0, 0, 1))).normalized()     # it hangs over a little
+		side = ear.cross(Vector((-out.x, -out.y, 0.3))).normalized()
+		from_ = foot + stem * high
+		for j in range(5):
+			for s in (-1, 1):
+				way = (ear + side * s * 0.42).normalized()
+				at = from_ + ear * (j * 0.040 + (0.018 if s > 0 else 0)) + side * s * 0.006
+				fat = 0.021 - 0.0016 * j
+				mi.keep(mi.lathe([(0, 0), (fat, 0.030), (0, 0.078)], 3), ("e3bb5e", "efcd7c", "d8ab4c")[(j + k + (s > 0)) % 3], tuple(at), turned(way), (1, 1, 1), False)
+				if j % 2 == 0:
+					mi.keep(mi.lathe([(0.0028, 0), (0, 0.15)], 3), "f0d998", tuple(at + way * 0.055), turned((ear + side * s * 0.22).normalized()))
+		if k % 2 == 0:
+			leaf = (out * 0.75 + Vector((0, 0, 0.8))).normalized()
+			mi.keep(mi.lathe([(0.004, 0), (0.017, 0.09), (0, 0.27)], 3), "bfa352", tuple(foot + stem * high * 0.42), turned(leaf), (1, 1, 1), False)
+
+
+def wheat_far():
+	"""The same tuft from a few steps off: the ears whole, and nothing that's too thin to be seen."""
+	for k in range(5):
+		a = k * 2.4 + 0.3
+		out = Vector((math.cos(a), math.sin(a), 0))
+		foot = out * 0.15 * math.sqrt(k)
+		high = 0.60 + 0.07 * math.sin(k * 2.3)
+		stem = (out * 0.13 + Vector((0, 0, 1))).normalized()
+		ear = (out * 0.42 + Vector((0, 0, 1))).normalized()
+		turned = lambda way: tuple(math.degrees(v) for v in way.to_track_quat("Z", "Y").to_euler())
+		mi.keep(mi.lathe([(0.013, 0), (0, high + 0.03)], 3), "c9a24a", tuple(foot), turned(stem))
+		mi.keep(mi.lathe([(0, 0), (0.036, 0.09), (0, 0.33)], 3), ("dcb457", "e8c670", "d2a649")[k % 3], tuple(foot + stem * high), turned(ear), (1, 1, 1), False)
 
 
 def river_bridge():
@@ -2094,7 +2123,7 @@ def flower_poppy():
 
 
 SITES = {fn.__name__: fn for fn in (butterfly_wing, pond_bank, cache, cache_door, tablet, big_mushroom, big_cap, listening_stump, sundial, sun_tower, mirror, mirror_foot,
-	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
+	step_stone, islet, bud_foot, bud_petal, quiet_stone, frog, lilypad, reed_bell, smithy, windmill, sails, watermill, waterwheel, stone_bridge, river_bridge, spout, wheat, wheat_far, cabbage, moonroot, pumpkin, scarecrow, hay_pile, soil,
 	cable_cabin, cable_station, cable_deck, cable_bell, umbrella_rose, umbrella_teal, umbrella_honey, umbrella_lilac,
 	pumpkin_carriage, carriage_wheel, cloud_pony, cargo_load, carriage_stop, lily_raft, raft_dock, moonrail_engine, moonrail_car, moonrail_post, moonrail_station, find_starshard, find_golden_sprout, wishing_well,
 	hushcap_body, hushcap_cap, hushcap_eyes_open, hushcap_eyes_shut, wick_body, wick_wing, wick_eyes_open, wick_eyes_shut, wick_lamp, old_hush_body, old_hush_cap, old_hush_eyes_open, old_hush_eyes_shut,
@@ -2127,7 +2156,7 @@ def build(name):
 	parts = mi.join(8, name.startswith(PLAIN))
 	if name in school_sites.ROOMS and name != "school_glass":
 		mi.shade(parts["Paint"], mi.DEPTH)
-	elif "Paint" in parts and name not in ("butterfly_wing", "big_cap", "bud_petal", "wheat", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_", "cook_cloth", "camp_tent", "camp_line")):
+	elif "Paint" in parts and name not in ("butterfly_wing", "big_cap", "bud_petal", "wheat", "wheat_far", "sails", "waterwheel", "carriage_wheel", "wick_wing") and not name.startswith(("hushcap", "wick_", "old_hush", "fish_", "umbrel_", "long_tide", "cat_", "cloud_", "crust_", "mere_", "fluff_", "knob_", "gate_bell", "warm_wall", "falling_rock", "row_", "bath_house", "hopscotch", "stone_wall", "stone_hers", "stub_crack", "way_flame", "tale_", "cook_cloth", "camp_tent", "camp_line")):
 		mi.shade(parts["Paint"], 20, False)
 	for o in parts.values():
 		o.data.color_attributes.active_color = o.data.color_attributes["Col"]

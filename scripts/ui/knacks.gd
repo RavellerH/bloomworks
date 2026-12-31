@@ -30,6 +30,7 @@ const ALL := [
 	["pull", "Tab", "Click a house with the House charm, and you can pull it larger, move it or take it away", ""],
 	["draw", "Tab", "Paths and Fences: draw on the ground, and one comes up along the line", ""],
 	["garden", "Tab", "The Garden Brush draws flower beds, ponds, bare earth and ivy", ""],
+	["field", "Tab", "The Field charm lays out a field: wheat, cabbages, moonroots or pumpkins", ""],
 	["tower", "Tab", "The Round Tower charm: hold and pull outward, and you can climb up inside it", ""],
 	["down", "RMB", "Take it down again. You get everything back", ""],
 	["undo", "Z", "Undo it, as if you never had", "undo"],
@@ -238,6 +239,8 @@ func _wants(what: String) -> bool:
 			return free and out and knows("house") and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"garden":
 			return free and out and knows("draw") and player.global_position.distance_to(Welcome.plot()) < 40.0
+		"field":
+			return free and out and knows("catalog") and Factory.machines.values().any(func(m: Dictionary) -> bool: return Factory.MACHINES[m.type].has("gathers")) and Fields.all.is_empty() and Vector2(player.global_position.x, player.global_position.z).length() < 70.0
 		"tower":
 			return free and out and knows("garden") and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"down":

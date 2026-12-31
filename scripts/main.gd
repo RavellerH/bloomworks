@@ -138,6 +138,10 @@ func _ready() -> void:
 	var drawn := DrawnView.new()
 	drawn.foliage = foliage
 	add_child(drawn)
+	var fields := FieldView.new()
+	fields.foliage = foliage
+	fields.player = player
+	add_child(fields)
 	var trunks := Trunks.new()
 	trunks.player = player
 	add_child(trunks)
@@ -991,6 +995,7 @@ func save_game(note := "Saved") -> bool:
 		"wild": patches.to_save(),
 		"land": Shaping.to_save(),
 		"lines": Drawn.to_save(),
+		"fields": Fields.to_save(),
 		"town": Town.to_save(),
 		"story": StoryState.to_save(),
 		"quests": Quests.to_save(),
@@ -1273,6 +1278,7 @@ func load_game(slot := "") -> void:
 	Drawn.from_save(data.get("lines", []))
 	patches.settle(data.get("wild", {}))
 	Factory.from_save(data.factory)
+	Fields.from_save(data.get("fields", []))
 	Structures.from_save(data.get("structures", {"pieces": {}}))
 	if not data.has("plot"):
 		HomePlot.settle(data.get("decor", {}))

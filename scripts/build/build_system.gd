@@ -119,6 +119,7 @@ var _land := LandCharm.new()
 var _house := HouseCharm.new()
 var _line := LineCharm.new()
 var _garden := LineCharm.new()
+var _field := FieldCharm.new()
 var _tower := TowerCharm.new()
 
 
@@ -157,6 +158,8 @@ func _ready() -> void:
 	_garden.tool = GARDEN
 	_garden.garden = true
 	add_child(_garden)
+	_field.build = self
+	add_child(_field)
 	_tower.build = self
 	add_child(_tower)
 
@@ -184,6 +187,8 @@ const LINE := "line"
 const GARDEN := "garden"
 ## Pull a round tower out of the ground (see TowerCharm).
 const TOWER := "tower"
+## Drag out a field of your own (see FieldCharm).
+const FIELD := "field"
 const ARCHES := [0.0, 2.5, 5.0, 9.0]   # how high a Soaring Ribbon can go over things
 ## Design-study palette: lilac, pink, mint, cream, gold, plus deeper and softer partners.
 const PAINTS := [
@@ -235,7 +240,7 @@ func paint_name() -> String:
 
 
 static func is_tool(id: String) -> bool:
-	return id in [PAINT, COPY, PASTE, LAND, HOUSE, LINE, GARDEN, TOWER] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
+	return id in [PAINT, COPY, PASTE, LAND, HOUSE, LINE, GARDEN, TOWER, FIELD] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
 
 
 func name_of(id: String) -> String:
@@ -253,6 +258,8 @@ func name_of(id: String) -> String:
 		return "Garden Brush"
 	if id == TOWER:
 		return "Round Tower"
+	if id == FIELD:
+		return "Field"
 	if is_decor(id):
 		return Decor.ITEMS[id].name
 	return Structures.PIECES[id].name if is_piece(id) else Factory.MACHINES[id].name
@@ -260,7 +267,7 @@ func name_of(id: String) -> String:
 
 func cost_of(id: String) -> Dictionary:
 	# Build/customization is free; only factory/craft machines require resources.
-	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE, LINE, GARDEN, TOWER]:
+	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE, LINE, GARDEN, TOWER, FIELD]:
 		return {}
 	if id == PASTE:
 		return blueprint.cost()
@@ -298,6 +305,7 @@ func set_tool(t: String) -> void:
 	_house.let_go()
 	_line.let_go()
 	_garden.let_go()
+	_field.let_go()
 	_tower.let_go()
 	if _frame:
 		_frame.visible = false
@@ -310,7 +318,7 @@ func _remake_ghost() -> void:
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
-	if tool in ["", PAINT, COPY, LAND, HOUSE, LINE, GARDEN, TOWER]:
+	if tool in ["", PAINT, COPY, LAND, HOUSE, LINE, GARDEN, TOWER, FIELD]:
 		return
 	if tool == PASTE:
 		_ghost = blueprint.ghost()
@@ -357,6 +365,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif tool == LAND and _land.takes(event):
 		pass
 	elif tool == GARDEN and _garden.takes(event):
+		pass
+	elif tool == FIELD and _field.takes(event):
 		pass
 	elif tool == TOWER and _tower.takes(event):
 		pass
@@ -1237,6 +1247,15 @@ func _interact() -> void:
 		return
 	if player and Vector2(spot.x, spot.z).distance_to(Vector2(player.global_position.x, player.global_position.z)) > GATHER_REACH:
 		return
+	var basket := Fields.spot(aimed_cell)
+	if not basket.is_empty():
+		var crop: String = Fields.all[basket[0]].crop
+		var n := Fields.pick(basket[0], basket[1])
+		say("+%d %s" % [n, Factory.ITEMS[crop].name] if n > 0 else "The basket is empty. It fills by itself")
+		if n > 0:
+			gathered.emit(crop)
+			_fetch(crop)
+		return
 	var id := Factory.gather(aimed_cell)
 	if id != "":
 		say("+1 %s" % Factory.ITEMS[id].name)
@@ -1436,6 +1455,8 @@ func _process(delta: float) -> void:
 		hint = _garden.hint()
 	if tool == TOWER:
 		hint = _tower.hint()
+	if tool == FIELD:
+		hint = _field.hint()
 	if _ghost == null:
 		return
 	_ghost.visible = has_aim and (not is_piece(tool) or (aimed_slot != "" and _drag_from == "" and Structures.pieces.get(aimed_slot, {}).get("type", "") != tool))
@@ -1536,6 +1557,8 @@ func _placement_problem() -> String:
 			return "%s   ·   RMB  Take it away" % name_of(there) if there != "" else "Something is already here"
 		if Factory.at_home(cell) or large():
 			return "This is your home plot. Machines go outside the fence"
+		if Fields.at(cell) >= 0:
+			return "One of your fields is here. Gatherers go on the round stones beside it"
 		if Factory.MACHINES[tool].has("gathers"):
 			var wants: Array = Factory.MACHINES[tool].gathers
 			return "Put it on a patch of %s" % " or ".join(wants.map(func(i: String) -> String: return Factory.ITEMS[i].name)) if not wants.is_empty() else "Put it on a resource patch"
@@ -1736,6 +1759,14 @@ func _aim_hint() -> String:
 		elif _charms_about(aimed_cell):
 			use = "E  Shards and helpers   ·   "
 		return use + ("R  Turn   ·   " if _turnable(aimed_cell) else "") + ("Shift+E  Move   ·   " if _movable(aimed_cell) else "") + "RMB  Dismantle"
+	var basket := Fields.spot(aimed_cell)
+	if not basket.is_empty():
+		var f: Dictionary = Fields.all[basket[0]]
+		var place := Fields.points_of(f)[basket[1]]
+		if Factory.machines.has(place):
+			return "%s takes the %s from here" % [name_of(Factory.machines[place].type), Factory.ITEMS[f.crop].name]
+		var lies := Fields.ripe(f, basket[1])
+		return ("E  Take %d %s" % [lies, Factory.ITEMS[f.crop].name] if lies > 0 else "The basket is empty. It fills by itself") + "   ·   Put %s on the round stone, and it does it for you" % _gatherer_for(f.crop)
 	if Factory.source_at(aimed_cell) != "":
 		var near := player == null or player.global_position.distance_to(Factory.cell_to_world(aimed_cell)) <= GATHER_REACH
 		var item: String = Factory.ITEMS[Factory.source_at(aimed_cell)].name

@@ -1,0 +1,112 @@
+extends SceneTree
+## Headless test for fields of her own: laying one out, what it gives by hand and to a gatherer with a ribbon and a
+## chest, sowing something else, taking it away and undoing that, what it costs, and saving.
+## Run: godot --headless --path . -s res://tests/test_fields.gd
+
+var _failures: Array[String] = []
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failures.append(what)
+
+
+func _init() -> void:
+	await process_frame
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	main._autosave_on = false
+	for i in 30:
+		await process_frame
+	var F: Node = root.get_node("Factory")
+	var town: Node = root.get_node("Town")
+	var fields: Script = load("res://scripts/build/fields.gd")
+	var build: Node = main.build
+	var charm: Node = build._field
+	F.creative = true
+	build.set_tool("field")
+	_check(build.tool == "field" and build.name_of("field") == "Field", "it's a tool")
+	for crop: String in fields.CROPS:
+		_check(F.ITEMS.has(crop) and ResourceLoader.exists("res://assets/ui/icons/item_%s.png" % crop) and ResourceLoader.exists("res://assets/sites/%s.glb" % crop), "%s is a thing" % crop)
+	_check(ResourceLoader.exists("res://assets/ui/icons/field.png"), "with a picture in the menu")
+
+	_check(fields.between(Vector2i(3, 3), Vector2i(3, 3)).size == Vector2i(2, 2) and fields.between(Vector2i(0, 0), Vector2i(-40, 5)) == Rect2i(-7, 0, 8, 6), "neither too small nor too large")
+	for w in range(2, 9):
+		for d in range(2, 9):
+			for side in 4:
+				var r := Rect2i(4, 5, w, d)
+				var those: Array = fields.points(r, side)
+				_check(those.size() >= 1 and those.size() <= 4, "one to four baskets")
+				for k in those.size():
+					_check(not r.has_point(those[k]) and r.has_point(those[k] - fields.SIDES[side]) and those.count(those[k]) == 1, "each just outside, and in a square of its own")
+
+	var r := Rect2i()
+	for x in range(-24, 24):
+		for z in range(-10, 24):
+			if r.size == Vector2i.ZERO and fields.trouble(Rect2i(x, z, 10, 9), 1) == "" and fields.trouble(Rect2i(x, z, 6, 4), 1) == "":
+				r = Rect2i(x, z, 6, 4)
+	_check(r.size != Vector2i.ZERO, "there's room by the workshop")
+	var id: int = charm.lay(r, 1)
+	var there: Array = fields.points_of(fields.all[id])
+	_check(fields.all.size() == 1 and there.size() == 2 and there.all(func(c: Vector2i) -> bool: return F.source_at(c) == "wheat"), "a field of wheat with two baskets")
+	_check(fields.view._nodes.size() == 1 and fields.view._nodes[id].has_node("Crop") and fields.view._nodes[id].has_node("Basket1"), "to be seen")
+	_check(fields.trouble(r, 1) != "" and not F.can_place("chest", r.position) and not F.can_place("ribbon", r.position + Vector2i.ONE), "nothing else goes in it")
+	_check(load("res://scripts/build/shaping.gd").why_not(Vector2(r.position + Vector2i.ONE) * 2.0) != "", "and nobody digs in it")
+
+	F.totals["wheat"] = 0
+	var had: int = fields.ripe(fields.all[id], 0)
+	_check(had == fields.FULL / 2 and fields.pick(id, 0) == had and F.totals.wheat == had and fields.pick(id, 0) == 0, "what's in the basket, once")
+	town.minutes += fields.EVERY * 3.0 + 1.0
+	_check(fields.ripe(fields.all[id], 0) == 3, "it fills by itself")
+	town.minutes += 5000.0
+	_check(fields.ripe(fields.all[id], 0) == fields.FULL, "and then it waits")
+	build.set_tool("")
+	build.aimed_cell = there[0]
+	build.aimed_object = ""
+	main.player.global_position = F.cell_to_world(there[0]) + Vector3(1.5, 0.5, 0)
+	_check(build._aim_hint().begins_with("E  Take 12 Wheat"), "it says so: " + build._aim_hint())
+	build.aim_point = F.cell_to_world(there[0])
+	build._interact()
+	_check(F.totals.wheat == had + fields.FULL, "E takes it")
+	_check(build._aim_hint().begins_with("The basket is empty"), "and says when there's nothing")
+
+	_check(F.place("gatherer", there[1], 1) and F.place("ribbon", there[1] + Vector2i(1, 0), 1) and F.place("chest", there[1] + Vector2i(2, 0), 1), "a gatherer, a ribbon and a chest")
+	for i in 400:
+		F.step(0.1)
+	_check(int(F.machines[there[1] + Vector2i(2, 0)].contents.get("wheat", 0)) >= 10, "wheat in the chest by itself")
+	_check(fields.pick(id, 1) == 0, "it isn't there twice")
+
+	charm.way = fields.CROPS.keys().find("pumpkin")
+	charm.sow(id)
+	_check(F.source_at(there[0]) == "pumpkin" and F.machines.has(there[1]), "pumpkins instead, and the gatherer stays")
+	build.edits.undo()
+	_check(F.source_at(there[0]) == "wheat", "or not")
+	charm.take_away(id)
+	_check(fields.all.is_empty() and F.source_at(there[0]) == "" and not F.machines.has(there[1]) and fields.view._nodes.is_empty(), "taken away, and the gatherer with it")
+	build.edits.undo()
+	_check(fields.all.size() == 1 and F.source_at(there[1]) == "wheat" and F.machines.has(there[1]), "and both back")
+
+	var kept: Array = JSON.parse_string(JSON.stringify(fields.to_save()))
+	fields.from_save([])
+	_check(fields.all.is_empty() and F.source_at(there[0]) == "", "another game hasn't got it")
+	fields.from_save(kept)
+	id = fields.all.keys()[0]
+	_check(fields.all.size() == 1 and fields.points_of(fields.all[id]) == there and F.source_at(there[1]) == "wheat", "saved and loaded")
+	fields.put(id, {})
+
+	F.creative = false
+	F.totals.wood = 3
+	F.totals.moonpetal = 50
+	_check(charm._short(fields.cost(r)) != "" and charm.lay(r, 1) == -1 and fields.all.is_empty() and F.totals.wood == 3 and F.totals.moonpetal == 50, "it wants timber")
+	F.totals.wood = 20
+	charm.way = 0
+	id = charm.lay(r, 1)
+	_check(id >= 0 and F.totals.wood == 10 and F.totals.moonpetal == 44, "paid for once")
+	charm.take_away(id)
+	_check(F.totals.wood == 20 and F.totals.moonpetal == 50, "and paid back")
+	F.creative = true
+
+	for f in _failures:
+		print("FAIL: ", f)
+	print("test_fields: ", "PASS" if _failures.is_empty() else "FAILED %d" % _failures.size())
+	quit(0 if _failures.is_empty() else 1)

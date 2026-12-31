@@ -49,6 +49,7 @@ func _init() -> void:
 	jobs.append(["line", _fence])
 	jobs.append(["garden", _pond])
 	jobs.append(["tower", _round_tower])
+	jobs.append(["field", _field])
 	jobs.append(["house", func() -> Node3D: return _house(structures, structure_view)])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
@@ -157,6 +158,24 @@ func _pond() -> Node3D:
 
 
 ## A bit of fence that bends, with stepping stones going past it.
+func _field() -> Node3D:
+	var palette: Script = load("res://scripts/core/palette.gd")
+	var all := Node3D.new()
+	all.add_child(palette.cyl(1.55, 1.65, 0.16, Color("8bbf6a"), Vector3(0, -0.08, 0)))
+	var wheat: Node3D = load("res://assets/sites/wheat.glb").instantiate()
+	for x in 5:
+		for z in 4:
+			var one: MeshInstance3D = wheat.get_child(0).duplicate()
+			one.material_override = palette.paint_of(one.mesh)
+			one.transform = Transform3D(Basis(Vector3.UP, x * 2.1 + z * 1.3).scaled(Vector3.ONE * 0.8), Vector3(-0.85 + x * 0.40, 0, -0.85 + z * 0.36))
+			all.add_child(one)
+	wheat.free()
+	var basket: Node3D = load("res://scripts/town/plaza_life.gd").model("basket", "field")
+	basket.transform = Transform3D(Basis().scaled(Vector3.ONE * 1.1), Vector3(0.45, 0.05, 0.85))
+	all.add_child(basket)
+	return all
+
+
 func _fence() -> Node3D:
 	var palette: Script = load("res://scripts/core/palette.gd")
 	var all := Node3D.new()

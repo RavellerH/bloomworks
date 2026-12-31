@@ -167,6 +167,9 @@ static func ground_trouble(r: Rect2i) -> String:
 	for key: Vector2i in Factory.machines:
 		if Factory.squares_of(key).any(func(s: Vector2i) -> bool: return Rect2(r.position, r.size).has_point(Vector2(Factory.cell_to_world(s).x, Factory.cell_to_world(s).z) / T)):
 			return "A machine is in the way"
+	for f: Dictionary in Fields.all.values():
+		if Rect2(r.position * T, r.size * T).intersects(Rect2(Vector2(Fields.rect(f).position) * Factory.CELL, Vector2(Fields.rect(f).size) * Factory.CELL)):
+			return "One of your fields is in the way"
 	for cell: Vector2i in Factory.source_nodes:
 		var p := Factory.cell_to_world(cell)
 		if Rect2(r.position, r.size).has_point(Vector2(p.x, p.z) / T):

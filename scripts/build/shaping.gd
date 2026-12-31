@@ -18,6 +18,8 @@ static var _kept: Array[Vector2] = []
 
 ## Why the land at `p` can't be shaped, or "".
 static func why_not(p: Vector2) -> String:
+	if Fields.at(Factory.world_to_cell(Vector3(p.x, 0, p.y))) >= 0:
+		return "One of your fields is here"
 	if Island.tier_distance(0, p.x, p.y) < 9.0:
 		return "This ground belongs to the town"
 	if Island.flat_distance(p.x, p.y) < 3.0:
