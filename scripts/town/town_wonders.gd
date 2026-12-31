@@ -161,7 +161,7 @@ func _process(delta: float) -> void:
 			_listen = 2.0
 			_look_about()
 	if _steam:
-		_steam.color = Color("c89a78", 0.5) if Weather.amount("rain") > 0.2 else Color("ffffff", 0.4)
+		_steam.color = (Color("c89a78", 0.5) if Weather.amount("rain") > 0.2 else Color("ffffff", 0.4)).lerp(Color("55597c", 0.3), night())
 	if _walker and _her():
 		_go_along(delta, dark)
 

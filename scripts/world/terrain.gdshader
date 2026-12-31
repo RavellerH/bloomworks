@@ -612,7 +612,8 @@ void fragment() {
 			net += abs(sin(q.x + t) * cos(q.y + t * 0.7));
 		}
 		net = pow(1.0 - clamp(net / 1.9, 0.0, 1.0), 2.6);
-		ALBEDO = mix(ALBEDO, vec3(0.60, 0.50, 0.33) * (0.72 + 0.8 * dot(ALBEDO, vec3(0.3, 0.55, 0.15))), 0.88 * smoothstep(-2.0, -5.0, ground_at.y));   // sand
+		vec3 silt = mix(vec3(0.27, 0.32, 0.20), vec3(0.60, 0.50, 0.33), smoothstep(-2.7, -5.0, ground_at.y));   // sand, and greener in the rivers
+		ALBEDO = mix(ALBEDO, silt * (0.80 + 0.5 * dot(ALBEDO, vec3(0.3, 0.55, 0.15))), mix(0.95, 0.88, smoothstep(-3.0, -5.0, ground_at.y)) * smoothstep(-1.1, -1.8, ground_at.y));
 		ALBEDO *= 0.86 + net * 1.15 * smoothstep(-1.1, -2.2, ground_at.y) * exp((ground_at.y + 1.0) * 0.07);
 	}
 	if (wet > 0.0) {   // darker and shinier, with puddles where it is flat

@@ -134,6 +134,9 @@ func _stand_by_her(how_soon: float) -> void:
 		to = tail + Vector2(74.0, -46.0 - _row.size.y)
 		to.x = clampf(to.x, 250.0, all.x - _row.size.x - 190.0)     # clear of what's in the corners
 		to.y = clampf(to.y, 40.0, maxf(all.y * 0.62 - _row.size.y, 40.0))     # and of the keys below
+	for box: PanelContainer in [main._hud._prompt, main._hud._choices]:
+		if box.visible and Rect2(to, _row.size).grow(12.0).intersects(box.get_global_rect()):
+			to.y = maxf(box.global_position.y - _row.size.y - 26.0, 40.0)
 	_row.position = _row.position.lerp(to, how_soon)
 	_tail = _tail.lerp(tail, how_soon)
 	_row.queue_redraw()

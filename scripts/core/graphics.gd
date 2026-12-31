@@ -20,8 +20,8 @@ const BEFORE := ["Smooth", "Sharp", "Light", "Feather"]   # they were kept by nu
 const DETAIL := {
 	"Smooth": {"scale": 0.77, "up": Viewport.SCALING_3D_MODE_FSR2, "ssao": true, "glow": true, "blur": true, "shade": 115.0, "splits": 4, "shadow": 4096, "grass": 1.0, "reach": 1.0, "coarse": 1.0, "calm": 45.0},
 	"Sharp": {"scale": 1.0, "up": Viewport.SCALING_3D_MODE_BILINEAR, "ssao": true, "glow": true, "blur": true, "shade": 115.0, "splits": 4, "shadow": 4096, "grass": 1.0, "reach": 1.0, "coarse": 1.0, "calm": 45.0},
-	"Clear": {"scale": 0.77, "up": Viewport.SCALING_3D_MODE_FSR, "ssao": true, "glow": true, "blur": true, "shade": 115.0, "splits": 4, "shadow": 4096, "grass": 1.0, "reach": 1.0, "coarse": 1.0, "calm": 45.0},
-	"Light": {"scale": 0.67, "up": Viewport.SCALING_3D_MODE_FSR, "ssao": false, "glow": true, "blur": false, "shade": 75.0, "splits": 2, "shadow": 4096, "grass": 0.75, "reach": 0.8, "coarse": 1.6, "calm": 28.0},
+	"Clear": {"scale": 0.77, "up": Viewport.SCALING_3D_MODE_FSR, "ssao": true, "glow": true, "blur": true, "shade": 115.0, "splits": 4, "shadow": 2048, "grass": 1.0, "reach": 1.0, "coarse": 1.0, "calm": 45.0},
+	"Light": {"scale": 0.67, "up": Viewport.SCALING_3D_MODE_FSR, "ssao": false, "glow": true, "blur": false, "shade": 75.0, "splits": 2, "shadow": 2048, "grass": 0.75, "reach": 0.8, "coarse": 1.6, "calm": 28.0},
 	"Feather": {"scale": 0.5, "up": Viewport.SCALING_3D_MODE_FSR, "ssao": false, "glow": false, "blur": false, "shade": 40.0, "splits": 1, "shadow": 2048, "grass": 0.45, "reach": 0.55, "coarse": 3.0, "calm": 18.0},
 }
 

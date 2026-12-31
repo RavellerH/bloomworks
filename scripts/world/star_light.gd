@@ -105,11 +105,12 @@ void fragment() {
 	c = mix(c, c * mix(vec3(0.62, 0.70, 0.74), vec3(1.40, 1.36, 1.10), smoothstep(0.32, 0.68, patch)) * mix(1.0, mix(0.84, 1.14, smoothstep(0.3, 0.7, blades)), smoothstep(40.0, 6.0, -VERTEX.z)), 1.0 - cliff);
 	float bed = texture(drift, vec2(p.x + p.z, p.y * 3.0) * 0.06).r;
 	c *= mix(1.0, mix(0.72, 1.22, smoothstep(0.3, 0.7, bed)), cliff);
-	vec2 cell = floor(p.xz * 2.2 + p.y * cliff * 2.2);
-	float luck = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5);
-	float gem = step(0.985, luck) * cliff;
+	vec3 cell = floor(p * 0.9);      // crystals in the rock: small round ones, wherever the face cuts through one
+	float luck = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5);
+	vec3 mid = 0.3 + 0.4 * fract(luck * vec3(917.0, 1311.0, 573.0));
+	float gem = step(0.80, luck) * smoothstep(0.24, 0.04, length(fract(p * 0.9) - mid)) * cliff * smoothstep(150.0, 60.0, -VERTEX.z);
 	ALBEDO = c;
-	EMISSION = vec3(0.70, 0.85, 1.0) * gem * (0.6 + 0.4 * sin(TIME + luck * 90.0)) + c * vec3(0.5, 0.75, 1.0) * awake * (1.0 - cliff) * 0.5;
+	EMISSION = vec3(0.55, 0.70, 1.0) * 0.8 * gem * (0.6 + 0.4 * sin(TIME + luck * 90.0)) + c * vec3(0.5, 0.75, 1.0) * awake * (1.0 - cliff) * 0.5;
 	ROUGHNESS = 0.95;
 }"""
 

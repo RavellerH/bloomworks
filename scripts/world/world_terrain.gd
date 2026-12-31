@@ -67,6 +67,13 @@ func _ready() -> void:
 	_publish_ground()
 
 
+## The ground is drawn finest round whichever camera is looking: the scenes and the telescope have their own.
+func _process(_delta: float) -> void:
+	var eye := get_viewport().get_camera_3d()
+	if eye and terrain and terrain.get_camera() != eye:
+		terrain.set_camera(eye)
+
+
 ## The sea bed goes on past the edge of the terrain as far as the rim, so that its edge doesn't show through the water.
 func _far_bed() -> void:
 	var half := Island.SIZE / 2.0

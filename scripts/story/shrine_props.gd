@@ -113,7 +113,12 @@ func _table() -> void:
 	# A bamboo spout that keeps a small bowl brimming at the end of the table.
 	var bowl := TABLE + Vector3(-3.1, 0, 0.1)
 	TownStone.put(self, TownStone.turned([[0.40, -0.1], [0.44, 0.05], [0.58, 0.22], [0.66, 0.42], [0.65, 0.51], [0.58, 0.52], [0.52, 0.46], [0.0, 0.42]], STONE.darkened(0.08), 26), Transform3D(Basis(), bowl))
-	add_child(Palette.cyl(0.52, 0.52, 0.03, WATER, bowl + Vector3(0, 0.49, 0), true))
+	add_child(Palette.cyl(0.53, 0.53, 0.02, WATER.darkened(0.45), bowl + Vector3(0, 0.45, 0)))
+	var pool := Palette.cyl(0.53, 0.53, 0.004, WATER, bowl + Vector3(0, 0.50, 0))
+	pool.material_override = ShaderMaterial.new()
+	pool.material_override.shader = Shade.of(FishPond.WATER.replace("0.98, 1.08", "0.44, 0.53"))
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pool)
 	add_child(Palette.cyl(0.07, 0.08, 1.5, BAMBOO, bowl + Vector3(-0.55, 0.75, 0.3)))
 	var spout := Palette.cyl(0.06, 0.06, 1.0, BAMBOO.lightened(0.1), bowl + Vector3(-0.25, 1.2, 0.16))
 	spout.rotation = Vector3(0.35, 0, -1.25)

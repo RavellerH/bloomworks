@@ -285,9 +285,12 @@ static func _wall_box(root: Node3D, x0: float, x1: float, y0: float, y1: float, 
 
 
 ## Soft grey puffs drifting up from a chimney.
+static var _puff: ShaderMaterial
+
+
 static func _smoke() -> GPUParticles3D:
 	var smoke := GPUParticles3D.new()
-	smoke.amount = 14
+	smoke.amount = 18
 	smoke.lifetime = 4.0
 	smoke.position = Vector3(0, B + 0.1, 0)
 	var pm := ParticleProcessMaterial.new()
@@ -311,18 +314,17 @@ static func _smoke() -> GPUParticles3D:
 	fade_tex.gradient = fade
 	pm.color_ramp = fade_tex
 	smoke.process_material = pm
-	var puff := SphereMesh.new()
-	puff.radius = 0.22
-	puff.height = 0.44
-	puff.radial_segments = 10
-	puff.rings = 5
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("ece8f2")
-	mat.vertex_color_use_as_albedo = true
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	puff.material = mat
+	var puff := QuadMesh.new()
+	puff.size = Vector2(1.05, 1.05)
+	if _puff == null:
+		_puff = ShaderMaterial.new()
+		_puff.shader = load("res://scripts/build/smoke.gdshader")
+		_puff.set_shader_parameter("grain", load("res://assets/textures/craft.png"))
+	puff.material = _puff
 	smoke.draw_pass_1 = puff
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.visibility_range_end = 160.0
+	smoke.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 7, 6))
 	return smoke
 
 

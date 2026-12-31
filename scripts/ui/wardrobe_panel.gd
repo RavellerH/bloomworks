@@ -495,7 +495,6 @@ func _tile(icon: String, text: String, on: bool, press: Callable, ware: String) 
 	if not Shops.has(ware) and not on:
 		text = Shops.EARNED.get(ware, "") if Shops.EARNED.has(ware) else "Sold at %s" % Shops.LIST[Shops.seller(ware)].name
 		b.disabled = true
-		b.modulate.a = 0.55
 	b.custom_minimum_size = Vector2(148, 158)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal", "hover", "pressed", "disabled"]:
@@ -509,6 +508,7 @@ func _tile(icon: String, text: String, on: bool, press: Callable, ware: String) 
 	if ResourceLoader.exists(path):
 		var pic := UiKit.picture(load(path), 104)
 		pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pic.modulate.a = 0.4 if b.disabled else 1.0
 		box.add_child(pic)
 	var l := UiKit.label(text, 13)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
