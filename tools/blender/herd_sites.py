@@ -1,6 +1,6 @@
-# The cow, the goat and where they stand when it rains (scripts/build/pen_view.gd). Each comes in four: body, head on
+# The cow, the goat, the cloud sheep and where they stand when it rains (scripts/build/pen_view.gd). Each comes in four: body, head on
 # its neck (from the shoulders), a front leg and a hind leg (from where they turn). They look along -Y.
-# Run: blender -b --python tools/blender/herd_sites.py -- <out folder> [<folder for the .blend files>]
+# Run: blender -b --python tools/blender/herd_sites.py -- <out folder> [<folder for the .blend files> [<only names with this in them>]]
 import math
 import random
 import sys
@@ -18,8 +18,9 @@ import magitech as mt
 from craft import slab
 from magitech import lamp, moon, paint, part, tube
 
-mt.COLORS.update({"hide": "a4623c", "milk": "f2eadf", "muzzle": "d9a898", "horn": "d8c8a4", "hoof": "4c4040", "eye": "1d1820", "fleece": "e6dccb", "dusk": "7c6a62", "strap": "7a4e3a", "hay": "d8b76a", "shingle": "6d6f9e", "stoneg": "a8a2a6", "gleam": "ffffff", "inner": "c98d80", "fawn": "cfa270", "tan": "b98558"})
-craft.KINDS.update({k: craft.MATTE for k in ("hide", "milk", "muzzle", "horn", "hoof", "fleece", "dusk", "inner", "fawn", "tan")})
+mt.COLORS.update({"hide": "a4623c", "milk": "f2eadf", "muzzle": "d9a898", "horn": "d8c8a4", "hoof": "4c4040", "eye": "1d1820", "fleece": "e6dccb", "dusk": "7c6a62", "strap": "7a4e3a", "hay": "d8b76a", "shingle": "6d6f9e", "stoneg": "a8a2a6", "gleam": "ffffff", "inner": "c98d80", "fawn": "cfa270", "tan": "b98558", "cloud": "f6f3fa", "mist": "cfd6ea", "plum": "8b7b95", "slate": "707a96", "petal": "d8a8b0"})
+craft.KINDS.update({k: craft.MATTE for k in ("hide", "milk", "muzzle", "horn", "hoof", "fleece", "dusk", "inner", "fawn", "tan", "plum", "slate", "petal")})
+craft.KINDS.update({k: craft.MATTE for k in ("cloud", "mist")})
 craft.KINDS.update({"eye": craft.GLAZE, "gleam": craft.GLOW, "strap": craft.WOOD, "hay": craft.CLOTH, "shingle": craft.WOOD, "stoneg": craft.STONE})
 COW_NECK, COW_HIPS = (-0.62, 1.16), ((-0.52, 0.80), (0.56, 0.84))       # (y, z)
 GOAT_NECK, GOAT_HIPS = (-0.33, 0.66), ((-0.27, 0.47), (0.29, 0.49))
@@ -267,6 +268,69 @@ def goat_hind():
 	goat_leg(False)
 
 
+def curls(middle, size, n, r, seed, keep=lambda p: True):
+	"""Puffs all over an egg, as a summer cloud is made: [(x, y, z, r)] each by itself."""
+	random.seed(seed)
+	out = []
+	for k in range(n):
+		up = 1 - 2 * (k + 0.5) / n
+		a = k * math.pi * (3 - math.sqrt(5)) + random.uniform(-0.2, 0.2)
+		flat = math.sqrt(max(0.0, 1 - up * up))
+		p = Vector((middle[0] + math.cos(a) * flat * size[0], middle[1] + math.sin(a) * flat * size[1], middle[2] + up * size[2]))
+		if keep(p):
+			q = r * random.uniform(0.80, 1.22)
+			out.append([(p.x, p.y, p.z, q), (p.x, p.y, p.z + 0.004, q)])
+	return out
+
+
+def sheep_body(wool="cloud", seed=5):
+	"""Fleece as light as the clouds she sleeps among, and two little legs' worth of thigh under it."""
+	flesh("Body", [
+		[(0, -0.24, 0.62, (0.20, 0.17, 0.20)), (0, 0.02, 0.61, (0.245, 0.20, 0.225)), (0, 0.27, 0.63, (0.21, 0.17, 0.205))],
+	] + curls((0, 0.02, 0.63), (0.225, 0.40, 0.205), 74, 0.088, seed), 0.0125, 5200, [wool], lambda p: 0)
+	for k, one in enumerate(((0, 0.475, 0.66, 0.062), (0.018, 0.520, 0.625, 0.048), (-0.012, 0.535, 0.580, 0.040))):
+		ball("Tail", one[:3], (one[3],) * 3, wool)
+
+
+def sheep_head(wool="cloud", face="plum", seed=9):
+	flesh("Head", [
+		[(0, 0.02, -0.02, (0.085, 0.085, 0.115)), (0, -0.09, 0.07, (0.072, 0.075, 0.095)), (0, -0.17, 0.16, (0.064, 0.065, 0.075))],
+		[(0, -0.19, 0.205, (0.078, 0.076, 0.078)), (0, -0.28, 0.180, (0.068, 0.062, 0.066)), (0, -0.37, 0.130, (0.049, 0.046, 0.048)), (0, -0.415, 0.108, (0.047, 0.032, 0.039))],
+		[(-0.036, -0.25, 0.145, 0.042), (-0.022, -0.35, 0.102, 0.026)], [(0.036, -0.25, 0.145, 0.042), (0.022, -0.35, 0.102, 0.026)],
+	], 0.0095, 2200, [face], lambda p: 0)
+	look(0.0585, -0.285, 0.212, 0.0205, 0.35, face)
+	for s in (-1, 1):
+		ball("Nostril", (s * 0.018, -0.4435, 0.118), (0.007, 0.004, 0.005), "petal", (0.3, 0, s * 0.4), 1)
+		ear(s, (s * 0.062, -0.190, 0.232), 0.150, 0.036, 0.075, face, "petal")
+	tube("Smile", [(-0.030, -0.434, 0.090), (-0.014, -0.446, 0.084), (0.014, -0.446, 0.084), (0.030, -0.434, 0.090)], 0.0022, "petal", 5)
+	flesh("Ruff", curls((0, -0.02, 0.035), (0.105, 0.085, 0.120), 26, 0.058, seed) + curls((0, -0.115, 0.115), (0.085, 0.060, 0.085), 18, 0.046, seed + 1, lambda p: p.y > -0.17), 0.0110, 1900, [wool], lambda p: 0)
+	flesh("Cap", curls((0, -0.195, 0.285), (0.060, 0.060, 0.030), 13, 0.040, seed + 2) + [[(0, -0.195, 0.275, 0.055), (0, -0.215, 0.285, 0.050)]], 0.0090, 900, [wool], lambda p: 0)
+
+
+def mist_body():
+	sheep_body("mist", 21)
+
+
+def mist_head():
+	sheep_head("mist", "slate", 31)
+
+
+def sheep_leg(front):
+	bend = -0.010 if front else 0.036
+	low = -0.405 if front else -0.425
+	coat = lambda p: 1 if p.z < low + 0.040 else 0
+	flesh("Leg", [[(0, 0, 0.01, (0.050, 0.060, 0.070)), (0, bend * 0.2, -0.10, (0.042, 0.048, 0.055)), (0, bend, -0.21, (0.031, 0.034, 0.04)), (0, bend * 0.75, -0.31, (0.025, 0.027, 0.03)), (0, bend * 0.45 - 0.006, low + 0.065, (0.029, 0.032, 0.028)), (0, bend * 0.45 - 0.018, low + 0.024, (0.034, 0.042, 0.022))]],
+		0.009, 520, ["plum", "hoof"], coat)
+
+
+def sheep_front():
+	sheep_leg(True)
+
+
+def sheep_hind():
+	sheep_leg(False)
+
+
 def shed():
 	"""Open in front: posts on stones, boards behind and at the sides, a roof that slopes back, hay in a rack and on the floor."""
 	w, d = 3.6, 2.3
@@ -327,8 +391,10 @@ if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:]
 	out = Path(args[0])
 	out.mkdir(parents=True, exist_ok=True)
-	for build in (cow_body, cow_head, fawn_body, fawn_head, cow_front, cow_hind, goat_body, goat_head, tan_body, tan_head, goat_front, goat_hind, shed):
+	for build in (cow_body, cow_head, fawn_body, fawn_head, cow_front, cow_hind, goat_body, goat_head, tan_body, tan_head, goat_front, goat_hind, sheep_body, sheep_head, mist_body, mist_head, sheep_front, sheep_hind, shed):
 		name = "pen_" + build.__name__
+		if len(args) > 2 and not any(w in name for w in args[2].split(",")):
+			continue
 		mt.reset()
 		random.seed(name)
 		build()

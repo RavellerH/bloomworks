@@ -34,7 +34,7 @@ const LIST := {
 		"away": "At a fitting. Coins in the thimble. The big one.",
 		"sells": [["item:cloud_thread", 32, 5], ["item:cloud_cloth", 62, 4], ["item:moon_silk", 60, 2], ["dyes:sunset", 80, 1], ["dyes:lagoon", 80, 1],
 			["look:18", 120, 1], ["look:19", 120, 1], ["look:20", 120, 1], ["decor:dress_form", 75, 1], ["decor:folding_screen", 110, 1]],
-		"buys": ["cloudcotton", "cloud_thread", "cloud_cloth", "moon_silk", "moon_dye", "rose_dye", "gold_dye", "tide_dye"]},
+		"buys": ["cloudcotton", "wool", "cloud_thread", "cloud_cloth", "moon_silk", "moon_dye", "rose_dye", "gold_dye", "tide_dye"]},
 	"hats": {"name": "Pepperpot Hats", "keeper": "wren", "cloth": "8a6aa8",
 		"says": ["Try it on! If it sulks, try another.", "Every one of these was somebody's idea. Mostly mine."],
 		"away": "Chasing a hat. Coins in the brim of the blue one!",
@@ -92,7 +92,7 @@ const WORTH := {
 	"moon_glass": 4, "glass_lens": 9, "glass_jar": 2, "plank": 2, "timber_frame": 6, "clay_brick": 3, "glowing_lantern": 15, "cloud_thread": 3, "cloud_cloth": 8, "moon_silk": 15,
 	"moon_dye": 6, "wind_charm": 16, "moon_pearl": 18, "tideglass": 2, "rose_dye": 5, "gold_dye": 5, "tide_dye": 5, "petal_residue": 1, "stormglass": 6, "storm_lamp": 24, "copperbloom": 2, "moonsilver": 4, "echo_crystal": 8, "copper_leaf": 7, "moonsilver_bar": 18, "singing_lens": 30, "starmetal_ingot": 26, "aether_dust": 48,
 	"lavender": 1, "sunflower": 1, "rose": 2, "snowdrop": 2, "sea_thrift": 1, "forget_me_not": 1, "poppy": 1,
-	"wheat": 1, "cabbage": 1, "moonroot": 1, "pumpkin": 1, "egg": 1, "milk": 1, "goat_milk": 1, "flour": 2, "butter": 5, "cheese": 6, "bread": 7,
+	"wheat": 1, "cabbage": 1, "moonroot": 1, "pumpkin": 1, "egg": 1, "milk": 1, "goat_milk": 1, "wool": 1, "flour": 2, "butter": 5, "cheese": 6, "bread": 7,
 	"petal_tea": 4, "moonberry_bun": 4, "honey_cake": 13, "roast_pumpkin": 9, "moonroot_soup": 6, "cheese_omelette": 11, "honey_toast": 12, "cabbage_rolls": 11, "star_biscuit": 2,
 }
 const SERVICES := {

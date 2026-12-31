@@ -53,6 +53,7 @@ const ITEMS := {
 	"egg": {"name": "Egg", "color": Color("f1e2c8"), "kind": "solid", "grown": true},
 	"milk": {"name": "Milk", "color": Color("f6f0e4"), "kind": "solid", "grown": true},
 	"goat_milk": {"name": "Goat Milk", "color": Color("c98a5e"), "kind": "solid", "grown": true},
+	"wool": {"name": "Cloud Wool", "color": Color("efeaf6"), "kind": "solid", "grown": true},
 	"flour": {"name": "Flour", "color": Color("f3ead6"), "kind": "solid"},
 	"butter": {"name": "Butter", "color": Color("f6d873"), "kind": "solid"},
 	"cheese": {"name": "Cheese", "color": Color("eeb548"), "kind": "solid"},
@@ -183,6 +184,7 @@ const RECIPES := {
 	"ember_glass": {"machine": "ember_hearth", "in": {"quartz": 2, "stone": 1}, "out": {"moon_glass": 2}, "time": 4.0, "tier": 3, "tags": ["glass"]},
 	"sun_baked_lens": {"machine": "ember_hearth", "in": {"quartz": 3}, "out": {"glass_lens": 1}, "time": 6.0, "tier": 3, "tags": ["glass", "alternate"]},
 	# --- Loom: 2 -> 1 cloth & alternate ---
+	"wool_thread": {"machine": "spinning_wheel", "in": {"wool": 2}, "out": {"cloud_thread": 2}, "time": 3.0, "tier": 2, "tags": ["cloth"]},
 	"cloud_cloth": {"machine": "loom", "in": {"cloud_thread": 2}, "out": {"cloud_cloth": 1}, "time": 4.0, "tier": 3, "tags": ["cloth"]},
 	"moon_silk": {"machine": "loom", "in": {"cloud_cloth": 1, "moon_potion": 1}, "out": {"moon_silk": 1}, "time": 5.0, "tier": 3, "tags": ["cloth"]},
 	"rough_weave_cloth": {"machine": "loom", "in": {"cloudcotton": 4}, "out": {"cloud_cloth": 1}, "time": 5.0, "tier": 3, "tags": ["cloth", "alternate"]},

@@ -7,21 +7,25 @@ extends Node3D
 ## most: how many at most; each: squares for one; house and how far from the back fence its middle is; edge: how far
 ## they stay from the fence; apart: from each other; off: from what stands about; turn: how quickly they turn.
 ## neck and hips: where the head and the legs turn; sink: how far a hoof goes into the grass; steps: how far their legs go for a metre.
+## floats: how high they hang in the air, asleep.
 const KINDS := {
 	"hen": {"most": 6, "few": 3, "each": 4.0, "house": "coop", "back": 1.35, "edge": 0.45, "apart": 0.5, "off": 0.0, "speed": 0.55, "turn": 5.0, "neck": Vector3(0, 0.285, 0.105)},
 	"cow": {"most": 5, "few": 2, "each": 12.0, "house": "shed", "back": 1.8, "edge": 1.45, "apart": 2.4, "off": 0.75, "speed": 0.6, "turn": 0.9, "neck": Vector3(0, 1.16, 0.62), "drop": 0.12, "other": "fawn", "sink": 0.06,
 		"hips": [Vector3(0.20, 0.80, 0.52), Vector3(0.20, 0.84, -0.56)], "steps": 5.2, "swing": 0.36, "body": Vector3(0.66, 1.0, 1.75), "middle": 0.95, "curious": 0.25},
 	"goat": {"most": 6, "few": 2, "each": 6.0, "house": "shed", "back": 1.8, "edge": 0.8, "apart": 1.25, "off": 0.3, "speed": 0.7, "turn": 2.0, "neck": Vector3(0, 0.66, 0.33), "drop": 0.06, "other": "tan", "sink": 0.04,
 		"hips": [Vector3(0.10, 0.47, 0.27), Vector3(0.10, 0.49, -0.29)], "steps": 8.0, "swing": 0.40, "body": Vector3(0.36, 0.5, 0.92), "middle": 0.55, "curious": 0.55},
+	"sheep": {"most": 6, "few": 2, "each": 6.0, "house": "shed", "back": 1.8, "edge": 0.85, "apart": 1.35, "off": 0.35, "speed": 0.55, "turn": 1.6, "neck": Vector3(0, 0.70, 0.40), "drop": 0.08, "other": "mist", "sink": 0.03,
+		"hips": [Vector3(0.105, 0.43, 0.22), Vector3(0.105, 0.45, -0.24)], "steps": 9.0, "swing": 0.38, "body": Vector3(0.55, 0.6, 1.0), "middle": 0.6, "curious": 0.45, "floats": 0.20},
 }
 const NAMES := {
 	"cow": ["Cowslip", "Primrose", "Barley", "Damson", "Mallow", "Hollyhock", "Clover"],
 	"goat": ["Thistle", "Nettle", "Teasel", "Burdock", "Parsley", "Catkin", "Bilberry"],
+	"sheep": ["Dandelion", "Thimble", "Drift", "Feather", "Bobbin", "Downy", "Snowdrop"],
 }
-const VOICES := {"hen": "cluck", "cow": "moo", "goat": "bleat"}
+const VOICES := {"hen": "cluck", "cow": "moo", "goat": "bleat", "sheep": "baa"}
 ## Stroking, all from where the head turns: where her wrist begins and ends, on the side she's on; how far to the side
 ## she stands; how far she bends down to it.
-const STROKED := {"cow": [Vector3(0.175, 0.17, 0.26), Vector3(0.18, 0.12, 0.07), 0.49, 0.18], "goat": [Vector3(0.085, 0.225, 0.05), Vector3(0.10, 0.13, -0.09), 0.45, 0.74]}
+const STROKED := {"cow": [Vector3(0.175, 0.17, 0.26), Vector3(0.18, 0.12, 0.07), 0.49, 0.18], "goat": [Vector3(0.085, 0.225, 0.05), Vector3(0.10, 0.13, -0.09), 0.45, 0.74], "sheep": [Vector3(0.085, 0.20, 0.10), Vector3(0.10, 0.13, -0.06), 0.52, 0.76]}
 const STROKE := 1.35
 const STROKES := 3
 const HIP := Vector3(0.052, 0.165, 0)        # a hen's
@@ -99,7 +103,7 @@ func settle(from: Vector3) -> void:
 	var young := CHICKS if kind == "hen" else 0
 	for k in n + young:
 		var p := _free()
-		_hens.append({"at": p, "way": randf() * TAU, "goal": p, "does": "stand", "wait": randf() * 3.0, "step": randf() * TAU, "peck": 0.0, "pace": 0.0, "in": false, "chick": k >= n, "turned": 0.0, "size": randf_range(0.94, 1.08)})
+		_hens.append({"at": p, "way": randf() * TAU, "goal": p, "does": "stand", "wait": randf() * 3.0, "step": randf() * TAU, "peck": 0.0, "pace": 0.0, "in": false, "chick": k >= n, "turned": 0.0, "rest": 0.0, "size": randf_range(0.94, 1.08)})
 	var pale := n / 2
 	var parts := [["hen_body", n - pale], ["hen_head", n - pale], ["pale_body", pale], ["pale_head", pale], ["hen_leg", n * 2], ["chick", CHICKS]]
 	if kind != "hen":
@@ -454,6 +458,7 @@ func _graze(k: int, delta: float, night: bool, her: Vector2, visits: bool) -> vo
 	elif visits and h.peck < 0.3:                        # she has their attention
 		look = clampf(angle_difference(h.way, atan2(her.x - h.at.x, her.y - h.at.y)), -0.7, 0.7)
 	h.turned = lerpf(h.turned, look, minf(delta * 2.0, 1.0))
+	h.rest = move_toward(h.rest, 1.0 if night and h.does == "stand" and _stroked != k and _k.has("floats") else 0.0, delta * 0.35)
 
 
 func _draw_herd() -> void:
@@ -467,11 +472,13 @@ func _draw_herd() -> void:
 		var swing: float = float(_k.swing) * going
 		var dip: float = float(_k.hips[0].y) * (1.0 - cos(swing)) * 0.6
 		var ground := Transform3D(Basis(Vector3.UP, h.way) * Basis(Vector3.RIGHT, -atan2(front - behind, ahead.length() * 2.0)) * Basis().scaled(Vector3.ONE * h.size), Vector3(h.at.x, (front + behind) / 2.0 - float(_k.sink), h.at.y) - (global_position if is_inside_tree() else Vector3.ZERO))
+		var up: float = smoothstep(0.0, 1.0, h.rest)
+		ground.origin.y += up * (float(_k.get("floats", 0.0)) + 0.035 * sin(now * 0.9 + k * 2.1))
 		var body := ground * Transform3D(Basis(Vector3.BACK, sin(h.step) * 0.014 * going), Vector3(0, -dip, 0))
 		var hue: String = _k.other if k % 2 else kind
 		_many[hue + "_body"].set_instance_transform(k / 2, body)
 		var low: float = smoothstep(0.0, 1.0, h.peck)
-		var nod: float = low * (1.30 + 0.06 * sin(now * 2.2 + k * 2.0)) + sin(h.step * 2.0) * 0.045 * going + sin(now * 0.6 + k) * 0.03
+		var nod: float = low * (1.30 + 0.06 * sin(now * 2.2 + k * 2.0)) + sin(h.step * 2.0) * 0.045 * going + sin(now * 0.6 + k) * 0.03 + up * 0.55
 		var sway: float = h.turned * (1.0 - low) + low * sin(now * 0.5 + k * 1.7) * 0.22
 		var head := body * Transform3D(Basis(Vector3.UP, sway) * Basis(Vector3.RIGHT, nod), _k.neck - Vector3(0, low * float(_k.drop), 0))
 		_many[hue + "_head"].set_instance_transform(k / 2, head)
@@ -482,7 +489,7 @@ func _draw_herd() -> void:
 			var hip: Vector3 = _k.hips[1 - fore]
 			if i >= 2:
 				hip.x = -hip.x
-			var leg := ground * Transform3D(Basis(Vector3.RIGHT, -sin(phase) * swing), hip + Vector3(0, maxf(cos(phase), 0.0) * 0.05 * hip.y * going - dip, 0))
+			var leg := ground * Transform3D(Basis(Vector3.RIGHT, -sin(phase) * swing + up * (0.32 if fore else -0.32)), hip + Vector3(0, up * 0.10 + maxf(cos(phase), 0.0) * 0.05 * hip.y * going - dip, 0))
 			_many[kind + ("_front" if fore else "_hind")].set_instance_transform(k * 2 + i / 2, leg)
 		_bodies[k].transform = Transform3D(Basis(Vector3.UP, h.way), ground.origin)
 

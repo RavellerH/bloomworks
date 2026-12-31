@@ -249,8 +249,8 @@ static func how_to_get(item: String) -> String:
 		return "Cook %s at home, at a Wood Stove or a Bread Oven: %s%s" % [name, HomeKitchen.wants(item), ". It's also for sale: " + sold_at(item) if sold_at(item) != "" else ""]
 	if Factory.ITEMS[item].kind == "treat":
 		return "%s is for sale: %s" % [name, sold_at(item)]
-	if item in ["egg", "milk", "goat_milk"]:
-		var who: String = {"egg": "Hens lay them", "milk": "Cows give it", "goat_milk": "Goats give it"}[item]
+	if item in ["egg", "milk", "goat_milk", "wool"]:
+		var who: String = {"egg": "Hens lay them", "milk": "Cows give it", "goat_milk": "Goats give it", "wool": "Cloud Sheep give it"}[item]
 		return "%s, in a pen of your own. Lay one out with the Field charm (Tab, among the houses and paints) and press T until it says %s" % [who, who.get_slice(" ", 0).to_lower()]
 	if Factory.ITEMS[item].has("grown"):
 		return "%s grows in a field of your own. Lay one out with the Field charm: Tab, among the houses and paints" % name

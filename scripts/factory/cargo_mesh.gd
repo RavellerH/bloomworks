@@ -51,6 +51,13 @@ func _shape(id: String, color: Color) -> void:
 			_cylinder(Vector3(0, 0.250, 0), 0.056, 0.068, 0.045, color.lightened(0.12), 12)
 			_cylinder(Vector3(0, 0.274, 0), 0.060, 0.060, 0.006, Color("f8f3e8"), 12)
 			_ring(Vector3(0.098, 0.165, 0), 0.044, 0.012, color.darkened(0.12), Vector3(PI / 2.0, 0, 0))
+		"wool":
+			for i in 11:
+				var a := i * 2.4
+				var up := 1.0 - 2.0 * (i + 0.5) / 11.0
+				var flat := sqrt(1.0 - up * up)
+				_rock(Vector3(cos(a) * flat * 0.105, 0.125 + up * 0.072, sin(a) * flat * 0.085), Vector3.ONE * (0.125 + 0.014 * (i % 3)), color.lightened(0.25 * (i % 2)), a, 10)
+			_ring(Vector3(0, 0.125, 0), 0.139, 0.012, Color("8f7fc8"), Vector3(PI / 2.0, 0, 0))
 		"flour":
 			_cylinder(Vector3(0, 0.03, 0), 0.105, 0.135, 0.06, Color("d9c49a"), 12)
 			_cylinder(Vector3(0, 0.12, 0), 0.135, 0.125, 0.12, Color("e2cfa8"), 12)
@@ -483,16 +490,15 @@ func _crystal(p: Vector3, r: float, h: float, color: Color, tilt: float) -> void
 	_cylinder(p + axis * h * 0.84, r * 0.83, 0.0, h * 0.32, color.lightened(0.21), 6, rot)
 
 
-func _rock(p: Vector3, size: Vector3, color: Color, yaw := 0.0) -> void:
+func _rock(p: Vector3, size: Vector3, color: Color, yaw := 0.0, sides := 7) -> void:
 	var mesh := SphereMesh.new()
-	mesh.radial_segments = 7
-	mesh.rings = 2
+	mesh.radial_segments = sides
+	mesh.rings = 2 if sides < 10 else 5
 	mesh.radius = 0.5
 	mesh.height = 1.0
 	_append(mesh, p, size, Vector3(0, yaw, 0), color)
 
 
-## Lying on its side, blunt at one end, and smooth.
 ## The plate under a dish.
 func _dish() -> void:
 	_cylinder(Vector3(0, 0.010, 0), 0.105, 0.165, 0.020, Color("e9e4f2"), 36)
@@ -500,6 +506,7 @@ func _dish() -> void:
 	_ring(Vector3(0, 0.032, 0), 0.172, 0.006, Color("7f8fcf"), Vector3.ZERO, 36)
 
 
+## Lying on its side, blunt at one end, and smooth.
 func _egg(p: Vector3, yaw: float, color: Color) -> void:
 	var turn := Basis(Vector3.UP, yaw)
 	var at := func(i: int, j: int) -> Array:

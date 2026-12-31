@@ -122,7 +122,7 @@ func _init() -> void:
 	_check(pen._hens.all(func(h: Dictionary) -> bool: return not h.in), "and out in the morning")
 	fields.put(id, {})
 	charm.way = 0
-	for who: String in ["milk", "goat_milk"]:
+	for who: String in ["milk", "goat_milk", "wool"]:
 		charm.way = fields.CROPS.keys().find(who)
 		var big := Rect2i()
 		for x in range(-40, 60, 2):

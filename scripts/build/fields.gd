@@ -13,6 +13,7 @@ const CROPS := {
 	"egg": {"pen": "hen", "name": "Hens", "least": 3},
 	"milk": {"pen": "cow", "name": "Cows", "least": 5},
 	"goat_milk": {"pen": "goat", "name": "Goats", "least": 4},
+	"wool": {"pen": "sheep", "name": "Cloud Sheep", "least": 4},
 }
 const SIDES := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]     # N, E, S, W, as everywhere
 const LEAST := 2

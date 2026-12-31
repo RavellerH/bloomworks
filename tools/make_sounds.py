@@ -304,6 +304,13 @@ def bleat():
 	return room(low(fade(throat(s, (330, 372, 360, 318), "meee", 0.2) * (0.72 + 0.28 * np.sin(2 * np.pi * 8.5 * t)), 0.05, None, 0.2), 2600), 0.4, 0.14)
 
 
+def baa():
+	"""Lower and softer than a goat, as if it came through a pillow."""
+	s = 0.95
+	t = t_of(s)
+	return room(low(fade(throat(s, (232, 262, 254, 222), "maaa", 0.16) * (0.80 + 0.20 * np.sin(2 * np.pi * 6.2 * t)), 0.09, None, 0.35), 1700), 0.5, 0.18)
+
+
 def cluck():
 	made = [(0.0, 0.6, 0.10, 330), (0.20, 0.5, 0.09, 315), (0.38, 0.55, 0.09, 325), (0.60, 1.0, 0.24, 400)]
 	return room(low(mix(1.0, *[(at, loud, fade(throat(sec, (f, f * 1.22, f * 0.86), "oa", 0.3), 0.012, None, sec * 0.55)) for at, loud, sec, f in made]), 2300), 0.35, 0.12)
@@ -898,7 +905,7 @@ SHORT |= {
 	"memory": (memory, 0.42), "crossing": (crossing, 0.45), "tender": (tender, 0.45), "firework": (firework, 0.5),
 	"whoosh": (whoosh, 0.35), "land": (land, 0.5), "wingbeat": (wingbeat, 0.5), "blip_a": (lambda: blip("a"), 0.4), "blip_o": (lambda: blip("o"), 0.4), "blip_e": (lambda: blip("e"), 0.4),
 	"splash": (splash, 0.6), "swim_0": (swim, 0.4), "swim_1": (swim, 0.4), "swim_2": (swim, 0.4),
-	"great_bell": (great_bell, 0.6), "crack": (crack, 0.5), "roll": (roll, 0.55), "breath": (breath, 0.5), "squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4), "moo": (moo, 0.4), "bleat": (bleat, 0.32), "cluck": (cluck, 0.3), "cloth": (cloth, 0.35), "kiss": (kiss, 0.35), "hairbrush": (hairbrush, 0.35), "spray": (spray, 0.35), "cup": (cup, 0.4), "pour": (pour, 0.4),
+	"great_bell": (great_bell, 0.6), "crack": (crack, 0.5), "roll": (roll, 0.55), "breath": (breath, 0.5), "squeak": (squeak, 0.45), "groan": (groan, 0.6), "purr": (purr, 0.5), **{f"voice_{w}": (lambda w=w: voice(w), 0.42) for w in ("hello", "laugh", "sigh", "gasp", "grumble", "hm")}, "mew": (mew, 0.4), "moo": (moo, 0.4), "bleat": (bleat, 0.32), "baa": (baa, 0.30), "cluck": (cluck, 0.3), "cloth": (cloth, 0.35), "kiss": (kiss, 0.35), "hairbrush": (hairbrush, 0.35), "spray": (spray, 0.35), "cup": (cup, 0.4), "pour": (pour, 0.4),
 	"wish": (lambda: notes([3, 7, 10, 14, 19], 0.10, 0.5), 0.6), "found": (lambda: notes([7, 12, 16], 0.09, 0.45), 0.55),
 	"quest": (lambda: notes([0, 4, 7, 12, 7, 12], 0.13, 0.55), 0.6), "saved": (lambda: notes([12, 19], 0.11, 0.3), 0.35), "page_found": (lambda: notes([3, 10, 8], 0.2, 0.8), 0.45),
 }
