@@ -171,7 +171,7 @@ func _find_resources() -> void:
 	var seen := {}
 	for cell: Vector2i in Factory.source_nodes:
 		var id: String = Factory.source_nodes[cell]
-		if not (Factory.ITEMS[id].has("biome") or id == "star_ore"):
+		if not (Factory.ITEMS[id].has("biome") or id == "star_ore") or WildPatches.hidden(cell):
 			continue
 		var w := Factory.cell_to_world(cell)
 		var spots: Array = seen.get_or_add(id, [])

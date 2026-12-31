@@ -63,7 +63,7 @@ func _init() -> void:
 		out.people[id] = {"name": who.name, "role": who.role, "caravan": who.get("caravan", false), "later": who.get("later", false), "child": who.has("size"), "line": who.lines[0], "day": day,
 			"loved": tastes.loved, "liked": tastes.liked, "unwanted": tastes.unwanted, "talks": hearts.talks(id).keys()}
 
-	main.patches.settle({"old": false})      # as a new game has it
+	main.patches.settle({"old": false, "lone": true})      # as a new game has it
 	var spots := {}      # item -> [[region, uv]], one mark for each patch
 	for cell: Vector2i in f.source_nodes:
 		var item: String = f.source_nodes[cell]

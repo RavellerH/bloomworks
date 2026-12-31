@@ -29,6 +29,12 @@ static func why_not(p: Vector2) -> String:
 	for spot in _spots():
 		if p.distance_squared_to(spot) < 9.0:
 			return "Something lives here. Best leave it be"
+	var middle := Factory.world_to_cell(Vector3(p.x, 0, p.y))
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			var w := Factory.cell_to_world(middle + Vector2i(x, y))
+			if Factory.source_nodes.has(middle + Vector2i(x, y)) and p.distance_squared_to(Vector2(w.x, w.z)) < 9.0:
+				return "Something lives here. Best leave it be"
 	return ""
 
 
@@ -49,9 +55,6 @@ static func _spots() -> Array[Vector2]:
 					_kept.append(Vector2(at.x, at.z))
 		for echo: Dictionary in EchoSpots.ALL.values():
 			_kept.append(Vector2(echo.at.x, echo.at.z))
-		for cell: Vector2i in Factory.source_nodes:
-			var at := Factory.cell_to_world(cell)
-			_kept.append(Vector2(at.x, at.z))
 	return _kept
 
 

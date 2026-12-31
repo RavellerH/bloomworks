@@ -90,6 +90,9 @@ func _init() -> void:
 	main.player.global_position = view.ALL.cards.at + Vector3(0, 0.5, 5)
 	for k in 60:
 		await process_frame
+	var late := Time.get_ticks_msec() + 10000                # by the clock: a busy computer draws more pictures than they have time to sit down in
+	while Time.get_ticks_msec() < late and not view.stages.cards.folk.all(func(one: Node3D) -> bool: return one._sitting >= 0 and "Sit" in one._anim.current_animation):
+		await process_frame
 	for one: Node3D in view.stages.cards.folk:
 		_check(one._sitting >= 0 and "Sit" in one._anim.current_animation, "the card players are on their stools: %s" % one._anim.current_animation)
 	print("test_happenings: %s" % ("PASS" if _failures.is_empty() else "FAIL"))

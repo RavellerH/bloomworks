@@ -1073,7 +1073,7 @@ func start_new_game(slot := "") -> void:
 	current_slot = slot
 	if slot == "":
 		current_slot = SLOTS.filter(func(s): return slot_info(s).is_empty())[0]
-	patches.settle({"old": false})
+	patches.settle({"old": false, "lone": true})
 	playing = true
 
 

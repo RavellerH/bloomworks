@@ -90,6 +90,43 @@ func _init() -> void:
 	_check(not field.old and field.seen.size() >= 3 and factory.source_nodes.has(wild.SPREAD.quartz[0]), "the new game comes back as it was")
 	field.settle(again)
 	_check(field.old and not factory.source_nodes.has(wild.SPREAD.quartz[0]), "and so does the old one")
+	var many := {}
+	for id: String in factory.source_nodes.values():
+		many[id] = many.get(id, 0) + 1
+	field.settle({"old": false, "lone": true})
+	_check(factory.source_nodes.has(Vector2i(-6, -4)) and factory.source_nodes.has(Vector2i(-6, -3)) and not factory.source_nodes.has(Vector2i(-7, -4)), "by the workshop there are two squares of Moonpetals")
+	for id: String in many:
+		if id in wild.WHOLE + wild.MORE.keys():
+			continue
+		var places: Array = wild.find(id, at)
+		_check(places.size() == 10, "%s has ten places (%d)" % [id, places.size()])
+		for one: Array in places:
+			_check(one[3].size() == (2 if wild.MEADOW.has(one[0]) and id != "sugar_crystal" or wild.MEADOW.has(one[0] - Vector2i.DOWN) and id != "sugar_crystal" else 1), "%s at %s is one square (%d)" % [id, one[0], one[3].size()])
+	var known: Array[Vector2] = []
+	for id: String in wild.LONE:
+		for cell: Vector2i in wild.LONE[id]:
+			var w: Vector3 = factory.cell_to_world(cell)
+			var here := Vector2(w.x, w.z)
+			_check(middles.all(func(q: Vector2) -> bool: return q.distance_to(here) > 34.0) and known.all(func(q: Vector2) -> bool: return q.distance_to(here) > 34.0), "%s at %s has another beside it" % [id, cell])
+			known.append(here)
+			_check(factory.ITEMS[id].get("biome", biomes.dominant(w.x, w.z)) == biomes.dominant(w.x, w.z), "%s at %s is in its own land" % [id, cell])
+			_check(wild.hidden(cell) and wild.keeps(here), "%s at %s is for her to find, and nothing grows on it" % [id, cell])
+			var clear := PhysicsShapeQueryParameters3D.new()
+			var round_ := CylinderShape3D.new()
+			round_.radius = 1.6
+			round_.height = 5.0
+			clear.shape = round_
+			clear.transform.origin = Vector3(w.x, island.height(w.x, w.z) + 3.6, w.z)
+			for hit: Dictionary in root.world_3d.direct_space_state.intersect_shape(clear, 8):
+				_check(hit.collider is Terrain3D, "%s at %s has %s standing on it" % [id, cell, hit.collider.name])
+	kept = JSON.parse_string(JSON.stringify(field.to_save()))
+	field.settle({"old": false})
+	_check(factory.source_nodes.has(Vector2i(-7, -4)) and not factory.source_nodes.has(wild.LONE.wood[0]), "a game from before keeps nine squares to a place")
+	var now := {}
+	for id: String in factory.source_nodes.values():
+		now[id] = now.get(id, 0) + 1
+	field.settle(kept)
+	_check(field.lone and factory.source_nodes.has(wild.LONE.wood[0]) and not factory.source_nodes.has(Vector2i(-7, -4)), "and a game with one square comes back with one")
 	quests.looking_for = ""
 	main.free()
 	await process_frame
