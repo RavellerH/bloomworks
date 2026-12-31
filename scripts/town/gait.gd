@@ -22,7 +22,7 @@ const RUN := {
 const CHILDREN := ["Pim", "Dot", "Posy", "Tobin", "Basil", "Linnet", "Pippa", "Fenna", "Folk_E", "Folk_F"]
 const MEN := ["Marlow", "Vesper", "Barnaby", "Fennick", "Orin", "Kito", "Garrick", "Rowan", "Alaric", "Osbert", "Hollis", "Tavren", "Corwin", "Pell", "Tobin", "Folk_C", "Folk_D", "Folk_F"]
 ## Whoever has a hem at her ankles: smaller, quicker steps, and no heel kicked up through the cloth behind.
-const GOWNS := ["Moira", "Thessaly", "Pim", "Wren", "Juniper", "Bramble", "Tansy", "Hesper", "Amabel", "Mirelle", "Folk_A", "Folk_B"]
+const GOWNS := ["Moira", "Thessaly", "Pim", "Wren", "Juniper", "Bramble", "Tansy", "Hesper", "Amabel", "Mirelle", "Folk_A", "Folk_B", "Isolde", "Elowen", "Celandine", "Maelis", "Ottoline"]
 const HEM := {"UpperLeg": [0.18, 0.62], "LowerLeg": [0.85, 0.12]}
 const ASIDE := 0.16                # how far out her arms swing over a skirt, when there's no Bearing to see to it
 const TREAD := {true: 0.012, false: -0.045}   # his feet a little apart, hers nearly on one line
