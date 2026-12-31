@@ -55,8 +55,16 @@ func changed(id: int, was: Dictionary) -> void:
 	node.add_child(crop)
 	var def: Dictionary = Fields.CROPS[f.crop]
 	var beds: Array[Transform3D] = []
-	var spots := _rows(f, node.position, beds)
-	if f.crop == "wheat":
+	var spots: Array[Transform3D] = []
+	if not def.has("pen"):
+		spots = _rows(f, node.position, beds)
+	if def.has("pen"):
+		var pen := PenView.new()
+		pen.field = f
+		pen.player = player
+		crop.add_child(pen)
+		pen.settle(node.position)
+	elif f.crop == "wheat":
 		wheat(crop, spots, FAR)
 	else:
 		_many(crop, _parts(f.crop), spots, FAR, true)

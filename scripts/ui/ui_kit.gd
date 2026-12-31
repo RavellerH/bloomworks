@@ -247,6 +247,8 @@ static func how_to_get(item: String) -> String:
 		return told % name
 	if Factory.ITEMS[item].kind == "treat":
 		return "%s is for sale: %s" % [name, sold_at(item)]
+	if item == "egg":
+		return "Hens lay them, in a pen of your own. Lay one out with the Field charm (Tab, among the houses and paints) and press T until it says hens"
 	if Factory.ITEMS[item].has("grown"):
 		return "%s grows in a field of your own. Lay one out with the Field charm: Tab, among the houses and paints" % name
 	if not Factory.ITEMS[item].has("biome") and not item in ["copperbloom", "moonsilver"]:

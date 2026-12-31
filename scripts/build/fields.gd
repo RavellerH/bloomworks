@@ -1,18 +1,20 @@
 class_name Fields
 extends RefCounted
-## Fields she lays out herself: a rectangle of squares with one thing growing in it. Along one side it has places
+## Fields she lays out herself: a rectangle of squares with one thing growing in it, or hens (see PenView). Along one side it has places
 ## where it gives what it has. Each is a source like any wild patch, so a gatherer can stand on it; without one, a
 ## basket fills there and waits. Pure data: how it looks is in FieldView.
 
-## crop -> metres between plants, between rows, how large a plant is, and whether it wants its soil heaped up
+## What it gives -> metres between plants, between rows, how large a plant is, and whether it wants its soil heaped up; or who lives there
 const CROPS := {
 	"wheat": {"gap": 0.55, "row": 0.62, "size": 1.25},
 	"cabbage": {"gap": 0.72, "row": 1.0, "size": 1.0, "soil": true},
 	"moonroot": {"gap": 0.62, "row": 1.0, "size": 1.0, "soil": true},
 	"pumpkin": {"gap": 1.25, "row": 1.0, "size": 1.0, "soil": true},
+	"egg": {"pen": "hen", "name": "Hens"},
 }
 const SIDES := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]     # N, E, S, W, as everywhere
 const LEAST := 2
+const PEN := 3                 # and for a pen, with a house in it
 const MOST := 8                # squares along a side
 const SQUARES := 12            # as many for each place that gives
 const FULL := 12               # what a basket holds
@@ -34,12 +36,21 @@ static func rect(f: Dictionary) -> Rect2i:
 
 
 ## From one corner to the other, neither too small nor too large.
-static func between(a: Vector2i, b: Vector2i) -> Rect2i:
+static func between(a: Vector2i, b: Vector2i, least := LEAST) -> Rect2i:
 	var d := (b - a).clampi(-MOST + 1, MOST - 1)
 	for axis in 2:
-		if absi(d[axis]) < LEAST - 1:
-			d[axis] = LEAST - 1
+		if absi(d[axis]) < least - 1:
+			d[axis] = (least - 1) * (-1 if d[axis] < 0 else 1)
 	return Rect2i(Vector2i(mini(a.x, a.x + d.x), mini(a.y, a.y + d.y)), d.abs() + Vector2i.ONE)
+
+
+static func least(crop: String) -> int:
+	return PEN if CROPS[crop].has("pen") else LEAST
+
+
+## What it's called: what grows there, or who lives there.
+static func title(crop: String) -> String:
+	return CROPS[crop].get("name", Factory.ITEMS[crop].name)
 
 
 ## The squares just outside that give what it has.
@@ -121,16 +132,20 @@ static func trouble(r: Rect2i, side: int) -> String:
 		for z in r.size.y:
 			squares.append(r.position + Vector2i(x, z))
 	for cell in squares:
+		var w := Factory.cell_to_world(cell)
+		if Vector2(w.x, w.z).distance_to(Vector2(LetterBox.AT.x, LetterBox.AT.z)) < 1.9:
+			return "The letterbox is in the way"
 		if at(cell) >= 0 or not spot(cell).is_empty():
 			return "There's a field here already"
 		if Factory.taken_at(cell):
 			return "A machine is in the way"
 		if Factory.source_at(cell) != "":
 			return "%s grows here. Leave it room" % Factory.ITEMS[Factory.source_at(cell)].name
-		var w := Factory.cell_to_world(cell)
 		for lane: Array in Island.LANES:
 			if Vector2(w.x, w.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(w.x, w.z), lane[0], lane[1])) < lane[2] + 1.2:
 				return "People walk here. Leave the path open"
+		if WorldTerrain.ground(w) == Biomes.Tex.PATH or (absf(w.x) < 3.4 and w.z < 3.2 and w.z > -78.0):      # the road from the gate to her garden
+			return "People walk here. Leave the path open"
 		var no := Shaping.why_not(Vector2(w.x, w.z))
 		if no != "" and no != "This is good level ground already":
 			return no

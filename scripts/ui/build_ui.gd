@@ -527,7 +527,7 @@ func _about(id: String) -> String:
 	if id == build.GARDEN:
 		return "Hold and draw: a bed of flowers grows along the line. T changes to a pond, which fills whatever you draw round, to bare earth, or to ivy: draw that along a wall, as high as it should grow. RMB rubs out, and a pond takes its hollow with it."
 	if id == build.FIELD:
-		return "Hold and drag on the ground: a field with a fence round it, and baskets along one side that fill by themselves. T chooses what grows there, R which side the baskets are. E empties a basket. Put a gatherer on the round stone and lead a ribbon from it, and it goes wherever you like. RMB takes the field away."
+		return "Hold and drag on the ground: a field with a fence round it, and baskets along one side that fill by themselves. T chooses what grows there, or hens, R which side the baskets are. E empties a basket. Put a gatherer on the round stone and lead a ribbon from it, and it goes wherever you like. RMB takes the field away."
 	if id == build.LAND:
 		return "Levels, raises, lowers or softens a patch of wild ground, and the grass goes along with it. T changes what it does, R how much it takes in, and RMB puts the ground back."
 	if build.is_piece(id):

@@ -27,7 +27,7 @@ func _init() -> void:
 	build.set_tool("field")
 	_check(build.tool == "field" and build.name_of("field") == "Field", "it's a tool")
 	for crop: String in fields.CROPS:
-		_check(F.ITEMS.has(crop) and ResourceLoader.exists("res://assets/ui/icons/item_%s.png" % crop) and ResourceLoader.exists("res://assets/sites/%s.glb" % crop), "%s is a thing" % crop)
+		_check(F.ITEMS.has(crop) and ResourceLoader.exists("res://assets/ui/icons/item_%s.png" % crop) and (fields.CROPS[crop].has("pen") or ResourceLoader.exists("res://assets/sites/%s.glb" % crop)), "%s is a thing" % crop)
 	_check(ResourceLoader.exists("res://assets/ui/icons/field.png"), "with a picture in the menu")
 
 	_check(fields.between(Vector2i(3, 3), Vector2i(3, 3)).size == Vector2i(2, 2) and fields.between(Vector2i(0, 0), Vector2i(-40, 5)) == Rect2i(-7, 0, 8, 6), "neither too small nor too large")
@@ -92,6 +92,40 @@ func _init() -> void:
 	fields.from_save(kept)
 	id = fields.all.keys()[0]
 	_check(fields.all.size() == 1 and fields.points_of(fields.all[id]) == there and F.source_at(there[1]) == "wheat", "saved and loaded")
+	fields.put(id, {})
+
+	charm.way = fields.CROPS.keys().find("egg")
+	id = charm.lay(r, 1)
+	var pen: Node = fields.view._nodes[id].get_node("Crop").get_child(0)
+	_check(F.source_at(there[0]) == "egg" and pen._hens.size() == 9, "a pen: six hens and three chicks")
+	town.minutes = floorf(town.minutes / 1440.0) * 1440.0 + 12.0 * 60.0
+	main.player.global_position = Vector3(pen._area.get_center().x, 0.5, pen._area.get_center().y)
+	var went := 0.0
+	var was: Array = pen._hens.map(func(h: Dictionary) -> Vector2: return h.at)
+	for i in 1500:
+		var her := Vector2(main.player.global_position.x, main.player.global_position.z)
+		for h: Dictionary in pen._hens:
+			pen._live(h, 0.05, false, her, true)
+			_check(pen._area.grow(0.01).has_point(h.at), "they stay inside")
+			var q: Vector2 = pen._coop.affine_inverse() * h.at
+			_check(not (absf(q.x) < 1.6 and absf(q.y) < 1.15), "and don't walk through the coop")
+	for k in was.size():
+		went += was[k].distance_to(pen._hens[k].at)
+	_check(went > 1.0, "they get about")
+	for i in 1500:
+		for h: Dictionary in pen._hens:
+			pen._live(h, 0.05, true, Vector2(500, 500), false)
+	_check(pen._hens.all(func(h: Dictionary) -> bool: return h.in), "in at night: %d" % pen._hens.filter(func(h: Dictionary) -> bool: return h.in).size())
+	for i in 400:
+		for h: Dictionary in pen._hens:
+			pen._live(h, 0.05, false, Vector2(500, 500), false)
+	_check(pen._hens.all(func(h: Dictionary) -> bool: return not h.in), "and out in the morning")
+	fields.put(id, {})
+	charm.way = 0
+	id = charm.lay(Rect2i(r.position, Vector2i(2, 4)), 1)
+	charm.way = fields.CROPS.keys().find("egg")
+	charm.sow(id)
+	_check(fields.all[id].crop == "wheat", "no room for a coop in two squares")
 	fields.put(id, {})
 
 	F.creative = false

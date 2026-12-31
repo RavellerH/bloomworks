@@ -38,6 +38,10 @@ func _shape(id: String, color: Color) -> void:
 				_cylinder(out + Vector3(0, 0.16, 0), 0.010, 0.010, 0.32, color.darkened(0.12), 5, Vector3(out.z, 0, -out.x) * 1.6)
 				_rock(out * 1.7 + Vector3(0, 0.35 - 0.008 * i, 0), Vector3(0.05, 0.13, 0.05), color.lightened(0.05 * (i % 3)), a)
 			_ring(Vector3(0, 0.15, 0), 0.085, 0.016, Color("b5627a"))
+		"egg":
+			for i in 3:
+				var a := i * TAU / 3.0 + 0.4
+				_egg(Vector3(cos(a) * 0.082, 0.068, sin(a) * 0.082), a, [color, color.darkened(0.10), Color("d9a878")][i])
 		"cabbage":
 			_rock(Vector3(0, 0.15, 0), Vector3(0.27, 0.25, 0.27), color.lightened(0.22), 0.3)
 			for i in 6:
@@ -412,6 +416,23 @@ func _rock(p: Vector3, size: Vector3, color: Color, yaw := 0.0) -> void:
 	mesh.radius = 0.5
 	mesh.height = 1.0
 	_append(mesh, p, size, Vector3(0, yaw, 0), color)
+
+
+## Lying on its side, blunt at one end, and smooth.
+func _egg(p: Vector3, yaw: float, color: Color) -> void:
+	var turn := Basis(Vector3.UP, yaw)
+	var at := func(i: int, j: int) -> Array:
+		var a := PI * i / 7.0
+		var b := TAU * j / 10.0
+		var r := sin(a) * (0.066 + 0.009 * cos(a))
+		return [turn * Vector3(cos(b) * r, sin(b) * r, cos(a) * 0.088), turn * Vector3(cos(b) * sin(a), sin(b) * sin(a), cos(a) * 0.75).normalized()]
+	for i in 7:
+		for j in 10:
+			for corner: Array in [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]:
+				var one: Array = at.call(i + corner[0], j + corner[1])
+				_surface.set_normal(one[1])
+				_surface.set_color(color)
+				_surface.add_vertex(one[0] + p)
 
 
 func _box(p: Vector3, size: Vector3, color: Color, yaw := 0.0) -> void:

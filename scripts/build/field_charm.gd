@@ -31,6 +31,10 @@ func crop() -> String:
 	return Fields.CROPS.keys()[way]
 
 
+func _where() -> String:
+	return "Hens live here" if Fields.CROPS[crop()].has("pen") else "%s grows here" % Factory.ITEMS[crop()].name
+
+
 func let_go() -> void:
 	_from = Vector2i.MAX
 
@@ -40,7 +44,7 @@ func _cell() -> Vector2i:
 
 
 func _rect() -> Rect2i:
-	return Fields.between(_from if _from != Vector2i.MAX else _cell(), _cell())
+	return Fields.between(_from if _from != Vector2i.MAX else _cell(), _cell(), Fields.least(crop()))
 
 
 func _side(r: Rect2i) -> int:
@@ -109,14 +113,18 @@ func lay(r: Rect2i, s: int) -> int:
 	_known.clear()
 	build._cast("place", LIGHT)
 	StoryState.set_flag("knack:field")
-	build.say("%s grows here now. E at a basket, or put a gatherer on the round stone" % Factory.ITEMS[crop()].name)
+	build.say("%s now. E at a basket, or put a gatherer on the round stone" % _where())
 	return id
 
 
 ## Something else in the same ground. What lay in the baskets goes into her bag.
 func sow(id: int) -> void:
 	if Fields.all[id].crop == crop():
-		build.say("%s grows here already. T chooses something else" % Factory.ITEMS[crop()].name)
+		build.say("%s already. T chooses something else" % _where())
+		return
+	var size := Fields.rect(Fields.all[id]).size
+	if mini(size.x, size.y) < Fields.least(crop()):
+		build.say("It's too small. Hens want three squares each way, with a house to sleep in")
 		return
 	for k in Fields.all[id].picked.size():
 		Fields.pick(id, k)
@@ -144,15 +152,16 @@ func take_away(id: int) -> void:
 func hint() -> String:
 	if not build.has_aim:
 		return "Point it at the ground   ·   Q  Put it away"
-	var name: String = Factory.ITEMS[crop()].name
+	var name := Fields.title(crop())
+	var pen: bool = Fields.CROPS[crop()].has("pen")
 	var here := Fields.at(_cell())
 	if _from == Vector2i.MAX and here >= 0:
 		var f: Dictionary = Fields.all[here]
 		var on := Fields.points_of(f).filter(func(cell: Vector2i) -> bool: return Factory.machines.has(cell)).size()
-		return "%s   ·   T  Something else   ·   RMB  Take the field away%s" % ["LMB  Grow %s here instead" % name if f.crop != crop() else name, "" if on == 0 else ", and what gathers from it goes into your bag"]
+		return "%s   ·   T  Something else   ·   RMB  Take the field away%s" % [("LMB  Keep hens here instead" if pen else "LMB  Grow %s here instead" % name) if f.crop != crop() else name, "" if on == 0 else ", and what gathers from it goes into your bag"]
 	var no := _why_not()
 	if _from == Vector2i.MAX:
-		return no if no != "" else "LMB  Hold and drag: a field of %s   ·   T  Something else   ·   R  Which side the baskets are" % name
+		return no if no != "" else "LMB  Hold and drag: %s   ·   T  Something else   ·   R  Which side the baskets are" % ("a pen with hens" if pen else "a field of %s" % name)
 	var r := _rect()
 	return no if no != "" else "Let go: %d by %d, %d basket%s   ·   R  Which side   ·   RMB  Never mind" % [r.size.x, r.size.y, Fields.points(r, _side(r)).size(), "" if Fields.points(r, _side(r)).size() == 1 else "s"]
 
