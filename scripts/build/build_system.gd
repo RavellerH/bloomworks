@@ -53,6 +53,7 @@ var hollow: Hollow
 var touched := -9999           # when she last put a hand to something
 var answered := false          # what is being said is the answer to that
 var fountain: Node3D       # the way the water comes (Waterway)
+var keeping: Node3D        # where the oldest things are kept (KeepingRoom)
 var tales: Node3D          # what small things are asked for, and why (Errands)
 var supper: Node3D         # why the soup stops at the step (Supper)
 var mere: Mirrormere
@@ -1612,6 +1613,8 @@ func _aim_hint() -> String:
 			return coat.hint()
 		if aimed_object.begins_with("story|fount:"):
 			return fountain.hint(aimed_object.trim_prefix("story|fount:"))
+		if aimed_object.begins_with("story|keep:"):
+			return keeping.hint(aimed_object.trim_prefix("story|keep:"))
 		if aimed_object.begins_with("story|sup:"):
 			return supper.hint(aimed_object.trim_prefix("story|sup:"))
 		if aimed_object.begins_with("story|tale:"):

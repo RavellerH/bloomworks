@@ -299,11 +299,9 @@ static func furnish(put: Callable) -> void:
 	var hall := [["fireplace", GATE_X, -2.55, 0.0], ["armchair", -10.3, -0.9, 2.7], ["armchair", -7.5, -0.9, -2.7], ["rug", GATE_X, -0.9, 0.0],
 		["table", -12.4, -0.95, PI / 2.0], ["table", -12.4, 0.55, PI / 2.0], ["stool", -11.6, -1.3, 0.0], ["stool", -11.6, -0.4, 0.0], ["stool", -11.6, 0.6, 0.0], ["stool", -13.2, -1.3, 0.0], ["stool", -13.2, -0.4, 0.0], ["stool", -13.2, 0.6, 0.0],
 		["grandfather_clock", -6.7, -2.6, 0.0], ["plant", -7.3, 2.5, 0.0], ["plant", -10.7, 2.5, 0.0]]
-	for x: float in [6.6, 8.5, 10.9, 13.2]:
-		hall.append(["bookshelf", x, -2.65, 0.0])
-		if x < 12.0:
-			hall.append(["bookshelf", x, 2.65, PI])
-	hall.append_array([["rug", 9.7, 0.0, 0.0], ["writing_desk", 11.4, 0.0, -PI / 2.0], ["stool", 10.7, 0.0, 0.0], ["armchair", 8.6, -0.9, 0.5], ["armchair", 8.6, 0.9, 2.6], ["globe", 13.2, 0.9, 0.0], ["floor_lamp", 13.3, -1.4, 0.0]])
+	for x: float in [6.6, 8.5, 10.9, 13.2]:      # across from them stands the case of the KeepingRoom
+		hall.append(["bookshelf", x, 2.65, PI])
+	hall.append_array([["rug", 9.7, 0.0, 0.0], ["writing_desk", 11.4, 0.0, -PI / 2.0], ["stool", 10.7, 0.0, 0.0], ["armchair", 8.6, -0.9, 0.5], ["armchair", 8.6, 0.9, 2.6], ["globe", 13.2, 0.9, 0.0], ["floor_lamp", 9.7, 2.6, 0.0]])
 	for one: Array in hall:
 		put.call(one[0], AT + Vector3(one[1], FLOOR, one[2]), one[3], one[0] != "rug")
 	put.call("tea_set", AT + Vector3(-12.4, FLOOR + 0.78, 0.5), 0.4, false)

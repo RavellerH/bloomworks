@@ -225,9 +225,9 @@ func _forget() -> void:
 	lit = false
 
 
-## A model of plaza_sites.py in the town's own materials, all in one piece but for what's too small to see from afar.
-static func model(name: String) -> Node3D:
-	var from: Node3D = (load("res://assets/sites/plaza_%s.glb" % name) as PackedScene).instantiate()
+## A model of plaza_sites.py, or of another `kit`, in the town's own materials, all in one piece but for what's too small to see from afar.
+static func model(name: String, kit := "plaza") -> Node3D:
+	var from: Node3D = (load("res://assets/sites/%s_%s.glb" % [kit, name]) as PackedScene).instantiate()
 	var whole := []
 	var fine := []
 	for mi: MeshInstance3D in from.find_children("*", "MeshInstance3D", true, false):

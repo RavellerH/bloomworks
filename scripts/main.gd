@@ -407,6 +407,9 @@ func _ready() -> void:
 		if object.begins_with("fount:"):
 			build.fountain.use(object.trim_prefix("fount:"))
 			return
+		if object.begins_with("keep:"):
+			build.keeping.use(object.trim_prefix("keep:"))
+			return
 		if object.begins_with("sup:"):
 			build.supper.use(object.trim_prefix("sup:"))
 			return
@@ -529,6 +532,11 @@ func _ready() -> void:
 	build.fountain.talks = talks
 	add_child(build.fountain)
 	build.fountain.said.connect(func(text: String): build.say(text))
+	build.keeping = KeepingRoom.new()
+	build.keeping.player = player
+	add_child(build.keeping)
+	build.keeping.said.connect(func(text: String): build.say(text))
+	build.keeping.page.connect(func(content: Array): page_panel.open(content))
 	build.supper = Supper.new()
 	build.supper.main = self
 	build.supper.player = player
