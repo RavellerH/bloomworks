@@ -1,12 +1,17 @@
 class_name NamePanel
 extends CanvasLayer
-## A leaf of paper to write the small dragon's name on. Enter keeps it; leaving it empty is all right too.
+## A leaf of paper to write a name on: the small dragon's, or an animal's of hers. Enter keeps it; leaving it empty is all right too.
 
 signal closed
 
-const NAMES := ["Ember", "Kettle", "Plum", "Button", "Marigold", "Thimble", "Clementine", "Pebble", "Hazel", "Crumpet"]
+var names := ["Ember", "Kettle", "Plum", "Button", "Marigold", "Thimble", "Clementine", "Pebble", "Hazel", "Crumpet"]
 
 var player: CharacterBody3D
+var asks := "“I've been calling her Egg for eleven years,” says Moira. “That won't do any more. What do you think she's called?”"
+var empty := "The little one"       # what it says while there's nothing written
+var now := StoryState.little_name
+var agreed := "That's her"
+var keep := func(text: String): StoryState.little_name = text
 
 
 func _ready() -> void:
@@ -36,7 +41,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
 	paper.add_child(box)
-	var ask := UiKit.label("“I've been calling her Egg for eleven years,” says Moira. “That won't do any more. What do you think she's called?”", 26, Color("4a3344"))
+	var ask := UiKit.label(asks, 26, Color("4a3344"))
 	ask.add_theme_font_override("font", UiKit.hand_font())
 	ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(ask)
@@ -45,8 +50,8 @@ func _ready() -> void:
 	box.add_child(row)
 	var field := LineEdit.new()
 	field.max_length = 16
-	field.placeholder_text = "The little one"
-	field.text = StoryState.little_name
+	field.placeholder_text = empty
+	field.text = now
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.add_theme_font_override("font", UiKit.hand_font())
 	field.add_theme_font_size_override("font_size", 30)
@@ -54,10 +59,10 @@ func _ready() -> void:
 	row.add_child(field)
 	var pick := Button.new()
 	pick.text = "Think of one"
-	pick.pressed.connect(func(): field.text = NAMES.filter(func(n: String) -> bool: return n != field.text).pick_random())
+	pick.pressed.connect(func(): field.text = names.filter(func(n: String) -> bool: return n != field.text).pick_random())
 	row.add_child(pick)
 	var done := Button.new()
-	done.text = "That's her"
+	done.text = agreed
 	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	done.custom_minimum_size.x = 160
 	done.pressed.connect(func(): _keep(field.text))
@@ -66,7 +71,7 @@ func _ready() -> void:
 
 
 func _keep(text: String) -> void:
-	StoryState.little_name = text.strip_edges()
+	keep.call(text.strip_edges())
 	Sound.play("page_back", -8.0)
 	player.controls_locked = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -77,4 +82,4 @@ func _keep(text: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_keep(StoryState.little_name)
+		_keep(now)

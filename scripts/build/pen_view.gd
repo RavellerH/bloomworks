@@ -30,7 +30,6 @@ const CHICKS := 3
 const INDOORS := [20.0, 6.0]
 
 var player: Node3D
-var id := 0
 var field := {}
 var kind := ""
 
@@ -150,13 +149,41 @@ func _solid_body(size: Vector3, middle: float) -> StaticBody3D:
 
 
 func name_of(k: int) -> String:
-	return NAMES[kind][(id * 3 + k) % NAMES[kind].size()]
+	return field.get("names", {}).get(str(k), _came_as(k))
+
+
+## The name it came with: by where its pen is, so that it's the same next time.
+func _came_as(k: int) -> String:
+	return NAMES[kind][posmod(int(field.x) * 3 + int(field.z) * 5 + k, NAMES[kind].size())]
+
+
+## She writes down what it's called. With nothing written it has the name it came with.
+func rename(k: int) -> void:
+	if k < 0 or _stroked >= 0 or player.controls_locked:
+		return
+	var panel := NamePanel.new()
+	panel.player = player
+	panel.asks = "What would you like to call %s?" % name_of(k)
+	panel.names = NAMES[kind]
+	panel.now = field.get("names", {}).get(str(k), "")
+	panel.empty = _came_as(k)
+	panel.agreed = "That's the name"
+	panel.keep = call_it.bind(k)
+	get_tree().root.add_child(panel)
+
+
+func call_it(text: String, k: int) -> void:
+	var those: Dictionary = field.get_or_add("names", {})
+	if text == "":
+		those.erase(str(k))
+	else:
+		those[str(k)] = text
 
 
 func hint(k: int) -> String:
 	if k < 0:
 		return "E  Put out some corn"
-	return "" if _stroked >= 0 else "E  Stroke %s" % name_of(k) if _by_her(k) else "E  Call %s over" % name_of(k)
+	return "" if _stroked >= 0 else ("E  Stroke %s   ·   T  Another name" if _by_her(k) else "E  Call %s over   ·   T  Another name") % name_of(k)
 
 
 ## Whether she's near enough to lay a hand on it.

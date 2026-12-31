@@ -382,6 +382,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_down = not _down
 		FactoryView.turn_lift(_ghost, _down)
 		say("The lift takes things %s" % ("down" if _down else "up"))
+	elif event.is_action_pressed("cycle_material") and tool == "" and aimed_object.begins_with("pet|"):
+		if player and aim_point.distance_to(player.global_position) <= GATHER_REACH:
+			aimed_pen.rename(aimed_object.trim_prefix("pet|").to_int())
 	elif event.is_action_pressed("cycle_material") and tool == "" and has_aim and aimed_object.begins_with("cell|") and Factory.machines.has(aimed_cell) and Factory.MACHINES[Factory.machines[aimed_cell].type].has("lift"):
 		var span := Factory.lift_span(aimed_cell)
 		if edits.change([["machine", aimed_cell]], func(): Factory.set_down(aimed_cell, span[1] > span[0])):

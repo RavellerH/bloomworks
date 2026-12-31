@@ -131,6 +131,7 @@ func sow(id: int) -> void:
 	var f: Dictionary = Edits.state_of("field", id)
 	var new: Dictionary = Fields.all[id].duplicate(true)
 	new.crop = crop()
+	new.erase("names")
 	Fields.view.grow()
 	Fields.put(id, new)
 	build.edits.note([["field", id, f, new]])
