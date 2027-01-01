@@ -99,7 +99,7 @@ func _init() -> void:
 	for id: String in listed:
 		_check(d.ITEMS.has(id) and listed.count(id) == 1, "%s stands in one room of the catalog" % id)
 	for id: String in ["counter_drawers", "counter_sink", "counter_corner", "wall_cupboard", "wall_cupboard_glass", "pan_rack", "bookcase_low", "shelf_open", "shelf_corner", "rug_square", "rug_runner", "rug_half",
-			"sofa_left", "sofa_middle", "sofa_right", "sofa_corner", "nightstand", "blanket_chest", "curtain_short", "curtain_long", "curtain_wide", "half_wall"]:
+			"sofa_left", "sofa_middle", "sofa_right", "sofa_corner", "nightstand", "blanket_chest", "curtain_short", "curtain_short_wide", "curtain_long", "curtain_wide", "half_wall"]:
 		_check(id in listed and ResourceLoader.exists("res://assets/furniture/%s.glb" % id), "%s is there, and in the catalog" % id)
 		var looks: Node3D = load("res://assets/furniture/%s.glb" % id).instantiate()
 		var whole := AABB()

@@ -50,6 +50,7 @@ func _init() -> void:
 	jobs.append(["garden", _pond])
 	jobs.append(["tower", _round_tower])
 	jobs.append(["field", _field])
+	jobs.append(["room", _ready_room])
 	jobs.append(["house", func() -> Node3D: return _house(structures, structure_view)])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
@@ -173,6 +174,21 @@ func _field() -> Node3D:
 	var basket: Node3D = load("res://scripts/town/plaza_life.gd").model("basket", "field")
 	basket.transform = Transform3D(Basis().scaled(Vector3.ONE * 1.1), Vector3(0.45, 0.05, 0.85))
 	all.add_child(basket)
+	return all
+
+
+## A corner of a room, with a bit of everything in it.
+func _ready_room() -> Node3D:
+	var palette: Script = load("res://scripts/core/palette.gd")
+	var all := Node3D.new()
+	all.add_child(palette.box(Vector3(3.3, 0.12, 2.7), Color("b98552"), Vector3(0, -0.06, 0)))
+	all.add_child(palette.box(Vector3(3.3, 2.5, 0.12), Color("f5ead6"), Vector3(0, 1.25, -1.35)))
+	all.add_child(palette.box(Vector3(0.12, 2.5, 2.7), Color("f5ead6"), Vector3(-1.65, 1.25, 0)))
+	for t: Array in [["rug", 0.1, 0.0, 0.3, 0], ["armchair", -0.95, 0.0, -0.75, 35], ["bookshelf", 0.1, 0.0, -1.08, 0], ["floor_lamp", 1.05, 0.0, -0.95, 0], ["coffee_table", 0.3, 0.0, 0.35, 0], ["books", 0.4, 0.45, 0.35, 15], ["painting", -1.58, 1.5, 0.4, 90]]:
+		var one: Node3D = load("res://scripts/build/decor_view.gd").build_item(t[0])
+		one.position = Vector3(t[1], t[2], t[3])
+		one.rotation.y = deg_to_rad(t[4])
+		all.add_child(one)
 	return all
 
 

@@ -16,7 +16,7 @@ const ROOMS := [
 	["Sit and sleep", ["sofa_left", "sofa_middle", "sofa_right", "sofa_corner", "sofa", "armchair", "chair", "stool", "bench", "moon_swing", "bed", "nightstand", "blanket_chest", "vanity", "wardrobe", "dress_form", "hat_stand", "folding_screen", "bubble_bath"]],
 	["Kitchen", ["counter", "counter_drawers", "counter_sink", "counter_corner", "wall_cupboard", "wall_cupboard_glass", "pan_rack", "wood_stove", "bread_oven", "bread", "cake_stand", "tea_set"]],
 	["Tables and shelves", ["table", "coffee_table", "writing_desk", "bookshelf", "bookcase_low", "shelf_open", "shelf_corner", "shelf", "potion_shelf", "half_wall"]],
-	["Windows, walls and rugs", ["curtain_short", "curtain_long", "curtain_wide", "flower_box", "painting", "mirror", "clock", "moon_ornament", "bunting", "guild_banner", "fish_frame", "flower_frame", "signboard", "rug", "rug_square", "rug_runner", "rug_half"]],
+	["Windows, walls and rugs", ["curtain_short", "curtain_short_wide", "curtain_long", "curtain_wide", "flower_box", "painting", "mirror", "clock", "moon_ornament", "bunting", "guild_banner", "fish_frame", "flower_frame", "signboard", "rug", "rug_square", "rug_runner", "rug_half"]],
 	["Lamps and fires", ["candle", "wall_lamp", "copper_lamp", "floor_lamp", "guild_lamp", "bubble_lamp", "pendant", "chandelier", "comet_lamp", "hanging_star", "fireplace", "ever_hearth"]],
 	["Garden", ["garden_lamp", "fence", "mailbox", "barrel", "crate", "sack", "market_cart", "parasol", "bed_moonpetal", "bed_sunflower", "bed_lavender", "bed_toadstool", "star_tree", "moon_arch", "star_fountain", "fish_pond"]],
 ]
@@ -399,7 +399,7 @@ func _fill_menu() -> void:
 	for room: Array in ROOMS:
 		groups.append(["furniture", room[0], room[1]])
 	groups.append(["furniture", "More for the home", Decor.ITEMS.keys().filter(func(id: String) -> bool: return not ROOMS.any(func(room: Array) -> bool: return id in room[1]))])
-	groups.append(["tools", "Houses, paint, copies and the land", [build.HOUSE, build.TOWER, build.LINE, build.GARDEN, build.FIELD, build.PAINT, build.COPY, build.LAND]])
+	groups.append(["tools", "Houses, rooms, paint, copies and the land", [build.HOUSE, build.ROOM, build.TOWER, build.LINE, build.GARDEN, build.FIELD, build.PAINT, build.COPY, build.LAND]])
 	for group: Array in groups:
 		if not searching and _tab != "all" and _tab != group[0]:
 			continue
@@ -531,6 +531,8 @@ func _about(id: String) -> String:
 		return "Hold and drag over anything you built, then put the copy down as often as you like. R turns it."
 	if id == build.HOUSE:
 		return "Hold and drag on the ground, and a whole house comes up: walls, windows, a roof, and a door toward the path. Click a house to pull its sides, raise it, move it or turn it. You can change any part of it afterwards."
+	if id == build.ROOM:
+		return "Point into a room of a house, and a whole room of furniture stands there: a kitchen, a bedroom, a sitting room and more. T changes which, R turns it. It keeps clear of doors and of what's there already. The last one on T keeps a room of your own, to put down again elsewhere."
 	if id == build.LINE:
 		return "Hold and draw on the ground: a stone path, a fence, a low wall or a hedge comes up along the line. T changes which, R how wide a path is. Where a path goes through a fence there's a gate, and on a steep bit it has steps. RMB rubs out."
 	if id == build.TOWER:

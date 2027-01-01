@@ -128,6 +128,7 @@ var _house := HouseCharm.new()
 var _line := LineCharm.new()
 var _garden := LineCharm.new()
 var _field := FieldCharm.new()
+var _rooms := RoomCharm.new()
 var _tower := TowerCharm.new()
 
 
@@ -170,6 +171,8 @@ func _ready() -> void:
 	add_child(_garden)
 	_field.build = self
 	add_child(_field)
+	_rooms.build = self
+	add_child(_rooms)
 	_tower.build = self
 	add_child(_tower)
 
@@ -199,6 +202,8 @@ const GARDEN := "garden"
 const TOWER := "tower"
 ## Drag out a field of your own (see FieldCharm).
 const FIELD := "field"
+## Furnishes a room at once, and keeps rooms of her own (see RoomCharm).
+const ROOM := "room"
 const ARCHES := [0.0, 2.5, 5.0, 9.0]   # how high a Soaring Ribbon can go over things
 ## Design-study palette: lilac, pink, mint, cream, gold, plus deeper and softer partners.
 const PAINTS := [
@@ -250,7 +255,7 @@ func paint_name() -> String:
 
 
 static func is_tool(id: String) -> bool:
-	return id in [PAINT, COPY, PASTE, LAND, HOUSE, LINE, GARDEN, TOWER, FIELD] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
+	return id in [PAINT, COPY, PASTE, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
 
 
 func name_of(id: String) -> String:
@@ -262,6 +267,8 @@ func name_of(id: String) -> String:
 		return "Land Charm"
 	if id == HOUSE:
 		return "House"
+	if id == ROOM:
+		return "Ready-made Rooms"
 	if id == LINE:
 		return "Paths and Fences"
 	if id == GARDEN:
@@ -277,7 +284,7 @@ func name_of(id: String) -> String:
 
 func cost_of(id: String) -> Dictionary:
 	# Build/customization is free; only factory/craft machines require resources.
-	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE, LINE, GARDEN, TOWER, FIELD]:
+	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD]:
 		return {}
 	if id == PASTE:
 		return blueprint.cost()
@@ -321,6 +328,7 @@ func set_tool(t: String) -> void:
 	_line.let_go()
 	_garden.let_go()
 	_field.let_go()
+	_rooms.let_go()
 	_tower.let_go()
 	if _frame:
 		_frame.visible = false
@@ -333,7 +341,7 @@ func _remake_ghost() -> void:
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
-	if tool in ["", PAINT, COPY, LAND, HOUSE, LINE, GARDEN, TOWER, FIELD]:
+	if tool in ["", PAINT, COPY, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD]:
 		return
 	if tool == PASTE:
 		_ghost = blueprint.ghost()
@@ -380,6 +388,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif tool == LAND and _land.takes(event):
 		pass
 	elif tool == GARDEN and _garden.takes(event):
+		pass
+	elif tool == ROOM and _rooms.takes(event):
 		pass
 	elif tool == FIELD and _field.takes(event):
 		pass
@@ -1586,6 +1596,8 @@ func _process(delta: float) -> void:
 		hint = _land.hint()
 	if tool == HOUSE:
 		hint = _house.hint()
+	if tool == ROOM:
+		hint = _rooms.hint()
 	if tool == LINE:
 		hint = _line.hint()
 	if tool == GARDEN:

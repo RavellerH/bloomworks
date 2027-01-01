@@ -999,6 +999,7 @@ func save_game(note := "Saved") -> bool:
 		"land": Shaping.to_save(),
 		"lines": Drawn.to_save(),
 		"fields": Fields.to_save(),
+		"rooms": RoomSets.to_save(),
 		"town": Town.to_save(),
 		"story": StoryState.to_save(),
 		"quests": Quests.to_save(),
@@ -1093,6 +1094,7 @@ func start_new_game(slot := "") -> void:
 	current_slot = slot
 	if slot == "":
 		current_slot = SLOTS.filter(func(s): return slot_info(s).is_empty())[0]
+	RoomSets.mine = []
 	patches.settle({"old": false, "lone": true})
 	playing = true
 
@@ -1282,6 +1284,7 @@ func load_game(slot := "") -> void:
 	patches.settle(data.get("wild", {}))
 	Factory.from_save(data.factory)
 	Fields.from_save(data.get("fields", []))
+	RoomSets.from_save(data.get("rooms", []))
 	Structures.from_save(data.get("structures", {"pieces": {}}))
 	if not data.has("plot"):
 		HomePlot.settle(data.get("decor", {}))

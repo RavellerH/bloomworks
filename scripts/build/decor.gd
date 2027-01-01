@@ -46,6 +46,7 @@ const ITEMS := {
 	"candle": {"name": "Candle", "mount": "floor", "size": Vector3(0.12, 0.3, 0.12), "small": true, "light": [Vector3(0, 0.28, 0), Color("ffc977"), 3.0, 0.6], "flicker": true},
 	"shelf": {"name": "Wall Shelf", "mount": "wall", "size": Vector3(1.0, 0.06, 0.28), "top": true},
 	"curtain_short": {"name": "Short Curtains", "mount": "wall", "size": Vector3(1.9, 1.5, 0.17), "window": 1.72},
+	"curtain_short_wide": {"name": "Short Wide Curtains", "mount": "wall", "size": Vector3(3.2, 1.5, 0.17), "window": 1.72},
 	"curtain_long": {"name": "Long Curtains", "mount": "wall", "size": Vector3(1.9, 2.44, 0.17), "window": 1.25},
 	"curtain_wide": {"name": "Wide Curtains", "mount": "wall", "size": Vector3(3.2, 2.44, 0.17), "window": 1.25},
 	"half_wall": {"name": "Low Wall", "mount": "floor", "size": Vector3(2.0, 0.99, 0.28), "top": true},

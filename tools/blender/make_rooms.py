@@ -141,6 +141,10 @@ def curtain_short():
 	curtains("curtain_short", 0.95, 1.50, "Oat", "Sage", None, "Sage", 6)
 
 
+def curtain_short_wide():
+	curtains("curtain_short_wide", 1.60, 1.50, "Oat", "Sage", None, "Sage", 10)
+
+
 def curtain_long():
 	curtains("curtain_long", 0.95, 2.44, "Sage", "Oat", 0.60)
 
@@ -670,7 +674,7 @@ def rug_half():
 	save("rug_half")
 
 
-ALL = (curtain_short, curtain_long, curtain_wide, wall_cupboard, wall_cupboard_glass, counter_drawers, counter_sink, counter_corner, pan_rack, bookcase_low, shelf_open,
+ALL = (curtain_short, curtain_short_wide, curtain_long, curtain_wide, wall_cupboard, wall_cupboard_glass, counter_drawers, counter_sink, counter_corner, pan_rack, bookcase_low, shelf_open,
 	shelf_corner, half_wall, sofa_middle, sofa_left, sofa_right, sofa_corner, nightstand, blanket_chest, rug_runner, rug_square, rug_half)
 
 if __name__ == "__main__":

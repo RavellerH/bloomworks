@@ -31,6 +31,7 @@ const ALL := [
 	["journal", "J", "Your journal, and what you've been wondering", "quest_log"],
 	["catalog", "Tab", "Everything that you can build", "build_menu"],
 	["house", "Tab", "The House charm puts up a whole house: drag it out on the ground", ""],
+	["room", "Tab", "Ready-made Rooms furnishes a room at once: a kitchen, a bedroom, or one that you have kept", ""],
 	["pull", "Tab", "Click a house with the House charm, and you can pull it larger, move it or take it away", ""],
 	["draw", "Tab", "Paths and Fences: draw on the ground, and one comes up along the line", ""],
 	["garden", "Tab", "The Garden Brush draws flower beds, ponds, bare earth and ivy", ""],
@@ -248,6 +249,8 @@ func _wants(what: String) -> bool:
 			return free and out and knows("catalog") and Structures.pieces.size() >= 1 and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"pull":
 			return free and knows("house") and build.aimed_object.begins_with("piece|") and HouseShape.any(build.aimed_object.trim_prefix("piece|"))
+		"room":
+			return free and knows("house") and Structures.pieces.size() >= 12 and Structures.pieces.has("tile|%d|%d|%d" % [floori(player.global_position.x / 4.0), roundi(player.global_position.y / 3.0), floori(player.global_position.z / 4.0)])
 		"draw":
 			return free and out and knows("house") and player.global_position.distance_to(Welcome.plot()) < 40.0
 		"garden":
