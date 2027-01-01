@@ -1180,11 +1180,11 @@ func _fill_scrapbook() -> void:
 	if what == "arrival":
 		var first: Array = load("res://scripts/main.gd").ARRIVAL.map(StoryState.address)
 		_right.add_child(_hand(first[0], 34, HORIZONTAL_ALIGNMENT_CENTER))
-		_right.add_child(_hand(first[1], 20))
+		_scroll(_right).add_child(_hand(first[1], 20))
 		return
 	if what == "letter":
 		_right.add_child(_hand(Letters.FROM_ZAHRA[which.to_int()][0], 34, HORIZONTAL_ALIGNMENT_CENTER))
-		_right.add_child(_hand(Letters.FROM_ZAHRA[which.to_int()][1], 22))
+		_scroll(_right).add_child(_hand(Letters.FROM_ZAHRA[which.to_int()][1], 22))
 		return
 	if what == "flower":
 		_fill_flower(which)
