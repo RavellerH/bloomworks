@@ -51,3 +51,4 @@ Made with [Godot 4.8](https://godotengine.org/download) and GDScript. Open `proj
 - Tests: `godot --headless --path . -s res://tests/test_factory.gd`, and the others in `tests/`.
 - Design notes are in [`docs/`](docs/), mostly in Indonesian.
 - The townsfolk's bodies come from VRoid Studio's CC0 sample models. Licences for everything used are in `LICENSES.txt`, inside the download.
+- The game itself is © RavellerH, all rights reserved. You're welcome to play it and to share videos of it: see [LICENSE.txt](LICENSE.txt).

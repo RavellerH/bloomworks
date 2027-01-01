@@ -1,0 +1,24 @@
+Bloomworks: Witch of Moonwell
+Copyright (c) 2026-2027 RavellerH. All rights reserved.
+
+You may:
+- download and play the released builds, free of charge
+- make and share videos, streams and screenshots of the game, also if you earn
+  money with them
+- read this source code, and view and fork it on GitHub, as GitHub's Terms of
+  Service allow
+
+Without written permission from the copyright holder, you may not:
+- sell the game or its builds, or upload them elsewhere; please link to the
+  releases page instead
+- use the code, story, characters, artwork, models, sounds or music in another
+  game or product
+
+The game also contains work by other people: the Godot Engine, add-ons, fonts,
+animations and CC0 models. That work stays under its own licence, and nothing
+here limits the rights those licences give you. The licence files are next to
+the work itself, and LICENSES.txt inside the download has them all.
+
+The game is provided "as is", without warranty of any kind.
+
+For permission or questions: https://github.com/RavellerH/bloomworks/issues
