@@ -132,7 +132,7 @@ static func pieces() -> Array:
 	for id: int in Decor.items:
 		var it: Dictionary = Decor.items[id]
 		var use: String = Decor.ITEMS[it.type].get("use", "")
-		if not (use == "sit" or ABOUT.has(it.type) or FRIENDS.values().any(func(f: Dictionary) -> bool: return it.type in f.likes[0])) or Vector2(it.pos.x - middle.x, it.pos.z - middle.z).length() > REACH:
+		if not (use == "sit" or ABOUT.has(Decor.kind(it.type)) or FRIENDS.values().any(func(f: Dictionary) -> bool: return Decor.kind(it.type) in f.likes[0])) or Vector2(it.pos.x - middle.x, it.pos.z - middle.z).length() > REACH:
 			continue
 		out.append(id)
 		if Decor.ITEMS[it.type].mount == "floor" and it.parent < 0:
@@ -156,7 +156,7 @@ static func _choose(id: String, first := false) -> Dictionary:
 	var liked: Array = FRIENDS[id].likes[0]
 	all.shuffle()
 	if not first and not now.get("liked", false):
-		all.sort_custom(func(a: int, b: int) -> bool: return Decor.items[a].type in liked and not Decor.items[b].type in liked)
+		all.sort_custom(func(a: int, b: int) -> bool: return Decor.kind(Decor.items[a].type) in liked and not Decor.kind(Decor.items[b].type) in liked)
 	elif first or int(now.get("turn", 0)) % 2 == 0:
 		all.sort_custom(func(a: int, b: int) -> bool: return _sits(a) and not _sits(b))
 	else:
@@ -406,7 +406,7 @@ func _move(id: String) -> bool:
 
 func _remark(id: String, npc: Node3D, her: Vector3, near: bool) -> void:
 	var g: Dictionary = guests[id]
-	var type: String = Decor.items[g.piece].type
+	var type: String = Decor.kind(Decor.items[g.piece].type)
 	var about: Dictionary = HomeLife.MOMENTS.get(type, {})
 	if g.act != "sit" and about.has("does"):
 		npc._bearing.start(about.does)

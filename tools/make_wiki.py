@@ -476,7 +476,7 @@ class Tongue:
 		names = ""
 		for b in MAP["biomes"].values():
 			x, y = b["uv"][0], b["uv"][1] - 0.05
-			y = next(v for v in sorted((y + k * 0.004 for k in range(-60, 61)), key=lambda v: abs(v - y)) if not any(abs(m[0] - x) < 0.085 and abs(m[1] - v) < 0.036 for m in marks))
+			y = next((v for v in sorted((y + k * 0.004 for k in range(-250, 251)), key=lambda v: abs(v - y)) if not any(abs(m[0] - x) < 0.085 and abs(m[1] - v) < 0.036 for m in marks)), y)
 			marks.append([x, y])
 			names += f'<div class="name" data-layer="names" style="left:{x * 100:.2f}%;top:{max(y, 0.03) * 100:.2f}%">{b["name"]}</div>'
 		names += "".join(f'<div class="name" data-layer="names" style="left:{uv[0] * 100:.2f}%;top:{uv[1] * 100:.2f}%">{n}</div>' for n, uv in MAP["places"].items())

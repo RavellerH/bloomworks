@@ -31,6 +31,7 @@ const HOTBAR_SIZE := 9
 const MESSAGE_TIME := 2.5
 const AIM_MASK := 1 | 2 | 4  # 2: walk-through things the ray should still hit (ribbons); 4: townsfolk
 ## How far above its storey line each deck piece's top sits.
+const WALL_HALF := 0.1
 const DECK_TOP := {"foundation_thin": 0.03, "foundation": 0.03, "foundation_thick": 0.03, "floor": 0.0, "roof_flat": 0.24}
 const DEFAULT_HOTBAR := ["gatherer", "ribbon", "ribbon_splitter", "cauldron", "alchemy_table", "chest", "foundation", "wall", "roof_auto"]
 
@@ -1071,6 +1072,8 @@ func _decor_spot(hit: Dictionary) -> Dictionary:
 					spot.parent = on_id
 			var g := 0.0 if loose else Decor.STACK_GRID if spot.parent >= 0 else Decor.GRID
 			spot.pos = Vector3(snappedf(p.x, g), p.y, snappedf(p.z, g))
+			if not loose and spot.parent < 0 and not def.get("floorlike", false):
+				_to_the_wall(spot, def)
 		"wall":
 			var out := Vector3(n.x, 0, n.z).normalized()
 			if absf(n.y) > 0.3 or not hit.collider.has_meta("piece_key"):
@@ -1081,12 +1084,37 @@ func _decor_spot(hit: Dictionary) -> Dictionary:
 			else:                              # along the wall, whichever way that goes
 				var along := Vector3(out.z, 0, -out.x)
 				spot.pos = out * p.dot(out) + along * snappedf(p.dot(along), Decor.GRID) + Vector3(0, snappedf(p.y, Decor.GRID), 0)
+			var piece: String = hit.collider.get_meta("piece_key", "")
+			if def.has("window") and not loose and Structures.pieces.get(piece, {}).get("type", "").begins_with("wall_window"):
+				var wall := Structures.piece_transform(piece, 0)      # curtains find the middle of the window
+				out = wall.basis.z * (1.0 if wall.basis.z.dot(camera.global_position - wall.origin) > 0.0 else -1.0)
+				spot.normal = out
+				spot.yaw = atan2(out.x, out.z)
+				spot.problem = ""
+				spot.pos = wall.origin + out * WALL_HALF + Vector3(0, def.window, 0)
 			spot.pos += out * 0.005
 		"ceiling":
 			if n.y > -0.7:
 				spot.problem = "Hang this from a ceiling"
 			spot.pos = p if loose else Vector3(snappedf(p.x, Decor.GRID), p.y, snappedf(p.z, Decor.GRID))
 	return spot
+
+
+## What stands close to a wall stands against it, so that counters and sofas side by side are in line.
+func _to_the_wall(spot: Dictionary, def: Dictionary) -> void:
+	var turned := Basis(Vector3.UP, spot.yaw)
+	var size: Vector3 = def.size * Decor.stretch(tool, decor_size)
+	var sides := [[-turned.z, size.z / 2.0]]
+	if def.has("corner"):
+		sides.append([-turned.x, size.x / 2.0])
+	var space := get_world_3d().direct_space_state
+	for side: Array in sides:
+		var way: Vector3 = side[0]
+		var deep: float = def.back * decor_size if def.has("back") else side[1]
+		var from: Vector3 = spot.pos + Vector3(0, 0.6, 0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * (deep + 0.2), AIM_MASK))
+		if not hit.is_empty() and hit.collider.has_meta("piece_key") and hit.normal.dot(way) < -0.95:
+			spot.pos += way * (from.distance_to(hit.position) - deep - 0.005)
 
 
 func _paint_aimed(color: String) -> void:

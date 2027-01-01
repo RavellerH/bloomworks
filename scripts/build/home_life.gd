@@ -46,7 +46,7 @@ var main: Node
 
 ## The words for E, or "" for a thing that is only there to be looked at.
 static func hint(type: String) -> String:
-	return MOMENTS.get(type, {}).get("hint", "")
+	return MOMENTS.get(Decor.kind(type), {}).get("hint", "")
 
 
 ## Whether a record is on: people get up and dance to it.
@@ -55,6 +55,7 @@ static func music() -> bool:
 
 
 static func line(type: String) -> String:
+	type = Decor.kind(type)
 	var lines: Array = MOMENTS[type].lines
 	var i: int = _turn.get(type, 0)
 	_turn[type] = i + 1
@@ -71,7 +72,7 @@ func use(id: int, small := false) -> void:
 		return
 	var player: CharacterBody3D = main.player
 	var wheel: SpellWheel = main.get_node("SpellWheel")
-	var about: Dictionary = MOMENTS[it.type]
+	var about: Dictionary = MOMENTS[Decor.kind(it.type)]
 	var middle: Vector3 = it.pos + Vector3(0, Decor.box(it).y * 0.7, 0)
 	var way := (middle - player.global_position).slide(Vector3.UP)
 	if player.resting == "" and way.length() > 0.1:

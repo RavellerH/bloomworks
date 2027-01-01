@@ -11,6 +11,15 @@ const TABS := [
 	["processing", "Make", "cauldron"], ["storage", "Store", "chest"], ["structures", "Build", "wall_window_box"],
 	["furniture", "Decor", "armchair"], ["tools", "Paint", ""],
 ]
+## The furniture, room by room. What isn't here comes after it.
+const ROOMS := [
+	["Sit and sleep", ["sofa_left", "sofa_middle", "sofa_right", "sofa_corner", "sofa", "armchair", "chair", "stool", "bench", "moon_swing", "bed", "nightstand", "blanket_chest", "vanity", "wardrobe", "dress_form", "hat_stand", "folding_screen", "bubble_bath"]],
+	["Kitchen", ["counter", "counter_drawers", "counter_sink", "counter_corner", "wall_cupboard", "wall_cupboard_glass", "pan_rack", "wood_stove", "bread_oven", "bread", "cake_stand", "tea_set"]],
+	["Tables and shelves", ["table", "coffee_table", "writing_desk", "bookshelf", "bookcase_low", "shelf_open", "shelf_corner", "shelf", "potion_shelf", "half_wall"]],
+	["Windows, walls and rugs", ["curtain_short", "curtain_long", "curtain_wide", "flower_box", "painting", "mirror", "clock", "moon_ornament", "bunting", "guild_banner", "fish_frame", "flower_frame", "signboard", "rug", "rug_square", "rug_runner", "rug_half"]],
+	["Lamps and fires", ["candle", "wall_lamp", "copper_lamp", "floor_lamp", "guild_lamp", "bubble_lamp", "pendant", "chandelier", "comet_lamp", "hanging_star", "fireplace", "ever_hearth"]],
+	["Garden", ["garden_lamp", "fence", "mailbox", "barrel", "crate", "sack", "market_cart", "parasol", "bed_moonpetal", "bed_sunflower", "bed_lavender", "bed_toadstool", "star_tree", "moon_arch", "star_fountain", "fish_pond"]],
+]
 
 var build: Node  # the BuildSystem
 
@@ -387,7 +396,9 @@ func _fill_menu() -> void:
 		groups.append([category, {"gathering": "Gather", "logistics": "Move", "processing": "Make", "storage": "Store"}[category],
 			Factory.MACHINES.keys().filter(func(id): return Factory.MACHINES[id].category == category)])
 	groups.append(["structures", "Build  ·  %s" % Structures.MATERIALS[build.material].name, Structures.PIECES.keys().filter(func(id): return not Structures.PIECES[id].has("hidden"))])
-	groups.append(["furniture", "Decor", Decor.ITEMS.keys()])
+	for room: Array in ROOMS:
+		groups.append(["furniture", room[0], room[1]])
+	groups.append(["furniture", "More for the home", Decor.ITEMS.keys().filter(func(id: String) -> bool: return not ROOMS.any(func(room: Array) -> bool: return id in room[1]))])
 	groups.append(["tools", "Houses, paint, copies and the land", [build.HOUSE, build.TOWER, build.LINE, build.GARDEN, build.FIELD, build.PAINT, build.COPY, build.LAND]])
 	for group: Array in groups:
 		if not searching and _tab != "all" and _tab != group[0]:
@@ -539,6 +550,12 @@ func _about(id: String) -> String:
 	if build.is_decor(id):
 		var d: Dictionary = Decor.ITEMS[id]
 		var where: String = {"floor": "Stands on floors", "wall": "Hangs on walls", "ceiling": "Hangs from ceilings"}[d.mount]
+		if d.has("window"):
+			return "Point at a window, and they hang in the middle of it. Hold Alt to hang them anywhere on the wall."
+		if d.has("corner"):
+			return "Goes into the corner of a room: walls behind it and on its left. R turns it. The straight ones go on from both its ends."
+		if id.begins_with("sofa_"):
+			return "Put them side by side for as long a sofa as you like. Near a wall it goes right up against it."
 		if d.get("small", false):
 			where += ", tables and shelves"
 		return where + (". Small things can sit on top." if d.get("top", false) else ".")

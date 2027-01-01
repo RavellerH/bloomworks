@@ -23,7 +23,7 @@ func _init() -> void:
 	town.debug_clock_frozen = true
 
 	for type: String in decor.ITEMS:
-		_check((decor.ITEMS[type].get("use", "") == "moment") == life.MOMENTS.has(type), "%s: used or not, one of the two" % type)
+		_check((decor.ITEMS[type].get("use", "") == "moment") == life.MOMENTS.has(decor.kind(type)), "%s: used or not, one of the two" % type)
 	for type: String in life.MOMENTS:
 		var m: Dictionary = life.MOMENTS[type]
 		_check(m.hint != "", "%s: words for E" % type)

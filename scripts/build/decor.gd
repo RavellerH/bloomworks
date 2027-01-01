@@ -15,25 +15,49 @@ const SAT_ON := Vector2(0.9, 1.1)      # what somebody sits on or cooks at: wide
 ## out along +Z, ceiling items hang down). top: small things may sit on it. small: may sit on a top.
 ## floorlike: anything may stand on it without being tied to it (rugs).
 ## use: what E does with it (sit, sleep, a "moment" of HomeLife); seat: where her hips go, in the item's own space.
+## like: a kind of something else, to sit at or look through. corner: another side goes against a wall too, its left.
+## back: how far behind its middle it goes, if not half its depth. window: how high it hangs over a window.
 ## light: [where, colour, reach, energy] of the glow it gives; flicker for fires.
 const ITEMS := {
 	"table": {"name": "Wooden Table", "mount": "floor", "size": Vector3(1.5, 0.78, 0.9), "top": true},
 	"chair": {"name": "Cushioned Chair", "mount": "floor", "size": Vector3(0.5, 0.98, 0.5), "use": "sit", "seat": Vector3(0, 0.62, 0.02)},
 	"stool": {"name": "Round Stool", "mount": "floor", "size": Vector3(0.42, 0.5, 0.42), "top": true, "use": "sit", "seat": Vector3(0, 0.62, 0)},
 	"counter": {"name": "Kitchen Counter", "mount": "floor", "size": Vector3(1.0, 0.9, 0.6), "top": true},
+	"counter_drawers": {"name": "Counter with Drawers", "mount": "floor", "size": Vector3(1.0, 0.9, 0.64), "top": true},
+	"counter_sink": {"name": "Kitchen Sink", "mount": "floor", "size": Vector3(1.0, 0.9, 0.64)},
+	"counter_corner": {"name": "Corner Counter", "mount": "floor", "size": Vector3(1.4, 0.9, 1.4), "top": true, "corner": true},
+	"wall_cupboard": {"name": "Wall Cupboard", "mount": "wall", "size": Vector3(1.0, 0.76, 0.34)},
+	"wall_cupboard_glass": {"name": "Glass Cupboard", "mount": "wall", "size": Vector3(1.0, 0.76, 0.34)},
+	"pan_rack": {"name": "Pan Rack", "mount": "wall", "size": Vector3(1.0, 0.5, 0.14)},
 	"bookshelf": {"name": "Bookshelf", "mount": "floor", "size": Vector3(1.0, 1.9, 0.4), "use": "moment", "top": true},
+	"bookcase_low": {"name": "Low Bookcase", "mount": "floor", "size": Vector3(1.0, 0.9, 0.36), "use": "moment", "like": "bookshelf", "top": true},
+	"shelf_open": {"name": "Open Shelves", "mount": "floor", "size": Vector3(1.0, 1.9, 0.36), "use": "moment", "like": "bookshelf"},
+	"shelf_corner": {"name": "Corner Shelves", "mount": "floor", "size": Vector3(0.5, 1.86, 0.5), "corner": true},
 	"bed": {"name": "Cozy Bed", "mount": "floor", "size": Vector3(1.1, 0.95, 2.1), "use": "sleep", "seat": Vector3(0, 0.66, 0.1)},
+	"nightstand": {"name": "Nightstand", "mount": "floor", "size": Vector3(0.52, 0.59, 0.44), "top": true},
+	"blanket_chest": {"name": "Blanket Chest", "mount": "floor", "size": Vector3(1.12, 0.62, 0.52)},
 	"rug": {"name": "Round Rug", "mount": "floor", "size": Vector3(2.0, 0.03, 2.0), "floorlike": true},
+	"rug_square": {"name": "Flower Rug", "mount": "floor", "size": Vector3(2.5, 0.03, 1.9), "floorlike": true},
+	"rug_runner": {"name": "Long Rug", "mount": "floor", "size": Vector3(2.56, 0.03, 0.9), "floorlike": true},
+	"rug_half": {"name": "Half-Moon Rug", "mount": "floor", "size": Vector3(1.3, 0.03, 0.64), "floorlike": true},
 	"plant": {"name": "Potted Plant", "mount": "floor", "size": Vector3(0.34, 0.62, 0.34), "use": "moment", "small": true},
 	"books": {"name": "Book Stack", "mount": "floor", "size": Vector3(0.3, 0.2, 0.22), "use": "moment", "small": true},
 	"bread": {"name": "Bread Basket", "mount": "floor", "size": Vector3(0.4, 0.2, 0.3), "use": "moment", "small": true},
 	"candle": {"name": "Candle", "mount": "floor", "size": Vector3(0.12, 0.3, 0.12), "small": true, "light": [Vector3(0, 0.28, 0), Color("ffc977"), 3.0, 0.6], "flicker": true},
 	"shelf": {"name": "Wall Shelf", "mount": "wall", "size": Vector3(1.0, 0.06, 0.28), "top": true},
+	"curtain_short": {"name": "Short Curtains", "mount": "wall", "size": Vector3(1.9, 1.5, 0.17), "window": 1.72},
+	"curtain_long": {"name": "Long Curtains", "mount": "wall", "size": Vector3(1.9, 2.44, 0.17), "window": 1.25},
+	"curtain_wide": {"name": "Wide Curtains", "mount": "wall", "size": Vector3(3.2, 2.44, 0.17), "window": 1.25},
+	"half_wall": {"name": "Low Wall", "mount": "floor", "size": Vector3(2.0, 0.99, 0.28), "top": true},
 	"painting": {"name": "Meadow Painting", "mount": "wall", "size": Vector3(0.8, 0.6, 0.05)},
 	"clock": {"name": "Moon Clock", "mount": "wall", "size": Vector3(0.46, 0.46, 0.07), "use": "moment"},
 	"pendant": {"name": "Pendant Lamp", "mount": "ceiling", "size": Vector3(0.42, 0.75, 0.42), "light": [Vector3(0, -0.72, 0), Color("ffd9a0"), 6.0, 1.1]},
 	"hanging_plant": {"name": "Hanging Plant", "mount": "ceiling", "size": Vector3(0.45, 0.85, 0.45)},
 	"sofa": {"name": "Chunky Sofa", "mount": "floor", "size": Vector3(1.8, 0.92, 0.85), "use": "sit", "seat": Vector3(0, 0.6, 0.05)},
+	"sofa_left": {"name": "Sofa, Left End", "mount": "floor", "size": Vector3(1.0, 0.94, 0.8), "use": "sit", "like": "sofa", "seat": Vector3(0.24, 0.58, 0.1)},
+	"sofa_middle": {"name": "Sofa, Middle", "mount": "floor", "size": Vector3(1.0, 0.94, 0.8), "use": "sit", "like": "sofa", "seat": Vector3(0, 0.58, 0.1)},
+	"sofa_right": {"name": "Sofa, Right End", "mount": "floor", "size": Vector3(1.0, 0.94, 0.8), "use": "sit", "like": "sofa", "seat": Vector3(-0.24, 0.58, 0.1)},
+	"sofa_corner": {"name": "Sofa, Corner", "mount": "floor", "size": Vector3(1.0, 0.94, 1.0), "corner": true, "back": 0.4},
 	"armchair": {"name": "Armchair", "mount": "floor", "size": Vector3(0.9, 1.0, 0.85), "use": "sit", "seat": Vector3(0, 0.6, 0.05)},
 	"coffee_table": {"name": "Coffee Table", "mount": "floor", "size": Vector3(1.1, 0.45, 0.6), "top": true},
 	"floor_lamp": {"name": "Floor Lamp", "mount": "floor", "size": Vector3(0.45, 1.56, 0.45), "light": [Vector3(0, 1.38, 0), Color("ffd9a0"), 5.0, 1.0]},
@@ -135,6 +159,10 @@ func restore(id: int, item: Dictionary) -> void:
 	items[id] = item.duplicate()
 	_next_id = maxi(_next_id, id + 1)
 	item_added.emit(id)
+
+
+static func kind(type: String) -> String:
+	return ITEMS[type].get("like", type)
 
 
 ## How small and how large one can be made. What a scene is played at stays as it is.
