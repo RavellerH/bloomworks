@@ -10,7 +10,8 @@ extends Node
 ##                   a = 1 from its north-east to its south-west
 ##   "block|x|y|z"   a BLOCK-sized cube cell, for building brick by brick. 4 blocks span a tile
 ##                   and 3 stack to a storey, so blocks line up with foundations and floors.
-## Direction 0..3 = N, E, S, W like the factory; roofs and stairs rise toward their direction.
+## Direction 0..3 = N, E, S, W like the factory; roofs and stairs rise toward their direction. A "roof_auto" or
+## "roof_hip" may have a `pitch` (0 low, 1 as ever, 2 steep) and a `window` in it that looks out toward `dir`.
 
 signal piece_added(key: String)
 signal piece_removed(key: String)
@@ -124,12 +125,26 @@ func can_place(type: String, key: String) -> bool:
 	return true
 
 
-func place(type: String, material: String, key: String, dir: int) -> bool:
+func place(type: String, material: String, key: String, dir: int, pitch := 1) -> bool:
 	if not PIECES.has(type) or not MATERIALS.has(material) or not can_place(type, key):
 		return false
 	pieces[key] = {"type": type, "material": material, "dir": dir % 4, "open": false}
+	if pitch != 1:
+		pieces[key].pitch = pitch
 	piece_added.emit(key)
 	return true
+
+
+## The slope that new pieces of a roof take over from the one beside them.
+func pitch_by(type: String, keys: Array[String]) -> int:
+	if type in ["roof_auto", "roof_hip"]:
+		for key in keys:
+			var s := key.split("|")
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var by: Dictionary = pieces.get("tile|%d|%s|%d" % [s[1].to_int() + d.x, s[2], s[3].to_int() + d.y], {})
+				if by.get("type", "") == type and by.has("pitch"):
+					return by.pitch
+	return 1
 
 
 ## Puts a piece back exactly as it was.
@@ -266,4 +281,8 @@ func from_save(data: Dictionary) -> void:
 			"paint_low": str(p.get("paint_low", "")), "paint_b_low": str(p.get("paint_b_low", ""))}
 		if p.has("side"):
 			all[key].side = int(p.side)
+		if p.has("pitch"):
+			all[key].pitch = clampi(int(p.pitch), 0, 2)
+		if p.get("window", "") in ["dormer", "skylight"]:
+			all[key].window = str(p.window)
 	restore_all(all)

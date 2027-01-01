@@ -129,6 +129,7 @@ var _line := LineCharm.new()
 var _garden := LineCharm.new()
 var _field := FieldCharm.new()
 var _rooms := RoomCharm.new()
+var _roof := RoofCharm.new()
 var _tower := TowerCharm.new()
 
 
@@ -173,6 +174,8 @@ func _ready() -> void:
 	add_child(_field)
 	_rooms.build = self
 	add_child(_rooms)
+	_roof.build = self
+	add_child(_roof)
 	_tower.build = self
 	add_child(_tower)
 
@@ -204,6 +207,9 @@ const TOWER := "tower"
 const FIELD := "field"
 ## Furnishes a room at once, and keeps rooms of her own (see RoomCharm).
 const ROOM := "room"
+## Windows for a roof (see RoofCharm).
+const DORMER := "dormer"
+const SKYLIGHT := "skylight"
 const ARCHES := [0.0, 2.5, 5.0, 9.0]   # how high a Soaring Ribbon can go over things
 ## Design-study palette: lilac, pink, mint, cream, gold, plus deeper and softer partners.
 const PAINTS := [
@@ -255,7 +261,7 @@ func paint_name() -> String:
 
 
 static func is_tool(id: String) -> bool:
-	return id in [PAINT, COPY, PASTE, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
+	return id in [PAINT, COPY, PASTE, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD, DORMER, SKYLIGHT] or Factory.MACHINES.has(id) or Structures.PIECES.has(id) or Decor.ITEMS.has(id)
 
 
 func name_of(id: String) -> String:
@@ -269,6 +275,10 @@ func name_of(id: String) -> String:
 		return "House"
 	if id == ROOM:
 		return "Ready-made Rooms"
+	if id == DORMER:
+		return "Dormer Window"
+	if id == SKYLIGHT:
+		return "Skylight"
 	if id == LINE:
 		return "Paths and Fences"
 	if id == GARDEN:
@@ -284,7 +294,7 @@ func name_of(id: String) -> String:
 
 func cost_of(id: String) -> Dictionary:
 	# Build/customization is free; only factory/craft machines require resources.
-	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD]:
+	if is_piece(id) or is_decor(id) or id in [PAINT, COPY, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD, DORMER, SKYLIGHT]:
 		return {}
 	if id == PASTE:
 		return blueprint.cost()
@@ -329,6 +339,7 @@ func set_tool(t: String) -> void:
 	_garden.let_go()
 	_field.let_go()
 	_rooms.let_go()
+	_roof.let_go()
 	_tower.let_go()
 	if _frame:
 		_frame.visible = false
@@ -341,7 +352,7 @@ func _remake_ghost() -> void:
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
-	if tool in ["", PAINT, COPY, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD]:
+	if tool in ["", PAINT, COPY, LAND, HOUSE, ROOM, LINE, GARDEN, TOWER, FIELD, DORMER, SKYLIGHT]:
 		return
 	if tool == PASTE:
 		_ghost = blueprint.ghost()
@@ -391,6 +402,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		pass
 	elif tool == ROOM and _rooms.takes(event):
 		pass
+	elif tool in [DORMER, SKYLIGHT] and _roof.takes(event):
+		pass
 	elif tool == FIELD and _field.takes(event):
 		pass
 	elif tool == TOWER and _tower.takes(event):
@@ -420,6 +433,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		decor_yaw = fposmod(decor_yaw + deg_to_rad(15.0 if Input.is_key_pressed(KEY_SHIFT) else 45.0), TAU)
 	elif event is InputEventMouseButton and event.pressed and event.ctrl_pressed and is_decor(tool) and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_size(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	elif event.is_action_pressed("cycle_material") and tool == "" and _roof.aimed() != "":
+		_roof.steeper(_roof.aimed())
 	elif event.is_action_pressed("cycle_material") and tool == "" and aimed_object.begins_with("decor|"):
 		_another()
 	elif event.is_action_pressed("cycle_material") and is_decor(tool):
@@ -988,6 +1003,7 @@ func _build_pieces(keys: Array[String]) -> void:
 		edits.note(changed)
 		_cast("place")
 		return
+	var pitch := Structures.pitch_by(tool, keys)
 	for key in keys:
 		if not Structures.can_place(tool, key):
 			continue
@@ -998,7 +1014,7 @@ func _build_pieces(keys: Array[String]) -> void:
 			say("Foundations need flat ground")
 			continue
 		# Build/customization is free by design.
-		if Structures.place(tool, material, key, dir):
+		if Structures.place(tool, material, key, dir, pitch):
 			built += 1
 			placed.append(["piece", key, {}, Edits.state_of("piece", key)])
 	edits.note(placed)
@@ -1598,6 +1614,8 @@ func _process(delta: float) -> void:
 		hint = _house.hint()
 	if tool == ROOM:
 		hint = _rooms.hint()
+	if tool in [DORMER, SKYLIGHT]:
+		hint = _roof.hint()
 	if tool == LINE:
 		hint = _line.hint()
 	if tool == GARDEN:
@@ -1890,6 +1908,8 @@ func _aim_hint() -> String:
 			return ""
 		if String(Structures.pieces.get(key, {}).get("type", "")).begins_with("wall_door"):
 			return "E  Open / close"
+		if RoofCharm.sloping(key):
+			return "LMB  Cast spell   ·   T  Make this roof %s" % RoofCharm.NAMES[(int(Structures.pieces[key].get("pitch", 1)) + 1) % 3]
 		return "LMB  Cast spell"
 	if Factory.machines.has(aimed_cell):
 		var type: String = Factory.machines[aimed_cell].type

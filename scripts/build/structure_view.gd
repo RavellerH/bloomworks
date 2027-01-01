@@ -14,6 +14,7 @@ const ROOF_RISE := 2.0
 const WAINSCOT := 1.0
 ## Smart roofs: rise per metre, overhang past the walls, slab thickness.
 const ROOF_PITCH := 0.7
+const PITCHES := [0.45, ROOF_PITCH, 1.05]      # low, as ever, steep
 const ROOF_EAVE := 0.4
 const ROOF_THICK := 0.14
 ## Roof pieces that shape themselves from their neighbours on the same level.
@@ -182,7 +183,7 @@ static func build_piece(type: String, material: String, key := "", p := {}) -> N
 		"floor":
 			_box(root, Vector3(T, 0.208, T), Vector3(0, -0.096, 0), c.floor, key, 1.0, floor_mat)   # a hair above the tops of the walls under it, or the two flicker
 		"roof_auto", "roof_hip":
-			_build_roof(root, type, key, _roofing(paint, key, material, 2), surface(p.get("paint_b", ""), key + "b", c.wall) if key == "town" or material != "brick" or p.get("paint_b", "") != "" else FineKit.bricks(), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO), type == "roof_auto" and key != "town", paint, fine)
+			_build_roof(root, type, key, _roofing(paint, key, material, 2), surface(p.get("paint_b", ""), key + "b", c.wall) if key == "town" or material != "brick" or p.get("paint_b", "") != "" else FineKit.bricks(), c.trim, p.get("roof_tiles", {}), p.get("tile", Vector2i.ZERO), type == "roof_auto" and key != "town", paint, fine, p)
 		"roof_flat":
 			_box(root, Vector3(T, 0.24, T), Vector3(0, 0.12, 0), c.roof, key, 1.0, surface(paint, key, c.floor))
 			var parapet := surface(p.get("paint_b", ""), key + "b", c.wall)
@@ -364,33 +365,26 @@ static func _smoke() -> GPUParticles3D:
 ## of that surface, sampled on a 0.5 m grid so creases fall on cell diagonals, plus eaves and the
 ## triangle of gable wall where a gable ends.
 ## `tiles` (with `start`) stands in for the saved pieces: the town's buildings use it.
-static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tiles := {}, start := Vector2i.ZERO, cottage := false, paint := "", look := {}) -> void:
+static func _build_roof(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tiles := {}, start := Vector2i.ZERO, cottage := false, paint := "", look := {}, p := {}) -> void:
+	var steep: int = p.get("pitch", 1)
+	var pitch: float = PITCHES[steep]
 	var tile := start
 	var group := tiles.duplicate()
 	if tiles.is_empty() and key != "":
-		var s := key.split("|")
-		tile = Vector2i(s[1].to_int(), s[3].to_int())
-		group[tile] = true
-		var todo: Array[Vector2i] = [tile]
-		while not todo.is_empty():
-			var t: Vector2i = todo.pop_back()
-			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var n: Vector2i = t + d
-				if not group.has(n) and Structures.pieces.get("tile|%d|%s|%d" % [n.x, s[2], n.y], {}).get("type", "") == type:
-					group[n] = true
-					todo.append(n)
+		tile = Vector2i(key.get_slice("|", 1).to_int(), key.get_slice("|", 3).to_int())
+		group = roof_group(key, type, steep)
 	group[tile] = true
 	if not cottage:
 		var whole: Rect2i = _roof_rects(group)[tile]
-		_roof_part(root, type, key, mat, gable_mat, trim, tile, whole, whole.size.x >= whole.size.y, cottage, paint)
+		_roof_part(root, type, key, mat, gable_mat, trim, tile, whole, whole.size.x >= whole.size.y, cottage, paint, [], Callable(), Callable(), {}, p)
 		return
 	var parts := _wings(group, key.get_slice("|", 2).to_int() - 1 if key != "" else -1)
-	var own: Dictionary = parts.filter(func(p: Dictionary) -> bool: return p.rect.has_point(tile))[0]
-	var over := parts.filter(func(p: Dictionary) -> bool: return is_same(p.over, own) and p.reach.has_point(tile))
+	var own: Dictionary = parts.filter(func(q: Dictionary) -> bool: return q.rect.has_point(tile))[0]
+	var over := parts.filter(func(q: Dictionary) -> bool: return is_same(q.over, own) and q.reach.has_point(tile))
 	var shut := []                 # the sides where the roof goes on into another, or up against a wall
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var n := tile + d
-		if own.toward == d and own.over.rect.has_point(n) or parts.any(func(p: Dictionary) -> bool: return is_same(p.over, own) and p.rect.has_point(n) and p.reach != p.rect):
+		if own.toward == d and own.over.rect.has_point(n) or parts.any(func(q: Dictionary) -> bool: return is_same(q.over, own) and q.rect.has_point(n) and q.reach != q.rect):
 			shut.append(d)
 		elif key.begins_with("tile|"):
 			var s := key.split("|")
@@ -398,13 +392,31 @@ static func _build_roof(root: Node3D, type: String, key: String, mat: Material, 
 			if String(Structures.pieces.get(edge, {}).get("type", "")).begins_with("wall"):
 				shut.append(d)
 	var under := func(x: float, z: float) -> bool:
-		return over.any(func(p: Dictionary) -> bool: return _roof_height(p, x, z) > _roof_height(own, x, z) + 0.12)
-	_roof_part(root, type, key, mat, gable_mat, trim, tile, own.rect, own.x, cottage, paint, shut, under if not over.is_empty() else Callable(), Callable(), look)
+		return over.any(func(q: Dictionary) -> bool: return _roof_height(q, x, z, pitch) > _roof_height(own, x, z, pitch) + 0.12)
+	_roof_part(root, type, key, mat, gable_mat, trim, tile, own.rect, own.x, cottage, paint, shut, under if not over.is_empty() else Callable(), Callable(), look, p if over.is_empty() else {"pitch": steep})
 	if key != "" and look.is_empty():
 		_stand(root, key, own.rect, group)
-	for p: Dictionary in over:
-		var main := func(x: float, z: float) -> float: return _roof_height(own, x, z)
-		_roof_part(root, type, key, mat, gable_mat, trim, tile, p.reach, p.x, cottage, paint, [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)], Callable(), main, look)
+	for q: Dictionary in over:
+		var main := func(x: float, z: float) -> float: return _roof_height(own, x, z, pitch)
+		_roof_part(root, type, key, mat, gable_mat, trim, tile, q.reach, q.x, cottage, paint, [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)], Callable(), main, look, {"pitch": steep})
+
+
+## The tiles that make one roof with that one: of its sort and its slope, side by side.
+static func roof_group(key: String, type: String, steep: int) -> Dictionary:
+	var s := key.split("|")
+	var tile := Vector2i(s[1].to_int(), s[3].to_int())
+	var group := {}
+	group[tile] = true
+	var todo: Array[Vector2i] = [tile]
+	while not todo.is_empty():
+		var t: Vector2i = todo.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = t + d
+			var it: Dictionary = Structures.pieces.get("tile|%d|%s|%d" % [n.x, s[2], n.y], {})
+			if not group.has(n) and it.get("type", "") == type and it.get("pitch", 1) == steep:
+				group[n] = true
+				todo.append(n)
+	return group
 
 
 ## Posts under the edge of a roof where there is no wall.
@@ -423,10 +435,10 @@ static func _stand(root: Node3D, key: String, rect: Rect2i, group: Dictionary) -
 
 
 ## How high a part of a roof is over a point, as if it went on for ever along its ridge.
-static func _roof_height(part: Dictionary, x: float, z: float) -> float:
+static func _roof_height(part: Dictionary, x: float, z: float, pitch: float) -> float:
 	var lo: float = (part.rect.position.y if part.x else part.rect.position.x) * T
 	var hi: float = (part.rect.end.y if part.x else part.rect.end.x) * T
-	return ROOF_PITCH * ((hi - lo) / 2.0 - absf((z if part.x else x) - (lo + hi) / 2.0))
+	return pitch * ((hi - lo) / 2.0 - absf((z if part.x else x) - (lo + hi) / 2.0))
 
 
 ## What a roof is made of: {rect, x (its ridge runs along X), over (the part that it runs into), toward (where
@@ -469,7 +481,8 @@ static func _wings(group: Dictionary, storey: int) -> Array:
 
 ## One tile of a roof whose ridge runs down the middle of `rect`. `shut` are sides without an eave or a gable,
 ## `hole` says where another part is over it, and `main` how high the roof is that this one runs into.
-static func _roof_part(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tile: Vector2i, rect: Rect2i, along_x: bool, cottage: bool, paint: String, shut := [], hole := Callable(), main := Callable(), look := {}) -> void:
+static func _roof_part(root: Node3D, type: String, key: String, mat: Material, gable_mat: Material, trim: Color, tile: Vector2i, rect: Rect2i, along_x: bool, cottage: bool, paint: String, shut := [], hole := Callable(), main := Callable(), look := {}, p := {}) -> void:
+	var pitch: float = PITCHES[p.get("pitch", 1)]
 	var hip := type == "roof_hip"
 	var across := Vector2i(0, 1) if along_x else Vector2i(1, 0)
 	var along := Vector2i(1, 0) if along_x else Vector2i(0, 1)
@@ -479,7 +492,7 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 	var r_hi := float(rect.end.x if along_x else rect.end.y) * T
 	var ridge := (a_lo + a_hi) / 2.0
 	var half := (a_hi - a_lo) / 2.0
-	var top_y := ROOF_PITCH * half
+	var top_y := pitch * half
 	var a0 := float(tile.y if along_x else tile.x) * T
 	var a1 := a0 + T
 	var r0 := float(tile.x if along_x else tile.y) * T
@@ -498,21 +511,31 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 		y += lift
 		return Vector3(r - mid.x, y, a - mid.y) if along_x else Vector3(a - mid.x, y, r - mid.y)
 	var h := func(r: float, a: float) -> float:
-		var y := ROOF_PITCH * (half - absf(a - ridge))
+		var y := pitch * (half - absf(a - ridge))
 		if hip:
-			y = minf(y, ROOF_PITCH * minf(r - r_lo, r_hi - r))
+			y = minf(y, pitch * minf(r - r_lo, r_hi - r))
 		if main.is_valid():
 			y = maxf(y, (main.call(r, a) if along_x else main.call(a, r)) + 0.02)
 		return y
-	var slant := sqrt(1.0 + ROOF_PITCH * ROOF_PITCH)
+	var slant := sqrt(1.0 + pitch * pitch)
 	var axis_r := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
 	var axis_a := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
 	var rs := _steps(er0, er1, r0, r1)
 	var as_ := _steps(ea0, ea1, a0, a1)
+	var window := RoofWindow.spot(p.window, tile, rect, along_x, hip, p.get("dir", 0), pitch) if p.has("window") else {}
+	var cut := Rect2()                       # along the ridge, and across it
+	if not window.is_empty():
+		cut = RoofWindow.hole(window, tile, rect)
+		if not along_x:
+			cut = Rect2(cut.position.y, cut.position.x, cut.size.y, cut.size.x)
+		_split(rs, [cut.position.x, cut.end.x])
+		_split(as_, [cut.position.y, cut.end.y])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rs.size() - 1:
 		for j in as_.size() - 1:
+			if cut.has_area() and cut.has_point(Vector2(rs[i] + rs[i + 1], as_[j] + as_[j + 1]) / 2.0):
+				continue
 			var c := [Vector2(rs[i], as_[j]), Vector2(rs[i + 1], as_[j]), Vector2(rs[i + 1], as_[j + 1]), Vector2(rs[i], as_[j + 1])]
 			if hole.is_valid() and c.all(func(q: Vector2) -> bool: return hole.call(q.x, q.y) if along_x else hole.call(q.y, q.x)):
 				continue
@@ -528,7 +551,7 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 					var n: Vector3 = (v[1] - v[0]).cross(v[2] - v[0])
 					var runs_along := absf(n.dot(axis_a)) >= absf(n.dot(axis_r))
 					for k in tri:
-						uv.append(Vector2(c[k].x if runs_along else c[k].y, (top_y - hs[k]) / ROOF_PITCH * slant))
+						uv.append(Vector2(c[k].x if runs_along else c[k].y, (top_y - hs[k]) / pitch * slant))
 					_tri(st, v, uv, Vector3.UP if drop == 0.0 else Vector3.DOWN)
 	# Edge strips where this tile's roof stops: eaves and gable ends.
 	for edge in [[er0, true, -1.0], [er1, true, 1.0], [ea0, false, -1.0], [ea1, false, 1.0]]:
@@ -537,10 +560,10 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 			continue
 		var steps: Array = as_ if edge[1] else rs
 		for i in steps.size() - 1:
-			var p: Array = [[fixed, steps[i]], [fixed, steps[i + 1]]] if edge[1] else [[steps[i], fixed], [steps[i + 1], fixed]]
-			var y0: float = h.call(p[0][0], p[0][1])
-			var y1: float = h.call(p[1][0], p[1][1])
-			_quad(st, [at.call(p[0][0], p[0][1], y0), at.call(p[1][0], p[1][1], y1), at.call(p[1][0], p[1][1], y1 - ROOF_THICK), at.call(p[0][0], p[0][1], y0 - ROOF_THICK)],
+			var e: Array = [[fixed, steps[i]], [fixed, steps[i + 1]]] if edge[1] else [[steps[i], fixed], [steps[i + 1], fixed]]
+			var y0: float = h.call(e[0][0], e[0][1])
+			var y1: float = h.call(e[1][0], e[1][1])
+			_quad(st, [at.call(e[0][0], e[0][1], y0), at.call(e[1][0], e[1][1], y1), at.call(e[1][0], e[1][1], y1 - ROOF_THICK), at.call(e[0][0], e[0][1], y0 - ROOF_THICK)],
 				[Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.1), Vector2(0, 0.1)], (axis_r if edge[1] else axis_a) * edge[2])
 	st.index()
 	var mesh := Near.commit(st)
@@ -556,8 +579,14 @@ static func _roof_part(root: Node3D, type: String, key: String, mat: Material, g
 		var hidden := func(r: float, a: float) -> bool:
 			var x := r if along_x else a
 			var z := a if along_x else r
-			return hole.is_valid() and hole.call(x, z) or main.is_valid() and main.call(x, z) > ROOF_PITCH * (half - absf(a - ridge)) + 0.06
-		CottageKit.roof(root, at, [r0, r1], [a0, a1], [end0, end1], [side_eave.call(-across), side_eave.call(across)], ridge, a_lo, a_hi, ROOF_PITCH, paint, key, hidden, main.is_valid(), look)
+			return hole.is_valid() and hole.call(x, z) or main.is_valid() and main.call(x, z) > pitch * (half - absf(a - ridge)) + 0.06
+		CottageKit.roof(root, at, [r0, r1], [a0, a1], [end0, end1], [side_eave.call(-across), side_eave.call(across)], ridge, a_lo, a_hi, pitch, paint, key, hidden, main.is_valid(), look, cut)
+	if not window.is_empty():
+		var dyes: Array = look.get("roof", CottageKit.CLAY)
+		if paint != "" or not cottage:
+			var own := paint_color(paint, "") if paint != "" else Color(COLORS[p.get("material", "stone")].roof)
+			dyes = [own, own.darkened(0.06), own.lightened(0.05), own.darkened(0.11)]
+		RoofWindow.build(root, window, tile, rect, {"wood": look.get("post", CottageKit.OAK), "tiles": dyes, "wall": gable_mat, "boards": surface("8a6448:0.0:planks:5a3d2c", key, trim), "pitch": pitch, "lift": lift}, key)
 	if hip:
 		return
 	# Gable ends: the triangle of wall under the roof where the ridge line stops.
@@ -646,6 +675,14 @@ static func _roof_rects(group: Dictionary) -> Dictionary:
 				left.erase(Vector2i(x, y))
 				out[Vector2i(x, y)] = best
 	return out
+
+
+## Puts more points into a row of them, where there's none yet.
+static func _split(steps: Array, at: Array) -> void:
+	for x: float in at:
+		if not steps.any(func(y: float) -> bool: return absf(x - y) < 0.004):
+			steps.append(x)
+	steps.sort()
 
 
 ## Sample points from `lo` to `hi`: the ends, plus every 0.5 m strictly inside the tile span.
@@ -1055,4 +1092,4 @@ func _merge_cell(cell: Vector3i) -> void:
 
 
 func _paint_state(p: Dictionary) -> String:
-	return "%s|%s|%s|%s|%s" % [p.type, p.get("paint", ""), p.get("paint_b", ""), p.get("paint_low", ""), p.get("paint_b_low", "")]
+	return "%s|%s|%s|%s|%s|%s|%s" % [p.type, p.get("paint", ""), p.get("paint_b", ""), p.get("paint_low", ""), p.get("paint_b_low", ""), p.get("pitch", 1), "%s%d" % [p.window, p.dir] if p.has("window") else ""]

@@ -560,7 +560,7 @@ static func _tie(out: Array, a: Vector3, b: Vector3, wide: float, high: float, d
 
 ## The tiles of one square of a roof, and the oak that shows at its edges. `at` turns (along the ridge,
 ## across it, up) into where that is.
-static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, eaves: Array, ridge: float, lo: float, hi: float, pitch: float, paint: String, key: String, hidden := Callable(), bare := false, look := {}) -> void:
+static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, eaves: Array, ridge: float, lo: float, hi: float, pitch: float, paint: String, key: String, hidden := Callable(), bare := false, look := {}, cut := Rect2()) -> void:
 	var rng := _luck(key)
 	var slant := sqrt(1.0 + pitch * pitch)
 	const ROW := 0.25
@@ -601,12 +601,18 @@ static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, ea
 				if hidden.is_valid() and hidden.call((x0 + x1) / 2, mid):
 					continue
 				var n: Vector3 = at.call(0.0, side * pitch / slant, 1.0 / slant) - at.call(0.0, 0.0, 0.0)
-				var p := [at.call(x0 + 0.006, low + slip, pitch * ((low + slip - from) * -side - EAVE)) + n * lift, at.call(x1 - 0.006, low + slip, pitch * ((low + slip - from) * -side - EAVE)) + n * lift,
-					at.call(x1 - 0.006, top, pitch * ((top - from) * -side - EAVE)) + n * 0.012, at.call(x0 + 0.006, top, pitch * ((top - from) * -side - EAVE)) + n * 0.012]
-				var uv := Vector2(rng.randf(), rng.randf()) * 7.0
-				var face: Vector3 = at.call(0.0, side, 0.0) - at.call(0.0, 0.0, 0.0)
-				Palette._facet(st, p, [n, n, n, n], [uv, uv + Vector2(WIDE, 0), uv + Vector2(WIDE, 0.3), uv + Vector2(0, 0.3)], Palette._tone(dye, 3))
-				Palette._facet(st, [p[0] - n * 0.05, p[1] - n * 0.05, p[1], p[0]], [face, face, face, face], [uv, uv + Vector2(WIDE, 0), uv + Vector2(WIDE, 0.05), uv + Vector2(0, 0.05)], Palette._tone(dye.darkened(0.28), 3))
+				var spans := [[x0, x1]]
+				if cut.has_area() and mid > cut.position.y and mid < cut.end.y:            # round a window
+					spans = [[x0, minf(x1, cut.position.x)], [maxf(x0, cut.end.x), x1]].filter(func(s: Array) -> bool: return s[1] - s[0] > 0.03)
+				for span: Array in spans:
+					x0 = span[0]
+					x1 = span[1]
+					var p := [at.call(x0 + 0.006, low + slip, pitch * ((low + slip - from) * -side - EAVE)) + n * lift, at.call(x1 - 0.006, low + slip, pitch * ((low + slip - from) * -side - EAVE)) + n * lift,
+						at.call(x1 - 0.006, top, pitch * ((top - from) * -side - EAVE)) + n * 0.012, at.call(x0 + 0.006, top, pitch * ((top - from) * -side - EAVE)) + n * 0.012]
+					var uv := Vector2(rng.randf(), rng.randf()) * 7.0
+					var face: Vector3 = at.call(0.0, side, 0.0) - at.call(0.0, 0.0, 0.0)
+					Palette._facet(st, p, [n, n, n, n], [uv, uv + Vector2(WIDE, 0), uv + Vector2(WIDE, 0.3), uv + Vector2(0, 0.3)], Palette._tone(dye, 3))
+					Palette._facet(st, [p[0] - n * 0.05, p[1] - n * 0.05, p[1], p[0]], [face, face, face, face], [uv, uv + Vector2(WIDE, 0), uv + Vector2(WIDE, 0.05), uv + Vector2(0, 0.05)], Palette._tone(dye.darkened(0.28), 3))
 				any += 1
 		if any > 0:
 			st.index()
@@ -655,7 +661,7 @@ static func roof(root: Node3D, at: Callable, r: Array, a: Array, ends: Array, ea
 				x += 0.5
 	for e in 2:                                                       # a beam across from wall to wall
 		if ends[e]:
-			_tie(oak, at.call(r[e], a[0], 0.02), at.call(r[e], a[1], 0.02), 0.24, 0.29, wood[1])
+			_tie(oak, at.call(r[e], a[0], -0.005), at.call(r[e], a[1], -0.005), 0.24, 0.33, wood[1])
 	if not ends[0]:
 		_tie(oak, at.call(r[0], a[0], -0.14), at.call(r[0], a[1], -0.14), 0.20, 0.22, wood[1])
 		if a[0] < ridge and ridge < a[1] or is_equal_approx(ridge, a[1]):

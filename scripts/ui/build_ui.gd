@@ -399,7 +399,7 @@ func _fill_menu() -> void:
 	for room: Array in ROOMS:
 		groups.append(["furniture", room[0], room[1]])
 	groups.append(["furniture", "More for the home", Decor.ITEMS.keys().filter(func(id: String) -> bool: return not ROOMS.any(func(room: Array) -> bool: return id in room[1]))])
-	groups.append(["tools", "Houses, rooms, paint, copies and the land", [build.HOUSE, build.ROOM, build.TOWER, build.LINE, build.GARDEN, build.FIELD, build.PAINT, build.COPY, build.LAND]])
+	groups.append(["tools", "Houses, rooms, paint, copies and the land", [build.HOUSE, build.ROOM, build.DORMER, build.SKYLIGHT, build.TOWER, build.LINE, build.GARDEN, build.FIELD, build.PAINT, build.COPY, build.LAND]])
 	for group: Array in groups:
 		if not searching and _tab != "all" and _tab != group[0]:
 			continue
@@ -533,6 +533,10 @@ func _about(id: String) -> String:
 		return "Hold and drag on the ground, and a whole house comes up: walls, windows, a roof, and a door toward the path. Click a house to pull its sides, raise it, move it or turn it. You can change any part of it afterwards."
 	if id == build.ROOM:
 		return "Point into a room of a house, and a whole room of furniture stands there: a kitchen, a bedroom, a sitting room and more. T changes which, R turns it. It keeps clear of doors and of what's there already. The last one on T keeps a room of your own, to put down again elsewhere."
+	if id == build.DORMER:
+		return "A window with a little roof of its own, for the slope of a Roof or a Hip Roof. Point at the slope and click. RMB takes it out. T makes the whole roof low, medium or steep: a dormer needs some height."
+	if id == build.SKYLIGHT:
+		return "A window that lies flat in the slope of a roof, so you can see the sky from your bed. Point at the slope and click. RMB takes it out. T makes the whole roof low, medium or steep."
 	if id == build.LINE:
 		return "Hold and draw on the ground: a stone path, a fence, a low wall or a hedge comes up along the line. T changes which, R how wide a path is. Where a path goes through a fence there's a gate, and on a steep bit it has steps. RMB rubs out."
 	if id == build.TOWER:

@@ -119,18 +119,23 @@ static func meets(r: Rect2i, l: int) -> Dictionary:
 
 
 ## Two or three blocks of it, just off the ridge, away from the door.
-static func chimney(r: Rect2i, l: int, side: int) -> Array:
+static func chimney(r: Rect2i, l: int, side: int, pitch := StructureView.ROOF_PITCH) -> Array:
 	var along := r.size.x >= r.size.y
 	var half := (r.size.y if along else r.size.x) * T / 2
 	var m := middle(r)
 	var far := (r.size.x if along else r.size.y) * T / 2 - 2.0
 	var end := -1.0 if side in [0, 1] else 1.0
 	var at := m + (Vector2(end * far, -1.0) if along else Vector2(-1.0, end * far))
-	var high := (l + 1) * S + StructureView.ROOF_PITCH * half
+	var ys := stack(l + 1, pitch * half)
 	var out := []
-	for y in range(floori(high - 0.8), ceili(high + 0.9)):
+	for y in range(ys.x, ys.y):
 		out.append("block|%d|%d|%d" % [floori(at.x), y, floori(at.y)])
 	return out
+
+
+## From which block to which a chimney goes, through a roof on storey `l` with its ridge `up` metres higher.
+static func stack(l: int, up: float) -> Vector2i:
+	return Vector2i(floori(l * S + up - 0.8), ceili(l * S + up + 0.9))
 
 
 ## Stairs down to the ground, when the door is above it: [[key, dir]]. What is too much of them is in the earth.

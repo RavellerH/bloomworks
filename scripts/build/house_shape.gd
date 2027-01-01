@@ -300,7 +300,8 @@ func _finish(was: HouseShape, anew := false) -> HouseShape:
 				left[key].type = "wall_window"
 	if not brick.is_empty():
 		var front: Array = doors()
-		for key: String in HousePlan.chimney(rect, top - 1, front[0][1] if not front.is_empty() else 2):
+		var over: Dictionary = pieces.get("tile|%d|%d|%d" % [rect.position.x, top, rect.position.y], {})
+		for key: String in HousePlan.chimney(rect, top - 1, front[0][1] if not front.is_empty() else 2, StructureView.PITCHES[int(over.get("pitch", 1))]):
 			pieces[key] = brick.duplicate()
 	return self
 

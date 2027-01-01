@@ -195,7 +195,7 @@ SLOTS = {"hair": "Rambut", "hat": "Topi", "top": "Atasan", "skirt": "Rok & celan
 
 # What players may look forward to: [version, name, [what]]. No dates, no story.
 ROADMAP = [
-    ("0.15", ("Kota yang Bekerja", "A Town at Work"), [
+    ("0.16", ("Kota yang Bekerja", "A Town at Work"), [
         ("Lebih banyak bagian kota yang bisa dihidupkan lagi lewat Gudang Kota", "More of the town to bring back to life through the Storehouse"),
         ("Menu yang lebih sederhana dan wajah yang lebih hidup", "Simpler menus and livelier faces"),
         ("Ikuti perjalanan kain, dari domba sampai baju festival", "Follow cloth all the way from the sheep to the festival clothes"),

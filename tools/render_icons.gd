@@ -51,6 +51,8 @@ func _init() -> void:
 	jobs.append(["tower", _round_tower])
 	jobs.append(["field", _field])
 	jobs.append(["room", _ready_room])
+	for kind: String in ["dormer", "skylight"]:
+		jobs.append([kind, func() -> Node3D: return structure_view.build_piece("roof_auto", "cottage", "", {"roof_tiles": {Vector2i(0, 0): true, Vector2i(0, 1): true, Vector2i(1, 0): true, Vector2i(1, 1): true, Vector2i(-1, 0): true, Vector2i(-1, 1): true}, "tile": Vector2i(0, 1), "window": kind, "dir": 2, "pitch": 1})])
 	jobs.append(["house", func() -> Node3D: return _house(structures, structure_view)])
 	for id in structures.PIECES:
 		jobs.append([id, func() -> Node3D: return structure_view.build_piece(id, "timber")])
